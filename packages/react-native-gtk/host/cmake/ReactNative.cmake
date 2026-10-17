@@ -173,7 +173,6 @@ target_compile_options(rrc_textinput PRIVATE -Wpedantic)
 
 set(react_cxx_platform_modules
   react/coremodules
-  react/devsupport
   react/http
   react/io
   react/logging
@@ -188,6 +187,69 @@ set(react_cxx_platform_modules
 foreach(module IN LISTS react_cxx_platform_modules)
   add_subdirectory("${REACT_CXX_PLATFORM_DIR}/${module}" "ReactCxxPlatform/${module}")
 endforeach()
+
+# Writes a copy of the upstream file `source` to `destination`, with `find`
+# replaced by `replace`, for upstream code the GTK platform must change until
+# upstream lets it configure it. Fails unless `find` appears exactly once, so
+# upstream changes to a patched line do not go unnoticed, like `patches` in
+# overrides.json for JavaScript.
+function(rngtk_patch_source source destination find replace)
+  file(READ "${source}" content)
+  string(LENGTH "${content}" length)
+  string(REPLACE "${find}" "" without "${content}")
+  string(LENGTH "${without}" lengthWithout)
+  string(LENGTH "${find}" findLength)
+  math(EXPR count "(${length} - ${lengthWithout}) / ${findLength}")
+  if(NOT count EQUAL 1)
+    message(FATAL_ERROR
+      "Expected `${find}` once in ${source}, found it ${count} times. "
+      "Update the patch in ${CMAKE_CURRENT_FUNCTION_LIST_FILE}.")
+  endif()
+  string(REPLACE "${find}" "${replace}" content "${content}")
+  rngtk_write_if_different("${destination}" "${content}")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${source}")
+endfunction()
+
+# Dev support (Metro, Fast Refresh, the debugger), built like
+# ReactCxxPlatform's CMake file does, except that DevServerHelper.cpp asks
+# Metro for the Android bundle. The platform is a constant upstream.
+set(devsupport_dir "${REACT_CXX_PLATFORM_DIR}/react/devsupport")
+set(patched_dev_server_helper
+  "${CMAKE_BINARY_DIR}/patched/react/devsupport/DevServerHelper.cpp")
+rngtk_patch_source(
+  "${devsupport_dir}/DevServerHelper.cpp"
+  "${patched_dev_server_helper}"
+  [=[DEFAULT_PLATFORM = "android"]=]
+  [=[DEFAULT_PLATFORM = "gtk"]=])
+file(GLOB react_cxx_platform_react_devsupport_SRC CONFIGURE_DEPENDS
+  "${devsupport_dir}/*.cpp"
+  "${devsupport_dir}/inspector/*.cpp")
+list(REMOVE_ITEM react_cxx_platform_react_devsupport_SRC
+  "${devsupport_dir}/DevServerHelper.cpp")
+add_library(react_cxx_platform_react_devsupport OBJECT
+  ${react_cxx_platform_react_devsupport_SRC}
+  "${patched_dev_server_helper}")
+target_include_directories(react_cxx_platform_react_devsupport
+  PUBLIC "${REACT_CXX_PLATFORM_DIR}"
+  # For the patched copy's includes of its neighbours.
+  PRIVATE "${devsupport_dir}")
+target_link_libraries(react_cxx_platform_react_devsupport
+  glog
+  nlohmann_json
+  folly_runtime
+  jsi
+  OpenSSL::Crypto
+  react_cxx_platform_react_http
+  react_cxx_platform_react_nativemodule
+  react_cxx_platform_react_renderer_scheduler
+  react_cxx_platform_react_threading
+  react_codegen_rncore
+  jsinspector
+  react_debug
+  react_renderer_graphics)
+target_compile_reactnative_options(react_cxx_platform_react_devsupport PRIVATE)
+target_compile_options(react_cxx_platform_react_devsupport
+  PRIVATE -Wpedantic -Wno-deprecated-declarations)
 
 set(RNGTK_REACT_NATIVE_LIBRARIES
   # third-party

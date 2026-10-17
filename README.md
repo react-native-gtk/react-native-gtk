@@ -20,6 +20,7 @@ Early scaffolding, targeting React Native 0.88.
 - [x] `ScrollView` and `FlatList`, scrolling with the mouse wheel, touchpad, touch and scrollbars
 - [x] `TextInput`, single-line and multiline, with keyboard focus
 - [ ] Hover, pointer events and keyboard events outside text inputs
+- [x] Loading from Metro, with reload, Fast Refresh and the debugger; `fetch` and WebSockets
 - [ ] Core components, accessibility, native modules
 - [ ] `run-gtk` command, third-party native modules, packaging
 
@@ -38,11 +39,11 @@ Early scaffolding, targeting React Native 0.88.
 ## Development
 
 Requirements: Node 22.13 or newer, Yarn 1. To build the host: Clang (React Native's C++ does
-not build with GCC), CMake 3.21 or newer, Ninja, GTK 4.14 or newer, OpenSSL, and Python 3 for
-Hermes. On Fedora:
+not build with GCC), CMake 3.25 or newer, Ninja, GTK 4.14 or newer, libsoup 3, OpenSSL, and
+Python 3 for Hermes. On Fedora:
 
 ```sh
-sudo dnf install clang cmake ninja-build gtk4-devel openssl-devel libatomic libicu-devel readline-devel python3
+sudo dnf install clang cmake ninja-build gtk4-devel libsoup3-devel openssl-devel libatomic libicu-devel readline-devel python3
 ```
 
 The first configure downloads React Native's third-party C++ libraries and Hermes (about
@@ -51,12 +52,24 @@ The first configure downloads React Native's third-party C++ libraries and Herme
 ```sh
 git submodule update --init --depth 1   # upstream React Native
 yarn install                            # also generates the platform package's JavaScript
-yarn bundle:gtk                         # writes apps/playground/build/index.gtk.bundle
 
 CC=clang CXX=clang++ cmake -S packages/react-native-gtk/host -B build/host -G Ninja
 cmake --build build/host
-./build/host/rngtk-host apps/playground/build/index.gtk.bundle Playground
+
+yarn start                              # Metro, in its own terminal
+./build/host/rngtk-host Playground      # loads the app from Metro
 ```
+
+Loaded from Metro, the app reloads when you press `r` in Metro's terminal, picks up code
+changes with Fast Refresh, and opens React Native DevTools when you press `j`. To run a bundle
+file instead, without Metro:
+
+```sh
+yarn bundle:gtk                         # writes apps/playground/build/index.gtk.bundle
+./build/host/rngtk-host --bundle=apps/playground/build/index.gtk.bundle Playground
+```
+
+`rngtk-host --help` lists the options, such as Metro's address.
 
 Development aids check the host without a person at the screen. After the app opens, they type,
 then click, then take the screenshot:
@@ -65,7 +78,7 @@ then click, then take the screenshot:
 - `RNGTK_CLICK=<x>,<y>[,<milliseconds>][;<x>,<y>...]` clicks those points of the app one after
   the other, after it opens. Each press lasts the given time (100 by default).
 - `RNGTK_SCREENSHOT=<file.png>` saves the app's surface to that file once it has settled, then
-  quits.
+  quits. `RNGTK_SCREENSHOT_DELAY=<milliseconds>` takes it at another time.
 
 ## License
 

@@ -114,6 +114,7 @@ class GtkMountingManager
   bool isMounting_{false};
 
   SchedulerTaskExecutor schedulerTaskExecutor_;
+  std::mutex schedulerTaskExecutorMutex_;
 };
 
 } // namespace rngtk

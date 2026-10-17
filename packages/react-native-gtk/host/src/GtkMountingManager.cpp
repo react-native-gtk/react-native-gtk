@@ -296,8 +296,13 @@ void GtkMountingManager::applyMount(
     applyMutation(mutation);
   }
 
-  if (schedulerTaskExecutor_) {
-    schedulerTaskExecutor_(
+  SchedulerTaskExecutor schedulerTaskExecutor;
+  {
+    std::scoped_lock lock(schedulerTaskExecutorMutex_);
+    schedulerTaskExecutor = schedulerTaskExecutor_;
+  }
+  if (schedulerTaskExecutor) {
+    schedulerTaskExecutor(
         [surfaceId](Scheduler& scheduler) { scheduler.reportMount(surfaceId); });
   }
 }
@@ -428,6 +433,9 @@ ComponentRegistryFactory GtkMountingManager::getComponentRegistryFactory() {
 
 void GtkMountingManager::setSchedulerTaskExecutor(
     SchedulerTaskExecutor&& schedulerTaskExecutor) noexcept {
+  // Called on the thread that creates or destroys the React instance, which
+  // is a reload thread when Metro reloads the app.
+  std::scoped_lock lock(schedulerTaskExecutorMutex_);
   schedulerTaskExecutor_ = std::move(schedulerTaskExecutor);
 }
 

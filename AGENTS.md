@@ -42,6 +42,13 @@ never copy upstream code except through the mechanisms below.
   - `TextInput` uses upstream's iOS flavor (plain C++), built by `ReactNative.cmake`.
     `TextInputController` drives a `GtkText` or `GtkTextView` with the iOS implementation's
     event counting protocol (`RCTTextInputComponentView.mm`); keep the two in step.
+  - Network clients (`HttpClient.cpp`, `WebSocketClient.cpp`) use libsoup on `NetworkThread`,
+    never the main loop: React Native waits for some requests synchronously, on the main thread.
+    Callbacks run on the network thread, and never after a WebSocket client is destroyed.
+  - Upstream C++ that must change before upstream makes it configurable is patched with
+    `rngtk_patch_source` in `ReactNative.cmake`, which fails when the patched line changes: today
+    only `DevServerHelper.cpp`, which asks Metro for the Android bundle. Keep such patches to a
+    line and propose the change upstream.
   - `ScrollView` is a `GtkScrolledWindow` inside the view's widget, with the content container in
     its `GtkViewport`, so scrolling behaves like the rest of GTK. Hit testing adds the scroll
     offset.
@@ -77,9 +84,10 @@ Fix problems in upstream code with a pull request to React Native, not with a lo
 | `yarn install` | Install dependencies and generate the platform package's JavaScript |
 | `yarn sync` | Regenerate the platform package's JavaScript |
 | `yarn bundle:gtk` | Bundle the playground app for `gtk` into `apps/playground/build/` |
-| `yarn start` | Start Metro for the playground app |
+| `yarn start` | Start Metro for the playground app (`yarn --cwd apps/playground react-native start --no-interactive` without a terminal) |
 | `CC=clang CXX=clang++ cmake -S packages/react-native-gtk/host -B build/host -G Ninja` | Configure the native host |
 | `cmake --build build/host` | Build the native host (`-- -k 0` to see every failure) |
-| `./build/host/rngtk-host apps/playground/build/index.gtk.bundle Playground` | Run a bundle |
-| `RNGTK_SCREENSHOT=out.png ./build/host/rngtk-host …` | Save the surface to a PNG after one second, then quit. Use it to check rendering |
+| `./build/host/rngtk-host Playground` | Run the playground from Metro |
+| `./build/host/rngtk-host --bundle=apps/playground/build/index.gtk.bundle Playground` | Run a bundle file, without Metro |
+| `RNGTK_SCREENSHOT=out.png [RNGTK_SCREENSHOT_DELAY=<ms>] ./build/host/rngtk-host …` | Save the surface to a PNG after one second (or the given time), then quit. Use it to check rendering |
 | `RNGTK_TYPE=<text> RNGTK_CLICK=<x>,<y>[,<ms>][;<x>,<y>…] RNGTK_SCREENSHOT=out.png ./build/host/rngtk-host …` | Type into the focused text input (a newline presses Return), then click points one after the other, then take the screenshot. Use it to check input |

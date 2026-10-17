@@ -42,6 +42,7 @@ endif()
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GTK4 REQUIRED IMPORTED_TARGET gtk4>=4.14)
+pkg_check_modules(SOUP REQUIRED IMPORTED_TARGET libsoup-3.0)
 find_package(OpenSSL REQUIRED)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
@@ -51,16 +52,19 @@ include(ReactNative)
 add_executable(rngtk-host
   src/ComponentRegistry.cpp
   src/GtkMountingManager.cpp
+  src/HttpClient.cpp
   src/MainThread.cpp
-  src/NetworkStubs.cpp
+  src/NetworkThread.cpp
   src/PlatformConstantsModule.cpp
   src/SurfaceTouchHandler.cpp
   src/TextInputController.cpp
   src/ViewWidget.cpp
+  src/WebSocketClient.cpp
   src/main.cpp)
 target_link_libraries(rngtk-host
   PRIVATE
     PkgConfig::GTK4
+    PkgConfig::SOUP
     ${RNGTK_REACT_NATIVE_LIBRARIES}
     atomic)
 target_compile_options(rngtk-host PRIVATE -Wall -Werror)

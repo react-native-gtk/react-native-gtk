@@ -18,6 +18,8 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
+#include <optional>
 #include <functional>
 #include <iostream>
 #include <memory>
@@ -31,9 +33,24 @@ constexpr SurfaceId kSurfaceId = 1;
 constexpr int kDefaultWindowWidth = 800;
 constexpr int kDefaultWindowHeight = 600;
 
-struct Host {
-  std::string bundlePath;
+struct DevServer {
+  std::string host;
+  uint32_t port;
+};
+
+struct Options {
   std::string appName;
+  // Where the app comes from: Metro, with the bundle as a fallback when both
+  // are set.
+  std::optional<DevServer> devServer;
+  std::string bundlePath;
+  // The entry file Metro bundles, without its extension.
+  std::string entry;
+};
+
+struct Host {
+  Options options;
+  bool loadFailed{false};
   std::shared_ptr<rngtk::GtkMountingManager> mountingManager;
   std::shared_ptr<RunLoopObserverManager> runLoopObserverManager;
   std::unique_ptr<ReactHost> reactHost;
@@ -63,16 +80,21 @@ std::shared_ptr<const ContextContainer> createContextContainer() {
 }
 
 std::unique_ptr<ReactHost> createReactHost(
-    const std::string& appName,
+    const Options& options,
     std::shared_ptr<const ContextContainer> contextContainer,
     std::shared_ptr<rngtk::GtkMountingManager> mountingManager,
     std::shared_ptr<RunLoopObserverManager> runLoopObserverManager) {
   ReactInstanceConfig config;
-  config.appId = appName;
-  // Metro cannot be reached until the host has real HTTP and WebSocket
-  // clients, so bundles are loaded from files.
-  config.enableDevMode = false;
-  config.enableInspector = false;
+  config.appId = options.appName;
+  // Shown in Metro and the debugger's list of apps.
+  config.deviceName = g_get_host_name();
+  // Loading from Metro brings reload, Fast Refresh and the debugger.
+  config.enableDevMode = options.devServer.has_value();
+  config.enableInspector = options.devServer.has_value();
+  if (options.devServer) {
+    config.devServerHost = options.devServer->host;
+    config.devServerPort = options.devServer->port;
+  }
 
   // Consulted before ReactCxxPlatform's own modules.
   TurboModuleProviders turboModuleProviders{
@@ -132,7 +154,7 @@ gboolean onTick(
 //   by default).
 // - RNGTK_SCREENSHOT=<file.png> saves the surface to that file once it has
 //   settled (a second after it opens, or after the last click or typing),
-//   then quits.
+//   then quits. RNGTK_SCREENSHOT_DELAY=<milliseconds> sets another time.
 constexpr guint kClickDelayMs = 400;
 constexpr guint kDefaultClickDurationMs = 100;
 constexpr guint kTimeBetweenClicksMs = 500;
@@ -243,7 +265,7 @@ void onActivate(GtkApplication* application, gpointer data) {
   auto* host = static_cast<Host*>(data);
 
   GtkWidget* window = gtk_application_window_new(application);
-  gtk_window_set_title(GTK_WINDOW(window), host->appName.c_str());
+  gtk_window_set_title(GTK_WINDOW(window), host->options.appName.c_str());
   gtk_window_set_default_size(
       GTK_WINDOW(window), kDefaultWindowWidth, kDefaultWindowHeight);
 
@@ -252,7 +274,7 @@ void onActivate(GtkApplication* application, gpointer data) {
       std::make_shared<rngtk::GtkMountingManager>(contextContainer);
   host->runLoopObserverManager = std::make_shared<RunLoopObserverManager>();
   host->reactHost = createReactHost(
-      host->appName,
+      host->options,
       contextContainer,
       host->mountingManager,
       host->runLoopObserverManager);
@@ -278,8 +300,19 @@ void onActivate(GtkApplication* application, gpointer data) {
         return std::nullopt;
       });
 
-  if (!host->reactHost->loadScript(host->bundlePath, host->bundlePath)) {
-    std::cerr << "Could not load " << host->bundlePath << '\n';
+  const auto& options = host->options;
+  if (!host->reactHost->loadScript(options.bundlePath, options.entry)) {
+    if (options.devServer) {
+      std::cerr << "Could not load the app from Metro at "
+                << options.devServer->host << ':' << options.devServer->port;
+      if (!options.bundlePath.empty()) {
+        std::cerr << ", or from " << options.bundlePath;
+      }
+      std::cerr << ". Start Metro with `yarn start`.\n";
+    } else {
+      std::cerr << "Could not load " << options.bundlePath << '\n';
+    }
+    host->loadFailed = true;
     g_application_quit(G_APPLICATION(application));
     return;
   }
@@ -287,7 +320,7 @@ void onActivate(GtkApplication* application, gpointer data) {
   // it is shown.
   host->reactHost->startSurface(
       kSurfaceId,
-      host->appName,
+      options.appName,
       folly::dynamic::object(),
       layoutConstraintsForSize(kDefaultWindowWidth, kDefaultWindowHeight),
       layoutContextForWidget(window));
@@ -310,8 +343,11 @@ void onActivate(GtkApplication* application, gpointer data) {
         lastInput == 0 ? kClickDelayMs : lastInput + kTimeBetweenClicksMs);
   }
   if (g_getenv("RNGTK_SCREENSHOT") != nullptr) {
+    const char* delay = g_getenv("RNGTK_SCREENSHOT_DELAY");
     g_timeout_add(
-        std::max(kScreenshotDelayMs, lastInput + kSettleTimeMs),
+        delay != nullptr
+            ? static_cast<guint>(std::strtoul(delay, nullptr, 10))
+            : std::max(kScreenshotDelayMs, lastInput + kSettleTimeMs),
         saveScreenshot,
         surfaceView);
   }
@@ -327,18 +363,93 @@ void onShutdown(GApplication* /*application*/, gpointer data) {
   host->mountingManager.reset();
 }
 
+// Parses the command line, or prints why it cannot.
+std::optional<Options> parseOptions(int argc, char** argv) {
+  gchar* bundle = nullptr;
+  gchar* devServer = nullptr;
+  gchar* entry = nullptr;
+  GOptionEntry entries[] = {
+      {"bundle",
+       0,
+       0,
+       G_OPTION_ARG_FILENAME,
+       &bundle,
+       "Load the app from this bundle file instead of Metro",
+       "FILE"},
+      {"dev-server",
+       0,
+       0,
+       G_OPTION_ARG_STRING,
+       &devServer,
+       "Load the app from Metro at this address (default: localhost:8081)",
+       "HOST:PORT"},
+      {"entry",
+       0,
+       0,
+       G_OPTION_ARG_STRING,
+       &entry,
+       "The entry file Metro bundles, without extension (default: index)",
+       "PATH"},
+      // Ends the list. G_OPTION_ENTRY_NULL does not compile as C++.
+      {}};
+  GOptionContext* context =
+      g_option_context_new("APP-NAME - run a React Native app with GTK");
+  g_option_context_set_summary(
+      context,
+      "Loads the app from Metro, with reload, Fast Refresh and the debugger, "
+      "unless --bundle is given. With both --bundle and --dev-server, the "
+      "bundle is the fallback when Metro is not running.");
+  g_option_context_add_main_entries(context, entries, nullptr);
+
+  std::optional<Options> options;
+  GError* error = nullptr;
+  if (!g_option_context_parse(context, &argc, &argv, &error)) {
+    std::cerr << error->message << '\n';
+    g_error_free(error);
+  } else if (argc != 2) {
+    gchar* help = g_option_context_get_help(context, TRUE, nullptr);
+    std::cerr << help;
+    g_free(help);
+  } else {
+    options = Options{
+        .appName = argv[1],
+        .bundlePath = bundle != nullptr ? bundle : "",
+        .entry = entry != nullptr ? entry : "index"};
+    if (devServer != nullptr || bundle == nullptr) {
+      const std::string address = devServer != nullptr ? devServer : "localhost:8081";
+      const auto separator = address.rfind(':');
+      const auto port = separator == std::string::npos
+          ? 0
+          : std::strtoul(address.c_str() + separator + 1, nullptr, 10);
+      if (port == 0 || port > 65535) {
+        std::cerr << "--dev-server must be HOST:PORT, not " << address << '\n';
+        options.reset();
+      } else {
+        options->devServer = DevServer{
+            .host = address.substr(0, separator),
+            .port = static_cast<uint32_t>(port)};
+      }
+    }
+  }
+  g_free(bundle);
+  g_free(devServer);
+  g_free(entry);
+  g_option_context_free(context);
+  return options;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
-  if (argc != 3) {
-    std::cerr << "Usage: " << argv[0] << " <bundle> <app-name>\n";
+  auto options = parseOptions(argc, argv);
+  if (!options) {
     return 2;
   }
 
   google::InitGoogleLogging(argv[0]);
   FLAGS_logtostderr = true;
 
-  Host host{.bundlePath = argv[1], .appName = argv[2]};
+  Host host{.options = std::move(*options)};
   // The application ID will come from the app's configuration.
   GtkApplication* app = gtk_application_new(nullptr, G_APPLICATION_DEFAULT_FLAGS);
   g_signal_connect(app, "activate", G_CALLBACK(onActivate), &host);
@@ -346,5 +457,5 @@ int main(int argc, char** argv) {
   // Only the program name: GApplication would treat the rest as files to open.
   int status = g_application_run(G_APPLICATION(app), 1, argv);
   g_object_unref(app);
-  return status;
+  return host.loadFailed ? 1 : status;
 }
