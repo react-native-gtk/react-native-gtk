@@ -14,7 +14,8 @@ Early scaffolding, targeting React Native 0.88.
 
 - [x] Metro bundles apps for `--platform gtk`, with `Platform.OS === 'gtk'`
 - [x] Native host builds React Native's C++ core and Hermes, and runs an app bundle
-- [ ] Host renders `View` and `Text` in a GTK window
+- [x] Host renders views in a GTK window: backgrounds, borders, rounded corners, clipping, opacity
+- [ ] Text, measured and drawn with Pango
 - [ ] Core components, events, accessibility, native modules
 - [ ] `run-gtk` command, third-party native modules, packaging
 
@@ -51,6 +52,9 @@ CC=clang CXX=clang++ cmake -S packages/react-native-gtk/host -B build/host -G Ni
 cmake --build build/host
 ./build/host/rngtk-host apps/playground/build/index.gtk.bundle Playground
 ```
+
+With `RNGTK_SCREENSHOT=<file.png>`, the host saves the app's surface to that file a second
+after it opens, then quits.
 
 ## License
 

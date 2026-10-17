@@ -63,3 +63,4 @@ Fix problems in upstream code with a pull request to React Native, not with a lo
 | `CC=clang CXX=clang++ cmake -S packages/react-native-gtk/host -B build/host -G Ninja` | Configure the native host |
 | `cmake --build build/host` | Build the native host (`-- -k 0` to see every failure) |
 | `./build/host/rngtk-host apps/playground/build/index.gtk.bundle Playground` | Run a bundle |
+| `RNGTK_SCREENSHOT=out.png ./build/host/rngtk-host …` | Save the surface to a PNG after one second, then quit. Use it to check rendering |

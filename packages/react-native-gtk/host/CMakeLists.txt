@@ -51,6 +51,7 @@ add_executable(rngtk-host
   src/MainThread.cpp
   src/NetworkStubs.cpp
   src/PlatformConstantsModule.cpp
+  src/ViewWidget.cpp
   src/main.cpp)
 target_link_libraries(rngtk-host
   PRIVATE

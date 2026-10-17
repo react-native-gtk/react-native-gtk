@@ -23,18 +23,20 @@ namespace {
 using namespace facebook::react;
 
 constexpr SurfaceId kSurfaceId = 1;
-constexpr int kWindowWidth = 800;
-constexpr int kWindowHeight = 600;
+constexpr int kDefaultWindowWidth = 800;
+constexpr int kDefaultWindowHeight = 600;
 
 struct Host {
   std::string bundlePath;
   std::string appName;
+  std::shared_ptr<rngtk::GtkMountingManager> mountingManager;
   std::shared_ptr<RunLoopObserverManager> runLoopObserverManager;
   std::unique_ptr<ReactHost> reactHost;
 };
 
 std::unique_ptr<ReactHost> createReactHost(
     const std::string& appName,
+    std::shared_ptr<rngtk::GtkMountingManager> mountingManager,
     std::shared_ptr<RunLoopObserverManager> runLoopObserverManager) {
   ReactInstanceConfig config;
   config.appId = appName;
@@ -61,13 +63,30 @@ std::unique_ptr<ReactHost> createReactHost(
 
   return std::make_unique<ReactHost>(
       std::move(config),
-      std::make_shared<rngtk::GtkMountingManager>(),
+      std::move(mountingManager),
       std::move(runLoopObserverManager),
       std::move(contextContainer),
       getDefaultOnJsErrorFunc(),
       getDefaultLogger(),
       /*devUIDelegate=*/nullptr,
       std::move(turboModuleProviders));
+}
+
+// The surface fills its widget exactly. GTK sizes are in logical pixels,
+// which are React Native's density-independent pixels.
+LayoutConstraints layoutConstraintsForSize(int width, int height) {
+  Size size{
+      .width = static_cast<Float>(width), .height = static_cast<Float>(height)};
+  return LayoutConstraints{
+      .minimumSize = size,
+      .maximumSize = size,
+      .layoutDirection = LayoutDirection::LeftToRight};
+}
+
+LayoutContext layoutContextForWidget(GtkWidget* widget) {
+  return LayoutContext{
+      .pointScaleFactor =
+          static_cast<Float>(gtk_widget_get_scale_factor(widget))};
 }
 
 gboolean onTick(
@@ -79,38 +98,84 @@ gboolean onTick(
   return G_SOURCE_CONTINUE;
 }
 
+// Development aid: with RNGTK_SCREENSHOT=<file.png>, the host saves the
+// surface to that file a second after it opens, then quits.
+constexpr guint kScreenshotDelayMs = 1000;
+
+gboolean saveScreenshot(gpointer data) {
+  GtkWidget* surfaceView = GTK_WIDGET(data);
+  const int width = gtk_widget_get_width(surfaceView);
+  const int height = gtk_widget_get_height(surfaceView);
+
+  GdkPaintable* paintable = gtk_widget_paintable_new(surfaceView);
+  GtkSnapshot* snapshot = gtk_snapshot_new();
+  gdk_paintable_snapshot(paintable, snapshot, width, height);
+  if (GskRenderNode* node = gtk_snapshot_free_to_node(snapshot)) {
+    graphene_rect_t viewport;
+    graphene_rect_init(
+        &viewport, 0, 0, static_cast<float>(width), static_cast<float>(height));
+    GskRenderer* renderer =
+        gtk_native_get_renderer(gtk_widget_get_native(surfaceView));
+    GdkTexture* texture = gsk_renderer_render_texture(renderer, node, &viewport);
+    const char* path = g_getenv("RNGTK_SCREENSHOT");
+    if (!gdk_texture_save_to_png(texture, path)) {
+      std::cerr << "Could not save " << path << '\n';
+    }
+    g_object_unref(texture);
+    gsk_render_node_unref(node);
+  }
+  g_object_unref(paintable);
+
+  gtk_window_close(GTK_WINDOW(gtk_widget_get_root(surfaceView)));
+  return G_SOURCE_REMOVE;
+}
+
 void onActivate(GtkApplication* application, gpointer data) {
   auto* host = static_cast<Host*>(data);
 
   GtkWidget* window = gtk_application_window_new(application);
   gtk_window_set_title(GTK_WINDOW(window), host->appName.c_str());
-  gtk_window_set_default_size(GTK_WINDOW(window), kWindowWidth, kWindowHeight);
+  gtk_window_set_default_size(
+      GTK_WINDOW(window), kDefaultWindowWidth, kDefaultWindowHeight);
 
+  host->mountingManager = std::make_shared<rngtk::GtkMountingManager>();
   host->runLoopObserverManager = std::make_shared<RunLoopObserverManager>();
-  host->reactHost =
-      createReactHost(host->appName, host->runLoopObserverManager);
+  host->reactHost = createReactHost(
+      host->appName, host->mountingManager, host->runLoopObserverManager);
+
+  GtkWidget* surfaceView = host->mountingManager->createSurfaceView(
+      kSurfaceId, [host, window](int width, int height) {
+        if (!host->reactHost) {
+          return;
+        }
+        host->reactHost->setSurfaceConstraints(
+            kSurfaceId,
+            layoutConstraintsForSize(width, height),
+            layoutContextForWidget(window));
+      });
+  gtk_window_set_child(GTK_WINDOW(window), surfaceView);
+
   if (!host->reactHost->loadScript(host->bundlePath, host->bundlePath)) {
     std::cerr << "Could not load " << host->bundlePath << '\n';
     g_application_quit(G_APPLICATION(application));
     return;
   }
-
-  Size size{.width = kWindowWidth, .height = kWindowHeight};
+  // Starts at the default window size; the window reports its real size once
+  // it is shown.
   host->reactHost->startSurface(
       kSurfaceId,
       host->appName,
       folly::dynamic::object(),
-      LayoutConstraints{
-          .minimumSize = size,
-          .maximumSize = size,
-          .layoutDirection = LayoutDirection::LeftToRight},
-      LayoutContext{
-          .pointScaleFactor =
-              static_cast<Float>(gtk_widget_get_scale_factor(window))});
+      layoutConstraintsForSize(kDefaultWindowWidth, kDefaultWindowHeight),
+      layoutContextForWidget(window));
 
   gtk_widget_add_tick_callback(
       window, onTick, host->runLoopObserverManager.get(), nullptr);
   gtk_window_present(GTK_WINDOW(window));
+
+  if (g_getenv("RNGTK_SCREENSHOT") != nullptr) {
+    g_timeout_add(kScreenshotDelayMs, saveScreenshot, surfaceView);
+  }
 }
 
 void onShutdown(GApplication* /*application*/, gpointer data) {
@@ -119,6 +184,7 @@ void onShutdown(GApplication* /*application*/, gpointer data) {
     host->reactHost->stopAllSurfaces();
     host->reactHost.reset();
   }
+  host->mountingManager.reset();
 }
 
 } // namespace
