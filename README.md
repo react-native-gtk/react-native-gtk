@@ -13,7 +13,7 @@ Hermes and the generic `ReactCxxPlatform` host) from a pinned git submodule.
 Early scaffolding, targeting React Native 0.88.
 
 - [x] Metro bundles apps for `--platform gtk`, with `Platform.OS === 'gtk'`
-- [ ] Native host builds React Native's C++ core and Hermes
+- [x] Native host builds React Native's C++ core and Hermes, and runs an app bundle
 - [ ] Host renders `View` and `Text` in a GTK window
 - [ ] Core components, events, accessibility, native modules
 - [ ] `run-gtk` command, third-party native modules, packaging
