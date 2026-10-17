@@ -347,6 +347,57 @@ void setViewPointerEvents(
   view->state->pointerEvents = pointerEvents;
 }
 
+void setViewCursor(RngtkView* view, facebook::react::Cursor cursor) {
+  using facebook::react::Cursor;
+  // React Native's cursors are CSS's, whose names GTK uses.
+  const char* name = nullptr;
+  switch (cursor) {
+    case Cursor::Auto:
+    // A custom cursor from an image, which React Native does not give.
+    case Cursor::Url:
+      break;
+    case Cursor::Alias: name = "alias"; break;
+    case Cursor::AllScroll: name = "all-scroll"; break;
+    case Cursor::Cell: name = "cell"; break;
+    case Cursor::ColResize: name = "col-resize"; break;
+    case Cursor::ContextMenu: name = "context-menu"; break;
+    case Cursor::Copy: name = "copy"; break;
+    case Cursor::Crosshair: name = "crosshair"; break;
+    case Cursor::Default: name = "default"; break;
+    case Cursor::EResize: name = "e-resize"; break;
+    case Cursor::EWResize: name = "ew-resize"; break;
+    case Cursor::Grab: name = "grab"; break;
+    case Cursor::Grabbing: name = "grabbing"; break;
+    case Cursor::Help: name = "help"; break;
+    case Cursor::Move: name = "move"; break;
+    case Cursor::NEResize: name = "ne-resize"; break;
+    case Cursor::NESWResize: name = "nesw-resize"; break;
+    case Cursor::NResize: name = "n-resize"; break;
+    case Cursor::NSResize: name = "ns-resize"; break;
+    case Cursor::NWResize: name = "nw-resize"; break;
+    case Cursor::NWSEResize: name = "nwse-resize"; break;
+    case Cursor::NoDrop: name = "no-drop"; break;
+    case Cursor::None: name = "none"; break;
+    case Cursor::NotAllowed: name = "not-allowed"; break;
+    case Cursor::Pointer: name = "pointer"; break;
+    case Cursor::Progress: name = "progress"; break;
+    case Cursor::RowResize: name = "row-resize"; break;
+    case Cursor::SResize: name = "s-resize"; break;
+    case Cursor::SEResize: name = "se-resize"; break;
+    case Cursor::SWResize: name = "sw-resize"; break;
+    case Cursor::Text: name = "text"; break;
+    case Cursor::WResize: name = "w-resize"; break;
+    case Cursor::Wait: name = "wait"; break;
+    case Cursor::ZoomIn: name = "zoom-in"; break;
+    case Cursor::ZoomOut: name = "zoom-out"; break;
+  }
+  gtk_widget_set_cursor_from_name(GTK_WIDGET(view), name);
+}
+
+facebook::react::Tag viewTag(RngtkView* view) {
+  return view->state->tag;
+}
+
 std::optional<HitTestResult> hitTestView(
     RngtkView* view,
     facebook::react::Point point) {

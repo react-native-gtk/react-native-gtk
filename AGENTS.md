@@ -49,6 +49,10 @@ never copy upstream code except through the mechanisms below.
     `rngtk_patch_source` in `ReactNative.cmake`, which fails when the patched line changes: today
     only `DevServerHelper.cpp`, which asks Metro for the Android bundle. Keep such patches to a
     line and propose the change upstream.
+  - Hover follows Android's `JSPointerDispatcher.kt` (`SurfacePointerHandler`): enter and leave
+    go to each view the pointer enters or leaves, if it or an ancestor listens. The host turns on
+    the `shouldPressibilityUseW3CPointerEventsForHover` feature flag, so `Pressable` hovers with
+    pointer events; React Native's core has no mouse enter and leave events.
   - `ScrollView` is a `GtkScrolledWindow` inside the view's widget, with the content container in
     its `GtkViewport`, so scrolling behaves like the rest of GTK. Hit testing adds the scroll
     offset.
@@ -90,4 +94,4 @@ Fix problems in upstream code with a pull request to React Native, not with a lo
 | `./build/host/rngtk-host Playground` | Run the playground from Metro |
 | `./build/host/rngtk-host --bundle=apps/playground/build/index.gtk.bundle Playground` | Run a bundle file, without Metro |
 | `RNGTK_SCREENSHOT=out.png [RNGTK_SCREENSHOT_DELAY=<ms>] ./build/host/rngtk-host …` | Save the surface to a PNG after one second (or the given time), then quit. Use it to check rendering |
-| `RNGTK_TYPE=<text> RNGTK_CLICK=<x>,<y>[,<ms>][;<x>,<y>…] RNGTK_SCREENSHOT=out.png ./build/host/rngtk-host …` | Type into the focused text input (a newline presses Return), then click points one after the other, then take the screenshot. Use it to check input |
+| `RNGTK_TYPE=<text> RNGTK_HOVER=<x>,<y>[;…] RNGTK_CLICK=<x>,<y>[,<ms>][;<x>,<y>…] RNGTK_SCREENSHOT=out.png ./build/host/rngtk-host …` | Type into the focused text input (a newline presses Return), then move the pointer through points, then click points one after the other, then take the screenshot. Use it to check input |

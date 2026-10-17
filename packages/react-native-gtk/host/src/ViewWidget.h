@@ -59,6 +59,12 @@ void setViewPointerEvents(
     RngtkView* view,
     facebook::react::PointerEventsMode pointerEvents);
 
+// Shows `cursor` while the pointer is over the view, unless a child sets
+// its own. Auto shows the parent's.
+void setViewCursor(RngtkView* view, facebook::react::Cursor cursor);
+
+facebook::react::Tag viewTag(RngtkView* view);
+
 struct HitTestResult {
   facebook::react::Tag tag;
   // The point in the coordinates of the view that was hit.

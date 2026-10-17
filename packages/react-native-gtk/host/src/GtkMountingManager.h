@@ -1,5 +1,6 @@
 #pragma once
 
+#include "SurfacePointerHandler.h"
 #include "SurfaceTouchHandler.h"
 #include "TextInputController.h"
 #include "ViewWidget.h"
@@ -16,6 +17,7 @@
 #include <mutex>
 #include <optional>
 #include <unordered_map>
+#include <vector>
 
 namespace rngtk {
 
@@ -48,6 +50,12 @@ class GtkMountingManager
   // goes to. Call on the main thread.
   std::optional<TouchTarget> findTouchTarget(SurfaceId surfaceId, Point point)
       const;
+
+  // Finds the views under `point`, in the surface's coordinates, from the
+  // deepest to the surface's root. Call on the main thread.
+  std::vector<PointerTarget> findPointerTargets(
+      SurfaceId surfaceId,
+      Point point) const;
 
   void executeMount(
       SurfaceId surfaceId,
@@ -97,6 +105,8 @@ class GtkMountingManager
 
   // Where each view's touch events go, by tag.
   std::unordered_map<Tag, SharedTouchEventEmitter> eventEmitters_;
+  // The pointer events each view listens to, by tag.
+  std::unordered_map<Tag, ViewEvents> viewEvents_;
 
   std::unordered_map<Tag, ScrollViewInfo> scrollViews_;
 

@@ -1,10 +1,13 @@
 #include "GtkMountingManager.h"
 #include "PlatformConstantsModule.h"
+#include "SurfacePointerHandler.h"
 #include "SurfaceTouchHandler.h"
 
 #include <folly/dynamic.h>
 #include <glog/logging.h>
 #include <gtk/gtk.h>
+#include <react/featureflags/ReactNativeFeatureFlags.h>
+#include <react/featureflags/ReactNativeFeatureFlagsDefaults.h>
 #include <react/http/IHttpClient.h>
 #include <react/http/IWebSocketClient.h>
 #include <react/logging/DefaultLogger.h>
@@ -55,6 +58,17 @@ struct Host {
   std::shared_ptr<RunLoopObserverManager> runLoopObserverManager;
   std::unique_ptr<ReactHost> reactHost;
   std::unique_ptr<rngtk::SurfaceTouchHandler> touchHandler;
+  std::unique_ptr<rngtk::SurfacePointerHandler> pointerHandler;
+};
+
+class FeatureFlags : public ReactNativeFeatureFlagsDefaults {
+ public:
+  // Pressable's onHoverIn and onHoverOut then use pointer events, which the
+  // host sends. Otherwise they use mouse events, which only some
+  // out-of-tree platforms add to React Native's core.
+  bool shouldPressibilityUseW3CPointerEventsForHover() override {
+    return true;
+  }
 };
 
 // The family of GTK's interface font, for text that sets no fontFamily.
@@ -145,10 +159,12 @@ gboolean onTick(
 }
 
 // Development aids, to check the host without a person at the screen. After
-// the surface opens, they type, then click:
+// the surface opens, they type, then hover, then click:
 // - RNGTK_TYPE=<text> types the text into the focused text input, through
 //   GTK's editing API rather than key events (so without onKeyPress). A
 //   newline presses Return.
+// - RNGTK_HOVER=<x>,<y>[;<x>,<y>...] moves the mouse pointer to those points
+//   of the surface, one after the other, and leaves it on the last.
 // - RNGTK_CLICK=<x>,<y>[,<milliseconds>][;<x>,<y>...] clicks those points of
 //   the surface, one after the other. Each press lasts the given time (100
 //   by default).
@@ -158,6 +174,7 @@ gboolean onTick(
 constexpr guint kClickDelayMs = 400;
 constexpr guint kDefaultClickDurationMs = 100;
 constexpr guint kTimeBetweenClicksMs = 500;
+constexpr guint kTimeBetweenHoversMs = 300;
 constexpr guint kScreenshotDelayMs = 1000;
 constexpr guint kSettleTimeMs = 600;
 
@@ -172,6 +189,30 @@ void runAfter(guint delayMs, std::function<void()> task) {
       },
       new Task(std::move(task)),
       [](gpointer data) { delete static_cast<Task*>(data); });
+}
+
+// Starts moving `start` milliseconds after the surface opens. Returns when
+// the last move happens.
+guint scheduleHovers(Host* host, const std::string& points, guint start) {
+  auto* pointerHandler = host->pointerHandler.get();
+  guint time = start;
+  size_t position = 0;
+  while (position < points.size()) {
+    const size_t separator = std::min(points.find(';', position), points.size());
+    const std::string text = points.substr(position, separator - position);
+    position = separator + 1;
+    Point point;
+    if (std::sscanf(text.c_str(), "%f,%f", &point.x, &point.y) != 2) {
+      std::cerr << "Points in RNGTK_HOVER must be <x>,<y>, not " << text
+                << '\n';
+      continue;
+    }
+    runAfter(time, [pointerHandler, point] {
+      pointerHandler->pointerMoved(point, GdkModifierType{});
+    });
+    time += kTimeBetweenHoversMs;
+  }
+  return time - kTimeBetweenHoversMs;
 }
 
 // Starts clicking `start` milliseconds after the surface opens. Returns when
@@ -233,6 +274,8 @@ void typeText(GtkWidget* window, const std::string& text) {
   }
 }
 
+constexpr guint kScreenshotRetryMs = 100;
+
 gboolean saveScreenshot(gpointer data) {
   GtkWidget* surfaceView = GTK_WIDGET(data);
   const int width = gtk_widget_get_width(surfaceView);
@@ -241,21 +284,27 @@ gboolean saveScreenshot(gpointer data) {
   GdkPaintable* paintable = gtk_widget_paintable_new(surfaceView);
   GtkSnapshot* snapshot = gtk_snapshot_new();
   gdk_paintable_snapshot(paintable, snapshot, width, height);
-  if (GskRenderNode* node = gtk_snapshot_free_to_node(snapshot)) {
-    graphene_rect_t viewport;
-    graphene_rect_init(
-        &viewport, 0, 0, static_cast<float>(width), static_cast<float>(height));
-    GskRenderer* renderer =
-        gtk_native_get_renderer(gtk_widget_get_native(surfaceView));
-    GdkTexture* texture = gsk_renderer_render_texture(renderer, node, &viewport);
-    const char* path = g_getenv("RNGTK_SCREENSHOT");
-    if (!gdk_texture_save_to_png(texture, path)) {
-      std::cerr << "Could not save " << path << '\n';
-    }
-    g_object_unref(texture);
-    gsk_render_node_unref(node);
-  }
   g_object_unref(paintable);
+  GskRenderNode* node = gtk_snapshot_free_to_node(snapshot);
+  if (node == nullptr) {
+    // The window has not been drawn yet, as can happen on a busy system.
+    std::cerr << "RNGTK_SCREENSHOT: nothing drawn yet, trying again\n";
+    g_timeout_add(kScreenshotRetryMs, saveScreenshot, surfaceView);
+    return G_SOURCE_REMOVE;
+  }
+
+  graphene_rect_t viewport;
+  graphene_rect_init(
+      &viewport, 0, 0, static_cast<float>(width), static_cast<float>(height));
+  GskRenderer* renderer =
+      gtk_native_get_renderer(gtk_widget_get_native(surfaceView));
+  GdkTexture* texture = gsk_renderer_render_texture(renderer, node, &viewport);
+  const char* path = g_getenv("RNGTK_SCREENSHOT");
+  if (!gdk_texture_save_to_png(texture, path)) {
+    std::cerr << "Could not save " << path << '\n';
+  }
+  g_object_unref(texture);
+  gsk_render_node_unref(node);
 
   gtk_window_close(GTK_WINDOW(gtk_widget_get_root(surfaceView)));
   return G_SOURCE_REMOVE;
@@ -299,6 +348,15 @@ void onActivate(GtkApplication* application, gpointer data) {
         }
         return std::nullopt;
       });
+  host->pointerHandler = std::make_unique<rngtk::SurfacePointerHandler>(
+      surfaceView,
+      [weakMountingManager = std::weak_ptr(host->mountingManager)](
+          Point point) -> std::vector<rngtk::PointerTarget> {
+        if (auto mountingManager = weakMountingManager.lock()) {
+          return mountingManager->findPointerTargets(kSurfaceId, point);
+        }
+        return {};
+      });
 
   const auto& options = host->options;
   if (!host->reactHost->loadScript(options.bundlePath, options.entry)) {
@@ -336,6 +394,12 @@ void onActivate(GtkApplication* application, gpointer data) {
       typeText(window, text);
     });
   }
+  if (const char* points = g_getenv("RNGTK_HOVER")) {
+    lastInput = scheduleHovers(
+        host,
+        points,
+        lastInput == 0 ? kClickDelayMs : lastInput + kTimeBetweenClicksMs);
+  }
   if (const char* clicks = g_getenv("RNGTK_CLICK")) {
     lastInput = scheduleClicks(
         host,
@@ -356,6 +420,7 @@ void onActivate(GtkApplication* application, gpointer data) {
 void onShutdown(GApplication* /*application*/, gpointer data) {
   auto* host = static_cast<Host*>(data);
   host->touchHandler.reset();
+  host->pointerHandler.reset();
   if (host->reactHost) {
     host->reactHost->stopAllSurfaces();
     host->reactHost.reset();
@@ -445,6 +510,8 @@ int main(int argc, char** argv) {
   if (!options) {
     return 2;
   }
+  // Before anything reads a flag.
+  ReactNativeFeatureFlags::override(std::make_unique<FeatureFlags>());
 
   google::InitGoogleLogging(argv[0]);
   FLAGS_logtostderr = true;

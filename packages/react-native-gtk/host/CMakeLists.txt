@@ -56,6 +56,7 @@ add_executable(rngtk-host
   src/MainThread.cpp
   src/NetworkThread.cpp
   src/PlatformConstantsModule.cpp
+  src/SurfacePointerHandler.cpp
   src/SurfaceTouchHandler.cpp
   src/TextInputController.cpp
   src/ViewWidget.cpp

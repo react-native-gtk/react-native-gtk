@@ -19,7 +19,8 @@ Early scaffolding, targeting React Native 0.88.
 - [x] Touch input: mouse clicks and touchscreen presses reach `Pressable` and other touchables
 - [x] `ScrollView` and `FlatList`, scrolling with the mouse wheel, touchpad, touch and scrollbars
 - [x] `TextInput`, single-line and multiline, with keyboard focus
-- [ ] Hover, pointer events and keyboard events outside text inputs
+- [x] Hover (`onHoverIn`, `onHoverOut`, pointer enter, leave, over, out and move) and the `cursor` style
+- [ ] Pointer down, up and click events, and keyboard events outside text inputs
 - [x] Loading from Metro, with reload, Fast Refresh and the debugger; `fetch` and WebSockets
 - [ ] Core components, accessibility, native modules
 - [ ] `run-gtk` command, third-party native modules, packaging
@@ -72,9 +73,11 @@ yarn bundle:gtk                         # writes apps/playground/build/index.gtk
 `rngtk-host --help` lists the options, such as Metro's address.
 
 Development aids check the host without a person at the screen. After the app opens, they type,
-then click, then take the screenshot:
+then hover, then click, then take the screenshot:
 
 - `RNGTK_TYPE=<text>` types the text into the focused text input. A newline presses Return.
+- `RNGTK_HOVER=<x>,<y>[;<x>,<y>...]` moves the mouse pointer to those points of the app, one
+  after the other, and leaves it on the last.
 - `RNGTK_CLICK=<x>,<y>[,<milliseconds>][;<x>,<y>...]` clicks those points of the app one after
   the other, after it opens. Each press lasts the given time (100 by default).
 - `RNGTK_SCREENSHOT=<file.png>` saves the app's surface to that file once it has settled, then

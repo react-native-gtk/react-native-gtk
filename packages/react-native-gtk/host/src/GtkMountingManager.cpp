@@ -134,7 +134,9 @@ void GtkMountingManager::updateView(
           dynamic_cast<const ViewProps*>(shadowView.props.get())) {
     setViewStyle(view, resolveViewStyle(*props, shadowView.layoutMetrics));
     setViewPointerEvents(view, props->pointerEvents);
+    setViewCursor(view, props->cursor);
     gtk_widget_set_opacity(widget, props->opacity);
+    viewEvents_[shadowView.tag] = props->events;
   }
   eventEmitters_[shadowView.tag] =
       std::dynamic_pointer_cast<const TouchEventEmitter>(
@@ -248,6 +250,53 @@ std::optional<TouchTarget> GtkMountingManager::findTouchTarget(
           : nullptr};
 }
 
+std::vector<PointerTarget> GtkMountingManager::findPointerTargets(
+    SurfaceId surfaceId,
+    Point point) const {
+  auto root = views_.find(surfaceId);
+  if (root == views_.end()) {
+    return {};
+  }
+  auto hit = hitTestView(RNGTK_VIEW(root->second), point);
+  if (!hit) {
+    return {};
+  }
+  auto hitView = views_.find(hit->tag);
+  if (hitView == views_.end()) {
+    return {};
+  }
+
+  std::vector<PointerTarget> targets;
+  const graphene_point_t surfacePoint{point.x, point.y};
+  for (GtkWidget* widget = hitView->second; widget != nullptr;
+       widget = gtk_widget_get_parent(widget)) {
+    // Skips the GTK widgets between views, such as a ScrollView's.
+    if (!RNGTK_IS_VIEW(widget)) {
+      continue;
+    }
+    const Tag tag = viewTag(RNGTK_VIEW(widget));
+    // GTK knows every transform in between, scrolling included.
+    graphene_point_t viewPoint{};
+    if (!gtk_widget_compute_point(
+            root->second, widget, &surfacePoint, &viewPoint)) {
+      continue;
+    }
+    auto eventEmitter = eventEmitters_.find(tag);
+    auto events = viewEvents_.find(tag);
+    targets.push_back(PointerTarget{
+        .tag = tag,
+        .point = {.x = viewPoint.x, .y = viewPoint.y},
+        .eventEmitter = eventEmitter != eventEmitters_.end()
+            ? eventEmitter->second
+            : nullptr,
+        .events = events != viewEvents_.end() ? events->second : ViewEvents{}});
+    if (widget == root->second) {
+      break;
+    }
+  }
+  return targets;
+}
+
 void GtkMountingManager::executeMount(
     SurfaceId surfaceId,
     MountingTransaction&& mountingTransaction) {
@@ -349,6 +398,7 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
         views_.erase(it);
       }
       eventEmitters_.erase(tag);
+      viewEvents_.erase(tag);
       scrollViews_.erase(tag);
       break;
     }

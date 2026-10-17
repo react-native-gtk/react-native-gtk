@@ -18,6 +18,7 @@ export default function App() {
   const [selectedRow, setSelectedRow] = useState(null);
   const [name, setName] = useState('');
   const [submittedName, setSubmittedName] = useState(null);
+  const [hoveredColor, setHoveredColor] = useState(null);
   const scrollViewRef = useRef(null);
 
   return (
@@ -55,9 +56,26 @@ export default function App() {
       </View>
       <View style={styles.row}>
         {COLORS.map(color => (
-          <View key={color} style={[styles.box, {backgroundColor: color}]} />
+          <Pressable
+            key={color}
+            onHoverIn={() => setHoveredColor(color)}
+            onHoverOut={() =>
+              setHoveredColor(current => (current === color ? null : current))
+            }
+            style={[
+              styles.box,
+              styles.hoverable,
+              {backgroundColor: color},
+              hoveredColor === color && styles.boxHovered,
+            ]}
+          />
         ))}
       </View>
+      <Text style={styles.body}>
+        {hoveredColor != null
+          ? `Hovering ${hoveredColor}`
+          : 'Hover over a color'}
+      </Text>
       <View style={styles.row}>
         <View style={[styles.box, styles.bordered]} />
         <View style={[styles.box, styles.leaf]} />
@@ -148,6 +166,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   listRow: {
+    cursor: 'pointer',
     flexDirection: 'row',
     justifyContent: 'space-between',
     paddingVertical: 10,
@@ -204,7 +223,15 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 18,
   },
+  hoverable: {
+    cursor: 'pointer',
+  },
+  boxHovered: {
+    borderWidth: 4,
+    borderColor: '#241f31',
+  },
   button: {
+    cursor: 'pointer',
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 8,
