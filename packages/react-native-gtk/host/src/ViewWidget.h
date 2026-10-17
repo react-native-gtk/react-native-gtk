@@ -5,6 +5,7 @@
 
 #include <array>
 #include <functional>
+#include <optional>
 
 G_BEGIN_DECLS
 
@@ -35,6 +36,15 @@ GtkWidget* createViewWidget();
 void setViewFrame(RngtkView* view, const facebook::react::Rect& frame);
 
 void setViewStyle(RngtkView* view, const ViewStyle& style);
+
+// Draws `layout` over the background, with its top left corner at `origin`
+// and clipped to `clip` if set. Takes ownership of `layout`, which can be
+// null to draw no text.
+void setViewText(
+    RngtkView* view,
+    PangoLayout* layout,
+    graphene_point_t origin,
+    std::optional<graphene_rect_t> clip);
 
 // Calls `callback` whenever GTK allocates the view a new size. The root view
 // of a surface uses it, as it takes its size from the window.

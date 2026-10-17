@@ -10,6 +10,7 @@
 #include <react/logging/DefaultOnJsErrorHandler.h>
 #include <react/renderer/core/LayoutConstraints.h>
 #include <react/renderer/core/LayoutContext.h>
+#include <react/renderer/textlayoutmanager/TextLayoutManager.h>
 #include <react/runtime/ReactHost.h>
 #include <react/utils/ContextContainer.h>
 #include <react/utils/RunLoopObserverManager.h>
@@ -34,6 +35,19 @@ struct Host {
   std::unique_ptr<ReactHost> reactHost;
 };
 
+// The family of GTK's interface font, for text that sets no fontFamily.
+std::string interfaceFontFamily() {
+  gchar* fontName = nullptr;
+  g_object_get(gtk_settings_get_default(), "gtk-font-name", &fontName, nullptr);
+  PangoFontDescription* description =
+      pango_font_description_from_string(fontName != nullptr ? fontName : "");
+  const char* family = pango_font_description_get_family(description);
+  std::string result = family != nullptr ? family : "Sans";
+  pango_font_description_free(description);
+  g_free(fontName);
+  return result;
+}
+
 std::unique_ptr<ReactHost> createReactHost(
     const std::string& appName,
     std::shared_ptr<rngtk::GtkMountingManager> mountingManager,
@@ -49,6 +63,7 @@ std::unique_ptr<ReactHost> createReactHost(
   contextContainer->insert(HttpClientFactoryKey, getHttpClientFactory());
   contextContainer->insert(
       WebSocketClientFactoryKey, getWebSocketClientFactory());
+  contextContainer->insert(DefaultFontFamilyKey, interfaceFontFamily());
 
   // Consulted before ReactCxxPlatform's own modules.
   TurboModuleProviders turboModuleProviders{

@@ -31,6 +31,9 @@ set(REACT_COMMON_DIR "${REACT_NATIVE_DIR}/packages/react-native/ReactCommon")
 set(REACT_CXX_PLATFORM_DIR "${REACT_NATIVE_DIR}/packages/react-native/ReactCxxPlatform")
 # Some ReactCommon CMake files include helpers from ReactAndroid.
 set(REACT_ANDROID_DIR "${REACT_NATIVE_DIR}/packages/react-native/ReactAndroid")
+# The GTK platform's implementations of ReactCommon's platform-specific parts,
+# laid out like ReactCommon's platform directories.
+set(RNGTK_PLATFORM_DIR "${CMAKE_CURRENT_SOURCE_DIR}/platform")
 if(NOT EXISTS "${REACT_COMMON_DIR}")
   message(FATAL_ERROR
     "React Native was not found in ${REACT_NATIVE_DIR}. "

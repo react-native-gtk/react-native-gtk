@@ -8,8 +8,8 @@
 # Most of these are object libraries, whose objects only reach the targets
 # that link them directly, so the list cannot be wrapped in one target.
 #
-# Expects REACT_COMMON_DIR and REACT_CXX_PLATFORM_DIR to be set, and
-# Dependencies.cmake to be included first.
+# Expects REACT_COMMON_DIR, REACT_CXX_PLATFORM_DIR and RNGTK_PLATFORM_DIR to
+# be set, and Dependencies.cmake to be included first.
 
 include_guard(GLOBAL)
 
@@ -84,7 +84,6 @@ set(react_common_modules
   react/renderer/runtimescheduler
   react/renderer/scheduler
   react/renderer/telemetry
-  react/renderer/textlayoutmanager
   react/renderer/uimanager
   react/renderer/viewtransition
   react/renderer/uimanager/consistency
@@ -102,6 +101,39 @@ endforeach()
 
 # Libraries that depend on Yoga through its JNI name.
 add_library(yoga ALIAS yogacore)
+
+# Text layout: ReactCommon's shared sources with the GTK platform's Pango
+# implementation (RNGTK_PLATFORM_DIR), in place of the placeholder in
+# ReactCommon's platform/cxx, which measures every text as empty.
+include("${REACT_COMMON_DIR}/cmake-utils/react-native-flags.cmake")
+pkg_check_modules(PANGO REQUIRED IMPORTED_TARGET pangocairo harfbuzz)
+set(textlayoutmanager_dir "${REACT_COMMON_DIR}/react/renderer/textlayoutmanager")
+file(GLOB textlayoutmanager_SRC CONFIGURE_DEPENDS
+  "${textlayoutmanager_dir}/*.cpp"
+  "${RNGTK_PLATFORM_DIR}/react/renderer/textlayoutmanager/*.cpp")
+add_library(react_renderer_textlayoutmanager OBJECT ${textlayoutmanager_SRC})
+target_include_directories(react_renderer_textlayoutmanager
+  PUBLIC
+    "${textlayoutmanager_dir}"
+    "${REACT_COMMON_DIR}"
+    "${RNGTK_PLATFORM_DIR}")
+target_link_libraries(react_renderer_textlayoutmanager
+  glog
+  folly_runtime
+  react_debug
+  react_renderer_attributedstring
+  react_renderer_componentregistry
+  react_renderer_core
+  react_renderer_debug
+  react_renderer_graphics
+  react_renderer_mapbuffer
+  react_renderer_mounting
+  react_renderer_telemetry
+  react_utils
+  yoga
+  PkgConfig::PANGO)
+target_compile_reactnative_options(react_renderer_textlayoutmanager PRIVATE)
+target_compile_options(react_renderer_textlayoutmanager PRIVATE -Wpedantic)
 
 set(react_cxx_platform_modules
   react/coremodules

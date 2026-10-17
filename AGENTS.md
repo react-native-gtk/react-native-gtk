@@ -24,6 +24,12 @@ never copy upstream code except through the mechanisms below.
     third-party libraries and Hermes, prepares them, and runs codegen. Archive hashes are pinned
     there; update them together with the versions.
   - `host/cmake/ReactNative.cmake` adds the upstream modules, following Fantom's list.
+  - `host/platform` holds the GTK versions of ReactCommon's platform-specific parts, laid out
+    like ReactCommon's `platform/<name>` directories. To replace one, drop the upstream module
+    from `ReactNative.cmake` and define a target with the same name that builds its shared
+    sources with ours, as done for `react_renderer_textlayoutmanager`. Never edit upstream.
+  - Text is measured and drawn with the same Pango layout (`TextLayoutManager::createLayout`),
+    so measurement and drawing cannot disagree. Keep it that way.
   - Build with Clang only. Upstream compiles with `-Werror` and does not build with GCC.
   - React Native calls `IMountingManager` on its JavaScript thread. Use `runOnMainThread`
     (`host/src/MainThread.h`) before touching GTK.

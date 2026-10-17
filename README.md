@@ -15,7 +15,7 @@ Early scaffolding, targeting React Native 0.88.
 - [x] Metro bundles apps for `--platform gtk`, with `Platform.OS === 'gtk'`
 - [x] Native host builds React Native's C++ core and Hermes, and runs an app bundle
 - [x] Host renders views in a GTK window: backgrounds, borders, rounded corners, clipping, opacity
-- [ ] Text, measured and drawn with Pango
+- [x] Text, measured and drawn with Pango
 - [ ] Core components, events, accessibility, native modules
 - [ ] `run-gtk` command, third-party native modules, packaging
 
@@ -27,6 +27,7 @@ Early scaffolding, targeting React Native 0.88.
 | `packages/react-native-gtk/src-gtk` | Hand-written `.gtk.js` files, overlaid on react-native's JavaScript |
 | `packages/react-native-gtk/overrides.json` | Upstream files reused as `.gtk.js` variants, and the upstream base of each hand-written one |
 | `packages/react-native-gtk/host` | The native host (C++20, CMake, GTK 4) |
+| `packages/react-native-gtk/host/platform` | GTK implementations of ReactCommon's platform-specific parts, such as text layout |
 | `apps/playground` | Test app |
 | `vendor/react-native` | Upstream React Native, pinned to the release this branch targets |
 

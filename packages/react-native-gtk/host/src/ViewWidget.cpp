@@ -7,6 +7,9 @@ namespace {
 struct ViewState {
   facebook::react::Rect frame;
   rngtk::ViewStyle style;
+  PangoLayout* textLayout{nullptr};
+  graphene_point_t textOrigin{};
+  std::optional<graphene_rect_t> textClip;
   std::function<void(int, int)> onResize;
   int width{-1};
   int height{-1};
@@ -33,7 +36,9 @@ void rngtk_view_dispose(GObject* object) {
 }
 
 void rngtk_view_finalize(GObject* object) {
-  delete RNGTK_VIEW(object)->state;
+  auto* state = RNGTK_VIEW(object)->state;
+  g_clear_object(&state->textLayout);
+  delete state;
   G_OBJECT_CLASS(rngtk_view_parent_class)->finalize(object);
 }
 
@@ -81,8 +86,24 @@ void rngtk_view_size_allocate(
   }
 }
 
+void snapshotText(const ViewState& state, GtkSnapshot* snapshot) {
+  if (state.textClip) {
+    gtk_snapshot_push_clip(snapshot, &*state.textClip);
+  }
+  gtk_snapshot_save(snapshot);
+  gtk_snapshot_translate(snapshot, &state.textOrigin);
+  // Every run sets its own color; this is only a fallback.
+  constexpr GdkRGBA kBlack{.red = 0, .green = 0, .blue = 0, .alpha = 1};
+  gtk_snapshot_append_layout(snapshot, state.textLayout, &kBlack);
+  gtk_snapshot_restore(snapshot);
+  if (state.textClip) {
+    gtk_snapshot_pop(snapshot);
+  }
+}
+
 void rngtk_view_snapshot(GtkWidget* widget, GtkSnapshot* snapshot) {
-  const auto& style = RNGTK_VIEW(widget)->state->style;
+  const auto& state = *RNGTK_VIEW(widget)->state;
+  const auto& style = state.style;
 
   graphene_rect_t bounds;
   graphene_rect_init(
@@ -111,6 +132,10 @@ void rngtk_view_snapshot(GtkWidget* widget, GtkSnapshot* snapshot) {
     if (rounded) {
       gtk_snapshot_pop(snapshot);
     }
+  }
+
+  if (state.textLayout != nullptr) {
+    snapshotText(state, snapshot);
   }
 
   if (style.clipsChildren) {
@@ -173,6 +198,19 @@ void setViewFrame(RngtkView* view, const facebook::react::Rect& frame) {
 
 void setViewStyle(RngtkView* view, const ViewStyle& style) {
   view->state->style = style;
+  gtk_widget_queue_draw(GTK_WIDGET(view));
+}
+
+void setViewText(
+    RngtkView* view,
+    PangoLayout* layout,
+    graphene_point_t origin,
+    std::optional<graphene_rect_t> clip) {
+  auto* state = view->state;
+  g_clear_object(&state->textLayout);
+  state->textLayout = layout;
+  state->textOrigin = origin;
+  state->textClip = clip;
   gtk_widget_queue_draw(GTK_WIDGET(view));
 }
 

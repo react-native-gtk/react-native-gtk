@@ -1,0 +1,563 @@
+#include "TextLayoutManager.h"
+
+#include <react/renderer/textlayoutmanager/TextMeasurementRounding.h>
+
+#include <hb-ot.h>
+#include <pango/pangocairo.h>
+
+#include <cmath>
+#include <vector>
+
+namespace facebook::react {
+
+namespace {
+
+// React Native's default font size.
+constexpr Float kDefaultFontSize = 14;
+
+int toPangoUnits(Float value) {
+  return static_cast<int>(std::lround(value * PANGO_SCALE));
+}
+
+Float fromPangoUnits(int value) {
+  return static_cast<Float>(value) / PANGO_SCALE;
+}
+
+guint16 toPangoColorComponent(float component) {
+  return static_cast<guint16>(std::lround(component * 65535));
+}
+
+PangoContext* createPangoContext() {
+  // Pango's default font map is per thread.
+  PangoContext* context =
+      pango_font_map_create_context(pango_cairo_font_map_get_default());
+  // Lay text out as GTK 4 does: unhinted metrics and fractional positions.
+  cairo_font_options_t* options = cairo_font_options_create();
+  cairo_font_options_set_hint_metrics(options, CAIRO_HINT_METRICS_OFF);
+  pango_cairo_context_set_font_options(context, options);
+  cairo_font_options_destroy(options);
+  pango_context_set_round_glyph_positions(context, FALSE);
+  return context;
+}
+
+// Pango contexts are not thread-safe. Text is measured on React Native's
+// threads and drawn on the main thread, so each thread gets its own.
+PangoContext* pangoContextForCurrentThread() {
+  thread_local std::unique_ptr<PangoContext, void (*)(gpointer)> context{
+      createPangoContext(), g_object_unref};
+  return context.get();
+}
+
+PangoFontDescription* createFontDescription(
+    const TextAttributes& attributes,
+    const std::string& defaultFontFamily) {
+  PangoFontDescription* description = pango_font_description_new();
+
+  const auto& family = attributes.fontFamily;
+  pango_font_description_set_family(
+      description,
+      family.empty() || family == "System" ? defaultFontFamily.c_str()
+                                           : family.c_str());
+
+  Float size = std::isnan(attributes.fontSize) ? kDefaultFontSize
+                                               : attributes.fontSize;
+  if (attributes.allowFontScaling.value_or(true) &&
+      !std::isnan(attributes.fontSizeMultiplier)) {
+    size *= attributes.fontSizeMultiplier;
+  }
+  // Absolute sizes are in pixels, React Native's unit, whatever the
+  // display's resolution.
+  pango_font_description_set_absolute_size(description, size * PANGO_SCALE);
+
+  if (attributes.fontWeight) {
+    // Both use the CSS weight scale.
+    pango_font_description_set_weight(
+        description, static_cast<PangoWeight>(*attributes.fontWeight));
+  }
+  if (attributes.fontStyle == FontStyle::Italic) {
+    pango_font_description_set_style(description, PANGO_STYLE_ITALIC);
+  } else if (attributes.fontStyle == FontStyle::Oblique) {
+    pango_font_description_set_style(description, PANGO_STYLE_OBLIQUE);
+  }
+  return description;
+}
+
+void insertAttribute(
+    PangoAttrList* list,
+    PangoAttribute* attribute,
+    size_t start,
+    size_t end) {
+  attribute->start_index = static_cast<guint>(start);
+  attribute->end_index = static_cast<guint>(end);
+  pango_attr_list_insert(list, attribute);
+}
+
+void insertColorAttributes(
+    PangoAttrList* list,
+    const SharedColor& color,
+    PangoAttribute* (*colorAttribute)(guint16, guint16, guint16),
+    PangoAttribute* (*alphaAttribute)(guint16),
+    size_t start,
+    size_t end) {
+  const auto components = colorComponentsFromColor(color);
+  insertAttribute(
+      list,
+      colorAttribute(
+          toPangoColorComponent(components.red),
+          toPangoColorComponent(components.green),
+          toPangoColorComponent(components.blue)),
+      start,
+      end);
+  if (components.alpha < 1) {
+    insertAttribute(
+        list,
+        alphaAttribute(toPangoColorComponent(components.alpha)),
+        start,
+        end);
+  }
+}
+
+void insertTextAttributes(
+    PangoAttrList* list,
+    const TextAttributes& attributes,
+    const std::string& defaultFontFamily,
+    size_t start,
+    size_t end) {
+  PangoFontDescription* fontDescription =
+      createFontDescription(attributes, defaultFontFamily);
+  insertAttribute(
+      list, pango_attr_font_desc_new(fontDescription), start, end);
+  pango_font_description_free(fontDescription);
+
+  // Text without a color is black, as on other platforms.
+  insertColorAttributes(
+      list,
+      attributes.foregroundColor ? attributes.foregroundColor
+                                 : SharedColor{hostPlatformColorFromRGBA(
+                                       0, 0, 0, 255)},
+      pango_attr_foreground_new,
+      pango_attr_foreground_alpha_new,
+      start,
+      end);
+  if (attributes.backgroundColor) {
+    insertColorAttributes(
+        list,
+        attributes.backgroundColor,
+        pango_attr_background_new,
+        pango_attr_background_alpha_new,
+        start,
+        end);
+  }
+
+  if (!std::isnan(attributes.letterSpacing)) {
+    insertAttribute(
+        list,
+        pango_attr_letter_spacing_new(toPangoUnits(attributes.letterSpacing)),
+        start,
+        end);
+  }
+  if (!std::isnan(attributes.lineHeight)) {
+    insertAttribute(
+        list,
+        pango_attr_line_height_new_absolute(
+            toPangoUnits(attributes.lineHeight)),
+        start,
+        end);
+  }
+
+  const auto decoration =
+      attributes.textDecorationLineType.value_or(TextDecorationLineType::None);
+  const bool underline = decoration == TextDecorationLineType::Underline ||
+      decoration == TextDecorationLineType::UnderlineStrikethrough;
+  const bool strikethrough =
+      decoration == TextDecorationLineType::Strikethrough ||
+      decoration == TextDecorationLineType::UnderlineStrikethrough;
+  if (underline) {
+    PangoUnderline style = PANGO_UNDERLINE_SINGLE;
+    switch (attributes.textDecorationStyle.value_or(TextDecorationStyle::Solid)) {
+      case TextDecorationStyle::Double:
+        style = PANGO_UNDERLINE_DOUBLE;
+        break;
+      case TextDecorationStyle::Wavy:
+        style = PANGO_UNDERLINE_ERROR;
+        break;
+      default:
+        break;
+    }
+    insertAttribute(list, pango_attr_underline_new(style), start, end);
+  }
+  if (strikethrough) {
+    insertAttribute(list, pango_attr_strikethrough_new(TRUE), start, end);
+  }
+  if ((underline || strikethrough) && attributes.textDecorationColor) {
+    const auto components =
+        colorComponentsFromColor(attributes.textDecorationColor);
+    const auto red = toPangoColorComponent(components.red);
+    const auto green = toPangoColorComponent(components.green);
+    const auto blue = toPangoColorComponent(components.blue);
+    if (underline) {
+      insertAttribute(
+          list, pango_attr_underline_color_new(red, green, blue), start, end);
+    }
+    if (strikethrough) {
+      insertAttribute(
+          list,
+          pango_attr_strikethrough_color_new(red, green, blue),
+          start,
+          end);
+    }
+  }
+}
+
+std::string transformText(
+    const std::string& text,
+    std::optional<TextTransform> transform) {
+  auto transformWith = [&](gchar* (*function)(const gchar*, gssize)) {
+    gchar* transformed = function(text.data(), static_cast<gssize>(text.size()));
+    std::string result{transformed};
+    g_free(transformed);
+    return result;
+  };
+
+  switch (transform.value_or(TextTransform::None)) {
+    case TextTransform::Uppercase:
+      return transformWith(g_utf8_strup);
+    case TextTransform::Lowercase:
+      return transformWith(g_utf8_strdown);
+    case TextTransform::Capitalize: {
+      std::string result;
+      bool atWordStart = true;
+      for (const gchar* p = text.data(); p < text.data() + text.size();
+           p = g_utf8_next_char(p)) {
+        gunichar character = g_utf8_get_char(p);
+        if (atWordStart) {
+          character = g_unichar_totitle(character);
+        }
+        atWordStart = !g_unichar_isalnum(character);
+        gchar buffer[6];
+        result.append(buffer, g_unichar_to_utf8(character, buffer));
+      }
+      return result;
+    }
+    default:
+      return text;
+  }
+}
+
+PangoAlignment toPangoAlignment(TextAlignment alignment) {
+  // With Pango's automatic direction, left and right swap for right-to-left
+  // text, so "left" means the start of the line.
+  switch (alignment) {
+    case TextAlignment::Center:
+      return PANGO_ALIGN_CENTER;
+    case TextAlignment::Right:
+    case TextAlignment::End:
+      return PANGO_ALIGN_RIGHT;
+    default:
+      return PANGO_ALIGN_LEFT;
+  }
+}
+
+PangoEllipsizeMode toPangoEllipsizeMode(EllipsizeMode mode) {
+  switch (mode) {
+    case EllipsizeMode::Head:
+      return PANGO_ELLIPSIZE_START;
+    case EllipsizeMode::Middle:
+      return PANGO_ELLIPSIZE_MIDDLE;
+    case EllipsizeMode::Tail:
+      return PANGO_ELLIPSIZE_END;
+    case EllipsizeMode::Clip:
+      return PANGO_ELLIPSIZE_NONE;
+  }
+  return PANGO_ELLIPSIZE_END;
+}
+
+// The number of lines drawn: all of them, unless numberOfLines cuts the
+// text without an ellipsis, which Pango cannot do itself.
+int visibleLineCount(
+    PangoLayout* layout,
+    const ParagraphAttributes& paragraphAttributes) {
+  const int lineCount = pango_layout_get_line_count(layout);
+  if (paragraphAttributes.maximumNumberOfLines > 0 &&
+      paragraphAttributes.ellipsizeMode == EllipsizeMode::Clip) {
+    return std::min(lineCount, paragraphAttributes.maximumNumberOfLines);
+  }
+  return lineCount;
+}
+
+Size measureLayout(
+    PangoLayout* layout,
+    const ParagraphAttributes& paragraphAttributes) {
+  const int lineCount = visibleLineCount(layout, paragraphAttributes);
+  if (lineCount == pango_layout_get_line_count(layout)) {
+    PangoRectangle logical;
+    pango_layout_get_extents(layout, nullptr, &logical);
+    return Size{
+        .width = fromPangoUnits(logical.width),
+        .height = fromPangoUnits(logical.height)};
+  }
+
+  int width = 0;
+  int bottom = 0;
+  PangoLayoutIter* iter = pango_layout_get_iter(layout);
+  for (int line = 0; line < lineCount; ++line) {
+    PangoRectangle logical;
+    pango_layout_iter_get_line_extents(iter, nullptr, &logical);
+    width = std::max(width, logical.width);
+    bottom = logical.y + logical.height;
+    pango_layout_iter_next_line(iter);
+  }
+  pango_layout_iter_free(iter);
+  return Size{.width = fromPangoUnits(width), .height = fromPangoUnits(bottom)};
+}
+
+// The text is drawn at its measured width. Pango can need a little more than
+// a layout's extents to break its lines the same way at that width, for
+// example the letter spacing after a line's last character. Widens `size`,
+// one device pixel at a time, until it does.
+void widenToKeepLineBreaks(
+    PangoLayout* layout,
+    Size& size,
+    Float pointScaleFactor) {
+  constexpr int kMaxAttempts = 8;
+  const int lineCount = pango_layout_get_line_count(layout);
+  const bool ellipsized = pango_layout_is_ellipsized(layout);
+  const int width = pango_layout_get_width(layout);
+  for (int attempt = 0; attempt < kMaxAttempts; ++attempt) {
+    pango_layout_set_width(layout, toPangoUnits(size.width));
+    if (pango_layout_get_line_count(layout) == lineCount &&
+        static_cast<bool>(pango_layout_is_ellipsized(layout)) == ellipsized) {
+      break;
+    }
+    size.width += 1 / pointScaleFactor;
+  }
+  pango_layout_set_width(layout, width);
+}
+
+// An inline view inside text, which reserves its size on the line.
+struct InlineView {
+  int index;
+  Size size;
+};
+
+// Where each inline view goes, in the order the views appear: sitting on the
+// baseline of its line.
+TextMeasurement::Attachments measureAttachments(
+    PangoLayout* layout,
+    const std::vector<InlineView>& inlineViews) {
+  TextMeasurement::Attachments attachments;
+  if (inlineViews.empty()) {
+    return attachments;
+  }
+  PangoLayoutIter* iter = pango_layout_get_iter(layout);
+  auto next = inlineViews.begin();
+  do {
+    if (pango_layout_iter_get_index(iter) != next->index) {
+      continue;
+    }
+    PangoRectangle logical;
+    pango_layout_iter_get_char_extents(iter, &logical);
+    const Float baseline = fromPangoUnits(pango_layout_iter_get_baseline(iter));
+    attachments.push_back(TextMeasurement::Attachment{
+        .frame =
+            {.origin =
+                 {.x = fromPangoUnits(logical.x),
+                  .y = baseline - next->size.height},
+             .size = next->size},
+        .isClipped = false});
+    ++next;
+  } while (next != inlineViews.end() && pango_layout_iter_next_char(iter));
+  pango_layout_iter_free(iter);
+  return attachments;
+}
+
+Float fontMetric(PangoFont* font, hb_ot_metrics_tag_t tag) {
+  hb_position_t position = 0;
+  hb_ot_metrics_get_position_with_fallback(
+      pango_font_get_hb_font(font), tag, &position);
+  // Pango scales its HarfBuzz fonts to Pango units.
+  return fromPangoUnits(position);
+}
+
+PangoLayoutPtr buildLayout(
+    const AttributedString& attributedString,
+    const ParagraphAttributes& paragraphAttributes,
+    Float width,
+    const std::string& defaultFontFamily,
+    std::vector<InlineView>* inlineViews) {
+  PangoLayoutPtr layout{pango_layout_new(pangoContextForCurrentThread())};
+  PangoAttrList* attributes = pango_attr_list_new();
+  std::string text;
+  std::optional<TextAlignment> alignment =
+      attributedString.getBaseTextAttributes().alignment;
+
+  for (const auto& fragment : attributedString.getFragments()) {
+    const size_t start = text.size();
+    if (fragment.isAttachment()) {
+      // Reserves the inline view's size on the baseline.
+      text += fragment.string;
+      const auto& size = fragment.parentShadowView.layoutMetrics.frame.size;
+      PangoRectangle rectangle{
+          .x = 0,
+          .y = -toPangoUnits(size.height),
+          .width = toPangoUnits(size.width),
+          .height = toPangoUnits(size.height)};
+      insertAttribute(
+          attributes,
+          pango_attr_shape_new(&rectangle, &rectangle),
+          start,
+          text.size());
+      if (inlineViews != nullptr) {
+        inlineViews->push_back({.index = static_cast<int>(start), .size = size});
+      }
+      continue;
+    }
+    text += transformText(fragment.string, fragment.textAttributes.textTransform);
+    insertTextAttributes(
+        attributes,
+        fragment.textAttributes,
+        defaultFontFamily,
+        start,
+        text.size());
+    if (!alignment) {
+      alignment = fragment.textAttributes.alignment;
+    }
+  }
+
+  // Sets the height of empty text and of empty lines.
+  PangoFontDescription* baseFont = createFontDescription(
+      attributedString.getBaseTextAttributes(), defaultFontFamily);
+  pango_layout_set_font_description(layout.get(), baseFont);
+  pango_font_description_free(baseFont);
+
+  pango_layout_set_text(layout.get(), text.data(), static_cast<int>(text.size()));
+  pango_layout_set_attributes(layout.get(), attributes);
+  pango_attr_list_unref(attributes);
+
+  const auto textAlignment = alignment.value_or(TextAlignment::Natural);
+  pango_layout_set_alignment(layout.get(), toPangoAlignment(textAlignment));
+  pango_layout_set_justify(
+      layout.get(), textAlignment == TextAlignment::Justified);
+
+  pango_layout_set_wrap(layout.get(), PANGO_WRAP_WORD_CHAR);
+  if (std::isfinite(width) && width > 0) {
+    pango_layout_set_width(layout.get(), toPangoUnits(width));
+  }
+  if (paragraphAttributes.maximumNumberOfLines > 0 &&
+      paragraphAttributes.ellipsizeMode != EllipsizeMode::Clip) {
+    pango_layout_set_ellipsize(
+        layout.get(), toPangoEllipsizeMode(paragraphAttributes.ellipsizeMode));
+    // A negative height is a number of lines.
+    pango_layout_set_height(
+        layout.get(), -paragraphAttributes.maximumNumberOfLines);
+  }
+  return layout;
+}
+
+} // namespace
+
+TextLayoutManager::TextLayoutManager(
+    const std::shared_ptr<const ContextContainer>& contextContainer)
+    : contextContainer_(contextContainer),
+      textMeasureCache_(kSimpleThreadSafeCacheSizeCap),
+      lineMeasureCache_(kSimpleThreadSafeCacheSizeCap),
+      defaultFontFamily_(contextContainer->find<std::string>(DefaultFontFamilyKey)
+                             .value_or("Sans")) {}
+
+PangoLayoutPtr TextLayoutManager::createLayout(
+    const AttributedString& attributedString,
+    const ParagraphAttributes& paragraphAttributes,
+    Float width) const {
+  return buildLayout(
+      attributedString,
+      paragraphAttributes,
+      width,
+      defaultFontFamily_,
+      /*attachmentIndices=*/nullptr);
+}
+
+TextMeasurement TextLayoutManager::measure(
+    const AttributedStringBox& attributedStringBox,
+    const ParagraphAttributes& paragraphAttributes,
+    const TextLayoutContext& layoutContext,
+    const LayoutConstraints& layoutConstraints) const {
+  const auto& attributedString = attributedStringBox.getValue();
+  auto measurement = textMeasureCache_.get(
+      {.attributedString = attributedString,
+       .paragraphAttributes = paragraphAttributes,
+       .layoutConstraints = layoutConstraints,
+       .pointScaleFactor = layoutContext.pointScaleFactor},
+      [&] {
+        std::vector<InlineView> inlineViews;
+        auto layout = buildLayout(
+            attributedString,
+            paragraphAttributes,
+            layoutConstraints.maximumSize.width,
+            defaultFontFamily_,
+            &inlineViews);
+        auto size = internal_roundTextMeasurementToPixelGrid(
+            measureLayout(layout.get(), paragraphAttributes),
+            layoutContext.pointScaleFactor);
+        widenToKeepLineBreaks(
+            layout.get(), size, layoutContext.pointScaleFactor);
+        return TextMeasurement{
+            .size = size,
+            .attachments = measureAttachments(layout.get(), inlineViews)};
+      });
+  measurement.size = layoutConstraints.clamp(measurement.size);
+  return measurement;
+}
+
+LinesMeasurements TextLayoutManager::measureLines(
+    const AttributedStringBox& attributedStringBox,
+    const ParagraphAttributes& paragraphAttributes,
+    const Size& size) const {
+  const auto& attributedString = attributedStringBox.getValue();
+  return lineMeasureCache_.get(
+      {.attributedString = attributedString,
+       .paragraphAttributes = paragraphAttributes,
+       .size = size},
+      [&] {
+        auto layout =
+            createLayout(attributedString, paragraphAttributes, size.width);
+        const char* text = pango_layout_get_text(layout.get());
+        const int lineCount = visibleLineCount(layout.get(), paragraphAttributes);
+
+        LinesMeasurements lines;
+        PangoLayoutIter* iter = pango_layout_get_iter(layout.get());
+        for (int index = 0; index < lineCount; ++index) {
+          PangoLayoutLine* line = pango_layout_iter_get_line_readonly(iter);
+          PangoRectangle logical;
+          pango_layout_iter_get_line_extents(iter, nullptr, &logical);
+          const int baseline = pango_layout_iter_get_baseline(iter);
+
+          Float capHeight = 0;
+          Float xHeight = 0;
+          if (line->runs != nullptr) {
+            PangoFont* font =
+                static_cast<PangoGlyphItem*>(line->runs->data)->item->analysis.font;
+            capHeight = fontMetric(font, HB_OT_METRICS_TAG_CAP_HEIGHT);
+            xHeight = fontMetric(font, HB_OT_METRICS_TAG_X_HEIGHT);
+          }
+
+          lines.emplace_back(
+              std::string(text + line->start_index, line->length),
+              Rect{
+                  .origin =
+                      {.x = fromPangoUnits(logical.x),
+                       .y = fromPangoUnits(logical.y)},
+                  .size =
+                      {.width = fromPangoUnits(logical.width),
+                       .height = fromPangoUnits(logical.height)}},
+              /*descender=*/fromPangoUnits(logical.y + logical.height - baseline),
+              capHeight,
+              /*ascender=*/fromPangoUnits(baseline - logical.y),
+              xHeight);
+          pango_layout_iter_next_line(iter);
+        }
+        pango_layout_iter_free(iter);
+        return lines;
+      });
+}
+
+} // namespace facebook::react

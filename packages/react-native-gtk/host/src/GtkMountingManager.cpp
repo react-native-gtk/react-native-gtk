@@ -4,8 +4,13 @@
 #include "ViewWidget.h"
 
 #include <glog/logging.h>
+#include <react/renderer/components/text/ParagraphState.h>
 #include <react/renderer/components/view/ViewProps.h>
+#include <react/renderer/core/ConcreteState.h>
 #include <react/renderer/scheduler/Scheduler.h>
+#include <react/renderer/textlayoutmanager/TextLayoutManager.h>
+
+#include <string_view>
 
 namespace rngtk {
 
@@ -57,6 +62,53 @@ ViewStyle resolveViewStyle(const ViewProps& props, const LayoutMetrics& layout) 
   };
 }
 
+// Lays out a paragraph's text with the text layout manager that measured it,
+// so it is drawn exactly as it was measured.
+void updateParagraphText(RngtkView* view, const ShadowView& shadowView) {
+  auto state = std::dynamic_pointer_cast<const ConcreteState<ParagraphState>>(
+      shadowView.state);
+  if (!state) {
+    return;
+  }
+  const auto& data = state->getData();
+  auto textLayoutManager = data.layoutManager.lock();
+  if (!textLayoutManager) {
+    return;
+  }
+
+  // Text goes inside the paragraph's padding and border.
+  const auto& layout = shadowView.layoutMetrics;
+  const auto& insets = layout.contentInsets;
+  graphene_rect_t contentBox;
+  graphene_rect_init(
+      &contentBox,
+      static_cast<float>(insets.left),
+      static_cast<float>(insets.top),
+      static_cast<float>(layout.frame.size.width - insets.left - insets.right),
+      static_cast<float>(
+          layout.frame.size.height - insets.top - insets.bottom));
+
+  const auto& paragraphAttributes = data.paragraphAttributes;
+  // numberOfLines without an ellipsis cuts the text at the paragraph's
+  // bottom, which Pango cannot do by itself.
+  std::optional<graphene_rect_t> clip;
+  if (paragraphAttributes.maximumNumberOfLines > 0 &&
+      paragraphAttributes.ellipsizeMode == EllipsizeMode::Clip) {
+    clip = contentBox;
+  }
+
+  setViewText(
+      view,
+      textLayoutManager
+          ->createLayout(
+              data.attributedString,
+              paragraphAttributes,
+              contentBox.size.width)
+          .release(),
+      contentBox.origin,
+      clip);
+}
+
 void updateView(GtkWidget* widget, const ShadowView& shadowView) {
   auto* view = RNGTK_VIEW(widget);
   setViewFrame(view, shadowView.layoutMetrics.frame);
@@ -65,6 +117,9 @@ void updateView(GtkWidget* widget, const ShadowView& shadowView) {
           dynamic_cast<const ViewProps*>(shadowView.props.get())) {
     setViewStyle(view, resolveViewStyle(*props, shadowView.layoutMetrics));
     gtk_widget_set_opacity(widget, props->opacity);
+  }
+  if (std::string_view{shadowView.componentName} == "Paragraph") {
+    updateParagraphText(view, shadowView);
   }
 }
 

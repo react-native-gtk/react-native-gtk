@@ -19,6 +19,28 @@ export default function App() {
         <View style={[styles.box, styles.translucent]} />
       </View>
       <Text style={styles.label}>Running on {Platform.OS}</Text>
+      <View style={styles.card}>
+        <Text style={styles.body}>
+          Plain, <Text style={styles.bold}>bold</Text>,{' '}
+          <Text style={styles.italic}>italic</Text>,{' '}
+          <Text style={styles.colored}>colored</Text>,{' '}
+          <Text style={styles.underlined}>underlined</Text> and{' '}
+          <Text style={styles.struck}>struck</Text> text, wrapping inside the
+          card's padding and border.
+        </Text>
+        <Text style={styles.body} numberOfLines={1}>
+          A single line that is far too long to fit, so it ends with an
+          ellipsis instead of wrapping onto a second line.
+        </Text>
+        <Text style={styles.body}>
+          An inline <View style={styles.inlineView} /> view sits on the line.
+        </Text>
+        <View style={styles.baselineRow}>
+          <Text style={styles.big}>Big</Text>
+          <Text style={styles.body}>on the same baseline</Text>
+          <Text style={styles.caps}>spaced caps</Text>
+        </View>
+      </View>
     </View>
   );
 }
@@ -70,5 +92,54 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 18,
+  },
+  card: {
+    width: 420,
+    padding: 16,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: '#deddda',
+    borderRadius: 12,
+    backgroundColor: '#fafafa',
+  },
+  body: {
+    fontSize: 15,
+    color: '#3d3846',
+  },
+  bold: {
+    fontWeight: 'bold',
+  },
+  italic: {
+    fontStyle: 'italic',
+  },
+  colored: {
+    color: '#c01c28',
+  },
+  underlined: {
+    textDecorationLine: 'underline',
+  },
+  struck: {
+    textDecorationLine: 'line-through',
+  },
+  inlineView: {
+    width: 24,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: '#3584e4',
+  },
+  baselineRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 8,
+  },
+  big: {
+    fontSize: 32,
+    fontWeight: '800',
+  },
+  caps: {
+    fontSize: 12,
+    letterSpacing: 2,
+    textTransform: 'uppercase',
+    color: '#9a9996',
   },
 });
