@@ -1,5 +1,6 @@
 #include "GtkMountingManager.h"
 #include "PlatformConstantsModule.h"
+#include "SurfaceTouchHandler.h"
 
 #include <folly/dynamic.h>
 #include <glog/logging.h>
@@ -15,6 +16,8 @@
 #include <react/utils/ContextContainer.h>
 #include <react/utils/RunLoopObserverManager.h>
 
+#include <cstdio>
+#include <functional>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -33,6 +36,7 @@ struct Host {
   std::shared_ptr<rngtk::GtkMountingManager> mountingManager;
   std::shared_ptr<RunLoopObserverManager> runLoopObserverManager;
   std::unique_ptr<ReactHost> reactHost;
+  std::unique_ptr<rngtk::SurfaceTouchHandler> touchHandler;
 };
 
 // The family of GTK's interface font, for text that sets no fontFamily.
@@ -113,9 +117,45 @@ gboolean onTick(
   return G_SOURCE_CONTINUE;
 }
 
-// Development aid: with RNGTK_SCREENSHOT=<file.png>, the host saves the
-// surface to that file a second after it opens, then quits.
+// Development aids, to check the host without a person at the screen:
+// - RNGTK_CLICK=<x>,<y>[,<milliseconds>] presses that point of the surface
+//   after it opens, and releases it after the given time (100 by default).
+// - RNGTK_SCREENSHOT=<file.png> saves the surface to that file a second
+//   after it opens, then quits.
+constexpr guint kClickDelayMs = 400;
+constexpr guint kDefaultClickDurationMs = 100;
 constexpr guint kScreenshotDelayMs = 1000;
+
+void runAfter(guint delayMs, std::function<void()> task) {
+  using Task = std::function<void()>;
+  g_timeout_add_full(
+      G_PRIORITY_DEFAULT,
+      delayMs,
+      [](gpointer data) -> gboolean {
+        (*static_cast<Task*>(data))();
+        return G_SOURCE_REMOVE;
+      },
+      new Task(std::move(task)),
+      [](gpointer data) { delete static_cast<Task*>(data); });
+}
+
+void scheduleClick(Host* host, const char* position) {
+  Point point;
+  guint durationMs = kDefaultClickDurationMs;
+  if (std::sscanf(position, "%f,%f,%u", &point.x, &point.y, &durationMs) < 2) {
+    std::cerr << "RNGTK_CLICK must be <x>,<y>[,<milliseconds>], not "
+              << position << '\n';
+    return;
+  }
+  // Both run before the screenshot, while the handler exists.
+  auto* touchHandler = host->touchHandler.get();
+  runAfter(kClickDelayMs, [touchHandler, point] {
+    touchHandler->touchBegan(point);
+  });
+  runAfter(kClickDelayMs + durationMs, [touchHandler, point] {
+    touchHandler->touchEnded(point);
+  });
+}
 
 gboolean saveScreenshot(gpointer data) {
   GtkWidget* surfaceView = GTK_WIDGET(data);
@@ -169,6 +209,15 @@ void onActivate(GtkApplication* application, gpointer data) {
             layoutContextForWidget(window));
       });
   gtk_window_set_child(GTK_WINDOW(window), surfaceView);
+  host->touchHandler = std::make_unique<rngtk::SurfaceTouchHandler>(
+      surfaceView,
+      [weakMountingManager = std::weak_ptr(host->mountingManager)](
+          Point point) -> std::optional<rngtk::TouchTarget> {
+        if (auto mountingManager = weakMountingManager.lock()) {
+          return mountingManager->findTouchTarget(kSurfaceId, point);
+        }
+        return std::nullopt;
+      });
 
   if (!host->reactHost->loadScript(host->bundlePath, host->bundlePath)) {
     std::cerr << "Could not load " << host->bundlePath << '\n';
@@ -188,6 +237,9 @@ void onActivate(GtkApplication* application, gpointer data) {
       window, onTick, host->runLoopObserverManager.get(), nullptr);
   gtk_window_present(GTK_WINDOW(window));
 
+  if (const char* click = g_getenv("RNGTK_CLICK")) {
+    scheduleClick(host, click);
+  }
   if (g_getenv("RNGTK_SCREENSHOT") != nullptr) {
     g_timeout_add(kScreenshotDelayMs, saveScreenshot, surfaceView);
   }
@@ -195,6 +247,7 @@ void onActivate(GtkApplication* application, gpointer data) {
 
 void onShutdown(GApplication* /*application*/, gpointer data) {
   auto* host = static_cast<Host*>(data);
+  host->touchHandler.reset();
   if (host->reactHost) {
     host->reactHost->stopAllSurfaces();
     host->reactHost.reset();

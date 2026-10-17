@@ -1,6 +1,8 @@
 #pragma once
 
 #include <gtk/gtk.h>
+#include <react/renderer/components/view/primitives.h>
+#include <react/renderer/core/ReactPrimitives.h>
 #include <react/renderer/graphics/Rect.h>
 
 #include <array>
@@ -29,8 +31,8 @@ struct ViewStyle {
   bool clipsChildren{false};
 };
 
-// Returns a new floating reference.
-GtkWidget* createViewWidget();
+// Returns a new floating reference to a widget for the view with `tag`.
+GtkWidget* createViewWidget(facebook::react::Tag tag);
 
 // Sets where the view goes in its parent, in logical pixels.
 void setViewFrame(RngtkView* view, const facebook::react::Rect& frame);
@@ -45,6 +47,23 @@ void setViewText(
     PangoLayout* layout,
     graphene_point_t origin,
     std::optional<graphene_rect_t> clip);
+
+void setViewPointerEvents(
+    RngtkView* view,
+    facebook::react::PointerEventsMode pointerEvents);
+
+struct HitTestResult {
+  facebook::react::Tag tag;
+  // The point in the coordinates of the view that was hit.
+  facebook::react::Point point;
+};
+
+// Finds the view under `point`, given in `view`'s coordinates, as React Native
+// does: the topmost child wins, pointerEvents can exclude a view or its
+// children, and children outside their parent are hit unless it clips them.
+std::optional<HitTestResult> hitTestView(
+    RngtkView* view,
+    facebook::react::Point point);
 
 // Calls `callback` whenever GTK allocates the view a new size. The root view
 // of a surface uses it, as it takes its size from the window.

@@ -1,8 +1,11 @@
-import {Platform, StyleSheet, Text, View} from 'react-native';
+import {useState} from 'react';
+import {Platform, Pressable, StyleSheet, Text, View} from 'react-native';
 
 const COLORS = ['#e01b24', '#33d17a', '#3584e4'];
 
 export default function App() {
+  const [pressCount, setPressCount] = useState(0);
+
   return (
     <View style={styles.root}>
       <View style={styles.row}>
@@ -18,7 +21,14 @@ export default function App() {
         </View>
         <View style={[styles.box, styles.translucent]} />
       </View>
-      <Text style={styles.label}>Running on {Platform.OS}</Text>
+      <View style={styles.labelRow}>
+        <Text style={styles.label}>Running on {Platform.OS}</Text>
+        <Pressable
+          onPress={() => setPressCount(count => count + 1)}
+          style={({pressed}) => [styles.button, pressed && styles.buttonPressed]}>
+          <Text style={styles.buttonLabel}>Pressed {pressCount} times</Text>
+        </Pressable>
+      </View>
       <View style={styles.card}>
         <Text style={styles.body}>
           Plain, <Text style={styles.bold}>bold</Text>,{' '}
@@ -90,8 +100,27 @@ const styles = StyleSheet.create({
     backgroundColor: '#3584e4',
     opacity: 0.4,
   },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
   label: {
     fontSize: 18,
+  },
+  button: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    backgroundColor: '#3584e4',
+  },
+  buttonPressed: {
+    backgroundColor: '#1a5fb4',
+  },
+  buttonLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#ffffff',
   },
   card: {
     width: 420,

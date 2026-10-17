@@ -70,3 +70,4 @@ Fix problems in upstream code with a pull request to React Native, not with a lo
 | `cmake --build build/host` | Build the native host (`-- -k 0` to see every failure) |
 | `./build/host/rngtk-host apps/playground/build/index.gtk.bundle Playground` | Run a bundle |
 | `RNGTK_SCREENSHOT=out.png ./build/host/rngtk-host …` | Save the surface to a PNG after one second, then quit. Use it to check rendering |
+| `RNGTK_CLICK=<x>,<y>[,<ms>] RNGTK_SCREENSHOT=out.png ./build/host/rngtk-host …` | Click a point after 0.4 s, holding it for the given time, before the screenshot. Use it to check input |

@@ -116,6 +116,7 @@ void updateView(GtkWidget* widget, const ShadowView& shadowView) {
   if (const auto* props =
           dynamic_cast<const ViewProps*>(shadowView.props.get())) {
     setViewStyle(view, resolveViewStyle(*props, shadowView.layoutMetrics));
+    setViewPointerEvents(view, props->pointerEvents);
     gtk_widget_set_opacity(widget, props->opacity);
   }
   if (std::string_view{shadowView.componentName} == "Paragraph") {
@@ -134,10 +135,30 @@ GtkMountingManager::~GtkMountingManager() noexcept {
 GtkWidget* GtkMountingManager::createSurfaceView(
     SurfaceId surfaceId,
     SurfaceResizeCallback onResize) {
-  GtkWidget* widget = createViewWidget();
+  GtkWidget* widget = createViewWidget(surfaceId);
   views_[surfaceId] = GTK_WIDGET(g_object_ref_sink(widget));
   setViewResizeCallback(RNGTK_VIEW(widget), std::move(onResize));
   return widget;
+}
+
+std::optional<TouchTarget> GtkMountingManager::findTouchTarget(
+    SurfaceId surfaceId,
+    Point point) const {
+  auto view = views_.find(surfaceId);
+  if (view == views_.end()) {
+    return std::nullopt;
+  }
+  auto hit = hitTestView(RNGTK_VIEW(view->second), point);
+  if (!hit) {
+    return std::nullopt;
+  }
+  auto eventEmitter = eventEmitters_.find(hit->tag);
+  return TouchTarget{
+      .tag = hit->tag,
+      .point = hit->point,
+      .eventEmitter = eventEmitter != eventEmitters_.end()
+          ? eventEmitter->second
+          : nullptr};
 }
 
 void GtkMountingManager::executeMount(
@@ -175,20 +196,28 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
     return it->second;
   };
 
+  const auto updateEventEmitter = [this](const ShadowView& shadowView) {
+    eventEmitters_[shadowView.tag] =
+        std::dynamic_pointer_cast<const TouchEventEmitter>(
+            shadowView.eventEmitter);
+  };
+
   switch (mutation.type) {
     case ShadowViewMutation::Create: {
       const auto& shadowView = mutation.newChildShadowView;
-      GtkWidget* widget = createViewWidget();
+      GtkWidget* widget = createViewWidget(shadowView.tag);
       views_[shadowView.tag] = GTK_WIDGET(g_object_ref_sink(widget));
       updateView(widget, shadowView);
+      updateEventEmitter(shadowView);
       break;
     }
     case ShadowViewMutation::Delete: {
-      if (auto it = views_.find(mutation.oldChildShadowView.tag);
-          it != views_.end()) {
+      const auto tag = mutation.oldChildShadowView.tag;
+      if (auto it = views_.find(tag); it != views_.end()) {
         g_object_unref(it->second);
         views_.erase(it);
       }
+      eventEmitters_.erase(tag);
       break;
     }
     case ShadowViewMutation::Insert: {
@@ -220,6 +249,7 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
     case ShadowViewMutation::Update: {
       if (GtkWidget* widget = find(mutation.newChildShadowView.tag)) {
         updateView(widget, mutation.newChildShadowView);
+        updateEventEmitter(mutation.newChildShadowView);
       }
       break;
     }

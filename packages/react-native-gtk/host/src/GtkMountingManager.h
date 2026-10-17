@@ -1,5 +1,7 @@
 #pragma once
 
+#include "SurfaceTouchHandler.h"
+
 #include <gtk/gtk.h>
 #include <react/renderer/uimanager/IMountingManager.h>
 
@@ -30,6 +32,11 @@ class GtkMountingManager
       SurfaceId surfaceId,
       SurfaceResizeCallback onResize);
 
+  // Finds the view that a touch at `point`, in the surface's coordinates,
+  // goes to. Call on the main thread.
+  std::optional<TouchTarget> findTouchTarget(SurfaceId surfaceId, Point point)
+      const;
+
   void executeMount(
       SurfaceId surfaceId,
       MountingTransaction&& mountingTransaction) override;
@@ -54,6 +61,9 @@ class GtkMountingManager
   // Owned references to every view's widget, by tag. A surface's root view
   // has the surface's ID as its tag.
   std::unordered_map<Tag, GtkWidget*> views_;
+
+  // Where each view's touch events go, by tag.
+  std::unordered_map<Tag, SharedTouchEventEmitter> eventEmitters_;
 
   SchedulerTaskExecutor schedulerTaskExecutor_;
 };

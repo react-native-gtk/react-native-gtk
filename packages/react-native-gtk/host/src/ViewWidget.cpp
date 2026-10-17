@@ -5,6 +5,8 @@
 namespace {
 
 struct ViewState {
+  facebook::react::Tag tag{};
+  facebook::react::PointerEventsMode pointerEvents{};
   facebook::react::Rect frame;
   rngtk::ViewStyle style;
   PangoLayout* textLayout{nullptr};
@@ -181,8 +183,53 @@ static void rngtk_view_init(RngtkView* view) {
 
 namespace rngtk {
 
-GtkWidget* createViewWidget() {
-  return GTK_WIDGET(g_object_new(RNGTK_TYPE_VIEW, nullptr));
+GtkWidget* createViewWidget(facebook::react::Tag tag) {
+  auto* view = RNGTK_VIEW(g_object_new(RNGTK_TYPE_VIEW, nullptr));
+  view->state->tag = tag;
+  return GTK_WIDGET(view);
+}
+
+void setViewPointerEvents(
+    RngtkView* view,
+    facebook::react::PointerEventsMode pointerEvents) {
+  view->state->pointerEvents = pointerEvents;
+}
+
+std::optional<HitTestResult> hitTestView(
+    RngtkView* view,
+    facebook::react::Point point) {
+  using facebook::react::PointerEventsMode;
+
+  const auto* state = view->state;
+  if (state->pointerEvents == PointerEventsMode::None) {
+    return std::nullopt;
+  }
+  GtkWidget* widget = GTK_WIDGET(view);
+  const bool inside = point.x >= 0 && point.y >= 0 &&
+      point.x < gtk_widget_get_width(widget) &&
+      point.y < gtk_widget_get_height(widget);
+  if (!inside && state->style.clipsChildren) {
+    return std::nullopt;
+  }
+
+  if (state->pointerEvents != PointerEventsMode::BoxOnly) {
+    // The last child is drawn on top.
+    for (GtkWidget* child = gtk_widget_get_last_child(widget); child != nullptr;
+         child = gtk_widget_get_prev_sibling(child)) {
+      if (!RNGTK_IS_VIEW(child)) {
+        continue;
+      }
+      const auto& origin = RNGTK_VIEW(child)->state->frame.origin;
+      if (auto hit = hitTestView(RNGTK_VIEW(child), point - origin)) {
+        return hit;
+      }
+    }
+  }
+
+  if (inside && state->pointerEvents != PointerEventsMode::BoxNone) {
+    return HitTestResult{.tag = state->tag, .point = point};
+  }
+  return std::nullopt;
 }
 
 void setViewFrame(RngtkView* view, const facebook::react::Rect& frame) {

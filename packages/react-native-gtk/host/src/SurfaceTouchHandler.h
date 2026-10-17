@@ -1,0 +1,58 @@
+#pragma once
+
+#include <gtk/gtk.h>
+#include <react/renderer/components/view/TouchEventEmitter.h>
+
+#include <functional>
+#include <optional>
+
+namespace rngtk {
+
+using namespace facebook::react;
+
+// The view a touch goes to.
+struct TouchTarget {
+  Tag tag;
+  // The touch's position relative to the view.
+  Point point;
+  SharedTouchEventEmitter eventEmitter;
+};
+
+// Turns presses on a surface into React Native touch events, which drive
+// the responder system behind Pressable and other touchables. Handles the
+// primary mouse button and single-finger touches.
+class SurfaceTouchHandler {
+ public:
+  // Finds the view under a point of the surface.
+  using FindTouchTarget = std::function<std::optional<TouchTarget>(Point)>;
+
+  SurfaceTouchHandler(GtkWidget* surfaceView, FindTouchTarget findTouchTarget);
+  ~SurfaceTouchHandler();
+
+  SurfaceTouchHandler(const SurfaceTouchHandler&) = delete;
+  SurfaceTouchHandler& operator=(const SurfaceTouchHandler&) = delete;
+
+  // Points are in the surface's coordinates. Also used to simulate input.
+  void touchBegan(Point point);
+  void touchMoved(Point point);
+  void touchEnded(Point point);
+  void touchCancelled();
+
+ private:
+  struct ActiveTouch {
+    Touch touch;
+    SharedTouchEventEmitter eventEmitter;
+    // Where the target view was when the touch began, in the surface's
+    // coordinates.
+    Point targetOrigin;
+  };
+
+  void updateTouch(Point point);
+  void dispatch(void (TouchEventEmitter::*onTouch)(TouchEvent) const, bool ended);
+
+  GtkGesture* gesture_;
+  FindTouchTarget findTouchTarget_;
+  std::optional<ActiveTouch> activeTouch_;
+};
+
+} // namespace rngtk
