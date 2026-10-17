@@ -1,0 +1,22 @@
+{
+  "baseVersion": "0.88.0",
+  "copies": {
+    "Libraries/Alert/RCTAlertManager.gtk.js": "Libraries/Alert/RCTAlertManager.android.js",
+    "Libraries/Components/AccessibilityInfo/legacySendAccessibilityEvent.gtk.js": "Libraries/Components/AccessibilityInfo/legacySendAccessibilityEvent.android.js",
+    "Libraries/Components/DrawerAndroid/DrawerLayoutAndroid.gtk.js": "Libraries/Components/DrawerAndroid/DrawerLayoutAndroid.ios.js",
+    "Libraries/Components/ToastAndroid/ToastAndroid.gtk.js": "Libraries/Components/ToastAndroid/ToastAndroid.ios.js",
+    "Libraries/Image/Image.gtk.js": "Libraries/Image/Image.android.js",
+    "Libraries/NativeComponent/BaseViewConfig.gtk.js": "Libraries/NativeComponent/BaseViewConfig.android.js",
+    "Libraries/Network/RCTNetworking.gtk.js": "Libraries/Network/RCTNetworking.android.js",
+    "Libraries/StyleSheet/PlatformColorValueTypes.gtk.js": "Libraries/StyleSheet/PlatformColorValueTypes.android.js",
+    "Libraries/Utilities/BackHandler.gtk.js": "Libraries/Utilities/BackHandler.ios.js",
+    "src/private/devsupport/rndevtools/ReactDevToolsSettingsManager.gtk.js": "src/private/devsupport/rndevtools/ReactDevToolsSettingsManager.android.js"
+  },
+  "derived": [
+    {
+      "file": "Libraries/Utilities/Platform.gtk.js",
+      "baseFile": "Libraries/Utilities/Platform.android.js",
+      "baseHash": "2e31b16c7bf029963c47b3792271e6cc829c582789722af7bb7d1487f8008f25"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+# React Native GTK
+
+React Native for Linux, rendered with GTK 4.
+
+`@melix99/react-native-gtk` is an [out-of-tree platform](https://reactnative.dev/docs/out-of-tree-platforms),
+like React Native for Windows: an app adds it as a dependency next to `react-native`, and
+`react-native bundle --platform gtk` builds that app for Linux. It is not a fork. Upstream React
+Native is used as is: its JavaScript from npm, and its C++ core (Fabric, Yoga, TurboModules,
+Hermes and the generic `ReactCxxPlatform` host) from a pinned git submodule.
+
+## Status
+
+Early scaffolding, targeting React Native 0.88.
+
+- [x] Metro bundles apps for `--platform gtk`, with `Platform.OS === 'gtk'`
+- [ ] Native host builds React Native's C++ core and Hermes
+- [ ] Host renders `View` and `Text` in a GTK window
+- [ ] Core components, events, accessibility, native modules
+- [ ] `run-gtk` command, third-party native modules, packaging
+
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `packages/react-native-gtk` | The npm package: the `gtk` JavaScript variants and the C++ host |
+| `packages/react-native-gtk/src-gtk` | Hand-written `.gtk.js` files, overlaid on react-native's JavaScript |
+| `packages/react-native-gtk/overrides.json` | Upstream files reused as `.gtk.js` variants, and the upstream base of each hand-written one |
+| `packages/react-native-gtk/host` | The native host (C++20, CMake, GTK 4) |
+| `apps/playground` | Test app |
+| `vendor/react-native` | Upstream React Native, pinned to the release this branch targets |
+
+## Development
+
+Requirements: Node 22.13 or newer, Yarn 1. To build the host: a C++20 compiler, CMake,
+Ninja and GTK 4.14 or newer. On Fedora:
+
+```sh
+sudo dnf install gcc-c++ cmake ninja-build gtk4-devel
+```
+
+```sh
+git submodule update --init --depth 1   # upstream React Native
+yarn install                            # also generates the platform package's JavaScript
+yarn bundle:gtk                         # writes apps/playground/build/index.gtk.bundle
+
+cmake -S packages/react-native-gtk/host -B build/host -G Ninja
+cmake --build build/host
+./build/host/rngtk-host
+```
+
+## License
+
+MIT

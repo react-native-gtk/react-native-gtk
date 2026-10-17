@@ -1,0 +1,4 @@
+[submodule "vendor/react-native"]
+	path = vendor/react-native
+	url = https://github.com/react/react-native.git
+	shallow = true

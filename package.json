@@ -1,0 +1,18 @@
+{
+  "name": "react-native-gtk-workspace",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "postinstall": "node packages/react-native-gtk/scripts/sync-react-native.js",
+    "sync": "node packages/react-native-gtk/scripts/sync-react-native.js",
+    "start": "yarn --cwd apps/playground start",
+    "bundle:gtk": "yarn --cwd apps/playground bundle:gtk"
+  },
+  "engines": {
+    "node": "^22.13.0 || ^24.3.0 || >= 26.0.0"
+  },
+  "packageManager": "yarn@1.22.22"
+}

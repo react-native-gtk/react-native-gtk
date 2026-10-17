@@ -1,0 +1,39 @@
+{
+  "name": "@melix99/react-native-gtk",
+  "version": "0.88.0-alpha.0",
+  "description": "React Native for Linux, rendered with GTK 4",
+  "license": "MIT",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./Libraries/*": "./Libraries/*.js",
+    "./Libraries/*.js": "./Libraries/*.js",
+    "./asset-registry": "./src/asset-registry.js",
+    "./react-private-interface": "./src/react-private-interface.js",
+    "./setup-env": "./src/setup-env.js",
+    "./unstable-internals-do-not-use": "./src/unstable-internals-do-not-use.js",
+    "./src/fb_internal/*": "./src/fb_internal/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.js.flow",
+    "Libraries",
+    "src",
+    "host",
+    "!host/build",
+    "react-native.config.js"
+  ],
+  "scripts": {
+    "sync": "node scripts/sync-react-native.js",
+    "prepack": "node scripts/sync-react-native.js"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0",
+    "react-native": "0.88.x"
+  },
+  "devDependencies": {
+    "react": "19.3.0",
+    "react-native": "0.88.0"
+  }
+}
