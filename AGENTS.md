@@ -20,6 +20,13 @@ never copy upstream code except through the mechanisms below.
   and the GTK backend implements `IMountingManager` (`react/renderer/uimanager/IMountingManager.h`).
   Upstream's Fantom test runner (`vendor/react-native/private/react-native-fantom/tester`) is the
   reference for building ReactCommon and ReactCxxPlatform with CMake on Linux.
+  - `host/cmake/Dependencies.cmake` does what upstream's Gradle tasks do: downloads the pinned
+    third-party libraries and Hermes, prepares them, and runs codegen. Archive hashes are pinned
+    there; update them together with the versions.
+  - `host/cmake/ReactNative.cmake` adds the upstream modules, following Fantom's list.
+  - Build with Clang only. Upstream compiles with `-Werror` and does not build with GCC.
+  - React Native calls `IMountingManager` on its JavaScript thread. Use `runOnMainThread`
+    (`host/src/MainThread.h`) before touching GTK.
 
 ## Choosing the base for a `.gtk.js` variant
 
@@ -53,4 +60,6 @@ Fix problems in upstream code with a pull request to React Native, not with a lo
 | `yarn sync` | Regenerate the platform package's JavaScript |
 | `yarn bundle:gtk` | Bundle the playground app for `gtk` into `apps/playground/build/` |
 | `yarn start` | Start Metro for the playground app |
-| `cmake -S packages/react-native-gtk/host -B build/host -G Ninja && cmake --build build/host` | Build the native host |
+| `CC=clang CXX=clang++ cmake -S packages/react-native-gtk/host -B build/host -G Ninja` | Configure the native host |
+| `cmake --build build/host` | Build the native host (`-- -k 0` to see every failure) |
+| `./build/host/rngtk-host apps/playground/build/index.gtk.bundle Playground` | Run a bundle |

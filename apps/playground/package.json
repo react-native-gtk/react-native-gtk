@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "start": "react-native start",
-    "bundle:gtk": "react-native bundle --platform gtk --dev true --entry-file index.js --bundle-output build/index.gtk.bundle --assets-dest build/assets"
+    "bundle:gtk": "react-native bundle --platform gtk --dev false --entry-file index.js --bundle-output build/index.gtk.bundle --assets-dest build/assets"
   },
   "dependencies": {
     "@melix99/react-native-gtk": "0.88.0-alpha.0",

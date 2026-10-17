@@ -31,21 +31,25 @@ Early scaffolding, targeting React Native 0.88.
 
 ## Development
 
-Requirements: Node 22.13 or newer, Yarn 1. To build the host: a C++20 compiler, CMake,
-Ninja and GTK 4.14 or newer. On Fedora:
+Requirements: Node 22.13 or newer, Yarn 1. To build the host: Clang (React Native's C++ does
+not build with GCC), CMake 3.21 or newer, Ninja, GTK 4.14 or newer, OpenSSL, and Python 3 for
+Hermes. On Fedora:
 
 ```sh
-sudo dnf install gcc-c++ cmake ninja-build gtk4-devel
+sudo dnf install clang cmake ninja-build gtk4-devel openssl-devel libatomic libicu-devel readline-devel python3
 ```
+
+The first configure downloads React Native's third-party C++ libraries and Hermes (about
+200 MB) into `build/host/downloads`. The first build compiles all of them.
 
 ```sh
 git submodule update --init --depth 1   # upstream React Native
 yarn install                            # also generates the platform package's JavaScript
 yarn bundle:gtk                         # writes apps/playground/build/index.gtk.bundle
 
-cmake -S packages/react-native-gtk/host -B build/host -G Ninja
+CC=clang CXX=clang++ cmake -S packages/react-native-gtk/host -B build/host -G Ninja
 cmake --build build/host
-./build/host/rngtk-host
+./build/host/rngtk-host apps/playground/build/index.gtk.bundle Playground
 ```
 
 ## License
