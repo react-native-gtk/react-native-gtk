@@ -144,6 +144,11 @@ void GtkMountingManager::updateView(
     updateParagraphText(view, shadowView);
   }
 
+  if (auto textInput = textInputs_.find(shadowView.tag);
+      textInput != textInputs_.end()) {
+    textInput->second->update(shadowView);
+  }
+
   if (isScrollView(shadowView)) {
     const auto& props =
         static_cast<const ScrollViewProps&>(*shadowView.props);
@@ -201,7 +206,14 @@ void GtkMountingManager::onScroll(Tag tag, const ScrollMetrics& metrics) {
   info.eventEmitter->onScroll(event);
 }
 
+GtkMountingManager::GtkMountingManager(
+    std::shared_ptr<const ContextContainer> contextContainer)
+    : textLayoutManager_(
+          std::make_shared<const TextLayoutManager>(contextContainer)) {}
+
 GtkMountingManager::~GtkMountingManager() noexcept {
+  // Before the views their editors live in.
+  textInputs_.clear();
   for (auto& [tag, widget] : views_) {
     g_object_unref(widget);
   }
@@ -316,11 +328,17 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
               }
             });
       }
+      if (std::string_view{shadowView.componentName} == "TextInput") {
+        textInputs_[shadowView.tag] = std::make_unique<TextInputController>(
+            RNGTK_VIEW(widget), textLayoutManager_);
+      }
       updateView(widget, shadowView);
       break;
     }
     case ShadowViewMutation::Delete: {
       const auto tag = mutation.oldChildShadowView.tag;
+      // Before the view its editor lives in.
+      textInputs_.erase(tag);
       if (auto it = views_.find(tag); it != views_.end()) {
         g_object_unref(it->second);
         views_.erase(it);
@@ -375,6 +393,10 @@ void GtkMountingManager::runCommand(
     const folly::dynamic& args) {
   auto view = views_.find(tag);
   if (view == views_.end()) {
+    return;
+  }
+  if (auto textInput = textInputs_.find(tag); textInput != textInputs_.end()) {
+    textInput->second->runCommand(commandName, args);
     return;
   }
   if (scrollViews_.contains(tag)) {

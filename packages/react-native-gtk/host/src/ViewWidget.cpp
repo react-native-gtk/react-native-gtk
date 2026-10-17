@@ -1,5 +1,6 @@
 #include "ViewWidget.h"
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
 
@@ -30,6 +31,9 @@ struct ViewState {
   graphene_point_t textOrigin{};
   std::optional<graphene_rect_t> textClip;
   std::unique_ptr<ScrollState> scroll;
+  // A GTK widget showing the view's content, such as a text editor.
+  GtkWidget* nativeChild{nullptr};
+  facebook::react::EdgeInsets nativeChildInsets{};
   std::function<void(int, int)> onResize;
   int width{-1};
   int height{-1};
@@ -171,9 +175,16 @@ void rngtk_view_size_allocate(
     int height,
     int /*baseline*/) {
   auto* state = RNGTK_VIEW(widget)->state;
-  if (state->scroll) {
+  if (state->nativeChild != nullptr) {
+    const auto& insets = state->nativeChildInsets;
+    graphene_point_t origin{
+        static_cast<float>(insets.left), static_cast<float>(insets.top)};
     gtk_widget_allocate(
-        GTK_WIDGET(state->scroll->scrolledWindow), width, height, -1, nullptr);
+        state->nativeChild,
+        std::max(0, width - static_cast<int>(insets.left + insets.right)),
+        std::max(0, height - static_cast<int>(insets.top + insets.bottom)),
+        -1,
+        gsk_transform_translate(nullptr, &origin));
   }
 
   for (GtkWidget* child = gtk_widget_get_first_child(widget); child != nullptr;
@@ -307,7 +318,8 @@ void insertViewChild(RngtkView* parent, GtkWidget* child, int index) {
     gtk_viewport_set_child(scroll->viewport, child);
     return;
   }
-  GtkWidget* previousSibling = nullptr;
+  // React children come after the native child, if any.
+  GtkWidget* previousSibling = parent->state->nativeChild;
   for (int i = 0; i < index; ++i) {
     GtkWidget* next = previousSibling != nullptr
         ? gtk_widget_get_next_sibling(previousSibling)
@@ -417,13 +429,35 @@ void setViewText(
   gtk_widget_queue_draw(GTK_WIDGET(view));
 }
 
+void setViewNativeChild(RngtkView* view, GtkWidget* child) {
+  auto* state = view->state;
+  if (state->nativeChild != nullptr) {
+    gtk_widget_unparent(state->nativeChild);
+  }
+  state->nativeChild = child;
+  if (child != nullptr) {
+    // Below the view's React children.
+    gtk_widget_insert_after(child, GTK_WIDGET(view), nullptr);
+  }
+}
+
+void setViewNativeChildInsets(
+    RngtkView* view,
+    const facebook::react::EdgeInsets& insets) {
+  if (view->state->nativeChildInsets == insets) {
+    return;
+  }
+  view->state->nativeChildInsets = insets;
+  gtk_widget_queue_allocate(GTK_WIDGET(view));
+}
+
 void makeViewScrollable(RngtkView* view) {
   auto scroll = std::make_unique<ScrollState>();
   scroll->viewport = GTK_VIEWPORT(gtk_viewport_new(nullptr, nullptr));
   scroll->scrolledWindow = GTK_SCROLLED_WINDOW(gtk_scrolled_window_new());
   gtk_scrolled_window_set_child(
       scroll->scrolledWindow, GTK_WIDGET(scroll->viewport));
-  gtk_widget_set_parent(GTK_WIDGET(scroll->scrolledWindow), GTK_WIDGET(view));
+  setViewNativeChild(view, GTK_WIDGET(scroll->scrolledWindow));
   g_signal_connect(
       horizontalAdjustment(*scroll),
       "value-changed",

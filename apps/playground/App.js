@@ -5,6 +5,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 
@@ -15,6 +16,8 @@ export default function App() {
   const [pressCount, setPressCount] = useState(0);
   const [scrollY, setScrollY] = useState(0);
   const [selectedRow, setSelectedRow] = useState(null);
+  const [name, setName] = useState('');
+  const [submittedName, setSubmittedName] = useState(null);
   const scrollViewRef = useRef(null);
 
   return (
@@ -23,6 +26,33 @@ export default function App() {
       contentContainerStyle={styles.content}
       onScroll={event => setScrollY(event.nativeEvent.contentOffset.y)}
       scrollEventThrottle={16}>
+      <View style={styles.card}>
+        <View style={styles.inputRow}>
+          <TextInput
+            autoFocus
+            value={name}
+            onChangeText={setName}
+            onSubmitEditing={event => setSubmittedName(event.nativeEvent.text)}
+            placeholder="Type your name"
+            style={[styles.input, styles.inputGrow]}
+          />
+          <Pressable
+            onPress={() => setName('')}
+            style={({pressed}) => [styles.button, pressed && styles.buttonPressed]}>
+            <Text style={styles.buttonLabel}>Clear</Text>
+          </Pressable>
+        </View>
+        <Text style={styles.body}>
+          {submittedName != null
+            ? `Submitted: ${submittedName}`
+            : `Live: ${name} (${name.length} characters)`}
+        </Text>
+        <TextInput
+          multiline
+          placeholder="Notes, over several lines"
+          style={[styles.input, styles.multilineInput]}
+        />
+      </View>
       <View style={styles.row}>
         {COLORS.map(color => (
           <View key={color} style={[styles.box, {backgroundColor: color}]} />
@@ -187,6 +217,27 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
     color: '#ffffff',
+  },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  input: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: '#c0bfbc',
+    borderRadius: 8,
+    backgroundColor: '#ffffff',
+    fontSize: 15,
+    color: '#241f31',
+  },
+  inputGrow: {
+    flex: 1,
+  },
+  multilineInput: {
+    minHeight: 72,
   },
   card: {
     width: 420,

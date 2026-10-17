@@ -10,7 +10,12 @@
  *
  * - every file under src-gtk/, written by hand and overlaid as-is;
  * - every entry of `copies` in overrides.json: an upstream `.android.js` or
- *   `.ios.js` file reused unchanged as the `.gtk.js` variant.
+ *   `.ios.js` file reused unchanged as the `.gtk.js` variant;
+ * - every entry of `patches` in overrides.json: an upstream file with exact
+ *   text replacements, for small changes to modules with no platform
+ *   variants. Each replacement must match the given number of times
+ *   (`count`, 1 by default), so upstream changes to patched lines fail the
+ *   sync instead of going unnoticed.
  *
  * `derived` in overrides.json records the upstream file each hand-written
  * file started from, with its hash. When an upgrade changes that upstream
@@ -73,6 +78,29 @@ function main() {
     fs.copyFileSync(base, path.join(PACKAGE_ROOT, file));
   }
 
+  for (const patch of manifest.patches ?? []) {
+    const base = path.join(reactNativeRoot, patch.baseFile);
+    if (!fs.existsSync(base)) {
+      fail(`${patch.file} patches ${patch.baseFile}, which no longer exists.`);
+    }
+    if (fs.existsSync(path.join(OVERRIDES_DIR, patch.file))) {
+      fail(`${patch.file} is listed in "patches" but also exists in src-gtk/.`);
+    }
+    let content = fs.readFileSync(base, 'utf8');
+    for (const {find, replace, count = 1} of patch.replacements) {
+      const found = content.split(find).length - 1;
+      if (found !== count) {
+        fail(
+          `${patch.file}: expected ${count} of ${JSON.stringify(find)} in ` +
+            `${patch.baseFile}, found ${found}. Update the patch in ` +
+            'overrides.json.',
+        );
+      }
+      content = content.split(find).join(replace);
+    }
+    fs.writeFileSync(path.join(PACKAGE_ROOT, patch.file), content);
+  }
+
   const changedUpstream = [];
   for (const entry of manifest.derived) {
     const base = path.join(reactNativeRoot, entry.baseFile);
@@ -124,7 +152,8 @@ function main() {
 
   console.log(
     `Synced react-native ${version}: ${Object.keys(manifest.copies).length} ` +
-      `copied and ${manifest.derived.length} hand-written gtk variants.`,
+      `copied, ${(manifest.patches ?? []).length} patched and ` +
+      `${manifest.derived.length} hand-written gtk variants.`,
   );
 }
 

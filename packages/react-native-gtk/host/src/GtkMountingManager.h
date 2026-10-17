@@ -1,6 +1,7 @@
 #pragma once
 
 #include "SurfaceTouchHandler.h"
+#include "TextInputController.h"
 #include "ViewWidget.h"
 
 #include <gtk/gtk.h>
@@ -30,6 +31,10 @@ class GtkMountingManager
  public:
   using SurfaceResizeCallback = std::function<void(int width, int height)>;
 
+  // `contextContainer` is React Native's, for the text layout of text
+  // inputs.
+  explicit GtkMountingManager(
+      std::shared_ptr<const ContextContainer> contextContainer);
   ~GtkMountingManager() noexcept override;
 
   // Creates the widget that shows a surface. It takes its size from where
@@ -94,6 +99,9 @@ class GtkMountingManager
   std::unordered_map<Tag, SharedTouchEventEmitter> eventEmitters_;
 
   std::unordered_map<Tag, ScrollViewInfo> scrollViews_;
+
+  std::shared_ptr<const TextLayoutManager> textLayoutManager_;
+  std::unordered_map<Tag, std::unique_ptr<TextInputController>> textInputs_;
 
   struct PendingTransaction {
     SurfaceId surfaceId;

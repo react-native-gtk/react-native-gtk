@@ -55,6 +55,7 @@ add_executable(rngtk-host
   src/NetworkStubs.cpp
   src/PlatformConstantsModule.cpp
   src/SurfaceTouchHandler.cpp
+  src/TextInputController.cpp
   src/ViewWidget.cpp
   src/main.cpp)
 target_link_libraries(rngtk-host

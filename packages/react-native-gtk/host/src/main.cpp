@@ -53,8 +53,18 @@ std::string interfaceFontFamily() {
   return result;
 }
 
+std::shared_ptr<const ContextContainer> createContextContainer() {
+  auto contextContainer = std::make_shared<const ContextContainer>();
+  contextContainer->insert(HttpClientFactoryKey, getHttpClientFactory());
+  contextContainer->insert(
+      WebSocketClientFactoryKey, getWebSocketClientFactory());
+  contextContainer->insert(DefaultFontFamilyKey, interfaceFontFamily());
+  return contextContainer;
+}
+
 std::unique_ptr<ReactHost> createReactHost(
     const std::string& appName,
+    std::shared_ptr<const ContextContainer> contextContainer,
     std::shared_ptr<rngtk::GtkMountingManager> mountingManager,
     std::shared_ptr<RunLoopObserverManager> runLoopObserverManager) {
   ReactInstanceConfig config;
@@ -63,12 +73,6 @@ std::unique_ptr<ReactHost> createReactHost(
   // clients, so bundles are loaded from files.
   config.enableDevMode = false;
   config.enableInspector = false;
-
-  auto contextContainer = std::make_shared<const ContextContainer>();
-  contextContainer->insert(HttpClientFactoryKey, getHttpClientFactory());
-  contextContainer->insert(
-      WebSocketClientFactoryKey, getWebSocketClientFactory());
-  contextContainer->insert(DefaultFontFamilyKey, interfaceFontFamily());
 
   // Consulted before ReactCxxPlatform's own modules.
   TurboModuleProviders turboModuleProviders{
@@ -118,12 +122,17 @@ gboolean onTick(
   return G_SOURCE_CONTINUE;
 }
 
-// Development aids, to check the host without a person at the screen:
+// Development aids, to check the host without a person at the screen. After
+// the surface opens, they type, then click:
+// - RNGTK_TYPE=<text> types the text into the focused text input, through
+//   GTK's editing API rather than key events (so without onKeyPress). A
+//   newline presses Return.
 // - RNGTK_CLICK=<x>,<y>[,<milliseconds>][;<x>,<y>...] clicks those points of
-//   the surface, one after the other, after it opens. Each press lasts the
-//   given time (100 by default).
+//   the surface, one after the other. Each press lasts the given time (100
+//   by default).
 // - RNGTK_SCREENSHOT=<file.png> saves the surface to that file once it has
-//   settled (a second after it opens, or after the last click), then quits.
+//   settled (a second after it opens, or after the last click or typing),
+//   then quits.
 constexpr guint kClickDelayMs = 400;
 constexpr guint kDefaultClickDurationMs = 100;
 constexpr guint kTimeBetweenClicksMs = 500;
@@ -143,12 +152,12 @@ void runAfter(guint delayMs, std::function<void()> task) {
       [](gpointer data) { delete static_cast<Task*>(data); });
 }
 
-// Returns when the last click ends, in milliseconds after the surface opens.
-guint scheduleClicks(Host* host, const std::string& clicks) {
+// Starts clicking `start` milliseconds after the surface opens. Returns when
+// the last click ends.
+guint scheduleClicks(Host* host, const std::string& clicks, guint start) {
   // All of them run before the screenshot, while the handler exists.
   auto* touchHandler = host->touchHandler.get();
-  guint start = kClickDelayMs;
-  guint end = 0;
+  guint end = start;
   size_t position = 0;
   while (position < clicks.size()) {
     const size_t separator = std::min(clicks.find(';', position), clicks.size());
@@ -169,6 +178,37 @@ guint scheduleClicks(Host* host, const std::string& clicks) {
     start = end + kTimeBetweenClicksMs;
   }
   return end;
+}
+
+void typeText(GtkWidget* window, const std::string& text) {
+  GtkWidget* focus = gtk_root_get_focus(GTK_ROOT(window));
+  if (focus == nullptr) {
+    std::cerr << "RNGTK_TYPE: no text input has the focus\n";
+    return;
+  }
+  size_t start = 0;
+  while (start <= text.size()) {
+    const size_t newline = std::min(text.find('\n', start), text.size());
+    const std::string line = text.substr(start, newline - start);
+    if (GTK_IS_TEXT(focus)) {
+      int position = gtk_editable_get_position(GTK_EDITABLE(focus));
+      gtk_editable_insert_text(
+          GTK_EDITABLE(focus), line.c_str(), static_cast<int>(line.size()), &position);
+      gtk_editable_set_position(GTK_EDITABLE(focus), position);
+      if (newline < text.size()) {
+        g_signal_emit_by_name(focus, "activate");
+      }
+    } else if (GTK_IS_TEXT_VIEW(focus)) {
+      GtkTextBuffer* buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(focus));
+      std::string inserted = line;
+      if (newline < text.size()) {
+        inserted += '\n';
+      }
+      gtk_text_buffer_insert_interactive_at_cursor(
+          buffer, inserted.c_str(), static_cast<int>(inserted.size()), TRUE);
+    }
+    start = newline + 1;
+  }
 }
 
 gboolean saveScreenshot(gpointer data) {
@@ -207,10 +247,15 @@ void onActivate(GtkApplication* application, gpointer data) {
   gtk_window_set_default_size(
       GTK_WINDOW(window), kDefaultWindowWidth, kDefaultWindowHeight);
 
-  host->mountingManager = std::make_shared<rngtk::GtkMountingManager>();
+  auto contextContainer = createContextContainer();
+  host->mountingManager =
+      std::make_shared<rngtk::GtkMountingManager>(contextContainer);
   host->runLoopObserverManager = std::make_shared<RunLoopObserverManager>();
   host->reactHost = createReactHost(
-      host->appName, host->mountingManager, host->runLoopObserverManager);
+      host->appName,
+      contextContainer,
+      host->mountingManager,
+      host->runLoopObserverManager);
 
   GtkWidget* surfaceView = host->mountingManager->createSurfaceView(
       kSurfaceId, [host, window](int width, int height) {
@@ -251,13 +296,22 @@ void onActivate(GtkApplication* application, gpointer data) {
       window, onTick, host->runLoopObserverManager.get(), nullptr);
   gtk_window_present(GTK_WINDOW(window));
 
-  guint lastClickEnd = 0;
+  guint lastInput = 0;
+  if (const char* text = g_getenv("RNGTK_TYPE")) {
+    lastInput = kClickDelayMs;
+    runAfter(lastInput, [window, text = std::string(text)] {
+      typeText(window, text);
+    });
+  }
   if (const char* clicks = g_getenv("RNGTK_CLICK")) {
-    lastClickEnd = scheduleClicks(host, clicks);
+    lastInput = scheduleClicks(
+        host,
+        clicks,
+        lastInput == 0 ? kClickDelayMs : lastInput + kTimeBetweenClicksMs);
   }
   if (g_getenv("RNGTK_SCREENSHOT") != nullptr) {
     g_timeout_add(
-        std::max(kScreenshotDelayMs, lastClickEnd + kSettleTimeMs),
+        std::max(kScreenshotDelayMs, lastInput + kSettleTimeMs),
         saveScreenshot,
         surfaceView);
   }

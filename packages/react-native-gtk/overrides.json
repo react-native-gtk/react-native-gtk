@@ -12,6 +12,33 @@
     "Libraries/Utilities/BackHandler.gtk.js": "Libraries/Utilities/BackHandler.ios.js",
     "src/private/devsupport/rndevtools/ReactDevToolsSettingsManager.gtk.js": "src/private/devsupport/rndevtools/ReactDevToolsSettingsManager.android.js"
   },
+  "patches": [
+    {
+      "file": "Libraries/Components/TextInput/TextInput.gtk.js",
+      "baseFile": "Libraries/Components/TextInput/TextInput.js",
+      "replacements": [
+        {
+          "find": "} else if (Platform.OS === 'ios') {\n  RCTSinglelineTextInputView =",
+          "replace": "} else if (Platform.OS === 'ios' || Platform.OS === 'gtk') {\n  RCTSinglelineTextInputView ="
+        },
+        {
+          "find": "  if (Platform.OS === 'ios') {\n    const RCTTextInputView =",
+          "replace": "  if (Platform.OS === 'ios' || Platform.OS === 'gtk') {\n    const RCTTextInputView ="
+        }
+      ]
+    },
+    {
+      "file": "Libraries/Components/TextInput/TextInputState.gtk.js",
+      "baseFile": "Libraries/Components/TextInput/TextInputState.js",
+      "replacements": [
+        {
+          "find": "    if (Platform.OS === 'ios') {\n      // This isn't necessarily a single line text input",
+          "replace": "    if (Platform.OS === 'ios' || Platform.OS === 'gtk') {\n      // This isn't necessarily a single line text input",
+          "count": 2
+        }
+      ]
+    }
+  ],
   "derived": [
     {
       "file": "Libraries/Utilities/Platform.gtk.js",

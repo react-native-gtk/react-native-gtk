@@ -1,10 +1,11 @@
 // The native components this host supports. React Native declares
 // getDefaultComponentRegistryFactory() and leaves its definition to each
-// platform. Same set as Fantom's tester for now.
+// platform.
 
 #include <react/renderer/componentregistry/ComponentDescriptorFactory.h>
 #include <react/renderer/componentregistry/ComponentDescriptorProviderRegistry.h>
 #include <react/renderer/components/image/ImageComponentDescriptor.h>
+#include <react/renderer/components/iostextinput/TextInputComponentDescriptor.h>
 #include <react/renderer/components/modal/ModalHostViewComponentDescriptor.h>
 #include <react/renderer/components/scrollview/ScrollViewComponentDescriptor.h>
 #include <react/renderer/components/text/ParagraphComponentDescriptor.h>
@@ -31,6 +32,8 @@ ComponentRegistryFactory getDefaultComponentRegistryFactory() {
           concreteComponentDescriptorProvider<ScrollViewComponentDescriptor>());
       registry->add(
           concreteComponentDescriptorProvider<TextComponentDescriptor>());
+      registry->add(
+          concreteComponentDescriptorProvider<TextInputComponentDescriptor>());
       registry->add(
           concreteComponentDescriptorProvider<ViewComponentDescriptor>());
       return registry;

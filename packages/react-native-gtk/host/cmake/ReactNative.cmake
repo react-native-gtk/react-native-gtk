@@ -135,6 +135,42 @@ target_link_libraries(react_renderer_textlayoutmanager
 target_compile_reactnative_options(react_renderer_textlayoutmanager PRIVATE)
 target_compile_options(react_renderer_textlayoutmanager PRIVATE -Wpedantic)
 
+# TextInput: ReactCommon's shared sources with its iOS flavor, which is plain
+# C++ and the one JavaScript uses on gtk (TextInput.gtk.js). ReactCommon's
+# CMake file only builds the Android flavor.
+set(textinput_dir "${REACT_COMMON_DIR}/react/renderer/components/textinput")
+file(GLOB rrc_textinput_SRC CONFIGURE_DEPENDS
+  "${textinput_dir}/*.cpp"
+  "${textinput_dir}/platform/ios/react/renderer/components/iostextinput/*.cpp")
+add_library(rrc_textinput OBJECT ${rrc_textinput_SRC})
+target_include_directories(rrc_textinput
+  PUBLIC
+    "${textinput_dir}"
+    "${textinput_dir}/platform/ios")
+target_link_libraries(rrc_textinput
+  glog
+  folly_runtime
+  jsi
+  react_cxxstableapi
+  react_debug
+  react_renderer_attributedstring
+  react_renderer_componentregistry
+  react_renderer_core
+  react_renderer_debug
+  react_renderer_graphics
+  react_renderer_imagemanager
+  react_renderer_mapbuffer
+  react_renderer_mounting
+  react_renderer_textlayoutmanager
+  react_renderer_uimanager
+  react_utils
+  rrc_image
+  rrc_text
+  rrc_view
+  yoga)
+target_compile_reactnative_options(rrc_textinput PRIVATE)
+target_compile_options(rrc_textinput PRIVATE -Wpedantic)
+
 set(react_cxx_platform_modules
   react/coremodules
   react/devsupport
@@ -232,6 +268,7 @@ set(RNGTK_REACT_NATIVE_LIBRARIES
   rrc_root
   rrc_scrollview
   rrc_text
+  rrc_textinput
   rrc_view
   runtimeexecutor
   yogacore

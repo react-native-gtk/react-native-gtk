@@ -4,6 +4,7 @@
 #include <react/renderer/components/view/primitives.h>
 #include <react/renderer/core/ReactPrimitives.h>
 #include <react/renderer/graphics/Rect.h>
+#include <react/renderer/graphics/RectangleEdges.h>
 
 #include <array>
 #include <functional>
@@ -70,6 +71,14 @@ struct HitTestResult {
 std::optional<HitTestResult> hitTestView(
     RngtkView* view,
     facebook::react::Point point);
+
+// Shows `child`, a GTK widget, as the view's content, below its React
+// children and inside the view's bounds minus the given insets. Replaces any
+// previous one; null removes it.
+void setViewNativeChild(RngtkView* view, GtkWidget* child);
+void setViewNativeChildInsets(
+    RngtkView* view,
+    const facebook::react::EdgeInsets& insets);
 
 // Makes the view a ScrollView: it shows its one child, the content
 // container, in a GtkScrolledWindow, which scrolls with scrollbars, the mouse

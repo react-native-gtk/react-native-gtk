@@ -12,7 +12,11 @@ never copy upstream code except through the mechanisms below.
   JavaScript. `scripts/sync-react-native.js` builds that copy from the installed `react-native`
   package (it runs on `yarn install`), then adds the `.gtk.js` variants:
   - files in `src-gtk/`, written by hand;
-  - `copies` in `overrides.json`, upstream `.android.js` or `.ios.js` files reused unchanged.
+  - `copies` in `overrides.json`, upstream `.android.js` or `.ios.js` files reused unchanged;
+  - `patches` in `overrides.json`, upstream files with exact text replacements, for modules with
+    no platform variants (`TextInput.js`, `TextInputState.js`). Each replacement must match its
+    `count`, so an upstream change to a patched line fails the sync. Prefer a patch over a copy
+    of a whole file.
 
   `index.js`, `Libraries/` and `src/` in the package are generated and git-ignored. Never edit them.
 - **C++.** The host in `packages/react-native-gtk/host` builds on upstream's `ReactCxxPlatform`
@@ -35,6 +39,9 @@ never copy upstream code except through the mechanisms below.
     synchronous commits. Use `runOnMainThread` (`host/src/MainThread.h`) before touching GTK.
     Transactions must mount in the order they were committed: they all go through
     `GtkMountingManager`'s queue, never straight to `applyMount`.
+  - `TextInput` uses upstream's iOS flavor (plain C++), built by `ReactNative.cmake`.
+    `TextInputController` drives a `GtkText` or `GtkTextView` with the iOS implementation's
+    event counting protocol (`RCTTextInputComponentView.mm`); keep the two in step.
   - `ScrollView` is a `GtkScrolledWindow` inside the view's widget, with the content container in
     its `GtkViewport`, so scrolling behaves like the rest of GTK. Hit testing adds the scroll
     offset.
@@ -75,4 +82,4 @@ Fix problems in upstream code with a pull request to React Native, not with a lo
 | `cmake --build build/host` | Build the native host (`-- -k 0` to see every failure) |
 | `./build/host/rngtk-host apps/playground/build/index.gtk.bundle Playground` | Run a bundle |
 | `RNGTK_SCREENSHOT=out.png ./build/host/rngtk-host …` | Save the surface to a PNG after one second, then quit. Use it to check rendering |
-| `RNGTK_CLICK=<x>,<y>[,<ms>][;<x>,<y>…] RNGTK_SCREENSHOT=out.png ./build/host/rngtk-host …` | Click points one after the other (0.5 s apart, holding each for the given time), then take the screenshot. Use it to check input |
+| `RNGTK_TYPE=<text> RNGTK_CLICK=<x>,<y>[,<ms>][;<x>,<y>…] RNGTK_SCREENSHOT=out.png ./build/host/rngtk-host …` | Type into the focused text input (a newline presses Return), then click points one after the other, then take the screenshot. Use it to check input |

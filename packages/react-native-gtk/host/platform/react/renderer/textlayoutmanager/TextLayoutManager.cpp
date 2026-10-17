@@ -476,6 +476,18 @@ PangoLayoutPtr TextLayoutManager::createLayout(
       /*attachmentIndices=*/nullptr);
 }
 
+PangoAttrList* TextLayoutManager::createTextAttributes(
+    const TextAttributes& textAttributes) const {
+  PangoAttrList* attributes = pango_attr_list_new();
+  insertTextAttributes(
+      attributes,
+      textAttributes,
+      defaultFontFamily_,
+      PANGO_ATTR_INDEX_FROM_TEXT_BEGINNING,
+      PANGO_ATTR_INDEX_TO_TEXT_END);
+  return attributes;
+}
+
 TextMeasurement TextLayoutManager::measure(
     const AttributedStringBox& attributedStringBox,
     const ParagraphAttributes& paragraphAttributes,
