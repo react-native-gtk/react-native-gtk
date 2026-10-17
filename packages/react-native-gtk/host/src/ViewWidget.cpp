@@ -1,8 +1,25 @@
 #include "ViewWidget.h"
 
 #include <cmath>
+#include <memory>
 
 namespace {
+
+// What a view that scrolls its content (a ScrollView) adds.
+struct ScrollState {
+  // The view's child; its viewport holds the view's one React child, the
+  // content container.
+  GtkScrolledWindow* scrolledWindow;
+  GtkViewport* viewport;
+  bool horizontal{false};
+  std::function<void(const rngtk::ScrollMetrics&)> onScroll;
+
+  // An animated scroll in progress.
+  guint animationTickId{0};
+  gint64 animationStartTime{0};
+  graphene_point_t animationFrom{};
+  graphene_point_t animationTo{};
+};
 
 struct ViewState {
   facebook::react::Tag tag{};
@@ -12,10 +29,13 @@ struct ViewState {
   PangoLayout* textLayout{nullptr};
   graphene_point_t textOrigin{};
   std::optional<graphene_rect_t> textClip;
+  std::unique_ptr<ScrollState> scroll;
   std::function<void(int, int)> onResize;
   int width{-1};
   int height{-1};
 };
+
+constexpr gint64 kScrollAnimationDurationUs = 250'000;
 
 } // namespace
 
@@ -30,7 +50,86 @@ G_DEFINE_FINAL_TYPE(RngtkView, rngtk_view, GTK_TYPE_WIDGET)
 
 namespace {
 
+GtkAdjustment* horizontalAdjustment(const ScrollState& scroll) {
+  return gtk_scrolled_window_get_hadjustment(scroll.scrolledWindow);
+}
+
+GtkAdjustment* verticalAdjustment(const ScrollState& scroll) {
+  return gtk_scrolled_window_get_vadjustment(scroll.scrolledWindow);
+}
+
+facebook::react::Point scrollOffset(const ScrollState& scroll) {
+  return facebook::react::Point{
+      .x = static_cast<facebook::react::Float>(
+          gtk_adjustment_get_value(horizontalAdjustment(scroll))),
+      .y = static_cast<facebook::react::Float>(
+          gtk_adjustment_get_value(verticalAdjustment(scroll)))};
+}
+
+rngtk::ScrollMetrics scrollMetrics(const ScrollState& scroll) {
+  using facebook::react::Float;
+  GtkAdjustment* horizontal = horizontalAdjustment(scroll);
+  GtkAdjustment* vertical = verticalAdjustment(scroll);
+  return rngtk::ScrollMetrics{
+      .contentOffset = scrollOffset(scroll),
+      .contentSize =
+          {.width = static_cast<Float>(gtk_adjustment_get_upper(horizontal)),
+           .height = static_cast<Float>(gtk_adjustment_get_upper(vertical))},
+      .containerSize = {
+          .width = static_cast<Float>(gtk_adjustment_get_page_size(horizontal)),
+          .height = static_cast<Float>(gtk_adjustment_get_page_size(vertical))}};
+}
+
+void onScrollValueChanged(GtkAdjustment* /*adjustment*/, gpointer view) {
+  const auto& scroll = *RNGTK_VIEW(view)->state->scroll;
+  if (scroll.onScroll) {
+    scroll.onScroll(scrollMetrics(scroll));
+  }
+}
+
+void stopScrollAnimation(ScrollState& scroll) {
+  if (scroll.animationTickId != 0) {
+    gtk_widget_remove_tick_callback(
+        GTK_WIDGET(scroll.scrolledWindow), scroll.animationTickId);
+    scroll.animationTickId = 0;
+  }
+}
+
+gboolean onScrollAnimationTick(
+    GtkWidget* /*widget*/,
+    GdkFrameClock* frameClock,
+    gpointer view) {
+  auto& scroll = *RNGTK_VIEW(view)->state->scroll;
+  const double progress = std::min(
+      1.0,
+      static_cast<double>(
+          gdk_frame_clock_get_frame_time(frameClock) -
+          scroll.animationStartTime) /
+          kScrollAnimationDurationUs);
+  // Ease out: fast at first, settling on the target.
+  const double eased = 1 - std::pow(1 - progress, 3);
+  gtk_adjustment_set_value(
+      horizontalAdjustment(scroll),
+      scroll.animationFrom.x +
+          (scroll.animationTo.x - scroll.animationFrom.x) * eased);
+  gtk_adjustment_set_value(
+      verticalAdjustment(scroll),
+      scroll.animationFrom.y +
+          (scroll.animationTo.y - scroll.animationFrom.y) * eased);
+  if (progress >= 1) {
+    scroll.animationTickId = 0;
+    return G_SOURCE_REMOVE;
+  }
+  return G_SOURCE_CONTINUE;
+}
+
 void rngtk_view_dispose(GObject* object) {
+  auto* view = RNGTK_VIEW(object);
+  if (auto* scroll = view->state->scroll.get()) {
+    stopScrollAnimation(*scroll);
+    g_signal_handlers_disconnect_by_data(horizontalAdjustment(*scroll), view);
+    g_signal_handlers_disconnect_by_data(verticalAdjustment(*scroll), view);
+  }
   while (GtkWidget* child = gtk_widget_get_first_child(GTK_WIDGET(object))) {
     gtk_widget_unparent(child);
   }
@@ -45,17 +144,25 @@ void rngtk_view_finalize(GObject* object) {
 }
 
 // Views have no size of their own: their parent allocates them the size
-// React Native computed.
+// React Native computed. The exception is a ScrollView's content, which
+// GtkViewport measures to know how far it scrolls.
 void rngtk_view_measure(
-    GtkWidget* /*widget*/,
-    GtkOrientation /*orientation*/,
+    GtkWidget* widget,
+    GtkOrientation orientation,
     int /*forSize*/,
     int* minimum,
     int* natural,
     int* /*minimumBaseline*/,
     int* /*naturalBaseline*/) {
-  *minimum = 0;
-  *natural = 0;
+  int size = 0;
+  if (GTK_IS_VIEWPORT(gtk_widget_get_parent(widget))) {
+    const auto& frameSize = RNGTK_VIEW(widget)->state->frame.size;
+    size = static_cast<int>(std::ceil(
+        orientation == GTK_ORIENTATION_HORIZONTAL ? frameSize.width
+                                                  : frameSize.height));
+  }
+  *minimum = size;
+  *natural = size;
 }
 
 void rngtk_view_size_allocate(
@@ -63,6 +170,12 @@ void rngtk_view_size_allocate(
     int width,
     int height,
     int /*baseline*/) {
+  auto* state = RNGTK_VIEW(widget)->state;
+  if (state->scroll) {
+    gtk_widget_allocate(
+        GTK_WIDGET(state->scroll->scrolledWindow), width, height, -1, nullptr);
+  }
+
   for (GtkWidget* child = gtk_widget_get_first_child(widget); child != nullptr;
        child = gtk_widget_get_next_sibling(child)) {
     if (!RNGTK_IS_VIEW(child)) {
@@ -80,7 +193,6 @@ void rngtk_view_size_allocate(
         gsk_transform_translate(nullptr, &origin));
   }
 
-  auto* state = RNGTK_VIEW(widget)->state;
   if (state->onResize && (width != state->width || height != state->height)) {
     state->width = width;
     state->height = height;
@@ -189,6 +301,34 @@ GtkWidget* createViewWidget(facebook::react::Tag tag) {
   return GTK_WIDGET(view);
 }
 
+void insertViewChild(RngtkView* parent, GtkWidget* child, int index) {
+  if (auto* scroll = parent->state->scroll.get()) {
+    // A ScrollView has one child, its content container.
+    gtk_viewport_set_child(scroll->viewport, child);
+    return;
+  }
+  GtkWidget* previousSibling = nullptr;
+  for (int i = 0; i < index; ++i) {
+    GtkWidget* next = previousSibling != nullptr
+        ? gtk_widget_get_next_sibling(previousSibling)
+        : gtk_widget_get_first_child(GTK_WIDGET(parent));
+    if (next == nullptr) {
+      break;
+    }
+    previousSibling = next;
+  }
+  gtk_widget_insert_after(child, GTK_WIDGET(parent), previousSibling);
+}
+
+void removeViewChild(GtkWidget* child) {
+  GtkWidget* parent = gtk_widget_get_parent(child);
+  if (GTK_IS_VIEWPORT(parent)) {
+    gtk_viewport_set_child(GTK_VIEWPORT(parent), nullptr);
+  } else if (parent != nullptr) {
+    gtk_widget_unparent(child);
+  }
+}
+
 void setViewPointerEvents(
     RngtkView* view,
     facebook::react::PointerEventsMode pointerEvents) {
@@ -208,20 +348,32 @@ std::optional<HitTestResult> hitTestView(
   const bool inside = point.x >= 0 && point.y >= 0 &&
       point.x < gtk_widget_get_width(widget) &&
       point.y < gtk_widget_get_height(widget);
-  if (!inside && state->style.clipsChildren) {
+  // ScrollViews clip their content.
+  if (!inside && (state->style.clipsChildren || state->scroll)) {
     return std::nullopt;
   }
 
   if (state->pointerEvents != PointerEventsMode::BoxOnly) {
-    // The last child is drawn on top.
-    for (GtkWidget* child = gtk_widget_get_last_child(widget); child != nullptr;
-         child = gtk_widget_get_prev_sibling(child)) {
-      if (!RNGTK_IS_VIEW(child)) {
-        continue;
+    if (state->scroll) {
+      GtkWidget* content = gtk_viewport_get_child(state->scroll->viewport);
+      if (content != nullptr && RNGTK_IS_VIEW(content)) {
+        if (auto hit = hitTestView(
+                RNGTK_VIEW(content), point + scrollOffset(*state->scroll))) {
+          return hit;
+        }
       }
-      const auto& origin = RNGTK_VIEW(child)->state->frame.origin;
-      if (auto hit = hitTestView(RNGTK_VIEW(child), point - origin)) {
-        return hit;
+    } else {
+      // The last child is drawn on top.
+      for (GtkWidget* child = gtk_widget_get_last_child(widget);
+           child != nullptr;
+           child = gtk_widget_get_prev_sibling(child)) {
+        if (!RNGTK_IS_VIEW(child)) {
+          continue;
+        }
+        const auto& origin = RNGTK_VIEW(child)->state->frame.origin;
+        if (auto hit = hitTestView(RNGTK_VIEW(child), point - origin)) {
+          return hit;
+        }
       }
     }
   }
@@ -238,7 +390,11 @@ void setViewFrame(RngtkView* view, const facebook::react::Rect& frame) {
     return;
   }
   state->frame = frame;
-  if (GtkWidget* parent = gtk_widget_get_parent(GTK_WIDGET(view))) {
+  GtkWidget* parent = gtk_widget_get_parent(GTK_WIDGET(view));
+  if (GTK_IS_VIEWPORT(parent)) {
+    // Its size is what the viewport scrolls over.
+    gtk_widget_queue_resize(GTK_WIDGET(view));
+  } else if (parent != nullptr) {
     gtk_widget_queue_allocate(parent);
   }
 }
@@ -259,6 +415,79 @@ void setViewText(
   state->textOrigin = origin;
   state->textClip = clip;
   gtk_widget_queue_draw(GTK_WIDGET(view));
+}
+
+void makeViewScrollable(RngtkView* view) {
+  auto scroll = std::make_unique<ScrollState>();
+  scroll->viewport = GTK_VIEWPORT(gtk_viewport_new(nullptr, nullptr));
+  scroll->scrolledWindow = GTK_SCROLLED_WINDOW(gtk_scrolled_window_new());
+  gtk_scrolled_window_set_child(
+      scroll->scrolledWindow, GTK_WIDGET(scroll->viewport));
+  gtk_widget_set_parent(GTK_WIDGET(scroll->scrolledWindow), GTK_WIDGET(view));
+  g_signal_connect(
+      horizontalAdjustment(*scroll),
+      "value-changed",
+      G_CALLBACK(onScrollValueChanged),
+      view);
+  g_signal_connect(
+      verticalAdjustment(*scroll),
+      "value-changed",
+      G_CALLBACK(onScrollValueChanged),
+      view);
+  view->state->scroll = std::move(scroll);
+}
+
+void setViewScrollOptions(RngtkView* view, const ScrollOptions& options) {
+  auto& scroll = *view->state->scroll;
+  scroll.horizontal = options.horizontal;
+  // EXTERNAL hides the scrollbar without making the view as large as its
+  // content, unlike NEVER.
+  const auto policy = [](bool scrolls, bool showsIndicator) {
+    return scrolls && showsIndicator ? GTK_POLICY_AUTOMATIC
+                                     : GTK_POLICY_EXTERNAL;
+  };
+  gtk_scrolled_window_set_policy(
+      scroll.scrolledWindow,
+      policy(options.horizontal, options.showsHorizontalIndicator),
+      policy(!options.horizontal, options.showsVerticalIndicator));
+}
+
+void setViewScrollCallback(
+    RngtkView* view,
+    std::function<void(const ScrollMetrics&)> callback) {
+  view->state->scroll->onScroll = std::move(callback);
+}
+
+void scrollViewTo(RngtkView* view, facebook::react::Point offset, bool animated) {
+  auto& scroll = *view->state->scroll;
+  stopScrollAnimation(scroll);
+  if (!animated) {
+    gtk_adjustment_set_value(horizontalAdjustment(scroll), offset.x);
+    gtk_adjustment_set_value(verticalAdjustment(scroll), offset.y);
+    return;
+  }
+  const auto current = scrollOffset(scroll);
+  scroll.animationFrom = {current.x, current.y};
+  scroll.animationTo = {offset.x, offset.y};
+  GdkFrameClock* frameClock =
+      gtk_widget_get_frame_clock(GTK_WIDGET(scroll.scrolledWindow));
+  scroll.animationStartTime = frameClock != nullptr
+      ? gdk_frame_clock_get_frame_time(frameClock)
+      : g_get_monotonic_time();
+  scroll.animationTickId = gtk_widget_add_tick_callback(
+      GTK_WIDGET(scroll.scrolledWindow), onScrollAnimationTick, view, nullptr);
+}
+
+void scrollViewToEnd(RngtkView* view, bool animated) {
+  const auto& scroll = *view->state->scroll;
+  auto offset = scrollOffset(scroll);
+  GtkAdjustment* adjustment = scroll.horizontal ? horizontalAdjustment(scroll)
+                                                : verticalAdjustment(scroll);
+  const auto end = static_cast<facebook::react::Float>(
+      gtk_adjustment_get_upper(adjustment) -
+      gtk_adjustment_get_page_size(adjustment));
+  (scroll.horizontal ? offset.x : offset.y) = end;
+  scrollViewTo(view, offset, animated);
 }
 
 void setViewResizeCallback(

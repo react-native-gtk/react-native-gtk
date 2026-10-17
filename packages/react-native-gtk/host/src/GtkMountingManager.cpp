@@ -109,7 +109,24 @@ void updateParagraphText(RngtkView* view, const ShadowView& shadowView) {
       clip);
 }
 
-void updateView(GtkWidget* widget, const ShadowView& shadowView) {
+bool isScrollView(const ShadowView& shadowView) {
+  return std::string_view{shadowView.componentName} == "ScrollView";
+}
+
+// React Native sends onScroll at most once per this time, at most once a
+// frame by default, as on iOS.
+HighResDuration scrollEventThrottle(const ScrollViewProps& props) {
+  constexpr Float kFrameMs = 1000.0F / 60;
+  return props.scrollEventThrottle <= kFrameMs
+      ? HighResDuration::zero()
+      : HighResDuration::fromDOMHighResTimeStamp(props.scrollEventThrottle);
+}
+
+} // namespace
+
+void GtkMountingManager::updateView(
+    GtkWidget* widget,
+    const ShadowView& shadowView) {
   auto* view = RNGTK_VIEW(widget);
   setViewFrame(view, shadowView.layoutMetrics.frame);
   // Every host component's props derive from ViewProps.
@@ -119,12 +136,70 @@ void updateView(GtkWidget* widget, const ShadowView& shadowView) {
     setViewPointerEvents(view, props->pointerEvents);
     gtk_widget_set_opacity(widget, props->opacity);
   }
+  eventEmitters_[shadowView.tag] =
+      std::dynamic_pointer_cast<const TouchEventEmitter>(
+          shadowView.eventEmitter);
+
   if (std::string_view{shadowView.componentName} == "Paragraph") {
     updateParagraphText(view, shadowView);
   }
+
+  if (isScrollView(shadowView)) {
+    const auto& props =
+        static_cast<const ScrollViewProps&>(*shadowView.props);
+    setViewScrollOptions(
+        view,
+        ScrollOptions{
+            .horizontal = props.horizontal,
+            .showsHorizontalIndicator = props.showsHorizontalScrollIndicator,
+            .showsVerticalIndicator = props.showsVerticalScrollIndicator});
+    auto& info = scrollViews_[shadowView.tag];
+    info.state =
+        std::dynamic_pointer_cast<const ScrollViewShadowNode::ConcreteState>(
+            shadowView.state);
+    info.eventEmitter = std::dynamic_pointer_cast<const ScrollViewEventEmitter>(
+        shadowView.eventEmitter);
+    info.scrollEventThrottle = scrollEventThrottle(props);
+  }
 }
 
-} // namespace
+void GtkMountingManager::onScroll(Tag tag, const ScrollMetrics& metrics) {
+  auto it = scrollViews_.find(tag);
+  if (it == scrollViews_.end()) {
+    return;
+  }
+  auto& info = it->second;
+
+  // Keeps the shadow tree's offset current, as iOS does, for layout
+  // measurements of the content.
+  if (info.state) {
+    info.state->updateState(
+        [contentOffset = metrics.contentOffset](const ScrollViewState& oldData)
+            -> ScrollViewShadowNode::ConcreteState::SharedData {
+          if (oldData.contentOffset == contentOffset) {
+            return nullptr;
+          }
+          auto newData = oldData;
+          newData.contentOffset = contentOffset;
+          return std::make_shared<const ScrollViewState>(newData);
+        });
+  }
+
+  const auto now = HighResTimeStamp::now();
+  if (!info.eventEmitter ||
+      (info.lastScrollEventTime &&
+       now - *info.lastScrollEventTime <= info.scrollEventThrottle)) {
+    return;
+  }
+  info.lastScrollEventTime = now;
+  ScrollEvent event;
+  event.contentOffset = metrics.contentOffset;
+  event.contentSize = metrics.contentSize;
+  event.containerSize = metrics.containerSize;
+  event.zoomScale = 1;
+  event.timestamp = static_cast<Float>(now.toDOMHighResTimeStamp() / 1000);
+  info.eventEmitter->onScroll(event);
+}
 
 GtkMountingManager::~GtkMountingManager() noexcept {
   for (auto& [tag, widget] : views_) {
@@ -164,13 +239,42 @@ std::optional<TouchTarget> GtkMountingManager::findTouchTarget(
 void GtkMountingManager::executeMount(
     SurfaceId surfaceId,
     MountingTransaction&& mountingTransaction) {
-  auto transaction =
-      std::make_shared<MountingTransaction>(std::move(mountingTransaction));
-  runOnMainThread([weakThis = weak_from_this(), surfaceId, transaction] {
+  // Called on the JavaScript thread, or on the main thread for synchronous
+  // commits such as a surface's new size. Either way, transactions must
+  // mount in the order they were committed, so they all go through one
+  // queue.
+  {
+    std::scoped_lock lock(pendingTransactionsMutex_);
+    pendingTransactions_.push_back(
+        PendingTransaction{surfaceId, std::move(mountingTransaction)});
+  }
+  runOnMainThread([weakThis = weak_from_this()] {
     if (auto strongThis = weakThis.lock()) {
-      strongThis->applyMount(surfaceId, *transaction);
+      strongThis->mountPendingTransactions();
     }
   });
+}
+
+void GtkMountingManager::mountPendingTransactions() {
+  // Mounting can commit synchronously, and so queue a transaction while this
+  // loop runs. The loop mounts it after the current one.
+  if (isMounting_) {
+    return;
+  }
+  isMounting_ = true;
+  while (true) {
+    std::optional<PendingTransaction> next;
+    {
+      std::scoped_lock lock(pendingTransactionsMutex_);
+      if (pendingTransactions_.empty()) {
+        break;
+      }
+      next.emplace(std::move(pendingTransactions_.front()));
+      pendingTransactions_.pop_front();
+    }
+    applyMount(next->surfaceId, next->transaction);
+  }
+  isMounting_ = false;
 }
 
 void GtkMountingManager::applyMount(
@@ -196,19 +300,23 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
     return it->second;
   };
 
-  const auto updateEventEmitter = [this](const ShadowView& shadowView) {
-    eventEmitters_[shadowView.tag] =
-        std::dynamic_pointer_cast<const TouchEventEmitter>(
-            shadowView.eventEmitter);
-  };
-
   switch (mutation.type) {
     case ShadowViewMutation::Create: {
       const auto& shadowView = mutation.newChildShadowView;
       GtkWidget* widget = createViewWidget(shadowView.tag);
       views_[shadowView.tag] = GTK_WIDGET(g_object_ref_sink(widget));
+      if (isScrollView(shadowView)) {
+        makeViewScrollable(RNGTK_VIEW(widget));
+        setViewScrollCallback(
+            RNGTK_VIEW(widget),
+            [weakThis = weak_from_this(),
+             tag = shadowView.tag](const ScrollMetrics& metrics) {
+              if (auto strongThis = weakThis.lock()) {
+                strongThis->onScroll(tag, metrics);
+              }
+            });
+      }
       updateView(widget, shadowView);
-      updateEventEmitter(shadowView);
       break;
     }
     case ShadowViewMutation::Delete: {
@@ -218,6 +326,7 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
         views_.erase(it);
       }
       eventEmitters_.erase(tag);
+      scrollViews_.erase(tag);
       break;
     }
     case ShadowViewMutation::Insert: {
@@ -226,30 +335,19 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
       if (parent == nullptr || child == nullptr) {
         break;
       }
-      GtkWidget* previousSibling = nullptr;
-      for (int i = 0; i < mutation.index; ++i) {
-        GtkWidget* next = previousSibling != nullptr
-            ? gtk_widget_get_next_sibling(previousSibling)
-            : gtk_widget_get_first_child(parent);
-        if (next == nullptr) {
-          break;
-        }
-        previousSibling = next;
-      }
-      gtk_widget_insert_after(child, parent, previousSibling);
+      insertViewChild(RNGTK_VIEW(parent), child, mutation.index);
       updateView(child, mutation.newChildShadowView);
       break;
     }
     case ShadowViewMutation::Remove: {
       if (GtkWidget* child = find(mutation.oldChildShadowView.tag)) {
-        gtk_widget_unparent(child);
+        removeViewChild(child);
       }
       break;
     }
     case ShadowViewMutation::Update: {
       if (GtkWidget* widget = find(mutation.newChildShadowView.tag)) {
         updateView(widget, mutation.newChildShadowView);
-        updateEventEmitter(mutation.newChildShadowView);
       }
       break;
     }
@@ -259,9 +357,47 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
 void GtkMountingManager::dispatchCommand(
     const ShadowView& shadowView,
     const std::string& commandName,
-    const folly::dynamic& /*args*/) {
-  LOG(WARNING) << "Unsupported command " << commandName << " on "
-               << shadowView.componentName;
+    const folly::dynamic& args) {
+  // Called on the JavaScript thread.
+  runOnMainThread([weakThis = weak_from_this(),
+                   tag = shadowView.tag,
+                   commandName,
+                   args] {
+    if (auto strongThis = weakThis.lock()) {
+      strongThis->runCommand(tag, commandName, args);
+    }
+  });
+}
+
+void GtkMountingManager::runCommand(
+    Tag tag,
+    const std::string& commandName,
+    const folly::dynamic& args) {
+  auto view = views_.find(tag);
+  if (view == views_.end()) {
+    return;
+  }
+  if (scrollViews_.contains(tag)) {
+    auto* scrollView = RNGTK_VIEW(view->second);
+    if (commandName == "scrollTo") {
+      scrollViewTo(
+          scrollView,
+          Point{
+              .x = static_cast<Float>(args[0].asDouble()),
+              .y = static_cast<Float>(args[1].asDouble())},
+          args[2].asBool());
+      return;
+    }
+    if (commandName == "scrollToEnd") {
+      scrollViewToEnd(scrollView, args[0].asBool());
+      return;
+    }
+    if (commandName == "flashScrollIndicators") {
+      // GTK shows its overlay scrollbars whenever the pointer moves.
+      return;
+    }
+  }
+  LOG(WARNING) << "Unsupported command " << commandName << " on view " << tag;
 }
 
 ComponentRegistryFactory GtkMountingManager::getComponentRegistryFactory() {

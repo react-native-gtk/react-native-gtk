@@ -17,7 +17,8 @@ Early scaffolding, targeting React Native 0.88.
 - [x] Host renders views in a GTK window: backgrounds, borders, rounded corners, clipping, opacity
 - [x] Text, measured and drawn with Pango
 - [x] Touch input: mouse clicks and touchscreen presses reach `Pressable` and other touchables
-- [ ] Scrolling, keyboard, hover and pointer events
+- [x] `ScrollView` and `FlatList`, scrolling with the mouse wheel, touchpad, touch and scrollbars
+- [ ] Keyboard, hover and pointer events
 - [ ] Core components, accessibility, native modules
 - [ ] `run-gtk` command, third-party native modules, packaging
 
@@ -58,10 +59,10 @@ cmake --build build/host
 
 Two development aids check the host without a person at the screen:
 
-- `RNGTK_CLICK=<x>,<y>[,<milliseconds>]` presses that point of the app after it opens, and
-  releases it after the given time (100 by default).
-- `RNGTK_SCREENSHOT=<file.png>` saves the app's surface to that file a second after it opens,
-  then quits.
+- `RNGTK_CLICK=<x>,<y>[,<milliseconds>][;<x>,<y>...]` clicks those points of the app one after
+  the other, after it opens. Each press lasts the given time (100 by default).
+- `RNGTK_SCREENSHOT=<file.png>` saves the app's surface to that file once it has settled, then
+  quits.
 
 ## License
 

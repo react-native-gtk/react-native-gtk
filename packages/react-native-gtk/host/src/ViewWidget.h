@@ -34,6 +34,12 @@ struct ViewStyle {
 // Returns a new floating reference to a widget for the view with `tag`.
 GtkWidget* createViewWidget(facebook::react::Tag tag);
 
+// Inserts `child` as the `index`th child of `parent`, as a mount does.
+void insertViewChild(RngtkView* parent, GtkWidget* child, int index);
+
+// Removes `child` from its parent, as a mount does.
+void removeViewChild(GtkWidget* child);
+
 // Sets where the view goes in its parent, in logical pixels.
 void setViewFrame(RngtkView* view, const facebook::react::Rect& frame);
 
@@ -64,6 +70,38 @@ struct HitTestResult {
 std::optional<HitTestResult> hitTestView(
     RngtkView* view,
     facebook::react::Point point);
+
+// Makes the view a ScrollView: it shows its one child, the content
+// container, in a GtkScrolledWindow, which scrolls with scrollbars, the mouse
+// wheel, the touchpad and touch drags.
+void makeViewScrollable(RngtkView* view);
+
+struct ScrollOptions {
+  bool horizontal{false};
+  bool showsHorizontalIndicator{true};
+  bool showsVerticalIndicator{true};
+};
+
+// For a view made scrollable.
+void setViewScrollOptions(RngtkView* view, const ScrollOptions& options);
+
+struct ScrollMetrics {
+  facebook::react::Point contentOffset;
+  facebook::react::Size contentSize;
+  facebook::react::Size containerSize;
+};
+
+// For a view made scrollable: calls `callback` whenever it scrolls.
+void setViewScrollCallback(
+    RngtkView* view,
+    std::function<void(const ScrollMetrics&)> callback);
+
+// For a view made scrollable: scrolls so `offset` of the content is at the
+// top left, or as close as the content allows.
+void scrollViewTo(RngtkView* view, facebook::react::Point offset, bool animated);
+
+// For a view made scrollable: scrolls to the end of the content.
+void scrollViewToEnd(RngtkView* view, bool animated);
 
 // Calls `callback` whenever GTK allocates the view a new size. The root view
 // of a surface uses it, as it takes its size from the window.

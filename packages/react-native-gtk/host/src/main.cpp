@@ -16,6 +16,7 @@
 #include <react/utils/ContextContainer.h>
 #include <react/utils/RunLoopObserverManager.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <functional>
 #include <iostream>
@@ -118,13 +119,16 @@ gboolean onTick(
 }
 
 // Development aids, to check the host without a person at the screen:
-// - RNGTK_CLICK=<x>,<y>[,<milliseconds>] presses that point of the surface
-//   after it opens, and releases it after the given time (100 by default).
-// - RNGTK_SCREENSHOT=<file.png> saves the surface to that file a second
-//   after it opens, then quits.
+// - RNGTK_CLICK=<x>,<y>[,<milliseconds>][;<x>,<y>...] clicks those points of
+//   the surface, one after the other, after it opens. Each press lasts the
+//   given time (100 by default).
+// - RNGTK_SCREENSHOT=<file.png> saves the surface to that file once it has
+//   settled (a second after it opens, or after the last click), then quits.
 constexpr guint kClickDelayMs = 400;
 constexpr guint kDefaultClickDurationMs = 100;
+constexpr guint kTimeBetweenClicksMs = 500;
 constexpr guint kScreenshotDelayMs = 1000;
+constexpr guint kSettleTimeMs = 600;
 
 void runAfter(guint delayMs, std::function<void()> task) {
   using Task = std::function<void()>;
@@ -139,22 +143,32 @@ void runAfter(guint delayMs, std::function<void()> task) {
       [](gpointer data) { delete static_cast<Task*>(data); });
 }
 
-void scheduleClick(Host* host, const char* position) {
-  Point point;
-  guint durationMs = kDefaultClickDurationMs;
-  if (std::sscanf(position, "%f,%f,%u", &point.x, &point.y, &durationMs) < 2) {
-    std::cerr << "RNGTK_CLICK must be <x>,<y>[,<milliseconds>], not "
-              << position << '\n';
-    return;
-  }
-  // Both run before the screenshot, while the handler exists.
+// Returns when the last click ends, in milliseconds after the surface opens.
+guint scheduleClicks(Host* host, const std::string& clicks) {
+  // All of them run before the screenshot, while the handler exists.
   auto* touchHandler = host->touchHandler.get();
-  runAfter(kClickDelayMs, [touchHandler, point] {
-    touchHandler->touchBegan(point);
-  });
-  runAfter(kClickDelayMs + durationMs, [touchHandler, point] {
-    touchHandler->touchEnded(point);
-  });
+  guint start = kClickDelayMs;
+  guint end = 0;
+  size_t position = 0;
+  while (position < clicks.size()) {
+    const size_t separator = std::min(clicks.find(';', position), clicks.size());
+    const std::string click = clicks.substr(position, separator - position);
+    position = separator + 1;
+
+    Point point;
+    guint durationMs = kDefaultClickDurationMs;
+    if (std::sscanf(click.c_str(), "%f,%f,%u", &point.x, &point.y, &durationMs) <
+        2) {
+      std::cerr << "Clicks in RNGTK_CLICK must be <x>,<y>[,<milliseconds>], "
+                << "not " << click << '\n';
+      continue;
+    }
+    runAfter(start, [touchHandler, point] { touchHandler->touchBegan(point); });
+    end = start + durationMs;
+    runAfter(end, [touchHandler, point] { touchHandler->touchEnded(point); });
+    start = end + kTimeBetweenClicksMs;
+  }
+  return end;
 }
 
 gboolean saveScreenshot(gpointer data) {
@@ -237,11 +251,15 @@ void onActivate(GtkApplication* application, gpointer data) {
       window, onTick, host->runLoopObserverManager.get(), nullptr);
   gtk_window_present(GTK_WINDOW(window));
 
-  if (const char* click = g_getenv("RNGTK_CLICK")) {
-    scheduleClick(host, click);
+  guint lastClickEnd = 0;
+  if (const char* clicks = g_getenv("RNGTK_CLICK")) {
+    lastClickEnd = scheduleClicks(host, clicks);
   }
   if (g_getenv("RNGTK_SCREENSHOT") != nullptr) {
-    g_timeout_add(kScreenshotDelayMs, saveScreenshot, surfaceView);
+    g_timeout_add(
+        std::max(kScreenshotDelayMs, lastClickEnd + kSettleTimeMs),
+        saveScreenshot,
+        surfaceView);
   }
 }
 

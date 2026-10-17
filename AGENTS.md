@@ -31,8 +31,13 @@ never copy upstream code except through the mechanisms below.
   - Text is measured and drawn with the same Pango layout (`TextLayoutManager::createLayout`),
     so measurement and drawing cannot disagree. Keep it that way.
   - Build with Clang only. Upstream compiles with `-Werror` and does not build with GCC.
-  - React Native calls `IMountingManager` on its JavaScript thread. Use `runOnMainThread`
-    (`host/src/MainThread.h`) before touching GTK.
+  - React Native calls `IMountingManager` on its JavaScript thread, and on the main thread for
+    synchronous commits. Use `runOnMainThread` (`host/src/MainThread.h`) before touching GTK.
+    Transactions must mount in the order they were committed: they all go through
+    `GtkMountingManager`'s queue, never straight to `applyMount`.
+  - `ScrollView` is a `GtkScrolledWindow` inside the view's widget, with the content container in
+    its `GtkViewport`, so scrolling behaves like the rest of GTK. Hit testing adds the scroll
+    offset.
 
 ## Choosing the base for a `.gtk.js` variant
 
@@ -70,4 +75,4 @@ Fix problems in upstream code with a pull request to React Native, not with a lo
 | `cmake --build build/host` | Build the native host (`-- -k 0` to see every failure) |
 | `./build/host/rngtk-host apps/playground/build/index.gtk.bundle Playground` | Run a bundle |
 | `RNGTK_SCREENSHOT=out.png ./build/host/rngtk-host …` | Save the surface to a PNG after one second, then quit. Use it to check rendering |
-| `RNGTK_CLICK=<x>,<y>[,<ms>] RNGTK_SCREENSHOT=out.png ./build/host/rngtk-host …` | Click a point after 0.4 s, holding it for the given time, before the screenshot. Use it to check input |
+| `RNGTK_CLICK=<x>,<y>[,<ms>][;<x>,<y>…] RNGTK_SCREENSHOT=out.png ./build/host/rngtk-host …` | Click points one after the other (0.5 s apart, holding each for the given time), then take the screenshot. Use it to check input |

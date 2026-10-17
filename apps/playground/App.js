@@ -1,13 +1,28 @@
-import {useState} from 'react';
-import {Platform, Pressable, StyleSheet, Text, View} from 'react-native';
+import {useRef, useState} from 'react';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 const COLORS = ['#e01b24', '#33d17a', '#3584e4'];
+const ROWS = Array.from({length: 20}, (_, index) => index + 1);
 
 export default function App() {
   const [pressCount, setPressCount] = useState(0);
+  const [scrollY, setScrollY] = useState(0);
+  const [selectedRow, setSelectedRow] = useState(null);
+  const scrollViewRef = useRef(null);
 
   return (
-    <View style={styles.root}>
+    <ScrollView
+      ref={scrollViewRef}
+      contentContainerStyle={styles.content}
+      onScroll={event => setScrollY(event.nativeEvent.contentOffset.y)}
+      scrollEventThrottle={16}>
       <View style={styles.row}>
         {COLORS.map(color => (
           <View key={color} style={[styles.box, {backgroundColor: color}]} />
@@ -51,20 +66,71 @@ export default function App() {
           <Text style={styles.caps}>spaced caps</Text>
         </View>
       </View>
-    </View>
+      <View style={styles.labelRow}>
+        <Text style={styles.label}>Scrolled to {Math.round(scrollY)}</Text>
+        <Pressable
+          onPress={() => scrollViewRef.current?.scrollToEnd()}
+          style={({pressed}) => [styles.button, pressed && styles.buttonPressed]}>
+          <Text style={styles.buttonLabel}>Scroll to end</Text>
+        </Pressable>
+      </View>
+      <View style={styles.list}>
+        {ROWS.map(row => (
+          <Pressable
+            key={row}
+            onPress={() => setSelectedRow(row)}
+            style={({pressed}) => [
+              styles.listRow,
+              row === selectedRow && styles.rowSelected,
+              pressed && styles.rowPressed,
+            ]}>
+            <Text style={styles.body}>Row {row}</Text>
+            {row === selectedRow && <Text style={styles.body}>Selected</Text>}
+          </Pressable>
+        ))}
+      </View>
+      <Pressable
+        onPress={() => scrollViewRef.current?.scrollTo({y: 0})}
+        style={({pressed}) => [styles.button, pressed && styles.buttonPressed]}>
+        <Text style={styles.buttonLabel}>
+          Back to top from {Math.round(scrollY)}
+        </Text>
+      </Pressable>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
+  content: {
     alignItems: 'center',
-    justifyContent: 'center',
+    paddingVertical: 32,
     gap: 24,
   },
   row: {
     flexDirection: 'row',
     gap: 16,
+  },
+  list: {
+    width: 420,
+    borderWidth: 1,
+    borderColor: '#deddda',
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  listRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#f0efee',
+    backgroundColor: '#ffffff',
+  },
+  rowSelected: {
+    backgroundColor: '#e8f0fb',
+  },
+  rowPressed: {
+    backgroundColor: '#deddda',
   },
   box: {
     width: 96,

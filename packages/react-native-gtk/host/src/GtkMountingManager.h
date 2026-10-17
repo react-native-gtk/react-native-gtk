@@ -1,12 +1,19 @@
 #pragma once
 
 #include "SurfaceTouchHandler.h"
+#include "ViewWidget.h"
 
 #include <gtk/gtk.h>
+#include <react/renderer/components/scrollview/ScrollViewEventEmitter.h>
+#include <react/renderer/components/scrollview/ScrollViewShadowNode.h>
 #include <react/renderer/uimanager/IMountingManager.h>
+#include <react/timing/primitives.h>
 
+#include <deque>
 #include <functional>
 #include <memory>
+#include <mutex>
+#include <optional>
 #include <unordered_map>
 
 namespace rngtk {
@@ -52,11 +59,32 @@ class GtkMountingManager
       SchedulerTaskExecutor&& schedulerTaskExecutor) noexcept override;
 
  private:
+  // Mounts queued transactions in order. Call on the main thread.
+  void mountPendingTransactions();
+
   void applyMount(
       SurfaceId surfaceId,
       const MountingTransaction& mountingTransaction);
 
   void applyMutation(const ShadowViewMutation& mutation);
+
+  // Applies a view's latest props, layout, state and event emitter.
+  void updateView(GtkWidget* widget, const ShadowView& shadowView);
+
+  void onScroll(Tag tag, const ScrollMetrics& metrics);
+
+  void runCommand(
+      Tag tag,
+      const std::string& commandName,
+      const folly::dynamic& args);
+
+  struct ScrollViewInfo {
+    std::shared_ptr<const ScrollViewShadowNode::ConcreteState> state;
+    std::shared_ptr<const ScrollViewEventEmitter> eventEmitter;
+    // The shortest time between two onScroll events.
+    HighResDuration scrollEventThrottle;
+    std::optional<HighResTimeStamp> lastScrollEventTime;
+  };
 
   // Owned references to every view's widget, by tag. A surface's root view
   // has the surface's ID as its tag.
@@ -64,6 +92,18 @@ class GtkMountingManager
 
   // Where each view's touch events go, by tag.
   std::unordered_map<Tag, SharedTouchEventEmitter> eventEmitters_;
+
+  std::unordered_map<Tag, ScrollViewInfo> scrollViews_;
+
+  struct PendingTransaction {
+    SurfaceId surfaceId;
+    MountingTransaction transaction;
+  };
+  // Committed transactions not mounted yet, oldest first.
+  std::deque<PendingTransaction> pendingTransactions_;
+  std::mutex pendingTransactionsMutex_;
+  // Whether mountPendingTransactions is running. Main thread only.
+  bool isMounting_{false};
 
   SchedulerTaskExecutor schedulerTaskExecutor_;
 };
