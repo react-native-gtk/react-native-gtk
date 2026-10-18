@@ -16,6 +16,7 @@ Early scaffolding, targeting React Native 0.88.
 - [x] Native host builds React Native's C++ core and Hermes, and runs an app bundle
 - [x] Host renders views in a GTK window: backgrounds, borders, rounded corners, box shadows, clipping, opacity, transforms
 - [x] Text, measured and drawn with Pango
+- [x] `Image`: network, file, bundled and data URIs, decoded in a sandbox by glycin; `resizeMode`, `tintColor`, `blurRadius`, load events, `Image.getSize` and `prefetch`
 - [x] Touch input: mouse clicks and touchscreen presses reach `Pressable` and other touchables
 - [x] `ScrollView` and `FlatList`, scrolling with the mouse wheel, touchpad, touch and scrollbars
 - [x] `TextInput`, single-line and multiline, with keyboard focus
@@ -41,11 +42,11 @@ Early scaffolding, targeting React Native 0.88.
 ## Development
 
 Requirements: Node 22.13 or newer, Yarn 1. To build the host: Clang (React Native's C++ does
-not build with GCC), CMake 3.25 or newer, Ninja, GTK 4.14 or newer, libsoup 3, OpenSSL, and
-Python 3 for Hermes. On Fedora:
+not build with GCC), CMake 3.25 or newer, Ninja, GTK 4.14 or newer, libsoup 3, glycin 2,
+OpenSSL, and Python 3 for Hermes. On Fedora:
 
 ```sh
-sudo dnf install clang cmake ninja-build gtk4-devel libsoup3-devel openssl-devel libatomic libicu-devel readline-devel python3
+sudo dnf install clang cmake ninja-build gtk4-devel libsoup3-devel glycin-devel glycin-gtk4-devel openssl-devel libatomic libicu-devel readline-devel python3
 ```
 
 The first configure downloads React Native's third-party C++ libraries and Hermes (about

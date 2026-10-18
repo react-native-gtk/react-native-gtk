@@ -1,6 +1,7 @@
 // Each screen is a separate app, which the host runs by name.
 import {AppRegistry} from 'react-native';
 import Hover from './screens/Hover';
+import Images from './screens/Images';
 import ScrollViewScreen from './screens/ScrollViewScreen';
 import Shadows from './screens/Shadows';
 import Text from './screens/Text';
@@ -11,6 +12,7 @@ import Views from './screens/Views';
 
 const screens = {
   Hover,
+  Images,
   ScrollView: ScrollViewScreen,
   Shadows,
   Text,

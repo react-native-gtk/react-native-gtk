@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ImageController.h"
 #include "SurfaceTouchHandler.h"
 #include "TextInputController.h"
 #include "ViewWidget.h"
@@ -102,6 +103,8 @@ class GtkMountingManager
 
   std::shared_ptr<const TextLayoutManager> textLayoutManager_;
   std::unordered_map<Tag, std::unique_ptr<TextInputController>> textInputs_;
+
+  std::unordered_map<Tag, std::shared_ptr<ImageController>> images_;
 
   struct PendingTransaction {
     SurfaceId surfaceId;

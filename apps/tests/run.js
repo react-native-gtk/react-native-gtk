@@ -26,6 +26,7 @@
 
 const childProcess = require('node:child_process');
 const fs = require('node:fs');
+const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const zlib = require('node:zlib');
@@ -34,6 +35,9 @@ const APP_DIR = __dirname;
 const REPOSITORY_ROOT = path.resolve(APP_DIR, '../..');
 const BUNDLE_PATH = path.join(APP_DIR, 'build/index.gtk.bundle');
 const REFERENCES_DIR = path.join(APP_DIR, 'references');
+const ASSETS_DIR = path.join(APP_DIR, 'assets');
+// Where the screens' network images come from: assets/, over HTTP.
+const IMAGE_SERVER_PORT = 47613;
 const RESULTS_DIR = path.join(APP_DIR, 'build/results');
 
 // The size of Weston's output, which the kiosk shell gives the window.
@@ -57,6 +61,8 @@ const SCENARIOS = [
   {name: 'views', screen: 'Views'},
   {name: 'shadows', screen: 'Shadows'},
   {name: 'transforms', screen: 'Transforms'},
+  // Late enough for every image to have loaded.
+  {name: 'images', screen: 'Images', screenshotDelay: 3000},
   // Inside each button's transformed shape, then inside its untransformed
   // frame but outside the shape.
   {
@@ -81,7 +87,7 @@ const SCENARIOS = [
   {name: 'scroll-view-scroll-to', screen: 'ScrollView', click: '124,44'},
 ];
 
-function main() {
+async function main() {
   const args = process.argv.slice(2);
   const update = args.includes('--update');
   const bundle = !args.includes('--no-bundle');
@@ -112,11 +118,12 @@ function main() {
   fs.mkdirSync(RESULTS_DIR, {recursive: true});
   fs.mkdirSync(REFERENCES_DIR, {recursive: true});
 
-  const environment = createEnvironment();
+  const environment = await createEnvironment();
+  const imageServer = await startImageServer();
   let failures = 0;
   try {
     for (const scenario of scenarios) {
-      const error = runScenario(scenario, host, environment, update);
+      const error = await runScenario(scenario, host, environment, update);
       if (error == null) {
         console.log(`ok    ${scenario.name}`);
       } else {
@@ -125,6 +132,7 @@ function main() {
       }
     }
   } finally {
+    imageServer.close();
     environment.dispose();
   }
   for (const file of fs.readdirSync(REFERENCES_DIR)) {
@@ -149,7 +157,7 @@ function main() {
 
 // Starts a headless Weston and writes the configuration that makes the host's
 // rendering independent of the machine.
-function createEnvironment() {
+async function createEnvironment() {
   const lavapipe = fs.existsSync(VULKAN_DRIVERS_DIR)
     ? fs
         .readdirSync(VULKAN_DRIVERS_DIR)
@@ -217,7 +225,7 @@ function createEnvironment() {
       weston.kill();
       fail(`Weston did not start; its log is in ${directory}/weston.log.`);
     }
-    childProcess.spawnSync('sleep', ['0.1']);
+    await new Promise(resolve => setTimeout(resolve, 100));
   }
 
   const env = {
@@ -247,8 +255,48 @@ function createEnvironment() {
   };
 }
 
+// Serves the files in assets/, and 404 for anything else.
+function startImageServer() {
+  const server = http.createServer((request, response) => {
+    const name = path.basename(new URL(request.url, 'http://localhost').pathname);
+    fs.readFile(path.join(ASSETS_DIR, name), (error, data) => {
+      response.writeHead(error == null ? 200 : 404);
+      response.end(error == null ? data : undefined);
+    });
+  });
+  return new Promise(resolve => {
+    server.once('error', error =>
+      fail(`Could not serve images on port ${IMAGE_SERVER_PORT}: ${error.message}`),
+    );
+    server.listen(IMAGE_SERVER_PORT, '127.0.0.1', () => resolve(server));
+  });
+}
+
+// Runs the host to its end, or kills it after SCENARIO_TIMEOUT_MS. Resolves
+// to its exit status or signal, or the error that kept it from running, and
+// its output.
+function runHost(host, args, env) {
+  return new Promise(resolve => {
+    const child = childProcess.spawn(host, args, {env});
+    let log = '';
+    child.stdout.on('data', data => (log += data));
+    child.stderr.on('data', data => (log += data));
+    const timer = setTimeout(() => child.kill('SIGKILL'), SCENARIO_TIMEOUT_MS);
+    let settled = false;
+    const settle = result => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        resolve({...result, log});
+      }
+    };
+    child.on('error', error => settle({error}));
+    child.on('close', (status, signal) => settle({status, signal}));
+  });
+}
+
 // Returns why the scenario failed, or null.
-function runScenario(scenario, host, environment, update) {
+async function runScenario(scenario, host, environment, update) {
   const screenshot = path.join(RESULTS_DIR, `${scenario.name}.png`);
   const env = {...environment.env, RNGTK_SCREENSHOT: screenshot};
   if (scenario.type != null) {
@@ -260,20 +308,25 @@ function runScenario(scenario, host, environment, update) {
   if (scenario.click != null) {
     env.RNGTK_CLICK = scenario.click;
   }
-  const result = childProcess.spawnSync(
+  if (scenario.screenshotDelay != null) {
+    env.RNGTK_SCREENSHOT_DELAY = String(scenario.screenshotDelay);
+  }
+  const result = await runHost(
     host,
     [`--bundle=${BUNDLE_PATH}`, scenario.screen],
-    {env, encoding: 'utf8', timeout: SCENARIO_TIMEOUT_MS},
+    env,
   );
-  const log = `${result.stdout}${result.stderr}`;
+  const log = result.log;
   const logPath = path.join(RESULTS_DIR, `${scenario.name}.log`);
   fs.writeFileSync(logPath, log);
 
   if (result.error != null) {
-    return `the host did not finish: ${result.error.message}`;
+    return `the host did not run: ${result.error.message}`;
   }
   if (result.status !== 0) {
-    return `the host exited with status ${result.status ?? result.signal}`;
+    return result.signal === 'SIGKILL'
+      ? `the host did not finish in ${SCENARIO_TIMEOUT_MS / 1000} seconds`
+      : `the host exited with status ${result.status ?? result.signal}`;
   }
   // glog's errors and fatal errors, which include JavaScript errors, and
   // GLib's criticals.
@@ -472,4 +525,4 @@ function fail(message) {
   process.exit(1);
 }
 
-main();
+main().catch(error => fail(error.stack));

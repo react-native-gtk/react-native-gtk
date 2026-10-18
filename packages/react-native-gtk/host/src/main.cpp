@@ -1,5 +1,6 @@
 #include "DevelopmentAids.h"
 #include "GtkMountingManager.h"
+#include "ImageLoader.h"
 #include "MainThread.h"
 #include "PlatformConstantsModule.h"
 #include "SurfacePointerHandler.h"
@@ -9,8 +10,10 @@
 #include <folly/dynamic.h>
 #include <glog/logging.h>
 #include <gtk/gtk.h>
+#include <react/devsupport/SourceCodeModule.h>
 #include <react/http/IHttpClient.h>
 #include <react/http/IWebSocketClient.h>
+#include <react/io/ImageLoaderModule.h>
 #include <react/logging/DefaultLogger.h>
 #include <react/logging/DefaultOnJsErrorHandler.h>
 #include <react/renderer/core/LayoutConstraints.h>
@@ -54,6 +57,7 @@ struct Host {
   bool loadFailed{false};
   GtkWidget* window{nullptr};
   GtkWidget* surfaceView{nullptr};
+  std::shared_ptr<rngtk::ImageLoader> imageLoader;
   std::shared_ptr<rngtk::GtkMountingManager> mountingManager;
   std::shared_ptr<RunLoopObserverManager> runLoopObserverManager;
   guint mainLoopObserverId{0};
@@ -85,17 +89,21 @@ std::string interfaceFontFamily() {
   return result;
 }
 
-std::shared_ptr<const ContextContainer> createContextContainer() {
+std::shared_ptr<const ContextContainer> createContextContainer(
+    const std::shared_ptr<rngtk::ImageLoader>& imageLoader) {
   auto contextContainer = std::make_shared<const ContextContainer>();
   contextContainer->insert(HttpClientFactoryKey, getHttpClientFactory());
   contextContainer->insert(
       WebSocketClientFactoryKey, getWebSocketClientFactory());
   contextContainer->insert(DefaultFontFamilyKey, interfaceFontFamily());
+  contextContainer->insert(
+      GtkImageLoaderKey, std::shared_ptr<GtkImageLoader>(imageLoader));
   return contextContainer;
 }
 
 std::unique_ptr<ReactHost> createReactHost(
     const Options& options,
+    const std::shared_ptr<rngtk::ImageLoader>& imageLoader,
     std::shared_ptr<const ContextContainer> contextContainer,
     std::shared_ptr<rngtk::GtkMountingManager> mountingManager,
     std::shared_ptr<RunLoopObserverManager> runLoopObserverManager) {
@@ -111,12 +119,35 @@ std::unique_ptr<ReactHost> createReactHost(
     config.devServerPort = options.devServer->port;
   }
 
+  // React Native finds bundled assets next to the script it reports.
+  // ReactCxxPlatform reports none for a bundle file, unlike iOS and Android.
+  std::string bundleUri;
+  if (!options.devServer) {
+    gchar* path = g_canonicalize_filename(options.bundlePath.c_str(), nullptr);
+    gchar* uri = g_filename_to_uri(path, nullptr, nullptr);
+    bundleUri = uri != nullptr ? uri : "";
+    g_free(uri);
+    g_free(path);
+  }
+
   // Consulted before ReactCxxPlatform's own modules.
   TurboModuleProviders turboModuleProviders{
-      [](const std::string& name, const std::shared_ptr<CallInvoker>& jsInvoker)
+      [weakImageLoader = std::weak_ptr<IImageLoader>(imageLoader),
+       bundleUri = std::move(bundleUri)](
+          const std::string& name,
+          const std::shared_ptr<CallInvoker>& jsInvoker)
           -> std::shared_ptr<TurboModule> {
         if (name == rngtk::PlatformConstantsModule::kModuleName) {
           return std::make_shared<rngtk::PlatformConstantsModule>(jsInvoker);
+        }
+        if (name == SourceCodeModule::kModuleName && !bundleUri.empty()) {
+          return std::make_shared<SourceCodeModule>(jsInvoker, bundleUri);
+        }
+        // ReactCxxPlatform's, with the host's loader for Image.getSize,
+        // prefetch and queryCache.
+        if (name == ImageLoaderModule::kModuleName) {
+          return std::make_shared<ImageLoaderModule>(
+              jsInvoker, weakImageLoader);
         }
         return nullptr;
       }};
@@ -192,12 +223,15 @@ void onActivate(GtkApplication* application, gpointer data) {
       window, kDefaultWindowWidth, kDefaultWindowHeight);
   g_signal_connect(host->window, "realize", G_CALLBACK(onWindowRealized), host);
 
-  auto contextContainer = createContextContainer();
+  host->imageLoader =
+      std::make_shared<rngtk::ImageLoader>(getHttpClientFactory());
+  auto contextContainer = createContextContainer(host->imageLoader);
   host->mountingManager =
       std::make_shared<rngtk::GtkMountingManager>(contextContainer);
   host->runLoopObserverManager = std::make_shared<RunLoopObserverManager>();
   host->reactHost = createReactHost(
       host->options,
+      host->imageLoader,
       contextContainer,
       host->mountingManager,
       host->runLoopObserverManager);

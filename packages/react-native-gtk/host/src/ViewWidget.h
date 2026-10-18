@@ -3,8 +3,10 @@
 #include <gtk/gtk.h>
 #include <react/renderer/components/view/primitives.h>
 #include <react/renderer/core/ReactPrimitives.h>
+#include <react/renderer/graphics/Color.h>
 #include <react/renderer/graphics/Rect.h>
 #include <react/renderer/graphics/RectangleEdges.h>
+#include <react/renderer/imagemanager/primitives.h>
 
 #include <array>
 #include <functional>
@@ -45,6 +47,26 @@ struct ViewStyle {
   bool clipsChildren{false};
 };
 
+// An image a view shows as its content, as an Image component does.
+struct ViewImage {
+  // Null for none.
+  GdkTexture* texture{nullptr};
+  // The image's pixels per logical pixel.
+  float scale{1};
+  facebook::react::ImageResizeMode resizeMode{
+      facebook::react::ImageResizeMode::Cover};
+  // The image goes in the view's bounds minus these: its content box.
+  facebook::react::EdgeInsets insets{};
+  // Draws the image's shape in this color.
+  std::optional<GdkRGBA> tintColor;
+  float blurRadius{0};
+};
+
+// `color`, or `undefinedColor` when it is not set.
+GdkRGBA toGdkRGBA(
+    const facebook::react::SharedColor& color,
+    GdkRGBA undefinedColor);
+
 // Returns a new floating reference to a widget for the view with `tag`.
 GtkWidget* createViewWidget(facebook::react::Tag tag);
 
@@ -72,6 +94,11 @@ void setViewText(
     PangoLayout* layout,
     graphene_point_t origin,
     std::optional<graphene_rect_t> clip);
+
+// Draws `image` above the background, below the text and children, clipped
+// to the inside of the border. The view keeps its own reference to the
+// texture.
+void setViewImage(RngtkView* view, const ViewImage& image);
 
 void setViewPointerEvents(
     RngtkView* view,

@@ -74,7 +74,6 @@ set(react_common_modules
   react/renderer/debug
   react/renderer/dom
   react/renderer/graphics
-  react/renderer/imagemanager
   react/renderer/leakchecker
   react/renderer/mapbuffer
   react/renderer/mounting
@@ -136,6 +135,38 @@ target_link_libraries(react_renderer_textlayoutmanager
 target_compile_reactnative_options(react_renderer_textlayoutmanager PRIVATE)
 target_compile_options(react_renderer_textlayoutmanager PRIVATE -Wpedantic)
 target_compile_definitions(react_renderer_textlayoutmanager
+  PRIVATE ${RNGTK_LIBRARY_VERSION_DEFINITIONS})
+
+# Image loading: ReactCommon's shared sources with the GTK platform's image
+# manager, which loads with the host's GtkImageLoader, in place of the
+# placeholder in ReactCommon's platform/cxx, which loads nothing. The
+# placeholder's ImageRequestParams.h still applies.
+set(imagemanager_dir "${REACT_COMMON_DIR}/react/renderer/imagemanager")
+file(GLOB react_renderer_imagemanager_SRC CONFIGURE_DEPENDS
+  "${imagemanager_dir}/*.cpp"
+  "${RNGTK_PLATFORM_DIR}/react/renderer/imagemanager/*.cpp")
+add_library(react_renderer_imagemanager OBJECT ${react_renderer_imagemanager_SRC})
+target_include_directories(react_renderer_imagemanager
+  PUBLIC
+    "${REACT_COMMON_DIR}"
+    "${RNGTK_PLATFORM_DIR}"
+    "${imagemanager_dir}/platform/cxx"
+  PRIVATE
+    "${imagemanager_dir}")
+target_link_libraries(react_renderer_imagemanager
+  folly_runtime
+  react_cxxstableapi
+  react_debug
+  react_renderer_core
+  react_renderer_debug
+  react_renderer_graphics
+  react_renderer_mounting
+  react_utils
+  yoga
+  PkgConfig::GTK4)
+target_compile_reactnative_options(react_renderer_imagemanager PRIVATE)
+target_compile_options(react_renderer_imagemanager PRIVATE -Wpedantic)
+target_compile_definitions(react_renderer_imagemanager
   PRIVATE ${RNGTK_LIBRARY_VERSION_DEFINITIONS})
 
 # TextInput: ReactCommon's shared sources with its iOS flavor, which is plain

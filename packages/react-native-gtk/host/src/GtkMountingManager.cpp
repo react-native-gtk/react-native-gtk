@@ -18,18 +18,6 @@ namespace rngtk {
 
 namespace {
 
-GdkRGBA toGdkRGBA(const SharedColor& color, GdkRGBA undefinedColor) {
-  if (!color) {
-    return undefinedColor;
-  }
-  const auto components = colorComponentsFromColor(color);
-  return GdkRGBA{
-      .red = components.red,
-      .green = components.green,
-      .blue = components.blue,
-      .alpha = components.alpha};
-}
-
 ViewStyle resolveViewStyle(
     const ViewProps& props,
     const LayoutMetrics& layout) {
@@ -260,6 +248,10 @@ void GtkMountingManager::updateView(
     textInput->second->update(shadowView);
   }
 
+  if (auto image = images_.find(shadowView.tag); image != images_.end()) {
+    image->second->update(shadowView);
+  }
+
   if (isScrollView(shadowView)) {
     const auto& props = static_cast<const ScrollViewProps&>(*shadowView.props);
     setViewScrollOptions(
@@ -322,8 +314,9 @@ GtkMountingManager::GtkMountingManager(
           std::make_shared<const TextLayoutManager>(contextContainer)) {}
 
 GtkMountingManager::~GtkMountingManager() noexcept {
-  // Before the views their editors live in.
+  // Before the views their editors and images live in.
   textInputs_.clear();
+  images_.clear();
   for (auto& [tag, widget] : views_) {
     g_object_unref(widget);
   }
@@ -450,13 +443,18 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
         textInputs_[shadowView.tag] = std::make_unique<TextInputController>(
             RNGTK_VIEW(widget), textLayoutManager_);
       }
+      if (std::string_view{shadowView.componentName} == "Image") {
+        images_[shadowView.tag] =
+            std::make_shared<ImageController>(RNGTK_VIEW(widget));
+      }
       updateView(widget, shadowView);
       break;
     }
     case ShadowViewMutation::Delete: {
       const auto tag = mutation.oldChildShadowView.tag;
-      // Before the view its editor lives in.
+      // Before the view its editor or image lives in.
       textInputs_.erase(tag);
+      images_.erase(tag);
       if (auto it = views_.find(tag); it != views_.end()) {
         g_object_unref(it->second);
         views_.erase(it);

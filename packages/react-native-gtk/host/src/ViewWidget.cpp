@@ -31,6 +31,7 @@ struct ViewState {
   PangoLayout* textLayout{nullptr};
   graphene_point_t textOrigin{};
   std::optional<graphene_rect_t> textClip;
+  rngtk::ViewImage image;
   std::unique_ptr<ScrollState> scroll;
   // A GTK widget showing the view's content, such as a text editor.
   GtkWidget* nativeChild{nullptr};
@@ -146,6 +147,7 @@ void rngtk_view_dispose(GObject* object) {
 void rngtk_view_finalize(GObject* object) {
   auto* state = RNGTK_VIEW(object)->state;
   g_clear_object(&state->textLayout);
+  g_clear_object(&state->image.texture);
   gsk_transform_unref(state->transform);
   delete state;
   G_OBJECT_CLASS(rngtk_view_parent_class)->finalize(object);
@@ -276,6 +278,108 @@ void snapshotShadows(
   }
 }
 
+// Where an image of `naturalSize` goes in `box`, as `resizeMode` says.
+graphene_rect_t imageRect(
+    facebook::react::ImageResizeMode resizeMode,
+    const graphene_rect_t& box,
+    graphene_size_t naturalSize) {
+  using facebook::react::ImageResizeMode;
+  const float widthRatio = box.size.width / naturalSize.width;
+  const float heightRatio = box.size.height / naturalSize.height;
+  float scale = 1;
+  switch (resizeMode) {
+    case ImageResizeMode::Stretch:
+      return box;
+    case ImageResizeMode::Repeat:
+    case ImageResizeMode::None:
+      return {box.origin, naturalSize};
+    case ImageResizeMode::Contain:
+      scale = std::min(widthRatio, heightRatio);
+      break;
+    case ImageResizeMode::Center:
+      // Contained, but never enlarged.
+      scale = std::min({widthRatio, heightRatio, 1.0F});
+      break;
+    case ImageResizeMode::Cover:
+      scale = std::max(widthRatio, heightRatio);
+      break;
+  }
+  const graphene_size_t size{
+      naturalSize.width * scale, naturalSize.height * scale};
+  return {
+      {box.origin.x + (box.size.width - size.width) / 2,
+       box.origin.y + (box.size.height - size.height) / 2},
+      size};
+}
+
+void snapshotImage(
+    const ViewState& state,
+    const GskRoundedRect& outline,
+    float width,
+    float height,
+    GtkSnapshot* snapshot) {
+  const auto& image = state.image;
+  const auto& insets = image.insets;
+  graphene_rect_t box;
+  graphene_rect_init(
+      &box,
+      static_cast<float>(insets.left),
+      static_cast<float>(insets.top),
+      width - static_cast<float>(insets.left + insets.right),
+      height - static_cast<float>(insets.top + insets.bottom));
+  const int pixelWidth = gdk_texture_get_width(image.texture);
+  const int pixelHeight = gdk_texture_get_height(image.texture);
+  if (box.size.width <= 0 || box.size.height <= 0 || pixelWidth == 0 ||
+      pixelHeight == 0) {
+    return;
+  }
+  const graphene_rect_t rect = imageRect(
+      image.resizeMode,
+      box,
+      {static_cast<float>(pixelWidth) / image.scale,
+       static_cast<float>(pixelHeight) / image.scale});
+  // Trilinear filtering keeps detail when the image is drawn smaller.
+  const GskScalingFilter filter = rect.size.width < pixelWidth
+      ? GSK_SCALING_FILTER_TRILINEAR
+      : GSK_SCALING_FILTER_LINEAR;
+
+  // Inside the border's rounded corners, as CSS clips images, and inside
+  // the content box.
+  GskRoundedRect paddingBox = outline;
+  gsk_rounded_rect_shrink(
+      &paddingBox,
+      state.style.borderWidths[0],
+      state.style.borderWidths[1],
+      state.style.borderWidths[2],
+      state.style.borderWidths[3]);
+  gtk_snapshot_push_rounded_clip(snapshot, &paddingBox);
+  gtk_snapshot_push_clip(snapshot, &box);
+  if (image.blurRadius > 0) {
+    gtk_snapshot_push_blur(snapshot, image.blurRadius);
+  }
+  if (image.resizeMode == facebook::react::ImageResizeMode::Repeat) {
+    gtk_snapshot_push_repeat(snapshot, &box, &rect);
+  }
+  if (image.tintColor) {
+    // The image's alpha masks the color.
+    gtk_snapshot_push_mask(snapshot, GSK_MASK_MODE_ALPHA);
+    gtk_snapshot_append_scaled_texture(snapshot, image.texture, filter, &rect);
+    gtk_snapshot_pop(snapshot);
+    gtk_snapshot_append_color(snapshot, &*image.tintColor, &rect);
+    gtk_snapshot_pop(snapshot);
+  } else {
+    gtk_snapshot_append_scaled_texture(snapshot, image.texture, filter, &rect);
+  }
+  if (image.resizeMode == facebook::react::ImageResizeMode::Repeat) {
+    gtk_snapshot_pop(snapshot);
+  }
+  if (image.blurRadius > 0) {
+    gtk_snapshot_pop(snapshot);
+  }
+  gtk_snapshot_pop(snapshot);
+  gtk_snapshot_pop(snapshot);
+}
+
 void rngtk_view_snapshot(GtkWidget* widget, GtkSnapshot* snapshot) {
   const auto& state = *RNGTK_VIEW(widget)->state;
   const auto& style = state.style;
@@ -312,6 +416,11 @@ void rngtk_view_snapshot(GtkWidget* widget, GtkSnapshot* snapshot) {
     }
   }
   snapshotShadows(style, outline, /*inset=*/true, snapshot);
+
+  if (state.image.texture != nullptr) {
+    snapshotImage(
+        state, outline, bounds.size.width, bounds.size.height, snapshot);
+  }
 
   if (state.textLayout != nullptr) {
     snapshotText(state, snapshot);
@@ -577,6 +686,30 @@ void setViewTransform(RngtkView* view, GskTransform* transform) {
 
 void setViewStyle(RngtkView* view, const ViewStyle& style) {
   view->state->style = style;
+  gtk_widget_queue_draw(GTK_WIDGET(view));
+}
+
+GdkRGBA toGdkRGBA(
+    const facebook::react::SharedColor& color,
+    GdkRGBA undefinedColor) {
+  if (!color) {
+    return undefinedColor;
+  }
+  const auto components = facebook::react::colorComponentsFromColor(color);
+  return GdkRGBA{
+      .red = components.red,
+      .green = components.green,
+      .blue = components.blue,
+      .alpha = components.alpha};
+}
+
+void setViewImage(RngtkView* view, const ViewImage& image) {
+  auto* state = view->state;
+  if (image.texture != nullptr) {
+    g_object_ref(image.texture);
+  }
+  g_clear_object(&state->image.texture);
+  state->image = image;
   gtk_widget_queue_draw(GTK_WIDGET(view));
 }
 

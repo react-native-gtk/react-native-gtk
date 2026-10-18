@@ -34,6 +34,18 @@ never copy upstream code except through the mechanisms below.
     sources with ours, as done for `react_renderer_textlayoutmanager`. Never edit upstream.
   - Text is measured and drawn with the same Pango layout (`TextLayoutManager::createLayout`),
     so measurement and drawing cannot disagree. Keep it that way.
+  - Images follow Fabric's design, as on iOS: the shadow node picks a source and asks the image
+    manager (`host/platform/.../imagemanager`, replacing ReactCommon's placeholder), which loads
+    with the host's `GtkImageLoader` (`ImageLoader.cpp`, through the context container). The
+    mounting layer's `ImageController` observes the request in the node's state, sends the load
+    events and hands the texture to the view. The same loader serves ReactCxxPlatform's
+    `ImageLoaderModule` (`Image.getSize`, `prefetch`, `queryCache`).
+  - Decode images with glycin (`glycin-2`, and `glycin-gtk4-2` for textures), which sandboxes its
+    loaders. Never use gdk-pixbuf, or GTK's loaders built on it such as
+    `gdk_texture_new_from_bytes`: GTK 5 is expected to drop it.
+  - React Native resolves bundled assets next to the script `SourceCode` reports, in iOS's layout
+    (`--assets-dest` is the bundle's directory). ReactCxxPlatform reports no script for a bundle
+    file, so the host provides `SourceCodeModule` with the bundle's file URI.
   - Build with Clang only. Upstream compiles with `-Werror` and does not build with GCC.
   - The host's own code compiles with GTK's, GLib's and libsoup's version macros capped at the
     versions it requires (`RNGTK_LIBRARY_VERSION_DEFINITIONS` in `CMakeLists.txt`), so neither

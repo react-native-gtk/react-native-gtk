@@ -44,6 +44,8 @@ endif()
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GTK4 REQUIRED IMPORTED_TARGET gtk4>=4.14)
 pkg_check_modules(SOUP REQUIRED IMPORTED_TARGET libsoup-3.0)
+# Sandboxed image decoding, as GNOME applications do it.
+pkg_check_modules(GLYCIN REQUIRED IMPORTED_TARGET glycin-2 glycin-gtk4-2)
 # The host's own code may only use these libraries' APIs up to the versions it
 # requires, and none they deprecate. GTK 4.14 requires GLib 2.76.
 set(RNGTK_LIBRARY_VERSION_DEFINITIONS
@@ -64,6 +66,8 @@ add_executable(rngtk-host
   src/DevelopmentAids.cpp
   src/GtkMountingManager.cpp
   src/HttpClient.cpp
+  src/ImageController.cpp
+  src/ImageLoader.cpp
   src/MainThread.cpp
   src/NetworkThread.cpp
   src/PlatformConstantsModule.cpp
@@ -77,6 +81,7 @@ target_link_libraries(rngtk-host
   PRIVATE
     PkgConfig::GTK4
     PkgConfig::SOUP
+    PkgConfig::GLYCIN
     ${RNGTK_REACT_NATIVE_LIBRARIES}
     atomic)
 target_compile_definitions(rngtk-host PRIVATE ${RNGTK_LIBRARY_VERSION_DEFINITIONS})
