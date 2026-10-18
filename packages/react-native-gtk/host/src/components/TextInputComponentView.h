@@ -1,6 +1,7 @@
 #pragma once
 
-#include "ComponentView.h"
+#include "components/textinput/TextInputEditor.h"
+#include "mounting/ComponentView.h"
 
 #include <gtk/gtk.h>
 #include <react/renderer/components/iostextinput/TextInputShadowNode.h>
@@ -15,12 +16,13 @@ namespace rngtk {
 
 using namespace facebook::react;
 
-// Drives the GTK editor of a TextInput view: a GtkText for a single line, a
-// GtkTextView for several. Applies React Native's props, state and commands,
-// and reports edits, selection, focus and key presses back, with the event
-// counting protocol of the iOS implementation, whose shadow node this
-// platform uses. Main thread only.
-class TextInputComponentView : public ComponentView {
+// Shows a TextInput, with an editor for a single line or several, as iOS's
+// RCTTextInputComponentView does. Applies React Native's props, state and
+// commands, and reports edits, selection, focus and key presses back, with
+// the event counting protocol of the iOS implementation, whose shadow node
+// this platform uses. Main thread only.
+class TextInputComponentView : public ComponentView,
+                               public TextInputEditor::Delegate {
  public:
   TextInputComponentView(
       RngtkView* view,
@@ -32,19 +34,16 @@ class TextInputComponentView : public ComponentView {
   void runCommand(const std::string& commandName, const folly::dynamic& args)
       override;
 
-  // GTK signal handlers.
-  void onTextChanged();
-  void onSelectionChanged();
-  void onFocusEntered();
-  void onMapped();
-  void onFocusLeft();
-  void onActivate();
-  bool onKeyPressed(guint keyval, GdkModifierType state);
+  void textInputDidChange() override;
+  void textInputDidChangeSelection() override;
+  void textInputDidBeginEditing() override;
+  void textInputDidEndEditing() override;
+  void textInputDidAppear() override;
+  void textInputDidPressKey(guint keyval, GdkModifierType state) override;
+  bool textInputShouldReturn() override;
 
  private:
-  void createEditor(bool multiline);
-  void destroyEditor();
-  void connect(gpointer instance, const char* signal, GCallback callback);
+  void setEditor(std::unique_ptr<TextInputEditor> editor);
 
   void applyProps(const TextInputProps& props);
   void applyState(
@@ -64,6 +63,7 @@ class TextInputComponentView : public ComponentView {
   void blur();
 
   std::string text() const;
+  // Keeps the selection, as far as the new text allows.
   void setText(const std::string& text);
   // In characters.
   std::pair<int, int> selection() const;
@@ -72,14 +72,8 @@ class TextInputComponentView : public ComponentView {
   TextInputEventEmitter::Metrics metrics() const;
 
   std::shared_ptr<const TextLayoutManager> textLayoutManager_;
-  // The view's native child; null once GTK destroys it.
-  GtkWidget* editor_{nullptr};
-  // Objects whose signals call this controller.
-  std::vector<gpointer> connectedInstances_;
-  // For a multiline editor: styles the whole text, as attributes do in a
-  // GtkText.
-  GtkTextTag* textTag_{nullptr};
-  bool multiline_{false};
+  // The view's native child.
+  std::unique_ptr<TextInputEditor> editor_;
 
   Tag tag_{};
   std::shared_ptr<const TextInputProps> props_;

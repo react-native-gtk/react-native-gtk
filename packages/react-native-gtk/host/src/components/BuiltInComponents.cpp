@@ -1,11 +1,11 @@
-#include "BuiltInComponents.h"
+#include "components/BuiltInComponents.h"
 
-#include "ActivityIndicatorComponentView.h"
-#include "ImageComponentView.h"
-#include "ParagraphComponentView.h"
-#include "ScrollViewComponentView.h"
-#include "SwitchComponentView.h"
-#include "TextInputComponentView.h"
+#include "components/ActivityIndicatorComponentView.h"
+#include "components/ImageComponentView.h"
+#include "components/ParagraphComponentView.h"
+#include "components/ScrollViewComponentView.h"
+#include "components/SwitchComponentView.h"
+#include "components/TextInputComponentView.h"
 
 #include <react/renderer/components/FBReactNativeSpec/ComponentDescriptors.h>
 #include <react/renderer/components/image/ImageComponentDescriptor.h>
@@ -13,6 +13,7 @@
 #include <react/renderer/components/modal/ModalHostViewComponentDescriptor.h>
 #include <react/renderer/components/scrollview/ScrollViewComponentDescriptor.h>
 #include <react/renderer/components/switch/AppleSwitchComponentDescriptor.h>
+#include <react/renderer/components/switch/GtkSwitchSize.h>
 #include <react/renderer/components/text/ParagraphComponentDescriptor.h>
 #include <react/renderer/components/text/RawTextComponentDescriptor.h>
 #include <react/renderer/components/text/TextComponentDescriptor.h>
@@ -39,6 +40,8 @@ void registerBuiltInComponents(
   registry.add<ScrollViewComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ScrollViewComponentView>(view);
   });
+  // Its shadow node measures every Switch at this size.
+  setGtkSwitchSize(SwitchComponentView::naturalSize());
   registry.add<SwitchComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<SwitchComponentView>(view);
   });

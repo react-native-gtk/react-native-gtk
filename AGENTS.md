@@ -34,12 +34,20 @@ never copy upstream code except through the mechanisms below.
     sources with ours, as done for `react_renderer_textlayoutmanager`. Never edit upstream.
   - Text is measured and drawn with the same Pango layout (`TextLayoutManager::createLayout`),
     so measurement and drawing cannot disagree. Keep it that way.
+  - `host/src` is grouped as iOS groups its sources, with includes written from `src`:
+    `mounting/` (the mounting manager, the view widget, its drawing in `ViewDrawing.cpp`, one
+    function per layer as Android's drawables, and props conversions), `components/`,
+    `modules/` (native modules and their provider), `network/`, `images/` and `input/`. At
+    the top: `main.cpp` (the application's lifecycle), `AppWindow`, `ReactHostFactory`,
+    `Options`, `WindowState` and `MainThread`. Keep each file to one job: a component's code
+    goes in its component view, never in the view widget or the mounting manager.
   - Components register in `ComponentRegistry`: a descriptor for the shadow tree and, when a
     plain view is not enough, a `ComponentView` (`host/src/components/`), the counterpart of
     iOS's component views and Android's view managers. It adds content to the instance's view,
     runs commands, and decides where React children go (`mountChild`, as ScrollView puts its
     content in its viewport). `GtkMountingManager` applies what every view has, and keeps no
-    code for any one component. The built-in components register in `BuiltInComponents.cpp`.
+    code for any one component. Nor does the view widget: hit testing finds views inside any GTK
+    widget a component adds, and a view inside one measures as its frame. The built-in components register in `BuiltInComponents.cpp`.
   - Images follow Fabric's design, as on iOS: the shadow node picks a source and asks the image
     manager (`host/platform/.../imagemanager`, replacing ReactCommon's placeholder), which loads
     with the host's `GtkImageLoader` (`ImageLoader.cpp`, through the context container). The
@@ -76,8 +84,10 @@ never copy upstream code except through the mechanisms below.
     (`gtk-xft-dpi`), which also scales text, and the window's focus and visibility. The host's
     `DeviceInfoModule` and `AppStateModule` replace ReactCxxPlatform's placeholders.
   - `TextInput` uses upstream's iOS flavor (plain C++), built by `ReactNative.cmake`.
-    `TextInputComponentView` drives a `GtkText` or `GtkTextView` with the iOS implementation's
-    event counting protocol (`RCTTextInputComponentView.mm`); keep the two in step.
+    `TextInputComponentView` follows the iOS implementation's event counting protocol
+    (`RCTTextInputComponentView.mm`); keep the two in step. Its editor is a `TextInputEditor`
+    (`components/textinput/`), a `GtkText` or a `GtkTextView` behind one interface, as iOS's
+    `RCTBackedTextInputViewProtocol`; keep single-line and multiline differences there.
   - Network clients (`HttpClient.cpp`, `WebSocketClient.cpp`) use libsoup on `NetworkThread`,
     never the main loop: React Native waits for some requests synchronously, on the main thread.
     Callbacks run on the network thread, and never after a WebSocket client is destroyed.
@@ -92,7 +102,8 @@ never copy upstream code except through the mechanisms below.
     turns on the `shouldPressibilityUseW3CPointerEventsForHover` feature flag, so `Pressable`
     hovers with pointer events; React Native's core has no mouse enter and leave events.
   - `ScrollView` is a `GtkScrolledWindow` inside the view's widget, with the content container in
-    its `GtkViewport`, so scrolling behaves like the rest of GTK.
+    its `GtkViewport`, so scrolling behaves like the rest of GTK. `ScrollViewComponentView` owns
+    it, as iOS's `RCTScrollViewComponentView` owns its `UIScrollView`.
   - Transforms are part of each view widget's allocation. They are built from React Native's
     transform operations, which are CSS's transform functions as GSK's are, not from its resolved
     matrix: GSK then knows 2D transforms as such, which every renderer draws. Hit testing maps

@@ -1,0 +1,379 @@
+#include "mounting/ViewWidget.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace {
+
+struct ViewState {
+  facebook::react::Tag tag{};
+  facebook::react::PointerEventsMode pointerEvents{};
+  facebook::react::Rect frame;
+  GskTransform* transform{nullptr};
+  rngtk::ViewStyle style;
+  rngtk::ViewText text;
+  rngtk::ViewImage image;
+  // A GTK widget showing the view's content, such as a text editor.
+  GtkWidget* nativeChild{nullptr};
+  facebook::react::EdgeInsets nativeChildInsets{};
+  int nativeChildBaseline{-1};
+  // For a surface's root view.
+  bool isSurfaceRoot{false};
+  std::function<void(int, int)> onResize;
+  int width{-1};
+  int height{-1};
+};
+
+} // namespace
+
+struct _RngtkView {
+  GtkWidget parent_instance;
+  // GObject does not run C++ constructors, so the C++ state is allocated in
+  // init and freed in finalize.
+  ViewState* state;
+};
+
+G_DEFINE_FINAL_TYPE(RngtkView, rngtk_view, GTK_TYPE_WIDGET)
+
+namespace {
+
+// Whether a component put the view in a GTK widget, rather than in its
+// parent view.
+bool isInNativeWidget(GtkWidget* widget) {
+  GtkWidget* parent = gtk_widget_get_parent(widget);
+  return parent != nullptr && !RNGTK_IS_VIEW(parent) &&
+      !RNGTK_VIEW(widget)->state->isSurfaceRoot;
+}
+
+void rngtk_view_dispose(GObject* object) {
+  while (GtkWidget* child = gtk_widget_get_first_child(GTK_WIDGET(object))) {
+    gtk_widget_unparent(child);
+  }
+  G_OBJECT_CLASS(rngtk_view_parent_class)->dispose(object);
+}
+
+void rngtk_view_finalize(GObject* object) {
+  auto* state = RNGTK_VIEW(object)->state;
+  g_clear_object(&state->text.layout);
+  g_clear_object(&state->image.texture);
+  gsk_transform_unref(state->transform);
+  delete state;
+  G_OBJECT_CLASS(rngtk_view_parent_class)->finalize(object);
+}
+
+// Views have no size of their own: their parent view allocates them the size
+// React Native computed. A GTK widget does not know that size, so a view in
+// one measures as its frame.
+void rngtk_view_measure(
+    GtkWidget* widget,
+    GtkOrientation orientation,
+    int /*forSize*/,
+    int* minimum,
+    int* natural,
+    int* /*minimumBaseline*/,
+    int* /*naturalBaseline*/) {
+  int size = 0;
+  if (isInNativeWidget(widget)) {
+    const auto& frameSize = RNGTK_VIEW(widget)->state->frame.size;
+    size = static_cast<int>(std::ceil(
+        orientation == GTK_ORIENTATION_HORIZONTAL ? frameSize.width
+                                                  : frameSize.height));
+  }
+  *minimum = size;
+  *natural = size;
+}
+
+void rngtk_view_size_allocate(
+    GtkWidget* widget,
+    int width,
+    int height,
+    int /*baseline*/) {
+  auto* state = RNGTK_VIEW(widget)->state;
+  if (state->nativeChild != nullptr) {
+    const auto& insets = state->nativeChildInsets;
+    graphene_point_t origin{
+        static_cast<float>(insets.left), static_cast<float>(insets.top)};
+    gtk_widget_allocate(
+        state->nativeChild,
+        std::max(0, width - static_cast<int>(insets.left + insets.right)),
+        std::max(0, height - static_cast<int>(insets.top + insets.bottom)),
+        state->nativeChildBaseline,
+        gsk_transform_translate(nullptr, &origin));
+  }
+
+  for (GtkWidget* child = gtk_widget_get_first_child(widget); child != nullptr;
+       child = gtk_widget_get_next_sibling(child)) {
+    if (!RNGTK_IS_VIEW(child)) {
+      continue;
+    }
+    const auto* childState = RNGTK_VIEW(child)->state;
+    const auto& frame = childState->frame;
+    // A transform keeps fractional positions, which an allocation rounds.
+    const graphene_point_t origin{
+        static_cast<float>(frame.origin.x), static_cast<float>(frame.origin.y)};
+    GskTransform* transform = gsk_transform_transform(
+        gsk_transform_translate(nullptr, &origin), childState->transform);
+    gtk_widget_allocate(
+        child,
+        static_cast<int>(std::ceil(frame.size.width)),
+        static_cast<int>(std::ceil(frame.size.height)),
+        -1,
+        transform);
+  }
+
+  if (state->onResize && (width != state->width || height != state->height)) {
+    state->width = width;
+    state->height = height;
+    state->onResize(width, height);
+  }
+}
+
+void rngtk_view_snapshot(GtkWidget* widget, GtkSnapshot* snapshot) {
+  const auto& state = *RNGTK_VIEW(widget)->state;
+  const auto& style = state.style;
+
+  graphene_rect_t bounds;
+  graphene_rect_init(
+      &bounds,
+      0,
+      0,
+      static_cast<float>(gtk_widget_get_width(widget)),
+      static_cast<float>(gtk_widget_get_height(widget)));
+  const GskRoundedRect outline = rngtk::viewOutline(style, bounds);
+
+  // As CSS draws them: outer shadows below the background, and inset ones
+  // above it, below the content.
+  rngtk::snapshotBoxShadows(style, outline, /*inset=*/false, snapshot);
+  rngtk::snapshotBackground(style, outline, snapshot);
+  rngtk::snapshotBoxShadows(style, outline, /*inset=*/true, snapshot);
+  rngtk::snapshotImage(state.image, style, outline, snapshot);
+  rngtk::snapshotText(state.text, snapshot);
+
+  if (style.clipsChildren) {
+    gtk_snapshot_push_rounded_clip(snapshot, &outline);
+  }
+  for (GtkWidget* child = gtk_widget_get_first_child(widget); child != nullptr;
+       child = gtk_widget_get_next_sibling(child)) {
+    gtk_widget_snapshot_child(widget, child, snapshot);
+  }
+  if (style.clipsChildren) {
+    gtk_snapshot_pop(snapshot);
+  }
+
+  // Drawn over the children, as on iOS.
+  rngtk::snapshotBorder(style, outline, snapshot);
+}
+
+} // namespace
+
+static void rngtk_view_class_init(RngtkViewClass* klass) {
+  auto* objectClass = G_OBJECT_CLASS(klass);
+  objectClass->dispose = rngtk_view_dispose;
+  objectClass->finalize = rngtk_view_finalize;
+
+  auto* widgetClass = GTK_WIDGET_CLASS(klass);
+  widgetClass->measure = rngtk_view_measure;
+  widgetClass->size_allocate = rngtk_view_size_allocate;
+  widgetClass->snapshot = rngtk_view_snapshot;
+}
+
+static void rngtk_view_init(RngtkView* view) {
+  view->state = new ViewState();
+}
+
+namespace rngtk {
+
+GtkWidget* createViewWidget(facebook::react::Tag tag) {
+  auto* view = RNGTK_VIEW(g_object_new(RNGTK_TYPE_VIEW, nullptr));
+  view->state->tag = tag;
+  return GTK_WIDGET(view);
+}
+
+void makeViewSurfaceRoot(
+    RngtkView* view,
+    std::function<void(int width, int height)> onResize) {
+  view->state->isSurfaceRoot = true;
+  view->state->onResize = std::move(onResize);
+}
+
+void insertViewChild(RngtkView* parent, GtkWidget* child, int index) {
+  // React children come after the native child, if any.
+  GtkWidget* previousSibling = parent->state->nativeChild;
+  for (int i = 0; i < index; ++i) {
+    GtkWidget* next = previousSibling != nullptr
+        ? gtk_widget_get_next_sibling(previousSibling)
+        : gtk_widget_get_first_child(GTK_WIDGET(parent));
+    if (next == nullptr) {
+      break;
+    }
+    previousSibling = next;
+  }
+  gtk_widget_insert_after(child, GTK_WIDGET(parent), previousSibling);
+}
+
+void removeViewChild(GtkWidget* child) {
+  if (gtk_widget_get_parent(child) != nullptr) {
+    gtk_widget_unparent(child);
+  }
+}
+
+facebook::react::Tag viewTag(RngtkView* view) {
+  return view->state->tag;
+}
+
+void setViewPointerEvents(
+    RngtkView* view,
+    facebook::react::PointerEventsMode pointerEvents) {
+  view->state->pointerEvents = pointerEvents;
+}
+
+namespace {
+
+// Hit tests the children of `widget`, a view or a GTK widget a component
+// added, at `point` in its coordinates. The last child is drawn on top. GTK
+// knows where each child is, with its transform and any scrolling; a child
+// that cannot be located, such as one scaled to nothing, is not hit.
+std::optional<HitTestResult> hitTestChildren(
+    GtkWidget* widget,
+    graphene_point_t point) {
+  for (GtkWidget* child = gtk_widget_get_last_child(widget); child != nullptr;
+       child = gtk_widget_get_prev_sibling(child)) {
+    graphene_point_t childPoint;
+    if (!gtk_widget_get_mapped(child) ||
+        !gtk_widget_compute_point(widget, child, &point, &childPoint)) {
+      continue;
+    }
+    if (RNGTK_IS_VIEW(child)) {
+      if (auto hit = hitTestView(
+              RNGTK_VIEW(child), {.x = childPoint.x, .y = childPoint.y})) {
+        return hit;
+      }
+      continue;
+    }
+    // A GTK widget that clips its children, such as a viewport, hides the
+    // views in it outside its bounds.
+    const bool inside = childPoint.x >= 0 && childPoint.y >= 0 &&
+        childPoint.x < gtk_widget_get_width(child) &&
+        childPoint.y < gtk_widget_get_height(child);
+    if (!inside && gtk_widget_get_overflow(child) == GTK_OVERFLOW_HIDDEN) {
+      continue;
+    }
+    if (auto hit = hitTestChildren(child, childPoint)) {
+      return hit;
+    }
+  }
+  return std::nullopt;
+}
+
+} // namespace
+
+std::optional<HitTestResult> hitTestView(
+    RngtkView* view,
+    facebook::react::Point point) {
+  using facebook::react::PointerEventsMode;
+
+  const auto* state = view->state;
+  if (state->pointerEvents == PointerEventsMode::None) {
+    return std::nullopt;
+  }
+  GtkWidget* widget = GTK_WIDGET(view);
+  const bool inside = point.x >= 0 && point.y >= 0 &&
+      point.x < gtk_widget_get_width(widget) &&
+      point.y < gtk_widget_get_height(widget);
+  if (!inside && state->style.clipsChildren) {
+    return std::nullopt;
+  }
+
+  if (state->pointerEvents != PointerEventsMode::BoxOnly) {
+    if (auto hit = hitTestChildren(widget, {point.x, point.y})) {
+      return hit;
+    }
+  }
+
+  if (inside && state->pointerEvents != PointerEventsMode::BoxNone) {
+    return HitTestResult{.tag = state->tag, .point = point};
+  }
+  return std::nullopt;
+}
+
+void setViewFrame(RngtkView* view, const facebook::react::Rect& frame) {
+  auto* state = view->state;
+  if (state->frame == frame) {
+    return;
+  }
+  state->frame = frame;
+  GtkWidget* widget = GTK_WIDGET(view);
+  if (isInNativeWidget(widget)) {
+    // Its size is what it measures as.
+    gtk_widget_queue_resize(widget);
+  } else if (GtkWidget* parent = gtk_widget_get_parent(widget)) {
+    gtk_widget_queue_allocate(parent);
+  }
+}
+
+void setViewTransform(RngtkView* view, GskTransform* transform) {
+  auto* state = view->state;
+  if (gsk_transform_equal(state->transform, transform)) {
+    gsk_transform_unref(transform);
+    return;
+  }
+  gsk_transform_unref(state->transform);
+  state->transform = transform;
+  if (GtkWidget* parent = gtk_widget_get_parent(GTK_WIDGET(view))) {
+    gtk_widget_queue_allocate(parent);
+  }
+}
+
+void setViewStyle(RngtkView* view, const ViewStyle& style) {
+  view->state->style = style;
+  gtk_widget_queue_draw(GTK_WIDGET(view));
+}
+
+void setViewImage(RngtkView* view, const ViewImage& image) {
+  auto* state = view->state;
+  if (image.texture != nullptr) {
+    g_object_ref(image.texture);
+  }
+  g_clear_object(&state->image.texture);
+  state->image = image;
+  gtk_widget_queue_draw(GTK_WIDGET(view));
+}
+
+void setViewText(
+    RngtkView* view,
+    PangoLayout* layout,
+    graphene_point_t origin,
+    std::optional<graphene_rect_t> clip) {
+  auto* state = view->state;
+  g_clear_object(&state->text.layout);
+  state->text = ViewText{.layout = layout, .origin = origin, .clip = clip};
+  gtk_widget_queue_draw(GTK_WIDGET(view));
+}
+
+void setViewNativeChild(RngtkView* view, GtkWidget* child) {
+  auto* state = view->state;
+  if (state->nativeChild != nullptr) {
+    gtk_widget_unparent(state->nativeChild);
+  }
+  state->nativeChild = child;
+  if (child != nullptr) {
+    // Below the view's React children.
+    gtk_widget_insert_after(child, GTK_WIDGET(view), nullptr);
+  }
+}
+
+void setViewNativeChildLayout(
+    RngtkView* view,
+    const facebook::react::EdgeInsets& insets,
+    int baseline) {
+  auto* state = view->state;
+  if (state->nativeChildInsets == insets &&
+      state->nativeChildBaseline == baseline) {
+    return;
+  }
+  state->nativeChildInsets = insets;
+  state->nativeChildBaseline = baseline;
+  gtk_widget_queue_allocate(GTK_WIDGET(view));
+}
+
+} // namespace rngtk

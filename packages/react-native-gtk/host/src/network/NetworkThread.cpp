@@ -1,4 +1,4 @@
-#include "NetworkThread.h"
+#include "network/NetworkThread.h"
 
 #include "MainThread.h"
 

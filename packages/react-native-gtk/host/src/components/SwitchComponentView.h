@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ComponentView.h"
+#include "mounting/ComponentView.h"
 
 #include <folly/dynamic.h>
 #include <react/renderer/components/FBReactNativeSpec/EventEmitters.h>
@@ -20,6 +20,10 @@ using namespace facebook::react;
 // toggles with onChange, and runs setValue. Main thread only.
 class SwitchComponentView : public ComponentView {
  public:
+  // The natural size of a GtkSwitch, which every Switch takes. Call on the
+  // main thread.
+  static Size naturalSize();
+
   explicit SwitchComponentView(RngtkView* view);
   ~SwitchComponentView() override;
 

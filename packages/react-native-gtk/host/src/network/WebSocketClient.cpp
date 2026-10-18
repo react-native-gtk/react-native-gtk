@@ -4,7 +4,7 @@
 // platform. Callbacks run on the network thread, never after the client is
 // destroyed.
 
-#include "NetworkThread.h"
+#include "network/NetworkThread.h"
 
 #include <glog/logging.h>
 #include <react/http/IWebSocketClient.h>

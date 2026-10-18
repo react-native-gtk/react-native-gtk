@@ -1,0 +1,104 @@
+#pragma once
+
+#include <gtk/gtk.h>
+#include <react/renderer/attributedstring/primitives.h>
+
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace rngtk {
+
+// The GTK editor behind a TextInput, as iOS's RCTBackedTextInputViewProtocol
+// is behind its component view: a GtkText for a single line, a GtkTextView
+// for several, behind one interface. It reports to its delegate, as iOS's
+// editors report to RCTBackedTextInputDelegate. Main thread only.
+class TextInputEditor {
+ public:
+  class Delegate {
+   public:
+    virtual ~Delegate() = default;
+    virtual void textInputDidChange() = 0;
+    virtual void textInputDidChangeSelection() = 0;
+    virtual void textInputDidBeginEditing() = 0;
+    virtual void textInputDidEndEditing() = 0;
+    // When the editor first shows, and whenever it shows again.
+    virtual void textInputDidAppear() = 0;
+    // Before the editor handles the key.
+    virtual void textInputDidPressKey(guint keyval, GdkModifierType state) = 0;
+    // When Return is pressed, except Shift Return in a multiline editor,
+    // which always starts a new line. Returns whether Return submits rather
+    // than starting a new line.
+    virtual bool textInputShouldReturn() = 0;
+  };
+
+  // Creates a GtkTextView for `multiline`, a GtkText otherwise.
+  static std::unique_ptr<TextInputEditor> create(
+      bool multiline,
+      Delegate& delegate);
+
+  virtual ~TextInputEditor();
+  TextInputEditor(const TextInputEditor&) = delete;
+  TextInputEditor& operator=(const TextInputEditor&) = delete;
+
+  GtkWidget* widget() const {
+    return widget_;
+  }
+
+  virtual bool isMultiline() const = 0;
+
+  virtual std::string text() const = 0;
+  virtual void setText(const std::string& text) = 0;
+  // In characters.
+  virtual std::pair<int, int> selection() const = 0;
+  // In characters; -1 is the end of the text.
+  virtual void setSelection(int start, int end) = 0;
+
+  virtual void setEditable(bool editable) = 0;
+  // Single-line editors only, as on iOS and Android.
+  virtual void setSecureTextEntry(bool secureTextEntry) {}
+  // In characters; 0 is no limit. Single-line editors only, for now.
+  virtual void setMaxLength(int maxLength) {}
+  // Styles the whole text. Takes no ownership of `attributes`.
+  virtual void setTextAttributes(
+      PangoAttrList* attributes,
+      facebook::react::TextAlignment alignment) = 0;
+
+  // Unlike gtk_widget_grab_focus, keeps the selection.
+  virtual void focus() = 0;
+
+ protected:
+  // Takes a reference to `widget`.
+  TextInputEditor(GtkWidget* widget, Delegate& delegate);
+
+  // Connects `callback` to `signal` of `instance`, which lives as long as the
+  // editor, with the editor as its data, until the editor goes.
+  void connect(gpointer instance, const char* signal, GCallback callback);
+
+  // Handles Return, unless the editor's own handling does. Returns whether
+  // it consumes the key.
+  virtual bool handleReturn(GdkModifierType state) {
+    return false;
+  }
+
+  Delegate& delegate_;
+
+ private:
+  static void onMap(GtkWidget* widget, gpointer editor);
+  static void onFocusEnter(GtkEventControllerFocus* focus, gpointer editor);
+  static void onFocusLeave(GtkEventControllerFocus* focus, gpointer editor);
+  static gboolean onKeyPressed(
+      GtkEventControllerKey* key,
+      guint keyval,
+      guint keycode,
+      GdkModifierType state,
+      gpointer editor);
+
+  GtkWidget* widget_;
+  std::vector<gpointer> connectedInstances_;
+};
+
+bool isReturnKey(guint keyval);
+
+} // namespace rngtk

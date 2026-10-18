@@ -1,4 +1,4 @@
-#include "ParagraphComponentView.h"
+#include "components/ParagraphComponentView.h"
 
 #include <react/renderer/components/text/ParagraphState.h>
 #include <react/renderer/core/ConcreteState.h>

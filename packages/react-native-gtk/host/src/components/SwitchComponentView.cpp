@@ -1,6 +1,7 @@
-#include "SwitchComponentView.h"
+#include "components/SwitchComponentView.h"
 
-#include "WidgetStyle.h"
+#include "mounting/ViewPropsConversions.h"
+#include "mounting/WidgetStyle.h"
 
 #include <glog/logging.h>
 
@@ -16,6 +17,31 @@ void onActiveNotify(
 }
 
 } // namespace
+
+Size SwitchComponentView::naturalSize() {
+  GtkWidget* widget = g_object_ref_sink(gtk_switch_new());
+  int width = 0;
+  int height = 0;
+  gtk_widget_measure(
+      widget,
+      GTK_ORIENTATION_HORIZONTAL,
+      -1,
+      nullptr,
+      &width,
+      nullptr,
+      nullptr);
+  gtk_widget_measure(
+      widget,
+      GTK_ORIENTATION_VERTICAL,
+      width,
+      nullptr,
+      &height,
+      nullptr,
+      nullptr);
+  g_object_unref(widget);
+  return {
+      .width = static_cast<Float>(width), .height = static_cast<Float>(height)};
+}
 
 SwitchComponentView::SwitchComponentView(RngtkView* view)
     : ComponentView(view), switch_(gtk_switch_new()) {

@@ -1,4 +1,4 @@
-#include "WidgetStyle.h"
+#include "mounting/WidgetStyle.h"
 
 #include <unordered_map>
 

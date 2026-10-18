@@ -1,4 +1,4 @@
-#include "DeviceInfoModule.h"
+#include "modules/DeviceInfoModule.h"
 
 namespace rngtk {
 

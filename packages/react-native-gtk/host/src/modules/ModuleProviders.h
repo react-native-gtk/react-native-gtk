@@ -1,0 +1,26 @@
+#pragma once
+
+#include "WindowState.h"
+
+#include <react/io/IImageLoader.h>
+#include <react/nativemodule/TurboModuleProvider.h>
+
+#include <memory>
+#include <string>
+
+namespace rngtk {
+
+// Provides the host's native modules, which React Native consults before
+// ReactCxxPlatform's own, as iOS provides its core modules
+// (CoreModulesPlugins): the modules that report the platform, the window and
+// the app state, and ReactCxxPlatform's image loader and source code modules
+// with the host's loader and bundle.
+//
+// `bundleUri` is the URI of the bundle file the app runs, or empty when it
+// comes from Metro.
+facebook::react::TurboModuleProvider createModuleProvider(
+    std::shared_ptr<WindowState> windowState,
+    std::weak_ptr<facebook::react::IImageLoader> imageLoader,
+    std::string bundleUri);
+
+} // namespace rngtk

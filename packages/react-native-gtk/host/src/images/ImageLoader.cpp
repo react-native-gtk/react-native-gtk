@@ -1,6 +1,6 @@
-#include "ImageLoader.h"
+#include "images/ImageLoader.h"
 
-#include "NetworkThread.h"
+#include "network/NetworkThread.h"
 
 #include <folly/io/IOBuf.h>
 #include <glycin-gtk4.h>

@@ -62,22 +62,11 @@ include(Dependencies)
 include(ReactNative)
 
 add_executable(rngtk-host
-  src/AppStateModule.cpp
-  src/ComponentRegistry.cpp
-  src/ComponentView.cpp
+  src/AppWindow.cpp
   src/DevelopmentAids.cpp
-  src/DeviceInfoModule.cpp
-  src/GtkMountingManager.cpp
-  src/HttpClient.cpp
-  src/ImageLoader.cpp
   src/MainThread.cpp
-  src/NetworkThread.cpp
-  src/PlatformConstantsModule.cpp
-  src/SurfacePointerHandler.cpp
-  src/SurfaceTouchHandler.cpp
-  src/ViewWidget.cpp
-  src/WebSocketClient.cpp
-  src/WidgetStyle.cpp
+  src/Options.cpp
+  src/ReactHostFactory.cpp
   src/WindowState.cpp
   src/components/ActivityIndicatorComponentView.cpp
   src/components/BuiltInComponents.cpp
@@ -86,8 +75,28 @@ add_executable(rngtk-host
   src/components/ScrollViewComponentView.cpp
   src/components/SwitchComponentView.cpp
   src/components/TextInputComponentView.cpp
+  src/components/textinput/MultilineTextInputEditor.cpp
+  src/components/textinput/SingleLineTextInputEditor.cpp
+  src/components/textinput/TextInputEditor.cpp
+  src/images/ImageLoader.cpp
+  src/input/SurfacePointerHandler.cpp
+  src/input/SurfaceTouchHandler.cpp
+  src/modules/AppStateModule.cpp
+  src/modules/DeviceInfoModule.cpp
+  src/modules/ModuleProviders.cpp
+  src/modules/PlatformConstantsModule.cpp
+  src/mounting/ComponentRegistry.cpp
+  src/mounting/ComponentView.cpp
+  src/mounting/GtkMountingManager.cpp
+  src/mounting/ViewDrawing.cpp
+  src/mounting/ViewPropsConversions.cpp
+  src/mounting/ViewWidget.cpp
+  src/mounting/WidgetStyle.cpp
+  src/network/HttpClient.cpp
+  src/network/NetworkThread.cpp
+  src/network/WebSocketClient.cpp
   src/main.cpp)
-# The components include the host's headers as their own.
+# Sources include each other by their path from src.
 target_include_directories(rngtk-host PRIVATE src)
 target_link_libraries(rngtk-host
   PRIVATE

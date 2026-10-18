@@ -1,4 +1,4 @@
-#include "ComponentRegistry.h"
+#include "mounting/ComponentRegistry.h"
 
 #include <react/renderer/componentregistry/componentNameByReactViewName.h>
 

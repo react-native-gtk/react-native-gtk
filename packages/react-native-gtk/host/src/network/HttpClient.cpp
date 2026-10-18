@@ -3,7 +3,7 @@
 // getHttpClientFactory() and leaves it to each platform. Callbacks run on the
 // network thread.
 
-#include "NetworkThread.h"
+#include "network/NetworkThread.h"
 
 #include <folly/io/IOBuf.h>
 #include <glog/logging.h>

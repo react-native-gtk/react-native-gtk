@@ -1,7 +1,7 @@
 #pragma once
 
-#include "SurfacePointerHandler.h"
-#include "SurfaceTouchHandler.h"
+#include "input/SurfacePointerHandler.h"
+#include "input/SurfaceTouchHandler.h"
 
 #include <gtk/gtk.h>
 

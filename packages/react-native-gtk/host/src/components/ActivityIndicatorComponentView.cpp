@@ -1,6 +1,7 @@
-#include "ActivityIndicatorComponentView.h"
+#include "components/ActivityIndicatorComponentView.h"
 
-#include "WidgetStyle.h"
+#include "mounting/ViewPropsConversions.h"
+#include "mounting/WidgetStyle.h"
 
 #include <react/renderer/components/FBReactNativeSpec/Props.h>
 

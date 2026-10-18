@@ -1,8 +1,8 @@
 #pragma once
 
-#include "ComponentRegistry.h"
-#include "SurfaceTouchHandler.h"
-#include "ViewWidget.h"
+#include "input/SurfaceTouchHandler.h"
+#include "mounting/ComponentRegistry.h"
+#include "mounting/ViewWidget.h"
 
 #include <gtk/gtk.h>
 #include <react/renderer/uimanager/IMountingManager.h>

@@ -1,0 +1,36 @@
+#pragma once
+
+#include "Options.h"
+#include "WindowState.h"
+#include "images/ImageLoader.h"
+#include "mounting/GtkMountingManager.h"
+
+#include <react/runtime/ReactHost.h>
+#include <react/utils/ContextContainer.h>
+#include <react/utils/RunLoopObserverManager.h>
+
+#include <memory>
+
+namespace rngtk {
+
+// Sets the feature flags the host needs. Call before anything reads a flag.
+void overrideFeatureFlags();
+
+// Holds what React Native's C++ needs from the host: the network clients,
+// the default font and the image loader.
+std::shared_ptr<const facebook::react::ContextContainer> createContextContainer(
+    const std::shared_ptr<ImageLoader>& imageLoader);
+
+// Creates React Native's host for the app, as iOS's RCTReactNativeFactory
+// does: configured to load the app from Metro or a bundle file, with the
+// host's native modules.
+std::unique_ptr<facebook::react::ReactHost> createReactHost(
+    const Options& options,
+    std::shared_ptr<WindowState> windowState,
+    const std::shared_ptr<ImageLoader>& imageLoader,
+    std::shared_ptr<const facebook::react::ContextContainer> contextContainer,
+    std::shared_ptr<GtkMountingManager> mountingManager,
+    std::shared_ptr<facebook::react::RunLoopObserverManager>
+        runLoopObserverManager);
+
+} // namespace rngtk

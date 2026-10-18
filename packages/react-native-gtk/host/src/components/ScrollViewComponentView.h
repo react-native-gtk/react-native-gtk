@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ComponentView.h"
+#include "mounting/ComponentView.h"
 
 #include <react/renderer/components/scrollview/ScrollViewEventEmitter.h>
 #include <react/renderer/components/scrollview/ScrollViewShadowNode.h>
@@ -13,10 +13,11 @@ namespace rngtk {
 
 using namespace facebook::react;
 
-// Shows a ScrollView: its view scrolls a GtkScrolledWindow, whose viewport
-// holds the content container, its one React child. Reports scrolling with
-// onScroll, keeps the offset in the shadow node's state, as iOS does, and
-// runs scrollTo and scrollToEnd.
+// Shows a ScrollView: its view shows a GtkScrolledWindow, which scrolls with
+// scrollbars, the mouse wheel, the touchpad and touch drags, and whose
+// viewport holds the content container, its one React child. Reports
+// scrolling with onScroll, keeps the offset in the shadow node's state, as
+// iOS does, and runs scrollTo and scrollToEnd.
 class ScrollViewComponentView : public ComponentView {
  public:
   explicit ScrollViewComponentView(RngtkView* view);
@@ -29,7 +30,32 @@ class ScrollViewComponentView : public ComponentView {
   void unmountChild(RngtkView* child, int index) override;
 
  private:
-  void onScroll(const ScrollMetrics& metrics);
+  Point contentOffset() const;
+
+  // Scrolls so `offset` of the content is at the top left, or as close as the
+  // content allows.
+  void scrollTo(Point offset, bool animated);
+  void scrollToEnd(bool animated);
+  void stopScrollAnimation();
+
+  static void onAdjustmentValueChanged(
+      GtkAdjustment* adjustment,
+      gpointer componentView);
+  static gboolean onScrollAnimationTick(
+      GtkWidget* widget,
+      GdkFrameClock* frameClock,
+      gpointer componentView);
+  void onScroll();
+
+  GtkScrolledWindow* scrolledWindow_;
+  GtkViewport* viewport_;
+  bool horizontal_{false};
+
+  // An animated scroll in progress.
+  guint animationTickId_{0};
+  gint64 animationStartTime_{0};
+  graphene_point_t animationFrom_{};
+  graphene_point_t animationTo_{};
 
   std::shared_ptr<const ScrollViewShadowNode::ConcreteState> state_;
   std::shared_ptr<const ScrollViewEventEmitter> eventEmitter_;

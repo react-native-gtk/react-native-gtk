@@ -1,6 +1,6 @@
 #include "DevelopmentAids.h"
 
-#include "ViewWidget.h"
+#include "mounting/ViewWidget.h"
 
 #include <algorithm>
 #include <cstdio>

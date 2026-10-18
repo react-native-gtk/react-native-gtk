@@ -37,5 +37,20 @@ React Native runs JavaScript on its own thread; the host touches GTK on the main
 and delivers events to JavaScript before each main loop iteration waits, so an idle app does
 not wake up.
 
+## The host's sources
+
+The host's C++ is grouped as iOS groups its own, in `packages/react-native-gtk/host`:
+
+| Path | Contents |
+| --- | --- |
+| `src/main.cpp` | The application: starts React Native and the window, and stops them |
+| `src/AppWindow.cpp` | The window, which reports its size, scale and focus |
+| `src/ReactHostFactory.cpp` | Creates and configures React Native's host |
+| `src/mounting` | The mounting manager, the view widget and its drawing, the component registry |
+| `src/components` | The component views of the built-in components |
+| `src/modules` | The native modules the host provides, such as `DeviceInfo` and `AppState` |
+| `src/images`, `src/network`, `src/input` | The image loader, the network clients, touch and pointer input |
+| `platform` | GTK versions of React Native's platform-specific C++, such as text layout |
+
 [Native extensions](/architecture/native-extensions/) describes how packages will add their
 own components and modules.

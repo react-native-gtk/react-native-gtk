@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ComponentRegistry.h"
+#include "mounting/ComponentRegistry.h"
 
 #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
 

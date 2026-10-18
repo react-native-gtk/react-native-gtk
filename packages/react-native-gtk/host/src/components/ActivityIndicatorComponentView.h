@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ComponentView.h"
+#include "mounting/ComponentView.h"
 
 #include <react/renderer/mounting/ShadowView.h>
 

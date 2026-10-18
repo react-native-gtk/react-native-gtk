@@ -1,4 +1,4 @@
-#include "ComponentView.h"
+#include "mounting/ComponentView.h"
 
 #include <glog/logging.h>
 

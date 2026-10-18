@@ -1,4 +1,4 @@
-#include "TextInputComponentView.h"
+#include "components/TextInputComponentView.h"
 
 #include <glog/logging.h>
 
@@ -44,143 +44,6 @@ int characterOffset(const std::string& text, int utf16Offset) {
   return characters;
 }
 
-void installStyleSheet() {
-  static bool installed = false;
-  if (installed) {
-    return;
-  }
-  installed = true;
-  GtkCssProvider* provider = gtk_css_provider_new();
-  // React Native draws the background and sizes the editor.
-  gtk_css_provider_load_from_string(
-      provider,
-      "text.rngtk-text-input {"
-      "  min-width: 0; min-height: 0; padding: 0; background: none;"
-      "}"
-      "textview.rngtk-text-input, textview.rngtk-text-input > text {"
-      "  background: none;"
-      "}");
-  gtk_style_context_add_provider_for_display(
-      gdk_display_get_default(),
-      GTK_STYLE_PROVIDER(provider),
-      GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
-  g_object_unref(provider);
-}
-
-TextInputComponentView* controllerFrom(gpointer data) {
-  return static_cast<TextInputComponentView*>(data);
-}
-
-void onChanged(gpointer /*instance*/, gpointer controller) {
-  controllerFrom(controller)->onTextChanged();
-}
-
-void onSelectionNotify(
-    GObject* /*object*/,
-    GParamSpec* /*property*/,
-    gpointer controller) {
-  controllerFrom(controller)->onSelectionChanged();
-}
-
-void onMarkSet(
-    GtkTextBuffer* buffer,
-    GtkTextIter* /*location*/,
-    GtkTextMark* mark,
-    gpointer controller) {
-  if (mark == gtk_text_buffer_get_selection_bound(buffer)) {
-    controllerFrom(controller)->onSelectionChanged();
-  }
-}
-
-void onActivate(GtkText* /*text*/, gpointer controller) {
-  controllerFrom(controller)->onActivate();
-}
-
-void onFocusEnter(GtkEventControllerFocus* /*focus*/, gpointer controller) {
-  controllerFrom(controller)->onFocusEntered();
-}
-
-void onMap(GtkWidget* /*widget*/, gpointer controller) {
-  controllerFrom(controller)->onMapped();
-}
-
-void onFocusLeave(GtkEventControllerFocus* /*focus*/, gpointer controller) {
-  controllerFrom(controller)->onFocusLeft();
-}
-
-gboolean onKeyPressed(
-    GtkEventControllerKey* /*key*/,
-    guint keyval,
-    guint /*keycode*/,
-    GdkModifierType state,
-    gpointer controller) {
-  return controllerFrom(controller)->onKeyPressed(keyval, state);
-}
-
-GdkRGBA toGdkRGBA(const PangoColor& color, guint16 alpha) {
-  return GdkRGBA{
-      .red = color.red / 65535.0F,
-      .green = color.green / 65535.0F,
-      .blue = color.blue / 65535.0F,
-      .alpha = alpha / 65535.0F};
-}
-
-// GtkTextView has no attribute list, so the attributes that apply to a whole
-// text become properties of a tag.
-void setTagFromAttributes(GtkTextTag* tag, PangoAttrList* attributes) {
-  std::optional<PangoColor> foreground;
-  guint16 foregroundAlpha = 65535;
-  GSList* list = pango_attr_list_get_attributes(attributes);
-  for (GSList* item = list; item != nullptr; item = item->next) {
-    auto* attribute = static_cast<PangoAttribute*>(item->data);
-    switch (attribute->klass->type) {
-      case PANGO_ATTR_FONT_DESC:
-        g_object_set(
-            tag,
-            "font-desc",
-            reinterpret_cast<PangoAttrFontDesc*>(attribute)->desc,
-            nullptr);
-        break;
-      case PANGO_ATTR_FOREGROUND:
-        foreground = reinterpret_cast<PangoAttrColor*>(attribute)->color;
-        break;
-      case PANGO_ATTR_FOREGROUND_ALPHA:
-        foregroundAlpha = static_cast<guint16>(
-            reinterpret_cast<PangoAttrInt*>(attribute)->value);
-        break;
-      case PANGO_ATTR_LETTER_SPACING:
-        g_object_set(
-            tag,
-            "letter-spacing",
-            reinterpret_cast<PangoAttrInt*>(attribute)->value,
-            nullptr);
-        break;
-      case PANGO_ATTR_UNDERLINE:
-        g_object_set(
-            tag,
-            "underline",
-            reinterpret_cast<PangoAttrInt*>(attribute)->value,
-            nullptr);
-        break;
-      case PANGO_ATTR_STRIKETHROUGH:
-        g_object_set(
-            tag,
-            "strikethrough",
-            reinterpret_cast<PangoAttrInt*>(attribute)->value != 0,
-            nullptr);
-        break;
-      default:
-        break;
-    }
-  }
-  g_slist_free_full(
-      list, reinterpret_cast<GDestroyNotify>(pango_attribute_destroy));
-  if (foreground) {
-    const GdkRGBA color = toGdkRGBA(*foreground, foregroundAlpha);
-    g_object_set(tag, "foreground-rgba", &color, nullptr);
-  }
-}
-
 } // namespace
 
 TextInputComponentView::TextInputComponentView(
@@ -189,78 +52,13 @@ TextInputComponentView::TextInputComponentView(
     : ComponentView(view), textLayoutManager_(std::move(textLayoutManager)) {}
 
 TextInputComponentView::~TextInputComponentView() {
-  destroyEditor();
+  setEditor(nullptr);
 }
 
-void TextInputComponentView::connect(
-    gpointer instance,
-    const char* signal,
-    GCallback callback) {
-  g_signal_connect(instance, signal, callback, this);
-  if (std::find(
-          connectedInstances_.begin(), connectedInstances_.end(), instance) ==
-      connectedInstances_.end()) {
-    connectedInstances_.push_back(instance);
-  }
-}
-
-void TextInputComponentView::createEditor(bool multiline) {
-  destroyEditor();
-  installStyleSheet();
-  multiline_ = multiline;
-
-  if (multiline) {
-    editor_ = gtk_text_view_new();
-    gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(editor_), GTK_WRAP_WORD_CHAR);
-    GtkTextBuffer* buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(editor_));
-    textTag_ = gtk_text_buffer_create_tag(buffer, nullptr, nullptr);
-    connect(buffer, "changed", G_CALLBACK(onChanged));
-    connect(buffer, "notify::cursor-position", G_CALLBACK(onSelectionNotify));
-    connect(buffer, "mark-set", G_CALLBACK(onMarkSet));
-  } else {
-    editor_ = gtk_text_new();
-    // React Native sizes the editor, not a number of characters.
-    gtk_editable_set_width_chars(GTK_EDITABLE(editor_), 0);
-    // Takes the baseline it is allocated with, which centers its line.
-    gtk_widget_set_valign(editor_, GTK_ALIGN_BASELINE_FILL);
-    connect(editor_, "changed", G_CALLBACK(onChanged));
-    connect(editor_, "notify::cursor-position", G_CALLBACK(onSelectionNotify));
-    connect(editor_, "notify::selection-bound", G_CALLBACK(onSelectionNotify));
-    connect(editor_, "activate", G_CALLBACK(rngtk::onActivate));
-  }
-  gtk_widget_add_css_class(editor_, "rngtk-text-input");
-  connect(editor_, "map", G_CALLBACK(onMap));
-
-  GtkEventController* focus = gtk_event_controller_focus_new();
-  connect(focus, "enter", G_CALLBACK(onFocusEnter));
-  connect(focus, "leave", G_CALLBACK(onFocusLeave));
-  gtk_widget_add_controller(editor_, focus);
-
-  // Sees keys before the editor handles them, as onKeyPress precedes the
-  // change on other platforms.
-  GtkEventController* key = gtk_event_controller_key_new();
-  gtk_event_controller_set_propagation_phase(key, GTK_PHASE_CAPTURE);
-  connect(key, "key-pressed", G_CALLBACK(rngtk::onKeyPressed));
-  gtk_widget_add_controller(editor_, key);
-
-  g_object_add_weak_pointer(
-      G_OBJECT(editor_), reinterpret_cast<gpointer*>(&editor_));
-  setViewNativeChild(view_, editor_);
-}
-
-void TextInputComponentView::destroyEditor() {
-  if (editor_ != nullptr) {
-    // The instances live as long as the editor.
-    for (gpointer instance : connectedInstances_) {
-      g_signal_handlers_disconnect_by_data(instance, this);
-    }
-    g_object_remove_weak_pointer(
-        G_OBJECT(editor_), reinterpret_cast<gpointer*>(&editor_));
-    setViewNativeChild(view_, nullptr);
-    editor_ = nullptr;
-  }
-  connectedInstances_.clear();
-  textTag_ = nullptr;
+void TextInputComponentView::setEditor(
+    std::unique_ptr<TextInputEditor> editor) {
+  setViewNativeChild(view_, editor ? editor->widget() : nullptr);
+  editor_ = std::move(editor);
 }
 
 void TextInputComponentView::update(const ShadowView& shadowView) {
@@ -274,8 +72,8 @@ void TextInputComponentView::update(const ShadowView& shadowView) {
     return;
   }
 
-  if (editor_ == nullptr || props->multiline != multiline_) {
-    createEditor(props->multiline);
+  if (!editor_ || props->multiline != editor_->isMultiline()) {
+    setEditor(TextInputEditor::create(props->multiline, *this));
     // A new editor needs everything applied again.
     props_.reset();
     state_.reset();
@@ -290,7 +88,9 @@ void TextInputComponentView::update(const ShadowView& shadowView) {
   setViewNativeChildLayout(
       view_,
       layoutMetrics_.contentInsets,
-      multiline_ ? -1 : static_cast<int>(std::lround(singleLineBaseline())));
+      editor_->isMultiline()
+          ? -1
+          : static_cast<int>(std::lround(singleLineBaseline())));
 
   auto state =
       std::dynamic_pointer_cast<const TextInputShadowNode::ConcreteState>(
@@ -306,22 +106,9 @@ void TextInputComponentView::update(const ShadowView& shadowView) {
 }
 
 void TextInputComponentView::applyProps(const TextInputProps& props) {
-  const bool editable = props.traits.editable && !props.readOnly;
-  if (multiline_) {
-    gtk_text_view_set_editable(GTK_TEXT_VIEW(editor_), editable);
-    gtk_text_view_set_cursor_visible(GTK_TEXT_VIEW(editor_), editable);
-    return;
-  }
-  auto* text = GTK_TEXT(editor_);
-  gtk_editable_set_editable(GTK_EDITABLE(text), editable);
-  gtk_text_set_visibility(text, !props.traits.secureTextEntry);
-  gtk_text_set_input_purpose(
-      text,
-      props.traits.secureTextEntry ? GTK_INPUT_PURPOSE_PASSWORD
-                                   : GTK_INPUT_PURPOSE_FREE_FORM);
-  // 0 is no limit.
-  gtk_text_set_max_length(
-      text,
+  editor_->setEditable(props.traits.editable && !props.readOnly);
+  editor_->setSecureTextEntry(props.traits.secureTextEntry);
+  editor_->setMaxLength(
       props.maxLength == std::numeric_limits<int>::max() ? 0 : props.maxLength);
 }
 
@@ -353,29 +140,8 @@ void TextInputComponentView::applyTextAttributes(
     const TextAttributes& textAttributes) {
   PangoAttrList* attributes =
       textLayoutManager_->createTextAttributes(textAttributes);
-  const auto alignment =
-      textAttributes.alignment.value_or(TextAlignment::Natural);
-  if (multiline_) {
-    setTagFromAttributes(textTag_, attributes);
-    GtkTextBuffer* buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(editor_));
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_get_bounds(buffer, &start, &end);
-    gtk_text_buffer_apply_tag(buffer, textTag_, &start, &end);
-    gtk_text_view_set_justification(
-        GTK_TEXT_VIEW(editor_),
-        alignment == TextAlignment::Center          ? GTK_JUSTIFY_CENTER
-            : alignment == TextAlignment::Right     ? GTK_JUSTIFY_RIGHT
-            : alignment == TextAlignment::Justified ? GTK_JUSTIFY_FILL
-                                                    : GTK_JUSTIFY_LEFT);
-  } else {
-    gtk_text_set_attributes(GTK_TEXT(editor_), attributes);
-    gtk_editable_set_alignment(
-        GTK_EDITABLE(editor_),
-        alignment == TextAlignment::Center      ? 0.5F
-            : alignment == TextAlignment::Right ? 1.0F
-                                                : 0.0F);
-  }
+  editor_->setTextAttributes(
+      attributes, textAttributes.alignment.value_or(TextAlignment::Natural));
   pango_attr_list_unref(attributes);
 }
 
@@ -405,7 +171,7 @@ void TextInputComponentView::updatePlaceholder() {
 
   // On the editor's baseline, for a single line.
   Float y = insets.top;
-  if (!multiline_) {
+  if (!editor_->isMultiline()) {
     y += std::round(singleLineBaseline()) -
         static_cast<Float>(pango_layout_get_baseline(layout.get())) /
             PANGO_SCALE;
@@ -459,14 +225,7 @@ void TextInputComponentView::updateState() {
   state_->updateState(std::move(data));
 }
 
-void TextInputComponentView::onTextChanged() {
-  if (multiline_ && textTag_ != nullptr) {
-    GtkTextBuffer* buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(editor_));
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_get_bounds(buffer, &start, &end);
-    gtk_text_buffer_apply_tag(buffer, textTag_, &start, &end);
-  }
+void TextInputComponentView::textInputDidChange() {
   updatePlaceholder();
   if (comingFromJS_) {
     return;
@@ -475,14 +234,9 @@ void TextInputComponentView::onTextChanged() {
   if (eventEmitter_) {
     eventEmitter_->onChange(metrics());
   }
-  // GtkTextView moves its cursor without notifying while typing, and
-  // JavaScript expects the selection after the change.
-  if (multiline_) {
-    onSelectionChanged();
-  }
 }
 
-void TextInputComponentView::onSelectionChanged() {
+void TextInputComponentView::textInputDidChangeSelection() {
   if (comingFromJS_) {
     return;
   }
@@ -496,7 +250,7 @@ void TextInputComponentView::onSelectionChanged() {
   }
 }
 
-void TextInputComponentView::onFocusEntered() {
+void TextInputComponentView::textInputDidBeginEditing() {
   if (props_ && props_->traits.clearTextOnFocus) {
     setText("");
   }
@@ -508,7 +262,7 @@ void TextInputComponentView::onFocusEntered() {
   }
 }
 
-void TextInputComponentView::onMapped() {
+void TextInputComponentView::textInputDidAppear() {
   // As on iOS, which focuses the input when it first enters a window.
   if (!didAutoFocus_ && props_ && props_->autoFocus) {
     didAutoFocus_ = true;
@@ -516,25 +270,25 @@ void TextInputComponentView::onMapped() {
   }
 }
 
-void TextInputComponentView::onFocusLeft() {
+void TextInputComponentView::textInputDidEndEditing() {
   if (eventEmitter_) {
     eventEmitter_->onEndEditing(metrics());
     eventEmitter_->onBlur(metrics());
   }
 }
 
-void TextInputComponentView::onActivate() {
-  submit();
+bool TextInputComponentView::textInputShouldReturn() {
+  return submit();
 }
 
-bool TextInputComponentView::onKeyPressed(guint keyval, GdkModifierType state) {
-  const bool isReturn = keyval == GDK_KEY_Return ||
-      keyval == GDK_KEY_KP_Enter || keyval == GDK_KEY_ISO_Enter;
+void TextInputComponentView::textInputDidPressKey(
+    guint keyval,
+    GdkModifierType state) {
   // The text the emitter turns into React Native's key names.
   std::optional<std::string> text;
   if (keyval == GDK_KEY_BackSpace) {
     text = "";
-  } else if (isReturn) {
+  } else if (isReturnKey(keyval)) {
     text = "\n";
   } else if (keyval == GDK_KEY_Tab) {
     text = "\t";
@@ -552,13 +306,6 @@ bool TextInputComponentView::onKeyPressed(guint keyval, GdkModifierType state) {
     eventEmitter_->onKeyPress(
         {.text = *text, .eventCount = static_cast<int>(mostRecentEventCount_)});
   }
-
-  // Return starts a new line in a multiline editor unless it submits; Shift
-  // Return always does.
-  if (multiline_ && isReturn && (state & GDK_SHIFT_MASK) == 0) {
-    return submit();
-  }
-  return false;
 }
 
 bool TextInputComponentView::submit() {
@@ -578,20 +325,14 @@ bool TextInputComponentView::submit() {
 }
 
 void TextInputComponentView::focus() {
-  if (editor_ == nullptr) {
-    return;
-  }
-  if (multiline_) {
-    gtk_widget_grab_focus(editor_);
-  } else {
-    // Unlike gtk_widget_grab_focus, keeps the selection.
-    gtk_text_grab_focus_without_selecting(GTK_TEXT(editor_));
+  if (editor_) {
+    editor_->focus();
   }
 }
 
 void TextInputComponentView::blur() {
-  if (editor_ != nullptr && gtk_widget_has_focus(editor_)) {
-    gtk_root_set_focus(gtk_widget_get_root(editor_), nullptr);
+  if (editor_ && gtk_widget_has_focus(editor_->widget())) {
+    gtk_root_set_focus(gtk_widget_get_root(editor_->widget()), nullptr);
   }
 }
 
@@ -628,75 +369,27 @@ void TextInputComponentView::runCommand(
 }
 
 std::string TextInputComponentView::text() const {
-  if (editor_ == nullptr) {
-    return {};
-  }
-  if (!multiline_) {
-    return gtk_editable_get_text(GTK_EDITABLE(editor_));
-  }
-  GtkTextBuffer* buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(editor_));
-  GtkTextIter start;
-  GtkTextIter end;
-  gtk_text_buffer_get_bounds(buffer, &start, &end);
-  gchar* text = gtk_text_buffer_get_text(buffer, &start, &end, FALSE);
-  std::string result{text};
-  g_free(text);
-  return result;
+  return editor_ ? editor_->text() : std::string{};
 }
 
 void TextInputComponentView::setText(const std::string& text) {
-  if (editor_ == nullptr) {
+  if (!editor_) {
     return;
   }
-  // Keeps the selection, as far as the new text allows.
-  const auto [start, end] = selection();
+  const auto [start, end] = editor_->selection();
   const int length = static_cast<int>(g_utf8_strlen(text.c_str(), -1));
-  if (multiline_) {
-    gtk_text_buffer_set_text(
-        gtk_text_view_get_buffer(GTK_TEXT_VIEW(editor_)),
-        text.c_str(),
-        static_cast<int>(text.size()));
-  } else {
-    gtk_editable_set_text(GTK_EDITABLE(editor_), text.c_str());
-  }
-  setSelection(std::min(start, length), std::min(end, length));
+  editor_->setText(text);
+  editor_->setSelection(std::min(start, length), std::min(end, length));
 }
 
 std::pair<int, int> TextInputComponentView::selection() const {
-  if (editor_ == nullptr) {
-    return {0, 0};
-  }
-  if (multiline_) {
-    GtkTextBuffer* buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(editor_));
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_get_selection_bounds(buffer, &start, &end);
-    return {gtk_text_iter_get_offset(&start), gtk_text_iter_get_offset(&end)};
-  }
-  int start = 0;
-  int end = 0;
-  if (!gtk_editable_get_selection_bounds(GTK_EDITABLE(editor_), &start, &end)) {
-    start = end = gtk_editable_get_position(GTK_EDITABLE(editor_));
-  }
-  return {start, end};
+  return editor_ ? editor_->selection() : std::pair{0, 0};
 }
 
 void TextInputComponentView::setSelection(int start, int end) {
-  if (editor_ == nullptr) {
-    return;
+  if (editor_) {
+    editor_->setSelection(start, end);
   }
-  if (!multiline_) {
-    // -1 is the end of the text.
-    gtk_editable_select_region(GTK_EDITABLE(editor_), start, end);
-    return;
-  }
-  GtkTextBuffer* buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(editor_));
-  GtkTextIter startIter;
-  GtkTextIter endIter;
-  gtk_text_buffer_get_iter_at_offset(buffer, &startIter, start);
-  gtk_text_buffer_get_iter_at_offset(buffer, &endIter, end);
-  // The cursor goes to the end.
-  gtk_text_buffer_select_range(buffer, &endIter, &startIter);
 }
 
 TextAttributes TextInputComponentView::baseTextAttributes() const {

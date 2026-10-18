@@ -1,6 +1,6 @@
 #pragma once
 
-#include "SurfaceTouchHandler.h"
+#include "input/SurfaceTouchHandler.h"
 
 #include <gtk/gtk.h>
 #include <react/renderer/components/view/TouchEventEmitter.h>

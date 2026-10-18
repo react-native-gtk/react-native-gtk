@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ViewWidget.h"
+#include "mounting/ViewWidget.h"
 
 #include <folly/dynamic.h>
 #include <react/renderer/mounting/ShadowView.h>

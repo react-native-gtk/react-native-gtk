@@ -1,4 +1,4 @@
-#include "PlatformConstantsModule.h"
+#include "modules/PlatformConstantsModule.h"
 
 #include <cxxreact/ReactNativeVersion.h>
 #include <gtk/gtk.h>
