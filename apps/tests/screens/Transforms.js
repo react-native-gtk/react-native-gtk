@@ -5,8 +5,6 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 // untransformed. Cells are at x 40, 200, 360 and 520, and y 40, 200 and 360.
 // The last row's two buttons count presses: a diamond (rotated 45 degrees,
 // centered at 410, 410) and a square scaled to half (centered at 570, 410).
-// The CPU renderer the tests use cannot draw 3D transforms, and draws the
-// perspective case pink; GPU renderers draw it in perspective.
 export default function Transforms() {
   const [diamondPresses, setDiamondPresses] = useState(0);
   const [scaledPresses, setScaledPresses] = useState(0);

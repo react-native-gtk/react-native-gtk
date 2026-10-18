@@ -5,8 +5,9 @@
  * Each scenario runs one screen of this app in the host, simulates input
  * with the host's development aids, and compares the screenshot with the
  * reference in references/. The host runs in a headless Weston, with one
- * font and fixed GTK settings, so screenshots do not depend on the machine's
- * desktop.
+ * font, fixed GTK settings and GTK's Vulkan renderer on Mesa's software
+ * driver, so screenshots depend on neither the machine's desktop nor its
+ * GPU.
  *
  * Usage: node apps/tests/run.js [--update] [--no-bundle] [--host=PATH]
  *                               [SCENARIO...]
@@ -41,6 +42,8 @@ const SCREEN_HEIGHT = 600;
 const SCENARIO_TIMEOUT_MS = 60_000;
 // The only font the host sees, whatever family text asks for.
 const FONT_DIR = '/usr/share/fonts/adwaita-sans-fonts';
+// Where Mesa's software Vulkan driver, lavapipe, registers itself.
+const VULKAN_DRIVERS_DIR = '/usr/share/vulkan/icd.d';
 
 // A pixel differs when one of its channels differs by more than this, and a
 // screenshot when more pixels than this differ: few enough that a changed
@@ -147,13 +150,19 @@ function main() {
 // Starts a headless Weston and writes the configuration that makes the host's
 // rendering independent of the machine.
 function createEnvironment() {
+  const lavapipe = fs.existsSync(VULKAN_DRIVERS_DIR)
+    ? fs
+        .readdirSync(VULKAN_DRIVERS_DIR)
+        .find(file => /^lvp_icd\..*\.json$/.test(file))
+    : null;
   if (
     childProcess.spawnSync('weston', ['--version']).error != null ||
-    !fs.existsSync(FONT_DIR)
+    !fs.existsSync(FONT_DIR) ||
+    lavapipe == null
   ) {
     fail(
-      'The tests need Weston and the Adwaita Sans font: ' +
-        'dnf install weston adwaita-sans-fonts',
+      'The tests need Weston, the Adwaita Sans font and Mesa\'s Vulkan ' +
+        'drivers: dnf install weston adwaita-sans-fonts mesa-vulkan-drivers',
     );
   }
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'rngtk-tests-'));
@@ -219,8 +228,10 @@ function createEnvironment() {
     XDG_CONFIG_HOME: configDir,
     WAYLAND_DISPLAY: socket,
     GDK_BACKEND: 'wayland',
-    // The CPU renderer draws the same pixels on every machine.
-    GSK_RENDERER: 'cairo',
+    // GTK's default renderer, on the software Vulkan driver, which draws the
+    // same pixels on every machine, with a GPU or without.
+    GSK_RENDERER: 'vulkan',
+    VK_DRIVER_FILES: path.join(VULKAN_DRIVERS_DIR, lavapipe),
     // Settings come from settings.ini alone: no desktop, portal or
     // accessibility bus.
     GSETTINGS_BACKEND: 'memory',

@@ -106,8 +106,9 @@ by name, and `run.js` lists the scenarios, with the input the development aids s
   the screen's comment and lay screens out at fixed positions.
 - Look at every new or changed reference before committing it: a reference that shows a bug
   makes the bug the expected result.
-- References are rendered on Fedora 44 with the CPU renderer, like CI. Regenerate them with
-  `yarn test:host --update` only for intended rendering changes.
+- References are rendered on Fedora 44 with GTK's Vulkan renderer on Mesa's software driver,
+  like CI. Regenerate them with `yarn test:host --update` only for intended rendering changes.
+  GTK's cairo renderer, a fallback for machines without GPU acceleration, is not tested.
 
 ## Commands
 
@@ -116,7 +117,7 @@ by name, and `run.js` lists the scenarios, with the input the development aids s
 | `yarn install` | Install dependencies and generate the platform package's JavaScript |
 | `yarn sync` | Regenerate the platform package's JavaScript |
 | `yarn bundle:gtk` | Bundle the playground app for `gtk` into `apps/playground/build/` |
-| `yarn test:host [SCENARIO…]` | Run the screenshot tests in a headless Weston (`dnf install weston adwaita-sans-fonts`). `--update` regenerates the references; failures leave screenshots and diffs in `apps/tests/build/results/` |
+| `yarn test:host [SCENARIO…]` | Run the screenshot tests in a headless Weston (`dnf install weston adwaita-sans-fonts mesa-vulkan-drivers`). `--update` regenerates the references; failures leave screenshots and diffs in `apps/tests/build/results/` |
 | `git ls-files '*.cpp' '*.h' \| xargs clang-format -i` | Format the C++ (CI checks it with `--dry-run --Werror`) |
 | `yarn start` | Start Metro for the playground app (`yarn --cwd apps/playground react-native start --no-interactive` without a terminal) |
 | `CC=clang CXX=clang++ cmake -S packages/react-native-gtk/host -B build/host -G Ninja` | Configure the native host |

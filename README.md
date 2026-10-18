@@ -88,11 +88,12 @@ then hover, then click, then take the screenshot:
 
 `yarn test:host` runs each screen of `apps/tests` in the host, simulates input with the
 development aids, and compares the screenshot with the reference in `apps/tests/references`. The
-host runs in a headless Weston with one font and fixed GTK settings, so results do not depend on
-your desktop. It needs Weston and the Adwaita Sans font:
+host runs in a headless Weston with one font, fixed GTK settings and GTK's Vulkan renderer on
+Mesa's software driver, so results depend on neither your desktop nor your GPU. It needs Weston,
+the Adwaita Sans font and Mesa's Vulkan drivers:
 
 ```sh
-sudo dnf install weston adwaita-sans-fonts
+sudo dnf install weston adwaita-sans-fonts mesa-vulkan-drivers
 yarn test:host                          # all scenarios
 yarn test:host text-input hover         # some of them
 ```

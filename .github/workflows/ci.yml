@@ -15,8 +15,8 @@ jobs:
   host:
     name: Build and test the host
     runs-on: ubuntu-24.04
-    # The Fedora release the README targets, with GTK, fonts and Weston at the
-    # versions the screenshot references were made with.
+    # The Fedora release the README targets, with GTK, Mesa, fonts and Weston
+    # at the versions the screenshot references were made with.
     container: registry.fedoraproject.org/fedora:44
     timeout-minutes: 120
     env:
@@ -29,6 +29,7 @@ jobs:
           clang clang-tools-extra cmake ninja-build ccache git
           gtk4-devel libsoup3-devel openssl-devel libatomic libicu-devel
           readline-devel python3 nodejs yarnpkg weston adwaita-sans-fonts
+          mesa-vulkan-drivers
 
       - uses: actions/checkout@v7
         with:
