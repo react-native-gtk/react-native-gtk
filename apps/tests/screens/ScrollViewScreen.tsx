@@ -1,5 +1,12 @@
 import {useRef, useState} from 'react';
-import {Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 
 const ROWS = Array.from({length: 30}, (_, index) => index + 1);
 
@@ -7,7 +14,7 @@ const ROWS = Array.from({length: 30}, (_, index) => index + 1);
 // rows.
 export default function ScrollViewScreen() {
   const [scrollY, setScrollY] = useState(0);
-  const scrollViewRef = useRef(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
   return (
     <View style={styles.screen}>
       <View style={styles.header}>

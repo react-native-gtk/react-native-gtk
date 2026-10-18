@@ -6,7 +6,7 @@ import {Pressable, StyleSheet, Text, TextInput, View} from 'react-native';
 // (332, 24), 80 by 40.
 export default function TextInputScreen() {
   const [name, setName] = useState('');
-  const [submitted, setSubmitted] = useState(null);
+  const [submitted, setSubmitted] = useState<string | null>(null);
   return (
     <View style={styles.screen}>
       <View style={styles.row}>

@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "screenshots": "node scripts/copy-screenshots.mjs",
-    "dev": "node scripts/copy-screenshots.mjs && astro dev",
-    "build": "node scripts/copy-screenshots.mjs && astro build",
+    "screenshots": "node scripts/copy-screenshots.ts",
+    "dev": "node scripts/copy-screenshots.ts && astro dev",
+    "build": "node scripts/copy-screenshots.ts && astro build",
     "preview": "astro preview"
   },
   "dependencies": {

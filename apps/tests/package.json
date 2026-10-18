@@ -16,6 +16,9 @@
     "@babel/runtime": "^7.25.0",
     "@react-native-community/cli": "catalog:",
     "@react-native/babel-preset": "catalog:",
-    "@react-native/metro-config": "catalog:"
+    "@react-native/metro-config": "catalog:",
+    "@react-native/typescript-config": "catalog:",
+    "@types/react": "catalog:",
+    "typescript": "catalog:"
   }
 }

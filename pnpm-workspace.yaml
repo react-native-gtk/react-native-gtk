@@ -11,8 +11,13 @@ catalog:
   '@react-native-community/cli': 20.2.0
   '@react-native/babel-preset': 0.88.0
   '@react-native/metro-config': 0.88.0
+  '@react-native/typescript-config': 0.88.0
+  '@types/node': ^24.0.0
+  '@types/react': ^19.2.0
   react: 19.3.0
   react-native: 0.88.0
+  # As React Native's app template.
+  typescript: ^6.0.3
 
 # Dependencies' install scripts that may run. sharp's only checks its
 # prebuilt binary, which comes as a package of its own.

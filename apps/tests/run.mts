@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Runs the host's screenshot tests.
  *
@@ -9,7 +8,7 @@
  * driver, so screenshots depend on neither the machine's desktop nor its
  * GPU.
  *
- * Usage: node apps/tests/run.js [--update] [--no-bundle] [--host=PATH]
+ * Usage: node apps/tests/run.mts [--update] [--no-bundle] [--host=PATH]
  *                               [SCENARIO...]
  *
  * --update     Saves the screenshots as the new references instead of
@@ -22,16 +21,37 @@
  * build/results/.
  */
 
-'use strict';
+import childProcess from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import zlib from 'node:zlib';
 
-const childProcess = require('node:child_process');
-const fs = require('node:fs');
-const http = require('node:http');
-const os = require('node:os');
-const path = require('node:path');
-const zlib = require('node:zlib');
+type Scenario = {
+  name: string;
+  screen: string;
+  type?: string;
+  hover?: string;
+  click?: string;
+  screenshotDelay?: number;
+};
 
-const APP_DIR = __dirname;
+type Environment = {
+  env: Record<string, string>;
+  dispose(): void;
+};
+
+type Image = {width: number; height: number; pixels: Buffer};
+
+type HostResult = {
+  error?: Error;
+  status?: number | null;
+  signal?: NodeJS.Signals | null;
+  log: string;
+};
+
+const APP_DIR = import.meta.dirname;
 const REPOSITORY_ROOT = path.resolve(APP_DIR, '../..');
 const BUNDLE_PATH = path.join(APP_DIR, 'build/index.gtk.bundle');
 const REFERENCES_DIR = path.join(APP_DIR, 'references');
@@ -57,7 +77,7 @@ const CHANNEL_TOLERANCE = 32;
 const MAX_DIFFERING_PIXELS = 16;
 
 // Coordinates are documented in each screen.
-const SCENARIOS = [
+const SCENARIOS: Scenario[] = [
   {name: 'views', screen: 'Views'},
   {name: 'shadows', screen: 'Shadows'},
   {name: 'transforms', screen: 'Transforms'},
@@ -160,7 +180,7 @@ async function main() {
 
 // Starts a headless Weston and writes the configuration that makes the host's
 // rendering independent of the machine.
-async function createEnvironment() {
+async function createEnvironment(): Promise<Environment> {
   const lavapipe = fs.existsSync(VULKAN_DRIVERS_DIR)
     ? fs
         .readdirSync(VULKAN_DRIVERS_DIR)
@@ -231,8 +251,8 @@ async function createEnvironment() {
     await new Promise(resolve => setTimeout(resolve, 100));
   }
 
-  const env = {
-    PATH: process.env.PATH,
+  const env: Record<string, string> = {
+    PATH: process.env.PATH ?? '',
     HOME: directory,
     LANG: 'C.UTF-8',
     XDG_RUNTIME_DIR: runtimeDir,
@@ -259,9 +279,11 @@ async function createEnvironment() {
 }
 
 // Serves the files in assets/, and 404 for anything else.
-function startImageServer() {
+function startImageServer(): Promise<http.Server> {
   const server = http.createServer((request, response) => {
-    const name = path.basename(new URL(request.url, 'http://localhost').pathname);
+    const name = path.basename(
+      new URL(request.url ?? '/', 'http://localhost').pathname,
+    );
     fs.readFile(path.join(ASSETS_DIR, name), (error, data) => {
       response.writeHead(error == null ? 200 : 404);
       response.end(error == null ? data : undefined);
@@ -278,7 +300,11 @@ function startImageServer() {
 // Runs the host to its end, or kills it after SCENARIO_TIMEOUT_MS. Resolves
 // to its exit status or signal, or the error that kept it from running, and
 // its output.
-function runHost(host, args, env) {
+function runHost(
+  host: string,
+  args: string[],
+  env: Record<string, string>,
+): Promise<HostResult> {
   return new Promise(resolve => {
     const child = childProcess.spawn(host, args, {env});
     let log = '';
@@ -286,7 +312,7 @@ function runHost(host, args, env) {
     child.stderr.on('data', data => (log += data));
     const timer = setTimeout(() => child.kill('SIGKILL'), SCENARIO_TIMEOUT_MS);
     let settled = false;
-    const settle = result => {
+    const settle = (result: Omit<HostResult, 'log'>) => {
       if (!settled) {
         settled = true;
         clearTimeout(timer);
@@ -299,9 +325,17 @@ function runHost(host, args, env) {
 }
 
 // Returns why the scenario failed, or null.
-async function runScenario(scenario, host, environment, update) {
+async function runScenario(
+  scenario: Scenario,
+  host: string,
+  environment: Environment,
+  update: boolean,
+): Promise<string | null> {
   const screenshot = path.join(RESULTS_DIR, `${scenario.name}.png`);
-  const env = {...environment.env, RNGTK_SCREENSHOT: screenshot};
+  const env: Record<string, string> = {
+    ...environment.env,
+    RNGTK_SCREENSHOT: screenshot,
+  };
   if (scenario.type != null) {
     env.RNGTK_TYPE = scenario.type;
   }
@@ -365,7 +399,11 @@ async function runScenario(scenario, host, environment, update) {
 
 // Returns why the images differ, or null. Writes a diff image when they do:
 // the reference, faded, with differing pixels in red.
-function compareImages(expected, actual, diffPath) {
+function compareImages(
+  expected: Image,
+  actual: Image,
+  diffPath: string,
+): string | null {
   if (expected.width !== actual.width || expected.height !== actual.height) {
     return (
       `the screenshot is ${actual.width}x${actual.height}, the reference ` +
@@ -411,7 +449,7 @@ const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
 // Reads an 8-bit, non-interlaced RGB or RGBA PNG, as GTK saves them, into
 // RGBA pixels.
-function readPng(file) {
+function readPng(file: string): Image {
   const data = fs.readFileSync(file);
   if (!data.subarray(0, 8).equals(PNG_SIGNATURE)) {
     throw new Error(`${file} is not a PNG`);
@@ -419,7 +457,7 @@ function readPng(file) {
   let width = 0;
   let height = 0;
   let channels = 0;
-  const compressed = [];
+  const compressed: Buffer[] = [];
   for (let offset = 8; offset < data.length; ) {
     const length = data.readUInt32BE(offset);
     const type = data.toString('latin1', offset + 4, offset + 8);
@@ -428,8 +466,8 @@ function readPng(file) {
       width = chunk.readUInt32BE(0);
       height = chunk.readUInt32BE(4);
       const [bitDepth, colorType, , , interlace] = chunk.subarray(8, 13);
-      channels = {2: 3, 6: 4}[colorType];
-      if (bitDepth !== 8 || channels == null || interlace !== 0) {
+      channels = ({2: 3, 6: 4} as Record<number, number>)[colorType] ?? 0;
+      if (bitDepth !== 8 || channels === 0 || interlace !== 0) {
         throw new Error(`${file} is not an 8-bit RGB or RGBA PNG`);
       }
     } else if (type === 'IDAT') {
@@ -462,7 +500,12 @@ function readPng(file) {
   return {width, height, pixels};
 }
 
-function predict(filter, left, up, upLeft) {
+function predict(
+  filter: number,
+  left: number,
+  up: number,
+  upLeft: number,
+): number {
   switch (filter) {
     case 0:
       return 0;
@@ -487,7 +530,12 @@ function predict(filter, left, up, upLeft) {
   }
 }
 
-function writePng(file, width, height, pixels) {
+function writePng(
+  file: string,
+  width: number,
+  height: number,
+  pixels: Buffer,
+) {
   const raw = Buffer.alloc((width * 4 + 1) * height);
   for (let y = 0; y < height; y++) {
     pixels.copy(raw, y * (width * 4 + 1) + 1, y * width * 4, (y + 1) * width * 4);
@@ -507,7 +555,7 @@ function writePng(file, width, height, pixels) {
   );
 }
 
-function pngChunk(type, data) {
+function pngChunk(type: string, data: Buffer): Buffer {
   const chunk = Buffer.alloc(data.length + 12);
   chunk.writeUInt32BE(data.length, 0);
   chunk.write(type, 4, 'latin1');
@@ -516,16 +564,22 @@ function pngChunk(type, data) {
   return chunk;
 }
 
-function run(command, args, options) {
+function run(
+  command: string,
+  args: string[],
+  options: childProcess.SpawnSyncOptions,
+) {
   const result = childProcess.spawnSync(command, args, options);
   if (result.status !== 0) {
     fail(`${command} ${args.join(' ')} failed`);
   }
 }
 
-function fail(message) {
+function fail(message: string): never {
   console.error(`error: ${message}`);
   process.exit(1);
 }
 
-main().catch(error => fail(error.stack));
+main().catch((error: unknown) =>
+  fail(error instanceof Error ? (error.stack ?? error.message) : String(error)),
+);

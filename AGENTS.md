@@ -9,7 +9,7 @@ never copy upstream code except through the mechanisms below.
 - **JavaScript.** `packages/react-native-gtk/react-native.config.js` registers the `gtk` platform with
   `npmPackageName`. When bundling for `gtk`, the CLI rewrites every `react-native` and
   `react-native/*` import to this package, so the package has to hold a full copy of react-native's
-  JavaScript. `scripts/sync-react-native.js` builds that copy from the installed `react-native`
+  JavaScript. `scripts/sync-react-native.mts` builds that copy from the installed `react-native`
   package (it runs on `pnpm install`), then adds the `.gtk.js` variants:
   - files in `src-gtk/`, written by hand;
   - `copies` in `overrides.json`, upstream `.android.js` or `.ios.js` files reused unchanged;
@@ -117,7 +117,7 @@ Fix problems in upstream code with a pull request to React Native, not with a lo
 ## Tests
 
 `apps/tests` holds the host's screenshot tests: each screen in `screens/` is an app the host runs
-by name, and `run.js` lists the scenarios, with the input the development aids simulate.
+by name, and `run.mts` lists the scenarios, with the input the development aids simulate.
 
 - Give each new feature a screen, or extend one, and scenarios for its input. Keep coordinates in
   the screen's comment and lay screens out at fixed positions.
@@ -126,6 +126,18 @@ by name, and `run.js` lists the scenarios, with the input the development aids s
 - References are rendered on Fedora 44 with GTK's Vulkan renderer on Mesa's software driver,
   like CI. Regenerate them with `pnpm test:host --update` only for intended rendering changes.
   GTK's cairo renderer, a fallback for machines without GPU acceleration, is not tested.
+
+## TypeScript
+
+The apps and the workspace's Node scripts are TypeScript; the platform package's JavaScript is
+React Native's Flow, copied or patched, and stays so.
+
+- Node runs the scripts (`.mts`, or `.ts` in a module package) as they are, stripping their
+  types, so they use only syntax that can be stripped (`erasableSyntaxOnly`): no enums,
+  namespaces or parameter properties.
+- The apps follow React Native's app template: `@react-native/typescript-config`, and
+  TypeScript at the template's version, from the catalog.
+- `pnpm typecheck` checks both, as CI does.
 
 ## Website and docs
 
@@ -144,6 +156,7 @@ language under the project's own name: never GNOME's logo or branding.
 | Command | Purpose |
 | --- | --- |
 | `pnpm install` | Install dependencies and generate the platform package's JavaScript |
+| `pnpm typecheck` | Type-check the apps and the Node scripts |
 | `pnpm sync` | Regenerate the platform package's JavaScript |
 | `pnpm bundle:gtk` | Bundle the playground app for `gtk` into `apps/playground/build/` |
 | `pnpm test:host [SCENARIO…]` | Run the screenshot tests in a headless Weston (`dnf install weston adwaita-sans-fonts mesa-vulkan-drivers`). `--update` regenerates the references; failures leave screenshots and diffs in `apps/tests/build/results/` |

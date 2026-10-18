@@ -24,8 +24,8 @@
     "react-native.config.js"
   ],
   "scripts": {
-    "sync": "node scripts/sync-react-native.js",
-    "prepack": "node scripts/sync-react-native.js"
+    "sync": "node scripts/sync-react-native.mts",
+    "prepack": "node scripts/sync-react-native.mts"
   },
   "peerDependencies": {
     "react": "^19.3.0",

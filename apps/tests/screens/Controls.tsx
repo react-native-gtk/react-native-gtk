@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useState, type ReactNode} from 'react';
 import {ActivityIndicator, StyleSheet, Switch, Text, View} from 'react-native';
 
 // Switches in rows 40 high from (24, 24); the first, at (24, 24), is
@@ -45,7 +45,7 @@ export default function Controls() {
   );
 }
 
-function Row({label, children}) {
+function Row({label, children}: {label: string; children: ReactNode}) {
   return (
     <View style={styles.row}>
       {children}

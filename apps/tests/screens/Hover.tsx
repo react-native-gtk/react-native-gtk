@@ -6,9 +6,9 @@ const COLORS = ['#e01b24', '#33d17a', '#3584e4'];
 // Three boxes, 96 by 96, at (24, 24), (136, 24) and (248, 24). Each counts
 // the times the pointer entered and left it.
 export default function Hover() {
-  const [hovered, setHovered] = useState(null);
-  const [counts, setCounts] = useState({});
-  const count = (color, event) =>
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const count = (color: string, event: 'in' | 'out') =>
     setCounts(current => ({
       ...current,
       [`${color} ${event}`]: (current[`${color} ${event}`] ?? 0) + 1,

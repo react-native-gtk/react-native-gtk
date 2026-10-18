@@ -46,6 +46,9 @@ jobs:
           corepack enable
           COREPACK_ENABLE_DOWNLOAD_PROMPT=0 pnpm install --frozen-lockfile
 
+      - name: Type-check
+        run: pnpm typecheck
+
       - name: Restore downloads
         uses: actions/cache@v6
         with:

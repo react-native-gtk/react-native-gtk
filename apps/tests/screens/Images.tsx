@@ -1,7 +1,13 @@
-import {useEffect, useState} from 'react';
-import {Image, StyleSheet, Text, View} from 'react-native';
+import {useEffect, useState, type ReactNode} from 'react';
+import {
+  Image,
+  StyleSheet,
+  Text,
+  View,
+  type ImageResizeMode,
+} from 'react-native';
 
-// Served by run.js while the tests run.
+// Served by run.mts while the tests run.
 const SERVER = 'http://127.0.0.1:47613';
 
 // A 4 by 4 checkerboard.
@@ -14,8 +20,8 @@ const quadrants = require('../assets/quadrants.png');
 // and 320. Each row's labels are below it. The last lines report the
 // network images' events and Image.getSize.
 export default function Images() {
-  const [networkEvents, setNetworkEvents] = useState([]);
-  const [missingEvents, setMissingEvents] = useState([]);
+  const [networkEvents, setNetworkEvents] = useState<string[]>([]);
+  const [missingEvents, setMissingEvents] = useState<string[]>([]);
   const [size, setSize] = useState('pending');
   useEffect(() => {
     Image.getSize(`${SERVER}/quadrants.png`).then(
@@ -23,19 +29,25 @@ export default function Images() {
       error => setSize(`failed: ${error.message}`),
     );
   }, []);
-  const record = setEvents => ({
+  const record = (setEvents: (update: (events: string[]) => string[]) => void) => ({
     onLoadStart: () => setEvents(events => [...events, 'loadStart']),
-    onLoad: ({nativeEvent: {source}}) =>
+    onLoad: ({
+      nativeEvent: {source},
+    }: {
+      nativeEvent: {source: {width: number; height: number}};
+    }) =>
       setEvents(events => [...events, `load ${source.width}x${source.height}`]),
-    onError: ({nativeEvent: {error}}) =>
+    onError: ({nativeEvent: {error}}: {nativeEvent: {error: string}}) =>
       setEvents(events => [...events, `error: ${error}`]),
     onLoadEnd: () => setEvents(events => [...events, 'loadEnd']),
   });
 
   return (
     <View style={styles.screen}>
-      {['cover', 'contain', 'stretch', 'center', 'repeat', 'none'].map(
-        (resizeMode, index) => (
+      {(
+        ['cover', 'contain', 'stretch', 'center', 'repeat', 'none'] as const
+      ).map(
+        (resizeMode: ImageResizeMode, index) => (
           <Cell key={resizeMode} column={index} row={0} label={resizeMode}>
             <Image
               source={quadrants}
@@ -109,7 +121,14 @@ export default function Images() {
   );
 }
 
-function Cell({column, row, label, children}) {
+type CellProps = {
+  column: number;
+  row: number;
+  label: string;
+  children: ReactNode;
+};
+
+function Cell({column, row, label, children}: CellProps) {
   return (
     <View style={[styles.cell, {left: 24 + column * 124, top: 24 + row * 148}]}>
       <View style={styles.frame}>{children}</View>

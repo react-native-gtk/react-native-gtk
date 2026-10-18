@@ -7,6 +7,7 @@ import {
   Text,
   TextInput,
   View,
+  type ScrollViewInstance,
 } from 'react-native';
 
 const COLORS = ['#e01b24', '#33d17a', '#3584e4'];
@@ -15,11 +16,11 @@ const ROWS = Array.from({length: 20}, (_, index) => index + 1);
 export default function App() {
   const [pressCount, setPressCount] = useState(0);
   const [scrollY, setScrollY] = useState(0);
-  const [selectedRow, setSelectedRow] = useState(null);
+  const [selectedRow, setSelectedRow] = useState<number | null>(null);
   const [name, setName] = useState('');
-  const [submittedName, setSubmittedName] = useState(null);
-  const [hoveredColor, setHoveredColor] = useState(null);
-  const scrollViewRef = useRef(null);
+  const [submittedName, setSubmittedName] = useState<string | null>(null);
+  const [hoveredColor, setHoveredColor] = useState<string | null>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
 
   return (
     <ScrollView

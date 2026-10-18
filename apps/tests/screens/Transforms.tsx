@@ -1,5 +1,12 @@
-import {useState} from 'react';
-import {Pressable, StyleSheet, Text, View} from 'react-native';
+import {useState, type ReactNode} from 'react';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
 // Each case is a 100 by 100 view over a gray square where it would be
 // untransformed. Cells are at x 40, 200, 360 and 520, and y 40, 200 and 360.
@@ -64,7 +71,14 @@ export default function Transforms() {
   );
 }
 
-function Cell({x, y, style, children}) {
+type CellProps = {
+  x: number;
+  y: number;
+  style: StyleProp<ViewStyle>;
+  children?: ReactNode;
+};
+
+function Cell({x, y, style, children}: CellProps) {
   return (
     <View style={[styles.cell, {left: x, top: y}]}>
       <View style={[styles.box, style]}>{children}</View>

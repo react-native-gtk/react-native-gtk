@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Builds the JavaScript side of the platform package.
  *
@@ -21,19 +20,29 @@
  * file started from, with its hash. When an upgrade changes that upstream
  * file, this script lists it for review.
  *
- * Usage: node scripts/sync-react-native.js [--update-hashes]
+ * Usage: node scripts/sync-react-native.mts [--update-hashes]
  *
  * --update-hashes: after reviewing the files listed as changed upstream,
  *   record the installed react-native version and hashes in overrides.json.
  */
 
-'use strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import {createRequire} from 'node:module';
+import path from 'node:path';
 
-const crypto = require('node:crypto');
-const fs = require('node:fs');
-const path = require('node:path');
+type Manifest = {
+  baseVersion: string;
+  copies?: Record<string, string>;
+  patches?: Array<{
+    file: string;
+    baseFile: string;
+    replacements: Array<{find: string; replace: string; count?: number}>;
+  }>;
+  derived?: Array<{file: string; baseFile: string; baseHash: string}>;
+};
 
-const PACKAGE_ROOT = path.resolve(__dirname, '..');
+const PACKAGE_ROOT = path.resolve(import.meta.dirname, '..');
 const OVERRIDES_DIR = path.join(PACKAGE_ROOT, 'src-gtk');
 const MANIFEST_PATH = path.join(PACKAGE_ROOT, 'overrides.json');
 
@@ -43,10 +52,12 @@ const MIRRORED_DIRS = ['Libraries', 'src'];
 
 function main() {
   const updateHashes = process.argv.includes('--update-hashes');
-  const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'));
+  const manifest: Manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'));
   const {copies = {}, patches = [], derived = []} = manifest;
   const reactNativeRoot = path.dirname(
-    require.resolve('react-native/package.json', {paths: [PACKAGE_ROOT]}),
+    createRequire(import.meta.url).resolve('react-native/package.json', {
+      paths: [PACKAGE_ROOT],
+    }),
   );
   const reactNativePackage = JSON.parse(
     fs.readFileSync(path.join(reactNativeRoot, 'package.json'), 'utf8'),
@@ -104,7 +115,7 @@ function main() {
     fs.writeFileSync(path.join(PACKAGE_ROOT, patch.file), content);
   }
 
-  const changedUpstream = [];
+  const changedUpstream: NonNullable<Manifest['derived']> = [];
   for (const entry of derived) {
     const base = path.join(reactNativeRoot, entry.baseFile);
     const hash = fs.existsSync(base) ? sha256(base) : null;
@@ -167,8 +178,8 @@ function main() {
  * resolve its import back to itself. A `require()` of the platform variant
  * is fine, because react-native only does that behind a `Platform.OS` check.
  */
-function findModulesWithoutGtkVariant(dir) {
-  const missing = [];
+function findModulesWithoutGtkVariant(dir: string): string[] {
+  const missing: string[] = [];
   for (const entry of fs.readdirSync(dir, {
     recursive: true,
     withFileTypes: true,
@@ -201,19 +212,19 @@ function findModulesWithoutGtkVariant(dir) {
   return missing;
 }
 
-function minorVersion(version) {
+function minorVersion(version: string): string {
   return version.split('.').slice(0, 2).join('.');
 }
 
-function sha256(file) {
+function sha256(file: string): string {
   return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 }
 
-function escapeRegExp(text) {
+function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function fail(message) {
+function fail(message: string): never {
   console.error(`error: ${message}`);
   process.exit(1);
 }
