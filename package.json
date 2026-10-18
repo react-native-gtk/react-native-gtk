@@ -10,7 +10,9 @@
     "sync": "node packages/react-native-gtk/scripts/sync-react-native.js",
     "start": "yarn --cwd apps/playground start",
     "bundle:gtk": "yarn --cwd apps/playground bundle:gtk",
-    "test:host": "node apps/tests/run.js"
+    "test:host": "node apps/tests/run.js",
+    "docs:dev": "yarn --cwd apps/website dev",
+    "docs:build": "yarn --cwd apps/website build"
   },
   "engines": {
     "node": "^22.13.0 || ^24.3.0 || >= 26.0.0"

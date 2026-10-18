@@ -1,0 +1,25 @@
+---
+import support from '../data/support.json';
+
+const labels: Record<string, string> = {
+  supported: 'Supported',
+  planned: 'Planned',
+};
+---
+
+<table>
+  <thead>
+    <tr><th>Feature</th><th>Status</th><th>Notes</th></tr>
+  </thead>
+  <tbody>
+    {
+      support.map(feature => (
+        <tr>
+          <td>{feature.name}</td>
+          <td>{labels[feature.status]}</td>
+          <td>{feature.notes}</td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>

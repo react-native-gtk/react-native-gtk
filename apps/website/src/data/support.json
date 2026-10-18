@@ -1,0 +1,14 @@
+[
+  {"name": "View", "status": "supported", "notes": "Backgrounds, borders, rounded corners, box shadows, clipping, opacity, transforms", "screenshot": "views"},
+  {"name": "Text", "status": "supported", "notes": "Measured and drawn with Pango: styles, alignment, truncation, inline views", "screenshot": "text"},
+  {"name": "TextInput", "status": "supported", "notes": "Single-line and multiline, with GTK's editors", "screenshot": "text-input-typing"},
+  {"name": "Image", "status": "supported", "notes": "Network, file, bundled and data URIs, decoded in a sandbox by glycin", "screenshot": "images"},
+  {"name": "ScrollView", "status": "supported", "notes": "GTK scrolling: mouse wheel, touchpad, touch and scrollbars", "screenshot": "scroll-view"},
+  {"name": "Switch", "status": "supported", "notes": "A GtkSwitch, with track and thumb colors", "screenshot": "controls"},
+  {"name": "ActivityIndicator", "status": "supported", "notes": "A GtkSpinner; a stopped one draws nothing", "screenshot": "controls"},
+  {"name": "Pressable and touchables", "status": "supported", "notes": "Mouse and touch presses, hover and the cursor style", "screenshot": "touch"},
+  {"name": "Transforms", "status": "supported", "notes": "Every operation, the transform origin and hit testing", "screenshot": "transforms"},
+  {"name": "Modal", "status": "planned", "notes": ""},
+  {"name": "Animated with the native driver", "status": "planned", "notes": ""},
+  {"name": "Accessibility", "status": "planned", "notes": ""}
+]

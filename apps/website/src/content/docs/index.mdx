@@ -1,0 +1,38 @@
+---
+title: React Native GTK
+description: Build Linux apps with React Native, rendered natively with GTK 4.
+template: splash
+hero:
+  tagline: Build Linux apps with React Native, rendered natively with GTK 4.
+  actions:
+    - text: Get started
+      link: /getting-started/introduction/
+      icon: right-arrow
+    - text: How it works
+      link: /architecture/overview/
+      variant: minimal
+---
+
+import {Card, CardGrid} from '@astrojs/starlight/components';
+import Screenshot from '../../components/Screenshot.astro';
+
+<CardGrid>
+  <Card title="Native GTK 4" icon="laptop">
+    Every view is a GTK widget drawn with GSK, GTK's GPU renderer. Text is laid out with
+    Pango, images are decoded by glycin, and inputs and switches are GTK's own widgets.
+  </Card>
+  <Card title="React Native, unforked" icon="puzzle">
+    An out-of-tree platform, like React Native for Windows: React Native's JavaScript and
+    its C++ core, Fabric, Hermes and TurboModules, as upstream ships them.
+  </Card>
+  <Card title="The workflow you know" icon="rocket">
+    Metro, Fast Refresh and React Native DevTools. Write components once, and run them on
+    Linux next to Android and iOS.
+  </Card>
+  <Card title="GNOME or plain GTK" icon="setting">
+    Plain GTK apps by default. GNOME apps with libadwaita through an optional package, so
+    apps choose their look.
+  </Card>
+</CardGrid>
+
+<Screenshot name="images" alt="Images in every resize mode, tinted, blurred and loaded over the network" />

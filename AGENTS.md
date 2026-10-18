@@ -127,6 +127,18 @@ by name, and `run.js` lists the scenarios, with the input the development aids s
   like CI. Regenerate them with `yarn test:host --update` only for intended rendering changes.
   GTK's cairo renderer, a fallback for machines without GPU acceleration, is not tested.
 
+## Website and docs
+
+`apps/website` is the project's site and documentation (Astro with Starlight), with GNOME's design
+language under the project's own name: never GNOME's logo or branding.
+
+- Document a feature in the same change as its code. Document what is specific to GTK, and
+  link to reactnative.dev for React Native's shared API.
+- `apps/website/src/data/support.json` lists what works; keep it current.
+- The docs' screenshots are the screenshot tests' references, copied at build time, never
+  pictures taken by hand.
+- Design documents are pages under `architecture/`.
+
 ## Commands
 
 | Command | Purpose |
@@ -136,6 +148,7 @@ by name, and `run.js` lists the scenarios, with the input the development aids s
 | `yarn bundle:gtk` | Bundle the playground app for `gtk` into `apps/playground/build/` |
 | `yarn test:host [SCENARIO…]` | Run the screenshot tests in a headless Weston (`dnf install weston adwaita-sans-fonts mesa-vulkan-drivers`). `--update` regenerates the references; failures leave screenshots and diffs in `apps/tests/build/results/` |
 | `git ls-files '*.cpp' '*.h' \| xargs clang-format -i` | Format the C++ (CI checks it with `--dry-run --Werror`) |
+| `yarn docs:dev` / `yarn docs:build` | Preview the website at localhost:4321, or build it into `apps/website/dist/` |
 | `yarn start` | Start Metro for the playground app (`yarn --cwd apps/playground react-native start --no-interactive` without a terminal) |
 | `CC=clang CXX=clang++ cmake -S packages/react-native-gtk/host -B build/host -G Ninja` | Configure the native host |
 | `cmake --build build/host` | Build the native host (`-- -k 0` to see every failure) |

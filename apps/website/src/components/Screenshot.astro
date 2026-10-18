@@ -1,0 +1,21 @@
+---
+// A screenshot test's reference: what the host renders, as the tests verify.
+import {Image} from 'astro:assets';
+
+interface Props {
+  name: string;
+  alt: string;
+}
+
+const {name, alt} = Astro.props;
+const screenshots = import.meta.glob<{default: ImageMetadata}>(
+  '../assets/screenshots/*.png',
+  {eager: true},
+);
+const screenshot = screenshots[`../assets/screenshots/${name}.png`];
+if (screenshot == null) {
+  throw new Error(`No screenshot test named ${name}`);
+}
+---
+
+<Image class="screenshot" src={screenshot.default} alt={alt} />

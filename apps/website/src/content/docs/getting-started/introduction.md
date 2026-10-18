@@ -1,0 +1,22 @@
+---
+title: Introduction
+description: What React Native GTK is, and how it fits with React Native.
+sidebar:
+  order: 1
+---
+
+React Native GTK lets React Native apps run on Linux. It renders them with GTK 4, the
+toolkit of GNOME and many other Linux applications, so they look and behave like native
+apps.
+
+It is an [out-of-tree platform](https://reactnative.dev/docs/out-of-tree-platforms), like
+React Native for Windows. An app adds `@melix99/react-native-gtk` next to `react-native`, and
+builds for Linux with `--platform gtk`; in code, `Platform.OS` is `'gtk'`. It is not a fork:
+React Native's JavaScript comes from npm, and its C++ core (Fabric, Yoga, TurboModules and
+Hermes) from the matching release.
+
+These docs cover what is specific to GTK. For React Native itself, its components and APIs,
+see [reactnative.dev](https://reactnative.dev/docs/getting-started); the
+[component reference](/reference/components/) lists what works on GTK so far.
+
+The project is in early development, targeting React Native 0.88.

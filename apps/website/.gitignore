@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.astro/
+# Copied from apps/tests/references by scripts/copy-screenshots.mjs
+src/assets/screenshots/

@@ -1,4 +1,9 @@
-# Native extensions
+---
+title: Native extensions
+description: How packages add native components, modules and application changes, from libadwaita to GStreamer.
+sidebar:
+  order: 2
+---
 
 Status: accepted, not implemented yet.
 

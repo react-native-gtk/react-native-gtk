@@ -1,0 +1,38 @@
+---
+title: Screenshot tests
+description: Check what the host renders, and how it responds to input.
+---
+
+`apps/tests` holds the host's screenshot tests. Each screen of the test app is an app the
+host runs by name; each scenario runs a screen, simulates input, and compares a screenshot
+with its reference.
+
+```sh
+yarn test:host                          # every scenario
+yarn test:host text-input hover         # some of them
+yarn test:host --update                 # new references, after an intended change
+```
+
+The host runs in a headless Weston, with one font, fixed GTK settings, and GTK's Vulkan
+renderer on Mesa's software driver, so screenshots depend on neither your desktop nor your
+GPU. On Fedora, the tests need:
+
+```sh
+sudo dnf install weston adwaita-sans-fonts mesa-vulkan-drivers
+```
+
+A failed scenario leaves its screenshot, a diff image with the differing pixels in red, and
+the host's log in `apps/tests/build/results/`. Look at every new or changed reference before
+committing it: a reference that shows a bug makes the bug the expected result.
+
+## Development aids
+
+The host simulates input from environment variables, which the tests use and which help when
+checking a change by hand. After the app opens, they type, then hover, then click:
+
+- `RNGTK_TYPE=<text>` types into the focused text input; a newline presses Return.
+- `RNGTK_HOVER=<x>,<y>[;…]` moves the pointer through those points.
+- `RNGTK_CLICK=<x>,<y>[,<milliseconds>][;…]` clicks those points. A native widget there,
+  such as a Switch's, is activated instead.
+- `RNGTK_SCREENSHOT=<file.png>` saves the window's content, then quits.
+  `RNGTK_SCREENSHOT_DELAY=<milliseconds>` sets when.

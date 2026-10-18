@@ -1,0 +1,82 @@
+/* GNOME's design language, under the project's own name: the Adwaita palette
+   and fonts, and rounded corners. The fonts are Latin subsets of Adwaita Sans
+   and Adwaita Mono, under the SIL Open Font License (public/fonts). */
+
+@font-face {
+  font-family: 'Adwaita Sans';
+  src: url('/fonts/AdwaitaSans-Regular.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Adwaita Sans';
+  src: url('/fonts/AdwaitaSans-Italic.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Adwaita Mono';
+  src: url('/fonts/AdwaitaMono-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Adwaita Mono';
+  src: url('/fonts/AdwaitaMono-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --sl-font: 'Adwaita Sans', system-ui, sans-serif;
+  --sl-font-mono: 'Adwaita Mono', ui-monospace, monospace;
+  --rngtk-radius: 12px;
+
+  /* Dark: Adwaita's accent blue, lightened as libadwaita does on dark. */
+  --sl-color-accent-low: #1c2f47;
+  --sl-color-accent: #3584e4;
+  --sl-color-accent-high: #99c1f1;
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #deddda;
+  --sl-color-gray-2: #c0bfbc;
+  --sl-color-gray-3: #9a9996;
+  --sl-color-gray-4: #77767b;
+  --sl-color-gray-5: #3d3846;
+  --sl-color-gray-6: #2e2e32;
+  --sl-color-black: #222226;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #dbe8f9;
+  --sl-color-accent: #1c71d8;
+  --sl-color-accent-high: #1a5fb4;
+  --sl-color-white: #241f31;
+  --sl-color-gray-1: #3d3846;
+  --sl-color-gray-2: #5e5c64;
+  --sl-color-gray-3: #77767b;
+  --sl-color-gray-4: #9a9996;
+  --sl-color-gray-5: #deddda;
+  --sl-color-gray-6: #f6f5f4;
+  --sl-color-gray-7: #fafafa;
+  --sl-color-black: #ffffff;
+}
+
+/* Cards and code blocks round like libadwaita's. */
+.card,
+.sl-link-card,
+.expressive-code .frame {
+  border-radius: var(--rngtk-radius);
+}
+
+/* The app's window is light, in both of the site's themes: the screenshots
+   have no background of their own. */
+.screenshot {
+  background: #ffffff;
+  border-radius: var(--rngtk-radius);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.15), 0 0 0 1px rgb(0 0 0 / 0.05);
+}
