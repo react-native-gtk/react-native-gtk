@@ -9,6 +9,7 @@
 #include <array>
 #include <functional>
 #include <optional>
+#include <vector>
 
 G_BEGIN_DECLS
 
@@ -21,6 +22,16 @@ G_END_DECLS
 
 namespace rngtk {
 
+// A shadow of a view's box, as CSS's box-shadow.
+struct ViewShadow {
+  GdkRGBA color{};
+  graphene_point_t offset{};
+  float blurRadius{0};
+  float spreadDistance{0};
+  // Drawn inside the view's border, rather than outside the view.
+  bool inset{false};
+};
+
 // How a view draws itself, resolved from its props and layout.
 struct ViewStyle {
   GdkRGBA backgroundColor{};
@@ -29,6 +40,8 @@ struct ViewStyle {
   // In GSK order: top, right, bottom, left.
   std::array<float, 4> borderWidths{};
   std::array<GdkRGBA, 4> borderColors{};
+  // The first is drawn on top, as in CSS.
+  std::vector<ViewShadow> shadows;
   bool clipsChildren{false};
 };
 

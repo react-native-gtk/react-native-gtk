@@ -31,7 +31,7 @@ ViewStyle resolveViewStyle(
     const ViewProps& props,
     const LayoutMetrics& layout) {
   constexpr GdkRGBA kTransparent{};
-  // React Native's default border color.
+  // React Native's default border and shadow color.
   constexpr GdkRGBA kBlack{.red = 0, .green = 0, .blue = 0, .alpha = 1};
 
   const auto border = props.resolveBorderMetrics(layout);
@@ -41,6 +41,18 @@ ViewStyle resolveViewStyle(
   const auto& widths = border.borderWidths;
   const auto& colors = border.borderColors;
   const auto& radii = border.borderRadii;
+
+  std::vector<ViewShadow> shadows;
+  shadows.reserve(props.boxShadow.size());
+  for (const auto& shadow : props.boxShadow) {
+    shadows.push_back(
+        ViewShadow{
+            .color = toGdkRGBA(shadow.color, kBlack),
+            .offset = {shadow.offsetX, shadow.offsetY},
+            .blurRadius = shadow.blurRadius,
+            .spreadDistance = shadow.spreadDistance,
+            .inset = shadow.inset});
+  }
 
   return ViewStyle{
       .backgroundColor = toGdkRGBA(props.backgroundColor, kTransparent),
@@ -59,6 +71,7 @@ ViewStyle resolveViewStyle(
            toGdkRGBA(colors.right, kBlack),
            toGdkRGBA(colors.bottom, kBlack),
            toGdkRGBA(colors.left, kBlack)},
+      .shadows = std::move(shadows),
       .clipsChildren = props.getClipsContentToBounds(),
   };
 }

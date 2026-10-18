@@ -52,6 +52,7 @@ const MAX_DIFFERING_PIXELS = 16;
 // Coordinates are documented in each screen.
 const SCENARIOS = [
   {name: 'views', screen: 'Views'},
+  {name: 'shadows', screen: 'Shadows'},
   {name: 'text', screen: 'Text'},
   {name: 'text-input', screen: 'TextInput'},
   {name: 'text-input-typing', screen: 'TextInput', type: 'Hello GTK'},

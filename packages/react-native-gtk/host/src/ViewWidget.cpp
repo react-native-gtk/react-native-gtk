@@ -228,6 +228,49 @@ void snapshotText(const ViewState& state, GtkSnapshot* snapshot) {
   }
 }
 
+// Draws the shadows that go outside the view (`inset` false) or inside its
+// border (`inset` true), the last one first.
+void snapshotShadows(
+    const rngtk::ViewStyle& style,
+    const GskRoundedRect& outline,
+    bool inset,
+    GtkSnapshot* snapshot) {
+  GskRoundedRect paddingBox = outline;
+  if (inset) {
+    gsk_rounded_rect_shrink(
+        &paddingBox,
+        style.borderWidths[0],
+        style.borderWidths[1],
+        style.borderWidths[2],
+        style.borderWidths[3]);
+  }
+  for (auto shadow = style.shadows.rbegin(); shadow != style.shadows.rend();
+       ++shadow) {
+    if (shadow->inset != inset) {
+      continue;
+    }
+    if (inset) {
+      gtk_snapshot_append_inset_shadow(
+          snapshot,
+          &paddingBox,
+          &shadow->color,
+          shadow->offset.x,
+          shadow->offset.y,
+          shadow->spreadDistance,
+          shadow->blurRadius);
+    } else {
+      gtk_snapshot_append_outset_shadow(
+          snapshot,
+          &outline,
+          &shadow->color,
+          shadow->offset.x,
+          shadow->offset.y,
+          shadow->spreadDistance,
+          shadow->blurRadius);
+    }
+  }
+}
+
 void rngtk_view_snapshot(GtkWidget* widget, GtkSnapshot* snapshot) {
   const auto& state = *RNGTK_VIEW(widget)->state;
   const auto& style = state.style;
@@ -251,6 +294,9 @@ void rngtk_view_snapshot(GtkWidget* widget, GtkSnapshot* snapshot) {
   gsk_rounded_rect_normalize(&outline);
   const bool rounded = !gsk_rounded_rect_is_rectilinear(&outline);
 
+  // As CSS draws them: outer shadows below the background, and inset ones
+  // above it, below the content.
+  snapshotShadows(style, outline, /*inset=*/false, snapshot);
   if (style.backgroundColor.alpha > 0) {
     if (rounded) {
       gtk_snapshot_push_rounded_clip(snapshot, &outline);
@@ -260,6 +306,7 @@ void rngtk_view_snapshot(GtkWidget* widget, GtkSnapshot* snapshot) {
       gtk_snapshot_pop(snapshot);
     }
   }
+  snapshotShadows(style, outline, /*inset=*/true, snapshot);
 
   if (state.textLayout != nullptr) {
     snapshotText(state, snapshot);
