@@ -10,6 +10,7 @@ import TextInput from './screens/TextInput';
 import Touch from './screens/Touch';
 import Transforms from './screens/Transforms';
 import Views from './screens/Views';
+import Window from './screens/Window';
 
 const screens = {
   Controls,
@@ -22,6 +23,7 @@ const screens = {
   Touch,
   Transforms,
   Views,
+  Window,
 };
 
 for (const [name, Screen] of Object.entries(screens)) {

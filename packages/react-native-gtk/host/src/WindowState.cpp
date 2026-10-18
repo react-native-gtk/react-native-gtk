@@ -1,0 +1,61 @@
+#include "WindowState.h"
+
+#include <algorithm>
+
+namespace rngtk {
+
+WindowState::Metrics WindowState::metrics() const {
+  std::scoped_lock lock(mutex_);
+  return metrics_;
+}
+
+WindowState::Activity WindowState::activity() const {
+  std::scoped_lock lock(mutex_);
+  return activity_;
+}
+
+void WindowState::setMetrics(const Metrics& metrics) {
+  {
+    std::scoped_lock lock(mutex_);
+    if (metrics_ == metrics) {
+      return;
+    }
+    metrics_ = metrics;
+  }
+  notify();
+}
+
+void WindowState::setActivity(Activity activity) {
+  {
+    std::scoped_lock lock(mutex_);
+    if (activity_ == activity) {
+      return;
+    }
+    activity_ = activity;
+  }
+  notify();
+}
+
+void WindowState::addObserver(std::weak_ptr<Observer> observer) {
+  std::scoped_lock lock(mutex_);
+  std::erase_if(
+      observers_, [](const auto& existing) { return existing.expired(); });
+  observers_.push_back(std::move(observer));
+}
+
+void WindowState::notify() {
+  std::vector<std::shared_ptr<Observer>> observers;
+  {
+    std::scoped_lock lock(mutex_);
+    for (const auto& observer : observers_) {
+      if (auto strongObserver = observer.lock()) {
+        observers.push_back(std::move(strongObserver));
+      }
+    }
+  }
+  for (const auto& observer : observers) {
+    observer->windowStateChanged(*this);
+  }
+}
+
+} // namespace rngtk

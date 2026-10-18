@@ -1,10 +1,13 @@
+#include "AppStateModule.h"
 #include "DevelopmentAids.h"
+#include "DeviceInfoModule.h"
 #include "GtkMountingManager.h"
 #include "ImageLoader.h"
 #include "MainThread.h"
 #include "PlatformConstantsModule.h"
 #include "SurfacePointerHandler.h"
 #include "SurfaceTouchHandler.h"
+#include "WindowState.h"
 
 #include <React/FeatureFlags.h>
 #include <folly/dynamic.h>
@@ -58,6 +61,8 @@ struct Host {
   bool loadFailed{false};
   GtkWidget* window{nullptr};
   GtkWidget* surfaceView{nullptr};
+  std::shared_ptr<rngtk::WindowState> windowState{
+      std::make_shared<rngtk::WindowState>()};
   std::shared_ptr<rngtk::ImageLoader> imageLoader;
   std::shared_ptr<rngtk::GtkMountingManager> mountingManager;
   std::shared_ptr<RunLoopObserverManager> runLoopObserverManager;
@@ -104,6 +109,7 @@ std::shared_ptr<const ContextContainer> createContextContainer(
 
 std::unique_ptr<ReactHost> createReactHost(
     const Options& options,
+    const std::shared_ptr<rngtk::WindowState>& windowState,
     const std::shared_ptr<rngtk::ImageLoader>& imageLoader,
     std::shared_ptr<const ContextContainer> contextContainer,
     std::shared_ptr<rngtk::GtkMountingManager> mountingManager,
@@ -133,13 +139,28 @@ std::unique_ptr<ReactHost> createReactHost(
 
   // Consulted before ReactCxxPlatform's own modules.
   TurboModuleProviders turboModuleProviders{
-      [weakImageLoader = std::weak_ptr<IImageLoader>(imageLoader),
+      [windowState,
+       weakImageLoader = std::weak_ptr<IImageLoader>(imageLoader),
        bundleUri = std::move(bundleUri)](
           const std::string& name,
           const std::shared_ptr<CallInvoker>& jsInvoker)
           -> std::shared_ptr<TurboModule> {
         if (name == rngtk::PlatformConstantsModule::kModuleName) {
           return std::make_shared<rngtk::PlatformConstantsModule>(jsInvoker);
+        }
+        // In place of ReactCxxPlatform's, which report a fixed window and no
+        // app state.
+        if (name == rngtk::DeviceInfoModule::kModuleName) {
+          auto module =
+              std::make_shared<rngtk::DeviceInfoModule>(jsInvoker, windowState);
+          windowState->addObserver(module);
+          return module;
+        }
+        if (name == rngtk::AppStateModule::kModuleName) {
+          auto module =
+              std::make_shared<rngtk::AppStateModule>(jsInvoker, windowState);
+          windowState->addObserver(module);
+          return module;
         }
         if (name == SourceCodeModule::kModuleName && !bundleUri.empty()) {
           return std::make_shared<SourceCodeModule>(jsInvoker, bundleUri);
@@ -175,43 +196,113 @@ LayoutConstraints layoutConstraintsForSize(int width, int height) {
       .layoutDirection = LayoutDirection::LeftToRight};
 }
 
-// React Native rounds layout to device pixels. Only the window's surface knows
-// a fractional scale; the widget's scale factor rounds it up.
-LayoutContext layoutContextForWindow(GtkWidget* window) {
+// The window's metrics, as Dimensions and PixelRatio report them.
+rngtk::WindowState::Metrics windowMetrics(Host* host) {
+  GtkWidget* window = host->window;
+  GdkDisplay* display = gtk_widget_get_display(window);
   GdkSurface* surface = gtk_native_get_surface(GTK_NATIVE(window));
-  return LayoutContext{
-      .pointScaleFactor = static_cast<Float>(
+  // The monitor the window is on, or the first one before it is shown.
+  GdkMonitor* monitor = surface != nullptr
+      ? gdk_display_get_monitor_at_surface(display, surface)
+      : nullptr;
+  GListModel* monitors = gdk_display_get_monitors(display);
+  if (monitor == nullptr && g_list_model_get_n_items(monitors) > 0) {
+    monitor = GDK_MONITOR(g_list_model_get_item(monitors, 0));
+    // The list keeps its own reference.
+    g_object_unref(monitor);
+  }
+  GdkRectangle screen{};
+  if (monitor != nullptr) {
+    gdk_monitor_get_geometry(monitor, &screen);
+  }
+  // GTK scales text through its font resolution: 96 dots per inch, in 1024ths,
+  // is no scaling. -1 is the default.
+  int dpi = -1;
+  g_object_get(gtk_settings_get_default(), "gtk-xft-dpi", &dpi, nullptr);
+  const int width = gtk_widget_get_width(host->surfaceView);
+  const int height = gtk_widget_get_height(host->surfaceView);
+  return rngtk::WindowState::Metrics{
+      // The default size until the window is first allocated.
+      .window =
+          {.width = static_cast<Float>(width > 0 ? width : kDefaultWindowWidth),
+           .height =
+               static_cast<Float>(height > 0 ? height : kDefaultWindowHeight)},
+      .screen =
+          {.width = static_cast<Float>(screen.width),
+           .height = static_cast<Float>(screen.height)},
+      // React Native rounds layout to device pixels. Only the surface knows a
+      // fractional scale; the widget's scale factor rounds it up.
+      .scale = static_cast<float>(
           surface != nullptr ? gdk_surface_get_scale(surface)
-                             : gtk_widget_get_scale_factor(window))};
+                             : gtk_widget_get_scale_factor(window)),
+      .fontScale = dpi > 0 ? static_cast<float>(dpi) / (96 * 1024) : 1};
 }
 
-void layOutSurface(Host* host, int width, int height) {
+// Text scales with the desktop's text scaling, as iOS and Android scale it
+// with their accessibility settings.
+LayoutContext layoutContext(const rngtk::WindowState::Metrics& metrics) {
+  return LayoutContext{
+      .pointScaleFactor = metrics.scale,
+      .fontSizeMultiplier = metrics.fontScale};
+}
+
+// Reports the window's metrics, and lays the surface out to fit.
+void updateWindowMetrics(Host* host) {
+  const auto metrics = windowMetrics(host);
+  host->windowState->setMetrics(metrics);
   if (host->reactHost) {
     host->reactHost->setSurfaceConstraints(
         kSurfaceId,
-        layoutConstraintsForSize(width, height),
-        layoutContextForWindow(host->window));
+        layoutConstraintsForSize(
+            static_cast<int>(metrics.window.width),
+            static_cast<int>(metrics.window.height)),
+        layoutContext(metrics));
   }
 }
 
-void onSurfaceScaleChanged(
+void onMetricsSourceChanged(
+    GObject* /*source*/,
+    GParamSpec* /*property*/,
+    gpointer host) {
+  updateWindowMetrics(static_cast<Host*>(host));
+}
+
+void onMonitorEntered(
     GdkSurface* /*surface*/,
+    GdkMonitor* /*monitor*/,
+    gpointer host) {
+  updateWindowMetrics(static_cast<Host*>(host));
+}
+
+// Active with the focus, inactive without it, and background while the
+// compositor shows none of the window.
+void onActivitySourceChanged(
+    GObject* /*source*/,
     GParamSpec* /*property*/,
     gpointer data) {
   auto* host = static_cast<Host*>(data);
-  layOutSurface(
-      host,
-      gtk_widget_get_width(host->surfaceView),
-      gtk_widget_get_height(host->surfaceView));
+  GdkSurface* surface = gtk_native_get_surface(GTK_NATIVE(host->window));
+  using Activity = rngtk::WindowState::Activity;
+  if (surface != nullptr &&
+      (gdk_toplevel_get_state(GDK_TOPLEVEL(surface)) &
+       GDK_TOPLEVEL_STATE_SUSPENDED) != 0) {
+    host->windowState->setActivity(Activity::Background);
+  } else {
+    host->windowState->setActivity(
+        gtk_window_is_active(GTK_WINDOW(host->window)) ? Activity::Active
+                                                       : Activity::Inactive);
+  }
 }
 
 void onWindowRealized(GtkWidget* window, gpointer host) {
-  // The scale changes when the window moves to another monitor.
+  GdkSurface* surface = gtk_native_get_surface(GTK_NATIVE(window));
+  // The scale and the screen change as the window moves between monitors.
   g_signal_connect(
-      gtk_native_get_surface(GTK_NATIVE(window)),
-      "notify::scale",
-      G_CALLBACK(onSurfaceScaleChanged),
-      host);
+      surface, "notify::scale", G_CALLBACK(onMetricsSourceChanged), host);
+  g_signal_connect(
+      surface, "enter-monitor", G_CALLBACK(onMonitorEntered), host);
+  g_signal_connect(
+      surface, "notify::state", G_CALLBACK(onActivitySourceChanged), host);
 }
 
 // The natural size of a GtkSwitch, which every Switch takes.
@@ -250,6 +341,16 @@ void onActivate(GtkApplication* application, gpointer data) {
   gtk_window_set_default_size(
       window, kDefaultWindowWidth, kDefaultWindowHeight);
   g_signal_connect(host->window, "realize", G_CALLBACK(onWindowRealized), host);
+  g_signal_connect(
+      host->window,
+      "notify::is-active",
+      G_CALLBACK(onActivitySourceChanged),
+      host);
+  g_signal_connect(
+      gtk_settings_get_default(),
+      "notify::gtk-xft-dpi",
+      G_CALLBACK(onMetricsSourceChanged),
+      host);
 
   host->imageLoader =
       std::make_shared<rngtk::ImageLoader>(getHttpClientFactory());
@@ -259,6 +360,7 @@ void onActivate(GtkApplication* application, gpointer data) {
   host->runLoopObserverManager = std::make_shared<RunLoopObserverManager>();
   host->reactHost = createReactHost(
       host->options,
+      host->windowState,
       host->imageLoader,
       contextContainer,
       host->mountingManager,
@@ -266,8 +368,10 @@ void onActivate(GtkApplication* application, gpointer data) {
 
   host->surfaceView = host->mountingManager->createSurfaceView(
       kSurfaceId,
-      [host](int width, int height) { layOutSurface(host, width, height); });
+      [host](int /*width*/, int /*height*/) { updateWindowMetrics(host); });
   gtk_window_set_child(window, host->surfaceView);
+  // Before JavaScript reads Dimensions, as the bundle loads.
+  host->windowState->setMetrics(windowMetrics(host));
   const auto findTarget =
       [weakMountingManager = std::weak_ptr(host->mountingManager)](
           Point point) -> std::optional<rngtk::TouchTarget> {
@@ -304,7 +408,7 @@ void onActivate(GtkApplication* application, gpointer data) {
       options.appName,
       folly::dynamic::object(),
       layoutConstraintsForSize(kDefaultWindowWidth, kDefaultWindowHeight),
-      layoutContextForWindow(host->window));
+      layoutContext(host->windowState->metrics()));
 
   // React Native delivers the events of each main loop iteration to
   // JavaScript, as iOS does from its run loop.

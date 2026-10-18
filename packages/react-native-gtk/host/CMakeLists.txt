@@ -62,9 +62,11 @@ include(Dependencies)
 include(ReactNative)
 
 add_executable(rngtk-host
+  src/AppStateModule.cpp
   src/ComponentRegistry.cpp
   src/ComponentView.cpp
   src/DevelopmentAids.cpp
+  src/DeviceInfoModule.cpp
   src/GtkMountingManager.cpp
   src/HttpClient.cpp
   src/ImageLoader.cpp
@@ -76,6 +78,7 @@ add_executable(rngtk-host
   src/ViewWidget.cpp
   src/WebSocketClient.cpp
   src/WidgetStyle.cpp
+  src/WindowState.cpp
   src/components/ActivityIndicatorComponentView.cpp
   src/components/BuiltInComponents.cpp
   src/components/ImageComponentView.cpp

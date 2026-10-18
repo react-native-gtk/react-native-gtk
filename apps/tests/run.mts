@@ -84,6 +84,7 @@ const SCENARIOS: Scenario[] = [
   // Late enough for every image to have loaded.
   {name: 'images', screen: 'Images', screenshotDelay: 3000},
   {name: 'controls', screen: 'Controls'},
+  {name: 'window', screen: 'Window'},
   // Toggles the controlled switch on, then off, then on.
   {name: 'controls-toggle', screen: 'Controls', click: '44,44;44,44;44,44'},
   // Inside each button's transformed shape, then inside its untransformed

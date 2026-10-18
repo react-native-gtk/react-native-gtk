@@ -71,7 +71,10 @@ never copy upstream code except through the mechanisms below.
     (`observeMainLoop` in `MainThread.h`), as iOS does with a run loop observer. Never drive it
     from a tick callback: that keeps the frame clock, and so the app, awake while idle.
   - Layout uses the window surface's fractional scale (`gdk_surface_get_scale`), and runs again
-    when it changes.
+    when it changes. `WindowState` holds what `Dimensions`, `PixelRatio` and `AppState` report:
+    the window's and screen's sizes, the scale, the font scale from GTK's text scaling
+    (`gtk-xft-dpi`), which also scales text, and the window's focus and visibility. The host's
+    `DeviceInfoModule` and `AppStateModule` replace ReactCxxPlatform's placeholders.
   - `TextInput` uses upstream's iOS flavor (plain C++), built by `ReactNative.cmake`.
     `TextInputComponentView` drives a `GtkText` or `GtkTextView` with the iOS implementation's
     event counting protocol (`RCTTextInputComponentView.mm`); keep the two in step.
