@@ -43,7 +43,8 @@ Early scaffolding, targeting React Native 0.88.
 
 ## Development
 
-Requirements: Node 22.13 or newer, Yarn 1. To build the host: Clang (React Native's C++ does
+Requirements: Node 22.13 or newer, and pnpm, which `corepack enable` provides at the version
+the project pins. To build the host: Clang (React Native's C++ does
 not build with GCC), CMake 3.25 or newer, Ninja, GTK 4.14 or newer, libsoup 3, glycin 2,
 OpenSSL, and Python 3 for Hermes. On Fedora:
 
@@ -56,12 +57,12 @@ The first configure downloads React Native's third-party C++ libraries and Herme
 
 ```sh
 git submodule update --init --depth 1   # upstream React Native
-yarn install                            # also generates the platform package's JavaScript
+pnpm install                            # also generates the platform package's JavaScript
 
 CC=clang CXX=clang++ cmake -S packages/react-native-gtk/host -B build/host -G Ninja
 cmake --build build/host
 
-yarn start                              # Metro, in its own terminal
+pnpm start                              # Metro, in its own terminal
 ./build/host/rngtk-host Playground      # loads the app from Metro
 ```
 
@@ -70,7 +71,7 @@ changes with Fast Refresh, and opens React Native DevTools when you press `j`. T
 file instead, without Metro:
 
 ```sh
-yarn bundle:gtk                         # writes apps/playground/build/index.gtk.bundle
+pnpm bundle:gtk                         # writes apps/playground/build/index.gtk.bundle
 ./build/host/rngtk-host --bundle=apps/playground/build/index.gtk.bundle Playground
 ```
 
@@ -89,7 +90,7 @@ then hover, then click, then take the screenshot:
 
 ## Tests
 
-`yarn test:host` runs each screen of `apps/tests` in the host, simulates input with the
+`pnpm test:host` runs each screen of `apps/tests` in the host, simulates input with the
 development aids, and compares the screenshot with the reference in `apps/tests/references`. The
 host runs in a headless Weston with one font, fixed GTK settings and GTK's Vulkan renderer on
 Mesa's software driver, so results depend on neither your desktop nor your GPU. It needs Weston,
@@ -97,13 +98,13 @@ the Adwaita Sans font and Mesa's Vulkan drivers:
 
 ```sh
 sudo dnf install weston adwaita-sans-fonts mesa-vulkan-drivers
-yarn test:host                          # all scenarios
-yarn test:host text-input hover         # some of them
+pnpm test:host                          # all scenarios
+pnpm test:host text-input hover         # some of them
 ```
 
 A failed scenario leaves its screenshot, a diff image (differing pixels in red) and the host's
 log in `apps/tests/build/results/`. After an intended change in rendering, regenerate the
-references with `yarn test:host --update` and review each changed image before committing it.
+references with `pnpm test:host --update` and review each changed image before committing it.
 References are made on Fedora 44, like CI; other distributions render text slightly differently.
 
 C++ follows React Native's style, in `.clang-format`. Check it with

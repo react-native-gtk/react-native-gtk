@@ -7,16 +7,16 @@
     "bundle:gtk": "react-native bundle --platform gtk --dev false --entry-file index.js --bundle-output build/index.gtk.bundle --assets-dest build"
   },
   "dependencies": {
-    "@melix99/react-native-gtk": "0.88.0-alpha.0",
-    "react": "19.3.0",
-    "react-native": "0.88.0"
+    "@melix99/react-native-gtk": "workspace:*",
+    "react": "catalog:",
+    "react-native": "catalog:"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
     "@babel/preset-env": "^7.25.3",
     "@babel/runtime": "^7.25.0",
-    "@react-native-community/cli": "20.2.0",
-    "@react-native/babel-preset": "0.88.0",
-    "@react-native/metro-config": "0.88.0"
+    "@react-native-community/cli": "catalog:",
+    "@react-native/babel-preset": "catalog:",
+    "@react-native/metro-config": "catalog:"
   }
 }

@@ -115,7 +115,7 @@ async function main() {
   }
 
   if (bundle) {
-    run('yarn', ['-s', 'bundle:gtk'], {cwd: APP_DIR, stdio: 'inherit'});
+    run('pnpm', ['-s', 'bundle:gtk'], {cwd: APP_DIR, stdio: 'inherit'});
   }
   fs.rmSync(RESULTS_DIR, {recursive: true, force: true});
   fs.mkdirSync(RESULTS_DIR, {recursive: true});

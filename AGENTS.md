@@ -10,7 +10,7 @@ never copy upstream code except through the mechanisms below.
   `npmPackageName`. When bundling for `gtk`, the CLI rewrites every `react-native` and
   `react-native/*` import to this package, so the package has to hold a full copy of react-native's
   JavaScript. `scripts/sync-react-native.js` builds that copy from the installed `react-native`
-  package (it runs on `yarn install`), then adds the `.gtk.js` variants:
+  package (it runs on `pnpm install`), then adds the `.gtk.js` variants:
   - files in `src-gtk/`, written by hand;
   - `copies` in `overrides.json`, upstream `.android.js` or `.ios.js` files reused unchanged;
   - `patches` in `overrides.json`, upstream files with exact text replacements, such as
@@ -104,13 +104,13 @@ upstream base file and its SHA-256, so upgrades flag upstream changes.
 ## React Native version
 
 Each branch targets one React Native minor version, set in three places that must agree:
-`overrides.json` `baseVersion`, the `react-native` versions in the `package.json` files, and the
-`vendor/react-native` submodule tag. To upgrade:
+`overrides.json` `baseVersion`, the catalog in `pnpm-workspace.yaml`, which every `package.json`
+refers to, and the `vendor/react-native` submodule tag. To upgrade:
 
 1. Bump the versions and move the submodule to the new release tag.
-2. `yarn install`. The sync fails or warns about modules without a `gtk` variant, removed base
+2. `pnpm install`. The sync fails or warns about modules without a `gtk` variant, removed base
    files, changed bases of hand-written files, and new upstream package exports.
-3. Review each reported file, then run `yarn sync --update-hashes`.
+3. Review each reported file, then run `pnpm sync --update-hashes`.
 
 Fix problems in upstream code with a pull request to React Native, not with a local patch.
 
@@ -124,7 +124,7 @@ by name, and `run.js` lists the scenarios, with the input the development aids s
 - Look at every new or changed reference before committing it: a reference that shows a bug
   makes the bug the expected result.
 - References are rendered on Fedora 44 with GTK's Vulkan renderer on Mesa's software driver,
-  like CI. Regenerate them with `yarn test:host --update` only for intended rendering changes.
+  like CI. Regenerate them with `pnpm test:host --update` only for intended rendering changes.
   GTK's cairo renderer, a fallback for machines without GPU acceleration, is not tested.
 
 ## Website and docs
@@ -143,13 +143,13 @@ language under the project's own name: never GNOME's logo or branding.
 
 | Command | Purpose |
 | --- | --- |
-| `yarn install` | Install dependencies and generate the platform package's JavaScript |
-| `yarn sync` | Regenerate the platform package's JavaScript |
-| `yarn bundle:gtk` | Bundle the playground app for `gtk` into `apps/playground/build/` |
-| `yarn test:host [SCENARIO…]` | Run the screenshot tests in a headless Weston (`dnf install weston adwaita-sans-fonts mesa-vulkan-drivers`). `--update` regenerates the references; failures leave screenshots and diffs in `apps/tests/build/results/` |
+| `pnpm install` | Install dependencies and generate the platform package's JavaScript |
+| `pnpm sync` | Regenerate the platform package's JavaScript |
+| `pnpm bundle:gtk` | Bundle the playground app for `gtk` into `apps/playground/build/` |
+| `pnpm test:host [SCENARIO…]` | Run the screenshot tests in a headless Weston (`dnf install weston adwaita-sans-fonts mesa-vulkan-drivers`). `--update` regenerates the references; failures leave screenshots and diffs in `apps/tests/build/results/` |
 | `git ls-files '*.cpp' '*.h' \| xargs clang-format -i` | Format the C++ (CI checks it with `--dry-run --Werror`) |
-| `yarn docs:dev` / `yarn docs:build` | Preview the website at localhost:4321, or build it into `apps/website/dist/` |
-| `yarn start` | Start Metro for the playground app (`yarn --cwd apps/playground react-native start --no-interactive` without a terminal) |
+| `pnpm docs:dev` / `pnpm docs:build` | Preview the website at localhost:4321, or build it into `apps/website/dist/` |
+| `pnpm start` | Start Metro for the playground app (`pnpm --filter playground exec react-native start --no-interactive` without a terminal) |
 | `CC=clang CXX=clang++ cmake -S packages/react-native-gtk/host -B build/host -G Ninja` | Configure the native host |
 | `cmake --build build/host` | Build the native host (`-- -k 0` to see every failure) |
 | `./build/host/rngtk-host Playground` | Run the playground from Metro |

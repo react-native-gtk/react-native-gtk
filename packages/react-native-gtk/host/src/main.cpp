@@ -289,7 +289,7 @@ void onActivate(GtkApplication* application, gpointer data) {
       if (!options.bundlePath.empty()) {
         std::cerr << ", or from " << options.bundlePath;
       }
-      std::cerr << ". Start Metro with `yarn start`.\n";
+      std::cerr << ". Start Metro with `react-native start`.\n";
     } else {
       std::cerr << "Could not load " << options.bundlePath << '\n';
     }

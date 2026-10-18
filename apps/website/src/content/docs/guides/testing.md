@@ -8,9 +8,9 @@ host runs by name; each scenario runs a screen, simulates input, and compares a 
 with its reference.
 
 ```sh
-yarn test:host                          # every scenario
-yarn test:host text-input hover         # some of them
-yarn test:host --update                 # new references, after an intended change
+pnpm test:host                          # every scenario
+pnpm test:host text-input hover         # some of them
+pnpm test:host --update                 # new references, after an intended change
 ```
 
 The host runs in a headless Weston, with one font, fixed GTK settings, and GTK's Vulkan

@@ -1,21 +1,17 @@
 {
   "name": "react-native-gtk-workspace",
   "private": true,
-  "workspaces": [
-    "packages/*",
-    "apps/*"
-  ],
   "scripts": {
     "postinstall": "node packages/react-native-gtk/scripts/sync-react-native.js",
     "sync": "node packages/react-native-gtk/scripts/sync-react-native.js",
-    "start": "yarn --cwd apps/playground start",
-    "bundle:gtk": "yarn --cwd apps/playground bundle:gtk",
+    "start": "pnpm --filter playground start",
+    "bundle:gtk": "pnpm --filter playground bundle:gtk",
     "test:host": "node apps/tests/run.js",
-    "docs:dev": "yarn --cwd apps/website dev",
-    "docs:build": "yarn --cwd apps/website build"
+    "docs:dev": "pnpm --filter website dev",
+    "docs:build": "pnpm --filter website build"
   },
   "engines": {
     "node": "^22.13.0 || ^24.3.0 || >= 26.0.0"
   },
-  "packageManager": "yarn@1.22.22"
+  "packageManager": "pnpm@12.14.0"
 }

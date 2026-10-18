@@ -1,0 +1,20 @@
+packages:
+  - packages/*
+  - apps/*
+
+# React Native's tooling, Metro included, expects a flat node_modules.
+nodeLinker: hoisted
+
+# Versions the workspace's packages share. React Native's must agree with
+# overrides.json's baseVersion and the vendor/react-native submodule's tag.
+catalog:
+  '@react-native-community/cli': 20.2.0
+  '@react-native/babel-preset': 0.88.0
+  '@react-native/metro-config': 0.88.0
+  react: 19.3.0
+  react-native: 0.88.0
+
+# Dependencies' install scripts that may run. sharp's only checks its
+# prebuilt binary, which comes as a package of its own.
+allowBuilds:
+  sharp: false

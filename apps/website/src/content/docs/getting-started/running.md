@@ -8,7 +8,7 @@ sidebar:
 ## From Metro
 
 ```sh
-yarn start                              # Metro, in its own terminal
+pnpm start                              # Metro, in its own terminal
 ./build/host/rngtk-host Playground      # the app registered as "Playground"
 ```
 
@@ -19,7 +19,7 @@ code changes with Fast Refresh, and opens React Native DevTools when you press <
 ## From a bundle
 
 ```sh
-yarn bundle:gtk
+pnpm bundle:gtk
 ./build/host/rngtk-host --bundle=apps/playground/build/index.gtk.bundle Playground
 ```
 

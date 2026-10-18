@@ -7,7 +7,8 @@ sidebar:
 
 ## Requirements
 
-- Node 22.13 or newer, and Yarn 1.
+- Node 22.13 or newer, and pnpm, which `corepack enable` provides at the version the
+  project pins.
 - To build the host: Clang (React Native's C++ does not build with GCC), CMake 3.25 or newer,
   Ninja, GTK 4.14 or newer, libsoup 3, glycin 2, OpenSSL, and Python 3 for Hermes.
 
@@ -22,7 +23,7 @@ sudo dnf install clang cmake ninja-build gtk4-devel libsoup3-devel glycin-devel 
 
 ```sh
 git submodule update --init --depth 1   # React Native's C++ sources
-yarn install                            # also generates the platform's JavaScript
+pnpm install                            # also generates the platform's JavaScript
 
 CC=clang CXX=clang++ cmake -S packages/react-native-gtk/host -B build/host -G Ninja
 cmake --build build/host
