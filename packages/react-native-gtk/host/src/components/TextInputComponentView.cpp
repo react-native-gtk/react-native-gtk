@@ -11,10 +11,28 @@ namespace rngtk {
 
 namespace {
 
-// Placeholders without a color are drawn as GTK dims labels: the text color
-// at about half opacity.
-const SharedColor kDefaultPlaceholderColor =
-    hostPlatformColorFromRGBA(0, 0, 0, 140);
+// Placeholders without a color take the theme's text color, dimmed as
+// Adwaita dims text, so they follow the color scheme, as iOS's
+// placeholderTextColor does.
+constexpr float kDefaultPlaceholderOpacity = 0.55F;
+
+// Removes the layout's text colors, so it takes the color it is drawn with.
+void removeTextColors(PangoLayout* layout) {
+  PangoAttrList* attributes =
+      pango_attr_list_copy(pango_layout_get_attributes(layout));
+  PangoAttrList* removed = pango_attr_list_filter(
+      attributes,
+      [](PangoAttribute* attribute, gpointer /*data*/) -> gboolean {
+        return attribute->klass->type == PANGO_ATTR_FOREGROUND ||
+            attribute->klass->type == PANGO_ATTR_FOREGROUND_ALPHA;
+      },
+      nullptr);
+  pango_layout_set_attributes(layout, attributes);
+  pango_attr_list_unref(attributes);
+  if (removed != nullptr) {
+    pango_attr_list_unref(removed);
+  }
+}
 
 // React Native counts text positions in UTF-16 code units, as JavaScript
 // strings do; GTK counts characters.
@@ -150,14 +168,13 @@ void TextInputComponentView::applyTextAttributes(
 
 void TextInputComponentView::updatePlaceholder() {
   if (!props_ || props_->placeholder.empty() || !text().empty()) {
-    setViewText(view_, nullptr, {}, std::nullopt);
+    setViewText(view_, ViewText{});
     return;
   }
 
   auto attributes = baseTextAttributes();
-  attributes.foregroundColor = props_->placeholderTextColor
-      ? props_->placeholderTextColor
-      : kDefaultPlaceholderColor;
+  const bool themeColor = !props_->placeholderTextColor;
+  attributes.foregroundColor = props_->placeholderTextColor;
   AttributedString placeholder;
   placeholder.setBaseTextAttributes(attributes);
   placeholder.appendFragment(
@@ -179,11 +196,15 @@ void TextInputComponentView::updatePlaceholder() {
         static_cast<Float>(pango_layout_get_baseline(layout.get())) /
             PANGO_SCALE;
   }
+  if (themeColor) {
+    removeTextColors(layout.get());
+  }
   setViewText(
       view_,
-      layout.release(),
-      graphene_point_t{static_cast<float>(insets.left), static_cast<float>(y)},
-      std::nullopt);
+      ViewText{
+          .layout = layout.release(),
+          .origin = {static_cast<float>(insets.left), static_cast<float>(y)},
+          .themeColorOpacity = themeColor ? kDefaultPlaceholderOpacity : 1});
 }
 
 Float TextInputComponentView::singleLineBaseline() const {

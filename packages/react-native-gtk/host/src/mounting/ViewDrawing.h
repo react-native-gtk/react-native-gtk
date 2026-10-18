@@ -58,6 +58,9 @@ struct ViewText {
   // Where the layout's top left corner goes.
   graphene_point_t origin{};
   std::optional<graphene_rect_t> clip;
+  // Runs that set no color take the theme's text color, at this opacity, as
+  // a TextInput's default placeholder does.
+  float themeColorOpacity{1};
 };
 
 // The view's outline: its bounds with the style's rounded corners, scaled
@@ -86,7 +89,12 @@ void snapshotImage(
     const GskRoundedRect& outline,
     GtkSnapshot* snapshot);
 
-void snapshotText(const ViewText& text, GtkSnapshot* snapshot);
+// `themeColor` is the view's color from the theme, which follows the color
+// scheme.
+void snapshotText(
+    const ViewText& text,
+    const GdkRGBA& themeColor,
+    GtkSnapshot* snapshot);
 
 void snapshotBorder(
     const ViewStyle& style,

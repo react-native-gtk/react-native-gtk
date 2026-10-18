@@ -25,6 +25,7 @@ Early scaffolding, targeting React Native 0.88.
 - [ ] Pointer down, up and click events, and keyboard events outside text inputs
 - [x] `Switch` and `ActivityIndicator`, as GTK's switch and spinner
 - [x] `Dimensions`, `PixelRatio` and `AppState`, from the window, updated as it changes
+- [x] `Appearance` and `useColorScheme`, `Alert` and `Linking`
 - [ ] Core components, accessibility, native modules
 - [ ] `run-gtk` command, third-party native modules, packaging
 

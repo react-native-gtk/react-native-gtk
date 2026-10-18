@@ -66,6 +66,23 @@
     "screenshot": "window"
   },
   {
+    "name": "Appearance and useColorScheme",
+    "status": "supported",
+    "notes": "The desktop's color scheme, and setColorScheme for the app and GTK's widgets in it",
+    "screenshot": "appearance-chosen"
+  },
+  {
+    "name": "Alert",
+    "status": "supported",
+    "notes": "Alert.alert as a GTK alert dialog, with any number of buttons; Alert.prompt's text fields are planned",
+    "screenshot": "alert"
+  },
+  {
+    "name": "Linking",
+    "status": "supported",
+    "notes": "openURL and canOpenURL with the desktop's apps; openSettings rejects; no incoming URLs yet"
+  },
+  {
     "name": "Modal",
     "status": "planned",
     "notes": ""

@@ -61,8 +61,6 @@ guint scheduleHovers(
   return time - kTimeBetweenHoversMs;
 }
 
-// Starts clicking `start` milliseconds after the surface opens. Returns when
-// the last click ends.
 // The native GTK widget of a view under `point`, such as a Switch's
 // GtkSwitch, or null.
 GtkWidget* nativeWidgetAt(GtkWidget* surfaceView, Point point) {
@@ -78,6 +76,40 @@ GtkWidget* nativeWidgetAt(GtkWidget* surfaceView, Point point) {
   return nullptr;
 }
 
+// The dialog open over `window`, such as an alert's, or null.
+GtkWindow* openDialog(GtkWindow* window) {
+  GListModel* toplevels = gtk_window_get_toplevels();
+  GtkWindow* dialog = nullptr;
+  for (guint i = 0; i < g_list_model_get_n_items(toplevels); ++i) {
+    auto* toplevel = GTK_WINDOW(g_list_model_get_item(toplevels, i));
+    if (gtk_window_get_transient_for(toplevel) == window &&
+        gtk_widget_get_mapped(GTK_WIDGET(toplevel))) {
+      dialog = toplevel;
+    }
+    // The list keeps its own reference.
+    g_object_unref(toplevel);
+  }
+  return dialog;
+}
+
+// Activates the button of `dialog` under `point`, in the dialog's
+// coordinates.
+void clickDialog(GtkWindow* dialog, Point point) {
+  for (GtkWidget* widget = gtk_widget_pick(
+           GTK_WIDGET(dialog), point.x, point.y, GTK_PICK_DEFAULT);
+       widget != nullptr;
+       widget = gtk_widget_get_parent(widget)) {
+    if (GTK_IS_BUTTON(widget)) {
+      gtk_widget_activate(widget);
+      return;
+    }
+  }
+  std::cerr << "RNGTK_CLICK: no button at " << point.x << ',' << point.y
+            << " in the dialog\n";
+}
+
+// Starts clicking `start` milliseconds after the surface opens. Returns when
+// the last click ends.
 guint scheduleClicks(
     GtkWidget* surfaceView,
     SurfaceTouchHandler& touchHandler,
@@ -102,12 +134,18 @@ guint scheduleClicks(
     // A native widget handles its own clicks, so it is activated instead,
     // as a click would.
     runAfter(start, [surfaceView, &touchHandler, point] {
+      if (GtkWindow* dialog =
+              openDialog(GTK_WINDOW(gtk_widget_get_root(surfaceView)))) {
+        clickDialog(dialog, point);
+        return;
+      }
       GtkWidget* widget = nativeWidgetAt(surfaceView, point);
       if (widget == nullptr || !gtk_widget_activate(widget)) {
         touchHandler.touchBegan(point);
       }
     });
     end = start + durationMs;
+    // Ignored when the click went to a dialog.
     runAfter(end, [&touchHandler, point] { touchHandler.touchEnded(point); });
     start = end + kTimeBetweenInputsMs;
   }
@@ -150,10 +188,14 @@ void typeText(GtkWindow* window, const std::string& text) {
 
 gboolean saveScreenshot(gpointer data) {
   GtkWidget* surfaceView = GTK_WIDGET(data);
-  const int width = gtk_widget_get_width(surfaceView);
-  const int height = gtk_widget_get_height(surfaceView);
+  auto* window = GTK_WINDOW(gtk_widget_get_root(surfaceView));
+  // A dialog open over the surface instead, as it is what shows.
+  GtkWindow* dialog = openDialog(window);
+  GtkWidget* widget = dialog != nullptr ? GTK_WIDGET(dialog) : surfaceView;
+  const int width = gtk_widget_get_width(widget);
+  const int height = gtk_widget_get_height(widget);
 
-  GdkPaintable* paintable = gtk_widget_paintable_new(surfaceView);
+  GdkPaintable* paintable = gtk_widget_paintable_new(widget);
   GtkSnapshot* snapshot = gtk_snapshot_new();
   gdk_paintable_snapshot(paintable, snapshot, width, height);
   g_object_unref(paintable);
@@ -169,7 +211,7 @@ gboolean saveScreenshot(gpointer data) {
   graphene_rect_init(
       &viewport, 0, 0, static_cast<float>(width), static_cast<float>(height));
   GskRenderer* renderer =
-      gtk_native_get_renderer(gtk_widget_get_native(surfaceView));
+      gtk_native_get_renderer(gtk_widget_get_native(widget));
   GdkTexture* texture = gsk_renderer_render_texture(renderer, node, &viewport);
   const char* path = g_getenv("RNGTK_SCREENSHOT");
   if (!gdk_texture_save_to_png(texture, path)) {
@@ -178,7 +220,10 @@ gboolean saveScreenshot(gpointer data) {
   g_object_unref(texture);
   gsk_render_node_unref(node);
 
-  gtk_window_close(GTK_WINDOW(gtk_widget_get_root(surfaceView)));
+  if (dialog != nullptr) {
+    gtk_window_close(dialog);
+  }
+  gtk_window_close(window);
   return G_SOURCE_REMOVE;
 }
 

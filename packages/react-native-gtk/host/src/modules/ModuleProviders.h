@@ -12,9 +12,9 @@ namespace rngtk {
 
 // Provides the host's native modules, which React Native consults before
 // ReactCxxPlatform's own, as iOS provides its core modules
-// (CoreModulesPlugins): the modules that report the platform, the window and
-// the app state, and ReactCxxPlatform's image loader and source code modules
-// with the host's loader and bundle.
+// (CoreModulesPlugins): the modules that report the platform, the window, the
+// app state and the color scheme, Alert's and Linking's, and ReactCxxPlatform's
+// image loader and source code modules with the host's loader and bundle.
 //
 // `bundleUri` is the URI of the bundle file the app runs, or empty when it
 // comes from Metro.

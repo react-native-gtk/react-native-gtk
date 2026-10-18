@@ -1,7 +1,10 @@
 #include "modules/ModuleProviders.h"
 
+#include "modules/AlertModule.h"
 #include "modules/AppStateModule.h"
+#include "modules/AppearanceModule.h"
 #include "modules/DeviceInfoModule.h"
+#include "modules/LinkingModule.h"
 #include "modules/PlatformConstantsModule.h"
 
 #include <react/devsupport/SourceCodeModule.h>
@@ -35,6 +38,18 @@ TurboModuleProvider createModuleProvider(
       auto module = std::make_shared<AppStateModule>(jsInvoker, windowState);
       windowState->addObserver(module);
       return module;
+    }
+    if (name == AppearanceModule::kModuleName) {
+      auto module = std::make_shared<AppearanceModule>(jsInvoker, windowState);
+      windowState->addObserver(module);
+      return module;
+    }
+    // Modules ReactCxxPlatform has none of.
+    if (name == AlertModule::kModuleName) {
+      return std::make_shared<AlertModule>(jsInvoker);
+    }
+    if (name == LinkingModule::kModuleName) {
+      return std::make_shared<LinkingModule>(jsInvoker);
     }
     // React Native finds bundled assets next to the script this reports.
     // ReactCxxPlatform reports none for a bundle file, unlike iOS and Android.

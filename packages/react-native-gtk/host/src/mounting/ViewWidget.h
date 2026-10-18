@@ -53,14 +53,9 @@ void setViewTransform(RngtkView* view, GskTransform* transform);
 
 void setViewStyle(RngtkView* view, const ViewStyle& style);
 
-// Draws `layout` over the background, with its top left corner at `origin`
-// and clipped to `clip` if set. Takes ownership of `layout`, which can be
-// null to draw no text.
-void setViewText(
-    RngtkView* view,
-    PangoLayout* layout,
-    graphene_point_t origin,
-    std::optional<graphene_rect_t> clip);
+// Draws `text` over the background, below the children. Takes ownership of
+// its layout, which can be null to draw no text.
+void setViewText(RngtkView* view, const ViewText& text);
 
 // Draws `image` above the background, below the text and children, clipped
 // to the inside of the border. The view keeps its own reference to the

@@ -26,8 +26,14 @@ AppWindow::AppWindow(
       "notify::gtk-xft-dpi",
       G_CALLBACK(onMetricsSourceChanged),
       this);
-  // Before JavaScript reads Dimensions, as the bundle loads.
+  g_signal_connect(
+      gtk_settings_get_default(),
+      "notify::gtk-interface-color-scheme",
+      G_CALLBACK(onColorSchemeChanged),
+      this);
+  // Before JavaScript reads Dimensions and Appearance, as the bundle loads.
   windowState_->setMetrics(metrics());
+  updateColorScheme();
 }
 
 AppWindow::~AppWindow() {
@@ -107,6 +113,20 @@ void AppWindow::updateActivity() {
   }
 }
 
+// The desktop's preference, or the app's choice (Appearance.setColorScheme).
+void AppWindow::updateColorScheme() {
+  GtkInterfaceColorScheme colorScheme = GTK_INTERFACE_COLOR_SCHEME_DEFAULT;
+  g_object_get(
+      gtk_settings_get_default(),
+      "gtk-interface-color-scheme",
+      &colorScheme,
+      nullptr);
+  windowState_->setColorScheme(
+      colorScheme == GTK_INTERFACE_COLOR_SCHEME_DARK
+          ? WindowState::ColorScheme::Dark
+          : WindowState::ColorScheme::Light);
+}
+
 void AppWindow::onRealize(GtkWidget* window, gpointer appWindow) {
   GdkSurface* surface = gtk_native_get_surface(GTK_NATIVE(window));
   // The scale and the screen change as the window moves between monitors.
@@ -132,11 +152,24 @@ void AppWindow::onMonitorEntered(
   static_cast<AppWindow*>(appWindow)->updateMetrics();
 }
 
+void AppWindow::onColorSchemeChanged(
+    GObject* /*settings*/,
+    GParamSpec* /*property*/,
+    gpointer appWindow) {
+  static_cast<AppWindow*>(appWindow)->updateColorScheme();
+}
+
 void AppWindow::onActivitySourceChanged(
     GObject* /*source*/,
     GParamSpec* /*property*/,
     gpointer appWindow) {
   static_cast<AppWindow*>(appWindow)->updateActivity();
+}
+
+GtkWindow* activeAppWindow() {
+  auto* application = GTK_APPLICATION(g_application_get_default());
+  return application != nullptr ? gtk_application_get_active_window(application)
+                                : nullptr;
 }
 
 } // namespace rngtk

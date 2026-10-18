@@ -32,3 +32,29 @@ show what the host renders today.
 ## Transforms
 
 <Screenshot name="transforms" alt="Rotated, scaled, translated, skewed and perspective views" />
+
+## Appearance
+
+`useColorScheme` reports the desktop's color scheme, GTK's `gtk-interface-color-scheme`: dark
+when the desktop prefers dark, light otherwise, as on iOS. `Appearance.setColorScheme` sets
+the app's, which GTK's own widgets in it, such as a `Switch`, follow too.
+
+<Screenshot name="appearance-chosen" alt="An app switched to the dark color scheme, with a dark switch" />
+
+A plain GTK app starts with GTK's light theme even when the desktop prefers dark, a GTK bug:
+the color scheme is right, but GTK's widgets only turn dark once it changes.
+
+## Alert
+
+`Alert.alert` shows a GTK alert dialog, with any number of buttons, as on iOS. The button
+with `style: 'cancel'` answers Escape and closing the dialog, and the one with `isPreferred`
+is the default. `Alert.prompt`'s text fields are not supported yet.
+
+<Screenshot name="alert" alt="An alert dialog with Cancel, Keep and Delete buttons" />
+
+## Linking
+
+`Linking.openURL` opens URLs with the desktop's apps, through GTK's URI launcher, which uses
+the OpenURI portal in a sandbox, and `canOpenURL` tells whether one can. `openSettings`
+rejects, as the desktop has no settings page for an app, and apps do not receive URLs yet:
+`getInitialURL` gives `null`.

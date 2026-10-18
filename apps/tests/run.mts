@@ -37,12 +37,17 @@ type Scenario = {
   screenshotDelay?: number;
   // The desktop's text scaling, as GNOME's Large Text sets it (1.25).
   textScale?: number;
+  // The desktop's color scheme.
+  colorScheme?: 'light' | 'dark';
 };
+
+// The desktop settings a scenario runs with.
+type DesktopSettings = {textScale: number; colorScheme: 'light' | 'dark'};
 
 type Environment = {
   env: Record<string, string>;
-  // GTK's configuration directory for a text scaling.
-  configDir(textScale: number): string;
+  // GTK's configuration directory for some desktop settings.
+  configDir(settings: DesktopSettings): string;
   dispose(): void;
 };
 
@@ -88,6 +93,20 @@ const SCENARIOS: Scenario[] = [
   // Late enough for every image to have loaded.
   {name: 'images', screen: 'Images', screenshotDelay: 3000},
   {name: 'controls', screen: 'Controls'},
+  {name: 'alert', screen: 'Alerts', click: '104,44'},
+  {name: 'alert-choice', screen: 'Alerts', click: '104,44;200,110'},
+  {name: 'appearance', screen: 'Appearance'},
+  {name: 'appearance-chosen', screen: 'Appearance', click: '182,44'},
+  // A desktop that prefers dark: the app follows it again after choosing
+  // light. Not tested as the app starts, as GTK's theme then starts light:
+  // gtk_css_provider_load_named resets the scheme the setting gave it.
+  {
+    name: 'appearance-chosen-system',
+    screen: 'Appearance',
+    colorScheme: 'dark',
+    click: '74,44;290,44',
+  },
+  {name: 'linking', screen: 'Linking'},
   {name: 'window', screen: 'Window'},
   {name: 'window-large-text', screen: 'Window', textScale: 1.25},
   // Toggles the controlled switch on, then off, then on.
@@ -206,8 +225,8 @@ async function createEnvironment(): Promise<Environment> {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'rngtk-tests-'));
   const runtimeDir = path.join(directory, 'runtime');
   fs.mkdirSync(runtimeDir, {mode: 0o700});
-  const configDir = (textScale: number): string => {
-    const dir = path.join(directory, `config-${textScale}`);
+  const configDir = ({textScale, colorScheme}: DesktopSettings): string => {
+    const dir = path.join(directory, `config-${textScale}-${colorScheme}`);
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(path.join(dir, 'gtk-4.0'), {recursive: true});
       fs.writeFileSync(
@@ -218,6 +237,7 @@ async function createEnvironment(): Promise<Environment> {
           // GTK scales text through the font resolution: 96 dots per inch,
           // in 1024ths, is no scaling.
           `gtk-xft-dpi=${Math.round(96 * 1024 * textScale)}`,
+          `gtk-interface-color-scheme=${colorScheme}`,
           // The caret is then always drawn, rather than only at some times.
           'gtk-cursor-blink=false',
           'gtk-enable-animations=false',
@@ -271,7 +291,7 @@ async function createEnvironment(): Promise<Environment> {
     HOME: directory,
     LANG: 'C.UTF-8',
     XDG_RUNTIME_DIR: runtimeDir,
-    XDG_CONFIG_HOME: configDir(1),
+    XDG_CONFIG_HOME: configDir({textScale: 1, colorScheme: 'light'}),
     WAYLAND_DISPLAY: socket,
     GDK_BACKEND: 'wayland',
     // GTK's default renderer, on the software Vulkan driver, which draws the
@@ -364,9 +384,10 @@ async function runScenario(
   if (scenario.screenshotDelay != null) {
     env.RNGTK_SCREENSHOT_DELAY = String(scenario.screenshotDelay);
   }
-  if (scenario.textScale != null) {
-    env.XDG_CONFIG_HOME = environment.configDir(scenario.textScale);
-  }
+  env.XDG_CONFIG_HOME = environment.configDir({
+    textScale: scenario.textScale ?? 1,
+    colorScheme: scenario.colorScheme ?? 'light',
+  });
   const result = await runHost(
     host,
     [`--bundle=${BUNDLE_PATH}`, scenario.screen],

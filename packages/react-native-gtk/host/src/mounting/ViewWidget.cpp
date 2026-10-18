@@ -147,7 +147,9 @@ void rngtk_view_snapshot(GtkWidget* widget, GtkSnapshot* snapshot) {
   rngtk::snapshotBackground(style, outline, snapshot);
   rngtk::snapshotBoxShadows(style, outline, /*inset=*/true, snapshot);
   rngtk::snapshotImage(state.image, style, outline, snapshot);
-  rngtk::snapshotText(state.text, snapshot);
+  GdkRGBA themeColor;
+  gtk_widget_get_color(widget, &themeColor);
+  rngtk::snapshotText(state.text, themeColor, snapshot);
 
   if (style.clipsChildren) {
     gtk_snapshot_push_rounded_clip(snapshot, &outline);
@@ -339,14 +341,10 @@ void setViewImage(RngtkView* view, const ViewImage& image) {
   gtk_widget_queue_draw(GTK_WIDGET(view));
 }
 
-void setViewText(
-    RngtkView* view,
-    PangoLayout* layout,
-    graphene_point_t origin,
-    std::optional<graphene_rect_t> clip) {
+void setViewText(RngtkView* view, const ViewText& text) {
   auto* state = view->state;
   g_clear_object(&state->text.layout);
-  state->text = ViewText{.layout = layout, .origin = origin, .clip = clip};
+  state->text = text;
   gtk_widget_queue_draw(GTK_WIDGET(view));
 }
 

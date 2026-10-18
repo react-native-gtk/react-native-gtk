@@ -83,6 +83,11 @@ never copy upstream code except through the mechanisms below.
     the window's and screen's sizes, the scale, the font scale from GTK's text scaling
     (`gtk-xft-dpi`), which also scales text, and the window's focus and visibility. The host's
     `DeviceInfoModule` and `AppStateModule` replace ReactCxxPlatform's placeholders.
+  - The host's native modules are in `host/src/modules`, listed in `ModuleProviders.cpp`. When
+    upstream's JavaScript takes its iOS path on `gtk` (`Linking`, and `Alert` through a patch),
+    implement iOS's spec. `Appearance` reports and sets GTK's `gtk-interface-color-scheme`
+    (GTK 4.20, the minimum), so GTK's widgets follow the app's scheme. Dialogs and launchers
+    take `activeAppWindow()` as their parent.
   - `TextInput` uses upstream's iOS flavor (plain C++), built by `ReactNative.cmake`.
     `TextInputComponentView` follows the iOS implementation's event counting protocol
     (`RCTTextInputComponentView.mm`); keep the two in step. Its editor is a `TextInputEditor`

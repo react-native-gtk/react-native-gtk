@@ -185,7 +185,10 @@ void snapshotImage(
   gtk_snapshot_pop(snapshot);
 }
 
-void snapshotText(const ViewText& text, GtkSnapshot* snapshot) {
+void snapshotText(
+    const ViewText& text,
+    const GdkRGBA& themeColor,
+    GtkSnapshot* snapshot) {
   if (text.layout == nullptr) {
     return;
   }
@@ -194,9 +197,9 @@ void snapshotText(const ViewText& text, GtkSnapshot* snapshot) {
   }
   gtk_snapshot_save(snapshot);
   gtk_snapshot_translate(snapshot, &text.origin);
-  // Every run sets its own color; this is only a fallback.
-  constexpr GdkRGBA kBlack{.red = 0, .green = 0, .blue = 0, .alpha = 1};
-  gtk_snapshot_append_layout(snapshot, text.layout, &kBlack);
+  GdkRGBA color = themeColor;
+  color.alpha *= text.themeColorOpacity;
+  gtk_snapshot_append_layout(snapshot, text.layout, &color);
   gtk_snapshot_restore(snapshot);
   if (text.clip) {
     gtk_snapshot_pop(snapshot);

@@ -11,7 +11,8 @@ namespace rngtk {
 
 // The app's window, which shows its surface. Keeps the window state current
 // as the window resizes, moves between monitors, changes scale, gains or
-// loses the focus, or is hidden, and as the desktop's text scaling changes.
+// loses the focus, or is hidden, and as the desktop's text scaling or color
+// scheme changes.
 // Use on the main thread.
 class AppWindow {
  public:
@@ -37,6 +38,7 @@ class AppWindow {
  private:
   WindowState::Metrics metrics() const;
   void updateActivity();
+  void updateColorScheme();
 
   static void onRealize(GtkWidget* window, gpointer appWindow);
   static void onMetricsSourceChanged(
@@ -51,10 +53,19 @@ class AppWindow {
       GObject* source,
       GParamSpec* property,
       gpointer appWindow);
+  static void onColorSchemeChanged(
+      GObject* settings,
+      GParamSpec* property,
+      gpointer appWindow);
 
   GtkWindow* window_;
   GtkWidget* surfaceView_{nullptr};
   std::shared_ptr<WindowState> windowState_;
 };
+
+// The application's most recently focused window, the parent of the dialogs
+// and launchers that native modules show, or null before it has one. Call on
+// the main thread.
+GtkWindow* activeAppWindow();
 
 } // namespace rngtk

@@ -45,12 +45,15 @@ void ParagraphComponentView::update(const ShadowView& shadowView) {
 
   setViewText(
       view_,
-      textLayoutManager
-          ->createLayout(
-              data.attributedString, paragraphAttributes, contentBox.size.width)
-          .release(),
-      contentBox.origin,
-      clip);
+      ViewText{
+          .layout = textLayoutManager
+                        ->createLayout(
+                            data.attributedString,
+                            paragraphAttributes,
+                            contentBox.size.width)
+                        .release(),
+          .origin = contentBox.origin,
+          .clip = clip});
 }
 
 } // namespace rngtk

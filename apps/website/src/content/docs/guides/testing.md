@@ -15,7 +15,8 @@ pnpm test:host --update                 # new references, after an intended chan
 
 The host runs in a headless Weston, with one font, fixed GTK settings, and GTK's Vulkan
 renderer on Mesa's software driver, so screenshots depend on neither your desktop nor your
-GPU. On Fedora, the tests need:
+GPU. A scenario can set the desktop's text scaling (`textScale`) and color scheme
+(`colorScheme`). On Fedora, the tests need:
 
 ```sh
 sudo dnf install weston adwaita-sans-fonts mesa-vulkan-drivers
@@ -33,8 +34,9 @@ checking a change by hand. After the app opens, they type, then hover, then clic
 - `RNGTK_TYPE=<text>` types into the focused text input; a newline presses Return.
 - `RNGTK_HOVER=<x>,<y>[;…]` moves the pointer through those points.
 - `RNGTK_CLICK=<x>,<y>[,<milliseconds>][;…]` clicks those points. A native widget there,
-  such as a Switch's, is activated instead.
-- `RNGTK_SCREENSHOT=<file.png>` saves the window's content, then quits.
+  such as a Switch's, is activated instead. While a dialog is open, such as an alert's, a
+  click activates its button at that point of the dialog.
+- `RNGTK_SCREENSHOT=<file.png>` saves the window's content, or the open dialog, then quits.
   `RNGTK_SCREENSHOT_DELAY=<milliseconds>` sets when.
 
 ## Formatting and CI

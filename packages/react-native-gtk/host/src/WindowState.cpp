@@ -14,6 +14,11 @@ WindowState::Activity WindowState::activity() const {
   return activity_;
 }
 
+WindowState::ColorScheme WindowState::colorScheme() const {
+  std::scoped_lock lock(mutex_);
+  return colorScheme_;
+}
+
 void WindowState::setMetrics(const Metrics& metrics) {
   {
     std::scoped_lock lock(mutex_);
@@ -32,6 +37,17 @@ void WindowState::setActivity(Activity activity) {
       return;
     }
     activity_ = activity;
+  }
+  notify();
+}
+
+void WindowState::setColorScheme(ColorScheme colorScheme) {
+  {
+    std::scoped_lock lock(mutex_);
+    if (colorScheme_ == colorScheme) {
+      return;
+    }
+    colorScheme_ = colorScheme;
   }
   notify();
 }

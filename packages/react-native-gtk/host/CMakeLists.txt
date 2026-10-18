@@ -42,17 +42,18 @@ if(NOT EXISTS "${REACT_COMMON_DIR}")
 endif()
 
 find_package(PkgConfig REQUIRED)
-pkg_check_modules(GTK4 REQUIRED IMPORTED_TARGET gtk4>=4.14)
+pkg_check_modules(GTK4 REQUIRED IMPORTED_TARGET gtk4>=4.20)
 pkg_check_modules(SOUP REQUIRED IMPORTED_TARGET libsoup-3.0)
 # Sandboxed image decoding, as GNOME applications do it.
 pkg_check_modules(GLYCIN REQUIRED IMPORTED_TARGET glycin-2 glycin-gtk4-2)
 # The host's own code may only use these libraries' APIs up to the versions it
-# requires, and none they deprecate. GTK 4.14 requires GLib 2.76.
+# requires, and none they deprecate. GTK 4.20 brings gtk-interface-color-scheme,
+# for Appearance, and GtkUriLauncher's can_launch, for Linking.
 set(RNGTK_LIBRARY_VERSION_DEFINITIONS
   GLIB_VERSION_MIN_REQUIRED=GLIB_VERSION_2_76
   GLIB_VERSION_MAX_ALLOWED=GLIB_VERSION_2_76
-  GDK_VERSION_MIN_REQUIRED=GDK_VERSION_4_14
-  GDK_VERSION_MAX_ALLOWED=GDK_VERSION_4_14
+  GDK_VERSION_MIN_REQUIRED=GDK_VERSION_4_20
+  GDK_VERSION_MAX_ALLOWED=GDK_VERSION_4_20
   SOUP_VERSION_MIN_REQUIRED=SOUP_VERSION_3_0
   SOUP_VERSION_MAX_ALLOWED=SOUP_VERSION_3_0)
 find_package(OpenSSL REQUIRED)
@@ -81,8 +82,11 @@ add_executable(rngtk-host
   src/images/ImageLoader.cpp
   src/input/SurfacePointerHandler.cpp
   src/input/SurfaceTouchHandler.cpp
+  src/modules/AlertModule.cpp
   src/modules/AppStateModule.cpp
+  src/modules/AppearanceModule.cpp
   src/modules/DeviceInfoModule.cpp
+  src/modules/LinkingModule.cpp
   src/modules/ModuleProviders.cpp
   src/modules/PlatformConstantsModule.cpp
   src/mounting/ComponentRegistry.cpp

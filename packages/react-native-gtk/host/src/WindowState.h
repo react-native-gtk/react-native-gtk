@@ -8,10 +8,11 @@
 
 namespace rngtk {
 
-// What React Native's DeviceInfo and AppState modules report about the app's
-// window: its size and the screen's, its scale and font scale, and whether it
-// is active. The host sets it on the main thread as these change; the modules
-// read it on any thread, and hear of changes to report to JavaScript.
+// What React Native's DeviceInfo, AppState and Appearance modules report
+// about the app's window: its size and the screen's, its scale and font scale,
+// whether it is active, and its color scheme. The host sets it on the main
+// thread as these change; the modules read it on any thread, and hear of
+// changes to report to JavaScript.
 class WindowState {
  public:
   // Where the host's context container holds it, as a
@@ -34,6 +35,9 @@ class WindowState {
   // visible.
   enum class Activity { Active, Inactive, Background };
 
+  // As React Native names them. Light unless dark is preferred, as on iOS.
+  enum class ColorScheme { Light, Dark };
+
   class Observer {
    public:
     virtual ~Observer() = default;
@@ -43,9 +47,11 @@ class WindowState {
 
   Metrics metrics() const;
   Activity activity() const;
+  ColorScheme colorScheme() const;
 
   void setMetrics(const Metrics& metrics);
   void setActivity(Activity activity);
+  void setColorScheme(ColorScheme colorScheme);
 
   // Held weakly, so an observer goes when its owner lets it go.
   void addObserver(std::weak_ptr<Observer> observer);
@@ -56,6 +62,7 @@ class WindowState {
   mutable std::mutex mutex_;
   Metrics metrics_;
   Activity activity_{Activity::Active};
+  ColorScheme colorScheme_{ColorScheme::Light};
   std::vector<std::weak_ptr<Observer>> observers_;
 };
 

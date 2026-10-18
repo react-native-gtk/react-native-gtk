@@ -17,11 +17,12 @@ namespace rngtk {
 // - RNGTK_CLICK=<x>,<y>[,<milliseconds>][;<x>,<y>...] clicks those points of
 //   the surface, one after the other. Each press lasts the given time (100
 //   by default). A native widget there that can be activated, such as a
-//   Switch's GtkSwitch, is activated instead.
+//   Switch's GtkSwitch, is activated instead. While a dialog is open, such as
+//   an alert's, the click activates its button at that point of the dialog.
 // - RNGTK_SCREENSHOT=<file.png> saves the surface to that file once it has
 //   settled (a second after it opens, or after the last click or typing),
-//   then closes the window. RNGTK_SCREENSHOT_DELAY=<milliseconds> sets
-//   another time.
+//   or the dialog open over it, then closes the window.
+//   RNGTK_SCREENSHOT_DELAY=<milliseconds> sets another time.
 //
 // Starts the aids the environment asks for. Call when the window is shown.
 // The handlers must last until the window closes.
