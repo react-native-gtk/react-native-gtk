@@ -29,8 +29,7 @@ class GtkMountingManager
  public:
   using SurfaceResizeCallback = std::function<void(int width, int height)>;
 
-  // `contextContainer` is React Native's, for the text layout of text
-  // inputs.
+  // `contextContainer` is the host's, for the component views.
   explicit GtkMountingManager(
       const std::shared_ptr<const ContextContainer>& contextContainer);
   ~GtkMountingManager() noexcept override;

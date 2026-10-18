@@ -11,10 +11,6 @@ namespace rngtk {
 
 namespace {
 
-// The host lays surfaces out with LayoutContext's default font size
-// multiplier.
-constexpr Float kFontSizeMultiplier = 1;
-
 // Placeholders without a color are drawn as GTK dims labels: the text color
 // at about half opacity.
 const SharedColor kDefaultPlaceholderColor =
@@ -48,8 +44,11 @@ int characterOffset(const std::string& text, int utf16Offset) {
 
 TextInputComponentView::TextInputComponentView(
     RngtkView* view,
-    std::shared_ptr<const TextLayoutManager> textLayoutManager)
-    : ComponentView(view), textLayoutManager_(std::move(textLayoutManager)) {}
+    std::shared_ptr<const TextLayoutManager> textLayoutManager,
+    std::shared_ptr<const WindowState> windowState)
+    : ComponentView(view),
+      textLayoutManager_(std::move(textLayoutManager)),
+      windowState_(std::move(windowState)) {}
 
 TextInputComponentView::~TextInputComponentView() {
   setEditor(nullptr);
@@ -77,6 +76,7 @@ void TextInputComponentView::update(const ShadowView& shadowView) {
     // A new editor needs everything applied again.
     props_.reset();
     state_.reset();
+    appliedTextAttributes_.reset();
   }
   const bool propsChanged = props != props_;
   if (propsChanged) {
@@ -99,8 +99,11 @@ void TextInputComponentView::update(const ShadowView& shadowView) {
   if (stateChanged) {
     applyState(state, /*isFirstState=*/!state_);
   }
-  if (propsChanged || stateChanged) {
-    applyTextAttributes(baseTextAttributes());
+  // Also when only the font scale changes.
+  if (auto textAttributes = baseTextAttributes();
+      textAttributes != appliedTextAttributes_) {
+    applyTextAttributes(textAttributes);
+    appliedTextAttributes_ = std::move(textAttributes);
   }
   updatePlaceholder();
 }
@@ -402,8 +405,11 @@ TextAttributes TextInputComponentView::baseTextAttributes() const {
       return attributes;
     }
   }
-  return props_ ? props_->getEffectiveTextAttributes(kFontSizeMultiplier)
-                : TextAttributes::defaultTextAttributes();
+  // Scaled as the shadow node scales the text it lays out, as iOS does with
+  // RCTFontSizeMultiplier.
+  return props_
+      ? props_->getEffectiveTextAttributes(windowState_->metrics().fontScale)
+      : TextAttributes::defaultTextAttributes();
 }
 
 TextInputEventEmitter::Metrics TextInputComponentView::metrics() const {

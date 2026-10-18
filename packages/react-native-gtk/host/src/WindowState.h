@@ -14,6 +14,10 @@ namespace rngtk {
 // read it on any thread, and hear of changes to report to JavaScript.
 class WindowState {
  public:
+  // Where the host's context container holds it, as a
+  // std::shared_ptr<const WindowState>.
+  static constexpr char kContextContainerKey[] = "RNGtkWindowState";
+
   struct Metrics {
     facebook::react::Size window;
     facebook::react::Size screen;

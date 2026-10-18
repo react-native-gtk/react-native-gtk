@@ -17,9 +17,11 @@ namespace rngtk {
 void overrideFeatureFlags();
 
 // Holds what React Native's C++ needs from the host: the network clients,
-// the default font and the image loader.
+// the default font and the image loader, and for the host's component views,
+// the window state.
 std::shared_ptr<const facebook::react::ContextContainer> createContextContainer(
-    const std::shared_ptr<ImageLoader>& imageLoader);
+    const std::shared_ptr<ImageLoader>& imageLoader,
+    const std::shared_ptr<const WindowState>& windowState);
 
 // Creates React Native's host for the app, as iOS's RCTReactNativeFactory
 // does: configured to load the app from Metro or a bundle file, with the

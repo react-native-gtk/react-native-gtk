@@ -47,7 +47,8 @@ void overrideFeatureFlags() {
 }
 
 std::shared_ptr<const ContextContainer> createContextContainer(
-    const std::shared_ptr<ImageLoader>& imageLoader) {
+    const std::shared_ptr<ImageLoader>& imageLoader,
+    const std::shared_ptr<const WindowState>& windowState) {
   auto contextContainer = std::make_shared<const ContextContainer>();
   contextContainer->insert(HttpClientFactoryKey, getHttpClientFactory());
   contextContainer->insert(
@@ -55,6 +56,7 @@ std::shared_ptr<const ContextContainer> createContextContainer(
   contextContainer->insert(DefaultFontFamilyKey, interfaceFontFamily());
   contextContainer->insert(
       GtkImageLoaderKey, std::shared_ptr<GtkImageLoader>(imageLoader));
+  contextContainer->insert(WindowState::kContextContainerKey, windowState);
   return contextContainer;
 }
 

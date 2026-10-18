@@ -1,5 +1,6 @@
 #include "components/BuiltInComponents.h"
 
+#include "WindowState.h"
 #include "components/ActivityIndicatorComponentView.h"
 #include "components/ImageComponentView.h"
 #include "components/ParagraphComponentView.h"
@@ -25,7 +26,11 @@ using namespace facebook::react;
 
 void registerBuiltInComponents(
     ComponentRegistry& registry,
-    const std::shared_ptr<const TextLayoutManager>& textLayoutManager) {
+    const std::shared_ptr<const ContextContainer>& contextContainer) {
+  auto textLayoutManager =
+      std::make_shared<const TextLayoutManager>(contextContainer);
+  auto windowState = contextContainer->at<std::shared_ptr<const WindowState>>(
+      WindowState::kContextContainerKey);
   registry.add<ActivityIndicatorViewComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ActivityIndicatorComponentView>(view);
   });
@@ -46,10 +51,11 @@ void registerBuiltInComponents(
     return std::make_shared<SwitchComponentView>(view);
   });
   registry.add<TextComponentDescriptor>();
-  registry.add<TextInputComponentDescriptor>([textLayoutManager](
-                                                 RngtkView* view) {
-    return std::make_shared<TextInputComponentView>(view, textLayoutManager);
-  });
+  registry.add<TextInputComponentDescriptor>(
+      [textLayoutManager, windowState](RngtkView* view) {
+        return std::make_shared<TextInputComponentView>(
+            view, textLayoutManager, windowState);
+      });
   registry.add<ViewComponentDescriptor>();
 }
 

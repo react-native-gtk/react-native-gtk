@@ -1,5 +1,6 @@
 #pragma once
 
+#include "WindowState.h"
 #include "components/textinput/TextInputEditor.h"
 #include "mounting/ComponentView.h"
 
@@ -26,7 +27,8 @@ class TextInputComponentView : public ComponentView,
  public:
   TextInputComponentView(
       RngtkView* view,
-      std::shared_ptr<const TextLayoutManager> textLayoutManager);
+      std::shared_ptr<const TextLayoutManager> textLayoutManager,
+      std::shared_ptr<const WindowState> windowState);
   ~TextInputComponentView() override;
 
   void update(const ShadowView& shadowView) override;
@@ -72,6 +74,8 @@ class TextInputComponentView : public ComponentView,
   TextInputEventEmitter::Metrics metrics() const;
 
   std::shared_ptr<const TextLayoutManager> textLayoutManager_;
+  // For the font scale.
+  std::shared_ptr<const WindowState> windowState_;
   // The view's native child.
   std::unique_ptr<TextInputEditor> editor_;
 
@@ -80,6 +84,8 @@ class TextInputComponentView : public ComponentView,
   std::shared_ptr<const TextInputShadowNode::ConcreteState> state_;
   std::shared_ptr<const TextInputEventEmitter> eventEmitter_;
   LayoutMetrics layoutMetrics_;
+  // What the editor's text was last styled with.
+  std::optional<TextAttributes> appliedTextAttributes_;
   // Counts native edits, so React Native can tell when JavaScript has seen
   // them all and its own text can be applied.
   int64_t mostRecentEventCount_{0};

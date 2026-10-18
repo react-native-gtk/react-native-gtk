@@ -38,8 +38,7 @@ void GtkMountingManager::updateView(
 
 GtkMountingManager::GtkMountingManager(
     const std::shared_ptr<const ContextContainer>& contextContainer) {
-  registerBuiltInComponents(
-      registry_, std::make_shared<const TextLayoutManager>(contextContainer));
+  registerBuiltInComponents(registry_, contextContainer);
 }
 
 GtkMountingManager::~GtkMountingManager() noexcept {

@@ -98,7 +98,8 @@ void onActivate(GtkApplication* application, gpointer data) {
 
   host->imageLoader =
       std::make_shared<rngtk::ImageLoader>(getHttpClientFactory());
-  auto contextContainer = rngtk::createContextContainer(host->imageLoader);
+  auto contextContainer =
+      rngtk::createContextContainer(host->imageLoader, host->windowState);
   host->mountingManager =
       std::make_shared<rngtk::GtkMountingManager>(contextContainer);
   host->runLoopObserverManager = std::make_shared<RunLoopObserverManager>();

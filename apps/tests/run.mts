@@ -35,10 +35,14 @@ type Scenario = {
   hover?: string;
   click?: string;
   screenshotDelay?: number;
+  // The desktop's text scaling, as GNOME's Large Text sets it (1.25).
+  textScale?: number;
 };
 
 type Environment = {
   env: Record<string, string>;
+  // GTK's configuration directory for a text scaling.
+  configDir(textScale: number): string;
   dispose(): void;
 };
 
@@ -85,6 +89,7 @@ const SCENARIOS: Scenario[] = [
   {name: 'images', screen: 'Images', screenshotDelay: 3000},
   {name: 'controls', screen: 'Controls'},
   {name: 'window', screen: 'Window'},
+  {name: 'window-large-text', screen: 'Window', textScale: 1.25},
   // Toggles the controlled switch on, then off, then on.
   {name: 'controls-toggle', screen: 'Controls', click: '44,44;44,44;44,44'},
   // Inside each button's transformed shape, then inside its untransformed
@@ -98,6 +103,7 @@ const SCENARIOS: Scenario[] = [
   {name: 'text-input', screen: 'TextInput'},
   {name: 'text-input-typing', screen: 'TextInput', type: 'Hello GTK'},
   {name: 'text-input-submit', screen: 'TextInput', type: 'Hello GTK\n'},
+  {name: 'text-input-large-text', screen: 'TextInput', textScale: 1.25},
   {
     name: 'text-input-clear',
     screen: 'TextInput',
@@ -199,20 +205,28 @@ async function createEnvironment(): Promise<Environment> {
   }
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'rngtk-tests-'));
   const runtimeDir = path.join(directory, 'runtime');
-  const configDir = path.join(directory, 'config');
   fs.mkdirSync(runtimeDir, {mode: 0o700});
-  fs.mkdirSync(path.join(configDir, 'gtk-4.0'), {recursive: true});
-  fs.writeFileSync(
-    path.join(configDir, 'gtk-4.0/settings.ini'),
-    [
-      '[Settings]',
-      'gtk-font-name=Adwaita Sans 11',
-      // The caret is then always drawn, rather than only at some times.
-      'gtk-cursor-blink=false',
-      'gtk-enable-animations=false',
-      '',
-    ].join('\n'),
-  );
+  const configDir = (textScale: number): string => {
+    const dir = path.join(directory, `config-${textScale}`);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(path.join(dir, 'gtk-4.0'), {recursive: true});
+      fs.writeFileSync(
+        path.join(dir, 'gtk-4.0/settings.ini'),
+        [
+          '[Settings]',
+          'gtk-font-name=Adwaita Sans 11',
+          // GTK scales text through the font resolution: 96 dots per inch,
+          // in 1024ths, is no scaling.
+          `gtk-xft-dpi=${Math.round(96 * 1024 * textScale)}`,
+          // The caret is then always drawn, rather than only at some times.
+          'gtk-cursor-blink=false',
+          'gtk-enable-animations=false',
+          '',
+        ].join('\n'),
+      );
+    }
+    return dir;
+  };
   const fontsConfig = path.join(directory, 'fonts.conf');
   fs.writeFileSync(
     fontsConfig,
@@ -257,7 +271,7 @@ async function createEnvironment(): Promise<Environment> {
     HOME: directory,
     LANG: 'C.UTF-8',
     XDG_RUNTIME_DIR: runtimeDir,
-    XDG_CONFIG_HOME: configDir,
+    XDG_CONFIG_HOME: configDir(1),
     WAYLAND_DISPLAY: socket,
     GDK_BACKEND: 'wayland',
     // GTK's default renderer, on the software Vulkan driver, which draws the
@@ -272,6 +286,7 @@ async function createEnvironment(): Promise<Environment> {
   };
   return {
     env,
+    configDir,
     dispose() {
       weston.kill();
       fs.rmSync(directory, {recursive: true, force: true});
@@ -348,6 +363,9 @@ async function runScenario(
   }
   if (scenario.screenshotDelay != null) {
     env.RNGTK_SCREENSHOT_DELAY = String(scenario.screenshotDelay);
+  }
+  if (scenario.textScale != null) {
+    env.XDG_CONFIG_HOME = environment.configDir(scenario.textScale);
   }
   const result = await runHost(
     host,
