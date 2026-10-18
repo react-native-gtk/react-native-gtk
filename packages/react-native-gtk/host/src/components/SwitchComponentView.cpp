@@ -1,4 +1,4 @@
-#include "SwitchController.h"
+#include "SwitchComponentView.h"
 
 #include "WidgetStyle.h"
 
@@ -12,23 +12,23 @@ void onActiveNotify(
     GObject* /*object*/,
     GParamSpec* /*property*/,
     gpointer data) {
-  static_cast<SwitchController*>(data)->onToggled();
+  static_cast<SwitchComponentView*>(data)->onToggled();
 }
 
 } // namespace
 
-SwitchController::SwitchController(RngtkView* view)
-    : view_(view), switch_(gtk_switch_new()) {
+SwitchComponentView::SwitchComponentView(RngtkView* view)
+    : ComponentView(view), switch_(gtk_switch_new()) {
   g_signal_connect(switch_, "notify::active", G_CALLBACK(onActiveNotify), this);
   setViewNativeChild(view_, switch_);
 }
 
-SwitchController::~SwitchController() {
+SwitchComponentView::~SwitchComponentView() {
   g_signal_handlers_disconnect_by_data(switch_, this);
   setViewNativeChild(view_, nullptr);
 }
 
-void SwitchController::update(const ShadowView& shadowView) {
+void SwitchComponentView::update(const ShadowView& shadowView) {
   tag_ = shadowView.tag;
   eventEmitter_ = std::dynamic_pointer_cast<const SwitchEventEmitter>(
       shadowView.eventEmitter);
@@ -61,7 +61,7 @@ void SwitchController::update(const ShadowView& shadowView) {
   setWidgetStyle(switch_, css);
 }
 
-void SwitchController::runCommand(
+void SwitchComponentView::runCommand(
     const std::string& commandName,
     const folly::dynamic& args) {
   if (commandName == "setValue") {
@@ -71,7 +71,7 @@ void SwitchController::runCommand(
   }
 }
 
-void SwitchController::onToggled() {
+void SwitchComponentView::onToggled() {
   if (!settingValue_ && eventEmitter_) {
     eventEmitter_->onChange(
         {.value = gtk_switch_get_active(GTK_SWITCH(switch_)) != 0,
@@ -79,7 +79,7 @@ void SwitchController::onToggled() {
   }
 }
 
-void SwitchController::setValue(bool value) {
+void SwitchComponentView::setValue(bool value) {
   settingValue_ = true;
   gtk_switch_set_active(GTK_SWITCH(switch_), value);
   settingValue_ = false;

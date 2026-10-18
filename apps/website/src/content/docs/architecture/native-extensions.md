@@ -5,7 +5,8 @@ sidebar:
   order: 2
 ---
 
-Status: accepted, not implemented yet.
+Status: accepted. Step 1 of the plan is done: `ComponentView` and `ComponentRegistry` exist in
+the host, and the built-in components use them.
 
 How packages other than the platform add native code to a React Native GTK app: components,
 native modules and changes to the application itself. The first such package is

@@ -1,17 +1,15 @@
 #include "GtkMountingManager.h"
 
 #include "MainThread.h"
+#include "components/BuiltInComponents.h"
 
 #include <glog/logging.h>
-#include <react/renderer/components/text/ParagraphState.h>
 #include <react/renderer/components/view/ViewProps.h>
-#include <react/renderer/core/ConcreteState.h>
 #include <react/renderer/scheduler/Scheduler.h>
 #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
 
 #include <algorithm>
 #include <numbers>
-#include <string_view>
 #include <type_traits>
 
 namespace rngtk {
@@ -160,64 +158,6 @@ GskTransform* resolveViewTransform(
   return gsk_transform_translate_3d(result, &back);
 }
 
-// Lays out a paragraph's text with the text layout manager that measured it,
-// so it is drawn exactly as it was measured.
-void updateParagraphText(RngtkView* view, const ShadowView& shadowView) {
-  auto state = std::dynamic_pointer_cast<const ConcreteState<ParagraphState>>(
-      shadowView.state);
-  if (!state) {
-    return;
-  }
-  const auto& data = state->getData();
-  auto textLayoutManager = data.layoutManager.lock();
-  if (!textLayoutManager) {
-    return;
-  }
-
-  // Text goes inside the paragraph's padding and border.
-  const auto& layout = shadowView.layoutMetrics;
-  const auto& insets = layout.contentInsets;
-  graphene_rect_t contentBox;
-  graphene_rect_init(
-      &contentBox,
-      static_cast<float>(insets.left),
-      static_cast<float>(insets.top),
-      static_cast<float>(layout.frame.size.width - insets.left - insets.right),
-      static_cast<float>(
-          layout.frame.size.height - insets.top - insets.bottom));
-
-  const auto& paragraphAttributes = data.paragraphAttributes;
-  // numberOfLines without an ellipsis cuts the text at the paragraph's
-  // bottom, which Pango cannot do by itself.
-  std::optional<graphene_rect_t> clip;
-  if (paragraphAttributes.maximumNumberOfLines > 0 &&
-      paragraphAttributes.ellipsizeMode == EllipsizeMode::Clip) {
-    clip = contentBox;
-  }
-
-  setViewText(
-      view,
-      textLayoutManager
-          ->createLayout(
-              data.attributedString, paragraphAttributes, contentBox.size.width)
-          .release(),
-      contentBox.origin,
-      clip);
-}
-
-bool isScrollView(const ShadowView& shadowView) {
-  return std::string_view{shadowView.componentName} == "ScrollView";
-}
-
-// React Native sends onScroll at most once per this time, at most once a
-// frame by default, as on iOS.
-HighResDuration scrollEventThrottle(const ScrollViewProps& props) {
-  constexpr Float kFrameMs = 1000.0F / 60;
-  return props.scrollEventThrottle <= kFrameMs
-      ? HighResDuration::zero()
-      : HighResDuration::fromDOMHighResTimeStamp(props.scrollEventThrottle);
-}
-
 } // namespace
 
 void GtkMountingManager::updateView(
@@ -239,94 +179,21 @@ void GtkMountingManager::updateView(
       std::dynamic_pointer_cast<const TouchEventEmitter>(
           shadowView.eventEmitter);
 
-  if (std::string_view{shadowView.componentName} == "Paragraph") {
-    updateParagraphText(view, shadowView);
+  if (auto componentView = componentViews_.find(shadowView.tag);
+      componentView != componentViews_.end()) {
+    componentView->second->update(shadowView);
   }
-
-  if (auto textInput = textInputs_.find(shadowView.tag);
-      textInput != textInputs_.end()) {
-    textInput->second->update(shadowView);
-  }
-
-  if (auto image = images_.find(shadowView.tag); image != images_.end()) {
-    image->second->update(shadowView);
-  }
-  if (auto control = switches_.find(shadowView.tag);
-      control != switches_.end()) {
-    control->second->update(shadowView);
-  }
-  if (auto indicator = activityIndicators_.find(shadowView.tag);
-      indicator != activityIndicators_.end()) {
-    indicator->second->update(shadowView);
-  }
-
-  if (isScrollView(shadowView)) {
-    const auto& props = static_cast<const ScrollViewProps&>(*shadowView.props);
-    setViewScrollOptions(
-        view,
-        ScrollOptions{
-            .horizontal = props.horizontal,
-            .showsHorizontalIndicator = props.showsHorizontalScrollIndicator,
-            .showsVerticalIndicator = props.showsVerticalScrollIndicator});
-    auto& info = scrollViews_[shadowView.tag];
-    info.state =
-        std::dynamic_pointer_cast<const ScrollViewShadowNode::ConcreteState>(
-            shadowView.state);
-    info.eventEmitter = std::dynamic_pointer_cast<const ScrollViewEventEmitter>(
-        shadowView.eventEmitter);
-    info.scrollEventThrottle = scrollEventThrottle(props);
-  }
-}
-
-void GtkMountingManager::onScroll(Tag tag, const ScrollMetrics& metrics) {
-  auto it = scrollViews_.find(tag);
-  if (it == scrollViews_.end()) {
-    return;
-  }
-  auto& info = it->second;
-
-  // Keeps the shadow tree's offset current, as iOS does, for layout
-  // measurements of the content.
-  if (info.state) {
-    info.state->updateState(
-        [contentOffset = metrics.contentOffset](const ScrollViewState& oldData)
-            -> ScrollViewShadowNode::ConcreteState::SharedData {
-          if (oldData.contentOffset == contentOffset) {
-            return nullptr;
-          }
-          auto newData = oldData;
-          newData.contentOffset = contentOffset;
-          return std::make_shared<const ScrollViewState>(newData);
-        });
-  }
-
-  const auto now = HighResTimeStamp::now();
-  if (!info.eventEmitter ||
-      (info.lastScrollEventTime &&
-       now - *info.lastScrollEventTime <= info.scrollEventThrottle)) {
-    return;
-  }
-  info.lastScrollEventTime = now;
-  ScrollEvent event;
-  event.contentOffset = metrics.contentOffset;
-  event.contentSize = metrics.contentSize;
-  event.containerSize = metrics.containerSize;
-  event.zoomScale = 1;
-  event.timestamp = static_cast<Float>(now.toDOMHighResTimeStamp() / 1000);
-  info.eventEmitter->onScroll(event);
 }
 
 GtkMountingManager::GtkMountingManager(
-    const std::shared_ptr<const ContextContainer>& contextContainer)
-    : textLayoutManager_(
-          std::make_shared<const TextLayoutManager>(contextContainer)) {}
+    const std::shared_ptr<const ContextContainer>& contextContainer) {
+  registerBuiltInComponents(
+      registry_, std::make_shared<const TextLayoutManager>(contextContainer));
+}
 
 GtkMountingManager::~GtkMountingManager() noexcept {
-  // Before the views their editors and images live in.
-  textInputs_.clear();
-  images_.clear();
-  switches_.clear();
-  activityIndicators_.clear();
+  // Before the views they add to.
+  componentViews_.clear();
   for (auto& [tag, widget] : views_) {
     g_object_unref(widget);
   }
@@ -438,50 +305,22 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
       const auto& shadowView = mutation.newChildShadowView;
       GtkWidget* widget = createViewWidget(shadowView.tag);
       views_[shadowView.tag] = GTK_WIDGET(g_object_ref_sink(widget));
-      if (isScrollView(shadowView)) {
-        makeViewScrollable(RNGTK_VIEW(widget));
-        setViewScrollCallback(
-            RNGTK_VIEW(widget),
-            [weakThis = weak_from_this(),
-             tag = shadowView.tag](const ScrollMetrics& metrics) {
-              if (auto strongThis = weakThis.lock()) {
-                strongThis->onScroll(tag, metrics);
-              }
-            });
-      }
-      if (std::string_view{shadowView.componentName} == "TextInput") {
-        textInputs_[shadowView.tag] = std::make_unique<TextInputController>(
-            RNGTK_VIEW(widget), textLayoutManager_);
-      }
-      if (std::string_view{shadowView.componentName} == "Image") {
-        images_[shadowView.tag] =
-            std::make_shared<ImageController>(RNGTK_VIEW(widget));
-      }
-      if (std::string_view{shadowView.componentName} == "Switch") {
-        switches_[shadowView.tag] =
-            std::make_unique<SwitchController>(RNGTK_VIEW(widget));
-      }
-      if (std::string_view{shadowView.componentName} ==
-          "ActivityIndicatorView") {
-        activityIndicators_[shadowView.tag] =
-            std::make_unique<ActivityIndicatorController>(RNGTK_VIEW(widget));
+      if (auto componentView = registry_.createView(
+              shadowView.componentName, RNGTK_VIEW(widget))) {
+        componentViews_[shadowView.tag] = std::move(componentView);
       }
       updateView(widget, shadowView);
       break;
     }
     case ShadowViewMutation::Delete: {
       const auto tag = mutation.oldChildShadowView.tag;
-      // Before the view its editor or image lives in.
-      textInputs_.erase(tag);
-      images_.erase(tag);
-      switches_.erase(tag);
-      activityIndicators_.erase(tag);
+      // Before the view it adds to.
+      componentViews_.erase(tag);
       if (auto it = views_.find(tag); it != views_.end()) {
         g_object_unref(it->second);
         views_.erase(it);
       }
       eventEmitters_.erase(tag);
-      scrollViews_.erase(tag);
       break;
     }
     case ShadowViewMutation::Insert: {
@@ -490,12 +329,24 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
       if (parent == nullptr || child == nullptr) {
         break;
       }
-      insertViewChild(RNGTK_VIEW(parent), child, mutation.index);
+      if (auto componentView = componentViews_.find(mutation.parentTag);
+          componentView != componentViews_.end()) {
+        componentView->second->mountChild(RNGTK_VIEW(child), mutation.index);
+      } else {
+        insertViewChild(RNGTK_VIEW(parent), child, mutation.index);
+      }
       updateView(child, mutation.newChildShadowView);
       break;
     }
     case ShadowViewMutation::Remove: {
-      if (GtkWidget* child = find(mutation.oldChildShadowView.tag)) {
+      GtkWidget* child = find(mutation.oldChildShadowView.tag);
+      if (child == nullptr) {
+        break;
+      }
+      if (auto componentView = componentViews_.find(mutation.parentTag);
+          componentView != componentViews_.end()) {
+        componentView->second->unmountChild(RNGTK_VIEW(child), mutation.index);
+      } else {
         removeViewChild(child);
       }
       break;
@@ -526,43 +377,20 @@ void GtkMountingManager::runCommand(
     Tag tag,
     const std::string& commandName,
     const folly::dynamic& args) {
-  auto view = views_.find(tag);
-  if (view == views_.end()) {
-    return;
+  if (auto componentView = componentViews_.find(tag);
+      componentView != componentViews_.end()) {
+    componentView->second->runCommand(commandName, args);
+  } else {
+    LOG(WARNING) << "Unsupported command " << commandName << " on view " << tag;
   }
-  if (auto textInput = textInputs_.find(tag); textInput != textInputs_.end()) {
-    textInput->second->runCommand(commandName, args);
-    return;
-  }
-  if (auto control = switches_.find(tag); control != switches_.end()) {
-    control->second->runCommand(commandName, args);
-    return;
-  }
-  if (scrollViews_.contains(tag)) {
-    auto* scrollView = RNGTK_VIEW(view->second);
-    if (commandName == "scrollTo") {
-      scrollViewTo(
-          scrollView,
-          Point{
-              .x = static_cast<Float>(args[0].asDouble()),
-              .y = static_cast<Float>(args[1].asDouble())},
-          args[2].asBool());
-      return;
-    }
-    if (commandName == "scrollToEnd") {
-      scrollViewToEnd(scrollView, args[0].asBool());
-      return;
-    }
-    if (commandName == "flashScrollIndicators") {
-      // GTK shows its overlay scrollbars whenever the pointer moves.
-      return;
-    }
-  }
-  LOG(WARNING) << "Unsupported command " << commandName << " on view " << tag;
 }
 
 ComponentRegistryFactory GtkMountingManager::getComponentRegistryFactory() {
-  return getDefaultComponentRegistryFactory();
+  return registry_.componentRegistryFactory();
+}
+
+bool GtkMountingManager::hasComponent(const std::string& name) {
+  return registry_.hasComponent(name);
 }
 
 void GtkMountingManager::setSchedulerTaskExecutor(

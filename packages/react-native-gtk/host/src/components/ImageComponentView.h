@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ViewWidget.h"
+#include "ComponentView.h"
 
 #include <react/renderer/components/image/ImageShadowNode.h>
 #include <react/renderer/imagemanager/GtkImageLoader.h>
@@ -15,15 +15,14 @@ using namespace facebook::react;
 // Drives the view of an Image component, as iOS's RCTImageComponentView
 // does: follows the image request in its state, shows the image, and sends
 // onLoadStart, onProgress, onLoad, onError and onLoadEnd. Main thread only.
-class ImageController : public std::enable_shared_from_this<ImageController> {
+class ImageComponentView
+    : public ComponentView,
+      public std::enable_shared_from_this<ImageComponentView> {
  public:
-  explicit ImageController(RngtkView* view);
-  ~ImageController();
+  explicit ImageComponentView(RngtkView* view);
+  ~ImageComponentView() override;
 
-  ImageController(const ImageController&) = delete;
-  ImageController& operator=(const ImageController&) = delete;
-
-  void update(const ShadowView& shadowView);
+  void update(const ShadowView& shadowView) override;
 
  private:
   class Observer;
@@ -38,7 +37,6 @@ class ImageController : public std::enable_shared_from_this<ImageController> {
 
   void updateViewImage();
 
-  RngtkView* view_;
   std::shared_ptr<const ImageProps> props_;
   std::shared_ptr<const ImageEventEmitter> eventEmitter_;
   LayoutMetrics layoutMetrics_;

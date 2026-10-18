@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ViewWidget.h"
+#include "ComponentView.h"
 
 #include <gtk/gtk.h>
 #include <react/renderer/components/iostextinput/TextInputShadowNode.h>
@@ -20,19 +20,17 @@ using namespace facebook::react;
 // and reports edits, selection, focus and key presses back, with the event
 // counting protocol of the iOS implementation, whose shadow node this
 // platform uses. Main thread only.
-class TextInputController {
+class TextInputComponentView : public ComponentView {
  public:
-  TextInputController(
+  TextInputComponentView(
       RngtkView* view,
       std::shared_ptr<const TextLayoutManager> textLayoutManager);
-  ~TextInputController();
+  ~TextInputComponentView() override;
 
-  TextInputController(const TextInputController&) = delete;
-  TextInputController& operator=(const TextInputController&) = delete;
+  void update(const ShadowView& shadowView) override;
 
-  void update(const ShadowView& shadowView);
-
-  void runCommand(const std::string& commandName, const folly::dynamic& args);
+  void runCommand(const std::string& commandName, const folly::dynamic& args)
+      override;
 
   // GTK signal handlers.
   void onTextChanged();
@@ -73,7 +71,6 @@ class TextInputController {
   TextAttributes baseTextAttributes() const;
   TextInputEventEmitter::Metrics metrics() const;
 
-  RngtkView* view_;
   std::shared_ptr<const TextLayoutManager> textLayoutManager_;
   // The view's native child; null once GTK destroys it.
   GtkWidget* editor_{nullptr};

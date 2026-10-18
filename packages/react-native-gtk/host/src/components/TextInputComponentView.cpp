@@ -1,4 +1,4 @@
-#include "TextInputController.h"
+#include "TextInputComponentView.h"
 
 #include <glog/logging.h>
 
@@ -67,8 +67,8 @@ void installStyleSheet() {
   g_object_unref(provider);
 }
 
-TextInputController* controllerFrom(gpointer data) {
-  return static_cast<TextInputController*>(data);
+TextInputComponentView* controllerFrom(gpointer data) {
+  return static_cast<TextInputComponentView*>(data);
 }
 
 void onChanged(gpointer /*instance*/, gpointer controller) {
@@ -183,16 +183,16 @@ void setTagFromAttributes(GtkTextTag* tag, PangoAttrList* attributes) {
 
 } // namespace
 
-TextInputController::TextInputController(
+TextInputComponentView::TextInputComponentView(
     RngtkView* view,
     std::shared_ptr<const TextLayoutManager> textLayoutManager)
-    : view_(view), textLayoutManager_(std::move(textLayoutManager)) {}
+    : ComponentView(view), textLayoutManager_(std::move(textLayoutManager)) {}
 
-TextInputController::~TextInputController() {
+TextInputComponentView::~TextInputComponentView() {
   destroyEditor();
 }
 
-void TextInputController::connect(
+void TextInputComponentView::connect(
     gpointer instance,
     const char* signal,
     GCallback callback) {
@@ -204,7 +204,7 @@ void TextInputController::connect(
   }
 }
 
-void TextInputController::createEditor(bool multiline) {
+void TextInputComponentView::createEditor(bool multiline) {
   destroyEditor();
   installStyleSheet();
   multiline_ = multiline;
@@ -248,7 +248,7 @@ void TextInputController::createEditor(bool multiline) {
   setViewNativeChild(view_, editor_);
 }
 
-void TextInputController::destroyEditor() {
+void TextInputComponentView::destroyEditor() {
   if (editor_ != nullptr) {
     // The instances live as long as the editor.
     for (gpointer instance : connectedInstances_) {
@@ -263,7 +263,7 @@ void TextInputController::destroyEditor() {
   textTag_ = nullptr;
 }
 
-void TextInputController::update(const ShadowView& shadowView) {
+void TextInputComponentView::update(const ShadowView& shadowView) {
   tag_ = shadowView.tag;
   layoutMetrics_ = shadowView.layoutMetrics;
   eventEmitter_ = std::dynamic_pointer_cast<const TextInputEventEmitter>(
@@ -305,7 +305,7 @@ void TextInputController::update(const ShadowView& shadowView) {
   updatePlaceholder();
 }
 
-void TextInputController::applyProps(const TextInputProps& props) {
+void TextInputComponentView::applyProps(const TextInputProps& props) {
   const bool editable = props.traits.editable && !props.readOnly;
   if (multiline_) {
     gtk_text_view_set_editable(GTK_TEXT_VIEW(editor_), editable);
@@ -325,7 +325,7 @@ void TextInputController::applyProps(const TextInputProps& props) {
       props.maxLength == std::numeric_limits<int>::max() ? 0 : props.maxLength);
 }
 
-void TextInputController::applyState(
+void TextInputComponentView::applyState(
     const std::shared_ptr<const TextInputShadowNode::ConcreteState>& state,
     bool isFirstState) {
   state_ = state;
@@ -349,7 +349,7 @@ void TextInputController::applyState(
   }
 }
 
-void TextInputController::applyTextAttributes(
+void TextInputComponentView::applyTextAttributes(
     const TextAttributes& textAttributes) {
   PangoAttrList* attributes =
       textLayoutManager_->createTextAttributes(textAttributes);
@@ -379,7 +379,7 @@ void TextInputController::applyTextAttributes(
   pango_attr_list_unref(attributes);
 }
 
-void TextInputController::updatePlaceholder() {
+void TextInputComponentView::updatePlaceholder() {
   if (!props_ || props_->placeholder.empty() || !text().empty()) {
     setViewText(view_, nullptr, {}, std::nullopt);
     return;
@@ -417,7 +417,7 @@ void TextInputController::updatePlaceholder() {
       std::nullopt);
 }
 
-Float TextInputController::singleLineBaseline() const {
+Float TextInputComponentView::singleLineBaseline() const {
   // A single line is centered vertically, as on iOS and Android.
   AttributedString emptyLine;
   emptyLine.setBaseTextAttributes(baseTextAttributes());
@@ -432,7 +432,7 @@ Float TextInputController::singleLineBaseline() const {
       static_cast<Float>(pango_layout_get_baseline(layout.get())) / PANGO_SCALE;
 }
 
-void TextInputController::updateState() {
+void TextInputComponentView::updateState() {
   if (!state_) {
     return;
   }
@@ -459,7 +459,7 @@ void TextInputController::updateState() {
   state_->updateState(std::move(data));
 }
 
-void TextInputController::onTextChanged() {
+void TextInputComponentView::onTextChanged() {
   if (multiline_ && textTag_ != nullptr) {
     GtkTextBuffer* buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(editor_));
     GtkTextIter start;
@@ -482,7 +482,7 @@ void TextInputController::onTextChanged() {
   }
 }
 
-void TextInputController::onSelectionChanged() {
+void TextInputComponentView::onSelectionChanged() {
   if (comingFromJS_) {
     return;
   }
@@ -496,7 +496,7 @@ void TextInputController::onSelectionChanged() {
   }
 }
 
-void TextInputController::onFocusEntered() {
+void TextInputComponentView::onFocusEntered() {
   if (props_ && props_->traits.clearTextOnFocus) {
     setText("");
   }
@@ -508,7 +508,7 @@ void TextInputController::onFocusEntered() {
   }
 }
 
-void TextInputController::onMapped() {
+void TextInputComponentView::onMapped() {
   // As on iOS, which focuses the input when it first enters a window.
   if (!didAutoFocus_ && props_ && props_->autoFocus) {
     didAutoFocus_ = true;
@@ -516,18 +516,18 @@ void TextInputController::onMapped() {
   }
 }
 
-void TextInputController::onFocusLeft() {
+void TextInputComponentView::onFocusLeft() {
   if (eventEmitter_) {
     eventEmitter_->onEndEditing(metrics());
     eventEmitter_->onBlur(metrics());
   }
 }
 
-void TextInputController::onActivate() {
+void TextInputComponentView::onActivate() {
   submit();
 }
 
-bool TextInputController::onKeyPressed(guint keyval, GdkModifierType state) {
+bool TextInputComponentView::onKeyPressed(guint keyval, GdkModifierType state) {
   const bool isReturn = keyval == GDK_KEY_Return ||
       keyval == GDK_KEY_KP_Enter || keyval == GDK_KEY_ISO_Enter;
   // The text the emitter turns into React Native's key names.
@@ -561,7 +561,7 @@ bool TextInputController::onKeyPressed(guint keyval, GdkModifierType state) {
   return false;
 }
 
-bool TextInputController::submit() {
+bool TextInputComponentView::submit() {
   if (!props_) {
     return false;
   }
@@ -577,7 +577,7 @@ bool TextInputController::submit() {
   return submits;
 }
 
-void TextInputController::focus() {
+void TextInputComponentView::focus() {
   if (editor_ == nullptr) {
     return;
   }
@@ -589,13 +589,13 @@ void TextInputController::focus() {
   }
 }
 
-void TextInputController::blur() {
+void TextInputComponentView::blur() {
   if (editor_ != nullptr && gtk_widget_has_focus(editor_)) {
     gtk_root_set_focus(gtk_widget_get_root(editor_), nullptr);
   }
 }
 
-void TextInputController::runCommand(
+void TextInputComponentView::runCommand(
     const std::string& commandName,
     const folly::dynamic& args) {
   if (commandName == "focus") {
@@ -627,7 +627,7 @@ void TextInputController::runCommand(
   }
 }
 
-std::string TextInputController::text() const {
+std::string TextInputComponentView::text() const {
   if (editor_ == nullptr) {
     return {};
   }
@@ -644,7 +644,7 @@ std::string TextInputController::text() const {
   return result;
 }
 
-void TextInputController::setText(const std::string& text) {
+void TextInputComponentView::setText(const std::string& text) {
   if (editor_ == nullptr) {
     return;
   }
@@ -662,7 +662,7 @@ void TextInputController::setText(const std::string& text) {
   setSelection(std::min(start, length), std::min(end, length));
 }
 
-std::pair<int, int> TextInputController::selection() const {
+std::pair<int, int> TextInputComponentView::selection() const {
   if (editor_ == nullptr) {
     return {0, 0};
   }
@@ -681,7 +681,7 @@ std::pair<int, int> TextInputController::selection() const {
   return {start, end};
 }
 
-void TextInputController::setSelection(int start, int end) {
+void TextInputComponentView::setSelection(int start, int end) {
   if (editor_ == nullptr) {
     return;
   }
@@ -699,7 +699,7 @@ void TextInputController::setSelection(int start, int end) {
   gtk_text_buffer_select_range(buffer, &endIter, &startIter);
 }
 
-TextAttributes TextInputController::baseTextAttributes() const {
+TextAttributes TextInputComponentView::baseTextAttributes() const {
   // An empty input's state lacks them: the shadow node only stores the React
   // tree's text when its content changes, and empty text never does.
   if (state_) {
@@ -713,7 +713,7 @@ TextAttributes TextInputController::baseTextAttributes() const {
                 : TextAttributes::defaultTextAttributes();
 }
 
-TextInputEventEmitter::Metrics TextInputController::metrics() const {
+TextInputEventEmitter::Metrics TextInputComponentView::metrics() const {
   const auto currentText = text();
   const auto [start, end] = selection();
   const auto selectionStart = utf16Offset(currentText, start);

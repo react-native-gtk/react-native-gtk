@@ -62,24 +62,30 @@ include(Dependencies)
 include(ReactNative)
 
 add_executable(rngtk-host
-  src/ActivityIndicatorController.cpp
   src/ComponentRegistry.cpp
+  src/ComponentView.cpp
   src/DevelopmentAids.cpp
   src/GtkMountingManager.cpp
   src/HttpClient.cpp
-  src/ImageController.cpp
   src/ImageLoader.cpp
   src/MainThread.cpp
   src/NetworkThread.cpp
   src/PlatformConstantsModule.cpp
   src/SurfacePointerHandler.cpp
   src/SurfaceTouchHandler.cpp
-  src/SwitchController.cpp
-  src/TextInputController.cpp
   src/ViewWidget.cpp
   src/WebSocketClient.cpp
   src/WidgetStyle.cpp
+  src/components/ActivityIndicatorComponentView.cpp
+  src/components/BuiltInComponents.cpp
+  src/components/ImageComponentView.cpp
+  src/components/ParagraphComponentView.cpp
+  src/components/ScrollViewComponentView.cpp
+  src/components/SwitchComponentView.cpp
+  src/components/TextInputComponentView.cpp
   src/main.cpp)
+# The components include the host's headers as their own.
+target_include_directories(rngtk-host PRIVATE src)
 target_link_libraries(rngtk-host
   PRIVATE
     PkgConfig::GTK4

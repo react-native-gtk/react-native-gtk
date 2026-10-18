@@ -34,15 +34,21 @@ never copy upstream code except through the mechanisms below.
     sources with ours, as done for `react_renderer_textlayoutmanager`. Never edit upstream.
   - Text is measured and drawn with the same Pango layout (`TextLayoutManager::createLayout`),
     so measurement and drawing cannot disagree. Keep it that way.
+  - Components register in `ComponentRegistry`: a descriptor for the shadow tree and, when a
+    plain view is not enough, a `ComponentView` (`host/src/components/`), the counterpart of
+    iOS's component views and Android's view managers. It adds content to the instance's view,
+    runs commands, and decides where React children go (`mountChild`, as ScrollView puts its
+    content in its viewport). `GtkMountingManager` applies what every view has, and keeps no
+    code for any one component. The built-in components register in `BuiltInComponents.cpp`.
   - Images follow Fabric's design, as on iOS: the shadow node picks a source and asks the image
     manager (`host/platform/.../imagemanager`, replacing ReactCommon's placeholder), which loads
     with the host's `GtkImageLoader` (`ImageLoader.cpp`, through the context container). The
-    mounting layer's `ImageController` observes the request in the node's state, sends the load
+    mounting layer's `ImageComponentView` observes the request in the node's state, sends the load
     events and hands the texture to the view. The same loader serves ReactCxxPlatform's
     `ImageLoaderModule` (`Image.getSize`, `prefetch`, `queryCache`).
   - `Switch` and `ActivityIndicator` use the components JavaScript picks off Android, iOS's:
     upstream's `AppleSwitchShadowNode.h`, sized like a `GtkSwitch`
-    (`host/platform/.../switch`), and the codegen `ActivityIndicatorView`. Their controllers
+    (`host/platform/.../switch`), and the codegen `ActivityIndicatorView`. Their component views
     drive a `GtkSwitch` and a `GtkSpinner`, styled through `WidgetStyle.h`, never per-widget
     style providers.
   - Decode images with glycin (`glycin-2`, and `glycin-gtk4-2` for textures), which sandboxes its
@@ -67,7 +73,7 @@ never copy upstream code except through the mechanisms below.
   - Layout uses the window surface's fractional scale (`gdk_surface_get_scale`), and runs again
     when it changes.
   - `TextInput` uses upstream's iOS flavor (plain C++), built by `ReactNative.cmake`.
-    `TextInputController` drives a `GtkText` or `GtkTextView` with the iOS implementation's
+    `TextInputComponentView` drives a `GtkText` or `GtkTextView` with the iOS implementation's
     event counting protocol (`RCTTextInputComponentView.mm`); keep the two in step.
   - Network clients (`HttpClient.cpp`, `WebSocketClient.cpp`) use libsoup on `NetworkThread`,
     never the main loop: React Native waits for some requests synchronously, on the main thread.

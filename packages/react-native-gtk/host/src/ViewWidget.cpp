@@ -476,11 +476,6 @@ GtkWidget* createViewWidget(facebook::react::Tag tag) {
 }
 
 void insertViewChild(RngtkView* parent, GtkWidget* child, int index) {
-  if (auto* scroll = parent->state->scroll.get()) {
-    // A ScrollView has one child, its content container.
-    gtk_viewport_set_child(scroll->viewport, child);
-    return;
-  }
   // React children come after the native child, if any.
   GtkWidget* previousSibling = parent->state->nativeChild;
   for (int i = 0; i < index; ++i) {
@@ -496,12 +491,13 @@ void insertViewChild(RngtkView* parent, GtkWidget* child, int index) {
 }
 
 void removeViewChild(GtkWidget* child) {
-  GtkWidget* parent = gtk_widget_get_parent(child);
-  if (GTK_IS_VIEWPORT(parent)) {
-    gtk_viewport_set_child(GTK_VIEWPORT(parent), nullptr);
-  } else if (parent != nullptr) {
+  if (gtk_widget_get_parent(child) != nullptr) {
     gtk_widget_unparent(child);
   }
+}
+
+facebook::react::Tag viewTag(RngtkView* view) {
+  return view->state->tag;
 }
 
 void setViewPointerEvents(
@@ -785,6 +781,10 @@ void setViewScrollOptions(RngtkView* view, const ScrollOptions& options) {
       scroll.scrolledWindow,
       policy(options.horizontal, options.showsHorizontalIndicator),
       policy(!options.horizontal, options.showsVerticalIndicator));
+}
+
+void setViewScrollContent(RngtkView* view, GtkWidget* content) {
+  gtk_viewport_set_child(view->state->scroll->viewport, content);
 }
 
 void setViewScrollCallback(

@@ -1,4 +1,4 @@
-#include "ActivityIndicatorController.h"
+#include "ActivityIndicatorComponentView.h"
 
 #include "WidgetStyle.h"
 
@@ -6,16 +6,16 @@
 
 namespace rngtk {
 
-ActivityIndicatorController::ActivityIndicatorController(RngtkView* view)
-    : view_(view), spinner_(gtk_spinner_new()) {
+ActivityIndicatorComponentView::ActivityIndicatorComponentView(RngtkView* view)
+    : ComponentView(view), spinner_(gtk_spinner_new()) {
   setViewNativeChild(view_, spinner_);
 }
 
-ActivityIndicatorController::~ActivityIndicatorController() {
+ActivityIndicatorComponentView::~ActivityIndicatorComponentView() {
   setViewNativeChild(view_, nullptr);
 }
 
-void ActivityIndicatorController::update(const ShadowView& shadowView) {
+void ActivityIndicatorComponentView::update(const ShadowView& shadowView) {
   const auto props =
       std::dynamic_pointer_cast<const ActivityIndicatorViewProps>(
           shadowView.props);

@@ -76,6 +76,8 @@ void insertViewChild(RngtkView* parent, GtkWidget* child, int index);
 // Removes `child` from its parent, as a mount does.
 void removeViewChild(GtkWidget* child);
 
+facebook::react::Tag viewTag(RngtkView* view);
+
 // Sets where the view goes in its parent, in logical pixels.
 void setViewFrame(RngtkView* view, const facebook::react::Rect& frame);
 
@@ -152,6 +154,10 @@ struct ScrollMetrics {
   facebook::react::Size contentSize;
   facebook::react::Size containerSize;
 };
+
+// For a view made scrollable: shows `content`, the content container, in its
+// scrolled window. Null removes it.
+void setViewScrollContent(RngtkView* view, GtkWidget* content);
 
 // For a view made scrollable: calls `callback` whenever it scrolls.
 void setViewScrollCallback(

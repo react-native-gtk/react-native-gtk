@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ViewWidget.h"
+#include "ComponentView.h"
 
 #include <folly/dynamic.h>
 #include <react/renderer/components/FBReactNativeSpec/EventEmitters.h>
@@ -18,16 +18,14 @@ using namespace facebook::react;
 // Drives the GtkSwitch of a Switch view, as iOS's RCTSwitchComponentView
 // drives a UISwitch: applies value, disabled and colors, reports the user's
 // toggles with onChange, and runs setValue. Main thread only.
-class SwitchController {
+class SwitchComponentView : public ComponentView {
  public:
-  explicit SwitchController(RngtkView* view);
-  ~SwitchController();
+  explicit SwitchComponentView(RngtkView* view);
+  ~SwitchComponentView() override;
 
-  SwitchController(const SwitchController&) = delete;
-  SwitchController& operator=(const SwitchController&) = delete;
-
-  void update(const ShadowView& shadowView);
-  void runCommand(const std::string& commandName, const folly::dynamic& args);
+  void update(const ShadowView& shadowView) override;
+  void runCommand(const std::string& commandName, const folly::dynamic& args)
+      override;
 
   // From the GtkSwitch.
   void onToggled();
@@ -36,7 +34,6 @@ class SwitchController {
   // Without reporting it.
   void setValue(bool value);
 
-  RngtkView* view_;
   GtkWidget* switch_;
   Tag tag_{};
   std::shared_ptr<const SwitchEventEmitter> eventEmitter_;

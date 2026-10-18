@@ -1,16 +1,10 @@
 #pragma once
 
-#include "ActivityIndicatorController.h"
-#include "ImageController.h"
+#include "ComponentRegistry.h"
 #include "SurfaceTouchHandler.h"
-#include "SwitchController.h"
-#include "TextInputController.h"
 #include "ViewWidget.h"
 
-#include <React/Timing.h>
 #include <gtk/gtk.h>
-#include <react/renderer/components/scrollview/ScrollViewEventEmitter.h>
-#include <react/renderer/components/scrollview/ScrollViewShadowNode.h>
 #include <react/renderer/uimanager/IMountingManager.h>
 
 #include <deque>
@@ -24,10 +18,11 @@ namespace rngtk {
 
 using namespace facebook::react;
 
-// Applies React Native's mounting transactions to GTK widgets: one widget per
-// view, created, moved, updated and destroyed as each transaction says.
-// React Native calls it on its JavaScript thread; widgets are only touched on
-// the GTK main thread.
+// Applies React Native's mounting transactions to GTK widgets: one view per
+// shadow view, created, moved, updated and destroyed as each transaction
+// says, with the component view its component registers, if any. React
+// Native calls it on its JavaScript thread; widgets are only touched on the
+// GTK main thread.
 class GtkMountingManager
     : public IMountingManager,
       public std::enable_shared_from_this<GtkMountingManager> {
@@ -63,6 +58,8 @@ class GtkMountingManager
 
   ComponentRegistryFactory getComponentRegistryFactory() override;
 
+  bool hasComponent(const std::string& name) override;
+
   void setSchedulerTaskExecutor(
       SchedulerTaskExecutor&& schedulerTaskExecutor) noexcept override;
 
@@ -76,40 +73,24 @@ class GtkMountingManager
 
   void applyMutation(const ShadowViewMutation& mutation);
 
-  // Applies a view's latest props, layout, state and event emitter.
+  // Applies what every view has from its props and layout, then passes the
+  // shadow view to its component view, if any.
   void updateView(GtkWidget* widget, const ShadowView& shadowView);
-
-  void onScroll(Tag tag, const ScrollMetrics& metrics);
 
   void runCommand(
       Tag tag,
       const std::string& commandName,
       const folly::dynamic& args);
 
-  struct ScrollViewInfo {
-    std::shared_ptr<const ScrollViewShadowNode::ConcreteState> state;
-    std::shared_ptr<const ScrollViewEventEmitter> eventEmitter;
-    // The shortest time between two onScroll events.
-    HighResDuration scrollEventThrottle;
-    std::optional<HighResTimeStamp> lastScrollEventTime;
-  };
+  ComponentRegistry registry_;
 
   // Owned references to every view's widget, by tag. A surface's root view
   // has the surface's ID as its tag.
   std::unordered_map<Tag, GtkWidget*> views_;
-
+  // The component views of the views that have one, by tag.
+  std::unordered_map<Tag, std::shared_ptr<ComponentView>> componentViews_;
   // Where each view's touch and pointer events go, by tag.
   std::unordered_map<Tag, SharedTouchEventEmitter> eventEmitters_;
-
-  std::unordered_map<Tag, ScrollViewInfo> scrollViews_;
-
-  std::shared_ptr<const TextLayoutManager> textLayoutManager_;
-  std::unordered_map<Tag, std::unique_ptr<TextInputController>> textInputs_;
-
-  std::unordered_map<Tag, std::shared_ptr<ImageController>> images_;
-  std::unordered_map<Tag, std::unique_ptr<SwitchController>> switches_;
-  std::unordered_map<Tag, std::unique_ptr<ActivityIndicatorController>>
-      activityIndicators_;
 
   struct PendingTransaction {
     SurfaceId surfaceId;

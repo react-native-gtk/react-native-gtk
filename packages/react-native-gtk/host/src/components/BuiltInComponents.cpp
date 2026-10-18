@@ -1,0 +1,53 @@
+#include "BuiltInComponents.h"
+
+#include "ActivityIndicatorComponentView.h"
+#include "ImageComponentView.h"
+#include "ParagraphComponentView.h"
+#include "ScrollViewComponentView.h"
+#include "SwitchComponentView.h"
+#include "TextInputComponentView.h"
+
+#include <react/renderer/components/FBReactNativeSpec/ComponentDescriptors.h>
+#include <react/renderer/components/image/ImageComponentDescriptor.h>
+#include <react/renderer/components/iostextinput/TextInputComponentDescriptor.h>
+#include <react/renderer/components/modal/ModalHostViewComponentDescriptor.h>
+#include <react/renderer/components/scrollview/ScrollViewComponentDescriptor.h>
+#include <react/renderer/components/switch/AppleSwitchComponentDescriptor.h>
+#include <react/renderer/components/text/ParagraphComponentDescriptor.h>
+#include <react/renderer/components/text/RawTextComponentDescriptor.h>
+#include <react/renderer/components/text/TextComponentDescriptor.h>
+#include <react/renderer/components/view/ViewComponentDescriptor.h>
+
+namespace rngtk {
+
+using namespace facebook::react;
+
+void registerBuiltInComponents(
+    ComponentRegistry& registry,
+    const std::shared_ptr<const TextLayoutManager>& textLayoutManager) {
+  registry.add<ActivityIndicatorViewComponentDescriptor>([](RngtkView* view) {
+    return std::make_shared<ActivityIndicatorComponentView>(view);
+  });
+  registry.add<ImageComponentDescriptor>([](RngtkView* view) {
+    return std::make_shared<ImageComponentView>(view);
+  });
+  registry.add<ModalHostViewComponentDescriptor>();
+  registry.add<ParagraphComponentDescriptor>([](RngtkView* view) {
+    return std::make_shared<ParagraphComponentView>(view);
+  });
+  registry.add<RawTextComponentDescriptor>();
+  registry.add<ScrollViewComponentDescriptor>([](RngtkView* view) {
+    return std::make_shared<ScrollViewComponentView>(view);
+  });
+  registry.add<SwitchComponentDescriptor>([](RngtkView* view) {
+    return std::make_shared<SwitchComponentView>(view);
+  });
+  registry.add<TextComponentDescriptor>();
+  registry.add<TextInputComponentDescriptor>([textLayoutManager](
+                                                 RngtkView* view) {
+    return std::make_shared<TextInputComponentView>(view, textLayoutManager);
+  });
+  registry.add<ViewComponentDescriptor>();
+}
+
+} // namespace rngtk

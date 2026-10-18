@@ -1,54 +1,30 @@
-// The native components this host supports. React Native declares
-// getDefaultComponentRegistryFactory() and leaves its definition to each
-// platform.
+#include "ComponentRegistry.h"
 
-#include <react/renderer/componentregistry/ComponentDescriptorFactory.h>
-#include <react/renderer/componentregistry/ComponentDescriptorProviderRegistry.h>
-#include <react/renderer/components/FBReactNativeSpec/ComponentDescriptors.h>
-#include <react/renderer/components/image/ImageComponentDescriptor.h>
-#include <react/renderer/components/iostextinput/TextInputComponentDescriptor.h>
-#include <react/renderer/components/modal/ModalHostViewComponentDescriptor.h>
-#include <react/renderer/components/scrollview/ScrollViewComponentDescriptor.h>
-#include <react/renderer/components/switch/AppleSwitchComponentDescriptor.h>
-#include <react/renderer/components/text/ParagraphComponentDescriptor.h>
-#include <react/renderer/components/text/RawTextComponentDescriptor.h>
-#include <react/renderer/components/text/TextComponentDescriptor.h>
-#include <react/renderer/components/view/ViewComponentDescriptor.h>
+#include <react/renderer/componentregistry/componentNameByReactViewName.h>
 
-namespace facebook::react {
+namespace rngtk {
 
-ComponentRegistryFactory getDefaultComponentRegistryFactory() {
-  return [](const EventDispatcher::Weak& eventDispatcher,
-            const std::shared_ptr<const ContextContainer>& contextContainer) {
-    static auto providerRegistry = [] {
-      auto registry = std::make_shared<ComponentDescriptorProviderRegistry>();
-      registry->add(
-          concreteComponentDescriptorProvider<
-              ActivityIndicatorViewComponentDescriptor>());
-      registry->add(
-          concreteComponentDescriptorProvider<ImageComponentDescriptor>());
-      registry->add(
-          concreteComponentDescriptorProvider<
-              ModalHostViewComponentDescriptor>());
-      registry->add(
-          concreteComponentDescriptorProvider<ParagraphComponentDescriptor>());
-      registry->add(
-          concreteComponentDescriptorProvider<RawTextComponentDescriptor>());
-      registry->add(
-          concreteComponentDescriptorProvider<ScrollViewComponentDescriptor>());
-      registry->add(
-          concreteComponentDescriptorProvider<SwitchComponentDescriptor>());
-      registry->add(
-          concreteComponentDescriptorProvider<TextComponentDescriptor>());
-      registry->add(
-          concreteComponentDescriptorProvider<TextInputComponentDescriptor>());
-      registry->add(
-          concreteComponentDescriptorProvider<ViewComponentDescriptor>());
-      return registry;
-    }();
-    return providerRegistry->createComponentDescriptorRegistry(
+std::shared_ptr<ComponentView> ComponentRegistry::createView(
+    std::string_view componentName,
+    RngtkView* view) const {
+  auto createView = createViews_.find(std::string(componentName));
+  return createView != createViews_.end() ? createView->second(view) : nullptr;
+}
+
+bool ComponentRegistry::hasComponent(const std::string& name) const {
+  // JavaScript may use a component's legacy name, such as RCTView.
+  return names_.contains(facebook::react::componentNameByReactViewName(name));
+}
+
+facebook::react::ComponentRegistryFactory
+ComponentRegistry::componentRegistryFactory() const {
+  return [providers = providers_](
+             const facebook::react::EventDispatcher::Weak& eventDispatcher,
+             const std::shared_ptr<const facebook::react::ContextContainer>&
+                 contextContainer) {
+    return providers->createComponentDescriptorRegistry(
         {eventDispatcher, contextContainer, nullptr});
   };
 }
 
-} // namespace facebook::react
+} // namespace rngtk

@@ -1,4 +1,4 @@
-#include "ImageController.h"
+#include "ImageComponentView.h"
 
 #include "MainThread.h"
 
@@ -27,23 +27,23 @@ float imageScale(const std::string& uri) {
 
 // Passes a request's responses, from any thread, to the controller on the
 // main thread.
-class ImageController::Observer
+class ImageComponentView::Observer
     : public ImageResponseObserver,
-      public std::enable_shared_from_this<ImageController::Observer> {
+      public std::enable_shared_from_this<ImageComponentView::Observer> {
  public:
-  explicit Observer(std::weak_ptr<ImageController> controller)
+  explicit Observer(std::weak_ptr<ImageComponentView> controller)
       : controller_(std::move(controller)) {}
 
   void didReceiveProgress(float progress, int64_t loaded, int64_t total)
       const override {
-    deliver([progress, loaded, total](ImageController& controller) {
+    deliver([progress, loaded, total](ImageComponentView& controller) {
       controller.onProgress(progress, loaded, total);
     });
   }
 
   void didReceiveImage(const ImageResponse& imageResponse) const override {
     deliver([texture = std::static_pointer_cast<GdkTexture>(
-                 imageResponse.getImage())](ImageController& controller) {
+                 imageResponse.getImage())](ImageComponentView& controller) {
       controller.onImage(texture);
     });
   }
@@ -51,12 +51,14 @@ class ImageController::Observer
   void didReceiveFailure(const ImageLoadError& error) const override {
     const auto info =
         std::static_pointer_cast<ImageErrorInfo>(error.getError());
-    deliver([info = info ? *info : ImageErrorInfo{}](
-                ImageController& controller) { controller.onFailure(info); });
+    deliver([info = info ? *info
+                         : ImageErrorInfo{}](ImageComponentView& controller) {
+      controller.onFailure(info);
+    });
   }
 
  private:
-  void deliver(std::function<void(ImageController&)> task) const {
+  void deliver(std::function<void(ImageComponentView&)> task) const {
     runOnMainThread([controller = controller_,
                      self = shared_from_this(),
                      task = std::move(task)] {
@@ -67,16 +69,16 @@ class ImageController::Observer
     });
   }
 
-  std::weak_ptr<ImageController> controller_;
+  std::weak_ptr<ImageComponentView> controller_;
 };
 
-ImageController::ImageController(RngtkView* view) : view_(view) {}
+ImageComponentView::ImageComponentView(RngtkView* view) : ComponentView(view) {}
 
-ImageController::~ImageController() {
+ImageComponentView::~ImageComponentView() {
   unsubscribe();
 }
 
-void ImageController::update(const ShadowView& shadowView) {
+void ImageComponentView::update(const ShadowView& shadowView) {
   props_ = std::dynamic_pointer_cast<const ImageProps>(shadowView.props);
   eventEmitter_ = std::dynamic_pointer_cast<const ImageEventEmitter>(
       shadowView.eventEmitter);
@@ -97,7 +99,7 @@ void ImageController::update(const ShadowView& shadowView) {
   updateViewImage();
 }
 
-void ImageController::subscribe(
+void ImageComponentView::subscribe(
     std::shared_ptr<const ImageShadowNode::ConcreteState> state) {
   unsubscribe();
   state_ = std::move(state);
@@ -106,7 +108,7 @@ void ImageController::subscribe(
       observer_);
 }
 
-void ImageController::unsubscribe() {
+void ImageComponentView::unsubscribe() {
   if (state_ && observer_) {
     state_->getData().getImageRequest().getObserverCoordinator().removeObserver(
         observer_);
@@ -114,7 +116,7 @@ void ImageController::unsubscribe() {
   observer_.reset();
 }
 
-void ImageController::onProgress(
+void ImageComponentView::onProgress(
     double progress,
     int64_t loaded,
     int64_t total) {
@@ -123,7 +125,7 @@ void ImageController::onProgress(
   }
 }
 
-void ImageController::onImage(GtkImageLoader::Texture texture) {
+void ImageComponentView::onImage(GtkImageLoader::Texture texture) {
   texture_ = std::move(texture);
   updateViewImage();
   if (eventEmitter_ && state_) {
@@ -139,7 +141,7 @@ void ImageController::onImage(GtkImageLoader::Texture texture) {
   }
 }
 
-void ImageController::onFailure(const ImageErrorInfo& error) {
+void ImageComponentView::onFailure(const ImageErrorInfo& error) {
   texture_.reset();
   updateViewImage();
   if (eventEmitter_) {
@@ -148,7 +150,7 @@ void ImageController::onFailure(const ImageErrorInfo& error) {
   }
 }
 
-void ImageController::updateViewImage() {
+void ImageComponentView::updateViewImage() {
   ViewImage image;
   if (texture_ && props_ && state_) {
     image.texture = texture_.get();
