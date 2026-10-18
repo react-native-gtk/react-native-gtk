@@ -40,6 +40,11 @@ never copy upstream code except through the mechanisms below.
     mounting layer's `ImageController` observes the request in the node's state, sends the load
     events and hands the texture to the view. The same loader serves ReactCxxPlatform's
     `ImageLoaderModule` (`Image.getSize`, `prefetch`, `queryCache`).
+  - `Switch` and `ActivityIndicator` use the components JavaScript picks off Android, iOS's:
+    upstream's `AppleSwitchShadowNode.h`, sized like a `GtkSwitch`
+    (`host/platform/.../switch`), and the codegen `ActivityIndicatorView`. Their controllers
+    drive a `GtkSwitch` and a `GtkSpinner`, styled through `WidgetStyle.h`, never per-widget
+    style providers.
   - Decode images with glycin (`glycin-2`, and `glycin-gtk4-2` for textures), which sandboxes its
     loaders. Never use gdk-pixbuf, or GTK's loaders built on it such as
     `gdk_texture_new_from_bytes`: GTK 5 is expected to drop it.

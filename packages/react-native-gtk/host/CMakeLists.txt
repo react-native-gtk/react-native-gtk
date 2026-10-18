@@ -62,6 +62,7 @@ include(Dependencies)
 include(ReactNative)
 
 add_executable(rngtk-host
+  src/ActivityIndicatorController.cpp
   src/ComponentRegistry.cpp
   src/DevelopmentAids.cpp
   src/GtkMountingManager.cpp
@@ -73,9 +74,11 @@ add_executable(rngtk-host
   src/PlatformConstantsModule.cpp
   src/SurfacePointerHandler.cpp
   src/SurfaceTouchHandler.cpp
+  src/SwitchController.cpp
   src/TextInputController.cpp
   src/ViewWidget.cpp
   src/WebSocketClient.cpp
+  src/WidgetStyle.cpp
   src/main.cpp)
 target_link_libraries(rngtk-host
   PRIVATE

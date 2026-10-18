@@ -16,6 +16,7 @@
 #include <react/io/ImageLoaderModule.h>
 #include <react/logging/DefaultLogger.h>
 #include <react/logging/DefaultOnJsErrorHandler.h>
+#include <react/renderer/components/switch/GtkSwitchSize.h>
 #include <react/renderer/core/LayoutConstraints.h>
 #include <react/renderer/core/LayoutContext.h>
 #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
@@ -213,8 +214,35 @@ void onWindowRealized(GtkWidget* window, gpointer host) {
       host);
 }
 
+// The natural size of a GtkSwitch, which every Switch takes.
+Size gtkSwitchSize() {
+  GtkWidget* widget = g_object_ref_sink(gtk_switch_new());
+  int width = 0;
+  int height = 0;
+  gtk_widget_measure(
+      widget,
+      GTK_ORIENTATION_HORIZONTAL,
+      -1,
+      nullptr,
+      &width,
+      nullptr,
+      nullptr);
+  gtk_widget_measure(
+      widget,
+      GTK_ORIENTATION_VERTICAL,
+      width,
+      nullptr,
+      &height,
+      nullptr,
+      nullptr);
+  g_object_unref(widget);
+  return {
+      .width = static_cast<Float>(width), .height = static_cast<Float>(height)};
+}
+
 void onActivate(GtkApplication* application, gpointer data) {
   auto* host = static_cast<Host*>(data);
+  setGtkSwitchSize(gtkSwitchSize());
 
   host->window = gtk_application_window_new(application);
   GtkWindow* window = GTK_WINDOW(host->window);

@@ -251,6 +251,14 @@ void GtkMountingManager::updateView(
   if (auto image = images_.find(shadowView.tag); image != images_.end()) {
     image->second->update(shadowView);
   }
+  if (auto control = switches_.find(shadowView.tag);
+      control != switches_.end()) {
+    control->second->update(shadowView);
+  }
+  if (auto indicator = activityIndicators_.find(shadowView.tag);
+      indicator != activityIndicators_.end()) {
+    indicator->second->update(shadowView);
+  }
 
   if (isScrollView(shadowView)) {
     const auto& props = static_cast<const ScrollViewProps&>(*shadowView.props);
@@ -317,6 +325,8 @@ GtkMountingManager::~GtkMountingManager() noexcept {
   // Before the views their editors and images live in.
   textInputs_.clear();
   images_.clear();
+  switches_.clear();
+  activityIndicators_.clear();
   for (auto& [tag, widget] : views_) {
     g_object_unref(widget);
   }
@@ -447,6 +457,15 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
         images_[shadowView.tag] =
             std::make_shared<ImageController>(RNGTK_VIEW(widget));
       }
+      if (std::string_view{shadowView.componentName} == "Switch") {
+        switches_[shadowView.tag] =
+            std::make_unique<SwitchController>(RNGTK_VIEW(widget));
+      }
+      if (std::string_view{shadowView.componentName} ==
+          "ActivityIndicatorView") {
+        activityIndicators_[shadowView.tag] =
+            std::make_unique<ActivityIndicatorController>(RNGTK_VIEW(widget));
+      }
       updateView(widget, shadowView);
       break;
     }
@@ -455,6 +474,8 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
       // Before the view its editor or image lives in.
       textInputs_.erase(tag);
       images_.erase(tag);
+      switches_.erase(tag);
+      activityIndicators_.erase(tag);
       if (auto it = views_.find(tag); it != views_.end()) {
         g_object_unref(it->second);
         views_.erase(it);
@@ -511,6 +532,10 @@ void GtkMountingManager::runCommand(
   }
   if (auto textInput = textInputs_.find(tag); textInput != textInputs_.end()) {
     textInput->second->runCommand(commandName, args);
+    return;
+  }
+  if (auto control = switches_.find(tag); control != switches_.end()) {
+    control->second->runCommand(commandName, args);
     return;
   }
   if (scrollViews_.contains(tag)) {

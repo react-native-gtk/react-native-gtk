@@ -16,7 +16,8 @@ namespace rngtk {
 //   of the surface, one after the other, and leaves it on the last.
 // - RNGTK_CLICK=<x>,<y>[,<milliseconds>][;<x>,<y>...] clicks those points of
 //   the surface, one after the other. Each press lasts the given time (100
-//   by default).
+//   by default). A native widget there that can be activated, such as a
+//   Switch's GtkSwitch, is activated instead.
 // - RNGTK_SCREENSHOT=<file.png> saves the surface to that file once it has
 //   settled (a second after it opens, or after the last click or typing),
 //   then closes the window. RNGTK_SCREENSHOT_DELAY=<milliseconds> sets

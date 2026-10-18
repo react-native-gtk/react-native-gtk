@@ -1,5 +1,7 @@
 #include "DevelopmentAids.h"
 
+#include "ViewWidget.h"
+
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -61,7 +63,23 @@ guint scheduleHovers(
 
 // Starts clicking `start` milliseconds after the surface opens. Returns when
 // the last click ends.
+// The native GTK widget of a view under `point`, such as a Switch's
+// GtkSwitch, or null.
+GtkWidget* nativeWidgetAt(GtkWidget* surfaceView, Point point) {
+  for (GtkWidget* widget =
+           gtk_widget_pick(surfaceView, point.x, point.y, GTK_PICK_DEFAULT);
+       widget != nullptr && widget != surfaceView;
+       widget = gtk_widget_get_parent(widget)) {
+    if (RNGTK_IS_VIEW(gtk_widget_get_parent(widget)) &&
+        !RNGTK_IS_VIEW(widget)) {
+      return widget;
+    }
+  }
+  return nullptr;
+}
+
 guint scheduleClicks(
+    GtkWidget* surfaceView,
     SurfaceTouchHandler& touchHandler,
     const std::string& clicks,
     guint start) {
@@ -81,7 +99,14 @@ guint scheduleClicks(
                 << "not " << click << '\n';
       continue;
     }
-    runAfter(start, [&touchHandler, point] { touchHandler.touchBegan(point); });
+    // A native widget handles its own clicks, so it is activated instead,
+    // as a click would.
+    runAfter(start, [surfaceView, &touchHandler, point] {
+      GtkWidget* widget = nativeWidgetAt(surfaceView, point);
+      if (widget == nullptr || !gtk_widget_activate(widget)) {
+        touchHandler.touchBegan(point);
+      }
+    });
     end = start + durationMs;
     runAfter(end, [&touchHandler, point] { touchHandler.touchEnded(point); });
     start = end + kTimeBetweenInputsMs;
@@ -178,7 +203,8 @@ void startDevelopmentAids(
     lastInput = scheduleHovers(pointerHandler, points, nextInputTime());
   }
   if (const char* clicks = g_getenv("RNGTK_CLICK")) {
-    lastInput = scheduleClicks(touchHandler, clicks, nextInputTime());
+    lastInput =
+        scheduleClicks(surfaceView, touchHandler, clicks, nextInputTime());
   }
   if (g_getenv("RNGTK_SCREENSHOT") != nullptr) {
     const char* delay = g_getenv("RNGTK_SCREENSHOT_DELAY");

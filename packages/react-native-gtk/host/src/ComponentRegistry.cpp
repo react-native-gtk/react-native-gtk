@@ -4,10 +4,12 @@
 
 #include <react/renderer/componentregistry/ComponentDescriptorFactory.h>
 #include <react/renderer/componentregistry/ComponentDescriptorProviderRegistry.h>
+#include <react/renderer/components/FBReactNativeSpec/ComponentDescriptors.h>
 #include <react/renderer/components/image/ImageComponentDescriptor.h>
 #include <react/renderer/components/iostextinput/TextInputComponentDescriptor.h>
 #include <react/renderer/components/modal/ModalHostViewComponentDescriptor.h>
 #include <react/renderer/components/scrollview/ScrollViewComponentDescriptor.h>
+#include <react/renderer/components/switch/AppleSwitchComponentDescriptor.h>
 #include <react/renderer/components/text/ParagraphComponentDescriptor.h>
 #include <react/renderer/components/text/RawTextComponentDescriptor.h>
 #include <react/renderer/components/text/TextComponentDescriptor.h>
@@ -21,6 +23,9 @@ ComponentRegistryFactory getDefaultComponentRegistryFactory() {
     static auto providerRegistry = [] {
       auto registry = std::make_shared<ComponentDescriptorProviderRegistry>();
       registry->add(
+          concreteComponentDescriptorProvider<
+              ActivityIndicatorViewComponentDescriptor>());
+      registry->add(
           concreteComponentDescriptorProvider<ImageComponentDescriptor>());
       registry->add(
           concreteComponentDescriptorProvider<
@@ -31,6 +36,8 @@ ComponentRegistryFactory getDefaultComponentRegistryFactory() {
           concreteComponentDescriptorProvider<RawTextComponentDescriptor>());
       registry->add(
           concreteComponentDescriptorProvider<ScrollViewComponentDescriptor>());
+      registry->add(
+          concreteComponentDescriptorProvider<SwitchComponentDescriptor>());
       registry->add(
           concreteComponentDescriptorProvider<TextComponentDescriptor>());
       registry->add(
