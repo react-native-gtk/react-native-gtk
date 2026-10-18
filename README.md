@@ -38,6 +38,7 @@ Early scaffolding, targeting React Native 0.88.
 | `packages/react-native-gtk/host/platform` | GTK implementations of ReactCommon's platform-specific parts, such as text layout |
 | `apps/playground` | Demo app, for trying features by hand |
 | `apps/tests` | Screenshot tests of the host: one screen per feature, and the runner |
+| `docs` | Design documents, such as [native extensions](docs/native-extensions.md) |
 | `vendor/react-native` | Upstream React Native, pinned to the release this branch targets |
 
 ## Development
