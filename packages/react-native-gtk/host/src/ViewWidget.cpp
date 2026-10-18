@@ -26,6 +26,7 @@ struct ViewState {
   facebook::react::Tag tag{};
   facebook::react::PointerEventsMode pointerEvents{};
   facebook::react::Rect frame;
+  GskTransform* transform{nullptr};
   rngtk::ViewStyle style;
   PangoLayout* textLayout{nullptr};
   graphene_point_t textOrigin{};
@@ -145,6 +146,7 @@ void rngtk_view_dispose(GObject* object) {
 void rngtk_view_finalize(GObject* object) {
   auto* state = RNGTK_VIEW(object)->state;
   g_clear_object(&state->textLayout);
+  gsk_transform_unref(state->transform);
   delete state;
   G_OBJECT_CLASS(rngtk_view_parent_class)->finalize(object);
 }
@@ -194,16 +196,19 @@ void rngtk_view_size_allocate(
     if (!RNGTK_IS_VIEW(child)) {
       continue;
     }
-    const auto& frame = RNGTK_VIEW(child)->state->frame;
+    const auto* childState = RNGTK_VIEW(child)->state;
+    const auto& frame = childState->frame;
     // A transform keeps fractional positions, which an allocation rounds.
-    graphene_point_t origin{
+    const graphene_point_t origin{
         static_cast<float>(frame.origin.x), static_cast<float>(frame.origin.y)};
+    GskTransform* transform = gsk_transform_transform(
+        gsk_transform_translate(nullptr, &origin), childState->transform);
     gtk_widget_allocate(
         child,
         static_cast<int>(std::ceil(frame.size.width)),
         static_cast<int>(std::ceil(frame.size.height)),
         -1,
-        gsk_transform_translate(nullptr, &origin));
+        transform);
   }
 
   if (state->onResize && (width != state->width || height != state->height)) {
@@ -504,24 +509,32 @@ std::optional<HitTestResult> hitTestView(
   }
 
   if (state->pointerEvents != PointerEventsMode::BoxOnly) {
+    // GTK knows where each child is, with its transform and any scrolling.
+    // A child that cannot be located, such as one scaled to nothing, is not
+    // hit.
+    const graphene_point_t viewPoint{point.x, point.y};
+    const auto hitTestChild =
+        [&](GtkWidget* child) -> std::optional<HitTestResult> {
+      graphene_point_t childPoint;
+      if (child == nullptr || !RNGTK_IS_VIEW(child) ||
+          !gtk_widget_compute_point(widget, child, &viewPoint, &childPoint)) {
+        return std::nullopt;
+      }
+      return hitTestView(
+          RNGTK_VIEW(child), {.x = childPoint.x, .y = childPoint.y});
+    };
     if (state->scroll) {
-      GtkWidget* content = gtk_viewport_get_child(state->scroll->viewport);
-      if (content != nullptr && RNGTK_IS_VIEW(content)) {
-        if (auto hit = hitTestView(
-                RNGTK_VIEW(content), point + scrollOffset(*state->scroll))) {
-          return hit;
-        }
+      // Its one child, the content container.
+      if (auto hit =
+              hitTestChild(gtk_viewport_get_child(state->scroll->viewport))) {
+        return hit;
       }
     } else {
       // The last child is drawn on top.
       for (GtkWidget* child = gtk_widget_get_last_child(widget);
            child != nullptr;
            child = gtk_widget_get_prev_sibling(child)) {
-        if (!RNGTK_IS_VIEW(child)) {
-          continue;
-        }
-        const auto& origin = RNGTK_VIEW(child)->state->frame.origin;
-        if (auto hit = hitTestView(RNGTK_VIEW(child), point - origin)) {
+        if (auto hit = hitTestChild(child)) {
           return hit;
         }
       }
@@ -545,6 +558,19 @@ void setViewFrame(RngtkView* view, const facebook::react::Rect& frame) {
     // Its size is what the viewport scrolls over.
     gtk_widget_queue_resize(GTK_WIDGET(view));
   } else if (parent != nullptr) {
+    gtk_widget_queue_allocate(parent);
+  }
+}
+
+void setViewTransform(RngtkView* view, GskTransform* transform) {
+  auto* state = view->state;
+  if (gsk_transform_equal(state->transform, transform)) {
+    gsk_transform_unref(transform);
+    return;
+  }
+  gsk_transform_unref(state->transform);
+  state->transform = transform;
+  if (GtkWidget* parent = gtk_widget_get_parent(GTK_WIDGET(view))) {
     gtk_widget_queue_allocate(parent);
   }
 }

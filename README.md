@@ -14,7 +14,7 @@ Early scaffolding, targeting React Native 0.88.
 
 - [x] Metro bundles apps for `--platform gtk`, with `Platform.OS === 'gtk'`
 - [x] Native host builds React Native's C++ core and Hermes, and runs an app bundle
-- [x] Host renders views in a GTK window: backgrounds, borders, rounded corners, box shadows, clipping, opacity
+- [x] Host renders views in a GTK window: backgrounds, borders, rounded corners, box shadows, clipping, opacity, transforms
 - [x] Text, measured and drawn with Pango
 - [x] Touch input: mouse clicks and touchscreen presses reach `Pressable` and other touchables
 - [x] `ScrollView` and `FlatList`, scrolling with the mouse wheel, touchpad, touch and scrollbars

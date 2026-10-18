@@ -53,6 +53,14 @@ const MAX_DIFFERING_PIXELS = 16;
 const SCENARIOS = [
   {name: 'views', screen: 'Views'},
   {name: 'shadows', screen: 'Shadows'},
+  {name: 'transforms', screen: 'Transforms'},
+  // Inside each button's transformed shape, then inside its untransformed
+  // frame but outside the shape.
+  {
+    name: 'transforms-press',
+    screen: 'Transforms',
+    click: '475,410;570,410;365,365;530,370',
+  },
   {name: 'text', screen: 'Text'},
   {name: 'text-input', screen: 'TextInput'},
   {name: 'text-input-typing', screen: 'TextInput', type: 'Hello GTK'},

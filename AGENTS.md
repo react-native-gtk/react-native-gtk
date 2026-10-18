@@ -66,8 +66,11 @@ never copy upstream code except through the mechanisms below.
     turns on the `shouldPressibilityUseW3CPointerEventsForHover` feature flag, so `Pressable`
     hovers with pointer events; React Native's core has no mouse enter and leave events.
   - `ScrollView` is a `GtkScrolledWindow` inside the view's widget, with the content container in
-    its `GtkViewport`, so scrolling behaves like the rest of GTK. Hit testing adds the scroll
-    offset.
+    its `GtkViewport`, so scrolling behaves like the rest of GTK.
+  - Transforms are part of each view widget's allocation. They are built from React Native's
+    transform operations, which are CSS's transform functions as GSK's are, not from its resolved
+    matrix: GSK then knows 2D transforms as such, which every renderer draws. Hit testing maps
+    points with `gtk_widget_compute_point`, so it follows transforms and scrolling.
 
 ## Choosing the base for a `.gtk.js` variant
 

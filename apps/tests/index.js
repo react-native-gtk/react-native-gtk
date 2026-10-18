@@ -6,6 +6,7 @@ import Shadows from './screens/Shadows';
 import Text from './screens/Text';
 import TextInput from './screens/TextInput';
 import Touch from './screens/Touch';
+import Transforms from './screens/Transforms';
 import Views from './screens/Views';
 
 const screens = {
@@ -15,6 +16,7 @@ const screens = {
   Text,
   TextInput,
   Touch,
+  Transforms,
   Views,
 };
 

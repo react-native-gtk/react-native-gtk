@@ -57,6 +57,11 @@ void removeViewChild(GtkWidget* child);
 // Sets where the view goes in its parent, in logical pixels.
 void setViewFrame(RngtkView* view, const facebook::react::Rect& frame);
 
+// Sets the view's transform, from its top left corner. Takes ownership of
+// `transform`, which is null for none. A ScrollView's content container
+// ignores it, as GtkViewport places it.
+void setViewTransform(RngtkView* view, GskTransform* transform);
+
 void setViewStyle(RngtkView* view, const ViewStyle& style);
 
 // Draws `layout` over the background, with its top left corner at `origin`
@@ -84,7 +89,8 @@ struct HitTestResult {
 
 // Finds the view under `point`, given in `view`'s coordinates, as React Native
 // does: the topmost child wins, pointerEvents can exclude a view or its
-// children, and children outside their parent are hit unless it clips them.
+// children, children outside their parent are hit unless it clips them, and
+// transforms apply.
 std::optional<HitTestResult> hitTestView(
     RngtkView* view,
     facebook::react::Point point);
