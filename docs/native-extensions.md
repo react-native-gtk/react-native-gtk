@@ -93,6 +93,14 @@ class ComponentView {
   // Props, state, layout and event emitter, as each mount updates them.
   virtual void update(const facebook::react::ShadowView& shadowView) = 0;
   virtual void runCommand(const std::string& name, const folly::dynamic& args) {}
+
+  // Where the component's React children go, as iOS's
+  // mountChildComponentView and Android's ViewGroupManager decide. By default
+  // they go in the component's RngtkView, at the frames React Native
+  // computed. A container widget overrides them to put children in its own
+  // slots: a GtkPaned's panes, an AdwNavigationView's pages.
+  virtual void mountChild(RngtkView* child, int index);
+  virtual void unmountChild(RngtkView* child, int index);
 };
 
 struct ComponentRegistry {
@@ -110,7 +118,47 @@ A component view adds its content to it: a native GTK widget through `setViewNat
 
 The platform's own components (TextInput, Image, Switch, ActivityIndicator, ScrollView)
 move to this API as a built-in package, so the API is exercised by code we test, and the
-mounting manager keeps no per-component code.
+mounting manager keeps no per-component code. ScrollView, whose content goes in a
+GtkViewport, is the first to use `mountChild`.
+
+### Layout
+
+React Native lays everything out with Yoga, on its JavaScript thread, where GTK cannot be
+used. So:
+
+- **Leaf widgets** (a video, a code editor, a map, a terminal) fill the frame Yoga gives them.
+  A component that sizes itself from its content, like a video from its natural size, has a
+  custom shadow node (codegen's `interfaceOnly`) whose `measureContent` reads a size from its
+  state; the component view, on the main thread, sets that state when it learns the size, and
+  React Native lays out again. Switch measures to a size computed on the main thread, the
+  simpler case of the same rule: measurement never touches GTK.
+- **Containers that size their children themselves** (GtkPaned, AdwToolbarView,
+  AdwNavigationView, GtkStack) put each child view in a slot with `mountChild`. The child is
+  then laid out by GTK, not by its parent's Yoga node: the component view reports each slot's
+  size into its shadow node's state, and the custom shadow node lays out each child as a root
+  of that size. iOS libraries that wrap native navigation, such as react-native-screens, use
+  the same state round trip.
+
+### Threads
+
+GTK is used on the main thread only. Component views run there. Native module methods run on
+the JavaScript thread, and libraries such as GStreamer call back on threads of their own; both
+use `runOnMainThread` before touching GTK, and event emitters, which may be called from any
+thread, to reach JavaScript. Work that blocks, such as network or file access, goes elsewhere,
+as the image loader's does.
+
+### Public API
+
+What packages build on, under `rngtk/` and versioned with the platform:
+
+- `Package`, `ComponentView`, `ComponentRegistry` and `ApplicationConfig`;
+- the `RngtkView` functions: native child and insets, frame, style, image, cursor;
+- `runOnMainThread`, and `setWidgetStyle` to color stock widgets;
+- React Native's own C++ API: shadow nodes, props, event emitters, state, TurboModules.
+
+Anything else in the host is private. A package built for one version of the platform
+rebuilds for the next; the API changes with React Native's own C++ API, which is not stable
+either.
 
 ### Application hooks
 
@@ -122,8 +170,12 @@ struct ApplicationConfig {
   // Creates the window the surface goes in, such as an AdwApplicationWindow.
   // One package at most may set it.
   std::function<GtkWindow*(GtkApplication*)> createWindow;
-  // Runs when the application starts up, before any window.
+  // Runs when the application starts up, before any window: gst_init, say.
   std::vector<std::function<void(GtkApplication*)>> onStartup;
+  // Runs with each window the host creates.
+  std::vector<std::function<void(GtkWindow*)>> onWindowCreated;
+  // Runs when the application shuts down, after React Native has stopped.
+  std::vector<std::function<void(GtkApplication*)>> onShutdown;
 };
 ```
 
@@ -146,7 +198,8 @@ gtk/
 `react-native.config.js` stops returning null:
 
 - `projectConfig` finds `gtk/` and reads the application ID from `app.json`.
-- `dependencyConfig` returns a dependency's `gtk/` directory, CMake target and package class.
+- `dependencyConfig` returns a dependency's `gtk/` directory, CMake target and package class,
+  and what it adds to the app's Flatpak manifest (see below).
 
 A CLI command, run by `run-gtk` and by the app's CMake configure step, writes:
 
@@ -156,6 +209,18 @@ A CLI command, run by `run-gtk` and by the app's CMake configure step, writes:
 
 `rngtk-host`, the fixed executable we have today, remains for the playground and the tests,
 built from the same library with the built-in package only.
+
+### System libraries and Flatpak
+
+A package finds the system libraries it uses in its own `gtk/CMakeLists.txt`, with
+`pkg_check_modules`, as the host finds GTK. Shipped as a Flatpak, an app gets what its
+runtime has (GTK, libadwaita, GtkSourceView and GStreamer's base plugins are in the GNOME
+runtime), and a package declares the rest in its `react-native.config.js`:
+
+- Flatpak modules to build, such as GStreamer's GTK 4 video sink from gst-plugins-rs;
+- permissions (`finish-args`), such as audio for video playback or the GPU.
+
+The app's manifest is generated from those and its own `app.json`.
 
 ## Building and distributing
 
@@ -169,17 +234,30 @@ runtimes give: an app built against a runtime runs on every distribution. Apps s
 Flatpaks (see Decisions), so phase 2 builds against those runtimes. The extension API does not
 depend on the phase.
 
+## Examples
+
+How packages people will want map to the API:
+
+| Package | Components | Modules and hooks |
+| --- | --- | --- |
+| Adwaita | Header bar, toolbar view, navigation view, clamp, preference rows, banners: native children, containers with `mountChild` | `AdwApplication` and `AdwApplicationWindow` through `ApplicationConfig`; color scheme and accent color through `Appearance` |
+| GStreamer video | `<Video>`: a `GtkPicture` showing GStreamer's paintable sink; natural size through state; playback events from the bus | Controls as commands or a module; `gst_init` on startup; the window for fullscreen; audio and GPU permissions |
+| GtkSourceView | `<CodeEditor>`: a `GtkSourceView` in a `GtkScrolledWindow`; text changes as events, as TextInput's | Languages and themes through a module |
+| Any GTK widget library (WebKitGTK, VTE, libshumate) | Leaf widgets as native children | Flatpak modules for libraries the runtime lacks |
+
 ## Plan
 
 Each step leaves the tests passing.
 
-1. Introduce `ComponentView` and `ComponentRegistry`, and move the built-in components to them.
+1. Introduce `ComponentView` and `ComponentRegistry`, with `mountChild`, and move the
+   built-in components to them, ScrollView included.
 2. Introduce `Package` and `ApplicationConfig`; build the host as a library, and `rngtk-host`
    from it with the built-in package.
 3. Add the app template's `gtk/` project, `projectConfig`, `dependencyConfig` and the linking
    command, with codegen for packages. Prove it with a small package in this repository.
 4. Create `react-native-adwaita`: `AdwApplication`, `AdwApplicationWindow`, the color scheme
-   and accent color through `Appearance`, then Adwaita's components, a few at a time.
+   and accent color through `Appearance`, then Adwaita's components, a few at a time. Its
+   first container, AdwToolbarView, proves the layout of GTK-sized children.
 
 ## Decisions
 
