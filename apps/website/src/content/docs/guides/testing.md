@@ -36,3 +36,12 @@ checking a change by hand. After the app opens, they type, then hover, then clic
   such as a Switch's, is activated instead.
 - `RNGTK_SCREENSHOT=<file.png>` saves the window's content, then quits.
   `RNGTK_SCREENSHOT_DELAY=<milliseconds>` sets when.
+
+## Formatting and CI
+
+C++ follows React Native's style, in `.clang-format`: check it with
+`git ls-files '*.cpp' '*.h' | xargs clang-format --dry-run --Werror` (from
+`clang-tools-extra`), or format with `-i`. `pnpm typecheck` checks the TypeScript.
+
+CI (`.github/workflows/ci.yml`) checks both, builds the host and runs the screenshot tests in a
+Fedora 44 container, on every push to `main` and every pull request.

@@ -3,7 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "bundle:gtk": "react-native bundle --platform gtk --dev false --entry-file index.js --bundle-output build/index.gtk.bundle --assets-dest build"
+    "bundle:gtk": "react-native bundle --platform gtk --dev false --entry-file index.js --bundle-output build/index.gtk.bundle --assets-dest build",
+    "test": "node run.mts",
+    "typecheck": "tsc"
   },
   "dependencies": {
     "@melix99/react-native-gtk": "workspace:*",

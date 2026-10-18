@@ -2,14 +2,15 @@
   "name": "react-native-gtk-workspace",
   "private": true,
   "scripts": {
-    "postinstall": "node packages/react-native-gtk/scripts/sync-react-native.mts",
-    "sync": "node packages/react-native-gtk/scripts/sync-react-native.mts",
+    "postinstall": "pnpm sync",
+    "sync": "pnpm --filter @melix99/react-native-gtk sync",
+    "build:host": "test -f build/host/build.ninja || cmake -S packages/react-native-gtk/host -B build/host -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++; cmake --build build/host",
     "start": "pnpm --filter playground start",
     "bundle:gtk": "pnpm --filter playground bundle:gtk",
-    "test:host": "node apps/tests/run.mts",
+    "test:host": "pnpm --filter host-tests test",
+    "typecheck": "tsc -p . && pnpm --recursive typecheck",
     "docs:dev": "pnpm --filter website dev",
-    "docs:build": "pnpm --filter website build",
-    "typecheck": "tsc -p . && tsc -p apps/playground && tsc -p apps/tests"
+    "docs:build": "pnpm --filter website build"
   },
   "engines": {
     "node": "^22.18.0 || ^24.3.0 || >= 26.0.0"

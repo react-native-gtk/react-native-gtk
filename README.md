@@ -41,78 +41,27 @@ Early scaffolding, targeting React Native 0.88.
 | `apps/website` | The website and docs (Astro, Starlight), with the [native extensions design](apps/website/src/content/docs/architecture/native-extensions.md) |
 | `vendor/react-native` | Upstream React Native, pinned to the release this branch targets |
 
-## Development
+## Quick start
 
-Requirements: Node 22.18 or newer, and pnpm, which `corepack enable` provides at the version
-the project pins. To build the host: Clang (React Native's C++ does
-not build with GCC), CMake 3.25 or newer, Ninja, GTK 4.14 or newer, libsoup 3, glycin 2,
-OpenSSL, and Python 3 for Hermes. On Fedora:
+On Fedora, with Node 22.18 or newer and `corepack enable` for pnpm:
 
 ```sh
-sudo dnf install clang cmake ninja-build gtk4-devel libsoup3-devel glycin-devel glycin-gtk4-devel openssl-devel libatomic libicu-devel readline-devel python3
-```
+sudo dnf install clang cmake ninja-build gtk4-devel libsoup3-devel glycin-devel \
+  glycin-gtk4-devel openssl-devel libatomic libicu-devel readline-devel python3
 
-The first configure downloads React Native's third-party C++ libraries and Hermes (about
-200 MB) into `build/host/downloads`. The first build compiles all of them.
-
-```sh
-git submodule update --init --depth 1   # upstream React Native
-pnpm install                            # also generates the platform package's JavaScript
-
-CC=clang CXX=clang++ cmake -S packages/react-native-gtk/host -B build/host -G Ninja
-cmake --build build/host
+git submodule update --init --depth 1   # upstream React Native's C++
+pnpm install                            # also generates the platform's JavaScript
+pnpm build:host                         # the first build takes a while
 
 pnpm start                              # Metro, in its own terminal
-./build/host/rngtk-host Playground      # loads the app from Metro
+./build/host/rngtk-host Playground      # runs the playground app from Metro
 ```
 
-Loaded from Metro, the app reloads when you press `r` in Metro's terminal, picks up code
-changes with Fast Refresh, and opens React Native DevTools when you press `j`. To run a bundle
-file instead, without Metro:
+## Documentation
 
-```sh
-pnpm bundle:gtk                         # writes apps/playground/build/index.gtk.bundle
-./build/host/rngtk-host --bundle=apps/playground/build/index.gtk.bundle Playground
-```
-
-`rngtk-host --help` lists the options, such as Metro's address.
-
-Development aids check the host without a person at the screen. After the app opens, they type,
-then hover, then click, then take the screenshot:
-
-- `RNGTK_TYPE=<text>` types the text into the focused text input. A newline presses Return.
-- `RNGTK_HOVER=<x>,<y>[;<x>,<y>...]` moves the mouse pointer to those points of the app, one
-  after the other, and leaves it on the last.
-- `RNGTK_CLICK=<x>,<y>[,<milliseconds>][;<x>,<y>...]` clicks those points of the app one after
-  the other, after it opens. Each press lasts the given time (100 by default).
-- `RNGTK_SCREENSHOT=<file.png>` saves the app's surface to that file once it has settled, then
-  quits. `RNGTK_SCREENSHOT_DELAY=<milliseconds>` takes it at another time.
-
-## Tests
-
-`pnpm test:host` runs each screen of `apps/tests` in the host, simulates input with the
-development aids, and compares the screenshot with the reference in `apps/tests/references`. The
-host runs in a headless Weston with one font, fixed GTK settings and GTK's Vulkan renderer on
-Mesa's software driver, so results depend on neither your desktop nor your GPU. It needs Weston,
-the Adwaita Sans font and Mesa's Vulkan drivers:
-
-```sh
-sudo dnf install weston adwaita-sans-fonts mesa-vulkan-drivers
-pnpm test:host                          # all scenarios
-pnpm test:host text-input hover         # some of them
-```
-
-A failed scenario leaves its screenshot, a diff image (differing pixels in red) and the host's
-log in `apps/tests/build/results/`. After an intended change in rendering, regenerate the
-references with `pnpm test:host --update` and review each changed image before committing it.
-References are made on Fedora 44, like CI; other distributions render text slightly differently.
-
-C++ follows React Native's style, in `.clang-format`. Check it with
-`git ls-files '*.cpp' '*.h' | xargs clang-format --dry-run --Werror` (from `clang-tools-extra`),
-or format with `-i`.
-
-CI (`.github/workflows/ci.yml`) checks the formatting, builds the host and runs the tests in a
-Fedora 44 container, on every push to `main` and every pull request.
+The docs cover set-up, running apps, the screenshot tests and the architecture in detail. Read
+them in [`apps/website/src/content/docs`](apps/website/src/content/docs), or browse them with
+`pnpm docs:dev`.
 
 ## License
 

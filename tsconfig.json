@@ -9,8 +9,7 @@
     "strict": true,
     "noEmit": true,
     "erasableSyntaxOnly": true,
-    "verbatimModuleSyntax": true,
-    "allowImportingTsExtensions": true
+    "verbatimModuleSyntax": true
   },
   "include": [
     "packages/react-native-gtk/scripts/*.mts",

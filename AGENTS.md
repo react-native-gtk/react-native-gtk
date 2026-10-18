@@ -163,8 +163,7 @@ language under the project's own name: never GNOME's logo or branding.
 | `git ls-files '*.cpp' '*.h' \| xargs clang-format -i` | Format the C++ (CI checks it with `--dry-run --Werror`) |
 | `pnpm docs:dev` / `pnpm docs:build` | Preview the website at localhost:4321, or build it into `apps/website/dist/` |
 | `pnpm start` | Start Metro for the playground app (`pnpm --filter playground exec react-native start --no-interactive` without a terminal) |
-| `CC=clang CXX=clang++ cmake -S packages/react-native-gtk/host -B build/host -G Ninja` | Configure the native host |
-| `cmake --build build/host` | Build the native host (`-- -k 0` to see every failure) |
+| `pnpm build:host` | Configure the native host the first time, then build it (`cmake --build build/host -- -k 0` to see every failure) |
 | `./build/host/rngtk-host Playground` | Run the playground from Metro |
 | `./build/host/rngtk-host --bundle=apps/playground/build/index.gtk.bundle Playground` | Run a bundle file, without Metro |
 | `RNGTK_SCREENSHOT=out.png [RNGTK_SCREENSHOT_DELAY=<ms>] ./build/host/rngtk-host …` | Save the surface to a PNG after one second (or the given time), then quit. Use it to check rendering |
