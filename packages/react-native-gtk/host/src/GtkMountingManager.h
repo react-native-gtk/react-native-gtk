@@ -1,6 +1,5 @@
 #pragma once
 
-#include "SurfacePointerHandler.h"
 #include "SurfaceTouchHandler.h"
 #include "TextInputController.h"
 #include "ViewWidget.h"
@@ -17,7 +16,6 @@
 #include <mutex>
 #include <optional>
 #include <unordered_map>
-#include <vector>
 
 namespace rngtk {
 
@@ -36,7 +34,7 @@ class GtkMountingManager
   // `contextContainer` is React Native's, for the text layout of text
   // inputs.
   explicit GtkMountingManager(
-      std::shared_ptr<const ContextContainer> contextContainer);
+      const std::shared_ptr<const ContextContainer>& contextContainer);
   ~GtkMountingManager() noexcept override;
 
   // Creates the widget that shows a surface. It takes its size from where
@@ -46,16 +44,10 @@ class GtkMountingManager
       SurfaceId surfaceId,
       SurfaceResizeCallback onResize);
 
-  // Finds the view that a touch at `point`, in the surface's coordinates,
-  // goes to. Call on the main thread.
+  // Finds the view that a touch or the pointer at `point`, in the surface's
+  // coordinates, goes to. Call on the main thread.
   std::optional<TouchTarget> findTouchTarget(SurfaceId surfaceId, Point point)
       const;
-
-  // Finds the views under `point`, in the surface's coordinates, from the
-  // deepest to the surface's root. Call on the main thread.
-  std::vector<PointerTarget> findPointerTargets(
-      SurfaceId surfaceId,
-      Point point) const;
 
   void executeMount(
       SurfaceId surfaceId,
@@ -103,10 +95,8 @@ class GtkMountingManager
   // has the surface's ID as its tag.
   std::unordered_map<Tag, GtkWidget*> views_;
 
-  // Where each view's touch events go, by tag.
+  // Where each view's touch and pointer events go, by tag.
   std::unordered_map<Tag, SharedTouchEventEmitter> eventEmitters_;
-  // The pointer events each view listens to, by tag.
-  std::unordered_map<Tag, ViewEvents> viewEvents_;
 
   std::unordered_map<Tag, ScrollViewInfo> scrollViews_;
 

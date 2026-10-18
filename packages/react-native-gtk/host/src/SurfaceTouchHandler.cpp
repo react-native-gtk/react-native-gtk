@@ -6,14 +6,21 @@ namespace rngtk {
 
 namespace {
 
-void onDragBegin(GtkGestureDrag* gesture, double x, double y, gpointer handler) {
+void onDragBegin(
+    GtkGestureDrag* gesture,
+    double x,
+    double y,
+    gpointer handler) {
   // Takes the press, so no other gesture handles it.
   gtk_gesture_set_state(GTK_GESTURE(gesture), GTK_EVENT_SEQUENCE_CLAIMED);
   static_cast<SurfaceTouchHandler*>(handler)->touchBegan(
       Point{.x = static_cast<Float>(x), .y = static_cast<Float>(y)});
 }
 
-Point currentDragPoint(GtkGestureDrag* gesture, double offsetX, double offsetY) {
+Point currentDragPoint(
+    GtkGestureDrag* gesture,
+    double offsetX,
+    double offsetY) {
   double startX = 0;
   double startY = 0;
   gtk_gesture_drag_get_start_point(gesture, &startX, &startY);
@@ -61,7 +68,8 @@ SurfaceTouchHandler::SurfaceTouchHandler(
   g_signal_connect(gesture_, "drag-end", G_CALLBACK(onDragEnd), this);
   g_signal_connect(gesture_, "cancel", G_CALLBACK(onCancel), this);
   // The widget owns the gesture; this only keeps a pointer to disconnect.
-  g_object_add_weak_pointer(G_OBJECT(gesture_), reinterpret_cast<gpointer*>(&gesture_));
+  g_object_add_weak_pointer(
+      G_OBJECT(gesture_), reinterpret_cast<gpointer*>(&gesture_));
   gtk_widget_add_controller(surfaceView, GTK_EVENT_CONTROLLER(gesture_));
 }
 

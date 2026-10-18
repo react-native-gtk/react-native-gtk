@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch cancels the run in progress.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  host:
+    name: Build and test the host
+    runs-on: ubuntu-24.04
+    # The Fedora release the README targets, with GTK, fonts and Weston at the
+    # versions the screenshot references were made with.
+    container: registry.fedoraproject.org/fedora:44
+    timeout-minutes: 120
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 2G
+    steps:
+      - name: Install dependencies
+        run: >
+          dnf install -y --setopt=install_weak_deps=False
+          clang clang-tools-extra cmake ninja-build ccache git
+          gtk4-devel libsoup3-devel openssl-devel libatomic libicu-devel
+          readline-devel python3 nodejs yarnpkg weston adwaita-sans-fonts
+
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Check C++ formatting
+        run: git ls-files '*.cpp' '*.h' | xargs clang-format --dry-run --Werror
+
+      - name: Install JavaScript dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Restore downloads
+        uses: actions/cache@v6
+        with:
+          path: build/host/downloads
+          key: downloads-${{ hashFiles('packages/react-native-gtk/host/cmake/Dependencies.cmake') }}
+
+      - name: Restore compiler cache
+        uses: actions/cache@v6
+        with:
+          path: .ccache
+          key: ccache-${{ github.run_id }}
+          restore-keys: ccache-
+
+      - name: Configure
+        run: >
+          cmake -S packages/react-native-gtk/host -B build/host -G Ninja
+          -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache
+          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+
+      - name: Build
+        run: cmake --build build/host
+
+      - name: Show compiler cache statistics
+        run: ccache --show-stats
+
+      - name: Run screenshot tests
+        run: yarn test:host
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: apps/tests/build/results/
+          if-no-files-found: ignore
+          retention-days: 7

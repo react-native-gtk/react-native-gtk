@@ -221,6 +221,8 @@ void TextInputController::createEditor(bool multiline) {
     editor_ = gtk_text_new();
     // React Native sizes the editor, not a number of characters.
     gtk_editable_set_width_chars(GTK_EDITABLE(editor_), 0);
+    // Takes the baseline it is allocated with, which centers its line.
+    gtk_widget_set_valign(editor_, GTK_ALIGN_BASELINE_FILL);
     connect(editor_, "changed", G_CALLBACK(onChanged));
     connect(editor_, "notify::cursor-position", G_CALLBACK(onSelectionNotify));
     connect(editor_, "notify::selection-bound", G_CALLBACK(onSelectionNotify));
@@ -266,7 +268,8 @@ void TextInputController::update(const ShadowView& shadowView) {
   layoutMetrics_ = shadowView.layoutMetrics;
   eventEmitter_ = std::dynamic_pointer_cast<const TextInputEventEmitter>(
       shadowView.eventEmitter);
-  auto props = std::dynamic_pointer_cast<const TextInputProps>(shadowView.props);
+  auto props =
+      std::dynamic_pointer_cast<const TextInputProps>(shadowView.props);
   if (!props) {
     return;
   }
@@ -282,10 +285,16 @@ void TextInputController::update(const ShadowView& shadowView) {
     props_ = props;
     applyProps(*props);
   }
-  setViewNativeChildInsets(view_, layoutMetrics_.contentInsets);
+  // GtkText centers its line with its own font's metrics, not those of the
+  // input's text attributes, so the line's baseline is given to it.
+  setViewNativeChildLayout(
+      view_,
+      layoutMetrics_.contentInsets,
+      multiline_ ? -1 : static_cast<int>(std::lround(singleLineBaseline())));
 
-  auto state = std::dynamic_pointer_cast<const TextInputShadowNode::ConcreteState>(
-      shadowView.state);
+  auto state =
+      std::dynamic_pointer_cast<const TextInputShadowNode::ConcreteState>(
+          shadowView.state);
   const bool stateChanged = state && state != state_;
   if (stateChanged) {
     applyState(state, /*isFirstState=*/!state_);
@@ -312,7 +321,8 @@ void TextInputController::applyProps(const TextInputProps& props) {
                                    : GTK_INPUT_PURPOSE_FREE_FORM);
   // 0 is no limit.
   gtk_text_set_max_length(
-      text, props.maxLength == std::numeric_limits<int>::max() ? 0 : props.maxLength);
+      text,
+      props.maxLength == std::numeric_limits<int>::max() ? 0 : props.maxLength);
 }
 
 void TextInputController::applyState(
@@ -354,8 +364,8 @@ void TextInputController::applyTextAttributes(
     gtk_text_buffer_apply_tag(buffer, textTag_, &start, &end);
     gtk_text_view_set_justification(
         GTK_TEXT_VIEW(editor_),
-        alignment == TextAlignment::Center      ? GTK_JUSTIFY_CENTER
-            : alignment == TextAlignment::Right ? GTK_JUSTIFY_RIGHT
+        alignment == TextAlignment::Center          ? GTK_JUSTIFY_CENTER
+            : alignment == TextAlignment::Right     ? GTK_JUSTIFY_RIGHT
             : alignment == TextAlignment::Justified ? GTK_JUSTIFY_FILL
                                                     : GTK_JUSTIFY_LEFT);
   } else {
@@ -393,20 +403,33 @@ void TextInputController::updatePlaceholder() {
   auto layout = textLayoutManager_->createLayout(
       placeholder, props_->paragraphAttributes, width);
 
-  // A single line is centered vertically, as GtkText centers its text.
+  // On the editor's baseline, for a single line.
   Float y = insets.top;
   if (!multiline_) {
-    PangoRectangle logical;
-    pango_layout_get_extents(layout.get(), nullptr, &logical);
-    const Float height = size.height - insets.top - insets.bottom;
-    y += (height - static_cast<Float>(logical.height) / PANGO_SCALE) / 2;
+    y += std::round(singleLineBaseline()) -
+        static_cast<Float>(pango_layout_get_baseline(layout.get())) /
+            PANGO_SCALE;
   }
   setViewText(
       view_,
       layout.release(),
-      graphene_point_t{
-          static_cast<float>(insets.left), static_cast<float>(y)},
+      graphene_point_t{static_cast<float>(insets.left), static_cast<float>(y)},
       std::nullopt);
+}
+
+Float TextInputController::singleLineBaseline() const {
+  // A single line is centered vertically, as on iOS and Android.
+  AttributedString emptyLine;
+  emptyLine.setBaseTextAttributes(baseTextAttributes());
+  auto layout = textLayoutManager_->createLayout(
+      emptyLine, props_->paragraphAttributes, /*width=*/0);
+  PangoRectangle logical;
+  pango_layout_get_extents(layout.get(), nullptr, &logical);
+  const auto& insets = layoutMetrics_.contentInsets;
+  const Float height =
+      layoutMetrics_.frame.size.height - insets.top - insets.bottom;
+  return (height - static_cast<Float>(logical.height) / PANGO_SCALE) / 2 +
+      static_cast<Float>(pango_layout_get_baseline(layout.get())) / PANGO_SCALE;
 }
 
 void TextInputController::updateState() {
@@ -505,8 +528,8 @@ void TextInputController::onActivate() {
 }
 
 bool TextInputController::onKeyPressed(guint keyval, GdkModifierType state) {
-  const bool isReturn = keyval == GDK_KEY_Return || keyval == GDK_KEY_KP_Enter ||
-      keyval == GDK_KEY_ISO_Enter;
+  const bool isReturn = keyval == GDK_KEY_Return ||
+      keyval == GDK_KEY_KP_Enter || keyval == GDK_KEY_ISO_Enter;
   // The text the emitter turns into React Native's key names.
   std::optional<std::string> text;
   if (keyval == GDK_KEY_BackSpace) {
@@ -594,7 +617,8 @@ void TextInputController::runCommand(
     if (start >= 0 && end >= 0) {
       const auto currentText = text();
       setSelection(
-          characterOffset(currentText, start), characterOffset(currentText, end));
+          characterOffset(currentText, start),
+          characterOffset(currentText, end));
     }
     comingFromJS_ = false;
     updatePlaceholder();

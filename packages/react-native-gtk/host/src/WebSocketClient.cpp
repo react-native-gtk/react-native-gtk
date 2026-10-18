@@ -170,7 +170,9 @@ class WebSocketClient : public IWebSocketClient {
           soup_websocket_connection_get_state(connection->connection) ==
               SOUP_WEBSOCKET_STATE_OPEN) {
         soup_websocket_connection_close(
-            connection->connection, SOUP_WEBSOCKET_CLOSE_NORMAL, reason.c_str());
+            connection->connection,
+            SOUP_WEBSOCKET_CLOSE_NORMAL,
+            reason.c_str());
       }
     });
   }

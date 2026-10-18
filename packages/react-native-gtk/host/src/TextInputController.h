@@ -54,6 +54,9 @@ class TextInputController {
       bool isFirstState);
   void applyTextAttributes(const TextAttributes& textAttributes);
   void updatePlaceholder();
+  // Where the line of a single-line input goes: its baseline, from the top of
+  // the editor.
+  Float singleLineBaseline() const;
   void updateState();
 
   // Sends onSubmitEditing and blurs, as `submitBehavior` says. Returns

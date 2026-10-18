@@ -85,8 +85,8 @@ void readNext(const RequestPtr& request);
 void onRead(GObject* stream, GAsyncResult* result, gpointer data) {
   auto request = release(data);
   GError* error = nullptr;
-  GBytes* bytes = g_input_stream_read_bytes_finish(
-      G_INPUT_STREAM(stream), result, &error);
+  GBytes* bytes =
+      g_input_stream_read_bytes_finish(G_INPUT_STREAM(stream), result, &error);
   if (bytes == nullptr) {
     completeWithError(*request, error);
     return;
@@ -173,8 +173,8 @@ GBytes* readFormDataFile(const std::string& uri, std::string& error) {
   GError* loadError = nullptr;
   gchar* contents = nullptr;
   gsize length = 0;
-  const gboolean loaded =
-      g_file_load_contents(file, nullptr, &contents, &length, nullptr, &loadError);
+  const gboolean loaded = g_file_load_contents(
+      file, nullptr, &contents, &length, nullptr, &loadError);
   g_object_unref(file);
   if (!loaded) {
     error = loadError->message;
@@ -186,10 +186,8 @@ GBytes* readFormDataFile(const std::string& uri, std::string& error) {
 
 // Returns an error message when the body cannot be sent. Sets `size` to the
 // body's size in bytes.
-std::string setRequestBody(
-    SoupMessage* message,
-    const http::Body& body,
-    int64_t& size) {
+std::string
+setRequestBody(SoupMessage* message, const http::Body& body, int64_t& size) {
   size = 0;
   GBytes* bytes = nullptr;
   if (body.string) {
@@ -262,8 +260,7 @@ void start(
   for (const auto& [name, value] : headers) {
     soup_message_headers_append(requestHeaders, name.c_str(), value.c_str());
   }
-  if (auto error =
-          setRequestBody(request->message, body, request->uploadTotal);
+  if (auto error = setRequestBody(request->message, body, request->uploadTotal);
       !error.empty()) {
     complete(*request, error);
     return;
@@ -290,7 +287,8 @@ void start(
         },
         request.get(),
         nullptr);
-    g_source_attach(request->timeoutSource, g_main_context_get_thread_default());
+    g_source_attach(
+        request->timeoutSource, g_main_context_get_thread_default());
   }
 
   soup_session_send_async(

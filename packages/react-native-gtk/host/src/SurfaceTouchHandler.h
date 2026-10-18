@@ -10,10 +10,10 @@ namespace rngtk {
 
 using namespace facebook::react;
 
-// The view a touch goes to.
+// The view a touch or the pointer goes to.
 struct TouchTarget {
   Tag tag;
-  // The touch's position relative to the view.
+  // The position relative to the view.
   Point point;
   SharedTouchEventEmitter eventEmitter;
 };
@@ -48,7 +48,9 @@ class SurfaceTouchHandler {
   };
 
   void updateTouch(Point point);
-  void dispatch(void (TouchEventEmitter::*onTouch)(TouchEvent) const, bool ended);
+  void dispatch(
+      void (TouchEventEmitter::*onTouch)(TouchEvent) const,
+      bool ended);
 
   GtkGesture* gesture_;
   FindTouchTarget findTouchTarget_;

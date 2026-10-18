@@ -27,7 +27,9 @@ GdkRGBA toGdkRGBA(const SharedColor& color, GdkRGBA undefinedColor) {
       .alpha = components.alpha};
 }
 
-ViewStyle resolveViewStyle(const ViewProps& props, const LayoutMetrics& layout) {
+ViewStyle resolveViewStyle(
+    const ViewProps& props,
+    const LayoutMetrics& layout) {
   constexpr GdkRGBA kTransparent{};
   // React Native's default border color.
   constexpr GdkRGBA kBlack{.red = 0, .green = 0, .blue = 0, .alpha = 1};
@@ -100,9 +102,7 @@ void updateParagraphText(RngtkView* view, const ShadowView& shadowView) {
       view,
       textLayoutManager
           ->createLayout(
-              data.attributedString,
-              paragraphAttributes,
-              contentBox.size.width)
+              data.attributedString, paragraphAttributes, contentBox.size.width)
           .release(),
       contentBox.origin,
       clip);
@@ -135,7 +135,6 @@ void GtkMountingManager::updateView(
     setViewPointerEvents(view, props->pointerEvents);
     setViewCursor(view, props->cursor);
     gtk_widget_set_opacity(widget, props->opacity);
-    viewEvents_[shadowView.tag] = props->events;
   }
   eventEmitters_[shadowView.tag] =
       std::dynamic_pointer_cast<const TouchEventEmitter>(
@@ -151,8 +150,7 @@ void GtkMountingManager::updateView(
   }
 
   if (isScrollView(shadowView)) {
-    const auto& props =
-        static_cast<const ScrollViewProps&>(*shadowView.props);
+    const auto& props = static_cast<const ScrollViewProps&>(*shadowView.props);
     setViewScrollOptions(
         view,
         ScrollOptions{
@@ -208,7 +206,7 @@ void GtkMountingManager::onScroll(Tag tag, const ScrollMetrics& metrics) {
 }
 
 GtkMountingManager::GtkMountingManager(
-    std::shared_ptr<const ContextContainer> contextContainer)
+    const std::shared_ptr<const ContextContainer>& contextContainer)
     : textLayoutManager_(
           std::make_shared<const TextLayoutManager>(contextContainer)) {}
 
@@ -237,7 +235,9 @@ std::optional<TouchTarget> GtkMountingManager::findTouchTarget(
     return std::nullopt;
   }
   auto hit = hitTestView(RNGTK_VIEW(view->second), point);
-  if (!hit) {
+  // The surface's root view is no React component, so React Native has no
+  // one to deliver its events to.
+  if (!hit || hit->tag == surfaceId) {
     return std::nullopt;
   }
   auto eventEmitter = eventEmitters_.find(hit->tag);
@@ -247,53 +247,6 @@ std::optional<TouchTarget> GtkMountingManager::findTouchTarget(
       .eventEmitter = eventEmitter != eventEmitters_.end()
           ? eventEmitter->second
           : nullptr};
-}
-
-std::vector<PointerTarget> GtkMountingManager::findPointerTargets(
-    SurfaceId surfaceId,
-    Point point) const {
-  auto root = views_.find(surfaceId);
-  if (root == views_.end()) {
-    return {};
-  }
-  auto hit = hitTestView(RNGTK_VIEW(root->second), point);
-  if (!hit) {
-    return {};
-  }
-  auto hitView = views_.find(hit->tag);
-  if (hitView == views_.end()) {
-    return {};
-  }
-
-  std::vector<PointerTarget> targets;
-  const graphene_point_t surfacePoint{point.x, point.y};
-  for (GtkWidget* widget = hitView->second; widget != nullptr;
-       widget = gtk_widget_get_parent(widget)) {
-    // Skips the GTK widgets between views, such as a ScrollView's.
-    if (!RNGTK_IS_VIEW(widget)) {
-      continue;
-    }
-    const Tag tag = viewTag(RNGTK_VIEW(widget));
-    // GTK knows every transform in between, scrolling included.
-    graphene_point_t viewPoint{};
-    if (!gtk_widget_compute_point(
-            root->second, widget, &surfacePoint, &viewPoint)) {
-      continue;
-    }
-    auto eventEmitter = eventEmitters_.find(tag);
-    auto events = viewEvents_.find(tag);
-    targets.push_back(PointerTarget{
-        .tag = tag,
-        .point = {.x = viewPoint.x, .y = viewPoint.y},
-        .eventEmitter = eventEmitter != eventEmitters_.end()
-            ? eventEmitter->second
-            : nullptr,
-        .events = events != viewEvents_.end() ? events->second : ViewEvents{}});
-    if (widget == root->second) {
-      break;
-    }
-  }
-  return targets;
 }
 
 void GtkMountingManager::executeMount(
@@ -350,8 +303,9 @@ void GtkMountingManager::applyMount(
     schedulerTaskExecutor = schedulerTaskExecutor_;
   }
   if (schedulerTaskExecutor) {
-    schedulerTaskExecutor(
-        [surfaceId](Scheduler& scheduler) { scheduler.reportMount(surfaceId); });
+    schedulerTaskExecutor([surfaceId](Scheduler& scheduler) {
+      scheduler.reportMount(surfaceId);
+    });
   }
 }
 
@@ -397,7 +351,6 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
         views_.erase(it);
       }
       eventEmitters_.erase(tag);
-      viewEvents_.erase(tag);
       scrollViews_.erase(tag);
       break;
     }
@@ -431,14 +384,12 @@ void GtkMountingManager::dispatchCommand(
     const std::string& commandName,
     const folly::dynamic& args) {
   // Called on the JavaScript thread.
-  runOnMainThread([weakThis = weak_from_this(),
-                   tag = shadowView.tag,
-                   commandName,
-                   args] {
-    if (auto strongThis = weakThis.lock()) {
-      strongThis->runCommand(tag, commandName, args);
-    }
-  });
+  runOnMainThread(
+      [weakThis = weak_from_this(), tag = shadowView.tag, commandName, args] {
+        if (auto strongThis = weakThis.lock()) {
+          strongThis->runCommand(tag, commandName, args);
+        }
+      });
 }
 
 void GtkMountingManager::runCommand(

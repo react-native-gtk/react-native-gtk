@@ -34,6 +34,7 @@ struct ViewState {
   // A GTK widget showing the view's content, such as a text editor.
   GtkWidget* nativeChild{nullptr};
   facebook::react::EdgeInsets nativeChildInsets{};
+  int nativeChildBaseline{-1};
   std::function<void(int, int)> onResize;
   int width{-1};
   int height{-1};
@@ -81,7 +82,8 @@ rngtk::ScrollMetrics scrollMetrics(const ScrollState& scroll) {
            .height = static_cast<Float>(gtk_adjustment_get_upper(vertical))},
       .containerSize = {
           .width = static_cast<Float>(gtk_adjustment_get_page_size(horizontal)),
-          .height = static_cast<Float>(gtk_adjustment_get_page_size(vertical))}};
+          .height =
+              static_cast<Float>(gtk_adjustment_get_page_size(vertical))}};
 }
 
 void onScrollValueChanged(GtkAdjustment* /*adjustment*/, gpointer view) {
@@ -183,7 +185,7 @@ void rngtk_view_size_allocate(
         state->nativeChild,
         std::max(0, width - static_cast<int>(insets.left + insets.right)),
         std::max(0, height - static_cast<int>(insets.top + insets.bottom)),
-        -1,
+        state->nativeChildBaseline,
         gsk_transform_translate(nullptr, &origin));
   }
 
@@ -347,55 +349,93 @@ void setViewPointerEvents(
   view->state->pointerEvents = pointerEvents;
 }
 
-void setViewCursor(RngtkView* view, facebook::react::Cursor cursor) {
+namespace {
+
+// React Native's cursors are CSS's, whose names GTK uses. Null shows the
+// parent's cursor.
+const char* cursorName(facebook::react::Cursor cursor) {
   using facebook::react::Cursor;
-  // React Native's cursors are CSS's, whose names GTK uses.
-  const char* name = nullptr;
   switch (cursor) {
     case Cursor::Auto:
     // A custom cursor from an image, which React Native does not give.
     case Cursor::Url:
-      break;
-    case Cursor::Alias: name = "alias"; break;
-    case Cursor::AllScroll: name = "all-scroll"; break;
-    case Cursor::Cell: name = "cell"; break;
-    case Cursor::ColResize: name = "col-resize"; break;
-    case Cursor::ContextMenu: name = "context-menu"; break;
-    case Cursor::Copy: name = "copy"; break;
-    case Cursor::Crosshair: name = "crosshair"; break;
-    case Cursor::Default: name = "default"; break;
-    case Cursor::EResize: name = "e-resize"; break;
-    case Cursor::EWResize: name = "ew-resize"; break;
-    case Cursor::Grab: name = "grab"; break;
-    case Cursor::Grabbing: name = "grabbing"; break;
-    case Cursor::Help: name = "help"; break;
-    case Cursor::Move: name = "move"; break;
-    case Cursor::NEResize: name = "ne-resize"; break;
-    case Cursor::NESWResize: name = "nesw-resize"; break;
-    case Cursor::NResize: name = "n-resize"; break;
-    case Cursor::NSResize: name = "ns-resize"; break;
-    case Cursor::NWResize: name = "nw-resize"; break;
-    case Cursor::NWSEResize: name = "nwse-resize"; break;
-    case Cursor::NoDrop: name = "no-drop"; break;
-    case Cursor::None: name = "none"; break;
-    case Cursor::NotAllowed: name = "not-allowed"; break;
-    case Cursor::Pointer: name = "pointer"; break;
-    case Cursor::Progress: name = "progress"; break;
-    case Cursor::RowResize: name = "row-resize"; break;
-    case Cursor::SResize: name = "s-resize"; break;
-    case Cursor::SEResize: name = "se-resize"; break;
-    case Cursor::SWResize: name = "sw-resize"; break;
-    case Cursor::Text: name = "text"; break;
-    case Cursor::WResize: name = "w-resize"; break;
-    case Cursor::Wait: name = "wait"; break;
-    case Cursor::ZoomIn: name = "zoom-in"; break;
-    case Cursor::ZoomOut: name = "zoom-out"; break;
+      return nullptr;
+    case Cursor::Alias:
+      return "alias";
+    case Cursor::AllScroll:
+      return "all-scroll";
+    case Cursor::Cell:
+      return "cell";
+    case Cursor::ColResize:
+      return "col-resize";
+    case Cursor::ContextMenu:
+      return "context-menu";
+    case Cursor::Copy:
+      return "copy";
+    case Cursor::Crosshair:
+      return "crosshair";
+    case Cursor::Default:
+      return "default";
+    case Cursor::EResize:
+      return "e-resize";
+    case Cursor::EWResize:
+      return "ew-resize";
+    case Cursor::Grab:
+      return "grab";
+    case Cursor::Grabbing:
+      return "grabbing";
+    case Cursor::Help:
+      return "help";
+    case Cursor::Move:
+      return "move";
+    case Cursor::NEResize:
+      return "ne-resize";
+    case Cursor::NESWResize:
+      return "nesw-resize";
+    case Cursor::NResize:
+      return "n-resize";
+    case Cursor::NSResize:
+      return "ns-resize";
+    case Cursor::NWResize:
+      return "nw-resize";
+    case Cursor::NWSEResize:
+      return "nwse-resize";
+    case Cursor::NoDrop:
+      return "no-drop";
+    case Cursor::None:
+      return "none";
+    case Cursor::NotAllowed:
+      return "not-allowed";
+    case Cursor::Pointer:
+      return "pointer";
+    case Cursor::Progress:
+      return "progress";
+    case Cursor::RowResize:
+      return "row-resize";
+    case Cursor::SResize:
+      return "s-resize";
+    case Cursor::SEResize:
+      return "se-resize";
+    case Cursor::SWResize:
+      return "sw-resize";
+    case Cursor::Text:
+      return "text";
+    case Cursor::WResize:
+      return "w-resize";
+    case Cursor::Wait:
+      return "wait";
+    case Cursor::ZoomIn:
+      return "zoom-in";
+    case Cursor::ZoomOut:
+      return "zoom-out";
   }
-  gtk_widget_set_cursor_from_name(GTK_WIDGET(view), name);
+  return nullptr;
 }
 
-facebook::react::Tag viewTag(RngtkView* view) {
-  return view->state->tag;
+} // namespace
+
+void setViewCursor(RngtkView* view, facebook::react::Cursor cursor) {
+  gtk_widget_set_cursor_from_name(GTK_WIDGET(view), cursorName(cursor));
 }
 
 std::optional<HitTestResult> hitTestView(
@@ -492,13 +532,17 @@ void setViewNativeChild(RngtkView* view, GtkWidget* child) {
   }
 }
 
-void setViewNativeChildInsets(
+void setViewNativeChildLayout(
     RngtkView* view,
-    const facebook::react::EdgeInsets& insets) {
-  if (view->state->nativeChildInsets == insets) {
+    const facebook::react::EdgeInsets& insets,
+    int baseline) {
+  auto* state = view->state;
+  if (state->nativeChildInsets == insets &&
+      state->nativeChildBaseline == baseline) {
     return;
   }
-  view->state->nativeChildInsets = insets;
+  state->nativeChildInsets = insets;
+  state->nativeChildBaseline = baseline;
   gtk_widget_queue_allocate(GTK_WIDGET(view));
 }
 
@@ -543,7 +587,10 @@ void setViewScrollCallback(
   view->state->scroll->onScroll = std::move(callback);
 }
 
-void scrollViewTo(RngtkView* view, facebook::react::Point offset, bool animated) {
+void scrollViewTo(
+    RngtkView* view,
+    facebook::react::Point offset,
+    bool animated) {
   auto& scroll = *view->state->scroll;
   stopScrollAnimation(scroll);
   if (!animated) {

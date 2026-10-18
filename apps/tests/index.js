@@ -1,0 +1,14 @@
+// Each screen is a separate app, which the host runs by name.
+import {AppRegistry} from 'react-native';
+import Hover from './screens/Hover';
+import ScrollViewScreen from './screens/ScrollViewScreen';
+import Text from './screens/Text';
+import TextInput from './screens/TextInput';
+import Touch from './screens/Touch';
+import Views from './screens/Views';
+
+const screens = {Hover, ScrollView: ScrollViewScreen, Text, TextInput, Touch, Views};
+
+for (const [name, Screen] of Object.entries(screens)) {
+  AppRegistry.registerComponent(name, () => Screen);
+}

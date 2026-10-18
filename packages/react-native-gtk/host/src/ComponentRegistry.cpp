@@ -22,8 +22,9 @@ ComponentRegistryFactory getDefaultComponentRegistryFactory() {
       auto registry = std::make_shared<ComponentDescriptorProviderRegistry>();
       registry->add(
           concreteComponentDescriptorProvider<ImageComponentDescriptor>());
-      registry->add(concreteComponentDescriptorProvider<
-                    ModalHostViewComponentDescriptor>());
+      registry->add(
+          concreteComponentDescriptorProvider<
+              ModalHostViewComponentDescriptor>());
       registry->add(
           concreteComponentDescriptorProvider<ParagraphComponentDescriptor>());
       registry->add(

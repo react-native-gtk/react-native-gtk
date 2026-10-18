@@ -41,7 +41,8 @@ guint scheduleHovers(
   guint time = start;
   size_t position = 0;
   while (position < points.size()) {
-    const size_t separator = std::min(points.find(';', position), points.size());
+    const size_t separator =
+        std::min(points.find(';', position), points.size());
     const std::string text = points.substr(position, separator - position);
     position = separator + 1;
     Point point;
@@ -67,14 +68,15 @@ guint scheduleClicks(
   guint end = start;
   size_t position = 0;
   while (position < clicks.size()) {
-    const size_t separator = std::min(clicks.find(';', position), clicks.size());
+    const size_t separator =
+        std::min(clicks.find(';', position), clicks.size());
     const std::string click = clicks.substr(position, separator - position);
     position = separator + 1;
 
     Point point;
     guint durationMs = kDefaultClickDurationMs;
-    if (std::sscanf(click.c_str(), "%f,%f,%u", &point.x, &point.y, &durationMs) <
-        2) {
+    if (std::sscanf(
+            click.c_str(), "%f,%f,%u", &point.x, &point.y, &durationMs) < 2) {
       std::cerr << "Clicks in RNGTK_CLICK must be <x>,<y>[,<milliseconds>], "
                 << "not " << click << '\n';
       continue;
@@ -100,7 +102,10 @@ void typeText(GtkWindow* window, const std::string& text) {
     if (GTK_IS_TEXT(focus)) {
       int position = gtk_editable_get_position(GTK_EDITABLE(focus));
       gtk_editable_insert_text(
-          GTK_EDITABLE(focus), line.c_str(), static_cast<int>(line.size()), &position);
+          GTK_EDITABLE(focus),
+          line.c_str(),
+          static_cast<int>(line.size()),
+          &position);
       gtk_editable_set_position(GTK_EDITABLE(focus), position);
       if (newline < text.size()) {
         g_signal_emit_by_name(focus, "activate");

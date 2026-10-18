@@ -113,8 +113,7 @@ std::unique_ptr<ReactHost> createReactHost(
 
   // Consulted before ReactCxxPlatform's own modules.
   TurboModuleProviders turboModuleProviders{
-      [](const std::string& name,
-         const std::shared_ptr<CallInvoker>& jsInvoker)
+      [](const std::string& name, const std::shared_ptr<CallInvoker>& jsInvoker)
           -> std::shared_ptr<TurboModule> {
         if (name == rngtk::PlatformConstantsModule::kModuleName) {
           return std::make_shared<rngtk::PlatformConstantsModule>(jsInvoker);
@@ -207,24 +206,18 @@ void onActivate(GtkApplication* application, gpointer data) {
       kSurfaceId,
       [host](int width, int height) { layOutSurface(host, width, height); });
   gtk_window_set_child(window, host->surfaceView);
-  host->touchHandler = std::make_unique<rngtk::SurfaceTouchHandler>(
-      host->surfaceView,
+  const auto findTarget =
       [weakMountingManager = std::weak_ptr(host->mountingManager)](
           Point point) -> std::optional<rngtk::TouchTarget> {
-        if (auto mountingManager = weakMountingManager.lock()) {
-          return mountingManager->findTouchTarget(kSurfaceId, point);
-        }
-        return std::nullopt;
-      });
+    if (auto mountingManager = weakMountingManager.lock()) {
+      return mountingManager->findTouchTarget(kSurfaceId, point);
+    }
+    return std::nullopt;
+  };
+  host->touchHandler = std::make_unique<rngtk::SurfaceTouchHandler>(
+      host->surfaceView, findTarget);
   host->pointerHandler = std::make_unique<rngtk::SurfacePointerHandler>(
-      host->surfaceView,
-      [weakMountingManager = std::weak_ptr(host->mountingManager)](
-          Point point) -> std::vector<rngtk::PointerTarget> {
-        if (auto mountingManager = weakMountingManager.lock()) {
-          return mountingManager->findPointerTargets(kSurfaceId, point);
-        }
-        return {};
-      });
+      host->surfaceView, findTarget);
 
   const auto& options = host->options;
   if (!host->reactHost->loadScript(options.bundlePath, options.entry)) {
@@ -330,7 +323,8 @@ std::optional<Options> parseOptions(int argc, char** argv) {
         .bundlePath = bundle != nullptr ? bundle : "",
         .entry = entry != nullptr ? entry : "index"};
     if (devServer != nullptr || bundle == nullptr) {
-      const std::string address = devServer != nullptr ? devServer : "localhost:8081";
+      const std::string address =
+          devServer != nullptr ? devServer : "localhost:8081";
       const auto separator = address.rfind(':');
       const auto port = separator == std::string::npos
           ? 0
@@ -367,7 +361,8 @@ int main(int argc, char** argv) {
 
   Host host{.options = std::move(*options)};
   // The application ID will come from the app's configuration.
-  GtkApplication* app = gtk_application_new(nullptr, G_APPLICATION_DEFAULT_FLAGS);
+  GtkApplication* app =
+      gtk_application_new(nullptr, G_APPLICATION_DEFAULT_FLAGS);
   g_signal_connect(app, "activate", G_CALLBACK(onActivate), &host);
   g_signal_connect(app, "shutdown", G_CALLBACK(onShutdown), &host);
   // Only the program name: GApplication would treat the rest as files to open.

@@ -59,10 +59,12 @@ never copy upstream code except through the mechanisms below.
     `rngtk_patch_source` in `ReactNative.cmake`, which fails when the patched line changes: today
     only `DevServerHelper.cpp`, which asks Metro for the Android bundle. Keep such patches to a
     line and propose the change upstream.
-  - Hover follows Android's `JSPointerDispatcher.kt` (`SurfacePointerHandler`): enter and leave
-    go to each view the pointer enters or leaves, if it or an ancestor listens. The host turns on
-    the `shouldPressibilityUseW3CPointerEventsForHover` feature flag, so `Pressable` hovers with
-    pointer events; React Native's core has no mouse enter and leave events.
+  - Hover follows iOS's `RCTSurfacePointerHandler.mm` (`SurfacePointerHandler`): the host sends
+    `pointermove` to the view under the pointer and `pointerleave` when it leaves the surface.
+    React Native's `PointerEventsProcessor` derives enter, leave, over and out from those, for
+    every typed `PointerEvent`; never send those yourself, or views get them twice. The host
+    turns on the `shouldPressibilityUseW3CPointerEventsForHover` feature flag, so `Pressable`
+    hovers with pointer events; React Native's core has no mouse enter and leave events.
   - `ScrollView` is a `GtkScrolledWindow` inside the view's widget, with the content container in
     its `GtkViewport`, so scrolling behaves like the rest of GTK. Hit testing adds the scroll
     offset.
@@ -92,6 +94,18 @@ Each branch targets one React Native minor version, set in three places that mus
 
 Fix problems in upstream code with a pull request to React Native, not with a local patch.
 
+## Tests
+
+`apps/tests` holds the host's screenshot tests: each screen in `screens/` is an app the host runs
+by name, and `run.js` lists the scenarios, with the input the development aids simulate.
+
+- Give each new feature a screen, or extend one, and scenarios for its input. Keep coordinates in
+  the screen's comment and lay screens out at fixed positions.
+- Look at every new or changed reference before committing it: a reference that shows a bug
+  makes the bug the expected result.
+- References are rendered on Fedora 44 with the CPU renderer, like CI. Regenerate them with
+  `yarn test:host --update` only for intended rendering changes.
+
 ## Commands
 
 | Command | Purpose |
@@ -99,6 +113,8 @@ Fix problems in upstream code with a pull request to React Native, not with a lo
 | `yarn install` | Install dependencies and generate the platform package's JavaScript |
 | `yarn sync` | Regenerate the platform package's JavaScript |
 | `yarn bundle:gtk` | Bundle the playground app for `gtk` into `apps/playground/build/` |
+| `yarn test:host [SCENARIO…]` | Run the screenshot tests in a headless Weston (`dnf install weston adwaita-sans-fonts`). `--update` regenerates the references; failures leave screenshots and diffs in `apps/tests/build/results/` |
+| `git ls-files '*.cpp' '*.h' \| xargs clang-format -i` | Format the C++ (CI checks it with `--dry-run --Werror`) |
 | `yarn start` | Start Metro for the playground app (`yarn --cwd apps/playground react-native start --no-interactive` without a terminal) |
 | `CC=clang CXX=clang++ cmake -S packages/react-native-gtk/host -B build/host -G Ninja` | Configure the native host |
 | `cmake --build build/host` | Build the native host (`-- -k 0` to see every failure) |

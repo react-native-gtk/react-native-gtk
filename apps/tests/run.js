@@ -1,0 +1,455 @@
+#!/usr/bin/env node
+/**
+ * Runs the host's screenshot tests.
+ *
+ * Each scenario runs one screen of this app in the host, simulates input
+ * with the host's development aids, and compares the screenshot with the
+ * reference in references/. The host runs in a headless Weston, with one
+ * font and fixed GTK settings, so screenshots do not depend on the machine's
+ * desktop.
+ *
+ * Usage: node apps/tests/run.js [--update] [--no-bundle] [--host=PATH]
+ *                               [SCENARIO...]
+ *
+ * --update     Saves the screenshots as the new references instead of
+ *              comparing them. Review the changed images before committing.
+ * --no-bundle  Uses the existing build/index.gtk.bundle.
+ * --host=PATH  The host executable (default: build/host/rngtk-host at the
+ *              repository root).
+ *
+ * Failed scenarios leave their screenshot, a diff image and the host's log in
+ * build/results/.
+ */
+
+'use strict';
+
+const childProcess = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const zlib = require('node:zlib');
+
+const APP_DIR = __dirname;
+const REPOSITORY_ROOT = path.resolve(APP_DIR, '../..');
+const BUNDLE_PATH = path.join(APP_DIR, 'build/index.gtk.bundle');
+const REFERENCES_DIR = path.join(APP_DIR, 'references');
+const RESULTS_DIR = path.join(APP_DIR, 'build/results');
+
+// The size of Weston's output, which the kiosk shell gives the window.
+const SCREEN_WIDTH = 800;
+const SCREEN_HEIGHT = 600;
+const SCENARIO_TIMEOUT_MS = 60_000;
+// The only font the host sees, whatever family text asks for.
+const FONT_DIR = '/usr/share/fonts/adwaita-sans-fonts';
+
+// A pixel differs when one of its channels differs by more than this, and a
+// screenshot when more pixels than this differ: few enough that a changed
+// character fails, while small antialiasing changes between library versions
+// pass.
+const CHANNEL_TOLERANCE = 32;
+const MAX_DIFFERING_PIXELS = 16;
+
+// Coordinates are documented in each screen.
+const SCENARIOS = [
+  {name: 'views', screen: 'Views'},
+  {name: 'text', screen: 'Text'},
+  {name: 'text-input', screen: 'TextInput'},
+  {name: 'text-input-typing', screen: 'TextInput', type: 'Hello GTK'},
+  {name: 'text-input-submit', screen: 'TextInput', type: 'Hello GTK\n'},
+  {
+    name: 'text-input-clear',
+    screen: 'TextInput',
+    type: 'Hello GTK',
+    click: '372,44',
+  },
+  {name: 'touch', screen: 'Touch', click: '124,48;124,48;124,120'},
+  {name: 'hover', screen: 'Hover', hover: '72,72;184,72;296,72'},
+  {name: 'hover-leave', screen: 'Hover', hover: '296,72;600,400'},
+  {name: 'scroll-view', screen: 'ScrollView'},
+  {name: 'scroll-view-scroll-to', screen: 'ScrollView', click: '124,44'},
+];
+
+function main() {
+  const args = process.argv.slice(2);
+  const update = args.includes('--update');
+  const bundle = !args.includes('--no-bundle');
+  const hostArg = args.find(arg => arg.startsWith('--host='));
+  const host = path.resolve(
+    hostArg != null
+      ? hostArg.slice('--host='.length)
+      : path.join(REPOSITORY_ROOT, 'build/host/rngtk-host'),
+  );
+  const names = args.filter(arg => !arg.startsWith('--'));
+  const unknown = names.filter(
+    name => !SCENARIOS.some(scenario => scenario.name === name),
+  );
+  if (unknown.length > 0) {
+    fail(`Unknown scenarios: ${unknown.join(', ')}`);
+  }
+  const scenarios = SCENARIOS.filter(
+    scenario => names.length === 0 || names.includes(scenario.name),
+  );
+  if (!fs.existsSync(host)) {
+    fail(`${host} does not exist. Build the host first.`);
+  }
+
+  if (bundle) {
+    run('yarn', ['-s', 'bundle:gtk'], {cwd: APP_DIR, stdio: 'inherit'});
+  }
+  fs.rmSync(RESULTS_DIR, {recursive: true, force: true});
+  fs.mkdirSync(RESULTS_DIR, {recursive: true});
+  fs.mkdirSync(REFERENCES_DIR, {recursive: true});
+
+  const environment = createEnvironment();
+  let failures = 0;
+  try {
+    for (const scenario of scenarios) {
+      const error = runScenario(scenario, host, environment, update);
+      if (error == null) {
+        console.log(`ok    ${scenario.name}`);
+      } else {
+        console.log(`FAIL  ${scenario.name}: ${error}`);
+        failures++;
+      }
+    }
+  } finally {
+    environment.dispose();
+  }
+  for (const file of fs.readdirSync(REFERENCES_DIR)) {
+    if (!SCENARIOS.some(scenario => `${scenario.name}.png` === file)) {
+      console.warn(`warning: references/${file} belongs to no scenario`);
+    }
+  }
+
+  if (failures > 0) {
+    console.log(
+      `\n${failures} of ${scenarios.length} scenarios failed. Results are ` +
+        `in ${path.relative(process.cwd(), RESULTS_DIR)}/.`,
+    );
+    process.exit(1);
+  }
+  console.log(
+    update
+      ? `\nUpdated ${scenarios.length} references. Review them before committing.`
+      : `\nAll ${scenarios.length} scenarios passed.`,
+  );
+}
+
+// Starts a headless Weston and writes the configuration that makes the host's
+// rendering independent of the machine.
+function createEnvironment() {
+  if (
+    childProcess.spawnSync('weston', ['--version']).error != null ||
+    !fs.existsSync(FONT_DIR)
+  ) {
+    fail(
+      'The tests need Weston and the Adwaita Sans font: ' +
+        'dnf install weston adwaita-sans-fonts',
+    );
+  }
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'rngtk-tests-'));
+  const runtimeDir = path.join(directory, 'runtime');
+  const configDir = path.join(directory, 'config');
+  fs.mkdirSync(runtimeDir, {mode: 0o700});
+  fs.mkdirSync(path.join(configDir, 'gtk-4.0'), {recursive: true});
+  fs.writeFileSync(
+    path.join(configDir, 'gtk-4.0/settings.ini'),
+    [
+      '[Settings]',
+      'gtk-font-name=Adwaita Sans 11',
+      // The caret is then always drawn, rather than only at some times.
+      'gtk-cursor-blink=false',
+      'gtk-enable-animations=false',
+      '',
+    ].join('\n'),
+  );
+  const fontsConfig = path.join(directory, 'fonts.conf');
+  fs.writeFileSync(
+    fontsConfig,
+    [
+      '<?xml version="1.0"?>',
+      '<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">',
+      '<fontconfig>',
+      `  <dir>${FONT_DIR}</dir>`,
+      `  <cachedir>${path.join(directory, 'fontconfig')}</cachedir>`,
+      '</fontconfig>',
+      '',
+    ].join('\n'),
+  );
+
+  const socket = 'wayland-rngtk-tests';
+  const weston = childProcess.spawn(
+    'weston',
+    [
+      '--backend=headless',
+      '--renderer=pixman',
+      '--shell=kiosk',
+      `--width=${SCREEN_WIDTH}`,
+      `--height=${SCREEN_HEIGHT}`,
+      `--socket=${socket}`,
+      '--idle-time=0',
+      `--log=${path.join(directory, 'weston.log')}`,
+    ],
+    {env: {...process.env, XDG_RUNTIME_DIR: runtimeDir}, stdio: 'ignore'},
+  );
+  const socketPath = path.join(runtimeDir, socket);
+  const deadline = Date.now() + 10_000;
+  while (!fs.existsSync(socketPath)) {
+    if (weston.exitCode != null || Date.now() > deadline) {
+      weston.kill();
+      fail(`Weston did not start; its log is in ${directory}/weston.log.`);
+    }
+    childProcess.spawnSync('sleep', ['0.1']);
+  }
+
+  const env = {
+    PATH: process.env.PATH,
+    HOME: directory,
+    LANG: 'C.UTF-8',
+    XDG_RUNTIME_DIR: runtimeDir,
+    XDG_CONFIG_HOME: configDir,
+    WAYLAND_DISPLAY: socket,
+    GDK_BACKEND: 'wayland',
+    // The CPU renderer draws the same pixels on every machine.
+    GSK_RENDERER: 'cairo',
+    // Settings come from settings.ini alone: no desktop, portal or
+    // accessibility bus.
+    GSETTINGS_BACKEND: 'memory',
+    GTK_A11Y: 'none',
+    FONTCONFIG_FILE: fontsConfig,
+  };
+  return {
+    env,
+    dispose() {
+      weston.kill();
+      fs.rmSync(directory, {recursive: true, force: true});
+    },
+  };
+}
+
+// Returns why the scenario failed, or null.
+function runScenario(scenario, host, environment, update) {
+  const screenshot = path.join(RESULTS_DIR, `${scenario.name}.png`);
+  const env = {...environment.env, RNGTK_SCREENSHOT: screenshot};
+  if (scenario.type != null) {
+    env.RNGTK_TYPE = scenario.type;
+  }
+  if (scenario.hover != null) {
+    env.RNGTK_HOVER = scenario.hover;
+  }
+  if (scenario.click != null) {
+    env.RNGTK_CLICK = scenario.click;
+  }
+  const result = childProcess.spawnSync(
+    host,
+    [`--bundle=${BUNDLE_PATH}`, scenario.screen],
+    {env, encoding: 'utf8', timeout: SCENARIO_TIMEOUT_MS},
+  );
+  const log = `${result.stdout}${result.stderr}`;
+  const logPath = path.join(RESULTS_DIR, `${scenario.name}.log`);
+  fs.writeFileSync(logPath, log);
+
+  if (result.error != null) {
+    return `the host did not finish: ${result.error.message}`;
+  }
+  if (result.status !== 0) {
+    return `the host exited with status ${result.status ?? result.signal}`;
+  }
+  // glog's errors and fatal errors, which include JavaScript errors, and
+  // GLib's criticals.
+  const errors = log
+    .split('\n')
+    .filter(line => /^[EF]\d{4} |CRITICAL/.test(line));
+  if (errors.length > 0) {
+    return `the host reported errors:\n      ${errors.join('\n      ')}`;
+  }
+  if (!fs.existsSync(screenshot)) {
+    return 'the host saved no screenshot';
+  }
+
+  const reference = path.join(REFERENCES_DIR, `${scenario.name}.png`);
+  if (update) {
+    fs.copyFileSync(screenshot, reference);
+    return null;
+  }
+  if (!fs.existsSync(reference)) {
+    return 'there is no reference; create it with --update';
+  }
+  const error = compareImages(
+    readPng(reference),
+    readPng(screenshot),
+    path.join(RESULTS_DIR, `${scenario.name}.diff.png`),
+  );
+  if (error == null) {
+    fs.rmSync(screenshot);
+    fs.rmSync(logPath);
+  }
+  return error;
+}
+
+// Returns why the images differ, or null. Writes a diff image when they do:
+// the reference, faded, with differing pixels in red.
+function compareImages(expected, actual, diffPath) {
+  if (expected.width !== actual.width || expected.height !== actual.height) {
+    return (
+      `the screenshot is ${actual.width}x${actual.height}, the reference ` +
+      `${expected.width}x${expected.height}`
+    );
+  }
+  const diff = Buffer.alloc(expected.pixels.length);
+  let differing = 0;
+  for (let offset = 0; offset < expected.pixels.length; offset += 4) {
+    let differs = false;
+    for (let channel = 0; channel < 4; channel++) {
+      if (
+        Math.abs(
+          expected.pixels[offset + channel] - actual.pixels[offset + channel],
+        ) > CHANNEL_TOLERANCE
+      ) {
+        differs = true;
+      }
+    }
+    if (differs) {
+      differing++;
+      diff.set([255, 0, 0, 255], offset);
+    } else {
+      // The reference's brightness over white, faded.
+      const [red, green, blue, alpha] = expected.pixels.subarray(
+        offset,
+        offset + 4,
+      );
+      const brightness =
+        ((red + green + blue) / 3) * (alpha / 255) + (255 - alpha);
+      const gray = 191 + brightness / 4;
+      diff.set([gray, gray, gray, 255], offset);
+    }
+  }
+  if (differing <= MAX_DIFFERING_PIXELS) {
+    return null;
+  }
+  writePng(diffPath, expected.width, expected.height, diff);
+  return `${differing} of ${expected.width * expected.height} pixels differ`;
+}
+
+const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+
+// Reads an 8-bit, non-interlaced RGB or RGBA PNG, as GTK saves them, into
+// RGBA pixels.
+function readPng(file) {
+  const data = fs.readFileSync(file);
+  if (!data.subarray(0, 8).equals(PNG_SIGNATURE)) {
+    throw new Error(`${file} is not a PNG`);
+  }
+  let width = 0;
+  let height = 0;
+  let channels = 0;
+  const compressed = [];
+  for (let offset = 8; offset < data.length; ) {
+    const length = data.readUInt32BE(offset);
+    const type = data.toString('latin1', offset + 4, offset + 8);
+    const chunk = data.subarray(offset + 8, offset + 8 + length);
+    if (type === 'IHDR') {
+      width = chunk.readUInt32BE(0);
+      height = chunk.readUInt32BE(4);
+      const [bitDepth, colorType, , , interlace] = chunk.subarray(8, 13);
+      channels = {2: 3, 6: 4}[colorType];
+      if (bitDepth !== 8 || channels == null || interlace !== 0) {
+        throw new Error(`${file} is not an 8-bit RGB or RGBA PNG`);
+      }
+    } else if (type === 'IDAT') {
+      compressed.push(chunk);
+    }
+    offset += length + 12;
+  }
+
+  const raw = zlib.inflateSync(Buffer.concat(compressed));
+  const stride = width * channels;
+  const rows = Buffer.alloc(stride * height);
+  for (let y = 0; y < height; y++) {
+    const filter = raw[y * (stride + 1)];
+    const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+    const row = rows.subarray(y * stride, (y + 1) * stride);
+    const previous = y > 0 ? rows.subarray((y - 1) * stride, y * stride) : null;
+    for (let x = 0; x < stride; x++) {
+      const left = x >= channels ? row[x - channels] : 0;
+      const up = previous != null ? previous[x] : 0;
+      const upLeft = previous != null && x >= channels ? previous[x - channels] : 0;
+      row[x] = (line[x] + predict(filter, left, up, upLeft)) & 0xff;
+    }
+  }
+
+  const pixels = Buffer.alloc(width * height * 4);
+  for (let index = 0; index < width * height; index++) {
+    rows.copy(pixels, index * 4, index * channels, index * channels + 3);
+    pixels[index * 4 + 3] = channels === 4 ? rows[index * channels + 3] : 255;
+  }
+  return {width, height, pixels};
+}
+
+function predict(filter, left, up, upLeft) {
+  switch (filter) {
+    case 0:
+      return 0;
+    case 1:
+      return left;
+    case 2:
+      return up;
+    case 3:
+      return (left + up) >> 1;
+    case 4: {
+      const estimate = left + up - upLeft;
+      const toLeft = Math.abs(estimate - left);
+      const toUp = Math.abs(estimate - up);
+      const toUpLeft = Math.abs(estimate - upLeft);
+      if (toLeft <= toUp && toLeft <= toUpLeft) {
+        return left;
+      }
+      return toUp <= toUpLeft ? up : upLeft;
+    }
+    default:
+      throw new Error(`Unknown PNG filter ${filter}`);
+  }
+}
+
+function writePng(file, width, height, pixels) {
+  const raw = Buffer.alloc((width * 4 + 1) * height);
+  for (let y = 0; y < height; y++) {
+    pixels.copy(raw, y * (width * 4 + 1) + 1, y * width * 4, (y + 1) * width * 4);
+  }
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 6, 0, 0, 0], 8);
+  fs.writeFileSync(
+    file,
+    Buffer.concat([
+      PNG_SIGNATURE,
+      pngChunk('IHDR', header),
+      pngChunk('IDAT', zlib.deflateSync(raw)),
+      pngChunk('IEND', Buffer.alloc(0)),
+    ]),
+  );
+}
+
+function pngChunk(type, data) {
+  const chunk = Buffer.alloc(data.length + 12);
+  chunk.writeUInt32BE(data.length, 0);
+  chunk.write(type, 4, 'latin1');
+  data.copy(chunk, 8);
+  chunk.writeUInt32BE(zlib.crc32(chunk.subarray(4, data.length + 8)), data.length + 8);
+  return chunk;
+}
+
+function run(command, args, options) {
+  const result = childProcess.spawnSync(command, args, options);
+  if (result.status !== 0) {
+    fail(`${command} ${args.join(' ')} failed`);
+  }
+}
+
+function fail(message) {
+  console.error(`error: ${message}`);
+  process.exit(1);
+}
+
+main();

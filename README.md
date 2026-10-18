@@ -34,7 +34,8 @@ Early scaffolding, targeting React Native 0.88.
 | `packages/react-native-gtk/src-gtk` | Hand-written `.gtk.js` files, overlaid on react-native's JavaScript (none so far) |
 | `packages/react-native-gtk/host` | The native host (C++20, CMake, GTK 4) |
 | `packages/react-native-gtk/host/platform` | GTK implementations of ReactCommon's platform-specific parts, such as text layout |
-| `apps/playground` | Test app |
+| `apps/playground` | Demo app, for trying features by hand |
+| `apps/tests` | Screenshot tests of the host: one screen per feature, and the runner |
 | `vendor/react-native` | Upstream React Native, pinned to the release this branch targets |
 
 ## Development
@@ -82,6 +83,31 @@ then hover, then click, then take the screenshot:
   the other, after it opens. Each press lasts the given time (100 by default).
 - `RNGTK_SCREENSHOT=<file.png>` saves the app's surface to that file once it has settled, then
   quits. `RNGTK_SCREENSHOT_DELAY=<milliseconds>` takes it at another time.
+
+## Tests
+
+`yarn test:host` runs each screen of `apps/tests` in the host, simulates input with the
+development aids, and compares the screenshot with the reference in `apps/tests/references`. The
+host runs in a headless Weston with one font and fixed GTK settings, so results do not depend on
+your desktop. It needs Weston and the Adwaita Sans font:
+
+```sh
+sudo dnf install weston adwaita-sans-fonts
+yarn test:host                          # all scenarios
+yarn test:host text-input hover         # some of them
+```
+
+A failed scenario leaves its screenshot, a diff image (differing pixels in red) and the host's
+log in `apps/tests/build/results/`. After an intended change in rendering, regenerate the
+references with `yarn test:host --update` and review each changed image before committing it.
+References are made on Fedora 44, like CI; other distributions render text slightly differently.
+
+C++ follows React Native's style, in `.clang-format`. Check it with
+`git ls-files '*.cpp' '*.h' | xargs clang-format --dry-run --Werror` (from `clang-tools-extra`),
+or format with `-i`.
+
+CI (`.github/workflows/ci.yml`) checks the formatting, builds the host and runs the tests in a
+Fedora 44 container, on every push to `main` and every pull request.
 
 ## License
 

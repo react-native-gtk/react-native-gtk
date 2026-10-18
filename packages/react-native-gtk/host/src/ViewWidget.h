@@ -63,8 +63,6 @@ void setViewPointerEvents(
 // its own. Auto shows the parent's.
 void setViewCursor(RngtkView* view, facebook::react::Cursor cursor);
 
-facebook::react::Tag viewTag(RngtkView* view);
-
 struct HitTestResult {
   facebook::react::Tag tag;
   // The point in the coordinates of the view that was hit.
@@ -79,12 +77,15 @@ std::optional<HitTestResult> hitTestView(
     facebook::react::Point point);
 
 // Shows `child`, a GTK widget, as the view's content, below its React
-// children and inside the view's bounds minus the given insets. Replaces any
-// previous one; null removes it.
+// children. Replaces any previous one; null removes it.
 void setViewNativeChild(RngtkView* view, GtkWidget* child);
-void setViewNativeChildInsets(
+
+// Places the native child inside the view's bounds minus `insets`, with its
+// baseline `baseline` pixels below its top, or where it chooses for -1.
+void setViewNativeChildLayout(
     RngtkView* view,
-    const facebook::react::EdgeInsets& insets);
+    const facebook::react::EdgeInsets& insets,
+    int baseline);
 
 // Makes the view a ScrollView: it shows its one child, the content
 // container, in a GtkScrolledWindow, which scrolls with scrollbars, the mouse
@@ -113,7 +114,10 @@ void setViewScrollCallback(
 
 // For a view made scrollable: scrolls so `offset` of the content is at the
 // top left, or as close as the content allows.
-void scrollViewTo(RngtkView* view, facebook::react::Point offset, bool animated);
+void scrollViewTo(
+    RngtkView* view,
+    facebook::react::Point offset,
+    bool animated);
 
 // For a view made scrollable: scrolls to the end of the content.
 void scrollViewToEnd(RngtkView* view, bool animated);

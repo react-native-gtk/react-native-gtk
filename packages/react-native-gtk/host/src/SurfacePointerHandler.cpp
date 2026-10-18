@@ -2,13 +2,9 @@
 
 #include <React/Timing.h>
 
-#include <algorithm>
-
 namespace rngtk {
 
 namespace {
-
-using Offset = ViewEvents::Offset;
 
 // The pointer ID browsers give the mouse.
 constexpr int kMousePointerId = 1;
@@ -28,44 +24,6 @@ void onLeave(GtkEventControllerMotion* /*controller*/, gpointer handler) {
   static_cast<SurfacePointerHandler*>(handler)->pointerLeft();
 }
 
-bool isListening(const PointerTarget& target, Offset event) {
-  return target.events[event];
-}
-
-bool isAnyoneListeningForBubblingEvent(
-    const std::vector<PointerTarget>& hitPath,
-    Offset event,
-    Offset captureEvent) {
-  return std::any_of(hitPath.begin(), hitPath.end(), [&](const auto& target) {
-    return isListening(target, event) || isListening(target, captureEvent);
-  });
-}
-
-// The views of `targets` (from the deepest to the root) that get an enter or
-// leave event: those that listen, and those below an ancestor listening to
-// the capture phase, or all when `forceDispatch` is set.
-std::vector<PointerTarget> filterByShouldDispatch(
-    const std::vector<PointerTarget>& targets,
-    Offset event,
-    Offset captureEvent,
-    bool forceDispatch) {
-  if (forceDispatch) {
-    return targets;
-  }
-  std::vector<PointerTarget> dispatchable;
-  bool ancestorListening = false;
-  for (auto target = targets.rbegin(); target != targets.rend(); ++target) {
-    if (ancestorListening || isListening(*target, event) ||
-        isListening(*target, captureEvent)) {
-      dispatchable.insert(dispatchable.begin(), *target);
-    }
-    if (isListening(*target, captureEvent)) {
-      ancestorListening = true;
-    }
-  }
-  return dispatchable;
-}
-
 int buttonsFromState(GdkModifierType state) {
   // In the order of PointerEvent.buttons: primary, secondary, middle.
   return ((state & GDK_BUTTON1_MASK) != 0 ? 1 : 0) |
@@ -77,9 +35,9 @@ int buttonsFromState(GdkModifierType state) {
 
 SurfacePointerHandler::SurfacePointerHandler(
     GtkWidget* surfaceView,
-    FindPointerTargets findPointerTargets)
+    FindTarget findTarget)
     : controller_(gtk_event_controller_motion_new()),
-      findPointerTargets_(std::move(findPointerTargets)) {
+      findTarget_(std::move(findTarget)) {
   g_signal_connect(controller_, "enter", G_CALLBACK(onMotion), this);
   g_signal_connect(controller_, "motion", G_CALLBACK(onMotion), this);
   g_signal_connect(controller_, "leave", G_CALLBACK(onLeave), this);
@@ -99,93 +57,28 @@ SurfacePointerHandler::~SurfacePointerHandler() {
 
 void SurfacePointerHandler::pointerMoved(Point point, GdkModifierType state) {
   state_ = state;
-  auto hitPath = findPointerTargets_(point);
-  updateHitPath(hitPath, point);
-  if (!hitPath.empty() &&
-      isAnyoneListeningForBubblingEvent(
-          hitPath, Offset::PointerMove, Offset::PointerMoveCapture)) {
-    const auto& target = hitPath.front();
-    if (target.eventEmitter) {
-      target.eventEmitter->onPointerMove(pointerEvent(target, point));
-    }
+  auto target = findTarget_(point);
+  if (!target || !target->eventEmitter) {
+    // Over no view React Native can send events to: as if the pointer left.
+    pointerLeft();
+    return;
   }
+  target->eventEmitter->onPointerMove(pointerEvent(point, *target));
+  lastTarget_ = std::move(target);
+  lastPoint_ = point;
 }
 
 void SurfacePointerHandler::pointerLeft() {
-  updateHitPath({}, Point{});
-}
-
-void SurfacePointerHandler::updateHitPath(
-    std::vector<PointerTarget> hitPath,
-    Point point) {
-  // How many views, from the root, stay under the pointer. Views listening
-  // to the capture phase there make every view entered or left below them
-  // get the event.
-  size_t shared = 0;
-  bool sharedListeningToEnter = false;
-  bool sharedListeningToLeave = false;
-  while (shared < hitPath.size() && shared < lastHitPath_.size() &&
-         hitPath[hitPath.size() - 1 - shared].tag ==
-             lastHitPath_[lastHitPath_.size() - 1 - shared].tag) {
-    const auto& target = hitPath[hitPath.size() - 1 - shared];
-    sharedListeningToEnter |= isListening(target, Offset::PointerEnterCapture);
-    sharedListeningToLeave |= isListening(target, Offset::PointerLeaveCapture);
-    ++shared;
+  if (lastTarget_) {
+    lastTarget_->eventEmitter->onPointerLeave(
+        pointerEvent(lastPoint_, *lastTarget_));
+    lastTarget_.reset();
   }
-  if (shared == std::max(hitPath.size(), lastHitPath_.size())) {
-    return;
-  }
-
-  if (!lastHitPath_.empty()) {
-    const auto& lastTarget = lastHitPath_.front();
-    if (lastTarget.eventEmitter &&
-        isAnyoneListeningForBubblingEvent(
-            lastHitPath_, Offset::PointerOut, Offset::PointerOutCapture)) {
-      lastTarget.eventEmitter->onPointerOut(pointerEvent(lastTarget, point));
-    }
-    // From the deepest view out.
-    const std::vector<PointerTarget> left(
-        lastHitPath_.begin(), lastHitPath_.end() - static_cast<long>(shared));
-    for (const auto& target : filterByShouldDispatch(
-             left,
-             Offset::PointerLeave,
-             Offset::PointerLeaveCapture,
-             sharedListeningToLeave)) {
-      if (target.eventEmitter) {
-        target.eventEmitter->onPointerLeave(pointerEvent(target, point));
-      }
-    }
-  }
-
-  if (!hitPath.empty()) {
-    const auto& target = hitPath.front();
-    if (target.eventEmitter &&
-        isAnyoneListeningForBubblingEvent(
-            hitPath, Offset::PointerOver, Offset::PointerOverCapture)) {
-      target.eventEmitter->onPointerOver(pointerEvent(target, point));
-    }
-    const std::vector<PointerTarget> entered(
-        hitPath.begin(), hitPath.end() - static_cast<long>(shared));
-    auto enterTargets = filterByShouldDispatch(
-        entered,
-        Offset::PointerEnter,
-        Offset::PointerEnterCapture,
-        sharedListeningToEnter);
-    // From the outermost view in.
-    for (auto target = enterTargets.rbegin(); target != enterTargets.rend();
-         ++target) {
-      if (target->eventEmitter) {
-        target->eventEmitter->onPointerEnter(pointerEvent(*target, point));
-      }
-    }
-  }
-
-  lastHitPath_ = std::move(hitPath);
 }
 
 PointerEvent SurfacePointerHandler::pointerEvent(
-    const PointerTarget& target,
-    Point point) const {
+    Point point,
+    const TouchTarget& target) const {
   PointerEvent event;
   event.pointerId = kMousePointerId;
   event.pressure = buttonsFromState(state_) != 0 ? 0.5F : 0;

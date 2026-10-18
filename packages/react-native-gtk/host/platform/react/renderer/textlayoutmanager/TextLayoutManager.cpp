@@ -61,8 +61,8 @@ PangoFontDescription* createFontDescription(
       family.empty() || family == "System" ? defaultFontFamily.c_str()
                                            : family.c_str());
 
-  Float size = std::isnan(attributes.fontSize) ? kDefaultFontSize
-                                               : attributes.fontSize;
+  Float size =
+      std::isnan(attributes.fontSize) ? kDefaultFontSize : attributes.fontSize;
   if (attributes.allowFontScaling.value_or(true) &&
       !std::isnan(attributes.fontSizeMultiplier)) {
     size *= attributes.fontSizeMultiplier;
@@ -127,16 +127,15 @@ void insertTextAttributes(
     size_t end) {
   PangoFontDescription* fontDescription =
       createFontDescription(attributes, defaultFontFamily);
-  insertAttribute(
-      list, pango_attr_font_desc_new(fontDescription), start, end);
+  insertAttribute(list, pango_attr_font_desc_new(fontDescription), start, end);
   pango_font_description_free(fontDescription);
 
   // Text without a color is black, as on other platforms.
   insertColorAttributes(
       list,
-      attributes.foregroundColor ? attributes.foregroundColor
-                                 : SharedColor{hostPlatformColorFromRGBA(
-                                       0, 0, 0, 255)},
+      attributes.foregroundColor
+          ? attributes.foregroundColor
+          : SharedColor{hostPlatformColorFromRGBA(0, 0, 0, 255)},
       pango_attr_foreground_new,
       pango_attr_foreground_alpha_new,
       start,
@@ -176,7 +175,8 @@ void insertTextAttributes(
       decoration == TextDecorationLineType::UnderlineStrikethrough;
   if (underline) {
     PangoUnderline style = PANGO_UNDERLINE_SINGLE;
-    switch (attributes.textDecorationStyle.value_or(TextDecorationStyle::Solid)) {
+    switch (
+        attributes.textDecorationStyle.value_or(TextDecorationStyle::Solid)) {
       case TextDecorationStyle::Double:
         style = PANGO_UNDERLINE_DOUBLE;
         break;
@@ -215,7 +215,8 @@ std::string transformText(
     const std::string& text,
     std::optional<TextTransform> transform) {
   auto transformWith = [&](gchar* (*function)(const gchar*, gssize)) {
-    gchar* transformed = function(text.data(), static_cast<gssize>(text.size()));
+    gchar* transformed =
+        function(text.data(), static_cast<gssize>(text.size()));
     std::string result{transformed};
     g_free(transformed);
     return result;
@@ -360,13 +361,14 @@ TextMeasurement::Attachments measureAttachments(
     PangoRectangle logical;
     pango_layout_iter_get_char_extents(iter, &logical);
     const Float baseline = fromPangoUnits(pango_layout_iter_get_baseline(iter));
-    attachments.push_back(TextMeasurement::Attachment{
-        .frame =
-            {.origin =
-                 {.x = fromPangoUnits(logical.x),
-                  .y = baseline - next->size.height},
-             .size = next->size},
-        .isClipped = false});
+    attachments.push_back(
+        TextMeasurement::Attachment{
+            .frame =
+                {.origin =
+                     {.x = fromPangoUnits(logical.x),
+                      .y = baseline - next->size.height},
+                 .size = next->size},
+            .isClipped = false});
     ++next;
   } while (next != inlineViews.end() && pango_layout_iter_next_char(iter));
   pango_layout_iter_free(iter);
@@ -410,11 +412,13 @@ PangoLayoutPtr buildLayout(
           start,
           text.size());
       if (inlineViews != nullptr) {
-        inlineViews->push_back({.index = static_cast<int>(start), .size = size});
+        inlineViews->push_back(
+            {.index = static_cast<int>(start), .size = size});
       }
       continue;
     }
-    text += transformText(fragment.string, fragment.textAttributes.textTransform);
+    text +=
+        transformText(fragment.string, fragment.textAttributes.textTransform);
     insertTextAttributes(
         attributes,
         fragment.textAttributes,
@@ -432,7 +436,8 @@ PangoLayoutPtr buildLayout(
   pango_layout_set_font_description(layout.get(), baseFont);
   pango_font_description_free(baseFont);
 
-  pango_layout_set_text(layout.get(), text.data(), static_cast<int>(text.size()));
+  pango_layout_set_text(
+      layout.get(), text.data(), static_cast<int>(text.size()));
   pango_layout_set_attributes(layout.get(), attributes);
   pango_attr_list_unref(attributes);
 
@@ -463,8 +468,9 @@ TextLayoutManager::TextLayoutManager(
     : contextContainer_(contextContainer),
       textMeasureCache_(kSimpleThreadSafeCacheSizeCap),
       lineMeasureCache_(kSimpleThreadSafeCacheSizeCap),
-      defaultFontFamily_(contextContainer->find<std::string>(DefaultFontFamilyKey)
-                             .value_or("Sans")) {}
+      defaultFontFamily_(
+          contextContainer->find<std::string>(DefaultFontFamilyKey)
+              .value_or("Sans")) {}
 
 PangoLayoutPtr TextLayoutManager::createLayout(
     const AttributedString& attributedString,
@@ -535,7 +541,8 @@ LinesMeasurements TextLayoutManager::measureLines(
         auto layout =
             createLayout(attributedString, paragraphAttributes, size.width);
         const char* text = pango_layout_get_text(layout.get());
-        const int lineCount = visibleLineCount(layout.get(), paragraphAttributes);
+        const int lineCount =
+            visibleLineCount(layout.get(), paragraphAttributes);
 
         LinesMeasurements lines;
         PangoLayoutIter* iter = pango_layout_get_iter(layout.get());
@@ -548,8 +555,8 @@ LinesMeasurements TextLayoutManager::measureLines(
           Float capHeight = 0;
           Float xHeight = 0;
           if (line->runs != nullptr) {
-            PangoFont* font =
-                static_cast<PangoGlyphItem*>(line->runs->data)->item->analysis.font;
+            PangoFont* font = static_cast<PangoGlyphItem*>(line->runs->data)
+                                  ->item->analysis.font;
             capHeight = fontMetric(font, HB_OT_METRICS_TAG_CAP_HEIGHT);
             xHeight = fontMetric(font, HB_OT_METRICS_TAG_X_HEIGHT);
           }
@@ -563,7 +570,8 @@ LinesMeasurements TextLayoutManager::measureLines(
                   .size =
                       {.width = fromPangoUnits(logical.width),
                        .height = fromPangoUnits(logical.height)}},
-              /*descender=*/fromPangoUnits(logical.y + logical.height - baseline),
+              /*descender=*/
+              fromPangoUnits(logical.y + logical.height - baseline),
               capHeight,
               /*ascender=*/fromPangoUnits(baseline - logical.y),
               xHeight);

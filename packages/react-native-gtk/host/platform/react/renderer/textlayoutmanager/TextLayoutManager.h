@@ -62,7 +62,8 @@ class TextLayoutManager {
 
   // Styles text as `textAttributes` say, whatever its length. Editable text
   // uses it, so it looks like measured text. Returns a new reference.
-  PangoAttrList* createTextAttributes(const TextAttributes& textAttributes) const;
+  PangoAttrList* createTextAttributes(
+      const TextAttributes& textAttributes) const;
 
  protected:
   std::shared_ptr<const ContextContainer> contextContainer_;
