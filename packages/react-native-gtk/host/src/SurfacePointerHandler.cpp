@@ -1,6 +1,6 @@
 #include "SurfacePointerHandler.h"
 
-#include <react/timing/primitives.h>
+#include <React/Timing.h>
 
 #include <algorithm>
 

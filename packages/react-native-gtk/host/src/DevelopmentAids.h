@@ -1,0 +1,33 @@
+#pragma once
+
+#include "SurfacePointerHandler.h"
+#include "SurfaceTouchHandler.h"
+
+#include <gtk/gtk.h>
+
+namespace rngtk {
+
+// Development aids, to check the host without a person at the screen. After
+// the surface opens, they type, then hover, then click:
+// - RNGTK_TYPE=<text> types the text into the focused text input, through
+//   GTK's editing API rather than key events (so without onKeyPress). A
+//   newline presses Return.
+// - RNGTK_HOVER=<x>,<y>[;<x>,<y>...] moves the mouse pointer to those points
+//   of the surface, one after the other, and leaves it on the last.
+// - RNGTK_CLICK=<x>,<y>[,<milliseconds>][;<x>,<y>...] clicks those points of
+//   the surface, one after the other. Each press lasts the given time (100
+//   by default).
+// - RNGTK_SCREENSHOT=<file.png> saves the surface to that file once it has
+//   settled (a second after it opens, or after the last click or typing),
+//   then closes the window. RNGTK_SCREENSHOT_DELAY=<milliseconds> sets
+//   another time.
+//
+// Starts the aids the environment asks for. Call when the window is shown.
+// The handlers must last until the window closes.
+void startDevelopmentAids(
+    GtkWindow* window,
+    GtkWidget* surfaceView,
+    SurfaceTouchHandler& touchHandler,
+    SurfacePointerHandler& pointerHandler);
+
+} // namespace rngtk

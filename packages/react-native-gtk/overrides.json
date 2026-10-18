@@ -14,6 +14,20 @@
   },
   "patches": [
     {
+      "file": "Libraries/Utilities/Platform.gtk.js",
+      "baseFile": "Libraries/Utilities/Platform.android.js",
+      "replacements": [
+        {
+          "find": "const Platform: PlatformType = {\n  __constants: null,\n  OS: 'android',",
+          "replace": "// $FlowFixMe[incompatible-type] PlatformType has no member for 'gtk'.\nconst Platform: PlatformType = {\n  __constants: null,\n  OS: 'gtk',"
+        },
+        {
+          "find": "    'android' in spec\n      ? // $FlowFixMe[incompatible-type]\n        spec.android",
+          "replace": "    'gtk' in spec\n      ? // $FlowFixMe[incompatible-type]\n        spec.gtk"
+        }
+      ]
+    },
+    {
       "file": "Libraries/Components/TextInput/TextInput.gtk.js",
       "baseFile": "Libraries/Components/TextInput/TextInput.js",
       "replacements": [
@@ -39,11 +53,5 @@
       ]
     }
   ],
-  "derived": [
-    {
-      "file": "Libraries/Utilities/Platform.gtk.js",
-      "baseFile": "Libraries/Utilities/Platform.android.js",
-      "baseHash": "2e31b16c7bf029963c47b3792271e6cc829c582789722af7bb7d1487f8008f25"
-    }
-  ]
+  "derived": []
 }

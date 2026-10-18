@@ -1,13 +1,14 @@
+#include "DevelopmentAids.h"
 #include "GtkMountingManager.h"
+#include "MainThread.h"
 #include "PlatformConstantsModule.h"
 #include "SurfacePointerHandler.h"
 #include "SurfaceTouchHandler.h"
 
+#include <React/FeatureFlags.h>
 #include <folly/dynamic.h>
 #include <glog/logging.h>
 #include <gtk/gtk.h>
-#include <react/featureflags/ReactNativeFeatureFlags.h>
-#include <react/featureflags/ReactNativeFeatureFlagsDefaults.h>
 #include <react/http/IHttpClient.h>
 #include <react/http/IWebSocketClient.h>
 #include <react/logging/DefaultLogger.h>
@@ -19,13 +20,10 @@
 #include <react/utils/ContextContainer.h>
 #include <react/utils/RunLoopObserverManager.h>
 
-#include <algorithm>
-#include <cstdio>
 #include <cstdlib>
-#include <optional>
-#include <functional>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace {
@@ -54,8 +52,11 @@ struct Options {
 struct Host {
   Options options;
   bool loadFailed{false};
+  GtkWidget* window{nullptr};
+  GtkWidget* surfaceView{nullptr};
   std::shared_ptr<rngtk::GtkMountingManager> mountingManager;
   std::shared_ptr<RunLoopObserverManager> runLoopObserverManager;
+  guint mainLoopObserverId{0};
   std::unique_ptr<ReactHost> reactHost;
   std::unique_ptr<rngtk::SurfaceTouchHandler> touchHandler;
   std::unique_ptr<rngtk::SurfacePointerHandler> pointerHandler;
@@ -143,180 +144,54 @@ LayoutConstraints layoutConstraintsForSize(int width, int height) {
       .layoutDirection = LayoutDirection::LeftToRight};
 }
 
-LayoutContext layoutContextForWidget(GtkWidget* widget) {
+// React Native rounds layout to device pixels. Only the window's surface knows
+// a fractional scale; the widget's scale factor rounds it up.
+LayoutContext layoutContextForWindow(GtkWidget* window) {
+  GdkSurface* surface = gtk_native_get_surface(GTK_NATIVE(window));
   return LayoutContext{
-      .pointScaleFactor =
-          static_cast<Float>(gtk_widget_get_scale_factor(widget))};
+      .pointScaleFactor = static_cast<Float>(
+          surface != nullptr ? gdk_surface_get_scale(surface)
+                             : gtk_widget_get_scale_factor(window))};
 }
 
-gboolean onTick(
-    GtkWidget* /*widget*/,
-    GdkFrameClock* /*frameClock*/,
-    gpointer runLoopObserverManager) {
-  // React Native flushes events and effects at frame boundaries.
-  static_cast<RunLoopObserverManager*>(runLoopObserverManager)->onRender();
-  return G_SOURCE_CONTINUE;
-}
-
-// Development aids, to check the host without a person at the screen. After
-// the surface opens, they type, then hover, then click:
-// - RNGTK_TYPE=<text> types the text into the focused text input, through
-//   GTK's editing API rather than key events (so without onKeyPress). A
-//   newline presses Return.
-// - RNGTK_HOVER=<x>,<y>[;<x>,<y>...] moves the mouse pointer to those points
-//   of the surface, one after the other, and leaves it on the last.
-// - RNGTK_CLICK=<x>,<y>[,<milliseconds>][;<x>,<y>...] clicks those points of
-//   the surface, one after the other. Each press lasts the given time (100
-//   by default).
-// - RNGTK_SCREENSHOT=<file.png> saves the surface to that file once it has
-//   settled (a second after it opens, or after the last click or typing),
-//   then quits. RNGTK_SCREENSHOT_DELAY=<milliseconds> sets another time.
-constexpr guint kClickDelayMs = 400;
-constexpr guint kDefaultClickDurationMs = 100;
-constexpr guint kTimeBetweenClicksMs = 500;
-constexpr guint kTimeBetweenHoversMs = 300;
-constexpr guint kScreenshotDelayMs = 1000;
-constexpr guint kSettleTimeMs = 600;
-
-void runAfter(guint delayMs, std::function<void()> task) {
-  using Task = std::function<void()>;
-  g_timeout_add_full(
-      G_PRIORITY_DEFAULT,
-      delayMs,
-      [](gpointer data) -> gboolean {
-        (*static_cast<Task*>(data))();
-        return G_SOURCE_REMOVE;
-      },
-      new Task(std::move(task)),
-      [](gpointer data) { delete static_cast<Task*>(data); });
-}
-
-// Starts moving `start` milliseconds after the surface opens. Returns when
-// the last move happens.
-guint scheduleHovers(Host* host, const std::string& points, guint start) {
-  auto* pointerHandler = host->pointerHandler.get();
-  guint time = start;
-  size_t position = 0;
-  while (position < points.size()) {
-    const size_t separator = std::min(points.find(';', position), points.size());
-    const std::string text = points.substr(position, separator - position);
-    position = separator + 1;
-    Point point;
-    if (std::sscanf(text.c_str(), "%f,%f", &point.x, &point.y) != 2) {
-      std::cerr << "Points in RNGTK_HOVER must be <x>,<y>, not " << text
-                << '\n';
-      continue;
-    }
-    runAfter(time, [pointerHandler, point] {
-      pointerHandler->pointerMoved(point, GdkModifierType{});
-    });
-    time += kTimeBetweenHoversMs;
-  }
-  return time - kTimeBetweenHoversMs;
-}
-
-// Starts clicking `start` milliseconds after the surface opens. Returns when
-// the last click ends.
-guint scheduleClicks(Host* host, const std::string& clicks, guint start) {
-  // All of them run before the screenshot, while the handler exists.
-  auto* touchHandler = host->touchHandler.get();
-  guint end = start;
-  size_t position = 0;
-  while (position < clicks.size()) {
-    const size_t separator = std::min(clicks.find(';', position), clicks.size());
-    const std::string click = clicks.substr(position, separator - position);
-    position = separator + 1;
-
-    Point point;
-    guint durationMs = kDefaultClickDurationMs;
-    if (std::sscanf(click.c_str(), "%f,%f,%u", &point.x, &point.y, &durationMs) <
-        2) {
-      std::cerr << "Clicks in RNGTK_CLICK must be <x>,<y>[,<milliseconds>], "
-                << "not " << click << '\n';
-      continue;
-    }
-    runAfter(start, [touchHandler, point] { touchHandler->touchBegan(point); });
-    end = start + durationMs;
-    runAfter(end, [touchHandler, point] { touchHandler->touchEnded(point); });
-    start = end + kTimeBetweenClicksMs;
-  }
-  return end;
-}
-
-void typeText(GtkWidget* window, const std::string& text) {
-  GtkWidget* focus = gtk_root_get_focus(GTK_ROOT(window));
-  if (focus == nullptr) {
-    std::cerr << "RNGTK_TYPE: no text input has the focus\n";
-    return;
-  }
-  size_t start = 0;
-  while (start <= text.size()) {
-    const size_t newline = std::min(text.find('\n', start), text.size());
-    const std::string line = text.substr(start, newline - start);
-    if (GTK_IS_TEXT(focus)) {
-      int position = gtk_editable_get_position(GTK_EDITABLE(focus));
-      gtk_editable_insert_text(
-          GTK_EDITABLE(focus), line.c_str(), static_cast<int>(line.size()), &position);
-      gtk_editable_set_position(GTK_EDITABLE(focus), position);
-      if (newline < text.size()) {
-        g_signal_emit_by_name(focus, "activate");
-      }
-    } else if (GTK_IS_TEXT_VIEW(focus)) {
-      GtkTextBuffer* buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(focus));
-      std::string inserted = line;
-      if (newline < text.size()) {
-        inserted += '\n';
-      }
-      gtk_text_buffer_insert_interactive_at_cursor(
-          buffer, inserted.c_str(), static_cast<int>(inserted.size()), TRUE);
-    }
-    start = newline + 1;
+void layOutSurface(Host* host, int width, int height) {
+  if (host->reactHost) {
+    host->reactHost->setSurfaceConstraints(
+        kSurfaceId,
+        layoutConstraintsForSize(width, height),
+        layoutContextForWindow(host->window));
   }
 }
 
-constexpr guint kScreenshotRetryMs = 100;
+void onSurfaceScaleChanged(
+    GdkSurface* /*surface*/,
+    GParamSpec* /*property*/,
+    gpointer data) {
+  auto* host = static_cast<Host*>(data);
+  layOutSurface(
+      host,
+      gtk_widget_get_width(host->surfaceView),
+      gtk_widget_get_height(host->surfaceView));
+}
 
-gboolean saveScreenshot(gpointer data) {
-  GtkWidget* surfaceView = GTK_WIDGET(data);
-  const int width = gtk_widget_get_width(surfaceView);
-  const int height = gtk_widget_get_height(surfaceView);
-
-  GdkPaintable* paintable = gtk_widget_paintable_new(surfaceView);
-  GtkSnapshot* snapshot = gtk_snapshot_new();
-  gdk_paintable_snapshot(paintable, snapshot, width, height);
-  g_object_unref(paintable);
-  GskRenderNode* node = gtk_snapshot_free_to_node(snapshot);
-  if (node == nullptr) {
-    // The window has not been drawn yet, as can happen on a busy system.
-    std::cerr << "RNGTK_SCREENSHOT: nothing drawn yet, trying again\n";
-    g_timeout_add(kScreenshotRetryMs, saveScreenshot, surfaceView);
-    return G_SOURCE_REMOVE;
-  }
-
-  graphene_rect_t viewport;
-  graphene_rect_init(
-      &viewport, 0, 0, static_cast<float>(width), static_cast<float>(height));
-  GskRenderer* renderer =
-      gtk_native_get_renderer(gtk_widget_get_native(surfaceView));
-  GdkTexture* texture = gsk_renderer_render_texture(renderer, node, &viewport);
-  const char* path = g_getenv("RNGTK_SCREENSHOT");
-  if (!gdk_texture_save_to_png(texture, path)) {
-    std::cerr << "Could not save " << path << '\n';
-  }
-  g_object_unref(texture);
-  gsk_render_node_unref(node);
-
-  gtk_window_close(GTK_WINDOW(gtk_widget_get_root(surfaceView)));
-  return G_SOURCE_REMOVE;
+void onWindowRealized(GtkWidget* window, gpointer host) {
+  // The scale changes when the window moves to another monitor.
+  g_signal_connect(
+      gtk_native_get_surface(GTK_NATIVE(window)),
+      "notify::scale",
+      G_CALLBACK(onSurfaceScaleChanged),
+      host);
 }
 
 void onActivate(GtkApplication* application, gpointer data) {
   auto* host = static_cast<Host*>(data);
 
-  GtkWidget* window = gtk_application_window_new(application);
-  gtk_window_set_title(GTK_WINDOW(window), host->options.appName.c_str());
+  host->window = gtk_application_window_new(application);
+  GtkWindow* window = GTK_WINDOW(host->window);
+  gtk_window_set_title(window, host->options.appName.c_str());
   gtk_window_set_default_size(
-      GTK_WINDOW(window), kDefaultWindowWidth, kDefaultWindowHeight);
+      window, kDefaultWindowWidth, kDefaultWindowHeight);
+  g_signal_connect(host->window, "realize", G_CALLBACK(onWindowRealized), host);
 
   auto contextContainer = createContextContainer();
   host->mountingManager =
@@ -328,19 +203,12 @@ void onActivate(GtkApplication* application, gpointer data) {
       host->mountingManager,
       host->runLoopObserverManager);
 
-  GtkWidget* surfaceView = host->mountingManager->createSurfaceView(
-      kSurfaceId, [host, window](int width, int height) {
-        if (!host->reactHost) {
-          return;
-        }
-        host->reactHost->setSurfaceConstraints(
-            kSurfaceId,
-            layoutConstraintsForSize(width, height),
-            layoutContextForWidget(window));
-      });
-  gtk_window_set_child(GTK_WINDOW(window), surfaceView);
+  host->surfaceView = host->mountingManager->createSurfaceView(
+      kSurfaceId,
+      [host](int width, int height) { layOutSurface(host, width, height); });
+  gtk_window_set_child(window, host->surfaceView);
   host->touchHandler = std::make_unique<rngtk::SurfaceTouchHandler>(
-      surfaceView,
+      host->surfaceView,
       [weakMountingManager = std::weak_ptr(host->mountingManager)](
           Point point) -> std::optional<rngtk::TouchTarget> {
         if (auto mountingManager = weakMountingManager.lock()) {
@@ -349,7 +217,7 @@ void onActivate(GtkApplication* application, gpointer data) {
         return std::nullopt;
       });
   host->pointerHandler = std::make_unique<rngtk::SurfacePointerHandler>(
-      surfaceView,
+      host->surfaceView,
       [weakMountingManager = std::weak_ptr(host->mountingManager)](
           Point point) -> std::vector<rngtk::PointerTarget> {
         if (auto mountingManager = weakMountingManager.lock()) {
@@ -381,44 +249,25 @@ void onActivate(GtkApplication* application, gpointer data) {
       options.appName,
       folly::dynamic::object(),
       layoutConstraintsForSize(kDefaultWindowWidth, kDefaultWindowHeight),
-      layoutContextForWidget(window));
+      layoutContextForWindow(host->window));
 
-  gtk_widget_add_tick_callback(
-      window, onTick, host->runLoopObserverManager.get(), nullptr);
-  gtk_window_present(GTK_WINDOW(window));
+  // React Native delivers the events of each main loop iteration to
+  // JavaScript, as iOS does from its run loop.
+  host->mainLoopObserverId = rngtk::observeMainLoop(
+      [runLoopObserverManager = host->runLoopObserverManager] {
+        runLoopObserverManager->onRender();
+      });
+  gtk_window_present(window);
 
-  guint lastInput = 0;
-  if (const char* text = g_getenv("RNGTK_TYPE")) {
-    lastInput = kClickDelayMs;
-    runAfter(lastInput, [window, text = std::string(text)] {
-      typeText(window, text);
-    });
-  }
-  if (const char* points = g_getenv("RNGTK_HOVER")) {
-    lastInput = scheduleHovers(
-        host,
-        points,
-        lastInput == 0 ? kClickDelayMs : lastInput + kTimeBetweenClicksMs);
-  }
-  if (const char* clicks = g_getenv("RNGTK_CLICK")) {
-    lastInput = scheduleClicks(
-        host,
-        clicks,
-        lastInput == 0 ? kClickDelayMs : lastInput + kTimeBetweenClicksMs);
-  }
-  if (g_getenv("RNGTK_SCREENSHOT") != nullptr) {
-    const char* delay = g_getenv("RNGTK_SCREENSHOT_DELAY");
-    g_timeout_add(
-        delay != nullptr
-            ? static_cast<guint>(std::strtoul(delay, nullptr, 10))
-            : std::max(kScreenshotDelayMs, lastInput + kSettleTimeMs),
-        saveScreenshot,
-        surfaceView);
-  }
+  rngtk::startDevelopmentAids(
+      window, host->surfaceView, *host->touchHandler, *host->pointerHandler);
 }
 
 void onShutdown(GApplication* /*application*/, gpointer data) {
   auto* host = static_cast<Host*>(data);
+  if (host->mainLoopObserverId != 0) {
+    g_source_remove(host->mainLoopObserverId);
+  }
   host->touchHandler.reset();
   host->pointerHandler.reset();
   if (host->reactHost) {

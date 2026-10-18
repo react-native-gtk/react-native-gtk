@@ -20,8 +20,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 # Some React Native headers use fixed-width integer types without including
-# <cstdint>, relying on other standard headers to provide them. libstdc++ 16
-# no longer does.
+# <cstdint>, relying on other standard headers to provide them, which
+# libstdc++ 16 no longer does: in 0.88, ReactInstanceConfig.h (which the host
+# includes too), jsinspector-modern's HttpUtils.h and redbox's AnsiParser.h.
 add_compile_options("SHELL:-include cstdint")
 
 set(REACT_NATIVE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../vendor/react-native"
@@ -43,6 +44,15 @@ endif()
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GTK4 REQUIRED IMPORTED_TARGET gtk4>=4.14)
 pkg_check_modules(SOUP REQUIRED IMPORTED_TARGET libsoup-3.0)
+# The host's own code may only use these libraries' APIs up to the versions it
+# requires, and none they deprecate. GTK 4.14 requires GLib 2.76.
+set(RNGTK_LIBRARY_VERSION_DEFINITIONS
+  GLIB_VERSION_MIN_REQUIRED=GLIB_VERSION_2_76
+  GLIB_VERSION_MAX_ALLOWED=GLIB_VERSION_2_76
+  GDK_VERSION_MIN_REQUIRED=GDK_VERSION_4_14
+  GDK_VERSION_MAX_ALLOWED=GDK_VERSION_4_14
+  SOUP_VERSION_MIN_REQUIRED=SOUP_VERSION_3_0
+  SOUP_VERSION_MAX_ALLOWED=SOUP_VERSION_3_0)
 find_package(OpenSSL REQUIRED)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
@@ -51,6 +61,7 @@ include(ReactNative)
 
 add_executable(rngtk-host
   src/ComponentRegistry.cpp
+  src/DevelopmentAids.cpp
   src/GtkMountingManager.cpp
   src/HttpClient.cpp
   src/MainThread.cpp
@@ -68,4 +79,5 @@ target_link_libraries(rngtk-host
     PkgConfig::SOUP
     ${RNGTK_REACT_NATIVE_LIBRARIES}
     atomic)
+target_compile_definitions(rngtk-host PRIVATE ${RNGTK_LIBRARY_VERSION_DEFINITIONS})
 target_compile_options(rngtk-host PRIVATE -Wall -Werror)

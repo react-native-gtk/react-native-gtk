@@ -1,5 +1,7 @@
 #include "NetworkThread.h"
 
+#include "MainThread.h"
+
 #include <future>
 #include <mutex>
 #include <thread>
@@ -35,16 +37,7 @@ State& state() {
 } // namespace
 
 void NetworkThread::post(std::function<void()> task) {
-  using Task = std::function<void()>;
-  g_main_context_invoke_full(
-      state().context,
-      G_PRIORITY_DEFAULT,
-      [](gpointer data) -> gboolean {
-        (*static_cast<Task*>(data))();
-        return G_SOURCE_REMOVE;
-      },
-      new Task(std::move(task)),
-      [](gpointer data) { delete static_cast<Task*>(data); });
+  runInContext(state().context, std::move(task));
 }
 
 void NetworkThread::postAndWait(std::function<void()> task) {

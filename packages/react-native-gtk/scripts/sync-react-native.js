@@ -44,6 +44,7 @@ const MIRRORED_DIRS = ['Libraries', 'src'];
 function main() {
   const updateHashes = process.argv.includes('--update-hashes');
   const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'));
+  const {copies = {}, patches = [], derived = []} = manifest;
   const reactNativeRoot = path.dirname(
     require.resolve('react-native/package.json', {paths: [PACKAGE_ROOT]}),
   );
@@ -65,9 +66,11 @@ function main() {
     fs.rmSync(target, {recursive: true, force: true});
     fs.cpSync(path.join(reactNativeRoot, entry), target, {recursive: true});
   }
-  fs.cpSync(OVERRIDES_DIR, PACKAGE_ROOT, {recursive: true});
+  if (fs.existsSync(OVERRIDES_DIR)) {
+    fs.cpSync(OVERRIDES_DIR, PACKAGE_ROOT, {recursive: true});
+  }
 
-  for (const [file, baseFile] of Object.entries(manifest.copies)) {
+  for (const [file, baseFile] of Object.entries(copies)) {
     const base = path.join(reactNativeRoot, baseFile);
     if (!fs.existsSync(base)) {
       fail(`${file} is copied from ${baseFile}, which no longer exists.`);
@@ -78,7 +81,7 @@ function main() {
     fs.copyFileSync(base, path.join(PACKAGE_ROOT, file));
   }
 
-  for (const patch of manifest.patches ?? []) {
+  for (const patch of patches) {
     const base = path.join(reactNativeRoot, patch.baseFile);
     if (!fs.existsSync(base)) {
       fail(`${patch.file} patches ${patch.baseFile}, which no longer exists.`);
@@ -102,7 +105,7 @@ function main() {
   }
 
   const changedUpstream = [];
-  for (const entry of manifest.derived) {
+  for (const entry of derived) {
     const base = path.join(reactNativeRoot, entry.baseFile);
     const hash = fs.existsSync(base) ? sha256(base) : null;
     if (hash === entry.baseHash) {
@@ -151,9 +154,9 @@ function main() {
   }
 
   console.log(
-    `Synced react-native ${version}: ${Object.keys(manifest.copies).length} ` +
-      `copied, ${(manifest.patches ?? []).length} patched and ` +
-      `${manifest.derived.length} hand-written gtk variants.`,
+    `Synced react-native ${version}: ${Object.keys(copies).length} ` +
+      `copied, ${patches.length} patched and ${derived.length} ` +
+      'hand-written gtk variants.',
   );
 }
 

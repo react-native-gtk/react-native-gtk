@@ -21,7 +21,6 @@
     "Libraries",
     "src",
     "host",
-    "!host/build",
     "react-native.config.js"
   ],
   "scripts": {

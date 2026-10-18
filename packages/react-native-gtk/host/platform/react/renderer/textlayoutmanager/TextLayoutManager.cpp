@@ -5,7 +5,9 @@
 #include <hb-ot.h>
 #include <pango/pangocairo.h>
 
+#include <algorithm>
 #include <cmath>
+#include <optional>
 #include <vector>
 
 namespace facebook::react {
@@ -473,7 +475,7 @@ PangoLayoutPtr TextLayoutManager::createLayout(
       paragraphAttributes,
       width,
       defaultFontFamily_,
-      /*attachmentIndices=*/nullptr);
+      /*inlineViews=*/nullptr);
 }
 
 PangoAttrList* TextLayoutManager::createTextAttributes(

@@ -5,11 +5,11 @@
 #include "TextInputController.h"
 #include "ViewWidget.h"
 
+#include <React/Timing.h>
 #include <gtk/gtk.h>
 #include <react/renderer/components/scrollview/ScrollViewEventEmitter.h>
 #include <react/renderer/components/scrollview/ScrollViewShadowNode.h>
 #include <react/renderer/uimanager/IMountingManager.h>
-#include <react/timing/primitives.h>
 
 #include <deque>
 #include <functional>

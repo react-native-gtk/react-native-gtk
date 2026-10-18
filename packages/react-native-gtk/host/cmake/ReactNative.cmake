@@ -8,8 +8,9 @@
 # Most of these are object libraries, whose objects only reach the targets
 # that link them directly, so the list cannot be wrapped in one target.
 #
-# Expects REACT_COMMON_DIR, REACT_CXX_PLATFORM_DIR and RNGTK_PLATFORM_DIR to
-# be set, and Dependencies.cmake to be included first.
+# Expects REACT_COMMON_DIR, REACT_CXX_PLATFORM_DIR, RNGTK_PLATFORM_DIR and
+# RNGTK_LIBRARY_VERSION_DEFINITIONS to be set, and Dependencies.cmake to be
+# included first.
 
 include_guard(GLOBAL)
 
@@ -134,6 +135,8 @@ target_link_libraries(react_renderer_textlayoutmanager
   PkgConfig::PANGO)
 target_compile_reactnative_options(react_renderer_textlayoutmanager PRIVATE)
 target_compile_options(react_renderer_textlayoutmanager PRIVATE -Wpedantic)
+target_compile_definitions(react_renderer_textlayoutmanager
+  PRIVATE ${RNGTK_LIBRARY_VERSION_DEFINITIONS})
 
 # TextInput: ReactCommon's shared sources with its iOS flavor, which is plain
 # C++ and the one JavaScript uses on gtk (TextInput.gtk.js). ReactCommon's
@@ -248,6 +251,7 @@ target_link_libraries(react_cxx_platform_react_devsupport
   react_debug
   react_renderer_graphics)
 target_compile_reactnative_options(react_cxx_platform_react_devsupport PRIVATE)
+# As upstream: DevServerHelper.cpp uses OpenSSL's deprecated SHA256_* calls.
 target_compile_options(react_cxx_platform_react_devsupport
   PRIVATE -Wpedantic -Wno-deprecated-declarations)
 
@@ -299,6 +303,8 @@ set(RNGTK_REACT_NATIVE_LIBRARIES
   react_nativemodule_webperformance
   react_performance_cdpmetrics
   react_performance_timeline
+  react_renderer_animated
+  react_renderer_animationbackend
   react_renderer_attributedstring
   react_renderer_componentregistry
   react_renderer_consistency
@@ -323,8 +329,8 @@ set(RNGTK_REACT_NATIVE_LIBRARIES
   react_renderer_uimanager_consistency
   react_utils
   reactperflogger
-  rrc_legacyviewmanagerinterop
   rrc_image
+  rrc_legacyviewmanagerinterop
   rrc_modal
   rrc_native
   rrc_root
@@ -342,8 +348,6 @@ set(RNGTK_REACT_NATIVE_LIBRARIES
   react_cxx_platform_react_io
   react_cxx_platform_react_logging
   react_cxx_platform_react_profiling
-  react_renderer_animated
-  react_renderer_animationbackend
   react_cxx_platform_react_renderer_scheduler
   react_cxx_platform_react_runtime
   react_cxx_platform_react_threading

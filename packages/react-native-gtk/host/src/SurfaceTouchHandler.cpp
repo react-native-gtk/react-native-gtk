@@ -1,6 +1,6 @@
 #include "SurfaceTouchHandler.h"
 
-#include <react/timing/primitives.h>
+#include <React/Timing.h>
 
 namespace rngtk {
 

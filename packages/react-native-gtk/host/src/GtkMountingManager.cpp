@@ -1,7 +1,6 @@
 #include "GtkMountingManager.h"
 
 #include "MainThread.h"
-#include "ViewWidget.h"
 
 #include <glog/logging.h>
 #include <react/renderer/components/text/ParagraphState.h>

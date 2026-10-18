@@ -13,10 +13,10 @@ never copy upstream code except through the mechanisms below.
   package (it runs on `yarn install`), then adds the `.gtk.js` variants:
   - files in `src-gtk/`, written by hand;
   - `copies` in `overrides.json`, upstream `.android.js` or `.ios.js` files reused unchanged;
-  - `patches` in `overrides.json`, upstream files with exact text replacements, for modules with
-    no platform variants (`TextInput.js`, `TextInputState.js`). Each replacement must match its
-    `count`, so an upstream change to a patched line fails the sync. Prefer a patch over a copy
-    of a whole file.
+  - `patches` in `overrides.json`, upstream files with exact text replacements, such as
+    `Platform.android.js` with `OS: 'gtk'`, or `TextInput.js`, which has no platform variants.
+    Each replacement must match its `count`, so an upstream change to a patched line fails the
+    sync. Prefer a patch over a copy of a whole file.
 
   `index.js`, `Libraries/` and `src/` in the package are generated and git-ignored. Never edit them.
 - **C++.** The host in `packages/react-native-gtk/host` builds on upstream's `ReactCxxPlatform`
@@ -35,10 +35,20 @@ never copy upstream code except through the mechanisms below.
   - Text is measured and drawn with the same Pango layout (`TextLayoutManager::createLayout`),
     so measurement and drawing cannot disagree. Keep it that way.
   - Build with Clang only. Upstream compiles with `-Werror` and does not build with GCC.
+  - The host's own code compiles with GTK's, GLib's and libsoup's version macros capped at the
+    versions it requires (`RNGTK_LIBRARY_VERSION_DEFINITIONS` in `CMakeLists.txt`), so neither
+    deprecated nor newer API builds. Raise them together with `pkg_check_modules`.
+  - Include upstream's umbrella headers (`<React/Timing.h>`, `<React/FeatureFlags.h>`) where its
+    CMake build exports them, and module headers otherwise.
   - React Native calls `IMountingManager` on its JavaScript thread, and on the main thread for
     synchronous commits. Use `runOnMainThread` (`host/src/MainThread.h`) before touching GTK.
     Transactions must mount in the order they were committed: they all go through
     `GtkMountingManager`'s queue, never straight to `applyMount`.
+  - React Native delivers events to JavaScript before each main loop iteration waits
+    (`observeMainLoop` in `MainThread.h`), as iOS does with a run loop observer. Never drive it
+    from a tick callback: that keeps the frame clock, and so the app, awake while idle.
+  - Layout uses the window surface's fractional scale (`gdk_surface_get_scale`), and runs again
+    when it changes.
   - `TextInput` uses upstream's iOS flavor (plain C++), built by `ReactNative.cmake`.
     `TextInputController` drives a `GtkText` or `GtkTextView` with the iOS implementation's
     event counting protocol (`RCTTextInputComponentView.mm`); keep the two in step.
@@ -65,8 +75,9 @@ to native code, and from the `.ios.js` no-op stub for Android-only APIs (`ToastA
 `DrawerLayoutAndroid`). Note that runtime `Platform.OS === 'android'` checks in upstream code take
 their non-Android branch on `gtk`.
 
-When a reused variant needs changes, move it from `copies` to a file in `src-gtk/` and add a
-`derived` entry with the upstream base file and its SHA-256, so upgrades flag upstream changes.
+When a reused variant needs changes, turn its `copies` entry into a patch. Only when the changes
+are too large for a patch, write the file in `src-gtk/` and add a `derived` entry with the
+upstream base file and its SHA-256, so upgrades flag upstream changes.
 
 ## React Native version
 
@@ -94,4 +105,4 @@ Fix problems in upstream code with a pull request to React Native, not with a lo
 | `./build/host/rngtk-host Playground` | Run the playground from Metro |
 | `./build/host/rngtk-host --bundle=apps/playground/build/index.gtk.bundle Playground` | Run a bundle file, without Metro |
 | `RNGTK_SCREENSHOT=out.png [RNGTK_SCREENSHOT_DELAY=<ms>] ./build/host/rngtk-host …` | Save the surface to a PNG after one second (or the given time), then quit. Use it to check rendering |
-| `RNGTK_TYPE=<text> RNGTK_HOVER=<x>,<y>[;…] RNGTK_CLICK=<x>,<y>[,<ms>][;<x>,<y>…] RNGTK_SCREENSHOT=out.png ./build/host/rngtk-host …` | Type into the focused text input (a newline presses Return), then move the pointer through points, then click points one after the other, then take the screenshot. Use it to check input |
+| `RNGTK_TYPE=<text> RNGTK_HOVER=<x>,<y>[;…] RNGTK_CLICK=<x>,<y>[,<ms>][;<x>,<y>…] RNGTK_SCREENSHOT=out.png ./build/host/rngtk-host …` | Type into the focused text input (a newline presses Return), then move the pointer through points, then click points one after the other, then take the screenshot. Use it to check input. Implemented in `host/src/DevelopmentAids.cpp` |

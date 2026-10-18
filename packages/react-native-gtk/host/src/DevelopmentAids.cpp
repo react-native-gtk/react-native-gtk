@@ -1,0 +1,189 @@
+#include "DevelopmentAids.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <functional>
+#include <iostream>
+#include <string>
+
+namespace rngtk {
+
+namespace {
+
+constexpr guint kInputDelayMs = 400;
+constexpr guint kDefaultClickDurationMs = 100;
+constexpr guint kTimeBetweenInputsMs = 500;
+constexpr guint kTimeBetweenHoversMs = 300;
+constexpr guint kScreenshotDelayMs = 1000;
+constexpr guint kSettleTimeMs = 600;
+constexpr guint kScreenshotRetryMs = 100;
+
+void runAfter(guint delayMs, std::function<void()> task) {
+  using Task = std::function<void()>;
+  g_timeout_add_full(
+      G_PRIORITY_DEFAULT,
+      delayMs,
+      [](gpointer data) -> gboolean {
+        (*static_cast<Task*>(data))();
+        return G_SOURCE_REMOVE;
+      },
+      new Task(std::move(task)),
+      [](gpointer data) { delete static_cast<Task*>(data); });
+}
+
+// Starts moving `start` milliseconds after the surface opens. Returns when
+// the last move happens.
+guint scheduleHovers(
+    SurfacePointerHandler& pointerHandler,
+    const std::string& points,
+    guint start) {
+  guint time = start;
+  size_t position = 0;
+  while (position < points.size()) {
+    const size_t separator = std::min(points.find(';', position), points.size());
+    const std::string text = points.substr(position, separator - position);
+    position = separator + 1;
+    Point point;
+    if (std::sscanf(text.c_str(), "%f,%f", &point.x, &point.y) != 2) {
+      std::cerr << "Points in RNGTK_HOVER must be <x>,<y>, not " << text
+                << '\n';
+      continue;
+    }
+    runAfter(time, [&pointerHandler, point] {
+      pointerHandler.pointerMoved(point, GdkModifierType{});
+    });
+    time += kTimeBetweenHoversMs;
+  }
+  return time - kTimeBetweenHoversMs;
+}
+
+// Starts clicking `start` milliseconds after the surface opens. Returns when
+// the last click ends.
+guint scheduleClicks(
+    SurfaceTouchHandler& touchHandler,
+    const std::string& clicks,
+    guint start) {
+  guint end = start;
+  size_t position = 0;
+  while (position < clicks.size()) {
+    const size_t separator = std::min(clicks.find(';', position), clicks.size());
+    const std::string click = clicks.substr(position, separator - position);
+    position = separator + 1;
+
+    Point point;
+    guint durationMs = kDefaultClickDurationMs;
+    if (std::sscanf(click.c_str(), "%f,%f,%u", &point.x, &point.y, &durationMs) <
+        2) {
+      std::cerr << "Clicks in RNGTK_CLICK must be <x>,<y>[,<milliseconds>], "
+                << "not " << click << '\n';
+      continue;
+    }
+    runAfter(start, [&touchHandler, point] { touchHandler.touchBegan(point); });
+    end = start + durationMs;
+    runAfter(end, [&touchHandler, point] { touchHandler.touchEnded(point); });
+    start = end + kTimeBetweenInputsMs;
+  }
+  return end;
+}
+
+void typeText(GtkWindow* window, const std::string& text) {
+  GtkWidget* focus = gtk_root_get_focus(GTK_ROOT(window));
+  if (focus == nullptr) {
+    std::cerr << "RNGTK_TYPE: no text input has the focus\n";
+    return;
+  }
+  size_t start = 0;
+  while (start <= text.size()) {
+    const size_t newline = std::min(text.find('\n', start), text.size());
+    const std::string line = text.substr(start, newline - start);
+    if (GTK_IS_TEXT(focus)) {
+      int position = gtk_editable_get_position(GTK_EDITABLE(focus));
+      gtk_editable_insert_text(
+          GTK_EDITABLE(focus), line.c_str(), static_cast<int>(line.size()), &position);
+      gtk_editable_set_position(GTK_EDITABLE(focus), position);
+      if (newline < text.size()) {
+        g_signal_emit_by_name(focus, "activate");
+      }
+    } else if (GTK_IS_TEXT_VIEW(focus)) {
+      GtkTextBuffer* buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(focus));
+      std::string inserted = line;
+      if (newline < text.size()) {
+        inserted += '\n';
+      }
+      gtk_text_buffer_insert_interactive_at_cursor(
+          buffer, inserted.c_str(), static_cast<int>(inserted.size()), TRUE);
+    }
+    start = newline + 1;
+  }
+}
+
+gboolean saveScreenshot(gpointer data) {
+  GtkWidget* surfaceView = GTK_WIDGET(data);
+  const int width = gtk_widget_get_width(surfaceView);
+  const int height = gtk_widget_get_height(surfaceView);
+
+  GdkPaintable* paintable = gtk_widget_paintable_new(surfaceView);
+  GtkSnapshot* snapshot = gtk_snapshot_new();
+  gdk_paintable_snapshot(paintable, snapshot, width, height);
+  g_object_unref(paintable);
+  GskRenderNode* node = gtk_snapshot_free_to_node(snapshot);
+  if (node == nullptr) {
+    // The window has not been drawn yet, as can happen on a busy system.
+    std::cerr << "RNGTK_SCREENSHOT: nothing drawn yet, trying again\n";
+    g_timeout_add(kScreenshotRetryMs, saveScreenshot, surfaceView);
+    return G_SOURCE_REMOVE;
+  }
+
+  graphene_rect_t viewport;
+  graphene_rect_init(
+      &viewport, 0, 0, static_cast<float>(width), static_cast<float>(height));
+  GskRenderer* renderer =
+      gtk_native_get_renderer(gtk_widget_get_native(surfaceView));
+  GdkTexture* texture = gsk_renderer_render_texture(renderer, node, &viewport);
+  const char* path = g_getenv("RNGTK_SCREENSHOT");
+  if (!gdk_texture_save_to_png(texture, path)) {
+    std::cerr << "Could not save " << path << '\n';
+  }
+  g_object_unref(texture);
+  gsk_render_node_unref(node);
+
+  gtk_window_close(GTK_WINDOW(gtk_widget_get_root(surfaceView)));
+  return G_SOURCE_REMOVE;
+}
+
+} // namespace
+
+void startDevelopmentAids(
+    GtkWindow* window,
+    GtkWidget* surfaceView,
+    SurfaceTouchHandler& touchHandler,
+    SurfacePointerHandler& pointerHandler) {
+  guint lastInput = 0;
+  const auto nextInputTime = [&lastInput] {
+    return lastInput == 0 ? kInputDelayMs : lastInput + kTimeBetweenInputsMs;
+  };
+  if (const char* text = g_getenv("RNGTK_TYPE")) {
+    lastInput = nextInputTime();
+    runAfter(lastInput, [window, text = std::string(text)] {
+      typeText(window, text);
+    });
+  }
+  if (const char* points = g_getenv("RNGTK_HOVER")) {
+    lastInput = scheduleHovers(pointerHandler, points, nextInputTime());
+  }
+  if (const char* clicks = g_getenv("RNGTK_CLICK")) {
+    lastInput = scheduleClicks(touchHandler, clicks, nextInputTime());
+  }
+  if (g_getenv("RNGTK_SCREENSHOT") != nullptr) {
+    const char* delay = g_getenv("RNGTK_SCREENSHOT_DELAY");
+    g_timeout_add(
+        delay != nullptr
+            ? static_cast<guint>(std::strtoul(delay, nullptr, 10))
+            : std::max(kScreenshotDelayMs, lastInput + kSettleTimeMs),
+        saveScreenshot,
+        surfaceView);
+  }
+}
+
+} // namespace rngtk

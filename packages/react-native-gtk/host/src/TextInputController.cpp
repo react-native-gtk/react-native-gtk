@@ -3,8 +3,9 @@
 #include <glog/logging.h>
 
 #include <algorithm>
-#include <climits>
 #include <cmath>
+#include <limits>
+#include <optional>
 
 namespace rngtk {
 

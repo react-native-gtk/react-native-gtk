@@ -20,8 +20,8 @@ Early scaffolding, targeting React Native 0.88.
 - [x] `ScrollView` and `FlatList`, scrolling with the mouse wheel, touchpad, touch and scrollbars
 - [x] `TextInput`, single-line and multiline, with keyboard focus
 - [x] Hover (`onHoverIn`, `onHoverOut`, pointer enter, leave, over, out and move) and the `cursor` style
-- [ ] Pointer down, up and click events, and keyboard events outside text inputs
 - [x] Loading from Metro, with reload, Fast Refresh and the debugger; `fetch` and WebSockets
+- [ ] Pointer down, up and click events, and keyboard events outside text inputs
 - [ ] Core components, accessibility, native modules
 - [ ] `run-gtk` command, third-party native modules, packaging
 
@@ -30,8 +30,8 @@ Early scaffolding, targeting React Native 0.88.
 | Path | Contents |
 | --- | --- |
 | `packages/react-native-gtk` | The npm package: the `gtk` JavaScript variants and the C++ host |
-| `packages/react-native-gtk/src-gtk` | Hand-written `.gtk.js` files, overlaid on react-native's JavaScript |
 | `packages/react-native-gtk/overrides.json` | Upstream files reused or patched as `.gtk.js` variants, and the upstream base of each hand-written one |
+| `packages/react-native-gtk/src-gtk` | Hand-written `.gtk.js` files, overlaid on react-native's JavaScript (none so far) |
 | `packages/react-native-gtk/host` | The native host (C++20, CMake, GTK 4) |
 | `packages/react-native-gtk/host/platform` | GTK implementations of ReactCommon's platform-specific parts, such as text layout |
 | `apps/playground` | Test app |
