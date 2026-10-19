@@ -1,7 +1,9 @@
 #include <rngtk/Host.h>
 
 #include "AppWindow.h"
+#ifdef RNGTK_DEVELOPMENT_AIDS
 #include "DevelopmentAids.h"
+#endif
 #include "MainThread.h"
 #include "Options.h"
 #include "Packages.h"
@@ -178,11 +180,13 @@ void onActivate(GtkApplication* application, gpointer data) {
       });
   gtk_window_present(host->window->window());
 
+#ifdef RNGTK_DEVELOPMENT_AIDS
   rngtk::startDevelopmentAids(
       host->window->window(),
       surfaceView,
       *host->touchHandler,
       *host->pointerHandler);
+#endif
 }
 
 void onShutdown(GApplication* /*application*/, gpointer data) {

@@ -30,8 +30,9 @@ committing it: a reference that shows a bug makes the bug the expected result.
 ## Development aids
 
 The host simulates input from environment variables, which the tests use and which help when
-checking a change by hand. After the app opens, they type, then hover, then click, then move
-the focus:
+checking a change by hand. Only development (Debug) builds have them, as Android and iOS keep
+their development tools to debug builds; a release build ignores the variables. After the
+app opens, they type, then hover, then click, then move the focus:
 
 - `RNGTK_TYPE=<text>` types into the focused text input; a newline presses Return.
 - `RNGTK_HOVER=<x>,<y>[;…]` moves the pointer through those points.

@@ -7,8 +7,9 @@
 
 namespace rngtk {
 
-// Development aids, to check the host without a person at the screen. After
-// the surface opens, they type, then hover, then click, then move the focus:
+// Development aids, to check the host without a person at the screen, in
+// development (Debug) builds only (RNGTK_DEVELOPMENT_AIDS). After the surface
+// opens, they type, then hover, then click, then move the focus:
 // - RNGTK_TYPE=<text> types the text into the focused text input, through
 //   GTK's editing API rather than key events (so without onKeyPress). A
 //   newline presses Return.

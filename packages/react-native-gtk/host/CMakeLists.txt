@@ -67,7 +67,6 @@ include(Packages)
 # public API is in include/rngtk; the rest is private.
 add_library(rngtk_host STATIC
   src/AppWindow.cpp
-  src/DevelopmentAids.cpp
   src/Host.cpp
   src/MainThread.cpp
   src/Options.cpp
@@ -105,6 +104,12 @@ add_library(rngtk_host STATIC
   src/network/NetworkThread.cpp
   src/network/WebSocketClient.cpp)
 add_library(rngtk::host ALIAS rngtk_host)
+# The development aids, in development (Debug) builds only, as Android and iOS
+# keep their development tools to debug builds: a release build has no code
+# that RNGTK_* variables would drive.
+target_sources(rngtk_host PRIVATE $<$<CONFIG:Debug>:src/DevelopmentAids.cpp>)
+target_compile_definitions(rngtk_host
+  PRIVATE $<$<CONFIG:Debug>:RNGTK_DEVELOPMENT_AIDS>)
 target_include_directories(rngtk_host
   PUBLIC include
   # Sources include each other by their path from src.
