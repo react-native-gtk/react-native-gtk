@@ -9,6 +9,7 @@
 #include <react/utils/ContextContainer.h>
 #include <react/utils/RunLoopObserverManager.h>
 
+#include <functional>
 #include <memory>
 
 namespace rngtk {
@@ -25,7 +26,7 @@ std::shared_ptr<const facebook::react::ContextContainer> createContextContainer(
 
 // Creates React Native's host for the app, as iOS's RCTReactNativeFactory
 // does: configured to load the app from Metro or a bundle file, with the
-// host's native modules.
+// host's native modules. Appearance.setColorScheme runs `setColorScheme`.
 std::unique_ptr<facebook::react::ReactHost> createReactHost(
     const Options& options,
     std::shared_ptr<WindowState> windowState,
@@ -33,6 +34,7 @@ std::unique_ptr<facebook::react::ReactHost> createReactHost(
     std::shared_ptr<const facebook::react::ContextContainer> contextContainer,
     std::shared_ptr<GtkMountingManager> mountingManager,
     std::shared_ptr<facebook::react::RunLoopObserverManager>
-        runLoopObserverManager);
+        runLoopObserverManager,
+    std::function<void(GtkInterfaceColorScheme)> setColorScheme);
 
 } // namespace rngtk

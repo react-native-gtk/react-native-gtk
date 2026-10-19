@@ -32,22 +32,23 @@ void AppearanceModule::setColorScheme(
     LOG(WARNING) << "Unknown color scheme " << colorScheme;
     return;
   }
-  // GTK's setting, so GTK's own widgets follow. The window state hears of
-  // the change, and reports it.
-  runOnMainThread([colorScheme] {
-    GtkSettings* settings = gtk_settings_get_default();
-    if (colorScheme == "unspecified") {
-      // Back to the desktop's.
-      gtk_settings_reset_property(settings, "gtk-interface-color-scheme");
-    } else {
-      g_object_set(
-          settings,
-          "gtk-interface-color-scheme",
-          colorScheme == "dark" ? GTK_INTERFACE_COLOR_SCHEME_DARK
-                                : GTK_INTERFACE_COLOR_SCHEME_LIGHT,
-          nullptr);
-    }
+  const auto scheme = colorScheme == "unspecified"
+      ? GTK_INTERFACE_COLOR_SCHEME_DEFAULT
+      : colorScheme == "dark" ? GTK_INTERFACE_COLOR_SCHEME_DARK
+                              : GTK_INTERFACE_COLOR_SCHEME_LIGHT;
+  // The window state hears of the change to GTK's setting, and reports it.
+  runOnMainThread([setAppColorScheme = setAppColorScheme_, scheme] {
+    setAppColorScheme(scheme);
   });
+}
+
+void setGtkColorScheme(GtkInterfaceColorScheme colorScheme) {
+  GtkSettings* settings = gtk_settings_get_default();
+  if (colorScheme == GTK_INTERFACE_COLOR_SCHEME_DEFAULT) {
+    gtk_settings_reset_property(settings, "gtk-interface-color-scheme");
+  } else {
+    g_object_set(settings, "gtk-interface-color-scheme", colorScheme, nullptr);
+  }
 }
 
 // JavaScript's listeners are its own; events go to all of them.

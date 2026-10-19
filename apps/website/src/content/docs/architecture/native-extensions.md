@@ -182,6 +182,10 @@ struct ApplicationConfig {
   std::vector<std::function<void(GtkWindow*)>> onWindowCreated;
   // Runs when the application shuts down, after React Native has stopped.
   std::vector<std::function<void(GtkApplication*)>> onShutdown;
+  // Sets the app's color scheme, as Appearance.setColorScheme asks, such as
+  // through AdwStyleManager, which sets GTK's setting itself. One package at
+  // most may set it; without it, the host sets GTK's setting.
+  std::function<void(GtkInterfaceColorScheme)> setColorScheme;
 };
 ```
 
@@ -256,9 +260,11 @@ How packages people will want map to the API:
 Each step leaves the tests passing.
 
 1. Introduce `ComponentView` and `ComponentRegistry`, with `mountChild`, and move the
-   built-in components to them, ScrollView included.
+   built-in components to them, ScrollView included. *Done.*
 2. Introduce `Package` and `ApplicationConfig`; build the host as a library, and `rngtk-host`
-   from it with the built-in package.
+   from it with the built-in package. *Done, with the hooks the Adwaita package needs first:
+   the application type and the color scheme. `Package` gains the others, components and
+   modules, as packages first use them.*
 3. Add the app template's `gtk/` project, `projectConfig`, `dependencyConfig` and the linking
    command, with codegen for packages. Prove it with a small package in this repository.
 4. Create `react-native-adwaita`: `AdwApplication`, `AdwApplicationWindow`, the color scheme

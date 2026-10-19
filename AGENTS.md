@@ -34,6 +34,11 @@ never copy upstream code except through the mechanisms below.
     sources with ours, as done for `react_renderer_textlayoutmanager`. Never edit upstream.
   - Text is measured and drawn with the same Pango layout (`TextLayoutManager::createLayout`),
     so measurement and drawing cannot disagree. Keep it that way.
+  - The host is a library, `rngtk::host`, as designed in `architecture/native-extensions.md`.
+    Its public API, what native packages build on, is in `host/include/rngtk`: `Package` and
+    its `ApplicationConfig` hooks, and `runHost`. Everything in `host/src` is private.
+    `rngtk-host` runs it with no packages. Add hooks to `ApplicationConfig` as packages need
+    them; each is exclusive, and `Packages.cpp` reports two packages setting one.
   - `host/src` is grouped as iOS groups its sources, with includes written from `src`:
     `mounting/` (the mounting manager, the view widget, its drawing in `ViewDrawing.cpp`, one
     function per layer as Android's drawables, and props conversions), `components/`,

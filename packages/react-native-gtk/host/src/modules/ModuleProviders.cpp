@@ -17,10 +17,12 @@ using namespace facebook::react;
 TurboModuleProvider createModuleProvider(
     std::shared_ptr<WindowState> windowState,
     std::weak_ptr<IImageLoader> imageLoader,
-    std::string bundleUri) {
+    std::string bundleUri,
+    std::function<void(GtkInterfaceColorScheme)> setColorScheme) {
   return [windowState = std::move(windowState),
           imageLoader = std::move(imageLoader),
-          bundleUri = std::move(bundleUri)](
+          bundleUri = std::move(bundleUri),
+          setColorScheme = std::move(setColorScheme)](
              const std::string& name,
              const std::shared_ptr<CallInvoker>& jsInvoker)
              -> std::shared_ptr<TurboModule> {
@@ -40,7 +42,8 @@ TurboModuleProvider createModuleProvider(
       return module;
     }
     if (name == AppearanceModule::kModuleName) {
-      auto module = std::make_shared<AppearanceModule>(jsInvoker, windowState);
+      auto module = std::make_shared<AppearanceModule>(
+          jsInvoker, windowState, setColorScheme);
       windowState->addObserver(module);
       return module;
     }

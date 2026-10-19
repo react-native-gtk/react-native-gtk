@@ -62,11 +62,15 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(Dependencies)
 include(ReactNative)
 
-add_executable(rngtk-host
+# The host, as a library that apps and their native packages build on. Its
+# public API is in include/rngtk; the rest is private.
+add_library(rngtk_host STATIC
   src/AppWindow.cpp
   src/DevelopmentAids.cpp
+  src/Host.cpp
   src/MainThread.cpp
   src/Options.cpp
+  src/Packages.cpp
   src/ReactHostFactory.cpp
   src/WindowState.cpp
   src/components/ActivityIndicatorComponentView.cpp
@@ -98,16 +102,25 @@ add_executable(rngtk-host
   src/mounting/WidgetStyle.cpp
   src/network/HttpClient.cpp
   src/network/NetworkThread.cpp
-  src/network/WebSocketClient.cpp
-  src/main.cpp)
-# Sources include each other by their path from src.
-target_include_directories(rngtk-host PRIVATE src)
-target_link_libraries(rngtk-host
-  PRIVATE
+  src/network/WebSocketClient.cpp)
+add_library(rngtk::host ALIAS rngtk_host)
+target_include_directories(rngtk_host
+  PUBLIC include
+  # Sources include each other by their path from src.
+  PRIVATE src)
+target_link_libraries(rngtk_host
+  PUBLIC
     PkgConfig::GTK4
+  PRIVATE
     PkgConfig::SOUP
     PkgConfig::GLYCIN
     ${RNGTK_REACT_NATIVE_LIBRARIES}
     atomic)
+target_compile_definitions(rngtk_host PRIVATE ${RNGTK_LIBRARY_VERSION_DEFINITIONS})
+target_compile_options(rngtk_host PRIVATE -Wall -Werror)
+
+# Runs apps with no native packages: the playground and the tests.
+add_executable(rngtk-host src/main.cpp)
+target_link_libraries(rngtk-host PRIVATE rngtk::host)
 target_compile_definitions(rngtk-host PRIVATE ${RNGTK_LIBRARY_VERSION_DEFINITIONS})
 target_compile_options(rngtk-host PRIVATE -Wall -Werror)
