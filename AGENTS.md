@@ -148,7 +148,7 @@ by name, and `run.mts` lists the scenarios, with the input the development aids 
   the screen's comment and lay screens out at fixed positions.
 - Look at every new or changed reference before committing it: a reference that shows a bug
   makes the bug the expected result.
-- References are rendered on Fedora 44 with GTK's Vulkan renderer on Mesa's software driver,
+- References are rendered on Fedora 45 with GTK's Vulkan renderer on Mesa's software driver,
   like CI. Regenerate them with `pnpm test:host --update` only for intended rendering changes.
   GTK's cairo renderer, a fallback for machines without GPU acceleration, is not tested.
 

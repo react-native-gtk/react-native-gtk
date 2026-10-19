@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     # The Fedora release the README targets, with GTK, Mesa, fonts and Weston
     # at the versions the screenshot references were made with.
-    container: registry.fedoraproject.org/fedora:44
+    container: registry.fedoraproject.org/fedora:45
     timeout-minutes: 120
     env:
       CCACHE_DIR: ${{ github.workspace }}/.ccache

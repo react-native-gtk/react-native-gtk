@@ -46,4 +46,4 @@ C++ follows React Native's style, in `.clang-format`: check it with
 `clang-tools-extra`), or format with `-i`. `pnpm typecheck` checks the TypeScript.
 
 CI (`.github/workflows/ci.yml`) checks both, builds the host and runs the screenshot tests in a
-Fedora 44 container, on every push to `main` and every pull request.
+Fedora 45 container, on every push to `main` and every pull request.

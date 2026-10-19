@@ -2,7 +2,9 @@ import {useState, type ReactNode} from 'react';
 import {ActivityIndicator, StyleSheet, Switch, Text, View} from 'react-native';
 
 // Switches in rows 40 high from (24, 24); the first, at (24, 24), is
-// controlled and counts its changes. Indicators are in a row at y 300.
+// controlled and counts its changes. Stopped indicators, which draw nothing,
+// are in a row at y 300: GTK's spinner spins even with animations disabled,
+// so a running one differs in every screenshot.
 export default function Controls() {
   const [value, setValue] = useState(false);
   const [changes, setChanges] = useState(0);
@@ -34,10 +36,6 @@ export default function Controls() {
         />
       </Row>
       <View style={styles.indicators}>
-        <ActivityIndicator />
-        <ActivityIndicator size="large" />
-        <ActivityIndicator size="large" color="#e01b24" />
-        <ActivityIndicator size={60} color="#3584e4" />
         <ActivityIndicator animating={false} />
         <ActivityIndicator animating={false} hidesWhenStopped={false} />
       </View>
