@@ -38,8 +38,7 @@
   {
     "name": "ActivityIndicator",
     "status": "supported",
-    "notes": "A GtkSpinner; a stopped one draws nothing",
-    "screenshot": "controls"
+    "notes": "A GtkSpinner; a stopped one draws nothing"
   },
   {
     "name": "Pressable and touchables",
