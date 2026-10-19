@@ -1,0 +1,15 @@
+{
+  "name": "rngtk-test-package",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A native package for the tests: a module, which apps link through autolink-gtk",
+  "main": "src/NativeTestPackage.ts",
+  "codegenConfig": {
+    "name": "RNGtkTestPackageSpec",
+    "type": "modules",
+    "jsSrcsDir": "src"
+  },
+  "peerDependencies": {
+    "react-native": "*"
+  }
+}

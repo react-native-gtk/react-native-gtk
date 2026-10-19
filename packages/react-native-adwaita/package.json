@@ -4,7 +4,8 @@
   "description": "libadwaita for React Native GTK apps: GNOME's style, and its components",
   "license": "MIT",
   "files": [
-    "gtk"
+    "gtk",
+    "react-native.config.js"
   ],
   "peerDependencies": {
     "@melix99/react-native-gtk": "workspace:*"

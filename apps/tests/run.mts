@@ -15,8 +15,8 @@
  *              comparing them. Review the changed images before committing.
  * --no-bundle  Uses the existing build/index.gtk.bundle.
  * --host=PATH  The host executable (default: build/host/rngtk-host at the
- *              repository root). Scenarios with the Adwaita package run
- *              rngtk-adwaita-host, next to it.
+ *              repository root). Some scenarios run rngtk-adwaita-host, next
+ *              to it, or the tests app's own executable, in tests-app/.
  *
  * Failed scenarios leave their screenshot, a diff image and the host's log in
  * build/results/.
@@ -42,8 +42,10 @@ type Scenario = {
   textScale?: number;
   // The desktop's color scheme.
   colorScheme?: 'light' | 'dark';
-  // Runs with the Adwaita package.
-  adwaita?: boolean;
+  // What runs the screen instead of rngtk-host: rngtk-adwaita-host, with the
+  // Adwaita package, or the tests app's executable, built from its gtk/
+  // project, which links its native package.
+  host?: 'adwaita' | 'app';
 };
 
 // The desktop settings a scenario runs with.
@@ -163,22 +165,26 @@ const SCENARIOS: Scenario[] = [
   },
   {name: 'scroll-view', screen: 'ScrollView'},
   {name: 'scroll-view-scroll-to', screen: 'ScrollView', click: '124,44'},
+  // The tests app, which links the tests' native package, then the host,
+  // which does not.
+  {name: 'linked-package', screen: 'LinkedPackage', host: 'app'},
+  {name: 'linked-package-missing', screen: 'LinkedPackage'},
   // An Adwaita app: GTK's widgets in libadwaita's style, and the color
   // scheme set through its style manager.
-  {name: 'adwaita-controls', screen: 'Controls', adwaita: true},
+  {name: 'adwaita-controls', screen: 'Controls', host: 'adwaita'},
   {
     name: 'adwaita-text-input',
     screen: 'TextInput',
     type: 'Hello GTK',
-    adwaita: true,
+    host: 'adwaita',
   },
   {
     name: 'adwaita-appearance-chosen',
     screen: 'Appearance',
     click: '182,44',
-    adwaita: true,
+    host: 'adwaita',
   },
-  {name: 'adwaita-alert', screen: 'Alerts', click: '104,44', adwaita: true},
+  {name: 'adwaita-alert', screen: 'Alerts', click: '104,44', host: 'adwaita'},
 ];
 
 async function main() {
@@ -382,12 +388,16 @@ function startImageServer(): Promise<http.Server> {
   });
 }
 
-// The executable that runs `scenario`: the host, or with the Adwaita
-// package, rngtk-adwaita-host next to it.
+// The executable that runs `scenario`, next to the host.
 function hostExecutable(host: string, scenario: Scenario): string {
-  return scenario.adwaita === true
-    ? path.join(path.dirname(host), 'rngtk-adwaita-host')
-    : host;
+  switch (scenario.host) {
+    case 'adwaita':
+      return path.join(path.dirname(host), 'rngtk-adwaita-host');
+    case 'app':
+      return path.join(path.dirname(host), 'tests-app/host-tests');
+    default:
+      return host;
+  }
 }
 
 // Runs the host to its end, or kills it after SCENARIO_TIMEOUT_MS. Resolves

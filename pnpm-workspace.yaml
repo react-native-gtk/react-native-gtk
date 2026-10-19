@@ -1,6 +1,8 @@
 packages:
   - packages/*
   - apps/*
+  # The tests' native package.
+  - apps/tests/test-package
 
 # React Native's tooling, Metro included, expects a flat node_modules.
 nodeLinker: hoisted

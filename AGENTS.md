@@ -35,15 +35,26 @@ never copy upstream code except through the mechanisms below.
   - Text is measured and drawn with the same Pango layout (`TextLayoutManager::createLayout`),
     so measurement and drawing cannot disagree. Keep it that way.
   - The host is a library, `rngtk::host`, as designed in `architecture/native-extensions.md`.
-    Its public API, what native packages build on, is in `host/include/rngtk`: `Package` and
-    its `ApplicationConfig` hooks, and `runHost`. Everything in `host/src` is private.
-    `rngtk-host` runs it with no packages. Add hooks to `ApplicationConfig` as packages need
-    them; each is exclusive, and `Packages.cpp` reports two packages setting one.
-  - `packages/react-native-adwaita` is the Adwaita package (`gtk/`, built with the host by
-    `host/CMakeLists.txt` in this repository): an `AdwApplication`, and the color scheme
-    through libadwaita's style manager, which sets GTK's setting itself, so never set
-    `gtk-interface-color-scheme` in an Adwaita app. `rngtk-adwaita-host` runs apps with it
-    until apps link their packages. Its API is capped at libadwaita 1.10, as the host's.
+    Its public API, what native packages build on, is in `host/include/rngtk`: `Package`, with
+    its native modules and its `ApplicationConfig` hooks, and `runHost`, with React Native's
+    own C++ API. Everything in `host/src` is private. Add to `Package` and
+    `ApplicationConfig` as packages need it; each hook is exclusive, and `Packages.cpp`
+    reports two packages setting one.
+  - Apps link native packages into their own CMake project, `gtk/`, made from
+    `template/gtk` by `react-native init-gtk`. When it is configured, it runs
+    `react-native autolink-gtk` (`cli/autolink.js`), which writes `autolinking.cmake`: the
+    host, and for each dependency with `dependency.platforms.gtk` in its
+    `react-native.config.js` (`cli/config.js`), its codegen library, generated as on Android
+    and built by `rngtk_add_codegen_library` (`host/cmake/Packages.cmake`), and its CMake
+    project. The CLI's code is plain CommonJS, as Node strips no types under `node_modules`.
+  - The host's own build (`pnpm build:host`), as the top-level project, also builds
+    `rngtk-host`, with no packages, `rngtk-adwaita-host`, and the tests app's `gtk/` project,
+    which links the tests' package (`apps/tests/test-package`, a module). Built as part of an
+    app, it builds the library only.
+  - `packages/react-native-adwaita` is the Adwaita package: an `AdwApplication`, and the color
+    scheme through libadwaita's style manager, which sets GTK's setting itself, so never set
+    `gtk-interface-color-scheme` in an Adwaita app. Its API is capped at libadwaita 1.10, as
+    the host's.
   - `host/src` is grouped as iOS groups its sources, with includes written from `src`:
     `mounting/` (the mounting manager, the view widget, its drawing in `ViewDrawing.cpp`, one
     function per layer as Android's drawables, and props conversions), `components/`,
@@ -168,6 +179,8 @@ by name, and `run.mts` lists the scenarios, with the input the development aids 
 
 - Give each new feature a screen, or extend one, and scenarios for its input. Keep coordinates in
   the screen's comment and lay screens out at fixed positions.
+- Scenarios run with `rngtk-host`, or with `host: 'adwaita'` as an Adwaita app, or with
+  `host: 'app'` with the tests app's own executable, which links the tests' package.
 - Look at every new or changed reference before committing it: a reference that shows a bug
   makes the bug the expected result.
 - References are rendered on Fedora 45 with GTK's Vulkan renderer on Mesa's software driver,
@@ -177,7 +190,8 @@ by name, and `run.mts` lists the scenarios, with the input the development aids 
 ## TypeScript
 
 The apps and the workspace's Node scripts are TypeScript; the platform package's JavaScript is
-React Native's Flow, copied or patched, and stays so.
+React Native's Flow, copied or patched, and stays so. The CLI's code (`cli/`, and each
+package's `react-native.config.js`) is plain CommonJS, which runs from `node_modules`.
 
 - Node runs the scripts (`.mts`, or `.ts` in a module package) as they are, stripping their
   types, so they use only syntax that can be stripped (`erasableSyntaxOnly`): no enums,
@@ -214,5 +228,6 @@ language under the project's own name: never GNOME's logo or branding.
 | `./build/host/rngtk-host Playground` | Run the playground from Metro |
 | `./build/host/rngtk-host --bundle=apps/playground/build/index.gtk.bundle Playground` | Run a bundle file, without Metro |
 | `./build/host/rngtk-adwaita-host Playground` | Run the playground as an Adwaita app, with the Adwaita package |
+| `npx react-native init-gtk` | Add an app's `gtk/` project, which links its native packages; build it with CMake, as its `CMakeLists.txt` says |
 | `RNGTK_SCREENSHOT=out.png [RNGTK_SCREENSHOT_DELAY=<ms>] ./build/host/rngtk-host …` | Save the surface to a PNG after one second (or the given time), then quit. Use it to check rendering |
 | `RNGTK_TYPE=<text> RNGTK_HOVER=<x>,<y>[;…] RNGTK_CLICK=<x>,<y>[,<ms>[,<button>]][;<x>,<y>…] RNGTK_FOCUS=<next\|previous\|activate>[;…] RNGTK_SCREENSHOT=out.png ./build/host/rngtk-host …` | Type into the focused text input (a newline presses Return), then move the pointer through points, then click points one after the other, then move the focus as Tab and Shift+Tab do or activate it as Return does, then take the screenshot. Use it to check input. Implemented in `host/src/DevelopmentAids.cpp` |

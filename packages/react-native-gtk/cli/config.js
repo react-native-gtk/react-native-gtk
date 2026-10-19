@@ -1,0 +1,75 @@
+/**
+ * The CLI's view of the `gtk` platform: where an app's native project is,
+ * and what each native package links.
+ */
+
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+
+/**
+ * An app's native project: its `gtk/` directory, as `android/` and `ios/`,
+ * or none.
+ *
+ * @param {string} projectRoot
+ * @param {{sourceDir?: string} | void} params The app's
+ *   `project.platforms.gtk` in react-native.config.js.
+ */
+function projectConfig(projectRoot, params) {
+  const sourceDir = path.join(projectRoot, params?.sourceDir ?? 'gtk');
+  if (!fs.existsSync(path.join(sourceDir, 'CMakeLists.txt'))) {
+    return null;
+  }
+  return {sourceDir};
+}
+
+/**
+ * What a native package links into apps, from its react-native.config.js:
+ *
+ *   dependency: {platforms: {gtk: {
+ *     cmakeTarget: 'rngtk::adwaita',
+ *     packageHeader: 'react-native-adwaita/AdwaitaPackage.h',
+ *     packageFactory: 'rngtk::createAdwaitaPackage',
+ *   }}}
+ *
+ * `sourceDir`, `gtk` by default, holds its CMakeLists.txt, which defines
+ * `cmakeTarget`; `packageFactory`, declared in `packageHeader`, returns its
+ * rngtk::Package. Its codegenConfig in package.json is generated, as on
+ * Android. Dependencies without that configuration link nothing.
+ *
+ * @param {string} root
+ * @param {{
+ *   sourceDir?: string,
+ *   cmakeTarget?: string,
+ *   packageHeader?: string,
+ *   packageFactory?: string,
+ * } | void} params
+ */
+function dependencyConfig(root, params) {
+  if (params == null) {
+    return null;
+  }
+  const missing = ['cmakeTarget', 'packageHeader', 'packageFactory'].filter(
+    key => typeof params[key] !== 'string',
+  );
+  if (missing.length > 0) {
+    throw new Error(
+      `${root}/react-native.config.js sets dependency.platforms.gtk ` +
+        `without ${missing.join(', ')}.`,
+    );
+  }
+  const sourceDir = path.join(root, params.sourceDir ?? 'gtk');
+  const packageJson = JSON.parse(
+    fs.readFileSync(path.join(root, 'package.json'), 'utf8'),
+  );
+  return {
+    sourceDir,
+    cmakeTarget: params.cmakeTarget,
+    packageHeader: params.packageHeader,
+    packageFactory: params.packageFactory,
+    codegenConfig: packageJson.codegenConfig ?? null,
+  };
+}
+
+module.exports = {projectConfig, dependencyConfig};

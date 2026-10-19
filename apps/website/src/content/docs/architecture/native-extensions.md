@@ -197,7 +197,7 @@ header bar and toolbars are components rendered by React Native (`<ToolbarView>`
 ## Linking
 
 Each app gets a native project, `gtk/`, as it has `android/` and `ios/`, created from the
-template:
+template by `react-native init-gtk`:
 
 ```
 gtk/
@@ -205,20 +205,27 @@ gtk/
   main.cpp          a few lines: runs the host with the linked packages
 ```
 
-`react-native.config.js` stops returning null:
+The platform's `react-native.config.js` (`cli/`):
 
-- `projectConfig` finds `gtk/` and reads the application ID from `app.json`.
-- `dependencyConfig` returns a dependency's `gtk/` directory, CMake target and package class,
-  and what it adds to the app's Flatpak manifest (see below).
+- `projectConfig` finds `gtk/`. It will read the application ID from `app.json`.
+- `dependencyConfig` returns a dependency's `gtk/` directory, CMake target, and the header
+  and factory function of its package, from the dependency's `react-native.config.js`, and its
+  `codegenConfig`. It will return what the dependency adds to the app's Flatpak manifest
+  (see below).
 
-A CLI command, run by `run-gtk` and by the app's CMake configure step, writes:
+`react-native autolink-gtk`, which the app's CMake project runs when it is configured, and
+`run-gtk` will, writes into the build directory:
 
-- `linked-packages.cmake`: `add_subdirectory` and `target_link_libraries` for each package;
+- `autolinking.cmake`: the host, unless the build has it, and each package's codegen library
+  and `add_subdirectory`, with `RNGTK_LINKED_LIBRARIES` for the app's executable;
 - `LinkedPackages.cpp`: `std::vector<std::unique_ptr<rngtk::Package>> linkedPackages()`;
-- each package's codegen output, from its `codegenConfig`.
+- each package's codegen output, from its `codegenConfig`, generated as on Android, with
+  only the C++ built (`rngtk_add_codegen_library`).
 
-`rngtk-host`, the fixed executable we have today, remains for the playground and the tests,
-built from the same library with the built-in package only.
+`rngtk-host`, the fixed executable we have today, remains for the playground and most tests,
+built from the same library with no packages, and `rngtk-adwaita-host` with the Adwaita
+package. The tests app has a `gtk/` project, which the host's own build includes, and links
+the tests' package.
 
 ### System libraries and Flatpak
 
@@ -262,11 +269,15 @@ Each step leaves the tests passing.
 1. Introduce `ComponentView` and `ComponentRegistry`, with `mountChild`, and move the
    built-in components to them, ScrollView included. *Done.*
 2. Introduce `Package` and `ApplicationConfig`; build the host as a library, and `rngtk-host`
-   from it with the built-in package. *Done, with the hooks the Adwaita package uses so far:
-   the application type and the color scheme. `Package` gains the others, components and
-   modules, as packages first use them.*
+   from it with the built-in package. *Done, with the hooks packages use so far: native
+   modules, the application type and the color scheme. `Package` gains the others,
+   components first, as packages first use them.*
 3. Add the app template's `gtk/` project, `projectConfig`, `dependencyConfig` and the linking
    command, with codegen for packages. Prove it with a small package in this repository.
+   *Done: `init-gtk`, `autolink-gtk`, and the tests' package in `apps/tests/test-package`, a
+   module the tests app links. The application ID and the Flatpak manifest come later. Until
+   the host is prebuilt (phase 2), an app's build needs React Native's sources, which the
+   `react-native` npm package does not fully include.*
 4. Create `react-native-adwaita`: `AdwApplication`, `AdwApplicationWindow`, the color scheme
    and accent color through `Appearance`, then Adwaita's components, a few at a time. Its
    first container, AdwToolbarView, proves the layout of GTK-sized children. *Begun, before

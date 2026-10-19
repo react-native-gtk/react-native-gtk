@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@melix99/react-native-gtk": "workspace:*",
+    "rngtk-test-package": "workspace:*",
     "react": "catalog:",
     "react-native": "catalog:"
   },

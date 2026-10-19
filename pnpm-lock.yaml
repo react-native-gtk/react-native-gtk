@@ -254,6 +254,9 @@ importers:
       react-native:
         specifier: 'catalog:'
         version: 0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1)
+      rngtk-test-package:
+        specifier: workspace:*
+        version: link:test-package
     devDependencies:
       '@babel/core':
         specifier: ^7.25.2
@@ -283,6 +286,12 @@ importers:
         specifier: 'catalog:'
         version: 6.0.3
 
+  apps/tests/test-package:
+    dependencies:
+      react-native:
+        specifier: '*'
+        version: 0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1)
+
   apps/website:
     dependencies:
       '@astrojs/starlight':
@@ -294,6 +303,12 @@ importers:
       sharp:
         specifier: ^0.34.0
         version: 0.34.5
+
+  packages/react-native-adwaita:
+    dependencies:
+      '@melix99/react-native-gtk':
+        specifier: workspace:*
+        version: link:../react-native-gtk
 
   packages/react-native-gtk:
     devDependencies:

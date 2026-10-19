@@ -1,8 +1,8 @@
 #include <react-native-adwaita/AdwaitaPackage.h>
 #include <rngtk/Host.h>
 
-// rngtk-adwaita-host, which runs apps with the Adwaita package: the
-// playground's and the tests', until apps link their own packages.
+// rngtk-adwaita-host, which runs this repository's apps with the Adwaita
+// package: the playground and the tests' Adwaita scenarios.
 int main(int argc, char** argv) {
   std::vector<std::unique_ptr<rngtk::Package>> packages;
   packages.push_back(rngtk::createAdwaitaPackage());

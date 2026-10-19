@@ -61,6 +61,7 @@ find_package(OpenSSL REQUIRED)
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(Dependencies)
 include(ReactNative)
+include(Packages)
 
 # The host, as a library that apps and their native packages build on. Its
 # public API is in include/rngtk; the rest is private.
@@ -111,23 +112,39 @@ target_include_directories(rngtk_host
 target_link_libraries(rngtk_host
   PUBLIC
     PkgConfig::GTK4
+    # TurboModule, which packages' native modules implement.
+    react_nativemodule_core
   PRIVATE
     PkgConfig::SOUP
     PkgConfig::GLYCIN
     ${RNGTK_REACT_NATIVE_LIBRARIES}
     atomic)
+# React Native's C++ API, in the public one, requires C++20.
+target_compile_features(rngtk_host PUBLIC cxx_std_20)
 target_compile_definitions(rngtk_host PRIVATE ${RNGTK_LIBRARY_VERSION_DEFINITIONS})
 target_compile_options(rngtk_host PRIVATE -Wall -Werror)
 
-# Runs apps with no native packages: the playground and the tests.
+# This repository's own executables, which the playground and the tests run,
+# unless the host is built for an app, as part of its gtk/ project. Its
+# native packages then build with the host's version caps too.
+if(NOT PROJECT_IS_TOP_LEVEL)
+  set(RNGTK_LIBRARY_VERSION_DEFINITIONS "${RNGTK_LIBRARY_VERSION_DEFINITIONS}"
+    PARENT_SCOPE)
+  return()
+endif()
+
+# Runs apps with no native packages: the playground and most tests.
 add_executable(rngtk-host src/main.cpp)
 target_link_libraries(rngtk-host PRIVATE rngtk::host)
 target_compile_definitions(rngtk-host PRIVATE ${RNGTK_LIBRARY_VERSION_DEFINITIONS})
 target_compile_options(rngtk-host PRIVATE -Wall -Werror)
 
-# This repository's native packages, which the playground and the tests run
-# with, until apps link their own. Not in the published package.
-set(RNGTK_ADWAITA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../react-native-adwaita/gtk")
-if(EXISTS "${RNGTK_ADWAITA_DIR}")
-  add_subdirectory("${RNGTK_ADWAITA_DIR}" react-native-adwaita)
-endif()
+set(repository_dir "${CMAKE_CURRENT_SOURCE_DIR}/../../..")
+# Runs apps with the Adwaita package.
+add_subdirectory("${repository_dir}/packages/react-native-adwaita/gtk" react-native-adwaita)
+add_executable(rngtk-adwaita-host
+  "${repository_dir}/packages/react-native-adwaita/gtk/HostMain.cpp")
+target_link_libraries(rngtk-adwaita-host PRIVATE rngtk::adwaita)
+target_compile_options(rngtk-adwaita-host PRIVATE -Wall -Werror)
+# The tests app's native project, which links the tests' native package.
+add_subdirectory("${repository_dir}/apps/tests/gtk" tests-app)

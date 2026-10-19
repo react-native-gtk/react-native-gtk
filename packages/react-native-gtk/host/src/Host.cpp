@@ -66,6 +66,7 @@ class SurfaceLayout : public rngtk::WindowState::Observer {
 
 struct Host {
   rngtk::Options options;
+  std::vector<std::unique_ptr<rngtk::Package>> packages;
   // What the packages changed, with the host's defaults for the rest.
   rngtk::ApplicationConfig config;
   bool loadFailed{false};
@@ -115,6 +116,7 @@ void onActivate(GtkApplication* application, gpointer data) {
       contextContainer,
       host->mountingManager,
       host->runLoopObserverManager,
+      rngtk::packageModuleProvider(host->packages),
       host->config.setColorScheme);
   host->surfaceLayout = std::make_shared<SurfaceLayout>(*host->reactHost);
   host->windowState->addObserver(host->surfaceLayout);
@@ -211,7 +213,10 @@ int runHost(
   google::InitGoogleLogging(argv[0]);
   FLAGS_logtostderr = true;
 
-  Host host{.options = std::move(*options), .config = std::move(*config)};
+  Host host{
+      .options = std::move(*options),
+      .packages = std::move(packages),
+      .config = std::move(*config)};
   // The application ID will come from the app's configuration.
   auto* app = GTK_APPLICATION(g_object_new(
       host.config.applicationType,

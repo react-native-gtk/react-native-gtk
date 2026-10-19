@@ -74,4 +74,19 @@ std::optional<ApplicationConfig> configureApplication(
   return combined;
 }
 
+facebook::react::TurboModuleProvider packageModuleProvider(
+    const std::vector<std::unique_ptr<Package>>& packages) {
+  return [&packages](
+             const std::string& name,
+             const std::shared_ptr<facebook::react::CallInvoker>& jsInvoker)
+             -> std::shared_ptr<facebook::react::TurboModule> {
+    for (const auto& package : packages) {
+      if (auto module = package->getTurboModule(name, jsInvoker)) {
+        return module;
+      }
+    }
+    return nullptr;
+  };
+}
+
 } // namespace rngtk

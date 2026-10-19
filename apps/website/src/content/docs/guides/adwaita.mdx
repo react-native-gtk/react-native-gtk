@@ -22,8 +22,15 @@ are. Without it, an app is a plain GTK app, and never loads libadwaita.
 
 ## Using it
 
-Apps cannot link native packages yet. In this repository, `rngtk-adwaita-host` runs apps with
-the Adwaita package, as `rngtk-host` runs them without:
+Add it to the app's dependencies, and the app's [native project](/guides/native-packages/)
+links it when it is next configured:
+
+```sh
+npm install @melix99/react-native-adwaita
+```
+
+In this repository, `rngtk-adwaita-host` runs apps with the Adwaita package, as `rngtk-host`
+runs them without:
 
 ```sh
 ./build/host/rngtk-adwaita-host Playground

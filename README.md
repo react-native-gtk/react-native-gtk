@@ -30,7 +30,8 @@ Early scaffolding, targeting React Native 0.88.
 - [x] `Appearance` and `useColorScheme`, `Alert` and `Linking`
 - [x] Adwaita apps (`@melix99/react-native-adwaita`): libadwaita's style and color scheme
 - [ ] Core components, accessibility, native modules, Adwaita's components
-- [ ] `run-gtk` command, third-party native modules, packaging
+- [x] Native packages: an app's `gtk/` project (`init-gtk`), which links them (`autolink-gtk`), with codegen for their modules
+- [ ] `run-gtk` command, native components in packages, packaging
 
 ## Layout
 
@@ -41,9 +42,10 @@ Early scaffolding, targeting React Native 0.88.
 | `packages/react-native-gtk/src-gtk` | Hand-written `.gtk.js` files, overlaid on react-native's JavaScript (none so far) |
 | `packages/react-native-gtk/host` | The native host (C++20, CMake, GTK 4) |
 | `packages/react-native-gtk/host/platform` | GTK implementations of ReactCommon's platform-specific parts, such as text layout |
+| `packages/react-native-gtk/cli` | The CLI's `gtk` platform: `init-gtk`, and `autolink-gtk`, which links native packages into an app's `gtk/` project, made from `template/` |
 | `packages/react-native-adwaita` | The Adwaita package: makes the app a libadwaita app |
 | `apps/playground` | Demo app, for trying features by hand |
-| `apps/tests` | Screenshot tests of the host: one screen per feature, and the runner |
+| `apps/tests` | Screenshot tests of the host: one screen per feature, and the runner, with a `gtk/` project linking the tests' package in `test-package/` |
 | `apps/website` | The website and docs (Astro, Starlight), with the [native extensions design](apps/website/src/content/docs/architecture/native-extensions.md) |
 | `vendor/react-native` | Upstream React Native, pinned to the release this branch targets |
 

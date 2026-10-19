@@ -1,12 +1,16 @@
 #pragma once
 
-// What a native package, such as react-native-adwaita, builds on: the hooks
-// it sets to change the application. Part of the host's public API, versioned
-// with the platform.
+// What a native package, such as react-native-adwaita, builds on: the native
+// modules it provides, and the hooks it sets to change the application. Part
+// of the host's public API, versioned with the platform, with React Native's
+// own C++ API, such as TurboModule.
 
+#include <ReactCommon/CallInvoker.h>
+#include <ReactCommon/TurboModule.h>
 #include <gtk/gtk.h>
 
 #include <functional>
+#include <memory>
 #include <string>
 
 namespace rngtk {
@@ -29,6 +33,15 @@ class Package {
 
   // The package's npm name, for errors.
   virtual std::string name() const = 0;
+
+  // The native module called `name`, if the package provides it, or null.
+  // React Native asks packages, in the order they are linked, before the
+  // host's own modules, on its JavaScript thread.
+  virtual std::shared_ptr<facebook::react::TurboModule> getTurboModule(
+      const std::string& /*name*/,
+      const std::shared_ptr<facebook::react::CallInvoker>& /*jsInvoker*/) {
+    return nullptr;
+  }
 
   // Sets the application hooks the package needs.
   virtual void configureApplication(ApplicationConfig& /*config*/) {}

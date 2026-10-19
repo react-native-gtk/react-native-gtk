@@ -21,6 +21,8 @@
     "Libraries",
     "src",
     "host",
+    "cli",
+    "template",
     "react-native.config.js"
   ],
   "scripts": {
