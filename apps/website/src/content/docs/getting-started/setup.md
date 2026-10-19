@@ -10,7 +10,7 @@ sidebar:
 - Node 22.18 or newer, and pnpm, which `corepack enable` provides at the version the
   project pins.
 - To build the host: Clang (React Native's C++ does not build with GCC), CMake 3.25 or newer,
-  Ninja, GTK 4.20 or newer (GNOME 49, Fedora 43), libsoup 3, glycin 2, OpenSSL, and Python 3 for Hermes.
+  Ninja, GTK 4.24 or newer (GNOME 51, Fedora 45), libsoup 3, glycin 2, OpenSSL, and Python 3 for Hermes.
 
 On Fedora:
 

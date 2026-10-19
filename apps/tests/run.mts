@@ -97,9 +97,9 @@ const SCENARIOS: Scenario[] = [
   {name: 'alert-choice', screen: 'Alerts', click: '104,44;200,110'},
   {name: 'appearance', screen: 'Appearance'},
   {name: 'appearance-chosen', screen: 'Appearance', click: '182,44'},
-  // A desktop that prefers dark: the app follows it again after choosing
-  // light. Not tested as the app starts, as GTK's theme then starts light:
-  // gtk_css_provider_load_named resets the scheme the setting gave it.
+  // A desktop that prefers dark: the app starts dark, and follows it again
+  // after choosing light.
+  {name: 'appearance-dark', screen: 'Appearance', colorScheme: 'dark'},
   {
     name: 'appearance-chosen-system',
     screen: 'Appearance',

@@ -86,7 +86,7 @@ never copy upstream code except through the mechanisms below.
   - The host's native modules are in `host/src/modules`, listed in `ModuleProviders.cpp`. When
     upstream's JavaScript takes its iOS path on `gtk` (`Linking`, and `Alert` through a patch),
     implement iOS's spec. `Appearance` reports and sets GTK's `gtk-interface-color-scheme`
-    (GTK 4.20, the minimum), so GTK's widgets follow the app's scheme. Dialogs and launchers
+    (applied from the start since GTK 4.24, the minimum), so GTK's widgets follow the app's scheme. Dialogs and launchers
     take `activeAppWindow()` as their parent.
   - `TextInput` uses upstream's iOS flavor (plain C++), built by `ReactNative.cmake`.
     `TextInputComponentView` follows the iOS implementation's event counting protocol
