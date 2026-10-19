@@ -132,6 +132,14 @@ const SCENARIOS: Scenario[] = [
   {name: 'touch', screen: 'Touch', click: '124,48;124,48;124,120'},
   {name: 'hover', screen: 'Hover', hover: '72,72;184,72;296,72'},
   {name: 'hover-leave', screen: 'Hover', hover: '296,72;600,400'},
+  // Primary clicks on the inner view, then on the outer one only.
+  {name: 'pointer-events', screen: 'PointerEvents', click: '96,84;220,128'},
+  // A secondary click on the inner view: no click event.
+  {
+    name: 'pointer-events-secondary',
+    screen: 'PointerEvents',
+    click: '96,84,100,3',
+  },
   {name: 'scroll-view', screen: 'ScrollView'},
   {name: 'scroll-view-scroll-to', screen: 'ScrollView', click: '124,44'},
 ];

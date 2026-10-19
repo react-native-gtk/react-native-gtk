@@ -54,7 +54,7 @@ guint scheduleHovers(
       continue;
     }
     runAfter(time, [&pointerHandler, point] {
-      pointerHandler.pointerMoved(point, GdkModifierType{});
+      pointerHandler.pointerMoved(point, GdkModifierType{}, PointerKind::Mouse);
     });
     time += kTimeBetweenHoversMs;
   }
@@ -113,6 +113,7 @@ void clickDialog(GtkWindow* dialog, Point point) {
 guint scheduleClicks(
     GtkWidget* surfaceView,
     SurfaceTouchHandler& touchHandler,
+    SurfacePointerHandler& pointerHandler,
     const std::string& clicks,
     guint start) {
   guint end = start;
@@ -125,28 +126,44 @@ guint scheduleClicks(
 
     Point point;
     guint durationMs = kDefaultClickDurationMs;
+    guint button = GDK_BUTTON_PRIMARY;
     if (std::sscanf(
-            click.c_str(), "%f,%f,%u", &point.x, &point.y, &durationMs) < 2) {
-      std::cerr << "Clicks in RNGTK_CLICK must be <x>,<y>[,<milliseconds>], "
-                << "not " << click << '\n';
+            click.c_str(),
+            "%f,%f,%u,%u",
+            &point.x,
+            &point.y,
+            &durationMs,
+            &button) < 2) {
+      std::cerr << "Clicks in RNGTK_CLICK must be "
+                << "<x>,<y>[,<milliseconds>[,<button>]], not " << click << '\n';
       continue;
     }
     // A native widget handles its own clicks, so it is activated instead,
-    // as a click would.
-    runAfter(start, [surfaceView, &touchHandler, point] {
-      if (GtkWindow* dialog =
-              openDialog(GTK_WINDOW(gtk_widget_get_root(surfaceView)))) {
-        clickDialog(dialog, point);
-        return;
-      }
-      GtkWidget* widget = nativeWidgetAt(surfaceView, point);
-      if (widget == nullptr || !gtk_widget_activate(widget)) {
-        touchHandler.touchBegan(point);
-      }
-    });
+    // as a click would. Otherwise the press goes to both handlers, pointer
+    // events first, as GTK runs their gestures; the touch handler takes the
+    // primary button only.
+    runAfter(
+        start, [surfaceView, &touchHandler, &pointerHandler, point, button] {
+          if (GtkWindow* dialog =
+                  openDialog(GTK_WINDOW(gtk_widget_get_root(surfaceView)))) {
+            clickDialog(dialog, point);
+            return;
+          }
+          GtkWidget* widget = nativeWidgetAt(surfaceView, point);
+          if (widget == nullptr || !gtk_widget_activate(widget)) {
+            pointerHandler.pointerPressed(
+                point, button, GdkModifierType{}, PointerKind::Mouse);
+            if (button == GDK_BUTTON_PRIMARY) {
+              touchHandler.touchBegan(point);
+            }
+          }
+        });
     end = start + durationMs;
-    // Ignored when the click went to a dialog.
-    runAfter(end, [&touchHandler, point] { touchHandler.touchEnded(point); });
+    // Ignored when the click went to a dialog or a native widget.
+    runAfter(end, [&touchHandler, &pointerHandler, point] {
+      pointerHandler.pointerReleased(point, GdkModifierType{});
+      touchHandler.touchEnded(point);
+    });
     start = end + kTimeBetweenInputsMs;
   }
   return end;
@@ -248,8 +265,8 @@ void startDevelopmentAids(
     lastInput = scheduleHovers(pointerHandler, points, nextInputTime());
   }
   if (const char* clicks = g_getenv("RNGTK_CLICK")) {
-    lastInput =
-        scheduleClicks(surfaceView, touchHandler, clicks, nextInputTime());
+    lastInput = scheduleClicks(
+        surfaceView, touchHandler, pointerHandler, clicks, nextInputTime());
   }
   if (g_getenv("RNGTK_SCREENSHOT") != nullptr) {
     const char* delay = g_getenv("RNGTK_SCREENSHOT_DELAY");

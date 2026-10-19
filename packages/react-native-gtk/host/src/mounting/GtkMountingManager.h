@@ -46,6 +46,10 @@ class GtkMountingManager
   std::optional<TouchTarget> findTouchTarget(SurfaceId surfaceId, Point point)
       const;
 
+  // Whether the view `tag` is `ancestor` or inside it. Call on the main
+  // thread.
+  bool isViewInside(Tag tag, Tag ancestor) const;
+
   void executeMount(
       SurfaceId surfaceId,
       MountingTransaction&& mountingTransaction) override;

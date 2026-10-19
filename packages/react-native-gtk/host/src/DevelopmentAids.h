@@ -14,10 +14,12 @@ namespace rngtk {
 //   newline presses Return.
 // - RNGTK_HOVER=<x>,<y>[;<x>,<y>...] moves the mouse pointer to those points
 //   of the surface, one after the other, and leaves it on the last.
-// - RNGTK_CLICK=<x>,<y>[,<milliseconds>][;<x>,<y>...] clicks those points of
-//   the surface, one after the other. Each press lasts the given time (100
-//   by default). A native widget there that can be activated, such as a
-//   Switch's GtkSwitch, is activated instead. While a dialog is open, such as
+// - RNGTK_CLICK=<x>,<y>[,<milliseconds>[,<button>]][;<x>,<y>...] clicks
+//   those points of the surface with the mouse, one after the other. Each
+//   press lasts the given time (100 by default), with the given GDK button
+//   (1, the primary, by default; 2 is the middle and 3 the secondary). A
+//   native widget there that can be activated, such as a Switch's GtkSwitch,
+//   is activated instead. While a dialog is open, such as
 //   an alert's, the click activates its button at that point of the dialog.
 // - RNGTK_SCREENSHOT=<file.png> saves the surface to that file once it has
 //   settled (a second after it opens, or after the last click or typing),

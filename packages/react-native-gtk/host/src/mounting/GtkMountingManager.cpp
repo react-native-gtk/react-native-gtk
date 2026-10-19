@@ -80,6 +80,16 @@ std::optional<TouchTarget> GtkMountingManager::findTouchTarget(
           : nullptr};
 }
 
+bool GtkMountingManager::isViewInside(Tag tag, Tag ancestor) const {
+  auto view = views_.find(tag);
+  auto ancestorView = views_.find(ancestor);
+  if (view == views_.end() || ancestorView == views_.end()) {
+    return false;
+  }
+  return view->second == ancestorView->second ||
+      gtk_widget_is_ancestor(view->second, ancestorView->second);
+}
+
 void GtkMountingManager::executeMount(
     SurfaceId surfaceId,
     MountingTransaction&& mountingTransaction) {

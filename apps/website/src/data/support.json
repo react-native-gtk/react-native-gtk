@@ -47,6 +47,12 @@
     "screenshot": "touch"
   },
   {
+    "name": "Pointer events",
+    "status": "supported",
+    "notes": "Down, up, cancel, move and click, from the mouse, pens and touch",
+    "screenshot": "pointer-events"
+  },
+  {
     "name": "Transforms",
     "status": "supported",
     "notes": "Every operation, the transform origin and hit testing",

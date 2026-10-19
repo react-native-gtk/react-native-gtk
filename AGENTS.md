@@ -100,12 +100,17 @@ never copy upstream code except through the mechanisms below.
     `rngtk_patch_source` in `ReactNative.cmake`, which fails when the patched line changes: today
     only `DevServerHelper.cpp`, which asks Metro for the Android bundle. Keep such patches to a
     line and propose the change upstream.
-  - Hover follows iOS's `RCTSurfacePointerHandler.mm` (`SurfacePointerHandler`): the host sends
-    `pointermove` to the view under the pointer and `pointerleave` when it leaves the surface.
+  - Pointer events follow iOS's `RCTSurfacePointerHandler.mm` (`SurfacePointerHandler`): the
+    host sends `pointerdown`, `pointerup` and `pointercancel` for presses, `click` when the
+    primary button is released over the pressed view or an ancestor, `pointermove` to the view
+    under the pointer, and `pointerleave` when it leaves the surface. Its press gesture is
+    grouped with `SurfaceTouchHandler`'s, so both see every press, as iOS's recognizers do.
     React Native's `PointerEventsProcessor` derives enter, leave, over and out from those, for
-    every typed `PointerEvent`; never send those yourself, or views get them twice. The host
-    turns on the `shouldPressibilityUseW3CPointerEventsForHover` feature flag, so `Pressable`
-    hovers with pointer events; React Native's core has no mouse enter and leave events.
+    every typed `PointerEvent`, and retargets for pointer capture; never send those yourself,
+    or views get them twice. It only sends down and up to views that list them, which
+    `BaseViewConfig.gtk.js` adds to Android's props through a patch. The host turns on the
+    `shouldPressibilityUseW3CPointerEventsForHover` feature flag, so `Pressable` hovers with
+    pointer events; React Native's core has no mouse enter and leave events.
   - `ScrollView` is a `GtkScrolledWindow` inside the view's widget, with the content container in
     its `GtkViewport`, so scrolling behaves like the rest of GTK. `ScrollViewComponentView` owns
     it, as iOS's `RCTScrollViewComponentView` owns its `UIScrollView`.
@@ -192,4 +197,4 @@ language under the project's own name: never GNOME's logo or branding.
 | `./build/host/rngtk-host Playground` | Run the playground from Metro |
 | `./build/host/rngtk-host --bundle=apps/playground/build/index.gtk.bundle Playground` | Run a bundle file, without Metro |
 | `RNGTK_SCREENSHOT=out.png [RNGTK_SCREENSHOT_DELAY=<ms>] ./build/host/rngtk-host …` | Save the surface to a PNG after one second (or the given time), then quit. Use it to check rendering |
-| `RNGTK_TYPE=<text> RNGTK_HOVER=<x>,<y>[;…] RNGTK_CLICK=<x>,<y>[,<ms>][;<x>,<y>…] RNGTK_SCREENSHOT=out.png ./build/host/rngtk-host …` | Type into the focused text input (a newline presses Return), then move the pointer through points, then click points one after the other, then take the screenshot. Use it to check input. Implemented in `host/src/DevelopmentAids.cpp` |
+| `RNGTK_TYPE=<text> RNGTK_HOVER=<x>,<y>[;…] RNGTK_CLICK=<x>,<y>[,<ms>[,<button>]][;<x>,<y>…] RNGTK_SCREENSHOT=out.png ./build/host/rngtk-host …` | Type into the focused text input (a newline presses Return), then move the pointer through points, then click points one after the other, then take the screenshot. Use it to check input. Implemented in `host/src/DevelopmentAids.cpp` |

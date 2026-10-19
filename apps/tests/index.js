@@ -6,6 +6,7 @@ import Controls from './screens/Controls';
 import Hover from './screens/Hover';
 import Images from './screens/Images';
 import LinkingScreen from './screens/LinkingScreen';
+import PointerEvents from './screens/PointerEvents';
 import ScrollViewScreen from './screens/ScrollViewScreen';
 import Shadows from './screens/Shadows';
 import Text from './screens/Text';
@@ -22,6 +23,7 @@ const screens = {
   Hover,
   Images,
   Linking: LinkingScreen,
+  PointerEvents,
   ScrollView: ScrollViewScreen,
   Shadows,
   Text,

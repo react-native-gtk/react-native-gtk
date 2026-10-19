@@ -126,10 +126,16 @@ void onActivate(GtkApplication* application, gpointer data) {
     }
     return std::nullopt;
   };
+  const auto isViewInside = [weakMountingManager =
+                                 std::weak_ptr(host->mountingManager)](
+                                Tag tag, Tag ancestor) {
+    auto mountingManager = weakMountingManager.lock();
+    return mountingManager && mountingManager->isViewInside(tag, ancestor);
+  };
   host->touchHandler =
       std::make_unique<rngtk::SurfaceTouchHandler>(surfaceView, findTarget);
-  host->pointerHandler =
-      std::make_unique<rngtk::SurfacePointerHandler>(surfaceView, findTarget);
+  host->pointerHandler = std::make_unique<rngtk::SurfacePointerHandler>(
+      surfaceView, *host->touchHandler, findTarget, isViewInside);
 
   if (!host->reactHost->loadScript(options.bundlePath, options.entry)) {
     printLoadError(options);

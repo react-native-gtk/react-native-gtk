@@ -38,6 +38,11 @@ class SurfaceTouchHandler {
   void touchEnded(Point point);
   void touchCancelled();
 
+  // The gesture that takes presses on the surface.
+  GtkGesture* gesture() const {
+    return gesture_;
+  }
+
  private:
   struct ActiveTouch {
     Touch touch;

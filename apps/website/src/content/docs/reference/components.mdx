@@ -55,3 +55,14 @@ is the default. `Alert.prompt`'s text fields are not supported yet.
 the OpenURI portal in a sandbox, and `canOpenURL` tells whether one can. `openSettings`
 rejects, as the desktop has no settings page for an app, and apps do not receive URLs yet:
 `getInitialURL` gives `null`.
+
+## Pointer events
+
+Views get `onPointerDown`, `onPointerUp`, `onPointerCancel`, `onPointerMove` and `onClick` from
+the mouse, pens and touchscreens, as on iOS: `onClick` when the primary button or the finger
+is released over the view pressed, or one of its ancestors. GTK follows one press of each kind
+at a time, so a button pressed while another is held is not reported, and it gives no contact
+size or tilt. Wayland does not tell windows where they are, so `screenX` and `screenY` are the
+window's coordinates.
+
+<Screenshot name="pointer-events" alt="Pointer down, up and click events bubbling from an inner view to an outer one" />

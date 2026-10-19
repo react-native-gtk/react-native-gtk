@@ -5,41 +5,93 @@
 #include <gtk/gtk.h>
 #include <react/renderer/components/view/TouchEventEmitter.h>
 
+#include <functional>
 #include <optional>
 
 namespace rngtk {
 
 using namespace facebook::react;
 
-// Sends React Native the pointer events of a mouse moving over a surface, as
-// iOS does: pointermove to the view under the pointer, and pointerleave when
-// the pointer leaves the surface. React Native derives pointerenter,
-// pointerleave, pointerover and pointerout from them (PointerEventsProcessor),
-// which drive Pressable's onHoverIn and onHoverOut.
+// What moves a pointer.
+enum class PointerKind { Mouse, Pen, Touch };
+
+// Sends React Native the pointer events of a surface, as iOS does
+// (RCTSurfacePointerHandler.mm):
+// - pointerdown, pointerup and pointercancel for presses of any mouse
+//   button, a pen or a finger, and click when the primary button or the
+//   finger is released over the view it pressed, or one of its ancestors;
+// - pointermove to the view under the pointer, hovering or pressed;
+// - pointerleave when a mouse or pen leaves the surface.
+// React Native derives pointerenter, pointerleave, pointerover and
+// pointerout from them (PointerEventsProcessor), which drive Pressable's
+// onHoverIn and onHoverOut, and retargets them to a view that captures the
+// pointer.
 class SurfacePointerHandler {
  public:
   // Finds the view under a point of the surface, as for touches.
   using FindTarget = SurfaceTouchHandler::FindTouchTarget;
+  // Whether the view `tag` is `ancestor` or inside it.
+  using IsViewInside = std::function<bool(Tag tag, Tag ancestor)>;
 
-  SurfacePointerHandler(GtkWidget* surfaceView, FindTarget findTarget);
+  // Takes presses together with `touchHandler`, as iOS's touch and pointer
+  // handlers both recognize them.
+  SurfacePointerHandler(
+      GtkWidget* surfaceView,
+      SurfaceTouchHandler& touchHandler,
+      FindTarget findTarget,
+      IsViewInside isViewInside);
   ~SurfacePointerHandler();
 
   SurfacePointerHandler(const SurfacePointerHandler&) = delete;
   SurfacePointerHandler& operator=(const SurfacePointerHandler&) = delete;
 
-  // Points are in the surface's coordinates. Also used to simulate input.
-  void pointerMoved(Point point, GdkModifierType state);
+  // Points are in the surface's coordinates, and `state` is GDK's, of the
+  // event. Also used to simulate input.
+  void pointerMoved(Point point, GdkModifierType state, PointerKind kind);
   void pointerLeft();
+  // `button` is GDK's. `state` holds the buttons already held.
+  void pointerPressed(
+      Point point,
+      guint button,
+      GdkModifierType state,
+      PointerKind kind);
+  // A finger's move, which is no motion event.
+  void touchMoved(Point point);
+  void pointerReleased(Point point, GdkModifierType state);
+  void pointerCancelled();
 
  private:
-  PointerEvent pointerEvent(Point point, const TouchTarget& target) const;
+  // A pointer from when it is pressed until it is released.
+  struct Press {
+    PointerKind kind;
+    guint button;
+    // The view it pressed.
+    Tag initialTag;
+    // Where its last event went, and where it was then.
+    TouchTarget lastTarget;
+    Point lastPoint;
+    GdkModifierType state;
+  };
 
-  GtkEventController* controller_;
+  PointerEvent pointerEvent(
+      PointerKind kind,
+      Point point,
+      const TouchTarget& target,
+      GdkModifierType state,
+      int button,
+      int buttons) const;
+
+  GtkEventController* motion_;
+  GtkGesture* gesture_;
   FindTarget findTarget_;
-  // Where the last event went, and the pointer's position then.
+  IsViewInside isViewInside_;
+  // Where the last hovering event went, and the pointer's position and kind
+  // then.
   std::optional<TouchTarget> lastTarget_;
   Point lastPoint_;
+  PointerKind lastKind_{PointerKind::Mouse};
   GdkModifierType state_{};
+  std::optional<Press> press_;
 };
 
 } // namespace rngtk
