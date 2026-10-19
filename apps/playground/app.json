@@ -1,4 +1,7 @@
 {
   "name": "Playground",
-  "displayName": "Playground"
+  "displayName": "Playground",
+  "gtk": {
+    "applicationId": "io.github.melix99.ReactNativeGtk.Playground"
+  }
 }

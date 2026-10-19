@@ -22,8 +22,26 @@ Clang, as the host:
 ```sh
 cmake -S gtk -B build/gtk -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
 cmake --build build/gtk
-./build/gtk/MyApp MyApp      # from Metro; --bundle=<file> runs a bundle file
+./build/gtk/bin/MyApp        # a development build loads the app from Metro
 ```
+
+The executable runs the app `app.json` names, in a window with its `displayName`, and the
+desktop knows it by its application ID, a reverse domain name that GTK apps have:
+
+```json
+{
+  "name": "MyApp",
+  "displayName": "My App",
+  "gtk": {"applicationId": "org.example.MyApp"}
+}
+```
+
+With an application ID, launching the app again shows the running app's window rather than a
+second one. A development build, the default (`-DCMAKE_BUILD_TYPE=Debug`), loads the app from
+Metro; others, such as `-DCMAKE_BUILD_TYPE=Release`, bundle its JavaScript and assets into
+`share/MyApp`, next to `bin/`, and run the bundle (`-DRNGTK_BUNDLE` overrides it). `cmake --install build/gtk --prefix <prefix>` installs
+the executable, the bundle and the host's shared libraries. The command line can still ask
+for another source: `--bundle=<file>`, `--dev-server=<host>:<port>`, or another app name.
 
 Its build compiles the host and React Native's C++ from source, which takes a while the first
 time, and needs React Native's sources at the release the platform targets: give a checkout
@@ -31,8 +49,9 @@ of that tag with `-DREACT_NATIVE_DIR=<path>`. A prebuilt host is planned.
 
 When the project is configured, `npx react-native autolink-gtk` finds the native packages
 among the app's dependencies, and writes what links them: a CMake file that builds each
-one, with its codegen output, and `linkedPackages()`, which `main.cpp` passes to the host.
-It runs again when `package.json` changes.
+one, with its codegen output, and `linkedApp()`, the app as `app.json` describes it with its
+packages, which `main.cpp` passes to the host.
+It runs again when `package.json` or `app.json` changes.
 
 ## Writing a package
 

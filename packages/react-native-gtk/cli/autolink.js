@@ -6,8 +6,8 @@
  * - autolinking.cmake: the host, each package's codegen library and CMake
  *   project, and RNGTK_LINKED_LIBRARIES and RNGTK_LINKED_SOURCES for the
  *   app's executable;
- * - LinkedPackages.h and LinkedPackages.cpp: linkedPackages(), which creates
- *   the packages' rngtk::Package objects;
+ * - LinkedApp.h and LinkedApp.cpp: linkedApp(), the app as its app.json
+ *   describes it, with its packages' rngtk::Package objects;
  * - codegen/<library>: each package's codegen output, generated as on
  *   Android, whose C++ the platform uses.
  */
@@ -159,50 +159,52 @@ function autolink(_argv, ctx, args) {
     'set(RNGTK_LINKED_LIBRARIES',
     ...packages.map(({gtk}) => `  ${gtk.cmakeTarget}`),
     ')',
-    `set(RNGTK_LINKED_SOURCES ${cmakePath(path.join(outputDir, 'LinkedPackages.cpp'))})`,
+    `set(RNGTK_LINKED_SOURCES ${cmakePath(path.join(outputDir, 'LinkedApp.cpp'))})`,
     `set(RNGTK_LINKED_INCLUDE_DIR ${cmakePath(outputDir)})`,
     '',
   );
   writeIfChanged(path.join(outputDir, 'autolinking.cmake'), cmake.join('\n'));
 
+  const project = ctx.project.gtk ?? {};
   writeIfChanged(
-    path.join(outputDir, 'LinkedPackages.h'),
+    path.join(outputDir, 'LinkedApp.h'),
     [
       `// ${HEADER}`,
       '',
       '#pragma once',
       '',
-      '#include <rngtk/Package.h>',
-      '',
-      '#include <memory>',
-      '#include <vector>',
+      '#include <rngtk/Host.h>',
       '',
       'namespace rngtk {',
       '',
-      "// The app's native packages, in the order they are linked.",
-      'std::vector<std::unique_ptr<Package>> linkedPackages();',
+      '// The app, as its app.json describes it, with its native packages, in',
+      '// the order they are linked.',
+      'App linkedApp();',
       '',
       '} // namespace rngtk',
       '',
     ].join('\n'),
   );
   writeIfChanged(
-    path.join(outputDir, 'LinkedPackages.cpp'),
+    path.join(outputDir, 'LinkedApp.cpp'),
     [
       `// ${HEADER}`,
       '',
-      '#include "LinkedPackages.h"',
+      '#include "LinkedApp.h"',
       '',
       ...packages.map(({gtk}) => `#include <${gtk.packageHeader}>`),
       '',
       'namespace rngtk {',
       '',
-      'std::vector<std::unique_ptr<Package>> linkedPackages() {',
-      '  std::vector<std::unique_ptr<Package>> packages;',
+      'App linkedApp() {',
+      '  App app;',
+      `  app.name = ${JSON.stringify(project.name ?? '')};`,
+      `  app.title = ${JSON.stringify(project.displayName ?? '')};`,
+      `  app.applicationId = ${JSON.stringify(project.applicationId ?? '')};`,
       ...packages.map(
-        ({gtk}) => `  packages.push_back(${gtk.packageFactory}());`,
+        ({gtk}) => `  app.packages.push_back(${gtk.packageFactory}());`,
       ),
-      '  return packages;',
+      '  return app;',
       '}',
       '',
       '} // namespace rngtk',

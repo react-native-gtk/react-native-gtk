@@ -16,7 +16,7 @@
  * --no-bundle  Uses the existing build/index.gtk.bundle.
  * --host=PATH  The host executable (default: build/host/rngtk-host at the
  *              repository root). Some scenarios run rngtk-adwaita-host, next
- *              to it, or the tests app's own executable, in tests-app/.
+ *              to it, or the tests app's own executable, in tests-app/bin.
  *
  * Failed scenarios leave their screenshot, a diff image and the host's log in
  * build/results/.
@@ -394,7 +394,7 @@ function hostExecutable(host: string, scenario: Scenario): string {
     case 'adwaita':
       return path.join(path.dirname(host), 'rngtk-adwaita-host');
     case 'app':
-      return path.join(path.dirname(host), 'tests-app/host-tests');
+      return path.join(path.dirname(host), 'tests-app/bin/host-tests');
     default:
       return host;
   }

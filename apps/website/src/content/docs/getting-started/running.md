@@ -28,3 +28,13 @@ where the host finds them. With both `--bundle` and `--dev-server`, the bundle i
 fallback when Metro is not running.
 
 `rngtk-host --help` lists every option.
+
+## With the app's own executable
+
+An app with a [native project](/guides/native-packages/) has an executable of its own, which
+runs it with its native packages, and knows its name and application ID from `app.json`. The
+host's build builds the playground's:
+
+```sh
+./build/host/playground/bin/Playground      # from Metro, as a development build
+```

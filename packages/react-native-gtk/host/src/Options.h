@@ -22,7 +22,14 @@ struct Options {
   std::string entry;
 };
 
-// Parses the command line, or prints why it cannot.
-std::optional<Options> parseOptions(int argc, char** argv);
+// Parses the command line, or prints why it cannot. `defaultAppName` is the
+// app the command line need not name, or empty for none; `defaultBundle` is
+// the bundle file to load without --bundle or --dev-server, or empty to load
+// from Metro.
+std::optional<Options> parseOptions(
+    int argc,
+    char** argv,
+    const std::string& defaultAppName,
+    const std::string& defaultBundle);
 
 } // namespace rngtk

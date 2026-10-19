@@ -4,6 +4,10 @@
 #
 #   cmake -S gtk -B build/gtk -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
 #   cmake --build build/gtk
+#
+# A development (Debug) build loads the app from Metro. Other builds bundle
+# its JavaScript and assets with the executable, which `cmake --install`
+# installs: bin/host-tests and share/host-tests.
 
 cmake_minimum_required(VERSION 3.25)
 project(host-tests LANGUAGES C CXX)
@@ -12,7 +16,9 @@ project(host-tests LANGUAGES C CXX)
 # among its dependencies, and runs again when they change.
 set(app_dir "${CMAKE_CURRENT_SOURCE_DIR}/..")
 set(autolinking_dir "${CMAKE_CURRENT_BINARY_DIR}/autolinking")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${app_dir}/package.json")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+  "${app_dir}/package.json"
+  "${app_dir}/app.json")
 execute_process(
   COMMAND npx --no-install react-native autolink-gtk --output "${autolinking_dir}"
   WORKING_DIRECTORY "${app_dir}"
@@ -22,3 +28,34 @@ include("${autolinking_dir}/autolinking.cmake")
 add_executable(host-tests main.cpp ${RNGTK_LINKED_SOURCES})
 target_include_directories(host-tests PRIVATE "${RNGTK_LINKED_INCLUDE_DIR}")
 target_link_libraries(host-tests PRIVATE rngtk::host ${RNGTK_LINKED_LIBRARIES})
+# Laid out as installed, so the executable finds its bundle in either place.
+# Installed, it finds the host's shared libraries next to it, as the host
+# installs them.
+include(GNUInstallDirs)
+set_target_properties(host-tests
+  PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/bin"
+    INSTALL_RPATH "$ORIGIN/../${CMAKE_INSTALL_LIBDIR}")
+set(data_dir "share/host-tests")
+target_compile_definitions(host-tests
+  PRIVATE RNGTK_APP_BUNDLE="../${data_dir}/index.gtk.bundle")
+install(TARGETS host-tests)
+
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+  set(bundle_default OFF)
+else()
+  set(bundle_default ON)
+endif()
+option(RNGTK_BUNDLE "Bundle the app's JavaScript, rather than load it from Metro"
+  ${bundle_default})
+if(RNGTK_BUNDLE)
+  set(bundle_dir "${CMAKE_CURRENT_BINARY_DIR}/${data_dir}")
+  # Every build, as Metro knows what the bundle depends on.
+  add_custom_target(host-tests-bundle ALL
+    COMMAND npx --no-install react-native bundle --platform gtk --dev false
+      --entry-file index.js --bundle-output "${bundle_dir}/index.gtk.bundle"
+      --assets-dest "${bundle_dir}"
+    WORKING_DIRECTORY "${app_dir}"
+    VERBATIM)
+  install(DIRECTORY "${bundle_dir}/" DESTINATION "${data_dir}")
+endif()

@@ -207,7 +207,8 @@ gtk/
 
 The platform's `react-native.config.js` (`cli/`):
 
-- `projectConfig` finds `gtk/`. It will read the application ID from `app.json`.
+- `projectConfig` finds `gtk/`, and reads the app's name, display name and application ID
+  from `app.json`.
 - `dependencyConfig` returns a dependency's `gtk/` directory, CMake target, and the header
   and factory function of its package, from the dependency's `react-native.config.js`, and its
   `codegenConfig`. It will return what the dependency adds to the app's Flatpak manifest
@@ -218,14 +219,15 @@ The platform's `react-native.config.js` (`cli/`):
 
 - `autolinking.cmake`: the host, unless the build has it, and each package's codegen library
   and `add_subdirectory`, with `RNGTK_LINKED_LIBRARIES` for the app's executable;
-- `LinkedPackages.cpp`: `std::vector<std::unique_ptr<rngtk::Package>> linkedPackages()`;
+- `LinkedApp.cpp`: `rngtk::App linkedApp()`, the app as `app.json` describes it, with its
+  packages, which the template's `main.cpp` runs with `runHost`;
 - each package's codegen output, from its `codegenConfig`, generated as on Android, with
   only the C++ built (`rngtk_add_codegen_library`).
 
 `rngtk-host`, the fixed executable we have today, remains for the playground and most tests,
 built from the same library with no packages, and `rngtk-adwaita-host` with the Adwaita
-package. The tests app has a `gtk/` project, which the host's own build includes, and links
-the tests' package.
+package. The playground and the tests app have `gtk/` projects too, which the host's own build
+includes; the tests app's links the tests' package.
 
 ### System libraries and Flatpak
 
@@ -275,7 +277,9 @@ Each step leaves the tests passing.
 3. Add the app template's `gtk/` project, `projectConfig`, `dependencyConfig` and the linking
    command, with codegen for packages. Prove it with a small package in this repository.
    *Done: `init-gtk`, `autolink-gtk`, and the tests' package in `apps/tests/test-package`, a
-   module the tests app links. The application ID and the Flatpak manifest come later. Until
+   module the tests app links. Apps know their name, title and application ID from
+   `app.json`, and release builds bundle their JavaScript and install. The Flatpak manifest
+   comes later. Until
    the host is prebuilt (phase 2), an app's build needs React Native's sources, which the
    `react-native` npm package does not fully include.*
 4. Create `react-native-adwaita`: `AdwApplication`, `AdwApplicationWindow`, the color scheme

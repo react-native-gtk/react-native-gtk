@@ -7,7 +7,11 @@
 
 namespace rngtk {
 
-std::optional<Options> parseOptions(int argc, char** argv) {
+std::optional<Options> parseOptions(
+    int argc,
+    char** argv,
+    const std::string& defaultAppName,
+    const std::string& defaultBundle) {
   gchar* bundle = nullptr;
   gchar* devServer = nullptr;
   gchar* entry = nullptr;
@@ -35,13 +39,19 @@ std::optional<Options> parseOptions(int argc, char** argv) {
        "PATH"},
       // Ends the list. G_OPTION_ENTRY_NULL does not compile as C++.
       {}};
-  GOptionContext* context =
-      g_option_context_new("APP-NAME - run a React Native app with GTK");
+  GOptionContext* context = g_option_context_new(
+      defaultAppName.empty() ? "APP-NAME - run a React Native app with GTK"
+                             : "[APP-NAME] - run the app with GTK");
   g_option_context_set_summary(
       context,
-      "Loads the app from Metro, with reload, Fast Refresh and the debugger, "
-      "unless --bundle is given. With both --bundle and --dev-server, the "
-      "bundle is the fallback when Metro is not running.");
+      defaultBundle.empty()
+          ? "Loads the app from Metro, with reload, Fast Refresh and the "
+            "debugger, unless --bundle is given. With both --bundle and "
+            "--dev-server, the bundle is the fallback when Metro is not "
+            "running."
+          : "Loads the app's bundle, unless --bundle or --dev-server says "
+            "otherwise. With both, the bundle is the fallback when Metro is "
+            "not running.");
   g_option_context_add_main_entries(context, entries, nullptr);
 
   std::optional<Options> options;
@@ -49,16 +59,21 @@ std::optional<Options> parseOptions(int argc, char** argv) {
   if (!g_option_context_parse(context, &argc, &argv, &error)) {
     std::cerr << error->message << '\n';
     g_error_free(error);
-  } else if (argc != 2) {
+  } else if (argc > 2 || (argc < 2 && defaultAppName.empty())) {
     gchar* help = g_option_context_get_help(context, TRUE, nullptr);
     std::cerr << help;
     g_free(help);
   } else {
+    // Without --bundle or --dev-server, the app's own bundle, if it has one.
+    const bool useDefaultBundle =
+        bundle == nullptr && devServer == nullptr && !defaultBundle.empty();
     options = Options{
-        .appName = argv[1],
-        .bundlePath = bundle != nullptr ? bundle : "",
+        .appName = argc == 2 ? argv[1] : defaultAppName,
+        .bundlePath = bundle != nullptr ? bundle
+            : useDefaultBundle          ? defaultBundle
+                                        : "",
         .entry = entry != nullptr ? entry : "index"};
-    if (devServer != nullptr || bundle == nullptr) {
+    if (devServer != nullptr || options->bundlePath.empty()) {
       const std::string address =
           devServer != nullptr ? devServer : "localhost:8081";
       const auto separator = address.rfind(':');

@@ -23,6 +23,7 @@
 #include <iostream>
 #include <memory>
 #include <optional>
+#include <string>
 
 namespace {
 
@@ -66,6 +67,8 @@ class SurfaceLayout : public rngtk::WindowState::Observer {
 
 struct Host {
   rngtk::Options options;
+  // The window's title.
+  std::string title;
   std::vector<std::unique_ptr<rngtk::Package>> packages;
   // What the packages changed, with the host's defaults for the rest.
   rngtk::ApplicationConfig config;
@@ -98,9 +101,15 @@ void printLoadError(const rngtk::Options& options) {
 
 void onActivate(GtkApplication* application, gpointer data) {
   auto* host = static_cast<Host*>(data);
+  // Launched again, with an application ID: the running app shows its
+  // window.
+  if (host->window) {
+    gtk_window_present(host->window->window());
+    return;
+  }
   const auto& options = host->options;
   host->window = std::make_unique<rngtk::AppWindow>(
-      application, options.appName, host->windowState);
+      application, host->title, host->windowState);
 
   host->imageLoader =
       std::make_shared<rngtk::ImageLoader>(getHttpClientFactory());
@@ -192,19 +201,43 @@ void onShutdown(GApplication* /*application*/, gpointer data) {
   host->window.reset();
 }
 
+// `bundle`, relative to the executable's directory, if the file exists, or
+// empty.
+std::string findBundle(const std::string& bundle) {
+  if (bundle.empty()) {
+    return "";
+  }
+  gchar* executable = g_file_read_link("/proc/self/exe", nullptr);
+  if (executable == nullptr) {
+    return "";
+  }
+  gchar* directory = g_path_get_dirname(executable);
+  gchar* path = g_build_filename(directory, bundle.c_str(), nullptr);
+  gchar* canonical = g_canonicalize_filename(path, nullptr);
+  std::string found =
+      g_file_test(canonical, G_FILE_TEST_IS_REGULAR) ? canonical : "";
+  g_free(canonical);
+  g_free(path);
+  g_free(directory);
+  g_free(executable);
+  return found;
+}
+
 } // namespace
 
 namespace rngtk {
 
-int runHost(
-    int argc,
-    char** argv,
-    std::vector<std::unique_ptr<Package>> packages) {
-  auto options = parseOptions(argc, argv);
+int runHost(int argc, char** argv, App app) {
+  auto options = parseOptions(argc, argv, app.name, findBundle(app.bundle));
   if (!options) {
     return 2;
   }
-  auto config = configureApplication(packages);
+  if (!app.applicationId.empty() &&
+      !g_application_id_is_valid(app.applicationId.c_str())) {
+    std::cerr << app.applicationId << " is no valid application ID.\n";
+    return 1;
+  }
+  auto config = configureApplication(app.packages);
   if (!config) {
     return 1;
   }
@@ -213,21 +246,24 @@ int runHost(
   google::InitGoogleLogging(argv[0]);
   FLAGS_logtostderr = true;
 
+  const std::string title = !app.title.empty() ? app.title : options->appName;
   Host host{
       .options = std::move(*options),
-      .packages = std::move(packages),
+      .title = title,
+      .packages = std::move(app.packages),
       .config = std::move(*config)};
-  // The application ID will come from the app's configuration.
-  auto* app = GTK_APPLICATION(g_object_new(
+  auto* application = GTK_APPLICATION(g_object_new(
       host.config.applicationType,
+      "application-id",
+      app.applicationId.empty() ? nullptr : app.applicationId.c_str(),
       "flags",
       G_APPLICATION_DEFAULT_FLAGS,
       nullptr));
-  g_signal_connect(app, "activate", G_CALLBACK(onActivate), &host);
-  g_signal_connect(app, "shutdown", G_CALLBACK(onShutdown), &host);
+  g_signal_connect(application, "activate", G_CALLBACK(onActivate), &host);
+  g_signal_connect(application, "shutdown", G_CALLBACK(onShutdown), &host);
   // Only the program name: GApplication would treat the rest as files to open.
-  int status = g_application_run(G_APPLICATION(app), 1, argv);
-  g_object_unref(app);
+  int status = g_application_run(G_APPLICATION(application), 1, argv);
+  g_object_unref(application);
   return host.loadFailed ? 1 : status;
 }
 

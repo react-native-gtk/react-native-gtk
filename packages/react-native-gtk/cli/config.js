@@ -8,9 +8,17 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+// What GApplication accepts as an application ID: two or more elements,
+// separated by dots, none starting with a digit.
+const APPLICATION_ID =
+  /^[A-Za-z_-][A-Za-z0-9_-]*(\.[A-Za-z_-][A-Za-z0-9_-]*)+$/;
+
 /**
  * An app's native project: its `gtk/` directory, as `android/` and `ios/`,
- * or none.
+ * or none, and the app as its app.json describes it:
+ *
+ *   {"name": "MyApp", "displayName": "My App",
+ *    "gtk": {"applicationId": "org.example.MyApp"}}
  *
  * @param {string} projectRoot
  * @param {{sourceDir?: string} | void} params The app's
@@ -21,7 +29,23 @@ function projectConfig(projectRoot, params) {
   if (!fs.existsSync(path.join(sourceDir, 'CMakeLists.txt'))) {
     return null;
   }
-  return {sourceDir};
+  const appJsonPath = path.join(projectRoot, 'app.json');
+  const appJson = fs.existsSync(appJsonPath)
+    ? JSON.parse(fs.readFileSync(appJsonPath, 'utf8'))
+    : {};
+  const applicationId = appJson.gtk?.applicationId ?? null;
+  if (applicationId != null && !APPLICATION_ID.test(applicationId)) {
+    throw new Error(
+      `${appJsonPath}: ${applicationId} is no application ID, such as ` +
+        'org.example.MyApp.',
+    );
+  }
+  return {
+    sourceDir,
+    name: appJson.name ?? null,
+    displayName: appJson.displayName ?? null,
+    applicationId,
+  };
 }
 
 /**

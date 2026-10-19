@@ -48,9 +48,14 @@ never copy upstream code except through the mechanisms below.
     and built by `rngtk_add_codegen_library` (`host/cmake/Packages.cmake`), and its CMake
     project. The CLI's code is plain CommonJS, as Node strips no types under `node_modules`.
   - The host's own build (`pnpm build:host`), as the top-level project, also builds
-    `rngtk-host`, with no packages, `rngtk-adwaita-host`, and the tests app's `gtk/` project,
-    which links the tests' package (`apps/tests/test-package`, a module). Built as part of an
-    app, it builds the library only.
+    `rngtk-host`, with no packages, `rngtk-adwaita-host`, and the playground's and the tests
+    app's `gtk/` projects; the tests app's links the tests' package
+    (`apps/tests/test-package`, a module). Built as part of an app, it builds the library
+    only, and installs its shared libraries (Hermes and JSI) with the app.
+  - `runHost` runs an `App`: its name, title and application ID from `app.json`, which
+    `autolink-gtk` writes into `linkedApp()`, and its bundle, which the template's release
+    builds put in `share/<app>`, next to `bin/`. The command line overrides the name and the
+    source. `rngtk-host` runs an empty `App`, so the command line names the app.
   - `packages/react-native-adwaita` is the Adwaita package: an `AdwApplication`, and the color
     scheme through libadwaita's style manager, which sets GTK's setting itself, so never set
     `gtk-interface-color-scheme` in an Adwaita app. Its API is capped at libadwaita 1.10, as
@@ -227,6 +232,7 @@ language under the project's own name: never GNOME's logo or branding.
 | `pnpm build:host` | Configure the native host the first time, then build it (`cmake --build build/host -- -k 0` to see every failure) |
 | `./build/host/rngtk-host Playground` | Run the playground from Metro |
 | `./build/host/rngtk-host --bundle=apps/playground/build/index.gtk.bundle Playground` | Run a bundle file, without Metro |
+| `./build/host/playground/bin/Playground` | Run the playground with its own executable, from its `gtk/` project and `app.json` |
 | `./build/host/rngtk-adwaita-host Playground` | Run the playground as an Adwaita app, with the Adwaita package |
 | `npx react-native init-gtk` | Add an app's `gtk/` project, which links its native packages; build it with CMake, as its `CMakeLists.txt` says |
 | `RNGTK_SCREENSHOT=out.png [RNGTK_SCREENSHOT_DELAY=<ms>] ./build/host/rngtk-host …` | Save the surface to a PNG after one second (or the given time), then quit. Use it to check rendering |

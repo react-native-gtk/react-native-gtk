@@ -124,6 +124,13 @@ target_compile_features(rngtk_host PUBLIC cxx_std_20)
 target_compile_definitions(rngtk_host PRIVATE ${RNGTK_LIBRARY_VERSION_DEFINITIONS})
 target_compile_options(rngtk_host PRIVATE -Wall -Werror)
 
+# The shared libraries apps run with, which they install with their
+# executables.
+include(GNUInstallDirs)
+install(IMPORTED_RUNTIME_ARTIFACTS hermes-engine::hermesvm
+  LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}")
+install(TARGETS jsi LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}")
+
 # This repository's own executables, which the playground and the tests run,
 # unless the host is built for an app, as part of its gtk/ project. Its
 # native packages then build with the host's version caps too.
@@ -146,5 +153,7 @@ add_executable(rngtk-adwaita-host
   "${repository_dir}/packages/react-native-adwaita/gtk/HostMain.cpp")
 target_link_libraries(rngtk-adwaita-host PRIVATE rngtk::adwaita)
 target_compile_options(rngtk-adwaita-host PRIVATE -Wall -Werror)
-# The tests app's native project, which links the tests' native package.
+# The apps' native projects: the playground's, and the tests app's, which
+# links the tests' native package.
+add_subdirectory("${repository_dir}/apps/playground/gtk" playground)
 add_subdirectory("${repository_dir}/apps/tests/gtk" tests-app)
