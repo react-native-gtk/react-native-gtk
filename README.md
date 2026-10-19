@@ -28,7 +28,8 @@ Early scaffolding, targeting React Native 0.88.
 - [x] `Switch` and `ActivityIndicator`, as GTK's switch and spinner
 - [x] `Dimensions`, `PixelRatio` and `AppState`, from the window, updated as it changes
 - [x] `Appearance` and `useColorScheme`, `Alert` and `Linking`
-- [ ] Core components, accessibility, native modules
+- [x] Adwaita apps (`@melix99/react-native-adwaita`): libadwaita's style and color scheme
+- [ ] Core components, accessibility, native modules, Adwaita's components
 - [ ] `run-gtk` command, third-party native modules, packaging
 
 ## Layout
@@ -40,6 +41,7 @@ Early scaffolding, targeting React Native 0.88.
 | `packages/react-native-gtk/src-gtk` | Hand-written `.gtk.js` files, overlaid on react-native's JavaScript (none so far) |
 | `packages/react-native-gtk/host` | The native host (C++20, CMake, GTK 4) |
 | `packages/react-native-gtk/host/platform` | GTK implementations of ReactCommon's platform-specific parts, such as text layout |
+| `packages/react-native-adwaita` | The Adwaita package: makes the app a libadwaita app |
 | `apps/playground` | Demo app, for trying features by hand |
 | `apps/tests` | Screenshot tests of the host: one screen per feature, and the runner |
 | `apps/website` | The website and docs (Astro, Starlight), with the [native extensions design](apps/website/src/content/docs/architecture/native-extensions.md) |
@@ -50,8 +52,8 @@ Early scaffolding, targeting React Native 0.88.
 On Fedora, with Node 22.18 or newer and `corepack enable` for pnpm:
 
 ```sh
-sudo dnf install clang cmake ninja-build gtk4-devel libsoup3-devel glycin-devel \
-  glycin-gtk4-devel openssl-devel libatomic libicu-devel readline-devel python3
+sudo dnf install clang cmake ninja-build gtk4-devel libadwaita-devel libsoup3-devel \
+  glycin-devel glycin-gtk4-devel openssl-devel libatomic libicu-devel readline-devel python3
 
 git submodule update --init --depth 1   # upstream React Native's C++
 pnpm install                            # also generates the platform's JavaScript

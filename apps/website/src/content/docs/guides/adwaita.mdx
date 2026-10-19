@@ -1,0 +1,36 @@
+---
+title: Adwaita apps
+description: Make the app a GNOME app with libadwaita, through the Adwaita package.
+---
+
+import Screenshot from '../../../components/Screenshot.astro';
+
+`@melix99/react-native-adwaita` makes a React Native GTK app an Adwaita app, as GNOME's apps
+are. Without it, an app is a plain GTK app, and never loads libadwaita.
+
+## What it does
+
+- The app is an `AdwApplication`, which loads libadwaita's stylesheet: GTK's widgets in the app,
+  such as a `Switch`'s, a `TextInput`'s and `Alert`'s dialogs, look as in GNOME's apps, in the
+  desktop's accent color.
+- The color scheme comes from libadwaita's style manager: `useColorScheme` reports it, and
+  `Appearance.setColorScheme` sets it, so libadwaita's widgets follow the app's choice.
+
+<Screenshot name="adwaita-controls" alt="Switches in libadwaita's style" />
+
+<Screenshot name="adwaita-appearance-chosen" alt="An Adwaita app switched to the dark color scheme" />
+
+## Using it
+
+Apps cannot link native packages yet. In this repository, `rngtk-adwaita-host` runs apps with
+the Adwaita package, as `rngtk-host` runs them without:
+
+```sh
+./build/host/rngtk-adwaita-host Playground
+```
+
+## Planned
+
+Adwaita's components, a few at a time: a toolbar view and header bar, with which the app's
+window becomes an `AdwApplicationWindow`, then a navigation view, a clamp, preference rows and
+banners. See the [native extensions design](/architecture/native-extensions/).

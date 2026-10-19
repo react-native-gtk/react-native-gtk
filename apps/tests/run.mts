@@ -15,7 +15,8 @@
  *              comparing them. Review the changed images before committing.
  * --no-bundle  Uses the existing build/index.gtk.bundle.
  * --host=PATH  The host executable (default: build/host/rngtk-host at the
- *              repository root).
+ *              repository root). Scenarios with the Adwaita package run
+ *              rngtk-adwaita-host, next to it.
  *
  * Failed scenarios leave their screenshot, a diff image and the host's log in
  * build/results/.
@@ -41,6 +42,8 @@ type Scenario = {
   textScale?: number;
   // The desktop's color scheme.
   colorScheme?: 'light' | 'dark';
+  // Runs with the Adwaita package.
+  adwaita?: boolean;
 };
 
 // The desktop settings a scenario runs with.
@@ -160,6 +163,22 @@ const SCENARIOS: Scenario[] = [
   },
   {name: 'scroll-view', screen: 'ScrollView'},
   {name: 'scroll-view-scroll-to', screen: 'ScrollView', click: '124,44'},
+  // An Adwaita app: GTK's widgets in libadwaita's style, and the color
+  // scheme set through its style manager.
+  {name: 'adwaita-controls', screen: 'Controls', adwaita: true},
+  {
+    name: 'adwaita-text-input',
+    screen: 'TextInput',
+    type: 'Hello GTK',
+    adwaita: true,
+  },
+  {
+    name: 'adwaita-appearance-chosen',
+    screen: 'Appearance',
+    click: '182,44',
+    adwaita: true,
+  },
+  {name: 'adwaita-alert', screen: 'Alerts', click: '104,44', adwaita: true},
 ];
 
 async function main() {
@@ -182,8 +201,12 @@ async function main() {
   const scenarios = SCENARIOS.filter(
     scenario => names.length === 0 || names.includes(scenario.name),
   );
-  if (!fs.existsSync(host)) {
-    fail(`${host} does not exist. Build the host first.`);
+  for (const executable of new Set(
+    scenarios.map(scenario => hostExecutable(host, scenario)),
+  )) {
+    if (!fs.existsSync(executable)) {
+      fail(`${executable} does not exist. Build the host first.`);
+    }
   }
 
   if (bundle) {
@@ -359,6 +382,14 @@ function startImageServer(): Promise<http.Server> {
   });
 }
 
+// The executable that runs `scenario`: the host, or with the Adwaita
+// package, rngtk-adwaita-host next to it.
+function hostExecutable(host: string, scenario: Scenario): string {
+  return scenario.adwaita === true
+    ? path.join(path.dirname(host), 'rngtk-adwaita-host')
+    : host;
+}
+
 // Runs the host to its end, or kills it after SCENARIO_TIMEOUT_MS. Resolves
 // to its exit status or signal, or the error that kept it from running, and
 // its output.
@@ -418,7 +449,7 @@ async function runScenario(
     colorScheme: scenario.colorScheme ?? 'light',
   });
   const result = await runHost(
-    host,
+    hostExecutable(host, scenario),
     [`--bundle=${BUNDLE_PATH}`, scenario.screen],
     env,
   );

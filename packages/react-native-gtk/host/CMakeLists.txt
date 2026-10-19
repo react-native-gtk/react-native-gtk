@@ -124,3 +124,10 @@ add_executable(rngtk-host src/main.cpp)
 target_link_libraries(rngtk-host PRIVATE rngtk::host)
 target_compile_definitions(rngtk-host PRIVATE ${RNGTK_LIBRARY_VERSION_DEFINITIONS})
 target_compile_options(rngtk-host PRIVATE -Wall -Werror)
+
+# This repository's native packages, which the playground and the tests run
+# with, until apps link their own. Not in the published package.
+set(RNGTK_ADWAITA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../react-native-adwaita/gtk")
+if(EXISTS "${RNGTK_ADWAITA_DIR}")
+  add_subdirectory("${RNGTK_ADWAITA_DIR}" react-native-adwaita)
+endif()

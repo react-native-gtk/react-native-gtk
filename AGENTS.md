@@ -39,6 +39,11 @@ never copy upstream code except through the mechanisms below.
     its `ApplicationConfig` hooks, and `runHost`. Everything in `host/src` is private.
     `rngtk-host` runs it with no packages. Add hooks to `ApplicationConfig` as packages need
     them; each is exclusive, and `Packages.cpp` reports two packages setting one.
+  - `packages/react-native-adwaita` is the Adwaita package (`gtk/`, built with the host by
+    `host/CMakeLists.txt` in this repository): an `AdwApplication`, and the color scheme
+    through libadwaita's style manager, which sets GTK's setting itself, so never set
+    `gtk-interface-color-scheme` in an Adwaita app. `rngtk-adwaita-host` runs apps with it
+    until apps link their packages. Its API is capped at libadwaita 1.10, as the host's.
   - `host/src` is grouped as iOS groups its sources, with includes written from `src`:
     `mounting/` (the mounting manager, the view widget, its drawing in `ViewDrawing.cpp`, one
     function per layer as Android's drawables, and props conversions), `components/`,
@@ -208,5 +213,6 @@ language under the project's own name: never GNOME's logo or branding.
 | `pnpm build:host` | Configure the native host the first time, then build it (`cmake --build build/host -- -k 0` to see every failure) |
 | `./build/host/rngtk-host Playground` | Run the playground from Metro |
 | `./build/host/rngtk-host --bundle=apps/playground/build/index.gtk.bundle Playground` | Run a bundle file, without Metro |
+| `./build/host/rngtk-adwaita-host Playground` | Run the playground as an Adwaita app, with the Adwaita package |
 | `RNGTK_SCREENSHOT=out.png [RNGTK_SCREENSHOT_DELAY=<ms>] ./build/host/rngtk-host …` | Save the surface to a PNG after one second (or the given time), then quit. Use it to check rendering |
 | `RNGTK_TYPE=<text> RNGTK_HOVER=<x>,<y>[;…] RNGTK_CLICK=<x>,<y>[,<ms>[,<button>]][;<x>,<y>…] RNGTK_FOCUS=<next\|previous\|activate>[;…] RNGTK_SCREENSHOT=out.png ./build/host/rngtk-host …` | Type into the focused text input (a newline presses Return), then move the pointer through points, then click points one after the other, then move the focus as Tab and Shift+Tab do or activate it as Return does, then take the screenshot. Use it to check input. Implemented in `host/src/DevelopmentAids.cpp` |

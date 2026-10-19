@@ -16,7 +16,7 @@ pnpm test:host --update                 # new references, after an intended chan
 The host runs in a headless Weston, with one font, fixed GTK settings, and GTK's Vulkan
 renderer on Mesa's software driver, so screenshots depend on neither your desktop nor your
 GPU. A scenario can set the desktop's text scaling (`textScale`) and color scheme
-(`colorScheme`). On Fedora, the tests need:
+(`colorScheme`), and run as an Adwaita app (`adwaita`), with `rngtk-adwaita-host`. On Fedora, the tests need:
 
 ```sh
 sudo dnf install weston adwaita-sans-fonts mesa-vulkan-drivers

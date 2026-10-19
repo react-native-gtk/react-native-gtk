@@ -262,14 +262,17 @@ Each step leaves the tests passing.
 1. Introduce `ComponentView` and `ComponentRegistry`, with `mountChild`, and move the
    built-in components to them, ScrollView included. *Done.*
 2. Introduce `Package` and `ApplicationConfig`; build the host as a library, and `rngtk-host`
-   from it with the built-in package. *Done, with the hooks the Adwaita package needs first:
+   from it with the built-in package. *Done, with the hooks the Adwaita package uses so far:
    the application type and the color scheme. `Package` gains the others, components and
    modules, as packages first use them.*
 3. Add the app template's `gtk/` project, `projectConfig`, `dependencyConfig` and the linking
    command, with codegen for packages. Prove it with a small package in this repository.
 4. Create `react-native-adwaita`: `AdwApplication`, `AdwApplicationWindow`, the color scheme
    and accent color through `Appearance`, then Adwaita's components, a few at a time. Its
-   first container, AdwToolbarView, proves the layout of GTK-sized children.
+   first container, AdwToolbarView, proves the layout of GTK-sized children. *Begun, before
+   step 3, with `rngtk-adwaita-host` linking it: `AdwApplication`, whose stylesheet carries
+   the accent color, and the color scheme. `AdwApplicationWindow` comes with the header bar
+   component, as it has no title bar of its own.*
 
 ## Decisions
 

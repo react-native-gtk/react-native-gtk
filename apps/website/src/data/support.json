@@ -94,6 +94,12 @@
     "notes": "openURL and canOpenURL with the desktop's apps; openSettings rejects; no incoming URLs yet"
   },
   {
+    "name": "Adwaita apps",
+    "status": "supported",
+    "notes": "@melix99/react-native-adwaita: libadwaita's style, accent color and color scheme; its components are planned",
+    "screenshot": "adwaita-controls"
+  },
+  {
     "name": "Modal",
     "status": "planned",
     "notes": ""
