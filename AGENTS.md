@@ -160,6 +160,9 @@ to native code, and from the `.ios.js` no-op stub for Android-only APIs (`ToastA
 `DrawerLayoutAndroid`). Note that runtime `Platform.OS === 'android'` checks in upstream code take
 their non-Android branch on `gtk`.
 
+`processColor` takes Android's branch on `gtk` (a patch): React Native's C++ module specs,
+which ReactCxxPlatform implements, take colors as signed 32 bit integers, as Android's do.
+
 When a reused variant needs changes, turn its `copies` entry into a patch. Only when the changes
 are too large for a patch, write the file in `src-gtk/` and add a `derived` entry with the
 upstream base file and its SHA-256, so upgrades flag upstream changes.
