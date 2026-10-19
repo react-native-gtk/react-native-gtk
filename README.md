@@ -22,6 +22,7 @@ Early scaffolding, targeting React Native 0.88.
 - [x] `TextInput`, single-line and multiline, with keyboard focus
 - [x] Hover (`onHoverIn`, `onHoverOut`, pointer enter, leave, over, out and move) and the `cursor` style
 - [x] Loading from Metro, with reload, Fast Refresh and the debugger; `fetch` and WebSockets
+- [x] LogBox, the loading banner and the paused-in-debugger bar, in development builds
 - [x] Pointer down, up, cancel and click events, from the mouse, pens and touch
 - [x] Keyboard focus: `focusable` views, Tab order, `onFocus` and `onBlur`, Enter and Space to press
 - [ ] Key events (`onKeyDown`, `onKeyUp`), once React Native releases them

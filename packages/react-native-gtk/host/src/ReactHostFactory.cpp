@@ -68,7 +68,9 @@ std::unique_ptr<ReactHost> createReactHost(
     std::shared_ptr<GtkMountingManager> mountingManager,
     std::shared_ptr<RunLoopObserverManager> runLoopObserverManager,
     TurboModuleProvider packageModules,
-    std::function<void(GtkInterfaceColorScheme)> setColorScheme) {
+    std::function<void(GtkInterfaceColorScheme)> setColorScheme,
+    std::shared_ptr<IDevUIDelegate> devUI,
+    std::shared_ptr<SurfaceDelegate> logBox) {
   ReactInstanceConfig config;
   config.appId = options.appName;
   // Shown in Metro and the debugger's list of apps.
@@ -99,14 +101,15 @@ std::unique_ptr<ReactHost> createReactHost(
       std::move(contextContainer),
       getDefaultOnJsErrorFunc(),
       getDefaultLogger(),
-      /*devUIDelegate=*/nullptr,
+      std::move(devUI),
       TurboModuleProviders{
           std::move(packageModules),
           createModuleProvider(
               std::move(windowState),
               imageLoader,
               std::move(bundleUri),
-              std::move(setColorScheme))});
+              std::move(setColorScheme))},
+      std::move(logBox));
 }
 
 } // namespace rngtk

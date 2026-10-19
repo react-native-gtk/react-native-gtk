@@ -1,8 +1,10 @@
 #include <rngtk/Host.h>
 
 #include "AppWindow.h"
-#ifdef RNGTK_DEVELOPMENT_AIDS
+#ifdef RNGTK_DEV
 #include "DevelopmentAids.h"
+#include "devsupport/DevUI.h"
+#include "devsupport/LogBoxSurface.h"
 #endif
 #include "MainThread.h"
 #include "Options.h"
@@ -31,7 +33,10 @@ namespace {
 
 using namespace facebook::react;
 
+// The app's surface, and LogBox's in development builds. React Native's root
+// tags end in 1, apart from its views' tags.
 constexpr SurfaceId kSurfaceId = 1;
+constexpr SurfaceId kLogBoxSurfaceId = 11;
 
 // The surface fills the window exactly. GTK sizes are in logical pixels,
 // which are React Native's density-independent pixels.
@@ -51,7 +56,7 @@ LayoutContext layoutContext(const rngtk::WindowState::Metrics& metrics) {
       .fontSizeMultiplier = metrics.fontScale};
 }
 
-// Lays the surface out again as the window's metrics change.
+// Lays the running surfaces out again as the window's metrics change.
 class SurfaceLayout : public rngtk::WindowState::Observer {
  public:
   explicit SurfaceLayout(ReactHost& reactHost) : reactHost_(reactHost) {}
@@ -59,13 +64,46 @@ class SurfaceLayout : public rngtk::WindowState::Observer {
   void windowStateChanged(const rngtk::WindowState& state) override {
     // React Native ignores constraints that have not changed.
     const auto metrics = state.metrics();
-    reactHost_.setSurfaceConstraints(
-        kSurfaceId, layoutConstraints(metrics), layoutContext(metrics));
+    for (const auto surfaceId : reactHost_.getRunningSurfaces()) {
+      reactHost_.setSurfaceConstraints(
+          surfaceId, layoutConstraints(metrics), layoutContext(metrics));
+    }
   }
 
  private:
   ReactHost& reactHost_;
 };
+
+// What turns a surface view's input into React Native's events.
+struct SurfaceInput {
+  std::unique_ptr<rngtk::SurfaceTouchHandler> touchHandler;
+  std::unique_ptr<rngtk::SurfacePointerHandler> pointerHandler;
+};
+
+SurfaceInput createSurfaceInput(
+    GtkWidget* surfaceView,
+    SurfaceId surfaceId,
+    const std::shared_ptr<rngtk::GtkMountingManager>& mountingManager) {
+  const auto findTarget =
+      [weakMountingManager = std::weak_ptr(mountingManager),
+       surfaceId](Point point) -> std::optional<rngtk::TouchTarget> {
+    if (auto mountingManager = weakMountingManager.lock()) {
+      return mountingManager->findTouchTarget(surfaceId, point);
+    }
+    return std::nullopt;
+  };
+  const auto isViewInside = [weakMountingManager = std::weak_ptr(
+                                 mountingManager)](Tag tag, Tag ancestor) {
+    auto mountingManager = weakMountingManager.lock();
+    return mountingManager && mountingManager->isViewInside(tag, ancestor);
+  };
+  SurfaceInput input;
+  input.touchHandler =
+      std::make_unique<rngtk::SurfaceTouchHandler>(surfaceView, findTarget);
+  input.pointerHandler = std::make_unique<rngtk::SurfacePointerHandler>(
+      surfaceView, *input.touchHandler, findTarget, isViewInside);
+  return input;
+}
 
 struct Host {
   rngtk::Options options;
@@ -84,8 +122,13 @@ struct Host {
   guint mainLoopObserverId{0};
   std::unique_ptr<ReactHost> reactHost;
   std::shared_ptr<SurfaceLayout> surfaceLayout;
-  std::unique_ptr<rngtk::SurfaceTouchHandler> touchHandler;
-  std::unique_ptr<rngtk::SurfacePointerHandler> pointerHandler;
+  SurfaceInput input;
+  // In development builds: LogBox's surface, over the app's, and what React
+  // Native shows while developing.
+  GtkWidget* logBoxView{nullptr};
+  SurfaceInput logBoxInput;
+  std::shared_ptr<IDevUIDelegate> devUI;
+  std::shared_ptr<SurfaceDelegate> logBox;
 };
 
 void printLoadError(const rngtk::Options& options) {
@@ -100,6 +143,49 @@ void printLoadError(const rngtk::Options& options) {
     std::cerr << "Could not load " << options.bundlePath << '\n';
   }
 }
+
+#ifdef RNGTK_DEV
+// Shows what React Native shows while developing, over the app's surface:
+// LogBox, in a surface of its own, then the dev UI's banners. Call before
+// React Native starts.
+void startDevSupport(Host& host) {
+  host.logBoxView = host.mountingManager->createSurfaceView(
+      kLogBoxSurfaceId, [](int /*width*/, int /*height*/) {});
+  gtk_widget_set_visible(host.logBoxView, FALSE);
+  host.window->addOverlay(host.logBoxView);
+  host.logBoxInput = createSurfaceInput(
+      host.logBoxView, kLogBoxSurfaceId, host.mountingManager);
+  host.logBox = std::make_shared<rngtk::LogBoxSurface>(
+      [&host] {
+        if (!host.reactHost) {
+          return;
+        }
+        if (!host.reactHost->isSurfaceRunning(kLogBoxSurfaceId)) {
+          const auto metrics = host.windowState->metrics();
+          host.reactHost->startSurface(
+              kLogBoxSurfaceId,
+              "LogBox",
+              folly::dynamic::object(),
+              layoutConstraints(metrics),
+              layoutContext(metrics));
+        }
+        gtk_widget_set_visible(host.logBoxView, TRUE);
+      },
+      [&host] {
+        gtk_widget_set_visible(host.logBoxView, FALSE);
+        if (host.reactHost &&
+            host.reactHost->isSurfaceRunning(kLogBoxSurfaceId)) {
+          host.reactHost->stopSurface(kLogBoxSurfaceId);
+        }
+      });
+
+  const auto& devServer = host.options.devServer;
+  host.devUI = rngtk::DevUI::create(
+      *host.window,
+      devServer ? devServer->host + ":" + std::to_string(devServer->port)
+                : "Metro");
+}
+#endif
 
 void onActivate(GtkApplication* application, gpointer data) {
   auto* host = static_cast<Host*>(data);
@@ -120,6 +206,9 @@ void onActivate(GtkApplication* application, gpointer data) {
   host->mountingManager =
       std::make_shared<rngtk::GtkMountingManager>(contextContainer);
   host->runLoopObserverManager = std::make_shared<RunLoopObserverManager>();
+#ifdef RNGTK_DEV
+  startDevSupport(*host);
+#endif
   host->reactHost = rngtk::createReactHost(
       options,
       host->windowState,
@@ -128,7 +217,9 @@ void onActivate(GtkApplication* application, gpointer data) {
       host->mountingManager,
       host->runLoopObserverManager,
       rngtk::packageModuleProvider(host->packages),
-      host->config.setColorScheme);
+      host->config.setColorScheme,
+      host->devUI,
+      host->logBox);
   host->surfaceLayout = std::make_shared<SurfaceLayout>(*host->reactHost);
   host->windowState->addObserver(host->surfaceLayout);
 
@@ -137,24 +228,8 @@ void onActivate(GtkApplication* application, gpointer data) {
         window->updateMetrics();
       });
   host->window->setSurfaceView(surfaceView);
-  const auto findTarget =
-      [weakMountingManager = std::weak_ptr(host->mountingManager)](
-          Point point) -> std::optional<rngtk::TouchTarget> {
-    if (auto mountingManager = weakMountingManager.lock()) {
-      return mountingManager->findTouchTarget(kSurfaceId, point);
-    }
-    return std::nullopt;
-  };
-  const auto isViewInside = [weakMountingManager =
-                                 std::weak_ptr(host->mountingManager)](
-                                Tag tag, Tag ancestor) {
-    auto mountingManager = weakMountingManager.lock();
-    return mountingManager && mountingManager->isViewInside(tag, ancestor);
-  };
-  host->touchHandler =
-      std::make_unique<rngtk::SurfaceTouchHandler>(surfaceView, findTarget);
-  host->pointerHandler = std::make_unique<rngtk::SurfacePointerHandler>(
-      surfaceView, *host->touchHandler, findTarget, isViewInside);
+  host->input =
+      createSurfaceInput(surfaceView, kSurfaceId, host->mountingManager);
 
   if (!host->reactHost->loadScript(options.bundlePath, options.entry)) {
     printLoadError(options);
@@ -180,12 +255,12 @@ void onActivate(GtkApplication* application, gpointer data) {
       });
   gtk_window_present(host->window->window());
 
-#ifdef RNGTK_DEVELOPMENT_AIDS
+#ifdef RNGTK_DEV
   rngtk::startDevelopmentAids(
       host->window->window(),
       surfaceView,
-      *host->touchHandler,
-      *host->pointerHandler);
+      *host->input.touchHandler,
+      *host->input.pointerHandler);
 #endif
 }
 
@@ -194,13 +269,15 @@ void onShutdown(GApplication* /*application*/, gpointer data) {
   if (host->mainLoopObserverId != 0) {
     g_source_remove(host->mainLoopObserverId);
   }
-  host->touchHandler.reset();
-  host->pointerHandler.reset();
+  host->input = {};
+  host->logBoxInput = {};
   host->surfaceLayout.reset();
   if (host->reactHost) {
     host->reactHost->stopAllSurfaces();
     host->reactHost.reset();
   }
+  host->devUI.reset();
+  host->logBox.reset();
   host->mountingManager.reset();
   host->window.reset();
 }

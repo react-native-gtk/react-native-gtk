@@ -31,6 +31,10 @@ class AppWindow {
   // Shows `surfaceView`, a surface's root view, which fills the window.
   void setSurfaceView(GtkWidget* surfaceView);
 
+  // Shows `widget` over the surface view, such as LogBox's surface or a
+  // development banner. It fills the window unless it aligns itself.
+  void addOverlay(GtkWidget* widget);
+
   // Reports the window's metrics to the window state. Call when the surface
   // view is allocated a new size.
   void updateMetrics();
@@ -59,6 +63,8 @@ class AppWindow {
       gpointer appWindow);
 
   GtkWindow* window_;
+  // Holds the surface view, and what shows over it.
+  GtkWidget* overlay_;
   GtkWidget* surfaceView_{nullptr};
   std::shared_ptr<WindowState> windowState_;
 };

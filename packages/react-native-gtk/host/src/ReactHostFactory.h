@@ -5,6 +5,8 @@
 #include "images/ImageLoader.h"
 #include "mounting/GtkMountingManager.h"
 
+#include <react/devsupport/IDevUIDelegate.h>
+#include <react/renderer/scheduler/SurfaceDelegate.h>
 #include <react/runtime/ReactHost.h>
 #include <react/utils/ContextContainer.h>
 #include <react/utils/RunLoopObserverManager.h>
@@ -27,7 +29,8 @@ std::shared_ptr<const facebook::react::ContextContainer> createContextContainer(
 // Creates React Native's host for the app, as iOS's RCTReactNativeFactory
 // does: configured to load the app from Metro or a bundle file, with the
 // host's native modules, after `packageModules`, the packages'.
-// Appearance.setColorScheme runs `setColorScheme`.
+// Appearance.setColorScheme runs `setColorScheme`. `devUI` and `logBox` show
+// what React Native shows while developing, or are null in a release build.
 std::unique_ptr<facebook::react::ReactHost> createReactHost(
     const Options& options,
     std::shared_ptr<WindowState> windowState,
@@ -37,6 +40,8 @@ std::unique_ptr<facebook::react::ReactHost> createReactHost(
     std::shared_ptr<facebook::react::RunLoopObserverManager>
         runLoopObserverManager,
     facebook::react::TurboModuleProvider packageModules,
-    std::function<void(GtkInterfaceColorScheme)> setColorScheme);
+    std::function<void(GtkInterfaceColorScheme)> setColorScheme,
+    std::shared_ptr<facebook::react::IDevUIDelegate> devUI,
+    std::shared_ptr<facebook::react::SurfaceDelegate> logBox);
 
 } // namespace rngtk

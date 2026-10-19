@@ -8,7 +8,7 @@
 namespace rngtk {
 
 // Development aids, to check the host without a person at the screen, in
-// development (Debug) builds only (RNGTK_DEVELOPMENT_AIDS). After the surface
+// development (Debug) builds only (RNGTK_DEV). After the surface
 // opens, they type, then hover, then click, then move the focus:
 // - RNGTK_TYPE=<text> types the text into the focused text input, through
 //   GTK's editing API rather than key events (so without onKeyPress). A
@@ -25,9 +25,10 @@ namespace rngtk {
 // - RNGTK_FOCUS=<next|previous|activate>[;...] moves the keyboard focus as
 //   Tab and Shift+Tab do, or activates the focused widget as Return does,
 //   one after the other.
-// - RNGTK_SCREENSHOT=<file.png> saves the surface to that file once it has
-//   settled (a second after it opens, or after the last input),
-//   or the dialog open over it, then closes the window.
+// - RNGTK_SCREENSHOT=<file.png> saves the window's content, the surface and
+//   what shows over it, such as LogBox, to that file once it has settled (a
+//   second after it opens, or after the last input), or the dialog open over
+//   it, then closes the window.
 //   RNGTK_SCREENSHOT_DELAY=<milliseconds> sets another time.
 //
 // Starts the aids the environment asks for. Call when the window is shown.

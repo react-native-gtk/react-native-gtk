@@ -60,6 +60,13 @@ never copy upstream code except through the mechanisms below.
     scheme through libadwaita's style manager, which sets GTK's setting itself, so never set
     `gtk-interface-color-scheme` in an Adwaita app. Its API is capped at libadwaita 1.10, as
     the host's.
+  - Development builds (Debug, `RNGTK_DEV`, as iOS's `RCT_DEV`) show what React Native shows
+    while developing, as Android and iOS do (`devsupport/`): LogBox, in a surface of its own
+    over the app's, which starts while LogBox shows (`LogBoxSurface`, as Android's
+    `LogBoxDialogSurfaceDelegate`), and ReactCxxPlatform's `IDevUIDelegate` (`DevUI`): the
+    loading banner, in the colors `DevLoadingView` asks, and the bar while DevTools pauses
+    the app. They add their widgets over the surface (`AppWindow::addOverlay`). Release builds
+    build none of them.
   - `host/src` is grouped as iOS groups its sources, with includes written from `src`:
     `mounting/` (the mounting manager, the view widget, its drawing in `ViewDrawing.cpp`, one
     function per layer as Android's drawables, and props conversions), `components/`,
@@ -188,7 +195,9 @@ by name, and `run.mts` lists the scenarios, with the input the development aids 
 - Give each new feature a screen, or extend one, and scenarios for its input. Keep coordinates in
   the screen's comment and lay screens out at fixed positions.
 - Scenarios run with `rngtk-host`, or with `host: 'adwaita'` as an Adwaita app, or with
-  `host: 'app'` with the tests app's own executable, which links the tests' package.
+  `host: 'app'` with the tests app's own executable, which links the tests' package. With
+  `dev`, they run from Metro, which the runner starts. A scenario lists the errors it causes in
+  `expectedErrors`; any other error in the host's log fails it.
 - Look at every new or changed reference before committing it: a reference that shows a bug
   makes the bug the expected result.
 - References are rendered on Fedora 45 with GTK's Vulkan renderer on Mesa's software driver,

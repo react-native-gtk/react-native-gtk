@@ -15,7 +15,9 @@ AppWindow::AppWindow(
     std::shared_ptr<WindowState> windowState)
     : window_(
           GTK_WINDOW(g_object_ref(gtk_application_window_new(application)))),
+      overlay_(gtk_overlay_new()),
       windowState_(std::move(windowState)) {
+  gtk_window_set_child(window_, overlay_);
   gtk_window_set_title(window_, title.c_str());
   gtk_window_set_default_size(window_, kDefaultWidth, kDefaultHeight);
   g_signal_connect(window_, "realize", G_CALLBACK(onRealize), this);
@@ -47,7 +49,11 @@ AppWindow::~AppWindow() {
 
 void AppWindow::setSurfaceView(GtkWidget* surfaceView) {
   surfaceView_ = surfaceView;
-  gtk_window_set_child(window_, surfaceView);
+  gtk_overlay_set_child(GTK_OVERLAY(overlay_), surfaceView);
+}
+
+void AppWindow::addOverlay(GtkWidget* widget) {
+  gtk_overlay_add_overlay(GTK_OVERLAY(overlay_), widget);
 }
 
 void AppWindow::updateMetrics() {

@@ -104,12 +104,16 @@ add_library(rngtk_host STATIC
   src/network/NetworkThread.cpp
   src/network/WebSocketClient.cpp)
 add_library(rngtk::host ALIAS rngtk_host)
-# The development aids, in development (Debug) builds only, as Android and iOS
-# keep their development tools to debug builds: a release build has no code
-# that RNGTK_* variables would drive.
-target_sources(rngtk_host PRIVATE $<$<CONFIG:Debug>:src/DevelopmentAids.cpp>)
-target_compile_definitions(rngtk_host
-  PRIVATE $<$<CONFIG:Debug>:RNGTK_DEVELOPMENT_AIDS>)
+# What helps while developing, in development (Debug) builds only (RNGTK_DEV,
+# as iOS's RCT_DEV), as Android and iOS keep their development tools to debug
+# builds: LogBox and the dev UI (devsupport/), and the development aids, so a
+# release build has no code that RNGTK_* variables would drive.
+target_sources(rngtk_host
+  PRIVATE
+    $<$<CONFIG:Debug>:src/DevelopmentAids.cpp>
+    $<$<CONFIG:Debug>:src/devsupport/DevUI.cpp>
+    $<$<CONFIG:Debug>:src/devsupport/LogBoxSurface.cpp>)
+target_compile_definitions(rngtk_host PRIVATE $<$<CONFIG:Debug>:RNGTK_DEV>)
 target_include_directories(rngtk_host
   PUBLIC include
   # Sources include each other by their path from src.

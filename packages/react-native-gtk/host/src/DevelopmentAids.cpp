@@ -251,9 +251,11 @@ void typeText(GtkWindow* window, const std::string& text) {
 gboolean saveScreenshot(gpointer data) {
   GtkWidget* surfaceView = GTK_WIDGET(data);
   auto* window = GTK_WINDOW(gtk_widget_get_root(surfaceView));
-  // A dialog open over the surface instead, as it is what shows.
+  // The window's content: the surface, and what shows over it, such as
+  // LogBox. A dialog open over the surface instead, as it is what shows.
   GtkWindow* dialog = openDialog(window);
-  GtkWidget* widget = dialog != nullptr ? GTK_WIDGET(dialog) : surfaceView;
+  GtkWidget* widget =
+      dialog != nullptr ? GTK_WIDGET(dialog) : gtk_window_get_child(window);
   const int width = gtk_widget_get_width(widget);
   const int height = gtk_widget_get_height(widget);
 

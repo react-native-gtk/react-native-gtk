@@ -16,6 +16,11 @@ Loaded from Metro, the app reloads when you press <kbd>r</kbd> in Metro's termin
 code changes with Fast Refresh, and opens React Native DevTools when you press <kbd>j</kbd>.
 `--dev-server=HOST:PORT` loads from Metro elsewhere than `localhost:8081`.
 
+As on Android and iOS, a development build shows over the app what React Native shows while
+developing: LogBox, with warnings and errors as notifications and uncaught errors in its
+inspector, symbolicated by Metro; a banner while a bundle loads or reloads; and a bar with a
+Resume button while DevTools pauses the app. Release builds have none of them.
+
 ## From a bundle
 
 ```sh

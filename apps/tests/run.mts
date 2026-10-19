@@ -46,6 +46,11 @@ type Scenario = {
   // Adwaita package, or the tests app's executable, built from its gtk/
   // project, which links its native package.
   host?: 'adwaita' | 'app';
+  // Runs from Metro, as in development, with what React Native shows then.
+  dev?: boolean;
+  // Errors the scenario causes, which the host's log may report: text in
+  // each line.
+  expectedErrors?: string[];
 };
 
 // The desktop settings a scenario runs with.
@@ -70,6 +75,9 @@ type HostResult = {
 const APP_DIR = import.meta.dirname;
 const REPOSITORY_ROOT = path.resolve(APP_DIR, '../..');
 const BUNDLE_PATH = path.join(APP_DIR, 'build/index.gtk.bundle');
+// Where Metro serves development scenarios, apart from the default port.
+const METRO_PORT = 48081;
+const METRO_TIMEOUT_MS = 120_000;
 const REFERENCES_DIR = path.join(APP_DIR, 'references');
 const ASSETS_DIR = path.join(APP_DIR, 'assets');
 // Where the screens' network images come from: assets/, over HTTP.
@@ -163,6 +171,31 @@ const SCENARIOS: Scenario[] = [
     screen: 'Focus',
     focus: 'previous;activate;activate',
   },
+  // What React Native shows while developing: LogBox's notifications of a
+  // warning and an error, its inspector, over the app, for an uncaught
+  // error, and the loading banner.
+  {name: 'dev-warning', screen: 'DevSupport', click: '124,48', dev: true},
+  {
+    name: 'dev-error',
+    screen: 'DevSupport',
+    click: '124,112',
+    dev: true,
+    expectedErrors: ['An error from the test'],
+  },
+  {
+    name: 'dev-uncaught',
+    screen: 'DevSupport',
+    click: '124,176',
+    dev: true,
+    expectedErrors: [
+      'Thrown from the test',
+      // React Native's leak checker checks the surface stopped before the one
+      // that stops, which exit stops together, the app's and LogBox's, before
+      // React has unmounted the first.
+      '[LeakChecker] Surface with id: 1 has leaked',
+    ],
+  },
+  {name: 'dev-banner', screen: 'DevSupport', click: '124,240', dev: true},
   {name: 'scroll-view', screen: 'ScrollView'},
   {name: 'scroll-view-scroll-to', screen: 'ScrollView', click: '124,44'},
   // The tests app, which links the tests' native package, then the host,
@@ -224,6 +257,9 @@ async function main() {
 
   const environment = await createEnvironment();
   const imageServer = await startImageServer();
+  const metro = scenarios.some(scenario => scenario.dev === true)
+    ? await startMetro()
+    : null;
   let failures = 0;
   try {
     for (const scenario of scenarios) {
@@ -236,6 +272,7 @@ async function main() {
       }
     }
   } finally {
+    metro?.kill();
     imageServer.close();
     environment.dispose();
   }
@@ -388,6 +425,49 @@ function startImageServer(): Promise<http.Server> {
   });
 }
 
+// Starts Metro for the development scenarios, and waits until it serves
+// the bundle, which it builds once.
+async function startMetro(): Promise<childProcess.ChildProcess> {
+  const metro = childProcess.spawn(
+    'pnpm',
+    [
+      'exec',
+      'react-native',
+      'start',
+      '--port',
+      String(METRO_PORT),
+      '--no-interactive',
+    ],
+    {cwd: APP_DIR, stdio: 'ignore', detached: true},
+  );
+  // pnpm runs Metro in a process of its own, which goes with the group.
+  const kill = metro.kill.bind(metro);
+  metro.kill = () => {
+    if (metro.pid != null) {
+      process.kill(-metro.pid, 'SIGTERM');
+    }
+    return kill();
+  };
+  const bundleUrl =
+    `http://localhost:${METRO_PORT}/index.bundle` +
+    '?platform=gtk&dev=true&minify=false';
+  const deadline = Date.now() + METRO_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(bundleUrl);
+      if (response.ok) {
+        await response.arrayBuffer();
+        return metro;
+      }
+    } catch {
+      // Not listening yet.
+    }
+    await new Promise(resolve => setTimeout(resolve, 500));
+  }
+  metro.kill();
+  fail(`Metro did not serve the bundle on port ${METRO_PORT}`);
+}
+
 // The executable that runs `scenario`, next to the host.
 function hostExecutable(host: string, scenario: Scenario): string {
   switch (scenario.host) {
@@ -460,7 +540,12 @@ async function runScenario(
   });
   const result = await runHost(
     hostExecutable(host, scenario),
-    [`--bundle=${BUNDLE_PATH}`, scenario.screen],
+    [
+      scenario.dev === true
+        ? `--dev-server=localhost:${METRO_PORT}`
+        : `--bundle=${BUNDLE_PATH}`,
+      scenario.screen,
+    ],
     env,
   );
   const log = result.log;
@@ -479,7 +564,13 @@ async function runScenario(
   // GLib's criticals.
   const errors = log
     .split('\n')
-    .filter(line => /^[EF]\d{4} |CRITICAL/.test(line));
+    .filter(line => /^[EF]\d{4} |CRITICAL/.test(line))
+    .filter(
+      line =>
+        !(scenario.expectedErrors ?? []).some(expected =>
+          line.includes(expected),
+        ),
+    );
   if (errors.length > 0) {
     return `the host reported errors:\n      ${errors.join('\n      ')}`;
   }

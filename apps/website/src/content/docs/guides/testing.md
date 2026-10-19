@@ -17,7 +17,10 @@ The host runs in a headless Weston, with one font, fixed GTK settings, and GTK's
 renderer on Mesa's software driver, so screenshots depend on neither your desktop nor your
 GPU. A scenario can set the desktop's text scaling (`textScale`) and color scheme
 (`colorScheme`), and run as an Adwaita app (`host: 'adwaita'`), with `rngtk-adwaita-host`, or
-with the tests app's own executable (`host: 'app'`), which links the tests' native package. On Fedora, the tests need:
+with the tests app's own executable (`host: 'app'`), which links the tests' native package. A
+development scenario (`dev`) runs from Metro, which the runner starts on port 48081, to check
+what React Native shows while developing, such as LogBox. A host's log fails a scenario when it
+reports an error, unless the scenario causes it (`expectedErrors`). On Fedora, the tests need:
 
 ```sh
 sudo dnf install weston adwaita-sans-fonts mesa-vulkan-drivers

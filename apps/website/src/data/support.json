@@ -94,6 +94,12 @@
     "notes": "openURL and canOpenURL with the desktop's apps; openSettings rejects; no incoming URLs yet"
   },
   {
+    "name": "Developer tools",
+    "status": "supported",
+    "notes": "In development builds: LogBox, the loading banner and the paused-in-debugger bar, over the app",
+    "screenshot": "dev-uncaught"
+  },
+  {
     "name": "Adwaita apps",
     "status": "supported",
     "notes": "@melix99/react-native-adwaita: libadwaita's style, accent color and color scheme; its components are planned",
