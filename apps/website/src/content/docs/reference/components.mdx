@@ -66,3 +66,19 @@ size or tilt. Wayland does not tell windows where they are, so `screenX` and `sc
 window's coordinates.
 
 <Screenshot name="pointer-events" alt="Pointer down, up and click events bubbling from an inner view to an outer one" />
+
+## Keyboard focus
+
+Views with `focusable`, or `tabIndex={0}`, take the keyboard focus, as on Android, and get
+`onFocus` and `onBlur`, which bubble, as React Native's do. `Pressable` and the touchables
+are focusable unless told otherwise. Tab and Shift+Tab move through views as through any GTK
+app's widgets, by their position on the screen, and GTK's own widgets, such as a `Switch`'s,
+take part. Enter or Space on a focused `Pressable` presses it. Presses do not move the focus
+to a view. Views draw no focus indicator, as on Android and iOS: style a focused view from
+`onFocus` and `onBlur`. GTK's widgets in them, such as a `Switch`'s, keep the theme's focus
+ring.
+
+React Native has not released key events (`onKeyDown`, `onKeyUp`) or `ref.focus()` on views
+yet, so neither works.
+
+<Screenshot name="focus" alt="Focusable views reached with Tab by their position, with their focus and blur events" />

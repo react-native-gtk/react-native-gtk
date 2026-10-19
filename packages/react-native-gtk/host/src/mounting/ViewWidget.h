@@ -66,6 +66,20 @@ void setViewPointerEvents(
     RngtkView* view,
     facebook::react::PointerEventsMode pointerEvents);
 
+// What a view calls when it takes the keyboard focus, when it loses it, and
+// when Enter or Space activates it while it has it.
+struct ViewFocusHandlers {
+  std::function<void()> onFocus;
+  std::function<void()> onBlur;
+  std::function<void()> onActivate;
+};
+
+// Whether the view takes the keyboard focus, which Tab and Shift+Tab move
+// as GTK moves them, by position.
+void setViewFocusable(RngtkView* view, bool focusable);
+
+void setViewFocusHandlers(RngtkView* view, ViewFocusHandlers handlers);
+
 struct HitTestResult {
   facebook::react::Tag tag;
   // The point in the coordinates of the view that was hit.

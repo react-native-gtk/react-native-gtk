@@ -23,7 +23,8 @@ Early scaffolding, targeting React Native 0.88.
 - [x] Hover (`onHoverIn`, `onHoverOut`, pointer enter, leave, over, out and move) and the `cursor` style
 - [x] Loading from Metro, with reload, Fast Refresh and the debugger; `fetch` and WebSockets
 - [x] Pointer down, up, cancel and click events, from the mouse, pens and touch
-- [ ] Keyboard events outside text inputs
+- [x] Keyboard focus: `focusable` views, Tab order, `onFocus` and `onBlur`, Enter and Space to press
+- [ ] Key events (`onKeyDown`, `onKeyUp`), once React Native releases them
 - [x] `Switch` and `ActivityIndicator`, as GTK's switch and spinner
 - [x] `Dimensions`, `PixelRatio` and `AppState`, from the window, updated as it changes
 - [x] `Appearance` and `useColorScheme`, `Alert` and `Linking`

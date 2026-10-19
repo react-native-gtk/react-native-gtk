@@ -34,6 +34,8 @@ type Scenario = {
   type?: string;
   hover?: string;
   click?: string;
+  // Focus moves: next, previous or activate.
+  focus?: string;
   screenshotDelay?: number;
   // The desktop's text scaling, as GNOME's Large Text sets it (1.25).
   textScale?: number;
@@ -139,6 +141,22 @@ const SCENARIOS: Scenario[] = [
     name: 'pointer-events-secondary',
     screen: 'PointerEvents',
     click: '96,84,100,3',
+  },
+  // Tab through the focusable views, by their position on the screen rather
+  // than their written order: the child, below the row's middle, after it.
+  {name: 'focus', screen: 'Focus', focus: 'next;next;next;next'},
+  // Shift+Tab from nothing focused: the button, then the child, then the
+  // last of the row.
+  {
+    name: 'focus-previous',
+    screen: 'Focus',
+    focus: 'previous;previous;previous',
+  },
+  // The button, focused, pressed as Return and Space press it.
+  {
+    name: 'focus-activate',
+    screen: 'Focus',
+    focus: 'previous;activate;activate',
   },
   {name: 'scroll-view', screen: 'ScrollView'},
   {name: 'scroll-view-scroll-to', screen: 'ScrollView', click: '124,44'},
@@ -388,6 +406,9 @@ async function runScenario(
   }
   if (scenario.click != null) {
     env.RNGTK_CLICK = scenario.click;
+  }
+  if (scenario.focus != null) {
+    env.RNGTK_FOCUS = scenario.focus;
   }
   if (scenario.screenshotDelay != null) {
     env.RNGTK_SCREENSHOT_DELAY = String(scenario.screenshotDelay);

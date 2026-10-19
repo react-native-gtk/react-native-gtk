@@ -8,6 +8,7 @@ namespace {
 struct ViewState {
   facebook::react::Tag tag{};
   facebook::react::PointerEventsMode pointerEvents{};
+  rngtk::ViewFocusHandlers focusHandlers;
   facebook::react::Rect frame;
   GskTransform* transform{nullptr};
   rngtk::ViewStyle style;
@@ -166,6 +167,39 @@ void rngtk_view_snapshot(GtkWidget* widget, GtkSnapshot* snapshot) {
   rngtk::snapshotBorder(style, outline, snapshot);
 }
 
+void rngtk_view_state_flags_changed(
+    GtkWidget* widget,
+    GtkStateFlags previousFlags) {
+  GTK_WIDGET_CLASS(rngtk_view_parent_class)
+      ->state_flags_changed(widget, previousFlags);
+  const bool wasFocused = (previousFlags & GTK_STATE_FLAG_FOCUSED) != 0;
+  const bool focused =
+      (gtk_widget_get_state_flags(widget) & GTK_STATE_FLAG_FOCUSED) != 0;
+  const auto& handlers = RNGTK_VIEW(widget)->state->focusHandlers;
+  if (focused && !wasFocused && handlers.onFocus) {
+    handlers.onFocus();
+  } else if (!focused && wasFocused && handlers.onBlur) {
+    handlers.onBlur();
+  }
+}
+
+// The class handler of the view's activate signal, which
+// gtk_widget_activate emits.
+void rngtk_view_activate(RngtkView* view) {
+  if (const auto& onActivate = view->state->focusHandlers.onActivate) {
+    onActivate();
+  }
+}
+
+// Only while the view itself has the focus: a widget in it, such as a text
+// editor, handles its own keys.
+gboolean activateFocusedView(
+    GtkWidget* widget,
+    GVariant* /*arguments*/,
+    gpointer /*data*/) {
+  return gtk_widget_is_focus(widget) && gtk_widget_activate(widget);
+}
+
 } // namespace
 
 static void rngtk_view_class_init(RngtkViewClass* klass) {
@@ -177,6 +211,29 @@ static void rngtk_view_class_init(RngtkViewClass* klass) {
   widgetClass->measure = rngtk_view_measure;
   widgetClass->size_allocate = rngtk_view_size_allocate;
   widgetClass->snapshot = rngtk_view_snapshot;
+  widgetClass->state_flags_changed = rngtk_view_state_flags_changed;
+  gtk_widget_class_set_activate_signal(
+      widgetClass,
+      g_signal_new_class_handler(
+          "activate",
+          G_TYPE_FROM_CLASS(klass),
+          static_cast<GSignalFlags>(G_SIGNAL_RUN_FIRST | G_SIGNAL_ACTION),
+          G_CALLBACK(rngtk_view_activate),
+          nullptr,
+          nullptr,
+          nullptr,
+          G_TYPE_NONE,
+          0));
+  // The keys that activate GTK's buttons.
+  for (const guint key :
+       {GDK_KEY_space,
+        GDK_KEY_KP_Space,
+        GDK_KEY_Return,
+        GDK_KEY_ISO_Enter,
+        GDK_KEY_KP_Enter}) {
+    gtk_widget_class_add_binding(
+        widgetClass, key, GdkModifierType{}, activateFocusedView, nullptr);
+  }
 }
 
 static void rngtk_view_init(RngtkView* view) {
@@ -227,6 +284,14 @@ void setViewPointerEvents(
     RngtkView* view,
     facebook::react::PointerEventsMode pointerEvents) {
   view->state->pointerEvents = pointerEvents;
+}
+
+void setViewFocusable(RngtkView* view, bool focusable) {
+  gtk_widget_set_focusable(GTK_WIDGET(view), focusable);
+}
+
+void setViewFocusHandlers(RngtkView* view, ViewFocusHandlers handlers) {
+  view->state->focusHandlers = std::move(handlers);
 }
 
 namespace {

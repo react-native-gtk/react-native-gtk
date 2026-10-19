@@ -67,7 +67,6 @@ set(react_common_modules
   react/renderer/components/root
   react/renderer/components/scrollview
   react/renderer/components/text
-  react/renderer/components/view
   react/renderer/consistency
   react/renderer/core
   react/renderer/css
@@ -136,6 +135,33 @@ target_compile_reactnative_options(react_renderer_textlayoutmanager PRIVATE)
 target_compile_options(react_renderer_textlayoutmanager PRIVATE -Wpedantic)
 target_compile_definitions(react_renderer_textlayoutmanager
   PRIVATE ${RNGTK_LIBRARY_VERSION_DEFINITIONS})
+
+# Views: ReactCommon's shared sources with the GTK platform's props, which
+# add `focusable`, in place of ReactCommon's platform/cxx.
+set(view_dir "${REACT_COMMON_DIR}/react/renderer/components/view")
+file(GLOB rrc_view_SRC CONFIGURE_DEPENDS
+  "${view_dir}/*.cpp"
+  "${RNGTK_PLATFORM_DIR}/react/renderer/components/view/*.cpp")
+add_library(rrc_view OBJECT ${rrc_view_SRC})
+target_include_directories(rrc_view
+  PUBLIC
+    "${REACT_COMMON_DIR}"
+    "${RNGTK_PLATFORM_DIR}")
+target_link_libraries(rrc_view
+  folly_runtime
+  glog
+  glog_init
+  jsi
+  logger
+  react_cxxstableapi
+  react_debug
+  react_renderer_core
+  react_renderer_css
+  react_renderer_debug
+  react_renderer_graphics
+  yoga)
+target_compile_reactnative_options(rrc_view PRIVATE)
+target_compile_options(rrc_view PRIVATE -Wpedantic)
 
 # Image loading: ReactCommon's shared sources with the GTK platform's image
 # manager, which loads with the host's GtkImageLoader, in place of the

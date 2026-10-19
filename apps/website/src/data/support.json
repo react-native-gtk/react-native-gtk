@@ -47,6 +47,12 @@
     "screenshot": "touch"
   },
   {
+    "name": "Keyboard focus",
+    "status": "supported",
+    "notes": "focusable and tabIndex views, Tab by position as in GTK, onFocus and onBlur, Enter and Space to press",
+    "screenshot": "focus"
+  },
+  {
     "name": "Pointer events",
     "status": "supported",
     "notes": "Down, up, cancel, move and click, from the mouse, pens and touch",

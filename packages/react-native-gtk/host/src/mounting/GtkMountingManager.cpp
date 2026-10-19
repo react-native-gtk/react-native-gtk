@@ -5,6 +5,7 @@
 #include "mounting/ViewPropsConversions.h"
 
 #include <glog/logging.h>
+#include <react/renderer/components/view/BaseViewEventEmitter.h>
 #include <react/renderer/components/view/ViewProps.h>
 #include <react/renderer/scheduler/Scheduler.h>
 #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
@@ -23,6 +24,7 @@ void GtkMountingManager::updateView(
     setViewTransform(
         view, resolveViewTransform(*props, shadowView.layoutMetrics));
     setViewPointerEvents(view, props->pointerEvents);
+    setViewFocusable(view, props->focusable);
     gtk_widget_set_cursor_from_name(widget, cursorName(props->cursor));
     gtk_widget_set_opacity(widget, props->opacity);
   }
@@ -34,6 +36,39 @@ void GtkMountingManager::updateView(
       componentView != componentViews_.end()) {
     componentView->second->update(shadowView);
   }
+}
+
+ViewFocusHandlers GtkMountingManager::focusHandlers(Tag tag) {
+  // Sends the view's event, if it still has an event emitter.
+  const auto send = [weakThis = weak_from_this(),
+                     tag](void (*dispatch)(const BaseViewEventEmitter&)) {
+    return [weakThis, tag, dispatch] {
+      auto strongThis = weakThis.lock();
+      if (!strongThis) {
+        return;
+      }
+      auto eventEmitter = strongThis->eventEmitters_.find(tag);
+      if (eventEmitter == strongThis->eventEmitters_.end()) {
+        return;
+      }
+      if (auto viewEventEmitter =
+              std::dynamic_pointer_cast<const BaseViewEventEmitter>(
+                  eventEmitter->second)) {
+        dispatch(*viewEventEmitter);
+      }
+    };
+  };
+  return ViewFocusHandlers{
+      .onFocus =
+          send([](const BaseViewEventEmitter& emitter) { emitter.onFocus(); }),
+      .onBlur =
+          send([](const BaseViewEventEmitter& emitter) { emitter.onBlur(); }),
+      // A click with no pointer, as Android sends when a focused view is
+      // activated, which Pressable turns into onPress.
+      .onActivate = send([](const BaseViewEventEmitter& emitter) {
+        emitter.dispatchEvent("click");
+      }),
+  };
 }
 
 GtkMountingManager::GtkMountingManager(
@@ -165,6 +200,7 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
       const auto& shadowView = mutation.newChildShadowView;
       GtkWidget* widget = createViewWidget(shadowView.tag);
       views_[shadowView.tag] = GTK_WIDGET(g_object_ref_sink(widget));
+      setViewFocusHandlers(RNGTK_VIEW(widget), focusHandlers(shadowView.tag));
       if (auto componentView = registry_.createView(
               shadowView.componentName, RNGTK_VIEW(widget))) {
         componentViews_[shadowView.tag] = std::move(componentView);

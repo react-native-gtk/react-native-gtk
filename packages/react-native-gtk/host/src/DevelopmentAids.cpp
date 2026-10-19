@@ -169,6 +169,51 @@ guint scheduleClicks(
   return end;
 }
 
+// Moves the focus as GtkWindow does for Tab and Shift+Tab: past the last
+// widget, it starts again from the first.
+void moveFocus(GtkWindow* window, GtkDirectionType direction) {
+  if (!gtk_widget_child_focus(GTK_WIDGET(window), direction)) {
+    gtk_window_set_focus(window, nullptr);
+    gtk_widget_child_focus(GTK_WIDGET(window), direction);
+  }
+}
+
+// Starts moving `start` milliseconds after the surface opens. Returns when
+// the last move happens.
+guint scheduleFocusMoves(
+    GtkWindow* window,
+    const std::string& moves,
+    guint start) {
+  guint time = start;
+  size_t position = 0;
+  while (position < moves.size()) {
+    const size_t separator = std::min(moves.find(';', position), moves.size());
+    const std::string move = moves.substr(position, separator - position);
+    position = separator + 1;
+    if (move == "next" || move == "previous") {
+      runAfter(time, [window, move] {
+        moveFocus(
+            window,
+            move == "next" ? GTK_DIR_TAB_FORWARD : GTK_DIR_TAB_BACKWARD);
+      });
+    } else if (move == "activate") {
+      runAfter(time, [window] {
+        if (GtkWidget* focus = gtk_root_get_focus(GTK_ROOT(window))) {
+          gtk_widget_activate(focus);
+        } else {
+          std::cerr << "RNGTK_FOCUS: nothing has the focus to activate\n";
+        }
+      });
+    } else {
+      std::cerr << "Moves in RNGTK_FOCUS must be next, previous or "
+                << "activate, not " << move << '\n';
+      continue;
+    }
+    time += kTimeBetweenInputsMs;
+  }
+  return time - kTimeBetweenInputsMs;
+}
+
 void typeText(GtkWindow* window, const std::string& text) {
   GtkWidget* focus = gtk_root_get_focus(GTK_ROOT(window));
   if (focus == nullptr) {
@@ -267,6 +312,9 @@ void startDevelopmentAids(
   if (const char* clicks = g_getenv("RNGTK_CLICK")) {
     lastInput = scheduleClicks(
         surfaceView, touchHandler, pointerHandler, clicks, nextInputTime());
+  }
+  if (const char* moves = g_getenv("RNGTK_FOCUS")) {
+    lastInput = scheduleFocusMoves(window, moves, nextInputTime());
   }
   if (g_getenv("RNGTK_SCREENSHOT") != nullptr) {
     const char* delay = g_getenv("RNGTK_SCREENSHOT_DELAY");

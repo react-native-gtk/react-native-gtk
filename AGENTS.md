@@ -111,6 +111,13 @@ never copy upstream code except through the mechanisms below.
     `BaseViewConfig.gtk.js` adds to Android's props through a patch. The host turns on the
     `shouldPressibilityUseW3CPointerEventsForHover` feature flag, so `Pressable` hovers with
     pointer events; React Native's core has no mouse enter and leave events.
+  - Keyboard focus follows Android, as designed in `architecture/focus.md`: the GTK view props
+    (`host/platform/.../components/view`, replacing `rrc_view`'s `platform/cxx`) add
+    `focusable`, which keeps the view from being flattened. The view widget takes the focus,
+    which Tab moves as GTK does, by position. It sends `onFocus` and `onBlur`, and a
+    pointerless `click` when Enter or Space activates it, which `Pressable` turns into
+    `onPress`. Key events and `ref.focus()` on views wait for React Native to release them
+    (the `enableKeyEvents` and `enableImperativeFocus` feature flags).
   - `ScrollView` is a `GtkScrolledWindow` inside the view's widget, with the content container in
     its `GtkViewport`, so scrolling behaves like the rest of GTK. `ScrollViewComponentView` owns
     it, as iOS's `RCTScrollViewComponentView` owns its `UIScrollView`.
@@ -197,4 +204,4 @@ language under the project's own name: never GNOME's logo or branding.
 | `./build/host/rngtk-host Playground` | Run the playground from Metro |
 | `./build/host/rngtk-host --bundle=apps/playground/build/index.gtk.bundle Playground` | Run a bundle file, without Metro |
 | `RNGTK_SCREENSHOT=out.png [RNGTK_SCREENSHOT_DELAY=<ms>] ./build/host/rngtk-host …` | Save the surface to a PNG after one second (or the given time), then quit. Use it to check rendering |
-| `RNGTK_TYPE=<text> RNGTK_HOVER=<x>,<y>[;…] RNGTK_CLICK=<x>,<y>[,<ms>[,<button>]][;<x>,<y>…] RNGTK_SCREENSHOT=out.png ./build/host/rngtk-host …` | Type into the focused text input (a newline presses Return), then move the pointer through points, then click points one after the other, then take the screenshot. Use it to check input. Implemented in `host/src/DevelopmentAids.cpp` |
+| `RNGTK_TYPE=<text> RNGTK_HOVER=<x>,<y>[;…] RNGTK_CLICK=<x>,<y>[,<ms>[,<button>]][;<x>,<y>…] RNGTK_FOCUS=<next\|previous\|activate>[;…] RNGTK_SCREENSHOT=out.png ./build/host/rngtk-host …` | Type into the focused text input (a newline presses Return), then move the pointer through points, then click points one after the other, then move the focus as Tab and Shift+Tab do or activate it as Return does, then take the screenshot. Use it to check input. Implemented in `host/src/DevelopmentAids.cpp` |

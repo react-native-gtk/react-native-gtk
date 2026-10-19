@@ -80,6 +80,10 @@ class GtkMountingManager
   // shadow view to its component view, if any.
   void updateView(GtkWidget* widget, const ShadowView& shadowView);
 
+  // What the view `tag` sends when it takes or loses the keyboard focus, or
+  // is activated while it has it.
+  ViewFocusHandlers focusHandlers(Tag tag);
+
   void runCommand(
       Tag tag,
       const std::string& commandName,

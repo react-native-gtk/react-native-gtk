@@ -3,6 +3,7 @@ import {AppRegistry} from 'react-native';
 import Alerts from './screens/Alerts';
 import Appearance from './screens/Appearance';
 import Controls from './screens/Controls';
+import Focus from './screens/Focus';
 import Hover from './screens/Hover';
 import Images from './screens/Images';
 import LinkingScreen from './screens/LinkingScreen';
@@ -20,6 +21,7 @@ const screens = {
   Alerts,
   Appearance,
   Controls,
+  Focus,
   Hover,
   Images,
   Linking: LinkingScreen,
