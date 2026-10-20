@@ -65,6 +65,12 @@
     "screenshot": "transforms"
   },
   {
+    "name": "Animated with the native driver",
+    "status": "supported",
+    "notes": "React Native's C++ Animated, on the window's frames while animations run: timing, spring, sequences, interpolation, colors and Animated.event",
+    "screenshot": "animations"
+  },
+  {
     "name": "Dimensions and PixelRatio",
     "status": "supported",
     "notes": "The window's and screen's sizes and scale, and the desktop's text scaling, updated as they change",
@@ -107,11 +113,6 @@
   },
   {
     "name": "Modal",
-    "status": "planned",
-    "notes": ""
-  },
-  {
-    "name": "Animated with the native driver",
     "status": "planned",
     "notes": ""
   },

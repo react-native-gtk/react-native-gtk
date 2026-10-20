@@ -1,5 +1,6 @@
 #include "ReactHostFactory.h"
 
+#include "modules/AnimatedModuleProvider.h"
 #include "modules/ModuleProviders.h"
 
 #include <React/FeatureFlags.h>
@@ -23,6 +24,12 @@ class FeatureFlags : public ReactNativeFeatureFlagsDefaults {
   // host sends. Otherwise they use mouse events, which only some
   // out-of-tree platforms add to React Native's core.
   bool shouldPressibilityUseW3CPointerEventsForHover() override {
+    return true;
+  }
+
+  // Animations with the native driver then use React Native's C++ Animated
+  // module, which the host provides, rather than Android's or iOS's.
+  bool cxxNativeAnimatedEnabled() override {
     return true;
   }
 };
@@ -69,6 +76,7 @@ std::unique_ptr<ReactHost> createReactHost(
     std::shared_ptr<RunLoopObserverManager> runLoopObserverManager,
     TurboModuleProvider packageModules,
     std::function<void(GtkInterfaceColorScheme)> setColorScheme,
+    GtkWindow* window,
     std::shared_ptr<IDevUIDelegate> devUI,
     std::shared_ptr<SurfaceDelegate> logBox) {
   ReactInstanceConfig config;
@@ -108,7 +116,8 @@ std::unique_ptr<ReactHost> createReactHost(
               std::move(windowState),
               imageLoader,
               std::move(bundleUri),
-              std::move(setColorScheme))},
+              std::move(setColorScheme)),
+          createAnimatedModuleProvider(GTK_WIDGET(window))},
       std::move(logBox));
 }
 

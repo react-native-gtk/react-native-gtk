@@ -218,6 +218,7 @@ void onActivate(GtkApplication* application, gpointer data) {
       host->runLoopObserverManager,
       rngtk::packageModuleProvider(host->packages),
       host->config.setColorScheme,
+      host->window->window(),
       host->devUI,
       host->logBox);
   host->surfaceLayout = std::make_shared<SurfaceLayout>(*host->reactHost);

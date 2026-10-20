@@ -7,6 +7,8 @@
 #include <glog/logging.h>
 #include <react/renderer/components/view/BaseViewEventEmitter.h>
 #include <react/renderer/components/view/ViewProps.h>
+#include <react/renderer/core/PropsParserContext.h>
+#include <react/renderer/core/RawProps.h>
 #include <react/renderer/scheduler/Scheduler.h>
 #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
 
@@ -28,9 +30,7 @@ void GtkMountingManager::updateView(
     gtk_widget_set_cursor_from_name(widget, cursorName(props->cursor));
     gtk_widget_set_opacity(widget, props->opacity);
   }
-  eventEmitters_[shadowView.tag] =
-      std::dynamic_pointer_cast<const TouchEventEmitter>(
-          shadowView.eventEmitter);
+  shadowViews_[shadowView.tag] = shadowView;
 
   if (auto componentView = componentViews_.find(shadowView.tag);
       componentView != componentViews_.end()) {
@@ -47,13 +47,13 @@ ViewFocusHandlers GtkMountingManager::focusHandlers(Tag tag) {
       if (!strongThis) {
         return;
       }
-      auto eventEmitter = strongThis->eventEmitters_.find(tag);
-      if (eventEmitter == strongThis->eventEmitters_.end()) {
+      auto shadowView = strongThis->shadowViews_.find(tag);
+      if (shadowView == strongThis->shadowViews_.end()) {
         return;
       }
       if (auto viewEventEmitter =
               std::dynamic_pointer_cast<const BaseViewEventEmitter>(
-                  eventEmitter->second)) {
+                  shadowView->second.eventEmitter)) {
         dispatch(*viewEventEmitter);
       }
     };
@@ -106,13 +106,19 @@ std::optional<TouchTarget> GtkMountingManager::findTouchTarget(
   if (!hit || hit->tag == surfaceId) {
     return std::nullopt;
   }
-  auto eventEmitter = eventEmitters_.find(hit->tag);
   return TouchTarget{
       .tag = hit->tag,
       .point = hit->point,
-      .eventEmitter = eventEmitter != eventEmitters_.end()
-          ? eventEmitter->second
-          : nullptr};
+      .eventEmitter = touchEventEmitter(hit->tag)};
+}
+
+SharedTouchEventEmitter GtkMountingManager::touchEventEmitter(Tag tag) const {
+  auto shadowView = shadowViews_.find(tag);
+  if (shadowView == shadowViews_.end()) {
+    return nullptr;
+  }
+  return std::dynamic_pointer_cast<const TouchEventEmitter>(
+      shadowView->second.eventEmitter);
 }
 
 bool GtkMountingManager::isViewInside(Tag tag, Tag ancestor) const {
@@ -216,7 +222,7 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
         g_object_unref(it->second);
         views_.erase(it);
       }
-      eventEmitters_.erase(tag);
+      shadowViews_.erase(tag);
       break;
     }
     case ShadowViewMutation::Insert: {
@@ -267,6 +273,46 @@ void GtkMountingManager::dispatchCommand(
           strongThis->runCommand(tag, commandName, args);
         }
       });
+}
+
+void GtkMountingManager::synchronouslyUpdateViewOnUIThread(
+    Tag reactTag,
+    const folly::dynamic& changedProps) {
+  auto view = views_.find(reactTag);
+  auto shadowView = shadowViews_.find(reactTag);
+  if (view == views_.end() || shadowView == shadowViews_.end()) {
+    return;
+  }
+  SchedulerTaskExecutor schedulerTaskExecutor;
+  {
+    std::scoped_lock lock(schedulerTaskExecutorMutex_);
+    schedulerTaskExecutor = schedulerTaskExecutor_;
+  }
+  if (!schedulerTaskExecutor) {
+    return;
+  }
+
+  // The view's props with the changed ones, parsed by its component's
+  // descriptor, as iOS does. React Native runs the task at once, on this
+  // thread, unless it is reloading the app.
+  ShadowView updatedShadowView = shadowView->second;
+  bool updated = false;
+  schedulerTaskExecutor([&](Scheduler& scheduler) {
+    const auto* componentDescriptor =
+        scheduler.findComponentDescriptorByHandle_DO_NOT_USE_THIS_IS_BROKEN(
+            updatedShadowView.componentHandle);
+    if (componentDescriptor == nullptr) {
+      return;
+    }
+    PropsParserContext propsParserContext{
+        updatedShadowView.surfaceId, *scheduler.getContextContainer()};
+    updatedShadowView.props = componentDescriptor->cloneProps(
+        propsParserContext, updatedShadowView.props, RawProps(changedProps));
+    updated = true;
+  });
+  if (updated) {
+    updateView(view->second, updatedShadowView);
+  }
 }
 
 void GtkMountingManager::runCommand(

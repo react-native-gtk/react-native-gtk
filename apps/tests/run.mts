@@ -198,6 +198,21 @@ const SCENARIOS: Scenario[] = [
   {name: 'dev-banner', screen: 'DevSupport', click: '124,240', dev: true},
   {name: 'scroll-view', screen: 'ScrollView'},
   {name: 'scroll-view-scroll-to', screen: 'ScrollView', click: '124,44'},
+  // Animations with the native driver: as the screen starts, after a press,
+  // and as a list scrolls.
+  {name: 'animations', screen: 'Animations', screenshotDelay: 2000},
+  {
+    name: 'animations-press',
+    screen: 'Animations',
+    click: '80,304',
+    screenshotDelay: 2000,
+  },
+  {
+    name: 'animations-scroll',
+    screen: 'Animations',
+    click: '500,44',
+    screenshotDelay: 2000,
+  },
   // The tests app, which links the tests' native package, then the host,
   // which does not.
   {name: 'linked-package', screen: 'LinkedPackage', host: 'app'},

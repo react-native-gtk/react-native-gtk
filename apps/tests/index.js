@@ -1,6 +1,7 @@
 // Each screen is a separate app, which the host runs by name.
 import {AppRegistry} from 'react-native';
 import Alerts from './screens/Alerts';
+import Animations from './screens/Animations';
 import Appearance from './screens/Appearance';
 import Controls from './screens/Controls';
 import DevSupport from './screens/DevSupport';
@@ -21,6 +22,7 @@ import Window from './screens/Window';
 
 const screens = {
   Alerts,
+  Animations,
   Appearance,
   Controls,
   DevSupport,

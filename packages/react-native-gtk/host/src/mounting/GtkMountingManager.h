@@ -59,6 +59,12 @@ class GtkMountingManager
       const std::string& commandName,
       const folly::dynamic& args) override;
 
+  // Applies props that Animated's native driver changes, without a commit.
+  // Called on the main thread, on each frame of an animation.
+  void synchronouslyUpdateViewOnUIThread(
+      Tag reactTag,
+      const folly::dynamic& changedProps) override;
+
   ComponentRegistryFactory getComponentRegistryFactory() override;
 
   bool hasComponent(const std::string& name) override;
@@ -89,6 +95,9 @@ class GtkMountingManager
       const std::string& commandName,
       const folly::dynamic& args);
 
+  // Where the view `tag`'s touch and pointer events go, or null.
+  SharedTouchEventEmitter touchEventEmitter(Tag tag) const;
+
   ComponentRegistry registry_;
 
   // Owned references to every view's widget, by tag. A surface's root view
@@ -96,8 +105,9 @@ class GtkMountingManager
   std::unordered_map<Tag, GtkWidget*> views_;
   // The component views of the views that have one, by tag.
   std::unordered_map<Tag, std::shared_ptr<ComponentView>> componentViews_;
-  // Where each view's touch and pointer events go, by tag.
-  std::unordered_map<Tag, SharedTouchEventEmitter> eventEmitters_;
+  // What each view was last updated with, by tag: its props, which direct
+  // updates change, and where its events go.
+  std::unordered_map<Tag, ShadowView> shadowViews_;
 
   struct PendingTransaction {
     SurfaceId surfaceId;

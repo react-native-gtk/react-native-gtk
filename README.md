@@ -20,6 +20,7 @@ Early scaffolding, targeting React Native 0.88.
 - [x] Touch input: mouse clicks and touchscreen presses reach `Pressable` and other touchables
 - [x] `ScrollView` and `FlatList`, scrolling with the mouse wheel, touchpad, touch and scrollbars
 - [x] `TextInput`, single-line and multiline, with keyboard focus
+- [x] `Animated` with the native driver, from React Native's C++ Animated, on the window's frames
 - [x] Hover (`onHoverIn`, `onHoverOut`, pointer enter, leave, over, out and move) and the `cursor` style
 - [x] Loading from Metro, with reload, Fast Refresh and the debugger; `fetch` and WebSockets
 - [x] LogBox, the loading banner and the paused-in-debugger bar, in development builds

@@ -111,6 +111,12 @@ never copy upstream code except through the mechanisms below.
   - React Native delivers events to JavaScript before each main loop iteration waits
     (`observeMainLoop` in `MainThread.h`), as iOS does with a run loop observer. Never drive it
     from a tick callback: that keeps the frame clock, and so the app, awake while idle.
+  - `Animated`'s native driver is upstream's C++ Animated (`cxxNativeAnimatedEnabled`), which
+    `modules/AnimatedModuleProvider.cpp` provides with new animated nodes for each React
+    instance, as a reload replaces the UI manager they update. Its frames come from a tick
+    callback on the window, added while an animation runs and removed when it ends. Animated
+    props reach views through `GtkMountingManager::synchronouslyUpdateViewOnUIThread`, as on
+    iOS.
   - Layout uses the window surface's fractional scale (`gdk_surface_get_scale`), and runs again
     when it changes. `WindowState` holds what `Dimensions`, `PixelRatio` and `AppState` report:
     the window's and screen's sizes, the scale, the font scale from GTK's text scaling
