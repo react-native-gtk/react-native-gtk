@@ -1,6 +1,6 @@
 #pragma once
 
-#include "mounting/ComponentView.h"
+#include <rngtk/ComponentView.h>
 
 #include <react/renderer/components/text/ParagraphShadowNode.h>
 #include <react/renderer/textlayoutmanager/TextLayoutManager.h>

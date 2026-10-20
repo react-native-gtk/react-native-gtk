@@ -218,6 +218,13 @@ const SCENARIOS: Scenario[] = [
   // The tests app, which links the tests' native package, then the host,
   // which does not.
   {name: 'linked-package', screen: 'LinkedPackage', host: 'app'},
+  // The package's component, clicked twice.
+  {
+    name: 'linked-package-component',
+    screen: 'LinkedPackage',
+    click: '104,44;104,44',
+    host: 'app',
+  },
   {name: 'linked-package-missing', screen: 'LinkedPackage'},
   // An Adwaita app: GTK's widgets in libadwaita's style, and the color
   // scheme set through its style manager.

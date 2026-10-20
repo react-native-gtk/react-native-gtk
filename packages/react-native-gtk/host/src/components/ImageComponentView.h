@@ -1,6 +1,6 @@
 #pragma once
 
-#include "mounting/ComponentView.h"
+#include <rngtk/ComponentView.h>
 
 #include <react/renderer/components/image/ImageEventEmitter.h>
 #include <react/renderer/components/image/ImageShadowNode.h>

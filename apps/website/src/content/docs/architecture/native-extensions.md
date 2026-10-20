@@ -139,8 +139,9 @@ backgrounds, borders, transforms, hit testing and pointer events work for all co
 A component view adds its content to it: a native GTK widget through `setViewNativeChild`
 (Switch, TextInput, Adwaita's widgets), or its own drawing in `snapshotContent` (Image,
 Text, TextInput's placeholder), which the view draws in CSS's order with its background,
-shadows and border. The `RngtkView` functions in
-`ViewWidget.h` become public API.
+shadows and border. `ComponentView`, `ComponentRegistry` and what component views do with
+the view widget (`<rngtk/View.h>`: the native child, its layout, the view's tag) are public
+API; the rest of the view widget stays the host's.
 
 The platform's own components (TextInput, Image, Switch, ActivityIndicator, ScrollView)
 move to this API as a built-in package, so the API is exercised by code we test, and the
@@ -292,12 +293,12 @@ Each step leaves the tests passing.
    built-in components to them, ScrollView included. *Done.*
 2. Introduce `Package` and `ApplicationConfig`; build the host as a library, and `rngtk-host`
    from it with the built-in package. *Done, with the hooks packages use so far: native
-   modules, the application type and the color scheme. `Package` gains the others,
-   components first, as packages first use them.*
+   components and modules, the application type and the color scheme. `Package` gains the
+   others as packages first use them.*
 3. Add the app template's `gtk/` project, `projectConfig`, `dependencyConfig` and the linking
    command, with codegen for packages. Prove it with a small package in this repository.
    *Done: `init-gtk`, `autolink-gtk`, and the tests' package in `apps/tests/test-package`, a
-   module the tests app links. Apps know their name, title and application ID from
+   module and a component, a `GtkButton`, which the tests app links. Apps know their name, title and application ID from
    `app.json`, and release builds bundle their JavaScript and install. The Flatpak manifest
    comes later. Until
    the host is prebuilt (phase 2), an app's build needs React Native's sources, which the

@@ -88,8 +88,12 @@ ViewFocusHandlers GtkMountingManager::focusHandlers(Tag tag) {
 }
 
 GtkMountingManager::GtkMountingManager(
-    const std::shared_ptr<const ContextContainer>& contextContainer) {
+    const std::shared_ptr<const ContextContainer>& contextContainer,
+    const std::vector<std::unique_ptr<Package>>& packages) {
   registerBuiltInComponents(registry_, contextContainer);
+  for (const auto& package : packages) {
+    package->registerComponents(registry_);
+  }
 }
 
 GtkMountingManager::~GtkMountingManager() noexcept {

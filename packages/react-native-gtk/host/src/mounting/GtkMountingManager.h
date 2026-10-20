@@ -1,11 +1,12 @@
 #pragma once
 
 #include "input/SurfaceTouchHandler.h"
-#include "mounting/ComponentRegistry.h"
 #include "mounting/ViewWidget.h"
 
 #include <gtk/gtk.h>
 #include <react/renderer/uimanager/IMountingManager.h>
+#include <rngtk/ComponentRegistry.h>
+#include <rngtk/Package.h>
 
 #include <deque>
 #include <functional>
@@ -13,6 +14,7 @@
 #include <mutex>
 #include <optional>
 #include <unordered_map>
+#include <vector>
 
 namespace rngtk {
 
@@ -29,9 +31,11 @@ class GtkMountingManager
  public:
   using SurfaceResizeCallback = std::function<void(int width, int height)>;
 
-  // `contextContainer` is the host's, for the component views.
-  explicit GtkMountingManager(
-      const std::shared_ptr<const ContextContainer>& contextContainer);
+  // `contextContainer` is the host's, for the component views. Knows the
+  // host's components, then those of `packages`.
+  GtkMountingManager(
+      const std::shared_ptr<const ContextContainer>& contextContainer,
+      const std::vector<std::unique_ptr<Package>>& packages);
   ~GtkMountingManager() noexcept override;
 
   // Creates the widget that shows a surface. It takes its size from where

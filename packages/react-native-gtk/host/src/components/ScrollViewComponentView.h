@@ -1,6 +1,6 @@
 #pragma once
 
-#include "mounting/ComponentView.h"
+#include <rngtk/ComponentView.h>
 
 #include <react/renderer/components/scrollview/ScrollViewEventEmitter.h>
 #include <react/renderer/components/scrollview/ScrollViewShadowNode.h>

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "mounting/ComponentView.h"
+#include <rngtk/ComponentView.h>
 
 namespace rngtk {
 

@@ -124,6 +124,15 @@ target_link_libraries(rngtk_host
     PkgConfig::GTK4
     # TurboModule, which packages' native modules implement.
     react_nativemodule_core
+    # What component views and component descriptors build on. As object
+    # libraries, they give packages their usage requirements only: their
+    # objects are linked here, once.
+    folly_runtime
+    react_renderer_componentregistry
+    react_renderer_core
+    react_renderer_graphics
+    react_renderer_mounting
+    rrc_view
   PRIVATE
     PkgConfig::SOUP
     PkgConfig::GLYCIN

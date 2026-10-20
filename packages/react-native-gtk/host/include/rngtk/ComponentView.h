@@ -1,14 +1,18 @@
 #pragma once
 
-#include "mounting/ViewWidget.h"
+// How a component shows its instances in GTK. Part of the host's public API,
+// versioned with the platform: the built-in components use it, as native
+// packages do.
 
 #include <folly/dynamic.h>
+#include <gtk/gtk.h>
 #include <react/renderer/components/view/TouchEventEmitter.h>
 #include <react/renderer/core/EventEmitter.h>
 #include <react/renderer/core/LayoutMetrics.h>
 #include <react/renderer/core/Props.h>
 #include <react/renderer/core/State.h>
 #include <react/renderer/mounting/ShadowView.h>
+#include <rngtk/View.h>
 
 #include <cstdint>
 #include <string>
@@ -19,7 +23,7 @@ namespace rngtk {
 // and Android's ViewManager do. Every instance has a view (RngtkView), which
 // the mounting manager lays out and styles as any view; a component view adds
 // the component's content to it: a GTK widget through setViewNativeChild, or
-// drawing. Main thread only.
+// drawing in snapshotContent. Main thread only.
 class ComponentView {
  public:
   // The parts of a view that a mount changes, as iOS's

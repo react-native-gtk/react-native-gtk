@@ -3,8 +3,8 @@ title: Native packages
 description: Give an app its gtk/ project, link native packages into it, and write one.
 ---
 
-A native package adds native code to apps: modules, and changes to the application, as the
-[Adwaita package](/guides/adwaita/) does. Apps link the packages they depend on, as React
+A native package adds native code to apps: components, modules, and changes to the
+application, as the [Adwaita package](/guides/adwaita/) does. Apps link the packages they depend on, as React
 Native's autolinking does on Android, into their own native project, `gtk/`.
 
 ## The app's native project
@@ -74,14 +74,55 @@ module.exports = {
 
 - `gtk/CMakeLists.txt` defines `cmakeTarget`, a library that links `rngtk::host`.
 - `packageFactory`, declared in `packageHeader`, returns the package's `rngtk::Package`
-  (`<rngtk/Package.h>`): its native modules, and the hooks it sets on the application.
+  (`<rngtk/Package.h>`): its native components and modules, and the hooks it sets on the
+  application.
 - A `codegenConfig` in `package.json` is generated as on Android, before the package's
   project is configured, into a library called `react_codegen_<name>` to link: a module's
   spec becomes a C++ spec, `Native<Module>CxxSpec`, in `<name>/<name>JSI.h`, which the
-  module implements.
+  module implements, and a component's spec its props, event emitter, shadow node and
+  component descriptor, in `react/renderer/components/<name>/`.
 
-The tests' package, in `apps/tests/test-package`, is a small example: a module with a spec in
-TypeScript, implemented in C++.
+The tests' package, in `apps/tests/test-package`, is a small example: a module and a
+component, with specs in TypeScript, implemented in C++.
 
-Native components in packages are planned; packages provide modules and application hooks
-today.
+## Native components
+
+A component's spec is a `*NativeComponent.ts` file, as on Android and iOS, which declares its
+props and events:
+
+```ts
+export interface NativeProps extends ViewProps {
+  label: string;
+  onClicked?: CodegenTypes.DirectEventHandler<null>;
+}
+
+export default codegenNativeComponent<NativeProps>('MyButton') as HostComponent<NativeProps>;
+```
+
+Codegen turns it into a component descriptor, `MyButtonComponentDescriptor`. The package
+registers it with the view that shows each instance, an `rngtk::ComponentView`
+(`<rngtk/ComponentView.h>`), the counterpart of iOS's component views and Android's view
+managers:
+
+```cpp
+void registerComponents(rngtk::ComponentRegistry& registry) override {
+  registry.add<MyButtonComponentDescriptor>([](RngtkView* view) {
+    return std::make_shared<MyButtonComponentView>(view);
+  });
+}
+```
+
+Every instance has a view, which the host lays out and styles as any React Native view:
+background, borders, transforms, touches and pointer events work as they do for `View`. The
+component view adds its content to it:
+
+- a GTK widget, with `rngtk::setViewNativeChild` (`<rngtk/View.h>`), which fills the view
+  inside its padding and border;
+- or its own drawing, in `snapshotContent`.
+
+It gets each change as iOS's component views do: `updateProps`, `updateState` and
+`updateLayoutMetrics` with the old values, then `finalizeUpdates`. `propsAs<MyButtonProps>()`
+and `eventEmitterAs<MyButtonEventEmitter>()` give the current props and the events to send.
+A container overrides `mountChild` to put its React children in its own slots, and
+`runCommand` runs the commands JavaScript dispatches to it. Everything runs on the main
+thread.

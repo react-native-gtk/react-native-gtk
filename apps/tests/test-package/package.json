@@ -2,11 +2,11 @@
   "name": "rngtk-test-package",
   "version": "0.0.0",
   "private": true,
-  "description": "A native package for the tests: a module, which apps link through autolink-gtk",
-  "main": "src/NativeTestPackage.ts",
+  "description": "A native package for the tests: a module and a component, which apps link through autolink-gtk",
+  "main": "src/index.ts",
   "codegenConfig": {
     "name": "RNGtkTestPackageSpec",
-    "type": "modules",
+    "type": "all",
     "jsSrcsDir": "src"
   },
   "peerDependencies": {

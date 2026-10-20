@@ -2,11 +2,11 @@
 
 #include "WindowState.h"
 #include "components/textinput/TextInputEditor.h"
-#include "mounting/ComponentView.h"
 
 #include <gtk/gtk.h>
 #include <react/renderer/components/iostextinput/TextInputShadowNode.h>
 #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
+#include <rngtk/ComponentView.h>
 
 #include <memory>
 #include <string>

@@ -40,8 +40,10 @@ never copy upstream code except through the mechanisms below.
     so measurement and drawing cannot disagree. Keep it that way.
   - The host is a library, `rngtk::host`, as designed in `architecture/native-extensions.md`.
     Its public API, what native packages build on, is in `host/include/rngtk`: `Package`, with
-    its native modules and its `ApplicationConfig` hooks, and `runHost`, with React Native's
-    own C++ API. Everything in `host/src` is private. Add to `Package` and
+    its native components (`ComponentRegistry`, `ComponentView`, and `View.h`, what component
+    views do with the view widget), its native modules and its `ApplicationConfig` hooks, and
+    `runHost`, with React Native's own C++ API. The built-in components use the same API.
+    Everything in `host/src` is private. Add to `Package` and
     `ApplicationConfig` as packages need it; each hook is exclusive, and `Packages.cpp`
     reports two packages setting one.
   - Apps link native packages into their own CMake project, `gtk/`, made from
@@ -54,7 +56,7 @@ never copy upstream code except through the mechanisms below.
   - The host's own build (`pnpm build:host`), as the top-level project, also builds
     `rngtk-host`, with no packages, `rngtk-adwaita-host`, and the playground's and the tests
     app's `gtk/` projects; the tests app's links the tests' package
-    (`apps/tests/test-package`, a module). Built as part of an app, it builds the library
+    (`apps/tests/test-package`, a module and a component). Built as part of an app, it builds the library
     only, and installs its shared libraries (Hermes and JSI) with the app.
   - `runHost` runs an `App`: its name, title and application ID from `app.json`, which
     `autolink-gtk` writes into `linkedApp()`, and its bundle, which the template's release

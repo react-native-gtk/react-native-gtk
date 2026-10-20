@@ -1,11 +1,13 @@
 #pragma once
 
-#include "mounting/ComponentView.h"
+// The components an app knows. Part of the host's public API, versioned with
+// the platform: packages add theirs (Package::registerComponents).
 
 #include <react/renderer/componentregistry/ComponentDescriptorFactory.h>
 #include <react/renderer/componentregistry/ComponentDescriptorProvider.h>
 #include <react/renderer/componentregistry/ComponentDescriptorProviderRegistry.h>
 #include <react/renderer/componentregistry/ComponentDescriptorRegistry.h>
+#include <rngtk/ComponentView.h>
 
 #include <functional>
 #include <memory>
@@ -24,12 +26,18 @@ class ComponentRegistry {
   using CreateView =
       std::function<std::shared_ptr<ComponentView>(RngtkView* view)>;
 
+  // Adds the component `Descriptor` describes, such as a codegen
+  // component's descriptor, with `createView` making the view of each
+  // instance, or a plain view without it. A name registered already stays
+  // as it is, with an error.
   template <typename Descriptor>
   void add(CreateView createView = nullptr) {
+    const std::string name = Descriptor::ConcreteShadowNode::Name();
+    if (!reserveName(name)) {
+      return;
+    }
     providers_->add(
         facebook::react::concreteComponentDescriptorProvider<Descriptor>());
-    const std::string name = Descriptor::ConcreteShadowNode::Name();
-    names_.insert(name);
     if (createView) {
       createViews_[name] = std::move(createView);
     }
@@ -46,6 +54,10 @@ class ComponentRegistry {
   facebook::react::ComponentRegistryFactory componentRegistryFactory() const;
 
  private:
+  // Takes `name` for a component, unless one has it already, which it
+  // reports.
+  bool reserveName(const std::string& name);
+
   std::shared_ptr<facebook::react::ComponentDescriptorProviderRegistry>
       providers_{std::make_shared<
           facebook::react::ComponentDescriptorProviderRegistry>()};

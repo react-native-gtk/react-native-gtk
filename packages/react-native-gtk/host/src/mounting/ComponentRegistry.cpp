@@ -1,8 +1,18 @@
-#include "mounting/ComponentRegistry.h"
+#include <rngtk/ComponentRegistry.h>
 
+#include <glog/logging.h>
 #include <react/renderer/componentregistry/componentNameByReactViewName.h>
 
 namespace rngtk {
+
+bool ComponentRegistry::reserveName(const std::string& name) {
+  if (!names_.insert(name).second) {
+    LOG(ERROR) << "The component " << name
+               << " is registered twice; the first registration stays.";
+    return false;
+  }
+  return true;
+}
 
 std::shared_ptr<ComponentView> ComponentRegistry::createView(
     std::string_view componentName,

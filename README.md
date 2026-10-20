@@ -32,8 +32,8 @@ Early scaffolding, targeting React Native 0.88.
 - [x] `Appearance` and `useColorScheme`, `Alert` and `Linking`
 - [x] Adwaita apps (`@melix99/react-native-adwaita`): libadwaita's style and color scheme
 - [ ] Core components, accessibility, native modules, Adwaita's components
-- [x] Native packages: an app's `gtk/` project (`init-gtk`), which links them (`autolink-gtk`), with codegen for their modules
-- [ ] `run-gtk` command, native components in packages, packaging
+- [x] Native packages: an app's `gtk/` project (`init-gtk`), which links them (`autolink-gtk`), with codegen for their components and modules
+- [ ] `run-gtk` command, packaging
 
 ## Layout
 

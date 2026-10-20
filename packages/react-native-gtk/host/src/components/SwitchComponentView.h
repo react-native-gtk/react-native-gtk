@@ -1,6 +1,6 @@
 #pragma once
 
-#include "mounting/ComponentView.h"
+#include <rngtk/ComponentView.h>
 
 #include <folly/dynamic.h>
 #include <react/renderer/components/FBReactNativeSpec/EventEmitters.h>

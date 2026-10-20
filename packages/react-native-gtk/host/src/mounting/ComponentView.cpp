@@ -1,4 +1,6 @@
-#include "mounting/ComponentView.h"
+#include <rngtk/ComponentView.h>
+
+#include "mounting/ViewWidget.h"
 
 #include <glog/logging.h>
 
