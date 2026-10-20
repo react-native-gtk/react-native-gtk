@@ -88,17 +88,18 @@ class Package {
 
 ### Component views
 
-Today `GtkMountingManager` has one hard-coded map per component (`textInputs_`, `images_`,
-`switches_`, `activityIndicators_`). They become one interface, the GTK counterpart of iOS's
-`RCTComponentViewProtocol` and Android's `ViewManager`:
+Each component shows its instances with one interface, the GTK counterpart of iOS's
+`RCTComponentViewProtocol` and Android's `ViewManager`. A mount passes it what changed, as
+iOS's mounting manager does: every part when the view is inserted, and only the changed ones
+when it is updated, each with its old value, then `finalizeUpdates` once. The base class keeps
+the props, event emitter and layout metrics, as iOS's `RCTViewComponentView` does, so a
+component keeps only what is its own, such as the state it follows:
 
 ```cpp
 class ComponentView {
  public:
   virtual ~ComponentView() = default;
-  // Props, state, layout and event emitter, as each mount updates them.
-  virtual void update(const facebook::react::ShadowView& shadowView) = 0;
-  virtual void runCommand(const std::string& name, const folly::dynamic& args) {}
+  virtual void runCommand(const std::string& name, const folly::dynamic& args);
 
   // Where the component's React children go, as iOS's
   // mountChildComponentView and Android's ViewGroupManager decide. By default
@@ -107,6 +108,19 @@ class ComponentView {
   // slots: a GtkPaned's panes, an AdwNavigationView's pages.
   virtual void mountChild(RngtkView* child, int index);
   virtual void unmountChild(RngtkView* child, int index);
+
+ protected:
+  // Each runs when a mount changes that part, with the mount's old value.
+  virtual void updateProps(const Props::Shared& props, const Props::Shared& oldProps) {}
+  virtual void updateState(const State::Shared& state, const State::Shared& oldState) {}
+  virtual void updateLayoutMetrics(
+      const LayoutMetrics& layoutMetrics, const LayoutMetrics& oldLayoutMetrics) {}
+  // After them, with the parts that changed.
+  virtual void finalizeUpdates(UpdateMask updateMask) {}
+
+  Props::Shared props_;
+  EventEmitter::Shared eventEmitter_;
+  LayoutMetrics layoutMetrics_;
 };
 
 struct ComponentRegistry {

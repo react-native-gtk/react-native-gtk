@@ -2,9 +2,9 @@
 
 #include "mounting/ComponentView.h"
 
+#include <react/renderer/components/image/ImageEventEmitter.h>
 #include <react/renderer/components/image/ImageShadowNode.h>
 #include <react/renderer/imagemanager/GtkImageLoader.h>
-#include <react/renderer/mounting/ShadowView.h>
 
 #include <memory>
 
@@ -22,7 +22,11 @@ class ImageComponentView
   explicit ImageComponentView(RngtkView* view);
   ~ImageComponentView() override;
 
-  void update(const ShadowView& shadowView) override;
+ protected:
+  void updateState(const State::Shared& state, const State::Shared& oldState)
+      override;
+  // Shows the image with the current props, state and layout.
+  void finalizeUpdates(UpdateMask updateMask) override;
 
  private:
   class Observer;
@@ -37,9 +41,7 @@ class ImageComponentView
 
   void updateViewImage();
 
-  std::shared_ptr<const ImageProps> props_;
-  std::shared_ptr<const ImageEventEmitter> eventEmitter_;
-  LayoutMetrics layoutMetrics_;
+  // The state whose request the view follows.
   std::shared_ptr<const ImageShadowNode::ConcreteState> state_;
   // Observes the current request; responses from others are ignored.
   std::shared_ptr<Observer> observer_;

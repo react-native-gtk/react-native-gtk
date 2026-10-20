@@ -1,29 +1,31 @@
 #include "components/ParagraphComponentView.h"
 
-#include <react/renderer/components/text/ParagraphState.h>
-#include <react/renderer/core/ConcreteState.h>
 #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
 
 #include <optional>
 
 namespace rngtk {
 
-using namespace facebook::react;
+void ParagraphComponentView::updateState(
+    const State::Shared& state,
+    const State::Shared& /*oldState*/) {
+  state_ =
+      std::static_pointer_cast<const ParagraphShadowNode::ConcreteState>(state);
+}
 
-void ParagraphComponentView::update(const ShadowView& shadowView) {
-  auto state = std::dynamic_pointer_cast<const ConcreteState<ParagraphState>>(
-      shadowView.state);
-  if (!state) {
+void ParagraphComponentView::finalizeUpdates(UpdateMask updateMask) {
+  if ((updateMask & (kUpdateMaskState | kUpdateMaskLayoutMetrics)) == 0 ||
+      !state_) {
     return;
   }
-  const auto& data = state->getData();
+  const auto& data = state_->getData();
   auto textLayoutManager = data.layoutManager.lock();
   if (!textLayoutManager) {
     return;
   }
 
   // Text goes inside the paragraph's padding and border.
-  const auto& layout = shadowView.layoutMetrics;
+  const auto& layout = layoutMetrics_;
   const auto& insets = layout.contentInsets;
   graphene_rect_t contentBox;
   graphene_rect_init(

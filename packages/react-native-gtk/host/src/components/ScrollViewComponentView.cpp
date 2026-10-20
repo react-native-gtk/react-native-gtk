@@ -46,9 +46,11 @@ ScrollViewComponentView::~ScrollViewComponentView() {
   setViewNativeChild(view_, nullptr);
 }
 
-void ScrollViewComponentView::update(const ShadowView& shadowView) {
-  const auto& props = static_cast<const ScrollViewProps&>(*shadowView.props);
-  horizontal_ = props.horizontal;
+void ScrollViewComponentView::updateProps(
+    const Props::Shared& props,
+    const Props::Shared& /*oldProps*/) {
+  const auto& newProps = static_cast<const ScrollViewProps&>(*props);
+  horizontal_ = newProps.horizontal;
   // EXTERNAL hides the scrollbar without making the view as large as its
   // content, unlike NEVER.
   const auto policy = [](bool scrolls, bool showsIndicator) {
@@ -57,13 +59,16 @@ void ScrollViewComponentView::update(const ShadowView& shadowView) {
   };
   gtk_scrolled_window_set_policy(
       scrolledWindow_,
-      policy(props.horizontal, props.showsHorizontalScrollIndicator),
-      policy(!props.horizontal, props.showsVerticalScrollIndicator));
-  state_ = std::dynamic_pointer_cast<const ScrollViewShadowNode::ConcreteState>(
-      shadowView.state);
-  eventEmitter_ = std::dynamic_pointer_cast<const ScrollViewEventEmitter>(
-      shadowView.eventEmitter);
-  scrollEventThrottle_ = scrollEventThrottle(props);
+      policy(newProps.horizontal, newProps.showsHorizontalScrollIndicator),
+      policy(!newProps.horizontal, newProps.showsVerticalScrollIndicator));
+  scrollEventThrottle_ = scrollEventThrottle(newProps);
+}
+
+void ScrollViewComponentView::updateState(
+    const State::Shared& state,
+    const State::Shared& /*oldState*/) {
+  state_ = std::static_pointer_cast<const ScrollViewShadowNode::ConcreteState>(
+      state);
 }
 
 void ScrollViewComponentView::runCommand(
@@ -194,8 +199,9 @@ void ScrollViewComponentView::onScroll() {
         });
   }
 
+  const auto* emitter = eventEmitterAs<ScrollViewEventEmitter>();
   const auto now = HighResTimeStamp::now();
-  if (!eventEmitter_ ||
+  if (emitter == nullptr ||
       (lastScrollEventTime_ &&
        now - *lastScrollEventTime_ <= scrollEventThrottle_)) {
     return;
@@ -215,7 +221,7 @@ void ScrollViewComponentView::onScroll() {
       .height = static_cast<Float>(gtk_adjustment_get_page_size(vertical))};
   event.zoomScale = 1;
   event.timestamp = static_cast<Float>(now.toDOMHighResTimeStamp() / 1000);
-  eventEmitter_->onScroll(event);
+  emitter->onScroll(event);
 }
 
 } // namespace rngtk

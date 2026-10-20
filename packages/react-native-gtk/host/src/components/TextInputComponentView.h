@@ -31,8 +31,6 @@ class TextInputComponentView : public ComponentView,
       std::shared_ptr<const WindowState> windowState);
   ~TextInputComponentView() override;
 
-  void update(const ShadowView& shadowView) override;
-
   void runCommand(const std::string& commandName, const folly::dynamic& args)
       override;
 
@@ -44,19 +42,28 @@ class TextInputComponentView : public ComponentView,
   void textInputDidPressKey(guint keyval, GdkModifierType state) override;
   bool textInputShouldReturn() override;
 
+ protected:
+  void updateProps(const Props::Shared& props, const Props::Shared& oldProps)
+      override;
+  void updateState(const State::Shared& state, const State::Shared& oldState)
+      override;
+  // Applies the state's text, the text attributes and the placeholder, which
+  // depend on the props, the state and the layout together.
+  void finalizeUpdates(UpdateMask updateMask) override;
+
  private:
   void setEditor(std::unique_ptr<TextInputEditor> editor);
 
-  void applyProps(const TextInputProps& props);
-  void applyState(
-      const std::shared_ptr<const TextInputShadowNode::ConcreteState>& state,
-      bool isFirstState);
+  // Applies the state's text to the editor, unless JavaScript has not seen
+  // every native edit yet.
+  void applyState(bool isFirstState);
   void applyTextAttributes(const TextAttributes& textAttributes);
   void updatePlaceholder();
   // Where the line of a single-line input goes: its baseline, from the top of
   // the editor.
   Float singleLineBaseline() const;
-  void updateState();
+  // Puts the editor's text in the state, as an edit does.
+  void updateStateFromEditor();
 
   // Sends onSubmitEditing and blurs, as `submitBehavior` says. Returns
   // whether Return submits rather than starting a new line.
@@ -72,6 +79,8 @@ class TextInputComponentView : public ComponentView,
   void setSelection(int start, int end);
   TextAttributes baseTextAttributes() const;
   TextInputEventEmitter::Metrics metrics() const;
+  // Null until the view has props.
+  const TextInputProps* textInputProps() const;
 
   std::shared_ptr<const TextLayoutManager> textLayoutManager_;
   // For the font scale.
@@ -79,11 +88,9 @@ class TextInputComponentView : public ComponentView,
   // The view's native child.
   std::unique_ptr<TextInputEditor> editor_;
 
-  Tag tag_{};
-  std::shared_ptr<const TextInputProps> props_;
   std::shared_ptr<const TextInputShadowNode::ConcreteState> state_;
-  std::shared_ptr<const TextInputEventEmitter> eventEmitter_;
-  LayoutMetrics layoutMetrics_;
+  // The state whose text the editor was last given, or null for a new editor.
+  std::shared_ptr<const TextInputShadowNode::ConcreteState> appliedState_;
   // What the editor's text was last styled with.
   std::optional<TextAttributes> appliedTextAttributes_;
   // Counts native edits, so React Native can tell when JavaScript has seen

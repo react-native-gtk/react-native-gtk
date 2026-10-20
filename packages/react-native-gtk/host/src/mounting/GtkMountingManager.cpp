@@ -16,25 +16,41 @@ namespace rngtk {
 
 void GtkMountingManager::updateView(
     GtkWidget* widget,
-    const ShadowView& shadowView) {
+    const ShadowView& oldShadowView,
+    const ShadowView& newShadowView) {
+  const auto mask = ComponentView::changes(oldShadowView, newShadowView);
+  if (mask == ComponentView::kUpdateMaskNone) {
+    return;
+  }
+  const bool propsChanged = (mask & ComponentView::kUpdateMaskProps) != 0;
+  const bool layoutChanged =
+      (mask & ComponentView::kUpdateMaskLayoutMetrics) != 0;
+
   auto* view = RNGTK_VIEW(widget);
-  setViewFrame(view, shadowView.layoutMetrics.frame);
+  const auto& layoutMetrics = newShadowView.layoutMetrics;
+  if (layoutChanged) {
+    setViewFrame(view, layoutMetrics.frame);
+  }
   // Every host component's props derive from ViewProps.
   if (const auto* props =
-          dynamic_cast<const ViewProps*>(shadowView.props.get())) {
-    setViewStyle(view, resolveViewStyle(*props, shadowView.layoutMetrics));
-    setViewTransform(
-        view, resolveViewTransform(*props, shadowView.layoutMetrics));
-    setViewPointerEvents(view, props->pointerEvents);
-    setViewFocusable(view, props->focusable);
-    gtk_widget_set_cursor_from_name(widget, cursorName(props->cursor));
-    gtk_widget_set_opacity(widget, props->opacity);
+          dynamic_cast<const ViewProps*>(newShadowView.props.get());
+      props != nullptr && (propsChanged || layoutChanged)) {
+    // Both depend on the layout: the borders resolve against its direction
+    // and size, and the transform against its size.
+    setViewStyle(view, resolveViewStyle(*props, layoutMetrics));
+    setViewTransform(view, resolveViewTransform(*props, layoutMetrics));
+    if (propsChanged) {
+      setViewPointerEvents(view, props->pointerEvents);
+      setViewFocusable(view, props->focusable);
+      gtk_widget_set_cursor_from_name(widget, cursorName(props->cursor));
+      gtk_widget_set_opacity(widget, props->opacity);
+    }
   }
-  shadowViews_[shadowView.tag] = shadowView;
+  shadowViews_[newShadowView.tag] = newShadowView;
 
-  if (auto componentView = componentViews_.find(shadowView.tag);
+  if (auto componentView = componentViews_.find(newShadowView.tag);
       componentView != componentViews_.end()) {
-    componentView->second->update(shadowView);
+    componentView->second->update(oldShadowView, newShadowView, mask);
   }
 }
 
@@ -201,6 +217,8 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
     return it->second;
   };
 
+  // As iOS's mounting manager does: a view gets its props, state and layout
+  // when it is inserted, and only what changed when it is updated.
   switch (mutation.type) {
     case ShadowViewMutation::Create: {
       const auto& shadowView = mutation.newChildShadowView;
@@ -211,7 +229,6 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
               shadowView.componentName, RNGTK_VIEW(widget))) {
         componentViews_[shadowView.tag] = std::move(componentView);
       }
-      updateView(widget, shadowView);
       break;
     }
     case ShadowViewMutation::Delete: {
@@ -231,13 +248,13 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
       if (parent == nullptr || child == nullptr) {
         break;
       }
+      updateView(child, ShadowView{}, mutation.newChildShadowView);
       if (auto componentView = componentViews_.find(mutation.parentTag);
           componentView != componentViews_.end()) {
         componentView->second->mountChild(RNGTK_VIEW(child), mutation.index);
       } else {
         insertViewChild(RNGTK_VIEW(parent), child, mutation.index);
       }
-      updateView(child, mutation.newChildShadowView);
       break;
     }
     case ShadowViewMutation::Remove: {
@@ -255,7 +272,8 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
     }
     case ShadowViewMutation::Update: {
       if (GtkWidget* widget = find(mutation.newChildShadowView.tag)) {
-        updateView(widget, mutation.newChildShadowView);
+        updateView(
+            widget, mutation.oldChildShadowView, mutation.newChildShadowView);
       }
       break;
     }
@@ -295,7 +313,9 @@ void GtkMountingManager::synchronouslyUpdateViewOnUIThread(
   // The view's props with the changed ones, parsed by its component's
   // descriptor, as iOS does. React Native runs the task at once, on this
   // thread, unless it is reloading the app.
-  ShadowView updatedShadowView = shadowView->second;
+  // A copy, as updateView replaces the one it holds.
+  const ShadowView oldShadowView = shadowView->second;
+  ShadowView updatedShadowView = oldShadowView;
   bool updated = false;
   schedulerTaskExecutor([&](Scheduler& scheduler) {
     const auto* componentDescriptor =
@@ -311,7 +331,7 @@ void GtkMountingManager::synchronouslyUpdateViewOnUIThread(
     updated = true;
   });
   if (updated) {
-    updateView(view->second, updatedShadowView);
+    updateView(view->second, oldShadowView, updatedShadowView);
   }
 }
 

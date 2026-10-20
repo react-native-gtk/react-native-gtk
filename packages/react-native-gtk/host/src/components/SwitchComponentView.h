@@ -5,10 +5,7 @@
 #include <folly/dynamic.h>
 #include <react/renderer/components/FBReactNativeSpec/EventEmitters.h>
 #include <react/renderer/components/FBReactNativeSpec/Props.h>
-#include <react/renderer/mounting/ShadowView.h>
 
-#include <memory>
-#include <optional>
 #include <string>
 
 namespace rngtk {
@@ -27,22 +24,21 @@ class SwitchComponentView : public ComponentView {
   explicit SwitchComponentView(RngtkView* view);
   ~SwitchComponentView() override;
 
-  void update(const ShadowView& shadowView) override;
   void runCommand(const std::string& commandName, const folly::dynamic& args)
       override;
 
   // From the GtkSwitch.
   void onToggled();
 
+ protected:
+  void updateProps(const Props::Shared& props, const Props::Shared& oldProps)
+      override;
+
  private:
   // Without reporting it.
   void setValue(bool value);
 
   GtkWidget* switch_;
-  Tag tag_{};
-  std::shared_ptr<const SwitchEventEmitter> eventEmitter_;
-  // As iOS, value applies only when it changes.
-  std::optional<bool> value_;
   bool settingValue_{false};
 };
 

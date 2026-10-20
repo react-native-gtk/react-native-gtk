@@ -23,11 +23,16 @@ class ScrollViewComponentView : public ComponentView {
   explicit ScrollViewComponentView(RngtkView* view);
   ~ScrollViewComponentView() override;
 
-  void update(const ShadowView& shadowView) override;
   void runCommand(const std::string& commandName, const folly::dynamic& args)
       override;
   void mountChild(RngtkView* child, int index) override;
   void unmountChild(RngtkView* child, int index) override;
+
+ protected:
+  void updateProps(const Props::Shared& props, const Props::Shared& oldProps)
+      override;
+  void updateState(const State::Shared& state, const State::Shared& oldState)
+      override;
 
  private:
   Point contentOffset() const;
@@ -57,8 +62,8 @@ class ScrollViewComponentView : public ComponentView {
   graphene_point_t animationFrom_{};
   graphene_point_t animationTo_{};
 
+  // Where scrolling keeps the content offset.
   std::shared_ptr<const ScrollViewShadowNode::ConcreteState> state_;
-  std::shared_ptr<const ScrollViewEventEmitter> eventEmitter_;
   // The shortest time between two onScroll events.
   HighResDuration scrollEventThrottle_;
   std::optional<HighResTimeStamp> lastScrollEventTime_;

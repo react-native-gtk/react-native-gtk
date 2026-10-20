@@ -79,24 +79,26 @@ ImageComponentView::~ImageComponentView() {
   unsubscribe();
 }
 
-void ImageComponentView::update(const ShadowView& shadowView) {
-  props_ = std::dynamic_pointer_cast<const ImageProps>(shadowView.props);
-  eventEmitter_ = std::dynamic_pointer_cast<const ImageEventEmitter>(
-      shadowView.eventEmitter);
-  layoutMetrics_ = shadowView.layoutMetrics;
-
-  auto state = std::dynamic_pointer_cast<const ImageShadowNode::ConcreteState>(
-      shadowView.state);
-  if (state && state != state_) {
-    // Before subscribing, which may deliver a cached image at once.
-    const auto& source = state->getData().getImageSource();
-    if (source != ImageSource{} &&
-        (!state_ || source != state_->getData().getImageSource()) &&
-        eventEmitter_) {
-      eventEmitter_->onLoadStart();
-    }
-    subscribe(std::move(state));
+void ImageComponentView::updateState(
+    const State::Shared& state,
+    const State::Shared& /*oldState*/) {
+  auto newState =
+      std::static_pointer_cast<const ImageShadowNode::ConcreteState>(state);
+  // Against the state it follows, as a moved view gets its state again.
+  if (!newState || newState == state_) {
+    return;
   }
+  // Before subscribing, which may deliver a cached image at once.
+  const auto& source = newState->getData().getImageSource();
+  if (const auto* emitter = eventEmitterAs<ImageEventEmitter>();
+      emitter != nullptr && source != ImageSource{} &&
+      (!state_ || source != state_->getData().getImageSource())) {
+    emitter->onLoadStart();
+  }
+  subscribe(std::move(newState));
+}
+
+void ImageComponentView::finalizeUpdates(UpdateMask /*updateMask*/) {
   updateViewImage();
 }
 
@@ -121,15 +123,16 @@ void ImageComponentView::onProgress(
     double progress,
     int64_t loaded,
     int64_t total) {
-  if (eventEmitter_) {
-    eventEmitter_->onProgress(progress, loaded, total);
+  if (const auto* emitter = eventEmitterAs<ImageEventEmitter>()) {
+    emitter->onProgress(progress, loaded, total);
   }
 }
 
 void ImageComponentView::onImage(GtkImageLoader::Texture texture) {
   texture_ = std::move(texture);
   updateViewImage();
-  if (eventEmitter_ && state_) {
+  if (const auto* emitter = eventEmitterAs<ImageEventEmitter>();
+      emitter != nullptr && state_) {
     auto source = state_->getData().getImageSource();
     const float scale = imageScale(source.uri);
     source.size = {
@@ -137,31 +140,32 @@ void ImageComponentView::onImage(GtkImageLoader::Texture texture) {
             static_cast<Float>(gdk_texture_get_width(texture_.get())) / scale,
         .height =
             static_cast<Float>(gdk_texture_get_height(texture_.get())) / scale};
-    eventEmitter_->onLoad(source);
-    eventEmitter_->onLoadEnd();
+    emitter->onLoad(source);
+    emitter->onLoadEnd();
   }
 }
 
 void ImageComponentView::onFailure(const ImageErrorInfo& error) {
   texture_.reset();
   updateViewImage();
-  if (eventEmitter_) {
-    eventEmitter_->onError(error);
-    eventEmitter_->onLoadEnd();
+  if (const auto* emitter = eventEmitterAs<ImageEventEmitter>()) {
+    emitter->onError(error);
+    emitter->onLoadEnd();
   }
 }
 
 void ImageComponentView::updateViewImage() {
   ViewImage image;
   if (texture_ && props_ && state_) {
+    const auto& imageProps = propsAs<ImageProps>();
     image.texture = texture_.get();
     image.scale = imageScale(state_->getData().getImageSource().uri);
-    image.resizeMode = props_->resizeMode;
+    image.resizeMode = imageProps.resizeMode;
     image.insets = layoutMetrics_.contentInsets;
-    if (props_->tintColor && *props_->tintColor) {
-      image.tintColor = toGdkRGBA(*props_->tintColor, GdkRGBA{});
+    if (imageProps.tintColor && *imageProps.tintColor) {
+      image.tintColor = toGdkRGBA(*imageProps.tintColor, GdkRGBA{});
     }
-    image.blurRadius = static_cast<float>(props_->blurRadius);
+    image.blurRadius = static_cast<float>(imageProps.blurRadius);
   }
   setViewImage(view_, image);
 }

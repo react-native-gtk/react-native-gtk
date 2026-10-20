@@ -3,8 +3,13 @@
 #include "mounting/ViewWidget.h"
 
 #include <folly/dynamic.h>
+#include <react/renderer/core/EventEmitter.h>
+#include <react/renderer/core/LayoutMetrics.h>
+#include <react/renderer/core/Props.h>
+#include <react/renderer/core/State.h>
 #include <react/renderer/mounting/ShadowView.h>
 
+#include <cstdint>
 #include <string>
 
 namespace rngtk {
@@ -16,15 +21,35 @@ namespace rngtk {
 // drawing. Main thread only.
 class ComponentView {
  public:
+  // The parts of a view that a mount changes, as iOS's
+  // RNComponentViewUpdateMask.
+  using UpdateMask = std::uint8_t;
+  static constexpr UpdateMask kUpdateMaskNone = 0;
+  static constexpr UpdateMask kUpdateMaskProps = 1 << 0;
+  static constexpr UpdateMask kUpdateMaskEventEmitter = 1 << 1;
+  static constexpr UpdateMask kUpdateMaskState = 1 << 2;
+  static constexpr UpdateMask kUpdateMaskLayoutMetrics = 1 << 3;
+
+  // The parts that differ between two shadow views of a view. Against an
+  // empty shadow view, as for a view being mounted, every part does.
+  static UpdateMask changes(
+      const facebook::react::ShadowView& oldShadowView,
+      const facebook::react::ShadowView& newShadowView);
+
   explicit ComponentView(RngtkView* view) : view_(view) {}
   virtual ~ComponentView() = default;
 
   ComponentView(const ComponentView&) = delete;
   ComponentView& operator=(const ComponentView&) = delete;
 
-  // Props, state, layout and event emitter, as each mount updates them,
-  // after the mounting manager applies what every view has.
-  virtual void update(const facebook::react::ShadowView& shadowView) {}
+  // Applies the parts in `mask` from `newShadowView`, as iOS's mounting
+  // manager does: calls updateProps, updateState and updateLayoutMetrics for
+  // those that changed, in that order, then finalizeUpdates. The mounting
+  // manager calls it after applying what every view has.
+  void update(
+      const facebook::react::ShadowView& oldShadowView,
+      const facebook::react::ShadowView& newShadowView,
+      UpdateMask mask);
 
   // A command JavaScript dispatches to the view, such as TextInput's focus.
   virtual void runCommand(
@@ -38,7 +63,41 @@ class ComponentView {
   virtual void unmountChild(RngtkView* child, int index);
 
  protected:
+  // Each runs when a mount changes that part of the view, with the mount's
+  // old value: null, or EmptyLayoutMetrics, when the view is mounted, as it is
+  // again when it moves. While updateProps and updateLayoutMetrics run,
+  // props_ and layoutMetrics_ still hold what was applied before, as iOS's
+  // component views keep theirs until they call super; eventEmitter_ is
+  // already the new one.
+  virtual void updateProps(
+      const facebook::react::Props::Shared& /*props*/,
+      const facebook::react::Props::Shared& /*oldProps*/) {}
+  virtual void updateState(
+      const facebook::react::State::Shared& /*state*/,
+      const facebook::react::State::Shared& /*oldState*/) {}
+  virtual void updateLayoutMetrics(
+      const facebook::react::LayoutMetrics& /*layoutMetrics*/,
+      const facebook::react::LayoutMetrics& /*oldLayoutMetrics*/) {}
+  // After the update methods, with the parts that changed.
+  virtual void finalizeUpdates(UpdateMask /*updateMask*/) {}
+
+  // The props, once the view has some, as the component's own type.
+  template <typename T>
+  const T& propsAs() const {
+    return static_cast<const T&>(*props_);
+  }
+
+  // The event emitter, as the component's own type, or null.
+  template <typename T>
+  const T* eventEmitterAs() const {
+    return static_cast<const T*>(eventEmitter_.get());
+  }
+
   RngtkView* const view_;
+  facebook::react::Props::Shared props_;
+  facebook::react::EventEmitter::Shared eventEmitter_;
+  facebook::react::LayoutMetrics layoutMetrics_{
+      facebook::react::EmptyLayoutMetrics};
 };
 
 } // namespace rngtk

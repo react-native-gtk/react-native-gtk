@@ -82,8 +82,13 @@ never copy upstream code except through the mechanisms below.
     plain view is not enough, a `ComponentView` (`host/src/components/`), the counterpart of
     iOS's component views and Android's view managers. It adds content to the instance's view,
     runs commands, and decides where React children go (`mountChild`, as ScrollView puts its
-    content in its viewport). `GtkMountingManager` applies what every view has, and keeps no
-    code for any one component. Nor does the view widget: hit testing finds views inside any GTK
+    content in its viewport). It gets each mount's changes as iOS's component views do
+    (`RCTMountingManager.mm`): every part when the view is inserted, only the changed ones on
+    an update, through `updateProps`, `updateState` and `updateLayoutMetrics` with the old
+    values, then `finalizeUpdates`. The base class keeps the props, event emitter and layout
+    metrics; a component keeps only what is its own, such as the state it follows.
+    `GtkMountingManager` applies what every view has, and keeps no code for any one
+    component. Nor does the view widget: hit testing finds views inside any GTK
     widget a component adds, and a view inside one measures as its frame. The built-in components register in `BuiltInComponents.cpp`.
   - Images follow Fabric's design, as on iOS: the shadow node picks a source and asks the image
     manager (`host/platform/.../imagemanager`, replacing ReactCommon's placeholder), which loads

@@ -4,6 +4,52 @@
 
 namespace rngtk {
 
+using namespace facebook::react;
+
+ComponentView::UpdateMask ComponentView::changes(
+    const ShadowView& oldShadowView,
+    const ShadowView& newShadowView) {
+  UpdateMask mask = kUpdateMaskNone;
+  if (newShadowView.props != oldShadowView.props) {
+    mask |= kUpdateMaskProps;
+  }
+  if (newShadowView.eventEmitter != oldShadowView.eventEmitter) {
+    mask |= kUpdateMaskEventEmitter;
+  }
+  if (newShadowView.state != oldShadowView.state) {
+    mask |= kUpdateMaskState;
+  }
+  if (newShadowView.layoutMetrics != oldShadowView.layoutMetrics) {
+    mask |= kUpdateMaskLayoutMetrics;
+  }
+  return mask;
+}
+
+void ComponentView::update(
+    const ShadowView& oldShadowView,
+    const ShadowView& newShadowView,
+    UpdateMask mask) {
+  if (mask == kUpdateMaskNone) {
+    return;
+  }
+  if ((mask & kUpdateMaskEventEmitter) != 0) {
+    eventEmitter_ = newShadowView.eventEmitter;
+  }
+  if ((mask & kUpdateMaskProps) != 0) {
+    updateProps(newShadowView.props, oldShadowView.props);
+    props_ = newShadowView.props;
+  }
+  if ((mask & kUpdateMaskState) != 0) {
+    updateState(newShadowView.state, oldShadowView.state);
+  }
+  if ((mask & kUpdateMaskLayoutMetrics) != 0) {
+    updateLayoutMetrics(
+        newShadowView.layoutMetrics, oldShadowView.layoutMetrics);
+    layoutMetrics_ = newShadowView.layoutMetrics;
+  }
+  finalizeUpdates(mask);
+}
+
 void ComponentView::runCommand(
     const std::string& commandName,
     const folly::dynamic& /*args*/) {

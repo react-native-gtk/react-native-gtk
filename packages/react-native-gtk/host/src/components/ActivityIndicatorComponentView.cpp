@@ -16,22 +16,19 @@ ActivityIndicatorComponentView::~ActivityIndicatorComponentView() {
   setViewNativeChild(view_, nullptr);
 }
 
-void ActivityIndicatorComponentView::update(const ShadowView& shadowView) {
-  const auto props =
-      std::dynamic_pointer_cast<const ActivityIndicatorViewProps>(
-          shadowView.props);
-  if (!props) {
-    return;
-  }
-  gtk_spinner_set_spinning(GTK_SPINNER(spinner_), props->animating);
+void ActivityIndicatorComponentView::updateProps(
+    const Props::Shared& props,
+    const Props::Shared& /*oldProps*/) {
+  const auto& newProps = static_cast<const ActivityIndicatorViewProps&>(*props);
+  gtk_spinner_set_spinning(GTK_SPINNER(spinner_), newProps.animating);
   gtk_widget_set_visible(
-      spinner_, props->animating || !props->hidesWhenStopped);
+      spinner_, newProps.animating || !newProps.hidesWhenStopped);
   // Without a color, the theme's text color, as Android uses its theme's.
   setWidgetStyle(
       spinner_,
-      props->color ? std::string(kWidgetStyleSelector) + " { color: " +
-              cssColor(toGdkRGBA(props->color, GdkRGBA{})) + "; }"
-                   : "");
+      newProps.color ? std::string(kWidgetStyleSelector) + " { color: " +
+              cssColor(toGdkRGBA(newProps.color, GdkRGBA{})) + "; }"
+                     : "");
 }
 
 } // namespace rngtk

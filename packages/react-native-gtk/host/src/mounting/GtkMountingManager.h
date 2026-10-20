@@ -82,9 +82,13 @@ class GtkMountingManager
 
   void applyMutation(const ShadowViewMutation& mutation);
 
-  // Applies what every view has from its props and layout, then passes the
-  // shadow view to its component view, if any.
-  void updateView(GtkWidget* widget, const ShadowView& shadowView);
+  // Applies what changed from `oldShadowView`, an empty shadow view for a
+  // view being inserted: first what every view has from its props and
+  // layout, then the changed parts to its component view, if any.
+  void updateView(
+      GtkWidget* widget,
+      const ShadowView& oldShadowView,
+      const ShadowView& newShadowView);
 
   // What the view `tag` sends when it takes or loses the keyboard focus, or
   // is activated while it has it.

@@ -54,20 +54,15 @@ SwitchComponentView::~SwitchComponentView() {
   setViewNativeChild(view_, nullptr);
 }
 
-void SwitchComponentView::update(const ShadowView& shadowView) {
-  tag_ = shadowView.tag;
-  eventEmitter_ = std::dynamic_pointer_cast<const SwitchEventEmitter>(
-      shadowView.eventEmitter);
-  const auto props =
-      std::dynamic_pointer_cast<const SwitchProps>(shadowView.props);
-  if (!props) {
-    return;
+void SwitchComponentView::updateProps(
+    const Props::Shared& props,
+    const Props::Shared& /*oldProps*/) {
+  const auto& newProps = static_cast<const SwitchProps&>(*props);
+  // As on iOS, value applies only when it changes from what was applied.
+  if (!props_ || propsAs<SwitchProps>().value != newProps.value) {
+    setValue(newProps.value);
   }
-  if (value_ != props->value) {
-    value_ = props->value;
-    setValue(props->value);
-  }
-  gtk_widget_set_sensitive(switch_, !props->disabled);
+  gtk_widget_set_sensitive(switch_, !newProps.disabled);
 
   // The colors iOS's props name: onTintColor for the track when on,
   // tintColor when off, and thumbTintColor.
@@ -81,9 +76,9 @@ void SwitchComponentView::update(const ShadowView& shadowView) {
           ": " + cssColor(toGdkRGBA(color, GdkRGBA{})) + "; }\n";
     }
   };
-  rule("", "background", props->tintColor);
-  rule(":checked", "background", props->onTintColor);
-  rule(" > slider", "background", props->thumbTintColor);
+  rule("", "background", newProps.tintColor);
+  rule(":checked", "background", newProps.onTintColor);
+  rule(" > slider", "background", newProps.thumbTintColor);
   setWidgetStyle(switch_, css);
 }
 
@@ -98,10 +93,11 @@ void SwitchComponentView::runCommand(
 }
 
 void SwitchComponentView::onToggled() {
-  if (!settingValue_ && eventEmitter_) {
-    eventEmitter_->onChange(
+  if (const auto* emitter = eventEmitterAs<SwitchEventEmitter>();
+      !settingValue_ && emitter != nullptr) {
+    emitter->onChange(
         {.value = gtk_switch_get_active(GTK_SWITCH(switch_)) != 0,
-         .target = tag_});
+         .target = viewTag(view_)});
   }
 }
 

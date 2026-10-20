@@ -2,8 +2,6 @@
 
 #include "mounting/ComponentView.h"
 
-#include <react/renderer/mounting/ShadowView.h>
-
 namespace rngtk {
 
 using namespace facebook::react;
@@ -16,7 +14,9 @@ class ActivityIndicatorComponentView : public ComponentView {
   explicit ActivityIndicatorComponentView(RngtkView* view);
   ~ActivityIndicatorComponentView() override;
 
-  void update(const ShadowView& shadowView) override;
+ protected:
+  void updateProps(const Props::Shared& props, const Props::Shared& oldProps)
+      override;
 
  private:
   GtkWidget* spinner_;

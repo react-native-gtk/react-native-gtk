@@ -78,28 +78,34 @@ void TextInputComponentView::setEditor(
   editor_ = std::move(editor);
 }
 
-void TextInputComponentView::update(const ShadowView& shadowView) {
-  tag_ = shadowView.tag;
-  layoutMetrics_ = shadowView.layoutMetrics;
-  eventEmitter_ = std::dynamic_pointer_cast<const TextInputEventEmitter>(
-      shadowView.eventEmitter);
-  auto props =
-      std::dynamic_pointer_cast<const TextInputProps>(shadowView.props);
-  if (!props) {
-    return;
-  }
-
-  if (!editor_ || props->multiline != editor_->isMultiline()) {
-    setEditor(TextInputEditor::create(props->multiline, *this));
-    // A new editor needs everything applied again.
-    props_.reset();
-    state_.reset();
+void TextInputComponentView::updateProps(
+    const Props::Shared& props,
+    const Props::Shared& /*oldProps*/) {
+  const auto& newProps = static_cast<const TextInputProps&>(*props);
+  if (!editor_ || newProps.multiline != editor_->isMultiline()) {
+    setEditor(TextInputEditor::create(newProps.multiline, *this));
+    // A new editor needs its text and style applied again.
+    appliedState_.reset();
     appliedTextAttributes_.reset();
   }
-  const bool propsChanged = props != props_;
-  if (propsChanged) {
-    props_ = props;
-    applyProps(*props);
+  editor_->setEditable(newProps.traits.editable && !newProps.readOnly);
+  editor_->setSecureTextEntry(newProps.traits.secureTextEntry);
+  editor_->setMaxLength(
+      newProps.maxLength == std::numeric_limits<int>::max()
+          ? 0
+          : newProps.maxLength);
+}
+
+void TextInputComponentView::updateState(
+    const State::Shared& state,
+    const State::Shared& /*oldState*/) {
+  state_ =
+      std::static_pointer_cast<const TextInputShadowNode::ConcreteState>(state);
+}
+
+void TextInputComponentView::finalizeUpdates(UpdateMask /*updateMask*/) {
+  if (!editor_) {
+    return;
   }
   // GtkText centers its line with its own font's metrics, not those of the
   // input's text attributes, so the line's baseline is given to it.
@@ -110,12 +116,9 @@ void TextInputComponentView::update(const ShadowView& shadowView) {
           ? -1
           : static_cast<int>(std::lround(singleLineBaseline())));
 
-  auto state =
-      std::dynamic_pointer_cast<const TextInputShadowNode::ConcreteState>(
-          shadowView.state);
-  const bool stateChanged = state && state != state_;
-  if (stateChanged) {
-    applyState(state, /*isFirstState=*/!state_);
+  if (state_ && state_ != appliedState_) {
+    applyState(/*isFirstState=*/!appliedState_);
+    appliedState_ = state_;
   }
   // Also when only the font scale changes.
   if (auto textAttributes = baseTextAttributes();
@@ -126,18 +129,8 @@ void TextInputComponentView::update(const ShadowView& shadowView) {
   updatePlaceholder();
 }
 
-void TextInputComponentView::applyProps(const TextInputProps& props) {
-  editor_->setEditable(props.traits.editable && !props.readOnly);
-  editor_->setSecureTextEntry(props.traits.secureTextEntry);
-  editor_->setMaxLength(
-      props.maxLength == std::numeric_limits<int>::max() ? 0 : props.maxLength);
-}
-
-void TextInputComponentView::applyState(
-    const std::shared_ptr<const TextInputShadowNode::ConcreteState>& state,
-    bool isFirstState) {
-  state_ = state;
-  const auto& data = state->getData();
+void TextInputComponentView::applyState(bool isFirstState) {
+  const auto& data = state_->getData();
   if (isFirstState) {
     mostRecentEventCount_ = data.mostRecentEventCount;
   }
@@ -167,19 +160,20 @@ void TextInputComponentView::applyTextAttributes(
 }
 
 void TextInputComponentView::updatePlaceholder() {
-  if (!props_ || props_->placeholder.empty() || !text().empty()) {
+  const auto* props = textInputProps();
+  if (props == nullptr || props->placeholder.empty() || !text().empty()) {
     setViewText(view_, ViewText{});
     return;
   }
 
   auto attributes = baseTextAttributes();
-  const bool themeColor = !props_->placeholderTextColor;
-  attributes.foregroundColor = props_->placeholderTextColor;
+  const bool themeColor = !props->placeholderTextColor;
+  attributes.foregroundColor = props->placeholderTextColor;
   AttributedString placeholder;
   placeholder.setBaseTextAttributes(attributes);
   placeholder.appendFragment(
       AttributedString::Fragment{
-          .string = props_->placeholder,
+          .string = props->placeholder,
           .textAttributes = attributes,
           .parentShadowView = {}});
 
@@ -187,7 +181,7 @@ void TextInputComponentView::updatePlaceholder() {
   const auto& size = layoutMetrics_.frame.size;
   const Float width = size.width - insets.left - insets.right;
   auto layout = textLayoutManager_->createLayout(
-      placeholder, props_->paragraphAttributes, width);
+      placeholder, props->paragraphAttributes, width);
 
   // On the editor's baseline, for a single line.
   Float y = insets.top;
@@ -212,7 +206,7 @@ Float TextInputComponentView::singleLineBaseline() const {
   AttributedString emptyLine;
   emptyLine.setBaseTextAttributes(baseTextAttributes());
   auto layout = textLayoutManager_->createLayout(
-      emptyLine, props_->paragraphAttributes, /*width=*/0);
+      emptyLine, propsAs<TextInputProps>().paragraphAttributes, /*width=*/0);
   PangoRectangle logical;
   pango_layout_get_extents(layout.get(), nullptr, &logical);
   const auto& insets = layoutMetrics_.contentInsets;
@@ -222,7 +216,7 @@ Float TextInputComponentView::singleLineBaseline() const {
       static_cast<Float>(pango_layout_get_baseline(layout.get())) / PANGO_SCALE;
 }
 
-void TextInputComponentView::updateState() {
+void TextInputComponentView::updateStateFromEditor() {
   if (!state_) {
     return;
   }
@@ -254,9 +248,9 @@ void TextInputComponentView::textInputDidChange() {
   if (comingFromJS_) {
     return;
   }
-  updateState();
-  if (eventEmitter_) {
-    eventEmitter_->onChange(metrics());
+  updateStateFromEditor();
+  if (const auto* emitter = eventEmitterAs<TextInputEventEmitter>()) {
+    emitter->onChange(metrics());
   }
 }
 
@@ -269,35 +263,37 @@ void TextInputComponentView::textInputDidChangeSelection() {
     return;
   }
   lastReportedSelection_ = currentSelection;
-  if (eventEmitter_) {
-    eventEmitter_->onSelectionChange(metrics());
+  if (const auto* emitter = eventEmitterAs<TextInputEventEmitter>()) {
+    emitter->onSelectionChange(metrics());
   }
 }
 
 void TextInputComponentView::textInputDidBeginEditing() {
-  if (props_ && props_->traits.clearTextOnFocus) {
+  const auto* props = textInputProps();
+  if (props != nullptr && props->traits.clearTextOnFocus) {
     setText("");
   }
-  if (props_ && props_->traits.selectTextOnFocus) {
+  if (props != nullptr && props->traits.selectTextOnFocus) {
     setSelection(0, -1);
   }
-  if (eventEmitter_) {
-    eventEmitter_->onFocus(metrics());
+  if (const auto* emitter = eventEmitterAs<TextInputEventEmitter>()) {
+    emitter->onFocus(metrics());
   }
 }
 
 void TextInputComponentView::textInputDidAppear() {
   // As on iOS, which focuses the input when it first enters a window.
-  if (!didAutoFocus_ && props_ && props_->autoFocus) {
+  const auto* props = textInputProps();
+  if (!didAutoFocus_ && props != nullptr && props->autoFocus) {
     didAutoFocus_ = true;
     focus();
   }
 }
 
 void TextInputComponentView::textInputDidEndEditing() {
-  if (eventEmitter_) {
-    eventEmitter_->onEndEditing(metrics());
-    eventEmitter_->onBlur(metrics());
+  if (const auto* emitter = eventEmitterAs<TextInputEventEmitter>()) {
+    emitter->onEndEditing(metrics());
+    emitter->onBlur(metrics());
   }
 }
 
@@ -326,21 +322,24 @@ void TextInputComponentView::textInputDidPressKey(
       text = std::string(buffer, g_unichar_to_utf8(character, buffer));
     }
   }
-  if (text && eventEmitter_) {
-    eventEmitter_->onKeyPress(
+  if (const auto* emitter = eventEmitterAs<TextInputEventEmitter>();
+      text && emitter != nullptr) {
+    emitter->onKeyPress(
         {.text = *text, .eventCount = static_cast<int>(mostRecentEventCount_)});
   }
 }
 
 bool TextInputComponentView::submit() {
-  if (!props_) {
+  const auto* props = textInputProps();
+  if (props == nullptr) {
     return false;
   }
-  const auto behavior = props_->getNonDefaultSubmitBehavior();
+  const auto behavior = props->getNonDefaultSubmitBehavior();
   const bool submits = behavior == SubmitBehavior::Submit ||
       behavior == SubmitBehavior::BlurAndSubmit;
-  if (submits && eventEmitter_) {
-    eventEmitter_->onSubmitEditing(metrics());
+  if (const auto* emitter = eventEmitterAs<TextInputEventEmitter>();
+      submits && emitter != nullptr) {
+    emitter->onSubmitEditing(metrics());
   }
   if (behavior == SubmitBehavior::BlurAndSubmit) {
     blur();
@@ -375,7 +374,7 @@ void TextInputComponentView::runCommand(
     comingFromJS_ = true;
     if (args[1].isString() && args[1].getString() != text()) {
       setText(args[1].getString());
-      updateState();
+      updateStateFromEditor();
     }
     const auto start = static_cast<int>(args[2].asInt());
     const auto end = static_cast<int>(args[3].asInt());
@@ -428,9 +427,14 @@ TextAttributes TextInputComponentView::baseTextAttributes() const {
   }
   // Scaled as the shadow node scales the text it lays out, as iOS does with
   // RCTFontSizeMultiplier.
-  return props_
-      ? props_->getEffectiveTextAttributes(windowState_->metrics().fontScale)
+  const auto* props = textInputProps();
+  return props != nullptr
+      ? props->getEffectiveTextAttributes(windowState_->metrics().fontScale)
       : TextAttributes::defaultTextAttributes();
+}
+
+const TextInputProps* TextInputComponentView::textInputProps() const {
+  return props_ ? &propsAs<TextInputProps>() : nullptr;
 }
 
 TextInputEventEmitter::Metrics TextInputComponentView::metrics() const {
@@ -454,7 +458,7 @@ TextInputEventEmitter::Metrics TextInputComponentView::metrics() const {
       .eventCount = static_cast<int>(mostRecentEventCount_),
       .layoutMeasurement = size,
       .zoomScale = 1,
-      .target = tag_};
+      .target = viewTag(view_)};
 }
 
 } // namespace rngtk
