@@ -383,6 +383,14 @@ Float fontMetric(PangoFont* font, hb_ot_metrics_tag_t tag) {
   return fromPangoUnits(position);
 }
 
+// A fragment's text in a layout: an inline view's placeholder, or the
+// fragment's string as its textTransform says.
+std::string layoutText(const AttributedString::Fragment& fragment) {
+  return fragment.isAttachment()
+      ? fragment.string
+      : transformText(fragment.string, fragment.textAttributes.textTransform);
+}
+
 PangoLayoutPtr buildLayout(
     const AttributedString& attributedString,
     const ParagraphAttributes& paragraphAttributes,
@@ -397,9 +405,9 @@ PangoLayoutPtr buildLayout(
 
   for (const auto& fragment : attributedString.getFragments()) {
     const size_t start = text.size();
+    text += layoutText(fragment);
     if (fragment.isAttachment()) {
       // Reserves the inline view's size on the baseline.
-      text += fragment.string;
       const auto& size = fragment.parentShadowView.layoutMetrics.frame.size;
       PangoRectangle rectangle{
           .x = 0,
@@ -417,8 +425,6 @@ PangoLayoutPtr buildLayout(
       }
       continue;
     }
-    text +=
-        transformText(fragment.string, fragment.textAttributes.textTransform);
     insertTextAttributes(
         attributes,
         fragment.textAttributes,
@@ -482,6 +488,32 @@ PangoLayoutPtr TextLayoutManager::createLayout(
       width,
       defaultFontFamily_,
       /*inlineViews=*/nullptr);
+}
+
+SharedEventEmitter TextLayoutManager::getEventEmitterAtPoint(
+    PangoLayout* layout,
+    const AttributedString& attributedString,
+    Point point) const {
+  int index = 0;
+  int trailing = 0;
+  if (!pango_layout_xy_to_index(
+          layout,
+          toPangoUnits(point.x),
+          toPangoUnits(point.y),
+          &index,
+          &trailing)) {
+    return nullptr;
+  }
+  // The layout's text is the fragments' texts, in order.
+  size_t end = 0;
+  for (const auto& fragment : attributedString.getFragments()) {
+    end += layoutText(fragment).size();
+    if (static_cast<size_t>(index) < end) {
+      return fragment.isAttachment() ? nullptr
+                                     : fragment.parentShadowView.eventEmitter;
+    }
+  }
+  return nullptr;
 }
 
 PangoAttrList* TextLayoutManager::createTextAttributes(

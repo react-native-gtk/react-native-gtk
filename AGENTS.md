@@ -82,7 +82,9 @@ never copy upstream code except through the mechanisms below.
     plain view is not enough, a `ComponentView` (`host/src/components/`), the counterpart of
     iOS's component views and Android's view managers. It adds content to the instance's view,
     a GTK widget (`setViewNativeChild`) or its own drawing (`snapshotContent`, as iOS's
-    `drawRect`, between the view's background and its children), runs commands, and decides where React children go (`mountChild`, as ScrollView puts its
+    `drawRect`, between the view's background and its children), picks where a touch's events
+    go (`touchEventEmitterAtPoint`, as iOS's: a paragraph sends them to the nested Text under
+    the point, while the target stays its view), runs commands, and decides where React children go (`mountChild`, as ScrollView puts its
     content in its viewport). It gets each mount's changes as iOS's component views do
     (`RCTMountingManager.mm`): every part when the view is inserted, only the changed ones on
     an update, through `updateProps`, `updateState` and `updateLayoutMetrics` with the old

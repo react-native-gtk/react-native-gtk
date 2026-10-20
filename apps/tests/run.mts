@@ -145,6 +145,8 @@ const SCENARIOS: Scenario[] = [
     click: '372,44',
   },
   {name: 'touch', screen: 'Touch', click: '124,48;124,48;124,120'},
+  // A nested Text gets its own presses, and the paragraph its text's.
+  {name: 'touch-text', screen: 'Touch', click: '40,182;40,210;40,238'},
   {name: 'hover', screen: 'Hover', hover: '72,72;184,72;296,72'},
   {name: 'hover-leave', screen: 'Hover', hover: '296,72;600,400'},
   // Primary clicks on the inner view, then on the outer one only.

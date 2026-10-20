@@ -8,7 +8,7 @@
   {
     "name": "Text",
     "status": "supported",
-    "notes": "Measured and drawn with Pango: styles, alignment, truncation, inline views",
+    "notes": "Measured and drawn with Pango: styles, alignment, truncation, inline views, presses on nested Text",
     "screenshot": "text"
   },
   {

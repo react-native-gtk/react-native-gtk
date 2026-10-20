@@ -76,4 +76,9 @@ void ComponentView::unmountChild(RngtkView* child, int /*index*/) {
   removeViewChild(GTK_WIDGET(child));
 }
 
+SharedTouchEventEmitter ComponentView::touchEventEmitterAtPoint(
+    Point /*point*/) const {
+  return std::dynamic_pointer_cast<const TouchEventEmitter>(eventEmitter_);
+}
+
 } // namespace rngtk

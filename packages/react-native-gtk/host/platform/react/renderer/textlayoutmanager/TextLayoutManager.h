@@ -60,6 +60,16 @@ class TextLayoutManager {
       const ParagraphAttributes& paragraphAttributes,
       Float width) const;
 
+  // The event emitter of the text fragment drawn at `point` of `layout`, which
+  // createLayout made from `attributedString`, in the layout's coordinates,
+  // as iOS's RCTTextLayoutManager finds it: a nested Text's, for a press on
+  // it. Null where there is no text, and on inline views, which are views of
+  // their own.
+  SharedEventEmitter getEventEmitterAtPoint(
+      PangoLayout* layout,
+      const AttributedString& attributedString,
+      Point point) const;
+
   // Styles text as `textAttributes` say, whatever its length. Editable text
   // uses it, so it looks like measured text. Returns a new reference.
   PangoAttrList* createTextAttributes(

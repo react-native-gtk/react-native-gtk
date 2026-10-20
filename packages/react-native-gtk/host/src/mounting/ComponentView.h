@@ -3,6 +3,7 @@
 #include "mounting/ViewWidget.h"
 
 #include <folly/dynamic.h>
+#include <react/renderer/components/view/TouchEventEmitter.h>
 #include <react/renderer/core/EventEmitter.h>
 #include <react/renderer/core/LayoutMetrics.h>
 #include <react/renderer/core/Props.h>
@@ -61,6 +62,13 @@ class ComponentView {
   // slots instead.
   virtual void mountChild(RngtkView* child, int index);
   virtual void unmountChild(RngtkView* child, int index);
+
+  // Where a touch or the pointer at `point`, in the view's coordinates,
+  // sends its events, as iOS's touchEventEmitterAtPoint: the view's own event
+  // emitter, unless a part of the component has its own, as a nested Text in
+  // a paragraph does. Null for none.
+  virtual facebook::react::SharedTouchEventEmitter touchEventEmitterAtPoint(
+      facebook::react::Point point) const;
 
  protected:
   // Each runs when a mount changes that part of the view, with the mount's

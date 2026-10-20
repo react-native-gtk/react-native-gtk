@@ -122,10 +122,16 @@ std::optional<TouchTarget> GtkMountingManager::findTouchTarget(
   if (!hit || hit->tag == surfaceId) {
     return std::nullopt;
   }
+  // The view's component may send events to a part of it, as a paragraph
+  // does to the nested Text under the point; the target stays the view, as
+  // on iOS.
+  auto componentView = componentViews_.find(hit->tag);
   return TouchTarget{
       .tag = hit->tag,
       .point = hit->point,
-      .eventEmitter = touchEventEmitter(hit->tag)};
+      .eventEmitter = componentView != componentViews_.end()
+          ? componentView->second->touchEventEmitterAtPoint(hit->point)
+          : touchEventEmitter(hit->tag)};
 }
 
 SharedTouchEventEmitter GtkMountingManager::touchEventEmitter(Tag tag) const {

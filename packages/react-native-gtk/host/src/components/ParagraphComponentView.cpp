@@ -46,6 +46,33 @@ void ParagraphComponentView::finalizeUpdates(UpdateMask updateMask) {
   gtk_widget_queue_draw(GTK_WIDGET(view_));
 }
 
+SharedTouchEventEmitter ParagraphComponentView::touchEventEmitterAtPoint(
+    Point point) const {
+  const auto ownEventEmitter = ComponentView::touchEventEmitterAtPoint(point);
+  if (!layout_ || !state_) {
+    return ownEventEmitter;
+  }
+  // Text cut off by numberOfLines is not there.
+  if (clip_) {
+    const graphene_point_t clipPoint{
+        static_cast<float>(point.x), static_cast<float>(point.y)};
+    if (!graphene_rect_contains_point(&*clip_, &clipPoint)) {
+      return ownEventEmitter;
+    }
+  }
+  const auto& data = state_->getData();
+  auto textLayoutManager = data.layoutManager.lock();
+  if (!textLayoutManager) {
+    return ownEventEmitter;
+  }
+  auto eventEmitter = std::dynamic_pointer_cast<const TouchEventEmitter>(
+      textLayoutManager->getEventEmitterAtPoint(
+          layout_.get(),
+          data.attributedString,
+          {.x = point.x - origin_.x, .y = point.y - origin_.y}));
+  return eventEmitter ? eventEmitter : ownEventEmitter;
+}
+
 void ParagraphComponentView::snapshotContent(
     GtkSnapshot* snapshot,
     const GskRoundedRect& /*paddingBox*/) {

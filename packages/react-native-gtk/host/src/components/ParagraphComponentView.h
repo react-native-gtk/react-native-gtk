@@ -18,6 +18,10 @@ class ParagraphComponentView : public ComponentView {
  public:
   using ComponentView::ComponentView;
 
+  // A nested Text's, under the point, as iOS's RCTParagraphComponentView
+  // finds it, so it gets its own presses; otherwise the paragraph's.
+  SharedTouchEventEmitter touchEventEmitterAtPoint(Point point) const override;
+
  protected:
   void updateState(const State::Shared& state, const State::Shared& oldState)
       override;

@@ -15,6 +15,8 @@ struct TouchTarget {
   Tag tag;
   // The position relative to the view.
   Point point;
+  // Where its events go: the view's event emitter, or that of a part of it,
+  // such as a nested Text in a paragraph.
   SharedTouchEventEmitter eventEmitter;
 };
 
