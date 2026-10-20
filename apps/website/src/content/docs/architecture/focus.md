@@ -2,7 +2,7 @@
 title: Keyboard focus
 description: How views take the keyboard focus on GTK, and what React Native's focus API maps to.
 sidebar:
-  order: 3
+  order: 4
 ---
 
 Keyboard users move through an app with Tab and Shift+Tab. GTK moves its focus through the
@@ -39,9 +39,9 @@ traits let React Native flatten any view away. The host gets GTK view props, in
 ## Mounting
 
 `GtkMountingManager` applies what every view has, so it sets each view's widget focusable from
-its props. Each view widget follows its own focus with a `GtkEventControllerFocus`: when the
-widget itself becomes the window's focus, its event emitter sends `onFocus`, and `onBlur` when
-it stops. The focus moving inside a view, into a text input or a switch, is no focus of the
+its props. Each view widget follows its own focus through its state flags: when the widget
+itself becomes the window's focus, its event emitter sends `onFocus`, and `onBlur` when it
+stops. The focus moving inside a view, into a text input or a switch, is no focus of the
 view's. A `TextInput` keeps sending its own focus events, from its editor.
 
 Presses do not focus views, as on Android, where views are not focusable in touch mode: a

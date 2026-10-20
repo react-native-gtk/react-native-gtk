@@ -47,12 +47,3 @@ app opens, they type, then hover, then click, then move the focus:
   do, or activates the focused view or widget as Return does.
 - `RNGTK_SCREENSHOT=<file.png>` saves the window's content, or the open dialog, then quits.
   `RNGTK_SCREENSHOT_DELAY=<milliseconds>` sets when.
-
-## Formatting and CI
-
-C++ follows React Native's style, in `.clang-format`: check it with
-`git ls-files '*.cpp' '*.h' | xargs clang-format --dry-run --Werror` (from
-`clang-tools-extra`), or format with `-i`. `pnpm typecheck` checks the TypeScript.
-
-CI (`.github/workflows/ci.yml`) checks both, builds the host and runs the screenshot tests in a
-Fedora 45 container, on every push to `main` and every pull request.

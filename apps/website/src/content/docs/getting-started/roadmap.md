@@ -1,0 +1,58 @@
+---
+title: Roadmap
+description: What is planned next, from components to prebuilt hosts and Flatpak.
+sidebar:
+  order: 4
+---
+
+What works today is listed in the [components and APIs](/reference/components/) reference.
+This page collects what is planned.
+
+## Components and APIs
+
+- **`Modal`** and **accessibility**, through GTK's accessibility API.
+- `Alert.prompt`'s text fields, and apps receiving URLs through `Linking`.
+- Key events (`onKeyDown`, `onKeyUp`) and `ref.focus()` on views, once React Native releases
+  them (see [keyboard focus](/architecture/focus/)).
+
+## Adwaita
+
+The [Adwaita package](/guides/adwaita/) gains Adwaita's components, a few at a time: a toolbar
+view and a header bar, with which the app's window becomes an `AdwApplicationWindow`, as it has
+no title bar of its own; then a navigation view, a clamp, preference rows and banners. The
+toolbar view is the first container whose children GTK sizes, through the
+[layout](/architecture/native-extensions/#layout) the extension API describes.
+
+The package lives in this repository while the extension API changes, so one change updates
+both, and the tests cover both.
+
+## Native packages
+
+The [extension API](/architecture/native-extensions/) grows as packages need it: application
+hooks to create the window (`createWindow`), and to run at startup, with each window and at
+shutdown, and public helpers such as `runOnMainThread`. These packages show how others map to
+it:
+
+| Package | Components | Modules and hooks |
+| --- | --- | --- |
+| GStreamer video | `<Video>`: a `GtkPicture` showing GStreamer's paintable sink; natural size through state; playback events from the bus | Controls as commands or a module; `gst_init` on startup; the window for fullscreen; audio and GPU permissions |
+| GtkSourceView | `<CodeEditor>`: a `GtkSourceView` in a `GtkScrolledWindow`; text changes as events, as TextInput's | Languages and themes through a module |
+| Any GTK widget library (WebKitGTK, VTE, libshumate) | Leaf widgets as native children | Flatpak modules for libraries the runtime lacks |
+
+## Building and distributing
+
+Today every app compiles the host and React Native's C++ core from source, which needs React
+Native's sources, as the `react-native` npm package does not include them all, and takes about
+35 minutes of CPU time the first time.
+
+- **A `run-gtk` command**, which builds the app's native project and runs it, as `run-android`
+  and `run-ios` do.
+- **Flatpak.** Apps ship as Flatpaks, built against the GNOME and Freedesktop runtimes. A
+  package finds the system libraries it uses in its own `gtk/CMakeLists.txt`; the runtime
+  has GTK, libadwaita, GtkSourceView and GStreamer's base plugins, and a package declares the
+  rest in its `react-native.config.js`: Flatpak modules to build, such as GStreamer's GTK 4
+  video sink, and permissions (`finish-args`), such as audio or the GPU. The app's manifest is
+  generated from those and its `app.json`.
+- **A prebuilt host.** The core and the host are prebuilt against those runtimes, which give
+  them a stable ABI, and apps compile only their own packages.
+- **Publishing** the packages on npm, under the `@melix99` scope or an organization's.

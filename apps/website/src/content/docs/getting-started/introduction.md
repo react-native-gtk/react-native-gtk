@@ -17,6 +17,7 @@ Hermes) from the matching release.
 
 These docs cover what is specific to GTK. For React Native itself, its components and APIs,
 see [reactnative.dev](https://reactnative.dev/docs/getting-started); the
-[component reference](/reference/components/) lists what works on GTK so far.
+[components and APIs](/reference/components/) reference lists what works on GTK so far, and
+the [roadmap](/getting-started/roadmap/) what comes next.
 
 The project is in early development, targeting React Native 0.88.

@@ -12,7 +12,8 @@ React Native's CLI lets a platform package stand in for `react-native` when bund
 `react-native` import to it. The package is a copy of react-native's JavaScript, made when it
 is installed, plus `.gtk.js` variants of the modules that differ: upstream's Android or iOS
 variants reused as they are, or patched with exact text replacements, so upgrades flag any
-change to a patched line.
+change to a patched line. [Contributing](/guides/contributing/#javascript-variants) explains how
+to add one.
 
 ## The native host
 
@@ -37,20 +38,6 @@ React Native runs JavaScript on its own thread; the host touches GTK on the main
 and delivers events to JavaScript before each main loop iteration waits, so an idle app does
 not wake up.
 
-## The host's sources
-
-The host's C++ is grouped as iOS groups its own, in `packages/react-native-gtk/host`:
-
-| Path | Contents |
-| --- | --- |
-| `src/main.cpp` | The application: starts React Native and the window, and stops them |
-| `src/AppWindow.cpp` | The window, which reports its size, scale and focus |
-| `src/ReactHostFactory.cpp` | Creates and configures React Native's host |
-| `src/mounting` | The mounting manager, the view widget and its drawing, the component registry |
-| `src/components` | The component views of the built-in components |
-| `src/modules` | The native modules the host provides, such as `DeviceInfo` and `AppState` |
-| `src/images`, `src/network`, `src/input` | The image loader, the network clients, touch and pointer input |
-| `platform` | GTK versions of React Native's platform-specific C++, such as text layout |
-
-[Native extensions](/architecture/native-extensions/) describes how packages will add their
-own components and modules.
+[The native host](/architecture/host/) describes the host in detail, and
+[native extensions](/architecture/native-extensions/) how packages add their own components
+and modules.

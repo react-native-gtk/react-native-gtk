@@ -2,41 +2,24 @@
 title: Native extensions
 description: How packages add native components, modules and application changes, from libadwaita to GStreamer.
 sidebar:
-  order: 2
+  order: 3
 ---
-
-Status: accepted. Step 1 of the plan is done: `ComponentView` and `ComponentRegistry` exist in
-the host, and the built-in components use them.
 
 How packages other than the platform add native code to a React Native GTK app: components,
 native modules and changes to the application itself. The first such package is
 `react-native-adwaita`, for GNOME apps built with libadwaita; later ones are third-party native
 modules and the Expo-like tooling.
 
-## Adwaita: a package, not a second backend
+## Adwaita
 
-Two shapes were considered for Adwaita support.
-
-**A separate backend**, a second platform (say `Platform.OS === 'adwaita'`) with its own host.
-It would let the host use `AdwApplication` and Adwaita's styling unconditionally. But:
-
-- Its JavaScript package would be a second full copy of react-native's JavaScript, with its own
-  `.adwaita.js` variants, nearly all identical to the `.gtk.js` ones.
-- Libraries check `Platform.OS`. Every library supporting GTK would have to learn a second
-  name, and an app could not move between plain GTK and Adwaita without changing code.
-- Most of the host would be shared anyway: an Adwaita app is a GTK app. The difference is the
-  application and window it creates, its stylesheet, and the extra widgets it offers.
-
-**A package on top of the GTK platform**, as Expo UI is on top of React Native for iOS and
-Android. One platform, `gtk`, renders React Native's core components; `react-native-adwaita`
-adds Adwaita's components and turns the app into an Adwaita app: `AdwApplication` (which loads
-libadwaita's stylesheet, so the core components' GTK widgets look Adwaita too), an
-`AdwApplicationWindow`, and the style manager's color scheme and accent color.
-
-**Decision: a package.** What it needs from the platform, a way to add components and modules
-and to change how the application and window are made, is what every native package needs, so
-building it proves the extension API. Apps that do not want the GNOME look never load
-libadwaita.
+Adwaita support is a package on top of the GTK platform, as Expo UI is on top of React Native
+for iOS and Android. The `gtk` platform renders React Native's core components;
+`react-native-adwaita` adds Adwaita's components and turns the app into an Adwaita app:
+`AdwApplication` (which loads libadwaita's stylesheet, so the core components' GTK widgets look
+Adwaita too), an `AdwApplicationWindow`, and the style manager's color scheme and accent color.
+What it needs from the platform, a way to add components and modules and to change how the
+application and window are made, is what every native package needs, so it proves the
+extension API. Apps that do not want the GNOME look never load libadwaita.
 
 ## What a native package contains
 
@@ -58,7 +41,7 @@ uses that C++ output; the GTK platform uses it too.
 
 ## The extension API
 
-The host becomes a library, `rngtk::host`, with public headers under `rngtk/`. A package
+The host is a library, `rngtk::host`, with public headers under `rngtk/`. A package
 implements one interface:
 
 ```cpp
@@ -130,7 +113,7 @@ class ComponentView {
 struct ComponentRegistry {
   // Adds a component: its descriptor, and the view each instance gets.
   template <typename Descriptor>
-  void add(std::function<std::unique_ptr<ComponentView>(RngtkView* view)> createView);
+  void add(std::function<std::shared_ptr<ComponentView>(RngtkView* view)> createView);
 };
 ```
 
@@ -143,10 +126,9 @@ shadows and border. `ComponentView`, `ComponentRegistry` and what component view
 the view widget (`<rngtk/View.h>`: the native child, its layout, the view's tag) are public
 API; the rest of the view widget stays the host's.
 
-The platform's own components (TextInput, Image, Switch, ActivityIndicator, ScrollView)
-move to this API as a built-in package, so the API is exercised by code we test, and the
-mounting manager keeps no per-component code. ScrollView, whose content goes in a
-GtkViewport, is the first to use `mountChild`.
+The platform's own components (Text, TextInput, Image, Switch, ActivityIndicator,
+ScrollView) use this API, so it is exercised by code we test, and the mounting manager keeps
+no per-component code. ScrollView, whose content goes in a GtkViewport, uses `mountChild`.
 
 ### Layout
 
@@ -160,7 +142,8 @@ used. So:
   React Native lays out again. Switch measures to a size computed on the main thread, the
   simpler case of the same rule: measurement never touches GTK.
 - **Containers that size their children themselves** (GtkPaned, AdwToolbarView,
-  AdwNavigationView, GtkStack) put each child view in a slot with `mountChild`. The child is
+  AdwNavigationView, GtkStack), planned with Adwaita's toolbar view, put each child view in a
+  slot with `mountChild`. The child is
   then laid out by GTK, not by its parent's Yoga node: the component view reports each slot's
   size into its shadow node's state, and the custom shadow node lays out each child as a root
   of that size. iOS libraries that wrap native navigation, such as react-native-screens, use
@@ -179,11 +162,12 @@ as the image loader's does.
 What packages build on, under `rngtk/` and versioned with the platform:
 
 - `Package`, `ComponentView`, `ComponentRegistry` and `ApplicationConfig`;
-- the `RngtkView` functions: native child and insets, frame, style, image, cursor;
-- `runOnMainThread`, and `setWidgetStyle` to color stock widgets;
+- what component views do with the view widget (`View.h`): its tag, and the native child with
+  its layout;
 - React Native's own C++ API: shadow nodes, props, event emitters, state, TurboModules.
 
-Anything else in the host is private. A package built for one version of the platform
+Anything else in the host is private, and becomes public as packages need it, such as
+`runOnMainThread`, and `setWidgetStyle` to color stock widgets. A package built for one version of the platform
 rebuilds for the next; the API changes with React Native's own C++ API, which is not stable
 either.
 
@@ -194,15 +178,6 @@ struct ApplicationConfig {
   // The GtkApplication subclass the host instantiates, such as
   // ADW_TYPE_APPLICATION. One package at most may set it.
   GType applicationType = GTK_TYPE_APPLICATION;
-  // Creates the window the surface goes in, such as an AdwApplicationWindow.
-  // One package at most may set it.
-  std::function<GtkWindow*(GtkApplication*)> createWindow;
-  // Runs when the application starts up, before any window: gst_init, say.
-  std::vector<std::function<void(GtkApplication*)>> onStartup;
-  // Runs with each window the host creates.
-  std::vector<std::function<void(GtkWindow*)>> onWindowCreated;
-  // Runs when the application shuts down, after React Native has stopped.
-  std::vector<std::function<void(GtkApplication*)>> onShutdown;
   // Sets the app's color scheme, as Appearance.setColorScheme asks, such as
   // through AdwStyleManager, which sets GTK's setting itself. One package at
   // most may set it; without it, the host sets GTK's setting.
@@ -210,8 +185,13 @@ struct ApplicationConfig {
 };
 ```
 
-Two packages setting the same exclusive hook is a startup error that names both, rather than
-one silently winning. React Native's root view fills the window's content. An Adwaita app's
+Hooks are added as packages need them. Those planned: `createWindow`, which creates the
+window the surface goes in, such as an `AdwApplicationWindow`; `onStartup`, which runs before
+any window, for `gst_init` say; `onWindowCreated`, with each window; and `onShutdown`, after
+React Native has stopped.
+
+Two packages setting the same exclusive hook is a startup error that names both. React
+Native's root view fills the window's content. An Adwaita app's
 header bar and toolbars are components rendered by React Native (`<ToolbarView>`,
 `<HeaderBar>`), as in GTK, where they are part of the window's content.
 
@@ -232,11 +212,10 @@ The platform's `react-native.config.js` (`cli/`):
   from `app.json`.
 - `dependencyConfig` returns a dependency's `gtk/` directory, CMake target, and the header
   and factory function of its package, from the dependency's `react-native.config.js`, and its
-  `codegenConfig`. It will return what the dependency adds to the app's Flatpak manifest
-  (see below).
+  `codegenConfig`.
 
-`react-native autolink-gtk`, which the app's CMake project runs when it is configured, and
-`run-gtk` will, writes into the build directory:
+`react-native autolink-gtk`, which the app's CMake project runs when it is configured, writes
+into the build directory:
 
 - `autolinking.cmake`: the host, unless the build has it, and each package's codegen library
   and `add_subdirectory`, with `RNGTK_LINKED_LIBRARIES` for the app's executable;
@@ -245,77 +224,11 @@ The platform's `react-native.config.js` (`cli/`):
 - each package's codegen output, from its `codegenConfig`, generated as on Android, with
   only the C++ built (`rngtk_add_codegen_library`).
 
-`rngtk-host`, the fixed executable we have today, remains for the playground and most tests,
-built from the same library with no packages, and `rngtk-adwaita-host` with the Adwaita
-package. The playground and the tests app have `gtk/` projects too, which the host's own build
-includes; the tests app's links the tests' package.
+`rngtk-host` runs the playground and most tests, built from the same library with no
+packages, and `rngtk-adwaita-host` with the Adwaita package. The playground and the tests app
+have `gtk/` projects too, which the host's own build includes; the tests app's links the
+tests' package. A package finds the system libraries it uses in its own `gtk/CMakeLists.txt`,
+with `pkg_check_modules`, as the host finds GTK.
 
-### System libraries and Flatpak
-
-A package finds the system libraries it uses in its own `gtk/CMakeLists.txt`, with
-`pkg_check_modules`, as the host finds GTK. Shipped as a Flatpak, an app gets what its
-runtime has (GTK, libadwaita, GtkSourceView and GStreamer's base plugins are in the GNOME
-runtime), and a package declares the rest in its `react-native.config.js`:
-
-- Flatpak modules to build, such as GStreamer's GTK 4 video sink from gst-plugins-rs;
-- permissions (`finish-args`), such as audio for video playback or the GPU.
-
-The app's manifest is generated from those and its own `app.json`.
-
-## Building and distributing
-
-Phase 1: every app compiles the host and React Native's C++ core from source, as `rngtk-host`
-does today, with a compiler cache. It works now, but a first build takes about 35 minutes of
-CPU time.
-
-Phase 2: the core and the host are prebuilt, and apps compile only their own packages.
-Prebuilt binaries need a stable ABI to build against, which the GNOME and Freedesktop Flatpak
-runtimes give: an app built against a runtime runs on every distribution. Apps ship as
-Flatpaks (see Decisions), so phase 2 builds against those runtimes. The extension API does not
-depend on the phase.
-
-## Examples
-
-How packages people will want map to the API:
-
-| Package | Components | Modules and hooks |
-| --- | --- | --- |
-| Adwaita | Header bar, toolbar view, navigation view, clamp, preference rows, banners: native children, containers with `mountChild` | `AdwApplication` and `AdwApplicationWindow` through `ApplicationConfig`; color scheme and accent color through `Appearance` |
-| GStreamer video | `<Video>`: a `GtkPicture` showing GStreamer's paintable sink; natural size through state; playback events from the bus | Controls as commands or a module; `gst_init` on startup; the window for fullscreen; audio and GPU permissions |
-| GtkSourceView | `<CodeEditor>`: a `GtkSourceView` in a `GtkScrolledWindow`; text changes as events, as TextInput's | Languages and themes through a module |
-| Any GTK widget library (WebKitGTK, VTE, libshumate) | Leaf widgets as native children | Flatpak modules for libraries the runtime lacks |
-
-## Plan
-
-Each step leaves the tests passing.
-
-1. Introduce `ComponentView` and `ComponentRegistry`, with `mountChild`, and move the
-   built-in components to them, ScrollView included. *Done.*
-2. Introduce `Package` and `ApplicationConfig`; build the host as a library, and `rngtk-host`
-   from it with the built-in package. *Done, with the hooks packages use so far: native
-   components and modules, the application type and the color scheme. `Package` gains the
-   others as packages first use them.*
-3. Add the app template's `gtk/` project, `projectConfig`, `dependencyConfig` and the linking
-   command, with codegen for packages. Prove it with a small package in this repository.
-   *Done: `init-gtk`, `autolink-gtk`, and the tests' package in `apps/tests/test-package`, a
-   module and a component, a `GtkButton`, which the tests app links. Apps know their name, title and application ID from
-   `app.json`, and release builds bundle their JavaScript and install. The Flatpak manifest
-   comes later. Until
-   the host is prebuilt (phase 2), an app's build needs React Native's sources, which the
-   `react-native` npm package does not fully include.*
-4. Create `react-native-adwaita`: `AdwApplication`, `AdwApplicationWindow`, the color scheme
-   and accent color through `Appearance`, then Adwaita's components, a few at a time. Its
-   first container, AdwToolbarView, proves the layout of GTK-sized children. *Begun, before
-   step 3, with `rngtk-adwaita-host` linking it: `AdwApplication`, whose stylesheet carries
-   the accent color, and the color scheme. `AdwApplicationWindow` comes with the header bar
-   component, as it has no title bar of its own.*
-
-## Decisions
-
-- **Repository.** `react-native-adwaita` lives in this monorepo, in
-  `packages/react-native-adwaita`, while the extension API changes; one change updates both,
-  and the tests cover both.
-- **Names.** The packages keep the `@melix99` scope: `@melix99/react-native-gtk` and
-  `@melix99/react-native-adwaita`. An organization scope can come before a public release.
-- **Flatpak first.** Apps ship as Flatpaks, built against the GNOME and Freedesktop runtimes,
-  so phase 2 prebuilds the core and the host against them.
+The [roadmap](/getting-started/roadmap/) describes what comes next for packages: more
+application hooks, Flatpak and a prebuilt host.

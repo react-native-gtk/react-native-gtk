@@ -1,0 +1,173 @@
+---
+title: The native host
+description: How the host builds React Native's C++, mounts views as GTK widgets, and handles input, text, images and animations.
+sidebar:
+  order: 2
+---
+
+The host, in `packages/react-native-gtk/host`, runs React Native on GTK. It builds on
+`ReactCxxPlatform`, React Native's generic C++ platform: `ReactHost` runs Hermes and Fabric,
+and the host implements what is platform-specific, following what Android and iOS do in the
+same place. Upstream's Fantom test runner is the reference for building React Native's C++
+with CMake on Linux.
+
+## Sources
+
+The host's C++ is grouped as iOS groups its own. Includes are written from `src`.
+
+| Path | Contents |
+| --- | --- |
+| `include/rngtk` | The public API, which native packages build on |
+| `src/Host.cpp` | The application's lifecycle: starts React Native and the window, and stops them |
+| `src/main.cpp` | `rngtk-host`, which runs apps with no native packages |
+| `src/AppWindow.cpp`, `src/WindowState.cpp` | The window, and what it reports to React Native |
+| `src/ReactHostFactory.cpp` | Creates and configures React Native's host, and its feature flags |
+| `src/MainThread.cpp` | Running work on the main thread, and observing its main loop |
+| `src/mounting` | The mounting manager, the view widget and its drawing, the component registry |
+| `src/components` | The component views of the built-in components |
+| `src/modules` | The native modules the host provides, listed in `ModuleProviders.cpp` |
+| `src/images`, `src/network`, `src/input` | The image loader, the network clients, touch and pointer input |
+| `src/devsupport`, `src/DevelopmentAids.cpp` | What development builds show and simulate |
+| `platform` | GTK versions of React Native's platform-specific C++, laid out as ReactCommon's `platform/<name>` directories |
+| `cmake` | Building React Native's C++, its dependencies and packages' codegen |
+
+## Building React Native
+
+`cmake/Dependencies.cmake` does what upstream's Gradle tasks do: it downloads the pinned
+third-party libraries and Hermes, prepares them, and runs codegen for React Native's own
+specs. The libraries build with the CMake files ReactAndroid ships, or with the host's own in
+`cmake/third-party`, for boost and folly, whose ReactAndroid files need the Android NDK, and
+for nlohmann_json, which has none. `cmake/ReactNative.cmake` adds React Native's modules.
+
+The host replaces some of ReactCommon's platform-specific parts with its own, in `platform`:
+text layout, the image manager, the view props (which add `focusable`) and the switch's size.
+Each replaces an upstream module with a target of the same name, which builds the module's
+shared sources with the GTK ones. Upstream code itself is never changed; the one exception is
+patched at configure time by `rngtk_patch_source`, which fails if the patched line changes:
+`DevServerHelper.cpp` asks Metro for the Android bundle, a constant upstream.
+
+React Native's C++ builds with Clang only, with `-Werror`. The host's own code compiles with
+GTK's, GLib's and libsoup's version macros capped at the versions it requires, so it can use
+neither newer nor deprecated API.
+
+## The library and apps
+
+The host is a library, `rngtk::host`. Its public API, in `include/rngtk`, is what
+[native packages](/architecture/native-extensions/) build on: `Package`, with its components,
+modules and application hooks, and `runHost`, which runs an `App`: its name, title and
+application ID, from `app.json`, its packages, and its bundle. The built-in components use the
+same API as packages. Everything in `src` is private.
+
+The host's own build also builds `rngtk-host`, which runs apps with no packages,
+`rngtk-adwaita-host`, which runs them with the [Adwaita package](/guides/adwaita/), and the
+playground's and the tests app's own executables. Built as part of an app's `gtk/` project, it
+builds the library only, and installs Hermes and JSI with the app.
+
+## Threads
+
+React Native runs JavaScript on a thread of its own, and calls the mounting manager there,
+or on the main thread for synchronous commits. The host touches GTK on the main thread only
+(`runOnMainThread`). Transactions mount in the order they were committed: they all go
+through the mounting manager's queue.
+
+React Native delivers events to JavaScript before each main loop iteration waits, as iOS does
+from a run loop observer (`observeMainLoop`). Nothing runs on the frame clock while the app is
+idle, so an idle app does not wake up; animations use it only while they run.
+
+The network clients, for `fetch`, WebSockets and Metro's connection, use libsoup on a thread
+of their own, as React Native waits for some requests on the main thread.
+
+## Mounting
+
+The mounting manager (`GtkMountingManager`) applies Fabric's mutations to GTK widgets, as
+iOS's `RCTMountingManager` does: each view is a widget (`RngtkView`), created on Create; on
+Insert it gets its props, state and layout, and is mounted in its parent; an update applies
+only what changed. The manager applies what every view has: its frame, style, transform,
+opacity, cursor, pointer events and focusability. It keeps no code for any one component.
+
+The view widget draws its view with GSK, one function per layer in `ViewDrawing.cpp`, as
+Android draws views with separate drawables: outer shadows, background, inset shadows, the
+component's content, the children, then the border. It places its children at the frames
+Yoga computed, with their transforms, which are built from React Native's transform
+operations, CSS's transform functions as GSK's are, so GSK knows 2D transforms as such.
+
+### Component views
+
+Components register in a `ComponentRegistry`: a descriptor for the shadow tree and, when a
+plain view is not enough, a `ComponentView`, the counterpart of iOS's component views and
+Android's view managers. It gets each mount's changes as iOS's do: `updateProps`,
+`updateState` and `updateLayoutMetrics` with the old values, then `finalizeUpdates`. The base
+class keeps the props, event emitter and layout metrics. A component view:
+
+- adds its content to its view: a GTK widget (`setViewNativeChild`), which fills the view
+  inside its border and padding, or its own drawing (`snapshotContent`, as iOS's
+  `drawRect`);
+- runs the commands JavaScript dispatches (`runCommand`);
+- decides where React children go (`mountChild`), as ScrollView puts its content in its
+  viewport;
+- picks where a touch's events go (`touchEventEmitterAtPoint`), as a paragraph sends them to
+  the nested Text under the pointer.
+
+The built-in components register in `BuiltInComponents.cpp`:
+
+- **Text** is measured and drawn with the same Pango layout
+  (`TextLayoutManager::createLayout`), so measurement and drawing cannot disagree.
+- **Image** follows Fabric's design, as on iOS: the shadow node picks a source and asks the
+  image manager, which loads it with the host's image loader (`ImageLoader.cpp`), over
+  libsoup, and decodes it with glycin, in a sandbox. `ImageComponentView` follows the request
+  in the node's state, sends the load events and draws the texture. The same loader serves
+  `Image.getSize` and `prefetch`. React Native finds a bundle's assets next to the script the
+  host reports, in iOS's layout.
+- **ScrollView** is a `GtkScrolledWindow` in the view, with the content in its
+  `GtkViewport`, so it scrolls as the rest of GTK does.
+- **TextInput** uses upstream's iOS flavor, which is plain C++, and follows the iOS
+  implementation's event counting (`RCTTextInputComponentView.mm`). Its editor is a `GtkText`
+  or a `GtkTextView` behind one interface, as iOS's `RCTBackedTextInputViewProtocol`.
+- **Switch** uses iOS's shadow node, sized as a `GtkSwitch`, and **ActivityIndicator** the
+  codegen one; their views drive a `GtkSwitch` and a `GtkSpinner`, styled through
+  `WidgetStyle.h`.
+
+Hit testing finds views inside any GTK widget a component adds, such as a ScrollView's
+viewport, and maps points with `gtk_widget_compute_point`, so it follows transforms and
+scrolling.
+
+## Input
+
+Presses become React Native's touch events (`SurfaceTouchHandler`) and pointer events
+(`SurfacePointerHandler`, as iOS's `RCTSurfacePointerHandler`): down, up, cancel, move, leave,
+and click when the primary button is released over the pressed view or an ancestor. Their
+press gestures are grouped, so both see every press, as iOS's recognizers do. React Native
+derives enter, leave, over and out from these, and `Pressable` hovers with pointer events (the
+`shouldPressibilityUseW3CPointerEventsForHover` feature flag). Keyboard focus is described in
+[its own page](/architecture/focus/).
+
+## Animations
+
+`Animated`'s native driver is React Native's C++ Animated (`cxxNativeAnimatedEnabled`), which
+`AnimatedModuleProvider.cpp` provides, with new animated nodes for each React instance, as a
+reload replaces the UI manager they update. Its frames come from a tick callback on the
+window, added while an animation runs and removed when it ends. The values it animates reach
+views as direct prop updates (`synchronouslyUpdateViewOnUIThread`), as on iOS.
+
+## The window
+
+Layout uses the window surface's fractional scale, and runs again when it changes.
+`WindowState` holds what `Dimensions`, `PixelRatio` and `AppState` report: the window's and
+the screen's sizes, the scale, the font scale from GTK's text scaling, and the window's focus
+and visibility. `Appearance` reports and sets GTK's color scheme, so GTK's widgets follow the
+app's.
+
+## Native modules
+
+The host's modules, in `src/modules`, replace ReactCxxPlatform's placeholders and add what it
+lacks. ReactCxxPlatform implements the Android flavor of React Native's module specs; where
+upstream's JavaScript takes its iOS path on `gtk`, as `Linking` and `Alert` do, the host
+implements iOS's spec. Dialogs and launchers take the app's window as their parent.
+
+## Development builds
+
+Development (Debug) builds show what React Native shows while developing, over the app:
+LogBox, in a surface of its own, which runs while LogBox shows (`LogBoxSurface`, as Android's
+`LogBoxDialogSurfaceDelegate`), and ReactCxxPlatform's dev UI: the loading banner, and the bar
+while DevTools pauses the app (`DevUI`). They also have the [development
+aids](/guides/testing/#development-aids) the tests use. Release builds build none of them.
