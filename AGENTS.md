@@ -26,7 +26,11 @@ never copy upstream code except through the mechanisms below.
   reference for building ReactCommon and ReactCxxPlatform with CMake on Linux.
   - `host/cmake/Dependencies.cmake` does what upstream's Gradle tasks do: downloads the pinned
     third-party libraries and Hermes, prepares them, and runs codegen. Archive hashes are pinned
-    there; update them together with the versions.
+    there; update them together with the versions. The libraries build with ReactAndroid's CMake
+    files, which the npm package ships, or with the host's own (`host/cmake/third-party`) where
+    ReactAndroid's need the Android NDK (boost, folly) or do not exist (nlohmann_json). Update
+    those with the versions too. Never build from Fantom's or other files under upstream's
+    `private/`: they are not published and can change without notice.
   - `host/cmake/ReactNative.cmake` adds the upstream modules, following Fantom's list.
   - `host/platform` holds the GTK versions of ReactCommon's platform-specific parts, laid out
     like ReactCommon's `platform/<name>` directories. To replace one, drop the upstream module

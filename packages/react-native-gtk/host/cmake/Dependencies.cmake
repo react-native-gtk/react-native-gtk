@@ -83,8 +83,12 @@ function(rngtk_copy_if_different source destination)
   file(COPY_FILE "${source}" "${destination}" ONLY_IF_DIFFERENT)
 endfunction()
 
+# Each library builds with ReactAndroid's CMake file, or with the host's own
+# (cmake/third-party) where ReactAndroid's only builds with the Android NDK, or
+# where it has none. The host's describe the versions pinned here, and change
+# with them.
 set(react_android_third_party "${REACT_ANDROID_DIR}/src/main/jni/third-party")
-set(fantom_third_party "${REACT_NATIVE_DIR}/private/react-native-fantom/tester/third-party")
+set(host_third_party "${CMAKE_CURRENT_LIST_DIR}/third-party")
 
 # --- Boost (headers only) ---------------------------------------------------
 
@@ -93,9 +97,7 @@ rngtk_fetch_archive(boost
   c0685b68dd44cc46574cce86c4e17c0f611b15e195be9848dfd0769a0a207628
   "${RNGTK_THIRD_PARTY_DIR}/boost/boost_1_83_0"
   PATTERNS boost_1_83_0/boost)
-# Fantom's CMake file, as the NDK one does not build on desktop. It finds the
-# headers through REACT_THIRD_PARTY_NDK_DIR.
-rngtk_copy_if_different("${fantom_third_party}/boost/CMakeLists.txt"
+rngtk_copy_if_different("${host_third_party}/boost/CMakeLists.txt"
   "${RNGTK_THIRD_PARTY_DIR}/boost/CMakeLists.txt")
 
 # --- double-conversion ------------------------------------------------------
@@ -136,7 +138,7 @@ rngtk_fetch_archive(folly
   https://github.com/facebook/folly/archive/v2024.11.18.00.tar.gz
   b2c6879ba8ba625218d1ab9eefcc1611a9003d05bc2cb1a38f3bae21892e5167
   "${RNGTK_THIRD_PARTY_DIR}/folly")
-rngtk_copy_if_different("${fantom_third_party}/folly/CMakeLists.txt"
+rngtk_copy_if_different("${host_third_party}/folly/CMakeLists.txt"
   "${RNGTK_THIRD_PARTY_DIR}/folly/CMakeLists.txt")
 
 # --- glog ---------------------------------------------------------------------
@@ -190,7 +192,7 @@ rngtk_fetch_archive(nlohmann_json
   https://github.com/nlohmann/json/archive/v3.11.2.tar.gz
   d69f9deb6a75e2580465c6c4c5111b89c4dc2fa94e3a85fcd2ffcd9a143d9273
   "${RNGTK_THIRD_PARTY_DIR}/nlohmann_json")
-rngtk_copy_if_different("${fantom_third_party}/nlohmann_json/CMakeLists.txt"
+rngtk_copy_if_different("${host_third_party}/nlohmann_json/CMakeLists.txt"
   "${RNGTK_THIRD_PARTY_DIR}/nlohmann_json/CMakeLists.txt")
 
 # The third-party CMake files above use these variables.
@@ -206,9 +208,6 @@ endforeach()
 # so their warnings do not fail React Native's code.
 set_target_properties(boost double-conversion fast_float fmt folly_runtime glog
   nlohmann_json PROPERTIES SYSTEM TRUE)
-# folly picks up React Native's -Werror through fast_float, and uses
-# std::unexpected_handler, which libstdc++ 16 deprecates.
-target_compile_options(folly_runtime PRIVATE -Wno-error=deprecated-declarations)
 
 # --- Hermes -------------------------------------------------------------------
 
