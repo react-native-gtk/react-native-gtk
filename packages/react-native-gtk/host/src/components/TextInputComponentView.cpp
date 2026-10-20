@@ -162,7 +162,10 @@ void TextInputComponentView::applyTextAttributes(
 void TextInputComponentView::updatePlaceholder() {
   const auto* props = textInputProps();
   if (props == nullptr || props->placeholder.empty() || !text().empty()) {
-    setViewText(view_, ViewText{});
+    if (placeholderLayout_) {
+      placeholderLayout_.reset();
+      gtk_widget_queue_draw(GTK_WIDGET(view_));
+    }
     return;
   }
 
@@ -193,12 +196,26 @@ void TextInputComponentView::updatePlaceholder() {
   if (themeColor) {
     removeTextColors(layout.get());
   }
-  setViewText(
-      view_,
-      ViewText{
-          .layout = layout.release(),
-          .origin = {static_cast<float>(insets.left), static_cast<float>(y)},
-          .themeColorOpacity = themeColor ? kDefaultPlaceholderOpacity : 1});
+  placeholderLayout_ = std::move(layout);
+  placeholderOrigin_ = {static_cast<float>(insets.left), static_cast<float>(y)};
+  placeholderThemeColorOpacity_ = themeColor ? kDefaultPlaceholderOpacity : 1;
+  gtk_widget_queue_draw(GTK_WIDGET(view_));
+}
+
+void TextInputComponentView::snapshotContent(
+    GtkSnapshot* snapshot,
+    const GskRoundedRect& /*paddingBox*/) {
+  if (!placeholderLayout_) {
+    return;
+  }
+  gtk_snapshot_save(snapshot);
+  gtk_snapshot_translate(snapshot, &placeholderOrigin_);
+  // A placeholder without a color takes the theme's text color, dimmed.
+  GdkRGBA color;
+  gtk_widget_get_color(GTK_WIDGET(view_), &color);
+  color.alpha *= placeholderThemeColorOpacity_;
+  gtk_snapshot_append_layout(snapshot, placeholderLayout_.get(), &color);
+  gtk_snapshot_restore(snapshot);
 }
 
 Float TextInputComponentView::singleLineBaseline() const {

@@ -25,8 +25,12 @@ class ImageComponentView
  protected:
   void updateState(const State::Shared& state, const State::Shared& oldState)
       override;
-  // Shows the image with the current props, state and layout.
+  // Draws the image again with the current props, state and layout.
   void finalizeUpdates(UpdateMask updateMask) override;
+  // Draws the image in the content box, as resizeMode says, clipped inside
+  // the border.
+  void snapshotContent(GtkSnapshot* snapshot, const GskRoundedRect& paddingBox)
+      override;
 
  private:
   class Observer;
@@ -38,8 +42,6 @@ class ImageComponentView
   void onProgress(double progress, int64_t loaded, int64_t total);
   void onImage(GtkImageLoader::Texture texture);
   void onFailure(const ImageErrorInfo& error);
-
-  void updateViewImage();
 
   // The state whose request the view follows.
   std::shared_ptr<const ImageShadowNode::ConcreteState> state_;

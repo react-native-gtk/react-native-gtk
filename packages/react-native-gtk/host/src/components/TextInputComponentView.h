@@ -50,6 +50,9 @@ class TextInputComponentView : public ComponentView,
   // Applies the state's text, the text attributes and the placeholder, which
   // depend on the props, the state and the layout together.
   void finalizeUpdates(UpdateMask updateMask) override;
+  // Draws the placeholder while the input is empty.
+  void snapshotContent(GtkSnapshot* snapshot, const GskRoundedRect& paddingBox)
+      override;
 
  private:
   void setEditor(std::unique_ptr<TextInputEditor> editor);
@@ -91,6 +94,12 @@ class TextInputComponentView : public ComponentView,
   std::shared_ptr<const TextInputShadowNode::ConcreteState> state_;
   // The state whose text the editor was last given, or null for a new editor.
   std::shared_ptr<const TextInputShadowNode::ConcreteState> appliedState_;
+  // The placeholder, laid out, or null while none shows, and where its top
+  // left corner goes. Runs that set no color take the theme's text color at
+  // the opacity.
+  PangoLayoutPtr placeholderLayout_;
+  graphene_point_t placeholderOrigin_{};
+  float placeholderThemeColorOpacity_{1};
   // What the editor's text was last styled with.
   std::optional<TextAttributes> appliedTextAttributes_;
   // Counts native edits, so React Native can tell when JavaScript has seen

@@ -3,8 +3,10 @@
 #include "mounting/ComponentView.h"
 
 #include <react/renderer/components/text/ParagraphShadowNode.h>
+#include <react/renderer/textlayoutmanager/TextLayoutManager.h>
 
 #include <memory>
+#include <optional>
 
 namespace rngtk {
 
@@ -21,9 +23,15 @@ class ParagraphComponentView : public ComponentView {
       override;
   // Lays the text out again when its state or the paragraph's layout changed.
   void finalizeUpdates(UpdateMask updateMask) override;
+  void snapshotContent(GtkSnapshot* snapshot, const GskRoundedRect& paddingBox)
+      override;
 
  private:
   std::shared_ptr<const ParagraphShadowNode::ConcreteState> state_;
+  // The text, laid out, and where its top left corner goes.
+  PangoLayoutPtr layout_;
+  graphene_point_t origin_{};
+  std::optional<graphene_rect_t> clip_;
 };
 
 } // namespace rngtk

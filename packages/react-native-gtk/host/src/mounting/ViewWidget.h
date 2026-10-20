@@ -53,14 +53,16 @@ void setViewTransform(RngtkView* view, GskTransform* transform);
 
 void setViewStyle(RngtkView* view, const ViewStyle& style);
 
-// Draws `text` over the background, below the children. Takes ownership of
-// its layout, which can be null to draw no text.
-void setViewText(RngtkView* view, const ViewText& text);
+// Draws a component's content, such as an image or text, in the view's
+// coordinates: above the background and inset shadows, below the children
+// and the border. `paddingBox` is the view inside its border, with its
+// rounded corners. Null draws none.
+using ViewContentSnapshot = std::function<
+    void(GtkSnapshot* snapshot, const GskRoundedRect& paddingBox)>;
 
-// Draws `image` above the background, below the text and children, clipped
-// to the inside of the border. The view keeps its own reference to the
-// texture.
-void setViewImage(RngtkView* view, const ViewImage& image);
+void setViewContentSnapshot(
+    RngtkView* view,
+    ViewContentSnapshot snapshotContent);
 
 void setViewPointerEvents(
     RngtkView* view,

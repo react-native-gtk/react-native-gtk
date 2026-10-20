@@ -12,8 +12,7 @@ struct ViewState {
   facebook::react::Rect frame;
   GskTransform* transform{nullptr};
   rngtk::ViewStyle style;
-  rngtk::ViewText text;
-  rngtk::ViewImage image;
+  rngtk::ViewContentSnapshot snapshotContent;
   // A GTK widget showing the view's content, such as a text editor.
   GtkWidget* nativeChild{nullptr};
   facebook::react::EdgeInsets nativeChildInsets{};
@@ -55,8 +54,6 @@ void rngtk_view_dispose(GObject* object) {
 
 void rngtk_view_finalize(GObject* object) {
   auto* state = RNGTK_VIEW(object)->state;
-  g_clear_object(&state->text.layout);
-  g_clear_object(&state->image.texture);
   gsk_transform_unref(state->transform);
   delete state;
   G_OBJECT_CLASS(rngtk_view_parent_class)->finalize(object);
@@ -147,10 +144,9 @@ void rngtk_view_snapshot(GtkWidget* widget, GtkSnapshot* snapshot) {
   rngtk::snapshotBoxShadows(style, outline, /*inset=*/false, snapshot);
   rngtk::snapshotBackground(style, outline, snapshot);
   rngtk::snapshotBoxShadows(style, outline, /*inset=*/true, snapshot);
-  rngtk::snapshotImage(state.image, style, outline, snapshot);
-  GdkRGBA themeColor;
-  gtk_widget_get_color(widget, &themeColor);
-  rngtk::snapshotText(state.text, themeColor, snapshot);
+  if (state.snapshotContent) {
+    state.snapshotContent(snapshot, rngtk::viewPaddingBox(style, outline));
+  }
 
   if (style.clipsChildren) {
     gtk_snapshot_push_rounded_clip(snapshot, &outline);
@@ -396,20 +392,10 @@ void setViewStyle(RngtkView* view, const ViewStyle& style) {
   gtk_widget_queue_draw(GTK_WIDGET(view));
 }
 
-void setViewImage(RngtkView* view, const ViewImage& image) {
-  auto* state = view->state;
-  if (image.texture != nullptr) {
-    g_object_ref(image.texture);
-  }
-  g_clear_object(&state->image.texture);
-  state->image = image;
-  gtk_widget_queue_draw(GTK_WIDGET(view));
-}
-
-void setViewText(RngtkView* view, const ViewText& text) {
-  auto* state = view->state;
-  g_clear_object(&state->text.layout);
-  state->text = text;
+void setViewContentSnapshot(
+    RngtkView* view,
+    ViewContentSnapshot snapshotContent) {
+  view->state->snapshotContent = std::move(snapshotContent);
   gtk_widget_queue_draw(GTK_WIDGET(view));
 }
 

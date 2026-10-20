@@ -1,9 +1,5 @@
 #include "components/ParagraphComponentView.h"
 
-#include <react/renderer/textlayoutmanager/TextLayoutManager.h>
-
-#include <optional>
-
 namespace rngtk {
 
 void ParagraphComponentView::updateState(
@@ -39,23 +35,36 @@ void ParagraphComponentView::finalizeUpdates(UpdateMask updateMask) {
   const auto& paragraphAttributes = data.paragraphAttributes;
   // numberOfLines without an ellipsis cuts the text at the paragraph's
   // bottom, which Pango cannot do by itself.
-  std::optional<graphene_rect_t> clip;
+  clip_.reset();
   if (paragraphAttributes.maximumNumberOfLines > 0 &&
       paragraphAttributes.ellipsizeMode == EllipsizeMode::Clip) {
-    clip = contentBox;
+    clip_ = contentBox;
   }
+  origin_ = contentBox.origin;
+  layout_ = textLayoutManager->createLayout(
+      data.attributedString, paragraphAttributes, contentBox.size.width);
+  gtk_widget_queue_draw(GTK_WIDGET(view_));
+}
 
-  setViewText(
-      view_,
-      ViewText{
-          .layout = textLayoutManager
-                        ->createLayout(
-                            data.attributedString,
-                            paragraphAttributes,
-                            contentBox.size.width)
-                        .release(),
-          .origin = contentBox.origin,
-          .clip = clip});
+void ParagraphComponentView::snapshotContent(
+    GtkSnapshot* snapshot,
+    const GskRoundedRect& /*paddingBox*/) {
+  if (!layout_) {
+    return;
+  }
+  if (clip_) {
+    gtk_snapshot_push_clip(snapshot, &*clip_);
+  }
+  gtk_snapshot_save(snapshot);
+  gtk_snapshot_translate(snapshot, &origin_);
+  // Runs that set no color take the theme's text color.
+  GdkRGBA themeColor;
+  gtk_widget_get_color(GTK_WIDGET(view_), &themeColor);
+  gtk_snapshot_append_layout(snapshot, layout_.get(), &themeColor);
+  gtk_snapshot_restore(snapshot);
+  if (clip_) {
+    gtk_snapshot_pop(snapshot);
+  }
 }
 
 } // namespace rngtk

@@ -6,6 +6,17 @@ namespace rngtk {
 
 using namespace facebook::react;
 
+ComponentView::ComponentView(RngtkView* view) : view_(view) {
+  setViewContentSnapshot(
+      view_, [this](GtkSnapshot* snapshot, const GskRoundedRect& paddingBox) {
+        snapshotContent(snapshot, paddingBox);
+      });
+}
+
+ComponentView::~ComponentView() {
+  setViewContentSnapshot(view_, nullptr);
+}
+
 ComponentView::UpdateMask ComponentView::changes(
     const ShadowView& oldShadowView,
     const ShadowView& newShadowView) {

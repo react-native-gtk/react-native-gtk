@@ -36,8 +36,8 @@ class ComponentView {
       const facebook::react::ShadowView& oldShadowView,
       const facebook::react::ShadowView& newShadowView);
 
-  explicit ComponentView(RngtkView* view) : view_(view) {}
-  virtual ~ComponentView() = default;
+  explicit ComponentView(RngtkView* view);
+  virtual ~ComponentView();
 
   ComponentView(const ComponentView&) = delete;
   ComponentView& operator=(const ComponentView&) = delete;
@@ -80,6 +80,15 @@ class ComponentView {
       const facebook::react::LayoutMetrics& /*oldLayoutMetrics*/) {}
   // After the update methods, with the parts that changed.
   virtual void finalizeUpdates(UpdateMask /*updateMask*/) {}
+
+  // Draws the component's content, such as an image or text, as iOS's
+  // component views do in drawRect: in the view's coordinates, above its
+  // background and below its children and border. `paddingBox` is the view
+  // inside its border, with its rounded corners. Call gtk_widget_queue_draw
+  // on the view when the content changes.
+  virtual void snapshotContent(
+      GtkSnapshot* /*snapshot*/,
+      const GskRoundedRect& /*paddingBox*/) {}
 
   // The props, once the view has some, as the component's own type.
   template <typename T>

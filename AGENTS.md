@@ -81,7 +81,8 @@ never copy upstream code except through the mechanisms below.
   - Components register in `ComponentRegistry`: a descriptor for the shadow tree and, when a
     plain view is not enough, a `ComponentView` (`host/src/components/`), the counterpart of
     iOS's component views and Android's view managers. It adds content to the instance's view,
-    runs commands, and decides where React children go (`mountChild`, as ScrollView puts its
+    a GTK widget (`setViewNativeChild`) or its own drawing (`snapshotContent`, as iOS's
+    `drawRect`, between the view's background and its children), runs commands, and decides where React children go (`mountChild`, as ScrollView puts its
     content in its viewport). It gets each mount's changes as iOS's component views do
     (`RCTMountingManager.mm`): every part when the view is inserted, only the changed ones on
     an update, through `updateProps`, `updateState` and `updateLayoutMetrics` with the old
@@ -94,7 +95,7 @@ never copy upstream code except through the mechanisms below.
     manager (`host/platform/.../imagemanager`, replacing ReactCommon's placeholder), which loads
     with the host's `GtkImageLoader` (`ImageLoader.cpp`, through the context container). The
     mounting layer's `ImageComponentView` observes the request in the node's state, sends the load
-    events and hands the texture to the view. The same loader serves ReactCxxPlatform's
+    events and draws the texture. The same loader serves ReactCxxPlatform's
     `ImageLoaderModule` (`Image.getSize`, `prefetch`, `queryCache`).
   - `Switch` and `ActivityIndicator` use the components JavaScript picks off Android, iOS's:
     upstream's `AppleSwitchShadowNode.h`, sized like a `GtkSwitch`

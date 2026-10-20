@@ -118,6 +118,10 @@ class ComponentView {
   // After them, with the parts that changed.
   virtual void finalizeUpdates(UpdateMask updateMask) {}
 
+  // Draws the component's content, as iOS's drawRect: above the view's
+  // background, below its children and border.
+  virtual void snapshotContent(GtkSnapshot* snapshot, const GskRoundedRect& paddingBox) {}
+
   Props::Shared props_;
   EventEmitter::Shared eventEmitter_;
   LayoutMetrics layoutMetrics_;
@@ -133,7 +137,9 @@ struct ComponentRegistry {
 Every component instance keeps an `RngtkView`, drawn with GSK like any view, so layout,
 backgrounds, borders, transforms, hit testing and pointer events work for all components.
 A component view adds its content to it: a native GTK widget through `setViewNativeChild`
-(Switch, TextInput, Adwaita's widgets), or drawing (Image). The `RngtkView` functions in
+(Switch, TextInput, Adwaita's widgets), or its own drawing in `snapshotContent` (Image,
+Text, TextInput's placeholder), which the view draws in CSS's order with its background,
+shadows and border. The `RngtkView` functions in
 `ViewWidget.h` become public API.
 
 The platform's own components (TextInput, Image, Switch, ActivityIndicator, ScrollView)
