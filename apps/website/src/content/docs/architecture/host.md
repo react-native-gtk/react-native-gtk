@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-The host, in `packages/react-native-gtk/host`, runs React Native on GTK. It builds on
+The host, in `packages/gtk/host`, runs React Native on GTK. It builds on
 `ReactCxxPlatform`, React Native's generic C++ platform: `ReactHost` runs Hermes and Fabric,
 and the host implements what is platform-specific, following what Android and iOS do in the
 same place. Upstream's Fantom test runner is the reference for building React Native's C++

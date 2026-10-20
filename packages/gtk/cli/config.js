@@ -53,7 +53,7 @@ function projectConfig(projectRoot, params) {
  *
  *   dependency: {platforms: {gtk: {
  *     cmakeTarget: 'rngtk::adwaita',
- *     packageHeader: 'react-native-adwaita/AdwaitaPackage.h',
+ *     packageHeader: 'rngtk-adwaita/AdwaitaPackage.h',
  *     packageFactory: 'rngtk::createAdwaitaPackage',
  *   }}}
  *

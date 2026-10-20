@@ -1,4 +1,4 @@
-#include <react-native-adwaita/AdwaitaPackage.h>
+#include <rngtk-adwaita/AdwaitaPackage.h>
 #include <rngtk/Host.h>
 
 // rngtk-adwaita-host, which runs this repository's apps with the Adwaita

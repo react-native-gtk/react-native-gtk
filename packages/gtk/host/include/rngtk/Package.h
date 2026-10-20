@@ -1,8 +1,8 @@
 #pragma once
 
-// What a native package, such as react-native-adwaita, builds on: the native
-// components and modules it provides, and the hooks it sets to change the
-// application. Part of the host's public API, versioned with the platform,
+// What a native package, such as @react-native-gtk/adwaita, builds on: the
+// native components and modules it provides, and the hooks it sets to change
+// the application. Part of the host's public API, versioned with the platform,
 // with React Native's own C++ API, such as TurboModule and the component
 // descriptors codegen generates.
 

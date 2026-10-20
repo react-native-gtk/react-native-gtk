@@ -1,14 +1,29 @@
 # React Native GTK
 
-React Native for Linux, rendered with GTK 4.
+Build Linux apps with React Native: add Linux to a cross-platform app, or build a GTK or a
+GNOME app.
 
-`@melix99/react-native-gtk` is an [out-of-tree platform](https://reactnative.dev/docs/out-of-tree-platforms),
-like React Native for Windows rather than a fork: an app adds it next to `react-native`, and
-runs on Linux with `Platform.OS === 'gtk'`, with React Native's JavaScript and C++ core
-(Fabric, Hermes, TurboModules) as upstream ships them. Every view is a GTK widget drawn with
-GSK, text is laid out with Pango, and inputs, switches and scroll views are GTK's own widgets.
+React Native GTK is an [out-of-tree platform](https://reactnative.dev/docs/out-of-tree-platforms),
+like React Native for Windows rather than a fork: apps run on Linux with
+`Platform.OS === 'gtk'`, with React Native's JavaScript and C++ core (Fabric, Hermes,
+TurboModules) as upstream ships them. Every view is a GTK widget drawn with GSK, text is laid
+out with Pango, and inputs, switches and scroll views are GTK's own widgets.
 
 ![Images in every resize mode, tinted, blurred and loaded over the network](apps/tests/references/images.png)
+
+## Three kinds of apps
+
+- **Cross-platform apps** add Linux next to Android and iOS, with `@react-native-gtk/gtk`, the
+  platform.
+- **GTK apps** are Linux apps that fit any desktop: the same platform, with GTK's own
+  components as they come.
+- **GNOME apps** also add `@react-native-gtk/adwaita`, for libadwaita's style and, as they
+  come, its components.
+
+| Package | Purpose |
+| --- | --- |
+| [`@react-native-gtk/gtk`](packages/gtk) | The platform: React Native rendered with GTK 4 |
+| [`@react-native-gtk/adwaita`](packages/adwaita) | Makes the app a GNOME app, with libadwaita |
 
 ## Status
 
@@ -20,9 +35,10 @@ and the [roadmap](apps/website/src/content/docs/getting-started/roadmap.md) what
 
 ## Using it in an app
 
-The package is not published yet. Once it is, an app will:
+The packages are not published yet. Once they are, an app will:
 
-1. add `@melix99/react-native-gtk` next to `react-native`;
+1. add `@react-native-gtk/gtk` next to `react-native`, and `@react-native-gtk/adwaita` for a
+   GNOME app;
 2. run `npx react-native init-gtk`, which adds `gtk/`, the app's native project, as `android/`
    and `ios/` are for the other platforms;
 3. build it with CMake, which links the app's native packages, and run it.

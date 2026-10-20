@@ -5,10 +5,10 @@ const workspaceRoot = path.resolve(__dirname, '../..');
 
 const config = {
   // Dependencies are hoisted to the workspace root, and the platform package
-  // is a symlink to packages/react-native-gtk.
+  // is a symlink to packages/gtk.
   watchFolders: [
     path.join(workspaceRoot, 'node_modules'),
-    path.join(workspaceRoot, 'packages/react-native-gtk'),
+    path.join(workspaceRoot, 'packages/gtk'),
   ],
 };
 

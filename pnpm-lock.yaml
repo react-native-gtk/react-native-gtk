@@ -205,9 +205,9 @@ importers:
 
   apps/playground:
     dependencies:
-      '@melix99/react-native-gtk':
+      '@react-native-gtk/gtk':
         specifier: workspace:*
-        version: link:../../packages/react-native-gtk
+        version: link:../../packages/gtk
       react:
         specifier: 'catalog:'
         version: 19.3.0
@@ -245,9 +245,9 @@ importers:
 
   apps/tests:
     dependencies:
-      '@melix99/react-native-gtk':
+      '@react-native-gtk/gtk':
         specifier: workspace:*
-        version: link:../../packages/react-native-gtk
+        version: link:../../packages/gtk
       react:
         specifier: 'catalog:'
         version: 19.3.0
@@ -304,13 +304,13 @@ importers:
         specifier: ^0.34.0
         version: 0.34.5
 
-  packages/react-native-adwaita:
+  packages/adwaita:
     dependencies:
-      '@melix99/react-native-gtk':
+      '@react-native-gtk/gtk':
         specifier: workspace:*
-        version: link:../react-native-gtk
+        version: link:../gtk
 
-  packages/react-native-gtk:
+  packages/gtk:
     devDependencies:
       react:
         specifier: 'catalog:'

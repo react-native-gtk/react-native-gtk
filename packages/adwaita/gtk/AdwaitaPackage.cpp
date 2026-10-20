@@ -1,4 +1,4 @@
-#include <react-native-adwaita/AdwaitaPackage.h>
+#include <rngtk-adwaita/AdwaitaPackage.h>
 
 #include <adwaita.h>
 
@@ -23,7 +23,7 @@ AdwColorScheme adwaitaColorScheme(GtkInterfaceColorScheme colorScheme) {
 class AdwaitaPackage : public Package {
  public:
   std::string name() const override {
-    return "@melix99/react-native-adwaita";
+    return "@react-native-gtk/adwaita";
   }
 
   void configureApplication(ApplicationConfig& config) override {

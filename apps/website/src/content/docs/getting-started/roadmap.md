@@ -1,6 +1,6 @@
 ---
 title: Roadmap
-description: What is planned next, from components to prebuilt hosts and Flatpak.
+description: What is planned next, from components and the ecosystem's packages to prebuilt hosts and Flatpak.
 sidebar:
   order: 4
 ---
@@ -14,6 +14,19 @@ This page collects what is planned.
 - `Alert.prompt`'s text fields, and apps receiving URLs through `Linking`.
 - Key events (`onKeyDown`, `onKeyUp`) and `ref.focus()` on views, once React Native releases
   them (see [keyboard focus](/architecture/focus/)).
+
+## The ecosystem
+
+The packages grow to serve each kind of app:
+
+- **GTK's own components**, in `@react-native-gtk/gtk`, next to React Native's, as React Native
+  for Windows ships Windows' own: menus and popovers, header bars, file dialogs. They work on
+  any desktop, so GTK apps and GNOME apps both use them.
+- **Desktop integration**, in a package of its own, such as `@react-native-gtk/portals`:
+  freedesktop's portals for opening files, notifications and opening URIs, which every
+  desktop implements, so cross-platform apps fit in on Linux too.
+- **A CLI**, `@react-native-gtk/cli`, with a template for each kind of app: Linux added to an
+  existing app, a new GTK app, and a new GNOME app.
 
 ## Adwaita
 
@@ -55,4 +68,4 @@ Native's sources, as the `react-native` npm package does not include them all, a
   generated from those and its `app.json`.
 - **A prebuilt host.** The core and the host are prebuilt against those runtimes, which give
   them a stable ABI, and apps compile only their own packages.
-- **Publishing** the packages on npm, under the `@melix99` scope or an organization's.
+- **Publishing** the packages on npm, under the `@react-native-gtk` scope.

@@ -1,5 +1,5 @@
 {
-  "name": "@melix99/react-native-adwaita",
+  "name": "@react-native-gtk/adwaita",
   "version": "0.88.0-alpha.0",
   "description": "libadwaita for React Native GTK apps: GNOME's style, and its components",
   "license": "MIT",
@@ -8,6 +8,6 @@
     "react-native.config.js"
   ],
   "peerDependencies": {
-    "@melix99/react-native-gtk": "workspace:*"
+    "@react-native-gtk/gtk": "workspace:*"
   }
 }

@@ -8,7 +8,7 @@ sidebar:
 ## JavaScript
 
 React Native's CLI lets a platform package stand in for `react-native` when bundling for it.
-`@melix99/react-native-gtk` registers the `gtk` platform, so Metro resolves every
+`@react-native-gtk/gtk` registers the `gtk` platform, so Metro resolves every
 `react-native` import to it. The package is a copy of react-native's JavaScript, made when it
 is installed, plus `.gtk.js` variants of the modules that differ: upstream's Android or iOS
 variants reused as they are, or patched with exact text replacements, so upgrades flag any

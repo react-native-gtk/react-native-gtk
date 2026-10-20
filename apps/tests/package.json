@@ -8,7 +8,7 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@melix99/react-native-gtk": "workspace:*",
+    "@react-native-gtk/gtk": "workspace:*",
     "rngtk-test-package": "workspace:*",
     "react": "catalog:",
     "react-native": "catalog:"

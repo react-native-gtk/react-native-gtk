@@ -167,9 +167,9 @@ target_compile_options(rngtk-host PRIVATE -Wall -Werror)
 
 set(repository_dir "${CMAKE_CURRENT_SOURCE_DIR}/../../..")
 # Runs apps with the Adwaita package.
-add_subdirectory("${repository_dir}/packages/react-native-adwaita/gtk" react-native-adwaita)
+add_subdirectory("${repository_dir}/packages/adwaita/gtk" adwaita)
 add_executable(rngtk-adwaita-host
-  "${repository_dir}/packages/react-native-adwaita/gtk/HostMain.cpp")
+  "${repository_dir}/packages/adwaita/gtk/HostMain.cpp")
 target_link_libraries(rngtk-adwaita-host PRIVATE rngtk::adwaita)
 target_compile_options(rngtk-adwaita-host PRIVATE -Wall -Werror)
 # The apps' native projects: the playground's, and the tests app's, which

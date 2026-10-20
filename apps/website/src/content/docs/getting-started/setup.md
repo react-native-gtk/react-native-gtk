@@ -33,6 +33,6 @@ The first configure downloads React Native's third-party C++ libraries and Herme
 200 MB), and the first build compiles all of them, which takes a while. Later builds are
 incremental. `pnpm build:host` is CMake underneath: to configure differently, for example
 with `-DCMAKE_CXX_COMPILER_LAUNCHER=ccache` to speed up rebuilds from scratch, run
-`cmake -S packages/react-native-gtk/host -B build/host -G Ninja` yourself first.
+`cmake -S packages/gtk/host -B build/host -G Ninja` yourself first.
 
 Next, [run an app](/getting-started/running/).

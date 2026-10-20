@@ -3,8 +3,8 @@
   "private": true,
   "scripts": {
     "postinstall": "pnpm sync",
-    "sync": "pnpm --filter @melix99/react-native-gtk sync",
-    "build:host": "test -f build/host/build.ninja || cmake -S packages/react-native-gtk/host -B build/host -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++; cmake --build build/host",
+    "sync": "pnpm --filter @react-native-gtk/gtk sync",
+    "build:host": "test -f build/host/build.ninja || cmake -S packages/gtk/host -B build/host -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++; cmake --build build/host",
     "start": "pnpm --filter playground start",
     "bundle:gtk": "pnpm --filter playground bundle:gtk",
     "test:host": "pnpm --filter host-tests test",

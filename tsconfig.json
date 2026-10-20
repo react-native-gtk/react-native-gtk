@@ -12,7 +12,7 @@
     "verbatimModuleSyntax": true
   },
   "include": [
-    "packages/react-native-gtk/scripts/*.mts",
+    "packages/gtk/scripts/*.mts",
     "apps/tests/*.mts",
     "apps/website/scripts/*.ts"
   ]

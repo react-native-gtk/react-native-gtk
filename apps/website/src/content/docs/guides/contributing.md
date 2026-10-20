@@ -11,8 +11,8 @@ builds the host, [run an app](/getting-started/running/) runs the playground, an
 
 | Path | Contents |
 | --- | --- |
-| `packages/react-native-gtk` | The npm package: the `gtk` JavaScript, the CLI's `gtk` platform (`cli/`), the app template (`template/`), and the native host (`host/`) |
-| `packages/react-native-adwaita` | The [Adwaita package](/guides/adwaita/) |
+| `packages/gtk` | The npm package: the `gtk` JavaScript, the CLI's `gtk` platform (`cli/`), the app template (`template/`), and the native host (`host/`) |
+| `packages/adwaita` | The [Adwaita package](/guides/adwaita/) |
 | `apps/playground` | A demo app, for trying features by hand |
 | `apps/tests` | The screenshot tests: a screen per feature, the runner, and a native package for them (`test-package/`) |
 | `apps/website` | This website (Astro and Starlight) |

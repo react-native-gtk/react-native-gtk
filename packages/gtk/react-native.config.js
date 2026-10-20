@@ -15,7 +15,7 @@ const {projectConfig, dependencyConfig} = require('./cli/config');
 module.exports = {
   platforms: {
     gtk: {
-      npmPackageName: '@melix99/react-native-gtk',
+      npmPackageName: '@react-native-gtk/gtk',
       projectConfig,
       dependencyConfig,
     },

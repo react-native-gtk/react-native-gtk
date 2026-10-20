@@ -7,14 +7,14 @@ sidebar:
 
 How packages other than the platform add native code to a React Native GTK app: components,
 native modules and changes to the application itself. The first such package is
-`react-native-adwaita`, for GNOME apps built with libadwaita; later ones are third-party native
-modules and the Expo-like tooling.
+`@react-native-gtk/adwaita`, for GNOME apps built with libadwaita; later ones are third-party
+native modules and the Expo-like tooling.
 
 ## Adwaita
 
 Adwaita support is a package on top of the GTK platform, as Expo UI is on top of React Native
 for iOS and Android. The `gtk` platform renders React Native's core components;
-`react-native-adwaita` adds Adwaita's components and turns the app into an Adwaita app:
+`@react-native-gtk/adwaita` adds Adwaita's components and turns the app into an Adwaita app:
 `AdwApplication` (which loads libadwaita's stylesheet, so the core components' GTK widgets look
 Adwaita too), an `AdwApplicationWindow`, and the style manager's color scheme and accent color.
 What it needs from the platform, a way to add components and modules and to change how the
@@ -24,7 +24,7 @@ extension API. Apps that do not want the GNOME look never load libadwaita.
 ## What a native package contains
 
 ```
-react-native-adwaita/
+packages/adwaita/
   package.json              codegenConfig: the specs of its components and modules
   react-native.config.js    dependency.platforms.gtk: how to build and register it
   src/                      JavaScript: specs (codegenNativeComponent, TurboModule) and wrappers
