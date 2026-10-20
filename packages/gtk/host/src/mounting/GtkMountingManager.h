@@ -127,8 +127,9 @@ class GtkMountingManager
   // Whether mountPendingTransactions is running. Main thread only.
   bool isMounting_{false};
 
+  // Runs a task with the React instance's scheduler, at once. Main thread
+  // only.
   SchedulerTaskExecutor schedulerTaskExecutor_;
-  std::mutex schedulerTaskExecutorMutex_;
 };
 
 } // namespace rngtk

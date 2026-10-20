@@ -56,7 +56,6 @@ set(RNGTK_LIBRARY_VERSION_DEFINITIONS
   GDK_VERSION_MAX_ALLOWED=GDK_VERSION_4_24
   SOUP_VERSION_MIN_REQUIRED=SOUP_VERSION_3_0
   SOUP_VERSION_MAX_ALLOWED=SOUP_VERSION_3_0)
-find_package(OpenSSL REQUIRED)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(Dependencies)
@@ -71,7 +70,8 @@ add_library(rngtk_host STATIC
   src/MainThread.cpp
   src/Options.cpp
   src/Packages.cpp
-  src/ReactHostFactory.cpp
+  src/ReactHost.cpp
+  src/TimerRegistry.cpp
   src/WindowState.cpp
   src/components/ActivityIndicatorComponentView.cpp
   src/components/BuiltInComponents.cpp
@@ -83,6 +83,7 @@ add_library(rngtk_host STATIC
   src/components/textinput/MultilineTextInputEditor.cpp
   src/components/textinput/SingleLineTextInputEditor.cpp
   src/components/textinput/TextInputEditor.cpp
+  src/devsupport/DevServerHelper.cpp
   src/images/ImageLoader.cpp
   src/input/SurfacePointerHandler.cpp
   src/input/SurfaceTouchHandler.cpp

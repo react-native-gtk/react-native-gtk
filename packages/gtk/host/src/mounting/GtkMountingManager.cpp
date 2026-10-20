@@ -205,13 +205,8 @@ void GtkMountingManager::applyMount(
     applyMutation(mutation);
   }
 
-  SchedulerTaskExecutor schedulerTaskExecutor;
-  {
-    std::scoped_lock lock(schedulerTaskExecutorMutex_);
-    schedulerTaskExecutor = schedulerTaskExecutor_;
-  }
-  if (schedulerTaskExecutor) {
-    schedulerTaskExecutor([surfaceId](Scheduler& scheduler) {
+  if (schedulerTaskExecutor_) {
+    schedulerTaskExecutor_([surfaceId](Scheduler& scheduler) {
       scheduler.reportMount(surfaceId);
     });
   }
@@ -311,23 +306,17 @@ void GtkMountingManager::synchronouslyUpdateViewOnUIThread(
   if (view == views_.end() || shadowView == shadowViews_.end()) {
     return;
   }
-  SchedulerTaskExecutor schedulerTaskExecutor;
-  {
-    std::scoped_lock lock(schedulerTaskExecutorMutex_);
-    schedulerTaskExecutor = schedulerTaskExecutor_;
-  }
-  if (!schedulerTaskExecutor) {
+  if (!schedulerTaskExecutor_) {
     return;
   }
 
   // The view's props with the changed ones, parsed by its component's
-  // descriptor, as iOS does. React Native runs the task at once, on this
-  // thread, unless it is reloading the app.
+  // descriptor, as iOS does. The task runs at once, on this thread.
   // A copy, as updateView replaces the one it holds.
   const ShadowView oldShadowView = shadowView->second;
   ShadowView updatedShadowView = oldShadowView;
   bool updated = false;
-  schedulerTaskExecutor([&](Scheduler& scheduler) {
+  schedulerTaskExecutor_([&](Scheduler& scheduler) {
     const auto* componentDescriptor =
         scheduler.findComponentDescriptorByHandle_DO_NOT_USE_THIS_IS_BROKEN(
             updatedShadowView.componentHandle);
@@ -367,9 +356,8 @@ bool GtkMountingManager::hasComponent(const std::string& name) {
 
 void GtkMountingManager::setSchedulerTaskExecutor(
     SchedulerTaskExecutor&& schedulerTaskExecutor) noexcept {
-  // Called on the thread that creates or destroys the React instance, which
-  // is a reload thread when Metro reloads the app.
-  std::scoped_lock lock(schedulerTaskExecutorMutex_);
+  // Called on the main thread, as ReactHost creates and destroys the React
+  // instance there.
   schedulerTaskExecutor_ = std::move(schedulerTaskExecutor);
 }
 

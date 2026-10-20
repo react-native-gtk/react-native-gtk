@@ -17,8 +17,8 @@ to add one.
 
 ## The native host
 
-The host builds on `ReactCxxPlatform`, React Native's generic C++ platform: `ReactHost` runs
-Hermes and Fabric, and the host provides what is platform-specific:
+The host builds on ReactCommon, React Native's C++ core, as Android and iOS do: its
+`ReactHost` runs Hermes and Fabric, and it provides what is platform-specific:
 
 - **Mounting.** Fabric commits a shadow tree and hands the host its changes. Each view becomes
   a GTK widget that draws its background, borders, shadows and images with GSK, GTK's

@@ -1,0 +1,443 @@
+#include "ReactHost.h"
+
+#include "MainThread.h"
+#include "TimerRegistry.h"
+#include "devsupport/DevServerHelper.h"
+#include "devsupport/DevSettingsModule.h"
+
+#include <React/FeatureFlags.h>
+#include <ReactCommon/TurboModuleBinding.h>
+#include <cxxreact/JSBigString.h>
+#include <glog/logging.h>
+#include <react/devsupport/DevLoadingViewModule.h>
+#include <react/devsupport/LogBoxModule.h>
+#include <react/devsupport/PackagerConnection.h>
+#include <react/devsupport/SourceCodeModule.h>
+#include <react/devsupport/inspector/Inspector.h>
+#include <react/http/IHttpClient.h>
+#include <react/http/IWebSocketClient.h>
+#include <react/logging/DefaultLogger.h>
+#include <react/logging/DefaultOnJsErrorHandler.h>
+#include <react/logging/NativeExceptionsManager.h>
+#include <react/nativemodule/defaults/DefaultTurboModules.h>
+#include <react/renderer/componentregistry/native/NativeComponentRegistryBinding.h>
+#include <react/renderer/runtimescheduler/RuntimeScheduler.h>
+#include <react/renderer/scheduler/Scheduler.h>
+#include <react/renderer/scheduler/SchedulerDelegateImpl.h>
+#include <react/renderer/scheduler/SurfaceManager.h>
+#include <react/renderer/textlayoutmanager/TextLayoutManager.h>
+#include <react/runtime/JSRuntimeBindings.h>
+#include <react/runtime/ReactInstance.h>
+#include <react/runtime/TimerManager.h>
+#include <react/runtime/hermes/HermesInstance.h>
+#include <react/threading/MessageQueueThreadImpl.h>
+
+#include <gtk/gtk.h>
+
+namespace rngtk {
+
+using namespace facebook::react;
+
+namespace {
+
+class FeatureFlags : public ReactNativeFeatureFlagsDefaults {
+ public:
+  // Pressable's onHoverIn and onHoverOut then use pointer events, which the
+  // host sends. Otherwise they use mouse events, which only some
+  // out-of-tree platforms add to React Native's core.
+  bool shouldPressibilityUseW3CPointerEventsForHover() override {
+    return true;
+  }
+
+  // Animations with the native driver then use React Native's C++ Animated
+  // module, which the host provides, rather than Android's or iOS's.
+  bool cxxNativeAnimatedEnabled() override {
+    return true;
+  }
+};
+
+// The family of GTK's interface font, for text that sets no fontFamily.
+std::string interfaceFontFamily() {
+  gchar* fontName = nullptr;
+  g_object_get(gtk_settings_get_default(), "gtk-font-name", &fontName, nullptr);
+  PangoFontDescription* description =
+      pango_font_description_from_string(fontName != nullptr ? fontName : "");
+  const char* family = pango_font_description_get_family(description);
+  std::string result = family != nullptr ? family : "Sans";
+  pango_font_description_free(description);
+  g_free(fontName);
+  return result;
+}
+
+} // namespace
+
+void overrideFeatureFlags() {
+  ReactNativeFeatureFlags::override(std::make_unique<FeatureFlags>());
+}
+
+std::shared_ptr<const ContextContainer> createContextContainer(
+    const std::shared_ptr<ImageLoader>& imageLoader,
+    const std::shared_ptr<const WindowState>& windowState) {
+  auto contextContainer = std::make_shared<const ContextContainer>();
+  contextContainer->insert(DefaultFontFamilyKey, interfaceFontFamily());
+  contextContainer->insert(
+      GtkImageLoaderKey, std::shared_ptr<GtkImageLoader>(imageLoader));
+  contextContainer->insert(WindowState::kContextContainerKey, windowState);
+  return contextContainer;
+}
+
+struct ReactHost::Instance {
+  std::shared_ptr<MessageQueueThread> jsThread;
+  std::unique_ptr<ReactInstance> reactInstance;
+  std::unique_ptr<SchedulerDelegateImpl> schedulerDelegate;
+  std::unique_ptr<Scheduler> scheduler;
+  std::unique_ptr<SurfaceManager> surfaceManager;
+
+  // Stops its JavaScript, then destroys what ran it, in the order the
+  // scheduler and the instance depend on each other. Any thread.
+  ~Instance() {
+    jsThread->quitSynchronous();
+    surfaceManager.reset();
+    scheduler.reset();
+    schedulerDelegate.reset();
+    reactInstance.reset();
+  }
+};
+
+ReactHost::ReactHost(Config config) : config_(std::move(config)) {
+  if (const auto& devServer = config_.options.devServer) {
+    devServerHelper_ = std::make_unique<DevServerHelper>(
+        *devServer,
+        config_.options.appName,
+        g_get_host_name(),
+        config_.options.entry);
+  }
+}
+
+ReactHost::~ReactHost() {
+  // The replaced instance still uses the mounting manager, which must not go
+  // off the main thread.
+  if (teardown_ != nullptr) {
+    g_thread_join(teardown_);
+  }
+  if (instance_) {
+    detachInstance();
+  }
+}
+
+void ReactHost::startDevSupport() {
+  if (!devServerHelper_ || inspector_) {
+    return;
+  }
+  // Metro and the debugger call back on their own threads.
+  const auto reload = [weakThis = weak_from_this()] {
+    if (auto strongThis = weakThis.lock()) {
+      strongThis->reload();
+    }
+  };
+  inspector_ = std::make_shared<Inspector>(
+      config_.options.appName,
+      g_get_host_name(),
+      getWebSocketClientFactory(),
+      getHttpClientFactory());
+  inspector_->ensureHostTarget(
+      reload,
+      [weakDevUI = std::weak_ptr(config_.devUI)](
+          bool showOverlay, std::function<void()>&& resume) {
+        if (auto devUI = weakDevUI.lock()) {
+          if (showOverlay) {
+            devUI->showDebuggerOverlay(std::move(resume));
+          } else {
+            devUI->hideDebuggerOverlay();
+          }
+        }
+      });
+  packagerConnection_ = std::make_unique<PackagerConnection>(
+      getWebSocketClientFactory(),
+      devServerHelper_->packagerConnectionUrl(),
+      reload,
+      [] {});
+}
+
+void ReactHost::load(std::function<void(bool loaded)> onLoaded) {
+  startDevSupport();
+  if (!instance_) {
+    createInstance();
+  }
+  if (!devServerHelper_) {
+    onLoaded(loadBundleFile());
+    return;
+  }
+  if (config_.devUI) {
+    config_.devUI->showDownloadBundleProgress();
+  }
+  devServerHelper_->downloadBundle(
+      [weakThis = weak_from_this(),
+       onLoaded = std::move(onLoaded)](std::optional<std::string> script) {
+        auto strongThis = weakThis.lock();
+        if (!strongThis) {
+          return;
+        }
+        if (strongThis->config_.devUI) {
+          strongThis->config_.devUI->hideDownloadBundleProgress();
+        }
+        if (!script) {
+          onLoaded(strongThis->loadBundleFile());
+          return;
+        }
+        strongThis->sourceUrl_ = strongThis->devServerHelper_->bundleUrl();
+        auto& reactInstance = *strongThis->instance_->reactInstance;
+        reactInstance.loadScript(
+            std::make_unique<JSBigStdString>(std::move(*script)),
+            strongThis->sourceUrl_);
+        reactInstance.callFunctionOnModule(
+            "HMRClient",
+            "setup",
+            strongThis->devServerHelper_->hmrClientSetupArguments());
+        onLoaded(true);
+      });
+}
+
+bool ReactHost::loadBundleFile() {
+  const auto& path = config_.options.bundlePath;
+  if (path.empty() || !g_file_test(path.c_str(), G_FILE_TEST_IS_REGULAR)) {
+    return false;
+  }
+  std::unique_ptr<const JSBigFileString> script;
+  try {
+    script = JSBigFileString::fromPath(path);
+  } catch (const std::exception& error) {
+    LOG(ERROR) << error.what();
+    return false;
+  }
+  // React Native finds the bundle's assets next to the URI SourceCode
+  // reports.
+  gchar* canonical = g_canonicalize_filename(path.c_str(), nullptr);
+  gchar* uri = g_filename_to_uri(canonical, nullptr, nullptr);
+  sourceUrl_ = uri != nullptr ? uri : "";
+  g_free(uri);
+  g_free(canonical);
+  instance_->reactInstance->loadScript(std::move(script), path);
+  return true;
+}
+
+void ReactHost::reload() {
+  runOnMainThread([weakThis = weak_from_this()] {
+    auto strongThis = weakThis.lock();
+    if (!strongThis || !strongThis->devServerHelper_ ||
+        !strongThis->instance_) {
+      return;
+    }
+    // The new instance runs the surfaces that were running, which wait for
+    // its script.
+    const auto& surfaceManager = *strongThis->instance_->surfaceManager;
+    std::vector<SurfaceManager::SurfaceProps> surfaces;
+    for (const auto surfaceId : surfaceManager.getRunningSurfaces()) {
+      if (auto props = surfaceManager.getSurfaceProps(surfaceId)) {
+        surfaces.push_back(std::move(*props));
+      }
+    }
+    auto replaced = strongThis->detachInstance();
+    strongThis->createInstance();
+    for (const auto& surface : surfaces) {
+      strongThis->instance_->surfaceManager->startSurface(
+          surface.surfaceId,
+          surface.moduleName,
+          surface.props,
+          surface.layoutConstraints,
+          surface.layoutContext);
+    }
+    // Waits only when the app reloads again before the last replaced
+    // instance is gone.
+    if (strongThis->teardown_ != nullptr) {
+      g_thread_join(strongThis->teardown_);
+    }
+    strongThis->teardown_ = g_thread_new(
+        "rngtk-teardown",
+        [](gpointer instance) -> gpointer {
+          delete static_cast<Instance*>(instance);
+          return nullptr;
+        },
+        replaced.release());
+    strongThis->load([](bool loaded) {
+      if (!loaded) {
+        LOG(ERROR) << "Could not reload the app from Metro";
+      }
+    });
+  });
+}
+
+void ReactHost::createInstance() {
+  instance_ = std::make_unique<Instance>();
+  auto& instance = *instance_;
+  instance.jsThread = std::make_shared<MessageQueueThreadImpl>();
+  auto timerRegistry = std::make_unique<TimerRegistry>();
+  auto* timers = timerRegistry.get();
+  auto timerManager = std::make_shared<TimerManager>(std::move(timerRegistry));
+  timers->setTimerManager(timerManager);
+  instance.reactInstance = std::make_unique<ReactInstance>(
+      HermesInstance::createJSRuntime(
+          nullptr, instance.jsThread, /*allocInOldGenBeforeTTI=*/false),
+      instance.jsThread,
+      timerManager,
+      getDefaultOnJsErrorFunc(),
+      inspector_ ? inspector_->inspectorTarget().get() : nullptr);
+  auto& reactInstance = *instance.reactInstance;
+  timerManager->setRuntimeExecutor(reactInstance.getBufferedRuntimeExecutor());
+  config_.contextContainer->insert(
+      RuntimeSchedulerKey,
+      std::weak_ptr<RuntimeScheduler>(reactInstance.getRuntimeScheduler()));
+
+  SchedulerToolbox toolbox;
+  toolbox.contextContainer = config_.contextContainer;
+  toolbox.runtimeExecutor = reactInstance.getBufferedRuntimeExecutor();
+  toolbox.bridgelessBindingsExecutor =
+      reactInstance.getUnbufferedRuntimeExecutor();
+  toolbox.componentRegistryFactory =
+      config_.mountingManager->getComponentRegistryFactory();
+  toolbox.eventBeatFactory =
+      [runLoopObserverManager = config_.runLoopObserverManager,
+       runtimeScheduler = reactInstance.getRuntimeScheduler()](
+          std::shared_ptr<EventBeat::OwnerBox> ownerBox) {
+        return runLoopObserverManager->createEventBeat(
+            std::move(ownerBox), *runtimeScheduler);
+      };
+  instance.schedulerDelegate =
+      std::make_unique<SchedulerDelegateImpl>(config_.mountingManager);
+  instance.scheduler = std::make_unique<Scheduler>(
+      toolbox, nullptr, instance.schedulerDelegate.get());
+  instance.surfaceManager =
+      std::make_unique<SurfaceManager>(*instance.scheduler);
+  instance.schedulerDelegate->setUIManager(instance.scheduler->getUIManager());
+  // The mounting manager runs these on the main thread, and this host
+  // detaches the scheduler there.
+  config_.mountingManager->setSchedulerTaskExecutor(
+      [scheduler = instance.scheduler.get()](SchedulerTask&& task) {
+        task(*scheduler);
+      });
+  config_.mountingManager->setUIManager(instance.scheduler->getUIManager());
+
+  if (inspector_) {
+    inspector_->connectDebugger(devServerHelper_->inspectorUrl());
+  }
+
+  auto jsInvoker = reactInstance.createJSCallInvoker();
+  reactInstance.initializeRuntime(
+      {},
+      [weakThis = weak_from_this(),
+       weakMountingManager = std::weak_ptr(config_.mountingManager),
+       modules = config_.modules,
+       jsInvoker](facebook::jsi::Runtime& runtime) {
+        bindNativeLogger(runtime, getDefaultLogger());
+        bindHasComponentProvider(
+            runtime, [weakMountingManager](const std::string& name) {
+              auto mountingManager = weakMountingManager.lock();
+              return mountingManager && mountingManager->hasComponent(name);
+            });
+        TurboModuleBinding::install(
+            runtime,
+            [weakThis, modules, jsInvoker](
+                facebook::jsi::Runtime& /*runtime*/,
+                const std::string& name) -> std::shared_ptr<TurboModule> {
+              for (const auto& provider : modules) {
+                if (auto module = provider(name, jsInvoker)) {
+                  return module;
+                }
+              }
+              // The host outlives its instance, whose thread asks this.
+              if (auto strongThis = weakThis.lock()) {
+                if (auto module =
+                        strongThis->createInstanceModule(name, jsInvoker)) {
+                  return module;
+                }
+              }
+              if (auto module =
+                      DefaultTurboModules::getTurboModule(name, jsInvoker)) {
+                return module;
+              }
+              LOG(WARNING) << "No native module " << name;
+              return nullptr;
+            });
+      });
+}
+
+std::unique_ptr<ReactHost::Instance> ReactHost::detachInstance() {
+  if (inspector_) {
+    instance_->reactInstance->unregisterFromInspector();
+  }
+  instance_->surfaceManager->stopAllSurfaces();
+  config_.mountingManager->setSchedulerTaskExecutor(nullptr);
+  config_.contextContainer->erase(RuntimeSchedulerKey);
+  return std::move(instance_);
+}
+
+std::shared_ptr<TurboModule> ReactHost::createInstanceModule(
+    const std::string& name,
+    const std::shared_ptr<CallInvoker>& jsInvoker) {
+  if (name == SourceCodeModule::kModuleName) {
+    return std::make_shared<SourceCodeModule>(jsInvoker, sourceUrl_);
+  }
+  if (name == NativeExceptionsManager::kModuleName) {
+    return std::make_shared<NativeExceptionsManager>(
+        getDefaultOnJsErrorFunc(), jsInvoker);
+  }
+  if (name == DevSettingsModule::kModuleName && devServerHelper_) {
+    auto weakThis = weak_from_this();
+    return std::make_shared<DevSettingsModule>(
+        jsInvoker,
+        [weakThis] {
+          if (auto strongThis = weakThis.lock()) {
+            strongThis->reload();
+          }
+        },
+        [weakThis] {
+          runOnMainThread([weakThis] {
+            if (auto strongThis = weakThis.lock()) {
+              strongThis->devServerHelper_->openDebugger();
+            }
+          });
+        });
+  }
+  if (name == DevLoadingViewModule::kModuleName && config_.devUI) {
+    return std::make_shared<DevLoadingViewModule>(jsInvoker, config_.devUI);
+  }
+  if (name == LogBoxModule::kModuleName && config_.logBox) {
+    return std::make_shared<LogBoxModule>(jsInvoker, config_.logBox);
+  }
+  return nullptr;
+}
+
+void ReactHost::startSurface(
+    SurfaceId surfaceId,
+    const std::string& moduleName,
+    const LayoutConstraints& layoutConstraints,
+    const LayoutContext& layoutContext) {
+  instance_->surfaceManager->startSurface(
+      surfaceId,
+      moduleName,
+      folly::dynamic::object(),
+      layoutConstraints,
+      layoutContext);
+}
+
+void ReactHost::setSurfaceConstraints(
+    SurfaceId surfaceId,
+    const LayoutConstraints& layoutConstraints,
+    const LayoutContext& layoutContext) {
+  instance_->surfaceManager->constraintSurfaceLayout(
+      surfaceId, layoutConstraints, layoutContext);
+}
+
+void ReactHost::stopSurface(SurfaceId surfaceId) {
+  instance_->surfaceManager->stopSurface(surfaceId);
+}
+
+bool ReactHost::isSurfaceRunning(SurfaceId surfaceId) const {
+  return instance_->surfaceManager->isSurfaceRunning(surfaceId);
+}
+
+std::unordered_set<SurfaceId> ReactHost::runningSurfaces() const {
+  return instance_->surfaceManager->getRunningSurfaces();
+}
+
+} // namespace rngtk

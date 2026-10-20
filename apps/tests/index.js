@@ -11,6 +11,7 @@ import Images from './screens/Images';
 import LinkedPackage from './screens/LinkedPackage';
 import LinkingScreen from './screens/LinkingScreen';
 import PointerEvents from './screens/PointerEvents';
+import Reload from './screens/Reload';
 import ScrollViewScreen from './screens/ScrollViewScreen';
 import Shadows from './screens/Shadows';
 import Text from './screens/Text';
@@ -32,6 +33,7 @@ const screens = {
   LinkedPackage,
   Linking: LinkingScreen,
   PointerEvents,
+  Reload,
   ScrollView: ScrollViewScreen,
   Shadows,
   Text,

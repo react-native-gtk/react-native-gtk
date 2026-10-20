@@ -198,6 +198,14 @@ const SCENARIOS: Scenario[] = [
     ],
   },
   {name: 'dev-banner', screen: 'DevSupport', click: '124,240', dev: true},
+  // Pressed once, then reloaded: the app starts again, with no presses.
+  {
+    name: 'dev-reload',
+    screen: 'Reload',
+    click: '124,48;124,112',
+    dev: true,
+    screenshotDelay: 4000,
+  },
   {name: 'scroll-view', screen: 'ScrollView'},
   {name: 'scroll-view-scroll-to', screen: 'ScrollView', click: '124,44'},
   // Animations with the native driver: as the screen starts, after a press,

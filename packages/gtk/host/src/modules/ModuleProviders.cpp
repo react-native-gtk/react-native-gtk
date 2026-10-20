@@ -7,8 +7,14 @@
 #include "modules/LinkingModule.h"
 #include "modules/PlatformConstantsModule.h"
 
-#include <react/devsupport/SourceCodeModule.h>
+#include <react/http/IHttpClient.h>
+#include <react/http/IWebSocketClient.h>
 #include <react/io/ImageLoaderModule.h>
+#include <react/io/NetworkingModule.h>
+#include <react/io/WebSocketModule.h>
+#include <react/nativemodule/intersectionobserver/NativeIntersectionObserver.h>
+#include <react/nativemodule/mutationobserver/NativeMutationObserver.h>
+#include <react/nativemodule/resizeobserver/NativeResizeObserver.h>
 
 namespace rngtk {
 
@@ -17,11 +23,9 @@ using namespace facebook::react;
 TurboModuleProvider createModuleProvider(
     std::shared_ptr<WindowState> windowState,
     std::weak_ptr<IImageLoader> imageLoader,
-    std::string bundleUri,
     std::function<void(GtkInterfaceColorScheme)> setColorScheme) {
   return [windowState = std::move(windowState),
           imageLoader = std::move(imageLoader),
-          bundleUri = std::move(bundleUri),
           setColorScheme = std::move(setColorScheme)](
              const std::string& name,
              const std::shared_ptr<CallInvoker>& jsInvoker)
@@ -54,15 +58,31 @@ TurboModuleProvider createModuleProvider(
     if (name == LinkingModule::kModuleName) {
       return std::make_shared<LinkingModule>(jsInvoker);
     }
-    // React Native finds bundled assets next to the script this reports.
-    // ReactCxxPlatform reports none for a bundle file, unlike iOS and Android.
-    if (name == SourceCodeModule::kModuleName && !bundleUri.empty()) {
-      return std::make_shared<SourceCodeModule>(jsInvoker, bundleUri);
-    }
     // ReactCxxPlatform's, with the host's loader for Image.getSize, prefetch
     // and queryCache.
     if (name == ImageLoaderModule::kModuleName) {
       return std::make_shared<ImageLoaderModule>(jsInvoker, imageLoader);
+    }
+    // ReactCxxPlatform's, with the host's libsoup clients, for fetch,
+    // XMLHttpRequest and WebSocket.
+    if (name == NetworkingModule::kModuleName) {
+      return std::make_shared<NetworkingModule>(
+          jsInvoker, getHttpClientFactory());
+    }
+    if (name == WebSocketModule::kModuleName) {
+      return std::make_shared<WebSocketModule>(
+          jsInvoker, getWebSocketClientFactory());
+    }
+    // React Native's own, which its defaults only provide behind feature
+    // flags.
+    if (name == NativeIntersectionObserver::kModuleName) {
+      return std::make_shared<NativeIntersectionObserver>(jsInvoker);
+    }
+    if (name == NativeMutationObserver::kModuleName) {
+      return std::make_shared<NativeMutationObserver>(jsInvoker);
+    }
+    if (name == NativeResizeObserver::kModuleName) {
+      return std::make_shared<NativeResizeObserver>(jsInvoker);
     }
     return nullptr;
   };

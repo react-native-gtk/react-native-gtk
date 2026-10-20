@@ -9,19 +9,19 @@
 #include "MainThread.h"
 #include "Options.h"
 #include "Packages.h"
-#include "ReactHostFactory.h"
+#include "ReactHost.h"
 #include "WindowState.h"
 #include "images/ImageLoader.h"
 #include "input/SurfacePointerHandler.h"
 #include "input/SurfaceTouchHandler.h"
+#include "modules/AnimatedModuleProvider.h"
+#include "modules/ModuleProviders.h"
 #include "mounting/GtkMountingManager.h"
 
-#include <folly/dynamic.h>
 #include <glog/logging.h>
 #include <gtk/gtk.h>
 #include <react/renderer/core/LayoutConstraints.h>
 #include <react/renderer/core/LayoutContext.h>
-#include <react/runtime/ReactHost.h>
 #include <react/utils/RunLoopObserverManager.h>
 
 #include <iostream>
@@ -59,19 +59,19 @@ LayoutContext layoutContext(const rngtk::WindowState::Metrics& metrics) {
 // Lays the running surfaces out again as the window's metrics change.
 class SurfaceLayout : public rngtk::WindowState::Observer {
  public:
-  explicit SurfaceLayout(ReactHost& reactHost) : reactHost_(reactHost) {}
+  explicit SurfaceLayout(rngtk::ReactHost& reactHost) : reactHost_(reactHost) {}
 
   void windowStateChanged(const rngtk::WindowState& state) override {
     // React Native ignores constraints that have not changed.
     const auto metrics = state.metrics();
-    for (const auto surfaceId : reactHost_.getRunningSurfaces()) {
+    for (const auto surfaceId : reactHost_.runningSurfaces()) {
       reactHost_.setSurfaceConstraints(
           surfaceId, layoutConstraints(metrics), layoutContext(metrics));
     }
   }
 
  private:
-  ReactHost& reactHost_;
+  rngtk::ReactHost& reactHost_;
 };
 
 // What turns a surface view's input into React Native's events.
@@ -120,7 +120,7 @@ struct Host {
   std::shared_ptr<rngtk::GtkMountingManager> mountingManager;
   std::shared_ptr<RunLoopObserverManager> runLoopObserverManager;
   guint mainLoopObserverId{0};
-  std::unique_ptr<ReactHost> reactHost;
+  std::shared_ptr<rngtk::ReactHost> reactHost;
   std::shared_ptr<SurfaceLayout> surfaceLayout;
   SurfaceInput input;
   // In development builds: LogBox's surface, over the app's, and what React
@@ -165,7 +165,6 @@ void startDevSupport(Host& host) {
           host.reactHost->startSurface(
               kLogBoxSurfaceId,
               "LogBox",
-              folly::dynamic::object(),
               layoutConstraints(metrics),
               layoutContext(metrics));
         }
@@ -209,20 +208,21 @@ void onActivate(GtkApplication* application, gpointer data) {
 #ifdef RNGTK_DEV
   startDevSupport(*host);
 #endif
-  host->reactHost = rngtk::createReactHost(
-      options,
-      host->windowState,
-      host->imageLoader,
-      contextContainer,
-      host->mountingManager,
-      host->runLoopObserverManager,
-      rngtk::packageModuleProvider(host->packages),
-      host->config.setColorScheme,
-      host->window->window(),
-      host->devUI,
-      host->logBox);
-  host->surfaceLayout = std::make_shared<SurfaceLayout>(*host->reactHost);
-  host->windowState->addObserver(host->surfaceLayout);
+  host->reactHost = std::make_shared<rngtk::ReactHost>(rngtk::ReactHost::Config{
+      .options = options,
+      .contextContainer = contextContainer,
+      .mountingManager = host->mountingManager,
+      .runLoopObserverManager = host->runLoopObserverManager,
+      .modules =
+          {rngtk::packageModuleProvider(host->packages),
+           rngtk::createModuleProvider(
+               host->windowState,
+               host->imageLoader,
+               host->config.setColorScheme),
+           rngtk::createAnimatedModuleProvider(
+               GTK_WIDGET(host->window->window()))},
+      .devUI = host->devUI,
+      .logBox = host->logBox});
 
   GtkWidget* surfaceView = host->mountingManager->createSurfaceView(
       kSurfaceId, [window = host->window.get()](int /*width*/, int /*height*/) {
@@ -232,19 +232,34 @@ void onActivate(GtkApplication* application, gpointer data) {
   host->input =
       createSurfaceInput(surfaceView, kSurfaceId, host->mountingManager);
 
-  if (!host->reactHost->loadScript(options.bundlePath, options.entry)) {
-    printLoadError(options);
-    host->loadFailed = true;
-    g_application_quit(G_APPLICATION(application));
+  host->reactHost->load([host, application, surfaceView](bool loaded) {
+    if (!loaded) {
+      printLoadError(host->options);
+      host->loadFailed = true;
+      g_application_quit(G_APPLICATION(application));
+      return;
+    }
+#ifdef RNGTK_DEV
+    // Once the app runs, which input and screenshots are for.
+    rngtk::startDevelopmentAids(
+        host->window->window(),
+        surfaceView,
+        *host->input.touchHandler,
+        *host->input.pointerHandler);
+#endif
+  });
+  if (host->loadFailed) {
     return;
   }
+  host->surfaceLayout = std::make_shared<SurfaceLayout>(*host->reactHost);
+  host->windowState->addObserver(host->surfaceLayout);
+
   // At the default window size; the window reports its real size once it is
-  // shown.
+  // shown. React Native runs it once the app's JavaScript has loaded.
   const auto metrics = host->windowState->metrics();
   host->reactHost->startSurface(
       kSurfaceId,
       options.appName,
-      folly::dynamic::object(),
       layoutConstraints(metrics),
       layoutContext(metrics));
 
@@ -255,14 +270,6 @@ void onActivate(GtkApplication* application, gpointer data) {
         runLoopObserverManager->onRender();
       });
   gtk_window_present(host->window->window());
-
-#ifdef RNGTK_DEV
-  rngtk::startDevelopmentAids(
-      host->window->window(),
-      surfaceView,
-      *host->input.touchHandler,
-      *host->input.pointerHandler);
-#endif
 }
 
 void onShutdown(GApplication* /*application*/, gpointer data) {
@@ -273,10 +280,8 @@ void onShutdown(GApplication* /*application*/, gpointer data) {
   host->input = {};
   host->logBoxInput = {};
   host->surfaceLayout.reset();
-  if (host->reactHost) {
-    host->reactHost->stopAllSurfaces();
-    host->reactHost.reset();
-  }
+  // Stops the surfaces and the React instance.
+  host->reactHost.reset();
   host->devUI.reset();
   host->logBox.reset();
   host->mountingManager.reset();

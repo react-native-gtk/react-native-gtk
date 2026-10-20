@@ -5,11 +5,12 @@ sidebar:
   order: 2
 ---
 
-The host, in `packages/gtk/host`, runs React Native on GTK. It builds on
-`ReactCxxPlatform`, React Native's generic C++ platform: `ReactHost` runs Hermes and Fabric,
-and the host implements what is platform-specific, following what Android and iOS do in the
-same place. Upstream's Fantom test runner is the reference for building React Native's C++
-with CMake on Linux.
+The host, in `packages/gtk/host`, runs React Native on GTK. It builds on ReactCommon, React
+Native's C++ core, as Android and iOS do, and implements what is platform-specific, following
+what they do in the same place. It still uses some of `ReactCxxPlatform`, React Native's
+generic C++ platform: the networking, WebSocket and image loader modules, dev support's
+modules, and its connections to Metro and the debugger. Upstream's Fantom test runner is the
+reference for building React Native's C++ with CMake on Linux.
 
 ## Sources
 
@@ -21,13 +22,15 @@ The host's C++ is grouped as iOS groups its own. Includes are written from `src`
 | `src/Host.cpp` | The application's lifecycle: starts React Native and the window, and stops them |
 | `src/main.cpp` | `rngtk-host`, which runs apps with no native packages |
 | `src/AppWindow.cpp`, `src/WindowState.cpp` | The window, and what it reports to React Native |
-| `src/ReactHostFactory.cpp` | Creates and configures React Native's host, and its feature flags |
+| `src/ReactHost.cpp` | Runs React Native: the React instance, its surfaces and reloads, and its feature flags |
+| `src/TimerRegistry.cpp` | JavaScript's timers, as GLib timeouts |
 | `src/MainThread.cpp` | Running work on the main thread, and observing its main loop |
 | `src/mounting` | The mounting manager, the view widget and its drawing, the component registry |
 | `src/components` | The component views of the built-in components |
 | `src/modules` | The native modules the host provides, listed in `ModuleProviders.cpp` |
 | `src/images`, `src/network`, `src/input` | The image loader, the network clients, touch and pointer input |
-| `src/devsupport`, `src/DevelopmentAids.cpp` | What development builds show and simulate |
+| `src/devsupport` | Metro's connection and DevSettings, and what development builds show |
+| `src/DevelopmentAids.cpp` | The input and screenshots development builds simulate |
 | `platform` | GTK versions of React Native's platform-specific C++, laid out as ReactCommon's `platform/<name>` directories |
 | `cmake` | Building React Native's C++, its dependencies and packages' codegen |
 
@@ -42,9 +45,7 @@ for nlohmann_json, which has none. `cmake/ReactNative.cmake` adds React Native's
 The host replaces some of ReactCommon's platform-specific parts with its own, in `platform`:
 text layout, the image manager, the view props (which add `focusable`) and the switch's size.
 Each replaces an upstream module with a target of the same name, which builds the module's
-shared sources with the GTK ones. Upstream code itself is never changed; the one exception is
-patched at configure time by `rngtk_patch_source`, which fails if the patched line changes:
-`DevServerHelper.cpp` asks Metro for the Android bundle, a constant upstream.
+shared sources with the GTK ones. Upstream code itself is never changed.
 
 React Native's C++ builds with Clang only, with `-Werror`. The host's own code compiles with
 GTK's, GLib's and libsoup's version macros capped at the versions it requires, so it can use
@@ -74,8 +75,26 @@ React Native delivers events to JavaScript before each main loop iteration waits
 from a run loop observer (`observeMainLoop`). Nothing runs on the frame clock while the app is
 idle, so an idle app does not wake up; animations use it only while they run.
 
-The network clients, for `fetch`, WebSockets and Metro's connection, use libsoup on a thread
-of their own, as React Native waits for some requests on the main thread.
+The network clients React Native uses, for `fetch`, WebSockets, images and the debugger, use
+libsoup on a thread of their own, as React Native waits for some requests on the main thread.
+The host's own requests to Metro, for the bundle and to open the debugger, run on the main
+loop, asynchronously.
+
+## The React instance
+
+`ReactHost` runs React Native, as Android's `ReactHostImpl` and iOS's `RCTHost` do. It creates
+the React instance: Hermes on its JavaScript thread, the timers, which are GLib timeouts on
+the main loop, as Android runs them on its UI thread, Fabric's scheduler, and the native
+modules: the packages' first, then the host's (`ModuleProviders.cpp`), then those that belong
+to the instance, such as `SourceCode` and `DevSettings`, then React Native's defaults.
+
+The app's JavaScript comes from Metro, with the bundle file as the fallback, or from the bundle
+file. The bundle downloads in the background (`DevServerHelper`), so the window shows at once,
+with the loading banner; surfaces started before the script runs wait for it. Metro's reload,
+and `DevSettings.reload`, replace the instance on the main thread, and restart the surfaces
+that were running. The replaced instance is destroyed on a thread of its own, as destroying it
+waits for its JavaScript to stop, so the window never waits for JavaScript. From Metro, the
+host also turns on Fast Refresh and connects the debugger.
 
 ## Mounting
 
@@ -159,10 +178,11 @@ app's.
 
 ## Native modules
 
-The host's modules, in `src/modules`, replace ReactCxxPlatform's placeholders and add what it
-lacks. ReactCxxPlatform implements the Android flavor of React Native's module specs; where
-upstream's JavaScript takes its iOS path on `gtk`, as `Linking` and `Alert` do, the host
-implements iOS's spec. Dialogs and launchers take the app's window as their parent.
+The host's modules are in `src/modules`, with the networking, WebSocket and image loader
+modules it takes from ReactCxxPlatform, which implement the Android flavor of React Native's
+module specs. Where upstream's JavaScript takes its iOS path on `gtk`, as `Linking` and `Alert`
+do, the host implements iOS's spec. Dialogs and launchers take the app's window as their
+parent.
 
 ## Development builds
 
