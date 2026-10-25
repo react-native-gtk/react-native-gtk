@@ -122,7 +122,13 @@ void DevServerHelper::downloadBundle(
     g_object_unref(download_);
   }
   download_ = g_cancellable_new();
-  SoupMessage* message = soup_message_new("GET", bundleUrl().c_str());
+  const auto url = bundleUrl();
+  SoupMessage* message = soup_message_new("GET", url.c_str());
+  if (message == nullptr) {
+    LOG(WARNING) << "Metro's address gives no valid bundle URL: " << url;
+    done(std::nullopt);
+    return;
+  }
   soup_session_send_and_read_async(
       session_,
       message,
@@ -156,6 +162,10 @@ void DevServerHelper::openDebugger() const {
   const std::string url = "http://" + server_.host + ":" +
       std::to_string(server_.port) + "/open-debugger?device=" + deviceId_;
   SoupMessage* message = soup_message_new("POST", url.c_str());
+  if (message == nullptr) {
+    LOG(WARNING) << "Could not open the debugger: invalid URL " << url;
+    return;
+  }
   soup_session_send_and_read_async(
       session_,
       message,

@@ -2,16 +2,12 @@
 
 namespace rngtk {
 
-namespace {
-
 // What the connection's callback needs: the cancellable tells whether the
 // socket is still there.
-struct PendingConnection {
+struct DevServerWebSocket::PendingConnection {
   DevServerWebSocket* socket;
   GCancellable* cancellable;
 };
-
-} // namespace
 
 DevServerWebSocket::DevServerWebSocket(
     SoupSession* session,
@@ -25,7 +21,22 @@ DevServerWebSocket::DevServerWebSocket(
   } else if (httpUrl.starts_with("wss://")) {
     httpUrl.replace(0, 3, "https");
   }
+  auto* pending = new PendingConnection{
+      .socket = this, .cancellable = G_CANCELLABLE(g_object_ref(cancellable_))};
   SoupMessage* message = soup_message_new("GET", httpUrl.c_str());
+  if (message == nullptr) {
+    // Fails as connecting does, from the main loop.
+    g_idle_add_once(
+        [](gpointer data) {
+          connected(
+              static_cast<PendingConnection*>(data),
+              nullptr,
+              g_error_new_literal(
+                  G_IO_ERROR, G_IO_ERROR_INVALID_ARGUMENT, "Invalid URL"));
+        },
+        pending);
+    return;
+  }
   soup_session_websocket_connect_async(
       session,
       message,
@@ -34,9 +45,7 @@ DevServerWebSocket::DevServerWebSocket(
       G_PRIORITY_DEFAULT,
       cancellable_,
       onConnected,
-      new PendingConnection{
-          .socket = this,
-          .cancellable = G_CANCELLABLE(g_object_ref(cancellable_))});
+      pending);
   g_object_unref(message);
 }
 
@@ -66,11 +75,17 @@ void DevServerWebSocket::onConnected(
     GObject* session,
     GAsyncResult* result,
     gpointer data) {
-  std::unique_ptr<PendingConnection> pending{
-      static_cast<PendingConnection*>(data)};
   GError* error = nullptr;
   SoupWebsocketConnection* connection = soup_session_websocket_connect_finish(
       SOUP_SESSION(session), result, &error);
+  connected(static_cast<PendingConnection*>(data), connection, error);
+}
+
+void DevServerWebSocket::connected(
+    PendingConnection* pendingConnection,
+    SoupWebsocketConnection* connection,
+    GError* error) {
+  std::unique_ptr<PendingConnection> pending{pendingConnection};
   const bool destroyed = g_cancellable_is_cancelled(pending->cancellable);
   g_object_unref(pending->cancellable);
   if (destroyed) {

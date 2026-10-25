@@ -35,8 +35,15 @@ class DevServerWebSocket {
   void send(const std::string& message);
 
  private:
+  struct PendingConnection;
+
   static void
   onConnected(GObject* session, GAsyncResult* result, gpointer data);
+  // Takes the connection, or reports `error`, unless the socket is gone.
+  static void connected(
+      PendingConnection* pending,
+      SoupWebsocketConnection* connection,
+      GError* error);
   static void onMessage(
       SoupWebsocketConnection* connection,
       gint type,
