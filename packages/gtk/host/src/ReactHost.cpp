@@ -56,6 +56,12 @@ class FeatureFlags : public ReactNativeFeatureFlagsDefaults {
   bool cxxNativeAnimatedEnabled() override {
     return true;
   }
+
+  // React's commits then go to the shadow trees, and no branch of them waits
+  // for the scheduler delegate to merge it.
+  bool enableFabricCommitBranching() override {
+    return false;
+  }
 };
 
 // The family of GTK's interface font, for text that sets no fontFamily.
@@ -358,7 +364,6 @@ void ReactHost::createInstance() {
       toolbox, nullptr, instance.schedulerDelegate.get());
   instance.surfaceManager =
       std::make_unique<SurfaceManager>(*instance.scheduler);
-  instance.schedulerDelegate->setUIManager(instance.scheduler->getUIManager());
   // The mounting manager runs these on the main thread, and this host
   // detaches the scheduler there.
   config_.mountingManager->setSchedulerTaskExecutor(

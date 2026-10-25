@@ -3,7 +3,6 @@
 #include "mounting/GtkMountingManager.h"
 
 #include <react/renderer/scheduler/SchedulerDelegate.h>
-#include <react/renderer/uimanager/UIManager.h>
 
 #include <memory>
 
@@ -13,16 +12,12 @@ using namespace facebook::react;
 
 // What a React instance's scheduler tells the platform, as Android's
 // FabricUIManagerBinding hears it: its transactions and commands go to the
-// mounting manager, which the instances share, and its React revisions merge
-// into the instance's shadow trees. React Native calls it on the JavaScript
-// thread, and on the main thread for synchronous commits.
+// mounting manager, which the instances share. React Native calls it on the
+// JavaScript thread, and on the main thread for synchronous commits.
 class GtkSchedulerDelegate : public SchedulerDelegate {
  public:
   explicit GtkSchedulerDelegate(
       std::shared_ptr<GtkMountingManager> mountingManager);
-
-  // The instance's UI manager, once its scheduler exists.
-  void setUIManager(std::shared_ptr<UIManager> uiManager);
 
   void schedulerDidFinishTransaction(
       const std::shared_ptr<const MountingCoordinator>& mountingCoordinator)
@@ -30,7 +25,8 @@ class GtkSchedulerDelegate : public SchedulerDelegate {
   void schedulerShouldRenderTransactions(
       const std::shared_ptr<const MountingCoordinator>& mountingCoordinator)
       override;
-  void schedulerShouldMergeReactRevision(SurfaceId surfaceId) override;
+  // Only with commit branching, which the host keeps off.
+  void schedulerShouldMergeReactRevision(SurfaceId /*surfaceId*/) override {}
   void schedulerDidRequestPreliminaryViewAllocation(
       const ShadowNode& /*shadowNode*/) override {}
   void schedulerDidDispatchCommand(
@@ -59,7 +55,6 @@ class GtkSchedulerDelegate : public SchedulerDelegate {
 
  private:
   std::shared_ptr<GtkMountingManager> mountingManager_;
-  std::shared_ptr<UIManager> uiManager_;
 };
 
 } // namespace rngtk

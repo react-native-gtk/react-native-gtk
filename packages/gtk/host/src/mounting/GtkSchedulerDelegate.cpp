@@ -6,10 +6,6 @@ GtkSchedulerDelegate::GtkSchedulerDelegate(
     std::shared_ptr<GtkMountingManager> mountingManager)
     : mountingManager_(std::move(mountingManager)) {}
 
-void GtkSchedulerDelegate::setUIManager(std::shared_ptr<UIManager> uiManager) {
-  uiManager_ = std::move(uiManager);
-}
-
 void GtkSchedulerDelegate::schedulerShouldRenderTransactions(
     const std::shared_ptr<const MountingCoordinator>& mountingCoordinator) {
   auto transaction = mountingCoordinator->pullTransaction();
@@ -17,13 +13,6 @@ void GtkSchedulerDelegate::schedulerShouldRenderTransactions(
     mountingManager_->executeMount(
         mountingCoordinator->getSurfaceId(), std::move(*transaction));
   }
-}
-
-void GtkSchedulerDelegate::schedulerShouldMergeReactRevision(
-    SurfaceId surfaceId) {
-  uiManager_->getShadowTreeRegistry().visit(
-      surfaceId,
-      [](const ShadowTree& shadowTree) { shadowTree.mergeReactRevision(); });
 }
 
 void GtkSchedulerDelegate::schedulerDidDispatchCommand(
