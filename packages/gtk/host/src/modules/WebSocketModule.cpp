@@ -40,12 +40,15 @@ std::string defaultOrigin(GUri* uri) {
 class WebSocketConnections
     : public std::enable_shared_from_this<WebSocketConnections> {
  public:
-  explicit WebSocketConnections(std::shared_ptr<CallInvoker> jsInvoker)
-      : jsInvoker_(std::move(jsInvoker)) {}
+  WebSocketConnections(
+      std::shared_ptr<CallInvoker> jsInvoker,
+      std::shared_ptr<BlobStore> blobs)
+      : jsInvoker_(std::move(jsInvoker)), blobs_(std::move(blobs)) {}
 
   void connect(int id, ConnectSpec spec);
   void sendText(int id, const std::string& message);
   void sendBinary(int id, GBytes* message);
+  void setReceivesBlobs(int id, bool receivesBlobs);
   void close(int id, gushort code, const std::string& reason);
   // Closes every connection without an event, as the module goes.
   void stop();
@@ -74,6 +77,8 @@ class WebSocketConnections
     std::string error;
     // A close JavaScript asked for while connecting.
     std::optional<std::pair<gushort, std::string>> closeWhileConnecting;
+    // Whether binary messages come as Blobs.
+    bool receivesBlobs{false};
   };
 
   static void
@@ -94,6 +99,7 @@ class WebSocketConnections
   void emit(std::string eventName, DeviceEventArgs argFactory);
 
   std::shared_ptr<CallInvoker> jsInvoker_;
+  std::shared_ptr<BlobStore> blobs_;
   std::unordered_map<int, std::shared_ptr<Connection>> connections_;
   bool stopped_{false};
 };
@@ -217,6 +223,26 @@ void WebSocketConnections::onMessage(
   if (!owner) {
     return;
   }
+  if (type == SOUP_WEBSOCKET_DATA_BINARY && connection.receivesBlobs) {
+    owner->emit(
+        "websocketMessage",
+        [id = connection.id,
+         blobId = owner->blobs_->add(message),
+         size = g_bytes_get_size(message)](
+            jsi::Runtime& rt, std::vector<jsi::Value>& args) {
+          jsi::Object blob(rt);
+          blob.setProperty(
+              rt, "blobId", jsi::String::createFromUtf8(rt, blobId));
+          blob.setProperty(rt, "offset", 0);
+          blob.setProperty(rt, "size", static_cast<double>(size));
+          jsi::Object event(rt);
+          event.setProperty(rt, "id", id);
+          event.setProperty(rt, "type", "blob");
+          event.setProperty(rt, "data", std::move(blob));
+          args.emplace_back(std::move(event));
+        });
+    return;
+  }
   gsize size = 0;
   const auto* bytes =
       static_cast<const char*>(g_bytes_get_data(message, &size));
@@ -285,6 +311,12 @@ void WebSocketConnections::sendBinary(int id, GBytes* message) {
   }
 }
 
+void WebSocketConnections::setReceivesBlobs(int id, bool receivesBlobs) {
+  if (auto entry = connections_.find(id); entry != connections_.end()) {
+    entry->second->receivesBlobs = receivesBlobs;
+  }
+}
+
 void WebSocketConnections::close(
     int id,
     gushort code,
@@ -350,10 +382,28 @@ void WebSocketConnections::emit(
   }
 }
 
-WebSocketModule::WebSocketModule(std::shared_ptr<CallInvoker> jsInvoker)
+WebSocketModule::WebSocketModule(
+    std::shared_ptr<CallInvoker> jsInvoker,
+    std::shared_ptr<BlobStore> blobs)
     : NativeWebSocketModuleCxxSpec(jsInvoker),
       connections_(
-          std::make_shared<WebSocketConnections>(std::move(jsInvoker))) {}
+          std::make_shared<WebSocketConnections>(
+              std::move(jsInvoker),
+              std::move(blobs))) {}
+
+void WebSocketModule::setReceivesBlobs(int socketId, bool receivesBlobs) {
+  NetworkThread::post([connections = connections_, socketId, receivesBlobs] {
+    connections->setReceivesBlobs(socketId, receivesBlobs);
+  });
+}
+
+void WebSocketModule::sendBytes(int socketId, GBytes* bytes) {
+  NetworkThread::post(
+      [connections = connections_, socketId, bytes = g_bytes_ref(bytes)] {
+        connections->sendBinary(socketId, bytes);
+        g_bytes_unref(bytes);
+      });
+}
 
 WebSocketModule::~WebSocketModule() {
   NetworkThread::post([connections = connections_] { connections->stop(); });

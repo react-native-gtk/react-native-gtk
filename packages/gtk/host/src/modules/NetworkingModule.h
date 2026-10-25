@@ -1,5 +1,7 @@
 #pragma once
 
+#include "network/BlobStore.h"
+
 #include <FBReactNativeSpec/FBReactNativeSpecJSI.h>
 
 #include <memory>
@@ -14,12 +16,15 @@ class NetworkRequests;
 // React Native's Networking module, for fetch and XMLHttpRequest, with the
 // Android spec the platform's JavaScript takes, as Android's NetworkingModule:
 // requests go out with libsoup on the network thread, file and data URIs are
-// read off it, and the session keeps cookies. JavaScript calls it on its
-// thread.
+// read off it, and the session keeps cookies. Blobs, which fetch's responses
+// are, go in `blobs`, as do the bodies they send, and URL.createObjectURL's
+// URLs. JavaScript calls it on its thread.
 class NetworkingModule
     : public NativeNetworkingAndroidCxxSpec<NetworkingModule> {
  public:
-  explicit NetworkingModule(std::shared_ptr<CallInvoker> jsInvoker);
+  NetworkingModule(
+      std::shared_ptr<CallInvoker> jsInvoker,
+      std::shared_ptr<BlobStore> blobs);
   ~NetworkingModule() override;
 
   void sendRequest(

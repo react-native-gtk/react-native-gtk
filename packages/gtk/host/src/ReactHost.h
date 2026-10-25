@@ -52,9 +52,10 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
     std::shared_ptr<const ContextContainer> contextContainer;
     std::shared_ptr<GtkMountingManager> mountingManager;
     std::shared_ptr<RunLoopObserverManager> runLoopObserverManager;
-    // Native modules, which React Native asks before the host's own and its
-    // defaults.
-    TurboModuleProviders modules;
+    // Creates the providers of each React instance's native modules, which
+    // React Native asks before the host's own and its defaults: an
+    // instance's modules can share what is theirs.
+    std::function<TurboModuleProviders()> modules;
 #ifdef RNGTK_DEV
     // The window's title, which names the app in React Native DevTools.
     std::string title;

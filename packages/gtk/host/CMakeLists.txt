@@ -90,7 +90,9 @@ add_library(rngtk_host STATIC
   src/modules/AnimatedModuleProvider.cpp
   src/modules/AppStateModule.cpp
   src/modules/AppearanceModule.cpp
+  src/modules/BlobModule.cpp
   src/modules/DeviceInfoModule.cpp
+  src/modules/FileReaderModule.cpp
   src/modules/ImageLoaderModule.cpp
   src/modules/LinkingModule.cpp
   src/modules/ModuleProviders.cpp
@@ -104,6 +106,7 @@ add_library(rngtk_host STATIC
   src/mounting/ViewPropsConversions.cpp
   src/mounting/ViewWidget.cpp
   src/mounting/WidgetStyle.cpp
+  src/network/BlobStore.cpp
   src/network/HttpRequest.cpp
   src/network/LocalResources.cpp
   src/network/NetworkThread.cpp

@@ -193,7 +193,15 @@ The networking modules follow Android's, with libsoup:
 - `WebSocket` sends the subprotocols and headers JavaScript gives, and the URL's Origin
   unless they include one, and passes binary messages both ways;
 - `ImageLoader`, for `Image.getSize`, `prefetch` and `queryCache`, loads with the image
-  loader `Image` components use, and its memory cache.
+  loader `Image` components use, and its memory cache;
+- `BlobModule` and `FileReader` keep JavaScript's Blobs in the host's blob store
+  (`BlobStore`), which `fetch`'s responses are, as on Android: requests send them, WebSockets
+  whose `binaryType` is `'blob'` receive them, and requests and images read them by the URLs
+  `URL.createObjectURL` gives. A Blob's bytes go when JavaScript collects its Blob object, as
+  Android's `BlobCollector` releases them.
+
+Each React instance gets its own module providers (`ModuleProviders.cpp`), so its modules can
+share what is theirs, as `BlobModule` sends on its instance's WebSockets.
 
 ## Development builds
 

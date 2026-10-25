@@ -190,6 +190,9 @@ void decode(
 
 } // namespace
 
+ImageLoader::ImageLoader(std::shared_ptr<BlobStore> blobs)
+    : blobs_(std::move(blobs)) {}
+
 ImageLoader::~ImageLoader() = default;
 
 std::function<void()> ImageLoader::load(
@@ -272,12 +275,14 @@ void ImageLoader::fetch(const LoadPtr& load) {
                                        : g_file_new_for_path(uri.c_str());
     decode(load, gly_loader_new(file), finishDecoded());
     g_object_unref(file);
-  } else if (schemeView == "data") {
+  } else if (schemeView == "data" || schemeView == "blob") {
     std::string mediaType;
-    GBytes* bytes = dataUriBytes(uri, mediaType);
+    GBytes* bytes =
+        schemeView == "data" ? dataUriBytes(uri, mediaType) : blobs_->get(uri);
     if (bytes == nullptr) {
       forget(load);
-      load->fail("Invalid data URI");
+      load->fail(
+          schemeView == "data" ? "Invalid data URI" : "The Blob was released");
       return;
     }
     decode(load, gly_loader_new_for_bytes(bytes), finishDecoded());

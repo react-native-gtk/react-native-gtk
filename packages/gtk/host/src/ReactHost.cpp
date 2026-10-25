@@ -348,7 +348,7 @@ void ReactHost::createInstance() {
       [weakThis = weak_from_this(),
        instance = &instance,
        weakMountingManager = std::weak_ptr(config_.mountingManager),
-       modules = config_.modules,
+       modules = config_.modules(),
        jsInvoker](facebook::jsi::Runtime& runtime) {
         bindNativeLogger(runtime, getDefaultLogger());
         bindHasComponentProvider(

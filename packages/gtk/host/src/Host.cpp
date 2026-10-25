@@ -118,6 +118,8 @@ struct Host {
   std::shared_ptr<rngtk::WindowState> windowState{
       std::make_shared<rngtk::WindowState>()};
   std::unique_ptr<rngtk::AppWindow> window;
+  // JavaScript's Blobs, which networking, WebSockets and images share.
+  std::shared_ptr<rngtk::BlobStore> blobs{std::make_shared<rngtk::BlobStore>()};
   std::shared_ptr<rngtk::ImageLoader> imageLoader;
   std::shared_ptr<rngtk::GtkMountingManager> mountingManager;
   std::shared_ptr<RunLoopObserverManager> runLoopObserverManager;
@@ -207,7 +209,7 @@ void onActivate(GtkApplication* application, gpointer data) {
   host->window = std::make_unique<rngtk::AppWindow>(
       application, host->title, host->windowState);
 
-  host->imageLoader = std::make_shared<rngtk::ImageLoader>();
+  host->imageLoader = std::make_shared<rngtk::ImageLoader>(host->blobs);
   auto contextContainer =
       rngtk::createContextContainer(host->imageLoader, host->windowState);
   host->mountingManager = std::make_shared<rngtk::GtkMountingManager>(
@@ -221,14 +223,17 @@ void onActivate(GtkApplication* application, gpointer data) {
       .contextContainer = contextContainer,
       .mountingManager = host->mountingManager,
       .runLoopObserverManager = host->runLoopObserverManager,
-      .modules = {
-          rngtk::packageModuleProvider(host->packages),
-          rngtk::createModuleProvider(
-              host->windowState,
-              host->imageLoader,
-              host->config.setColorScheme),
-          rngtk::createAnimatedModuleProvider(
-              GTK_WIDGET(host->window->window()))}};
+      .modules = [host] {
+        return TurboModuleProviders{
+            rngtk::packageModuleProvider(host->packages),
+            rngtk::createModuleProvider(
+                host->windowState,
+                host->imageLoader,
+                host->blobs,
+                host->config.setColorScheme),
+            rngtk::createAnimatedModuleProvider(
+                GTK_WIDGET(host->window->window()))};
+      }};
 #ifdef RNGTK_DEV
   reactHostConfig.title = host->title;
   reactHostConfig.devUI = host->devUI;

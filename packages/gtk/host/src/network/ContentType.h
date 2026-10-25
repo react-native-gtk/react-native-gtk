@@ -21,4 +21,14 @@ inline std::string charsetOf(const std::string& contentType) {
   return result;
 }
 
+// A Content-Type's media type, lowercase and without its parameters, as a
+// Blob's type is.
+inline std::string mediaTypeOf(const std::string& contentType) {
+  gchar* mediaType =
+      g_ascii_strdown(contentType.substr(0, contentType.find(';')).c_str(), -1);
+  std::string result = g_strstrip(mediaType);
+  g_free(mediaType);
+  return result;
+}
+
 } // namespace rngtk

@@ -1,5 +1,6 @@
 #include "modules/NetworkingModule.h"
 
+#include "modules/BlobData.h"
 #include "modules/DeviceEvents.h"
 #include "network/ContentType.h"
 #include "network/HttpRequest.h"
@@ -34,6 +35,7 @@ struct RequestBody {
   std::optional<std::string> base64;
   std::optional<std::string> uri;
   std::optional<std::vector<FormPart>> formData;
+  std::optional<BlobData> blob;
 };
 
 struct RequestSpec {
@@ -101,6 +103,10 @@ RequestBody bodyFromJs(jsi::Runtime& rt, const jsi::Object& data) {
               .uri = optionalString(rt, part, "uri").value_or("")});
     }
   }
+  auto blob = data.getProperty(rt, "blob");
+  if (blob.isObject()) {
+    body.blob = BlobData::fromJs(rt, blob.asObject(rt));
+  }
   return body;
 }
 
@@ -139,11 +145,17 @@ bool readsFiles(const RequestBody& body) {
 
 // Builds the body JavaScript gives, reading its files, as Android's
 // NetworkingModule does. A string goes out as text/plain without a
-// Content-Type, as XMLHttpRequest sends it, and form data as
-// multipart/form-data, with the boundary, whatever Content-Type JavaScript
+// Content-Type, as XMLHttpRequest sends it, a Blob as its type, and form data
+// as multipart/form-data, with the boundary, whatever Content-Type JavaScript
 // set.
-void buildBody(const RequestBody& body, BuiltBody& built) {
-  if (body.string) {
+void buildBody(const RequestBody& body, BlobStore& blobs, BuiltBody& built) {
+  if (body.blob) {
+    built.bytes = body.blob->bytes(blobs);
+    built.contentType = body.blob->type;
+    if (built.bytes == nullptr) {
+      built.error = "The Blob was released";
+    }
+  } else if (body.string) {
     built.bytes = g_bytes_new(body.string->data(), body.string->size());
     built.contentType = "text/plain;charset=UTF-8";
   } else if (body.base64) {
@@ -215,8 +227,10 @@ jsi::Object headersToJs(jsi::Runtime& rt, const HttpHeaders& headers) {
 // the constructor. It emits the module's events with its call invoker.
 class NetworkRequests : public std::enable_shared_from_this<NetworkRequests> {
  public:
-  explicit NetworkRequests(std::shared_ptr<CallInvoker> jsInvoker)
-      : jsInvoker_(std::move(jsInvoker)) {}
+  NetworkRequests(
+      std::shared_ptr<CallInvoker> jsInvoker,
+      std::shared_ptr<BlobStore> blobs)
+      : jsInvoker_(std::move(jsInvoker)), blobs_(std::move(blobs)) {}
 
   void send(int id, std::shared_ptr<RequestSpec> spec);
   // Ends the request without an event, as JavaScript asked.
@@ -260,6 +274,7 @@ class NetworkRequests : public std::enable_shared_from_this<NetworkRequests> {
   void emit(std::string eventName, DeviceEventArgs argFactory);
 
   std::shared_ptr<CallInvoker> jsInvoker_;
+  std::shared_ptr<BlobStore> blobs_;
   std::unordered_map<int, std::shared_ptr<Transfer>> transfers_;
   bool stopped_{false};
 };
@@ -279,6 +294,17 @@ void NetworkRequests::send(int id, std::shared_ptr<RequestSpec> spec) {
       .responseType = spec->responseType,
       .incrementalUpdates = spec->incrementalUpdates});
   transfers_[id] = transfer;
+  // A Blob, by the URL URL.createObjectURL gives it.
+  if (spec->url.starts_with("blob:")) {
+    GBytes* bytes = blobs_->get(spec->url);
+    if (bytes == nullptr) {
+      complete(id, "The Blob was released", false);
+      return;
+    }
+    respondLocally(*transfer, spec->url, bytes, "");
+    g_bytes_unref(bytes);
+    return;
+  }
   if (isLocalResource(spec->url)) {
     sendLocal(transfer, spec->url);
     return;
@@ -290,11 +316,11 @@ void NetworkRequests::send(int id, std::shared_ptr<RequestSpec> spec) {
   if (!sendsBody) {
     sendHttp(transfer, *spec, *body);
   } else if (!readsFiles(spec->body)) {
-    buildBody(spec->body, *body);
+    buildBody(spec->body, *blobs_, *body);
     sendHttp(transfer, *spec, *body);
   } else {
     NetworkThread::runBlocking(
-        [spec, body] { buildBody(spec->body, *body); },
+        [spec, body, blobs = blobs_] { buildBody(spec->body, *blobs, *body); },
         [weakThis = weak_from_this(),
          weakTransfer = std::weak_ptr(transfer),
          spec,
@@ -543,7 +569,29 @@ void NetworkRequests::complete(
   }
   transfers_.erase(id);
   const bool streamsText = transfer->decoder && transfer->incrementalUpdates;
-  if (error.empty() && !streamsText) {
+  if (error.empty() && transfer->responseType == "blob") {
+    // A Blob, as fetch's responses are, with the response's media type.
+    GBytes* bytes = g_bytes_new(transfer->body.data(), transfer->body.size());
+    emit(
+        "didReceiveNetworkData",
+        [id,
+         blobId = blobs_->add(bytes),
+         size = transfer->body.size(),
+         type = mediaTypeOf(transfer->contentType)](
+            jsi::Runtime& rt, std::vector<jsi::Value>& args) {
+          jsi::Object blob(rt);
+          blob.setProperty(
+              rt, "blobId", jsi::String::createFromUtf8(rt, blobId));
+          blob.setProperty(rt, "offset", 0);
+          blob.setProperty(rt, "size", static_cast<double>(size));
+          blob.setProperty(rt, "type", jsi::String::createFromUtf8(rt, type));
+          jsi::Array event(rt, 2);
+          event.setValueAtIndex(rt, 0, static_cast<double>(id));
+          event.setValueAtIndex(rt, 1, std::move(blob));
+          args.emplace_back(std::move(event));
+        });
+    g_bytes_unref(bytes);
+  } else if (error.empty() && !streamsText) {
     std::string response;
     if (transfer->decoder) {
       response = transfer->decoder->decode(
@@ -625,9 +673,14 @@ void NetworkRequests::emit(std::string eventName, DeviceEventArgs argFactory) {
   }
 }
 
-NetworkingModule::NetworkingModule(std::shared_ptr<CallInvoker> jsInvoker)
+NetworkingModule::NetworkingModule(
+    std::shared_ptr<CallInvoker> jsInvoker,
+    std::shared_ptr<BlobStore> blobs)
     : NativeNetworkingAndroidCxxSpec(jsInvoker),
-      requests_(std::make_shared<NetworkRequests>(std::move(jsInvoker))) {}
+      requests_(
+          std::make_shared<NetworkRequests>(
+              std::move(jsInvoker),
+              std::move(blobs))) {}
 
 NetworkingModule::~NetworkingModule() {
   NetworkThread::post([requests = requests_] { requests->stop(); });

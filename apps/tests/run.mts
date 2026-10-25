@@ -113,7 +113,8 @@ const SCENARIOS: Scenario[] = [
   {name: 'transforms', screen: 'Transforms'},
   // Late enough for every image to have loaded.
   {name: 'images', screen: 'Images', screenshotDelay: 3000},
-  // What XMLHttpRequest and WebSocket send and get, from run.mts's server.
+  // What XMLHttpRequest, fetch and WebSocket send and get, from run.mts's
+  // server.
   {name: 'network', screen: 'Network', screenshotDelay: 3000},
   {name: 'controls', screen: 'Controls'},
   {name: 'alert', screen: 'Alerts', click: '104,44'},

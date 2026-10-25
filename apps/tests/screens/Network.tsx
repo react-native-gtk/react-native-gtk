@@ -1,8 +1,9 @@
 import {useEffect, useState} from 'react';
-import {StyleSheet, Text, View} from 'react-native';
+import {Image, StyleSheet, Text, View} from 'react-native';
 
 // Served by run.mts while the tests run.
-const SERVER = 'http://127.0.0.1:47613/network';
+const ORIGIN = 'http://127.0.0.1:47613';
+const SERVER = `${ORIGIN}/network`;
 
 // Sends a request with XMLHttpRequest, and resolves with it once it ends.
 function send(
@@ -56,8 +57,43 @@ function webSocket(): Promise<string> {
   });
 }
 
-// What XMLHttpRequest sends and gets, each check's result on a line of its
-// own, 20 apart from (24, 24); then WebSocket's.
+// Reads a Blob with FileReader.
+function readBlob(
+  blob: Blob,
+  read: (reader: FileReader, blob: Blob) => void,
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    read(reader, blob);
+  });
+}
+
+// Sends a Blob on a WebSocket whose binaryType is 'blob', which echoes it.
+function webSocketBlob(): Promise<string> {
+  return new Promise(resolve => {
+    const socket = new WebSocket(
+      'ws://127.0.0.1:47613/network/socket',
+    ) as WebSocket & {binaryType: 'blob' | 'arraybuffer'};
+    socket.binaryType = 'blob';
+    socket.onopen = () => socket.send(new Blob(['abc']));
+    socket.onmessage = async ({data}) => {
+      const text = await readBlob(data as Blob, (reader, blob) =>
+        reader.readAsText(blob),
+      );
+      socket.close();
+      resolve(`${(data as Blob).size} ${text}`);
+    };
+  });
+}
+
+// Shows a PNG it fetches as a Blob, by its object URL.
+let showImage: (uri: string) => void = () => {};
+
+// What XMLHttpRequest and fetch send and get, each check's result on a line
+// of its own, 20 apart from (24, 24); then WebSocket's. The image fetched as
+// a Blob is at (676, 24), 100 by 100.
 const CHECKS: Array<[string, () => Promise<string>]> = [
   ['text', async () => (await send('GET', `${SERVER}/text`)).responseText],
   ['latin-1', async () => (await send('GET', `${SERVER}/latin1`)).responseText],
@@ -176,10 +212,67 @@ const CHECKS: Array<[string, () => Promise<string>]> = [
       ).responseText,
   ],
   ['WebSocket', webSocket],
+  ['fetch text', async () => (await fetch(`${SERVER}/text`)).text()],
+  [
+    'fetch json',
+    async () => String((await (await fetch(`${SERVER}/json`)).json()).answer),
+  ],
+  [
+    'fetch blob',
+    async () => {
+      const blob = await (await fetch(`${SERVER}/bytes`)).blob();
+      return `${blob.size} ${blob.type}`;
+    },
+  ],
+  [
+    'fetch arrayBuffer',
+    async () =>
+      [
+        ...new Uint8Array(
+          await (await fetch(`${SERVER}/bytes`)).arrayBuffer(),
+        ),
+      ].join(','),
+  ],
+  [
+    'data URL',
+    () =>
+      readBlob(new Blob(['hi'], {type: 'text/plain', lastModified: 0}), (reader, blob) =>
+        reader.readAsDataURL(blob),
+      ),
+  ],
+  [
+    'Blob upload',
+    async () => {
+      const response = await fetch(`${SERVER}/echo`, {
+        method: 'POST',
+        body: new Blob(['a Blob'], {type: 'text/plain', lastModified: 0}),
+      });
+      const {method, type, body} = await response.json();
+      return `${method} ${type} ${body}`;
+    },
+  ],
+  [
+    'object URL',
+    async () => {
+      const blob = await (await fetch(`${SERVER}/text`)).blob();
+      return (await fetch(URL.createObjectURL(blob))).text();
+    },
+  ],
+  ['WebSocket blob', webSocketBlob],
+  [
+    'image Blob',
+    async () => {
+      const blob = await (await fetch(`${ORIGIN}/quadrants.png`)).blob();
+      showImage(URL.createObjectURL(blob));
+      return `${blob.size} bytes`;
+    },
+  ],
 ];
 
 export default function Network() {
   const [results, setResults] = useState<string[]>([]);
+  const [imageUri, setImageUri] = useState<string | null>(null);
+  showImage = setImageUri;
   useEffect(() => {
     (async () => {
       for (const [, check] of CHECKS) {
@@ -200,6 +293,9 @@ export default function Network() {
           {label}: {results[index] ?? 'pending'}
         </Text>
       ))}
+      {imageUri != null && (
+        <Image source={{uri: imageUri}} style={styles.image} />
+      )}
     </View>
   );
 }
@@ -207,4 +303,5 @@ export default function Network() {
 const styles = StyleSheet.create({
   screen: {padding: 24},
   line: {height: 20, fontSize: 13, color: '#3d3846'},
+  image: {position: 'absolute', left: 676, top: 24, width: 100, height: 100},
 });

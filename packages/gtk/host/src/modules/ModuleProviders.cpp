@@ -3,7 +3,9 @@
 #include "modules/AlertModule.h"
 #include "modules/AppStateModule.h"
 #include "modules/AppearanceModule.h"
+#include "modules/BlobModule.h"
 #include "modules/DeviceInfoModule.h"
+#include "modules/FileReaderModule.h"
 #include "modules/ImageLoaderModule.h"
 #include "modules/LinkingModule.h"
 #include "modules/NetworkingModule.h"
@@ -21,10 +23,16 @@ using namespace facebook::react;
 TurboModuleProvider createModuleProvider(
     std::shared_ptr<WindowState> windowState,
     std::weak_ptr<ImageLoader> imageLoader,
+    std::shared_ptr<BlobStore> blobs,
     std::function<void(GtkInterfaceColorScheme)> setColorScheme) {
+  // The instance's WebSocket module, once JavaScript asks for it, which
+  // BlobModule sends Blobs on.
+  auto webSocketModule = std::make_shared<std::weak_ptr<WebSocketModule>>();
   return [windowState = std::move(windowState),
           imageLoader = std::move(imageLoader),
-          setColorScheme = std::move(setColorScheme)](
+          blobs = std::move(blobs),
+          setColorScheme = std::move(setColorScheme),
+          webSocketModule](
              const std::string& name,
              const std::shared_ptr<CallInvoker>& jsInvoker)
              -> std::shared_ptr<TurboModule> {
@@ -59,10 +67,20 @@ TurboModuleProvider createModuleProvider(
       return std::make_shared<ImageLoaderModule>(jsInvoker, imageLoader);
     }
     if (name == NetworkingModule::kModuleName) {
-      return std::make_shared<NetworkingModule>(jsInvoker);
+      return std::make_shared<NetworkingModule>(jsInvoker, blobs);
     }
     if (name == WebSocketModule::kModuleName) {
-      return std::make_shared<WebSocketModule>(jsInvoker);
+      auto module = std::make_shared<WebSocketModule>(jsInvoker, blobs);
+      *webSocketModule = module;
+      return module;
+    }
+    if (name == BlobModule::kModuleName) {
+      return std::make_shared<BlobModule>(jsInvoker, blobs, [webSocketModule] {
+        return webSocketModule->lock();
+      });
+    }
+    if (name == FileReaderModule::kModuleName) {
+      return std::make_shared<FileReaderModule>(jsInvoker, blobs);
     }
     // React Native's own, which its defaults only provide behind feature
     // flags.

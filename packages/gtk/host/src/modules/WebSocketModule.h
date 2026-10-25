@@ -1,5 +1,7 @@
 #pragma once
 
+#include "network/BlobStore.h"
+
 #include <FBReactNativeSpec/FBReactNativeSpecJSI.h>
 
 #include <memory>
@@ -16,11 +18,19 @@ class WebSocketConnections;
 // with libsoup on the network thread, with the protocols and headers
 // JavaScript asks for, and the Origin of the URL unless it gives one, as
 // Android sends it. Binary messages go both ways as base64, as JavaScript
-// gives and takes them. JavaScript calls it on its thread.
+// gives and takes them, or as Blobs, in `blobs`, for a socket whose
+// binaryType is 'blob'. JavaScript calls it on its thread.
 class WebSocketModule : public NativeWebSocketModuleCxxSpec<WebSocketModule> {
  public:
-  explicit WebSocketModule(std::shared_ptr<CallInvoker> jsInvoker);
+  WebSocketModule(
+      std::shared_ptr<CallInvoker> jsInvoker,
+      std::shared_ptr<BlobStore> blobs);
   ~WebSocketModule() override;
+
+  // What BlobModule asks for a socket whose binaryType is 'blob': its binary
+  // messages come as Blobs, and a Blob's bytes go out on it.
+  void setReceivesBlobs(int socketId, bool receivesBlobs);
+  void sendBytes(int socketId, GBytes* bytes);
 
   void connect(
       facebook::jsi::Runtime& rt,
