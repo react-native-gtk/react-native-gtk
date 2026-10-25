@@ -2,7 +2,7 @@
 
 #include <rngtk/Package.h>
 
-#include <react/nativemodule/TurboModuleProvider.h>
+#include "modules/TurboModuleProvider.h"
 
 #include <memory>
 #include <optional>
@@ -17,7 +17,7 @@ std::optional<ApplicationConfig> configureApplication(
 
 // Provides the native modules of `packages`, which must outlive it: the
 // first package's that has one.
-facebook::react::TurboModuleProvider packageModuleProvider(
+TurboModuleProvider packageModuleProvider(
     const std::vector<std::unique_ptr<Package>>& packages);
 
 } // namespace rngtk

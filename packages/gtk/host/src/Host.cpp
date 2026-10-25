@@ -224,7 +224,7 @@ void onActivate(GtkApplication* application, gpointer data) {
       .mountingManager = host->mountingManager,
       .runLoopObserverManager = host->runLoopObserverManager,
       .modules = [host] {
-        return TurboModuleProviders{
+        return rngtk::TurboModuleProviders{
             rngtk::packageModuleProvider(host->packages),
             rngtk::createModuleProvider(
                 host->windowState,

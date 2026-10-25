@@ -2,23 +2,36 @@
 
 #include "WindowState.h"
 
-// For the AppState types and their bridging.
-#include <react/coremodules/AppStateModule.h>
+#include <FBReactNativeSpec/FBReactNativeSpecJSI.h>
 
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
 
+namespace facebook::react {
+
+using AppStateConstants = NativeAppStateAppStateConstants<std::string>;
+
+template <>
+struct Bridging<AppStateConstants>
+    : NativeAppStateAppStateConstantsBridging<AppStateConstants> {};
+
+using AppState = NativeAppStateAppState<std::string>;
+
+template <>
+struct Bridging<AppState> : NativeAppStateAppStateBridging<AppState> {};
+
+} // namespace facebook::react
+
 namespace rngtk {
 
 using namespace facebook::react;
 
-// Replaces ReactCxxPlatform's AppState module, which reports no state.
-// Reports the window's: active while it has the focus, inactive while it is
-// visible without it, as iOS calls an app that does not get input, and
-// background while it is not visible. Sends appStateDidChange when that
-// changes.
+// React Native's AppState module, which reports the window's state: active
+// while it has the focus, inactive while it is visible without it, as iOS
+// calls an app that does not get input, and background while it is not
+// visible. Sends appStateDidChange when that changes.
 class AppStateModule : public NativeAppStateCxxSpec<AppStateModule>,
                        public WindowState::Observer {
  public:

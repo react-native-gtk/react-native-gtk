@@ -8,11 +8,11 @@
 #include "devsupport/DevUI.h"
 #endif
 
-#include <react/nativemodule/TurboModuleProvider.h>
 #include <react/renderer/core/LayoutConstraints.h>
 #include <react/renderer/core/LayoutContext.h>
 #include <react/utils/ContextContainer.h>
 #include <react/utils/RunLoopObserverManager.h>
+#include "modules/TurboModuleProvider.h"
 
 #include <functional>
 #include <memory>

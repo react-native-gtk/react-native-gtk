@@ -39,8 +39,6 @@ TurboModuleProvider createModuleProvider(
     if (name == PlatformConstantsModule::kModuleName) {
       return std::make_shared<PlatformConstantsModule>(jsInvoker);
     }
-    // In place of ReactCxxPlatform's, which report a fixed window and no app
-    // state.
     if (name == DeviceInfoModule::kModuleName) {
       auto module = std::make_shared<DeviceInfoModule>(jsInvoker, windowState);
       windowState->addObserver(module);

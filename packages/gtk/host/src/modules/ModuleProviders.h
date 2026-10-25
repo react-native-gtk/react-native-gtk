@@ -4,7 +4,7 @@
 #include "images/ImageLoader.h"
 
 #include <gtk/gtk.h>
-#include <react/nativemodule/TurboModuleProvider.h>
+#include "modules/TurboModuleProvider.h"
 
 #include <functional>
 #include <memory>
@@ -20,7 +20,7 @@ namespace rngtk {
 //
 // `blobs` holds JavaScript's Blobs; `setColorScheme` is the application's
 // hook, which Appearance.setColorScheme runs.
-facebook::react::TurboModuleProvider createModuleProvider(
+TurboModuleProvider createModuleProvider(
     std::shared_ptr<WindowState> windowState,
     std::weak_ptr<ImageLoader> imageLoader,
     std::shared_ptr<BlobStore> blobs,

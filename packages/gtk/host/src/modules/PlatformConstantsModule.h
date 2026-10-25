@@ -1,15 +1,52 @@
 #pragma once
 
-// For the PlatformConstantsAndroid type and its bridging.
-#include <react/coremodules/PlatformConstantsModule.h>
+#include <FBReactNativeSpec/FBReactNativeSpecJSI.h>
+
+#include <optional>
+#include <string>
+
+namespace facebook::react {
+
+using ReactNativeVersionAndroid =
+    NativePlatformConstantsAndroidReactNativeVersionAndroid<
+        int,
+        int,
+        int,
+        std::optional<int>>;
+
+template <>
+struct Bridging<ReactNativeVersionAndroid>
+    : NativePlatformConstantsAndroidReactNativeVersionAndroidBridging<
+          ReactNativeVersionAndroid> {};
+
+using PlatformConstantsAndroid =
+    NativePlatformConstantsAndroidPlatformConstantsAndroid<
+        bool,
+        std::optional<bool>,
+        ReactNativeVersionAndroid,
+        int,
+        std::string,
+        std::string,
+        std::string,
+        std::string,
+        std::optional<std::string>,
+        std::string,
+        std::string,
+        std::string>;
+
+template <>
+struct Bridging<PlatformConstantsAndroid>
+    : NativePlatformConstantsAndroidPlatformConstantsAndroidBridging<
+          PlatformConstantsAndroid> {};
+
+} // namespace facebook::react
 
 namespace rngtk {
 
 using namespace facebook::react;
 
-// Replaces ReactCxxPlatform's PlatformConstants module, which reports React
-// Native 1000.0.0 on Android 13. JavaScript reads it through
-// Platform.gtk.js, with the Android spec ReactCxxPlatform implements.
+// React Native's PlatformConstants module, which JavaScript reads through
+// Platform.gtk.js, with the Android spec Platform.android.js reads.
 class PlatformConstantsModule
     : public NativePlatformConstantsAndroidCxxSpec<PlatformConstantsModule> {
  public:

@@ -74,7 +74,7 @@ std::optional<ApplicationConfig> configureApplication(
   return combined;
 }
 
-facebook::react::TurboModuleProvider packageModuleProvider(
+TurboModuleProvider packageModuleProvider(
     const std::vector<std::unique_ptr<Package>>& packages) {
   return [&packages](
              const std::string& name,

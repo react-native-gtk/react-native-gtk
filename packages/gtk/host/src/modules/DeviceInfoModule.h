@@ -2,20 +2,61 @@
 
 #include "WindowState.h"
 
-// For the DeviceInfo types and their bridging.
-#include <react/coremodules/DeviceInfoModule.h>
+#include <FBReactNativeSpec/FBReactNativeSpecJSI.h>
 
 #include <memory>
 #include <mutex>
+#include <optional>
+
+namespace facebook::react {
+
+using DisplayMetrics =
+    NativeDeviceInfoDisplayMetrics<double, double, double, double>;
+
+template <>
+struct Bridging<DisplayMetrics>
+    : NativeDeviceInfoDisplayMetricsBridging<DisplayMetrics> {};
+
+// Android's, in physical pixels, which the host does not report.
+using DisplayMetricsAndroid = NativeDeviceInfoDisplayMetricsAndroid<
+    double,
+    double,
+    double,
+    double,
+    double>;
+
+template <>
+struct Bridging<DisplayMetricsAndroid>
+    : NativeDeviceInfoDisplayMetricsAndroidBridging<DisplayMetricsAndroid> {};
+
+using DimensionsPayload = NativeDeviceInfoDimensionsPayload<
+    std::optional<DisplayMetrics>,
+    std::optional<DisplayMetrics>,
+    std::optional<DisplayMetricsAndroid>,
+    std::optional<DisplayMetricsAndroid>>;
+
+template <>
+struct Bridging<DimensionsPayload>
+    : NativeDeviceInfoDimensionsPayloadBridging<DimensionsPayload> {};
+
+using DeviceInfoConstants = NativeDeviceInfoDeviceInfoConstants<
+    DimensionsPayload,
+    std::optional<bool>,
+    std::optional<bool>>;
+
+template <>
+struct Bridging<DeviceInfoConstants>
+    : NativeDeviceInfoDeviceInfoConstantsBridging<DeviceInfoConstants> {};
+
+} // namespace facebook::react
 
 namespace rngtk {
 
 using namespace facebook::react;
 
-// Replaces ReactCxxPlatform's DeviceInfo module, which reports a 1280 by 720
-// window that never changes. Reports the window's and the screen's sizes,
-// scale and font scale, for Dimensions and PixelRatio, and sends
-// didUpdateDimensions when they change, as iOS and Android do.
+// React Native's DeviceInfo module, which reports the window's and the
+// screen's sizes, scale and font scale, for Dimensions and PixelRatio, and
+// sends didUpdateDimensions when they change, as iOS and Android do.
 class DeviceInfoModule : public NativeDeviceInfoCxxSpec<DeviceInfoModule>,
                          public WindowState::Observer {
  public:
