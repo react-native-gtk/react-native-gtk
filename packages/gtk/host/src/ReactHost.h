@@ -106,8 +106,8 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
   // DevTools, and connects to Metro's messages and inspector proxy, once.
   void startDevSupport();
   // Downloads the bundle from Metro and runs it, with the bundle file as the
-  // fallback.
-  void loadFromDevServer(std::function<void(bool loaded)> onLoaded);
+  // fallback, in place of any download in progress, then calls `onLoaded_`.
+  void loadFromDevServer();
 #endif
   void createInstance();
   // Detaches the instance from the host and its views: quits its JavaScript
@@ -127,6 +127,8 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
   // While the app runs from Metro.
   std::unique_ptr<DevServerHelper> devServerHelper_;
   std::unique_ptr<ReactHostInspectorTarget> inspectorTarget_;
+  // What the load from Metro in progress calls once it ends.
+  std::function<void(bool loaded)> onLoaded_;
 #endif
 
   std::unique_ptr<Instance> instance_;

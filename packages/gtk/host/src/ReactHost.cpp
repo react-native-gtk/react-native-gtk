@@ -169,7 +169,8 @@ void ReactHost::load(std::function<void(bool loaded)> onLoaded) {
   }
 #ifdef RNGTK_DEV
   if (devServerHelper_) {
-    loadFromDevServer(std::move(onLoaded));
+    onLoaded_ = std::move(onLoaded);
+    loadFromDevServer();
     return;
   }
 #endif
@@ -214,13 +215,12 @@ void ReactHost::startDevSupport() {
   devServerHelper_->openInspectorConnection();
 }
 
-void ReactHost::loadFromDevServer(std::function<void(bool loaded)> onLoaded) {
+void ReactHost::loadFromDevServer() {
   if (config_.devUI) {
     config_.devUI->showDownloadBundleProgress();
   }
   devServerHelper_->downloadBundle(
-      [weakThis = weak_from_this(),
-       onLoaded = std::move(onLoaded)](std::optional<std::string> script) {
+      [weakThis = weak_from_this()](std::optional<std::string> script) {
         auto strongThis = weakThis.lock();
         if (!strongThis) {
           return;
@@ -228,6 +228,7 @@ void ReactHost::loadFromDevServer(std::function<void(bool loaded)> onLoaded) {
         if (strongThis->config_.devUI) {
           strongThis->config_.devUI->hideDownloadBundleProgress();
         }
+        auto onLoaded = std::exchange(strongThis->onLoaded_, nullptr);
         if (!script) {
           onLoaded(strongThis->loadBundleFile());
           return;
@@ -284,11 +285,16 @@ void ReactHost::reload(const std::weak_ptr<ReactHost>& host) {
           return nullptr;
         },
         replaced.release()));
-    strongThis->load([](bool loaded) {
-      if (!loaded) {
-        LOG(ERROR) << "Could not reload the app from Metro";
-      }
-    });
+    // A load the reload interrupts, such as the app's first, ends with the
+    // reload's.
+    if (!strongThis->onLoaded_) {
+      strongThis->onLoaded_ = [](bool loaded) {
+        if (!loaded) {
+          LOG(ERROR) << "Could not reload the app from Metro";
+        }
+      };
+    }
+    strongThis->loadFromDevServer();
   });
 }
 #endif

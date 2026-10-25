@@ -39,7 +39,8 @@ class DevServerHelper {
   folly::dynamic hmrClientSetupArguments() const;
 
   // Downloads the bundle, in place of any download in progress, and calls
-  // `done` with its source, or nothing when Metro does not give it.
+  // `done` with its source, or nothing when Metro does not give it. A
+  // replaced download calls nothing.
   void downloadBundle(std::function<void(std::optional<std::string>)> done);
 
   // Connects to Metro's messages, once: `onReload` runs when Metro asks the
