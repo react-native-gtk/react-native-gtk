@@ -3,7 +3,6 @@
 #include "MainThread.h"
 
 #include <future>
-#include <mutex>
 #include <thread>
 
 namespace rngtk {
@@ -40,17 +39,46 @@ void NetworkThread::post(std::function<void()> task) {
   runInContext(state().context, std::move(task));
 }
 
-void NetworkThread::postAndWait(std::function<void()> task) {
-  if (g_main_context_is_owner(state().context)) {
-    task();
-    return;
-  }
-  std::promise<void> done;
-  post([&task, &done] {
-    task();
-    done.set_value();
+void NetworkThread::runBlocking(
+    std::function<void()> work,
+    std::function<void()> done) {
+  struct Steps {
+    std::function<void()> work;
+    std::function<void()> done;
+  };
+  // The task returns to the network thread's context, its thread default.
+  GTask* task = g_task_new(
+      nullptr,
+      nullptr,
+      [](GObject* /*source*/, GAsyncResult* result, gpointer /*data*/) {
+        static_cast<Steps*>(g_task_get_task_data(G_TASK(result)))->done();
+      },
+      nullptr);
+  g_task_set_task_data(
+      task, new Steps{std::move(work), std::move(done)}, [](gpointer steps) {
+        delete static_cast<Steps*>(steps);
+      });
+  g_task_run_in_thread(
+      task,
+      [](GTask* task,
+         gpointer /*source*/,
+         gpointer steps,
+         GCancellable* /*cancellable*/) {
+        static_cast<Steps*>(steps)->work();
+        g_task_return_boolean(task, TRUE);
+      });
+  g_object_unref(task);
+}
+
+void NetworkThread::keepCookiesIn(const std::string& file) {
+  post([file] {
+    gchar* directory = g_path_get_dirname(file.c_str());
+    g_mkdir_with_parents(directory, 0700);
+    g_free(directory);
+    SoupCookieJar* jar = soup_cookie_jar_db_new(file.c_str(), FALSE);
+    soup_session_add_feature(session(), SOUP_SESSION_FEATURE(jar));
+    g_object_unref(jar);
   });
-  done.get_future().wait();
 }
 
 SoupSession* NetworkThread::session() {

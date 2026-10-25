@@ -4,14 +4,12 @@
 #include "modules/AppStateModule.h"
 #include "modules/AppearanceModule.h"
 #include "modules/DeviceInfoModule.h"
+#include "modules/ImageLoaderModule.h"
 #include "modules/LinkingModule.h"
+#include "modules/NetworkingModule.h"
 #include "modules/PlatformConstantsModule.h"
+#include "modules/WebSocketModule.h"
 
-#include <react/http/IHttpClient.h>
-#include <react/http/IWebSocketClient.h>
-#include <react/io/ImageLoaderModule.h>
-#include <react/io/NetworkingModule.h>
-#include <react/io/WebSocketModule.h>
 #include <react/nativemodule/intersectionobserver/NativeIntersectionObserver.h>
 #include <react/nativemodule/mutationobserver/NativeMutationObserver.h>
 #include <react/nativemodule/resizeobserver/NativeResizeObserver.h>
@@ -22,7 +20,7 @@ using namespace facebook::react;
 
 TurboModuleProvider createModuleProvider(
     std::shared_ptr<WindowState> windowState,
-    std::weak_ptr<IImageLoader> imageLoader,
+    std::weak_ptr<ImageLoader> imageLoader,
     std::function<void(GtkInterfaceColorScheme)> setColorScheme) {
   return [windowState = std::move(windowState),
           imageLoader = std::move(imageLoader),
@@ -51,27 +49,20 @@ TurboModuleProvider createModuleProvider(
       windowState->addObserver(module);
       return module;
     }
-    // Modules ReactCxxPlatform has none of.
     if (name == AlertModule::kModuleName) {
       return std::make_shared<AlertModule>(jsInvoker);
     }
     if (name == LinkingModule::kModuleName) {
       return std::make_shared<LinkingModule>(jsInvoker);
     }
-    // ReactCxxPlatform's, with the host's loader for Image.getSize, prefetch
-    // and queryCache.
     if (name == ImageLoaderModule::kModuleName) {
       return std::make_shared<ImageLoaderModule>(jsInvoker, imageLoader);
     }
-    // ReactCxxPlatform's, with the host's libsoup clients, for fetch,
-    // XMLHttpRequest and WebSocket.
     if (name == NetworkingModule::kModuleName) {
-      return std::make_shared<NetworkingModule>(
-          jsInvoker, getHttpClientFactory());
+      return std::make_shared<NetworkingModule>(jsInvoker);
     }
     if (name == WebSocketModule::kModuleName) {
-      return std::make_shared<WebSocketModule>(
-          jsInvoker, getWebSocketClientFactory());
+      return std::make_shared<WebSocketModule>(jsInvoker);
     }
     // React Native's own, which its defaults only provide behind feature
     // flags.

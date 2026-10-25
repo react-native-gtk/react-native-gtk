@@ -100,6 +100,12 @@
     "notes": "openURL and canOpenURL with the desktop's apps; openSettings rejects; no incoming URLs yet"
   },
   {
+    "name": "Networking: XMLHttpRequest and WebSocket",
+    "status": "supported",
+    "notes": "With libsoup: text in its charset, JSON and ArrayBuffer responses, form data with files, file and data URIs, cookies kept across runs, timeouts; WebSocket subprotocols, headers and binary messages",
+    "screenshot": "network"
+  },
+  {
     "name": "Developer tools",
     "status": "supported",
     "notes": "In development builds: LogBox, the loading banner and the paused-in-debugger bar, over the app",

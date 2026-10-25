@@ -91,9 +91,12 @@ add_library(rngtk_host STATIC
   src/modules/AppStateModule.cpp
   src/modules/AppearanceModule.cpp
   src/modules/DeviceInfoModule.cpp
+  src/modules/ImageLoaderModule.cpp
   src/modules/LinkingModule.cpp
   src/modules/ModuleProviders.cpp
+  src/modules/NetworkingModule.cpp
   src/modules/PlatformConstantsModule.cpp
+  src/modules/WebSocketModule.cpp
   src/mounting/ComponentRegistry.cpp
   src/mounting/ComponentView.cpp
   src/mounting/GtkMountingManager.cpp
@@ -101,9 +104,10 @@ add_library(rngtk_host STATIC
   src/mounting/ViewPropsConversions.cpp
   src/mounting/ViewWidget.cpp
   src/mounting/WidgetStyle.cpp
-  src/network/HttpClient.cpp
+  src/network/HttpRequest.cpp
+  src/network/LocalResources.cpp
   src/network/NetworkThread.cpp
-  src/network/WebSocketClient.cpp)
+  src/network/TextDecoder.cpp)
 add_library(rngtk::host ALIAS rngtk_host)
 # What helps while developing, in development (Debug) builds only (RNGTK_DEV,
 # as iOS's RCT_DEV), as Android and iOS keep their development tools to debug

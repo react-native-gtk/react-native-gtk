@@ -10,6 +10,7 @@ import Hover from './screens/Hover';
 import Images from './screens/Images';
 import LinkedPackage from './screens/LinkedPackage';
 import LinkingScreen from './screens/LinkingScreen';
+import Network from './screens/Network';
 import PointerEvents from './screens/PointerEvents';
 import Reload from './screens/Reload';
 import ScrollViewScreen from './screens/ScrollViewScreen';
@@ -32,6 +33,7 @@ const screens = {
   Images,
   LinkedPackage,
   Linking: LinkingScreen,
+  Network,
   PointerEvents,
   Reload,
   ScrollView: ScrollViewScreen,

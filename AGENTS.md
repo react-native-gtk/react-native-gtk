@@ -32,10 +32,10 @@ scenarios and the development aids.
 - Never change upstream code. Fix upstream problems with a pull request to React Native. Until
   then, patch JavaScript only through `patches` in `overrides.json`, and replace C++ with the
   host's own, as `platform/` replaces ReactCommon's modules.
-- Build on ReactCommon, as Android and iOS do. The host still uses parts of
-  `ReactCxxPlatform` (its networking, WebSocket and image loader modules), which it replaces
-  over time: add no new uses of it, and replace a part when it gets in the way, with code that
-  works the way GTK and GLib do (main loop sources, `GCancellable`, libsoup).
+- Build on ReactCommon, as Android and iOS do. The host still uses some of
+  `ReactCxxPlatform`'s building blocks (such as its JavaScript thread, logging and scheduler
+  delegate), which it replaces over time: add no new uses of it, and replace a part when it gets in the way, with
+  code that works the way GTK and GLib do (main loop sources, `GCancellable`, libsoup).
 - Keep each file to one job. A component's code goes in its component view, never in the view
   widget or the mounting manager.
 - Document what is specific to GTK, and link to reactnative.dev for React Native's shared API.
@@ -49,9 +49,8 @@ JavaScript:
 - Prefer a patch over a copied or hand-written file. A hand-written file gets a `derived`
   entry with its upstream base's SHA-256.
 - A variant must call a native module the host provides, with the spec it implements: take
-  Android's variant for what ReactCxxPlatform provides, which implements Android's specs
-  (`Image`, `RCTNetworking`), and iOS's for what the host implements iOS's spec for
-  (`RCTAlertManager`). For an API GTK has no counterpart for, take the variant that does
+  Android's variant for what the host implements Android's spec for (`Image`,
+  `RCTNetworking`), and iOS's for what it implements iOS's spec for (`RCTAlertManager`). For an API GTK has no counterpart for, take the variant that does
   nothing, usually iOS's stub (`ToastAndroid`, `BackHandler`).
 
 The host:

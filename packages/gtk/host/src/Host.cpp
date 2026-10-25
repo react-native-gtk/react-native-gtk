@@ -16,6 +16,7 @@
 #include "modules/AnimatedModuleProvider.h"
 #include "modules/ModuleProviders.h"
 #include "mounting/GtkMountingManager.h"
+#include "network/NetworkThread.h"
 
 #include <glog/logging.h>
 #include <gtk/gtk.h>
@@ -206,8 +207,7 @@ void onActivate(GtkApplication* application, gpointer data) {
   host->window = std::make_unique<rngtk::AppWindow>(
       application, host->title, host->windowState);
 
-  host->imageLoader =
-      std::make_shared<rngtk::ImageLoader>(getHttpClientFactory());
+  host->imageLoader = std::make_shared<rngtk::ImageLoader>();
   auto contextContainer =
       rngtk::createContextContainer(host->imageLoader, host->windowState);
   host->mountingManager = std::make_shared<rngtk::GtkMountingManager>(
@@ -349,6 +349,16 @@ int runHost(int argc, char** argv, App app) {
 
   google::InitGoogleLogging(argv[0]);
   FLAGS_logtostderr = true;
+
+  // In the app's data directory, named by its application ID, or its name.
+  gchar* cookies = g_build_filename(
+      g_get_user_data_dir(),
+      app.applicationId.empty() ? options->appName.c_str()
+                                : app.applicationId.c_str(),
+      "cookies.sqlite",
+      nullptr);
+  NetworkThread::keepCookiesIn(cookies);
+  g_free(cookies);
 
   const std::string title = !app.title.empty() ? app.title : options->appName;
   Host host{

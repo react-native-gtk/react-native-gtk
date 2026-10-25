@@ -1,7 +1,5 @@
 #pragma once
 
-#include <react/http/IHttpClient.h>
-#include <react/io/IImageLoader.h>
 #include <react/renderer/imagemanager/GtkImageLoader.h>
 
 #include <atomic>
@@ -21,27 +19,22 @@ using namespace facebook::react;
 struct ImageLoad;
 
 // Loads images for the image manager (GtkImageLoader), and for JavaScript's
-// Image.getSize, prefetch and queryCache (IImageLoader): http and https URLs
-// with the host's HTTP client, files, and data URIs. glycin decodes them in
-// its sandbox, as GNOME applications do. Requests for an image already
-// loading share its load, and decoded images stay in a memory cache of
-// bounded size. Loads run on the network thread; any thread can start or
-// cancel one.
+// Image.getSize, prefetch and queryCache (ImageLoaderModule): http and https
+// URLs, files, and data URIs. glycin decodes them in its sandbox, as GNOME
+// applications do. Requests for an image already loading share its load, and
+// decoded images stay in a memory cache of bounded size. Loads run on the
+// network thread; any thread can start or cancel one.
 class ImageLoader : public GtkImageLoader,
-                    public IImageLoader,
                     public std::enable_shared_from_this<ImageLoader> {
  public:
-  explicit ImageLoader(const HttpClientFactory& httpClientFactory);
+  ImageLoader() = default;
   ~ImageLoader() override;
 
   std::function<void()> load(const ImageSource& source, Callbacks callbacks)
       override;
 
-  void loadImage(
-      const std::string& uri,
-      const IImageLoaderOnLoadCallback&& onLoad) override;
-
-  CacheStatus getCacheStatus(const std::string& uri) override;
+  // Whether the image is in the memory cache.
+  bool isCached(const std::string& uri);
 
  private:
   using DecodedCallback =
@@ -56,8 +49,6 @@ class ImageLoader : public GtkImageLoader,
 
   Texture cachedTexture(const std::string& uri);
   void cacheTexture(const std::string& uri, const Texture& texture);
-
-  std::unique_ptr<IHttpClient> httpClient_;
 
   std::mutex loadsMutex_;
   // The loads that requests for the same image share, by URI.

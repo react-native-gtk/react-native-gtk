@@ -34,9 +34,8 @@ class ReactHostInspectorTarget;
 // Sets the feature flags the host needs. Call before anything reads a flag.
 void overrideFeatureFlags();
 
-// Holds what React Native's C++ needs from the host: the network clients,
-// the default font and the image loader, and for the host's component views,
-// the window state.
+// Holds what React Native's C++ needs from the host: the default font and the
+// image loader, and for the host's component views, the window state.
 std::shared_ptr<const ContextContainer> createContextContainer(
     const std::shared_ptr<ImageLoader>& imageLoader,
     const std::shared_ptr<const WindowState>& windowState);

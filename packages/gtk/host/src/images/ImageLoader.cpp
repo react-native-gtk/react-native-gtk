@@ -1,8 +1,9 @@
 #include "images/ImageLoader.h"
 
+#include "network/HttpRequest.h"
+#include "network/LocalResources.h"
 #include "network/NetworkThread.h"
 
-#include <folly/io/IOBuf.h>
 #include <glycin-gtk4.h>
 #include <glycin.h>
 
@@ -26,22 +27,6 @@ bool isShareable(const ImageSource& source) {
   return (source.method.empty() || source.method == "GET") &&
       source.body.empty() && source.headers.empty() &&
       !source.uri.starts_with("data:");
-}
-
-// Decodes a data URI's payload: data:[<media type>][;base64],<data>.
-GBytes* dataUriBytes(const std::string& uri) {
-  const auto comma = uri.find(',');
-  if (comma == std::string::npos) {
-    return nullptr;
-  }
-  const std::string header = uri.substr(0, comma);
-  const std::string payload = uri.substr(comma + 1);
-  if (header.ends_with(";base64")) {
-    gsize length = 0;
-    guchar* data = g_base64_decode(payload.c_str(), &length);
-    return g_bytes_new_take(data, length);
-  }
-  return g_uri_unescape_bytes(payload.c_str(), -1, nullptr, nullptr);
 }
 
 } // namespace
@@ -113,10 +98,12 @@ struct ImageLoad {
 
   ImageSource source;
   GCancellable* cancellable{g_cancellable_new()};
-  std::unique_ptr<http::IRequestToken> httpRequest;
+  std::shared_ptr<HttpRequest> httpRequest;
   // The HTTP response, when the image comes from a server.
-  uint16_t responseCode{0};
-  http::Headers responseHeaders;
+  guint responseCode{0};
+  HttpHeaders responseHeaders;
+  int64_t received{0};
+  int64_t total{-1};
   std::string body;
 
  private:
@@ -203,9 +190,6 @@ void decode(
 
 } // namespace
 
-ImageLoader::ImageLoader(const HttpClientFactory& httpClientFactory)
-    : httpClient_(httpClientFactory()) {}
-
 ImageLoader::~ImageLoader() = default;
 
 std::function<void()> ImageLoader::load(
@@ -289,7 +273,8 @@ void ImageLoader::fetch(const LoadPtr& load) {
     decode(load, gly_loader_new(file), finishDecoded());
     g_object_unref(file);
   } else if (schemeView == "data") {
-    GBytes* bytes = dataUriBytes(uri);
+    std::string mediaType;
+    GBytes* bytes = dataUriBytes(uri, mediaType);
     if (bytes == nullptr) {
       forget(load);
       load->fail("Invalid data URI");
@@ -305,64 +290,72 @@ void ImageLoader::fetch(const LoadPtr& load) {
 
 void ImageLoader::fetchOverHttp(const LoadPtr& load) {
   const auto& source = load->source;
-  http::NetworkCallbacks callbacks{
-      .onResponse =
-          [load](uint16_t responseCode, http::Headers headers) {
-            load->responseCode = responseCode;
-            load->responseHeaders = std::move(headers);
-          },
-      .onBody =
-          [load](std::unique_ptr<folly::IOBuf> body) {
-            const auto range = body->coalesce();
-            load->body.assign(
-                reinterpret_cast<const char*>(range.data()), range.size());
-          },
-      .onBodyProgress =
-          [load](int64_t loaded, int64_t total) {
-            if (load->isActive()) {
-              load->progress(loaded, total);
-            }
-          },
-      .onResponseComplete =
-          [weakThis = weak_from_this(), load](
-              std::string error, bool /*timeoutError*/) {
-            auto strongThis = weakThis.lock();
-            if (!strongThis || !load->isActive()) {
-              return;
-            }
-            if (!error.empty() || load->responseCode >= 400) {
-              strongThis->forget(load);
-              if (!error.empty()) {
-                load->fail(error);
-              } else {
-                load->fail(
-                    ImageErrorInfo{
-                        .error = "The server answered with status " +
-                            std::to_string(load->responseCode),
-                        .responseCode = load->responseCode,
-                        .httpResponseHeaders = load->responseHeaders});
-              }
-              return;
-            }
-            GBytes* bytes = g_bytes_new(load->body.data(), load->body.size());
-            load->body.clear();
-            decode(
-                load,
-                gly_loader_new_for_bytes(bytes),
-                strongThis->finishDecoded());
-            g_bytes_unref(bytes);
-          },
-      .sendProgressUpdates = true};
-  http::Body body;
-  if (!source.body.empty()) {
-    body.string = source.body;
+  SoupMessage* message = soup_message_new(
+      source.method.empty() ? "GET" : source.method.c_str(),
+      source.uri.c_str());
+  if (message == nullptr) {
+    forget(load);
+    load->fail("Invalid image URI: " + source.uri);
+    return;
   }
-  load->httpRequest = httpClient_->sendRequest(
-      std::move(callbacks),
-      source.method.empty() ? "GET" : source.method,
-      source.uri,
-      source.headers,
-      body);
+  SoupMessageHeaders* headers = soup_message_get_request_headers(message);
+  for (const auto& [name, value] : source.headers) {
+    soup_message_headers_append(headers, name.c_str(), value.c_str());
+  }
+  if (!source.body.empty()) {
+    GBytes* body = g_bytes_new(source.body.data(), source.body.size());
+    soup_message_set_request_body_from_bytes(message, nullptr, body);
+    g_bytes_unref(body);
+  }
+  load->httpRequest = HttpRequest::send(
+      message,
+      /*timeoutMs=*/0,
+      HttpRequest::Callbacks{
+          .onResponse =
+              [load](const HttpRequest::Response& response) {
+                load->responseCode = response.status;
+                load->responseHeaders = response.headers;
+                load->total = response.contentLength;
+              },
+          .onData =
+              [load](const char* data, size_t size) {
+                load->body.append(data, size);
+                load->received += static_cast<int64_t>(size);
+                if (load->isActive()) {
+                  load->progress(load->received, load->total);
+                }
+              },
+          .onComplete =
+              [weakThis = weak_from_this(), load](
+                  const std::string& error, bool /*timedOut*/) {
+                auto strongThis = weakThis.lock();
+                if (!strongThis || !load->isActive()) {
+                  return;
+                }
+                if (!error.empty() || load->responseCode >= 400) {
+                  strongThis->forget(load);
+                  if (!error.empty()) {
+                    load->fail(error);
+                  } else {
+                    load->fail(
+                        ImageErrorInfo{
+                            .error = "The server answered with status " +
+                                std::to_string(load->responseCode),
+                            .responseCode =
+                                static_cast<int>(load->responseCode),
+                            .httpResponseHeaders = load->responseHeaders});
+                  }
+                  return;
+                }
+                GBytes* bytes =
+                    g_bytes_new(load->body.data(), load->body.size());
+                load->body.clear();
+                decode(
+                    load,
+                    gly_loader_new_for_bytes(bytes),
+                    strongThis->finishDecoded());
+                g_bytes_unref(bytes);
+              }});
 }
 
 ImageLoader::DecodedCallback ImageLoader::finishDecoded() {
@@ -382,29 +375,9 @@ ImageLoader::DecodedCallback ImageLoader::finishDecoded() {
       };
 }
 
-void ImageLoader::loadImage(
-    const std::string& uri,
-    const IImageLoaderOnLoadCallback&& onLoad) {
-  load(
-      ImageSource{.type = ImageSource::Type::Remote, .uri = uri},
-      Callbacks{
-          .onProgress = nullptr,
-          .onLoad =
-              [onLoad](const Texture& texture) {
-                onLoad(
-                    gdk_texture_get_width(texture.get()),
-                    gdk_texture_get_height(texture.get()),
-                    nullptr);
-              },
-          .onError =
-              [onLoad](const ImageErrorInfo& error) {
-                onLoad(0, 0, error.error.c_str());
-              }});
-}
-
-IImageLoader::CacheStatus ImageLoader::getCacheStatus(const std::string& uri) {
+bool ImageLoader::isCached(const std::string& uri) {
   std::scoped_lock lock(cacheMutex_);
-  return cacheIndex_.contains(uri) ? CacheStatus::Memory : CacheStatus::None;
+  return cacheIndex_.contains(uri);
 }
 
 GtkImageLoader::Texture ImageLoader::cachedTexture(const std::string& uri) {

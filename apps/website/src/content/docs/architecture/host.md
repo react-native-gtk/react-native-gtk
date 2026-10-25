@@ -7,9 +7,9 @@ sidebar:
 
 The host, in `packages/gtk/host`, runs React Native on GTK. It builds on ReactCommon, React
 Native's C++ core, as Android and iOS do, and implements what is platform-specific, following
-what they do in the same place. It still uses some of `ReactCxxPlatform`, React Native's
-generic C++ platform: its networking, WebSocket and image loader modules, and their network
-client interfaces. Upstream's Fantom test runner is the reference for building React Native's
+what they do in the same place. It still uses some of the building blocks of
+`ReactCxxPlatform`, React Native's generic C++ platform, such as its JavaScript thread,
+logging and scheduler delegate. Upstream's Fantom test runner is the reference for building React Native's
 C++ with CMake on Linux.
 
 ## Sources
@@ -28,7 +28,7 @@ The host's C++ is grouped as iOS groups its own. Includes are written from `src`
 | `src/mounting` | The mounting manager, the view widget and its drawing, the component registry |
 | `src/components` | The component views of the built-in components |
 | `src/modules` | The native modules the host provides, listed in `ModuleProviders.cpp` |
-| `src/images`, `src/network`, `src/input` | The image loader, the network clients, touch and pointer input |
+| `src/images`, `src/network`, `src/input` | The image loader, the network thread and its requests, touch and pointer input |
 | `src/devsupport` | What only development builds have: Metro's connection, LogBox and the dev UI |
 | `src/DevelopmentAids.cpp` | The input and screenshots development builds simulate |
 | `platform` | GTK versions of React Native's platform-specific C++, laid out as ReactCommon's `platform/<name>` directories |
@@ -75,8 +75,9 @@ React Native delivers events to JavaScript before each main loop iteration waits
 from a run loop observer (`observeMainLoop`). Nothing runs on the frame clock while the app is
 idle, so an idle app does not wake up; animations use it only while they run.
 
-The network clients React Native uses, for `fetch`, WebSockets and images, use libsoup on a
-thread of their own, as React Native waits for some requests on the main thread. The host's
+The requests React Native makes, for `fetch`, WebSockets and images, use libsoup on a thread
+of their own (`NetworkThread`), as React Native waits for some requests on the main thread;
+what blocks, such as reading the files a form uploads, runs on GLib's thread pool. The host's
 own connections to Metro, for the bundle, Metro's messages and the debugger, run on the main
 loop, asynchronously, as iOS's run on its main queue.
 
@@ -179,11 +180,20 @@ app's.
 
 ## Native modules
 
-The host's modules are in `src/modules`, with the networking, WebSocket and image loader
-modules it takes from ReactCxxPlatform, which implement the Android flavor of React Native's
-module specs. Where upstream's JavaScript takes its iOS path on `gtk`, as `Linking` and `Alert`
-do, the host implements iOS's spec. Dialogs and launchers take the app's window as their
-parent.
+The host's modules are in `src/modules`. Where upstream's JavaScript takes its Android path on
+`gtk`, as `Image` and `fetch` do, the host implements Android's spec, and where it takes its
+iOS path, as `Linking` and `Alert` do, iOS's. Dialogs and launchers take the app's window as
+their parent.
+
+The networking modules follow Android's, with libsoup:
+
+- `Networking`, for `fetch` and `XMLHttpRequest`, decodes text in the charset its response
+  gives, sends form data with files, reads `file:` and `data:` URIs, and keeps cookies in the
+  app's data directory across runs, as Android and iOS keep them;
+- `WebSocket` sends the subprotocols and headers JavaScript gives, and the URL's Origin
+  unless they include one, and passes binary messages both ways;
+- `ImageLoader`, for `Image.getSize`, `prefetch` and `queryCache`, loads with the image
+  loader `Image` components use, and its memory cache.
 
 ## Development builds
 

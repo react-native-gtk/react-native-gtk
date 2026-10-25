@@ -253,8 +253,6 @@ target_compile_options(rrc_textinput PRIVATE -Wpedantic)
 
 set(react_cxx_platform_modules
   react/coremodules
-  react/http
-  react/io
   react/logging
   react/nativemodule
   react/profiling
@@ -356,8 +354,6 @@ set(RNGTK_REACT_NATIVE_LIBRARIES
 
   # ReactCxxPlatform
   react_cxx_platform_react_coremodules
-  react_cxx_platform_react_http
-  react_cxx_platform_react_io
   react_cxx_platform_react_logging
   react_cxx_platform_react_profiling
   react_cxx_platform_react_renderer_scheduler

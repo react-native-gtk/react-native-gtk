@@ -58,9 +58,9 @@ variants that `overrides.json` lists:
   are too large for a patch.
 
 To choose the base: a variant must call a native module the host provides, with the spec it
-implements. ReactCxxPlatform implements the Android flavor of React Native's module specs, so
-the modules it provides take Android's variant, such as `Image` and `RCTNetworking`; those the
-host implements as iOS does take iOS's, such as `RCTAlertManager`. An API GTK has no
+implements. Modules the host implements as Android does take Android's variant, such as
+`Image` and `RCTNetworking`; those it implements as iOS does take iOS's, such as
+`RCTAlertManager`. An API GTK has no
 counterpart for takes the variant that does nothing, usually iOS's stub, such as
 `ToastAndroid` or `BackHandler`, as a desktop has no back button. Upstream checks for
 `Platform.OS === 'android'` take their other branch on `gtk`. `processColor` takes
