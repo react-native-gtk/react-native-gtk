@@ -115,14 +115,7 @@ void WebSocketConnections::connect(int id, ConnectSpec spec) {
   if (stopped_) {
     return;
   }
-  // libsoup takes the HTTP URL the handshake starts with.
-  std::string httpUrl = spec.url;
-  if (httpUrl.starts_with("ws://")) {
-    httpUrl.replace(0, 2, "http");
-  } else if (httpUrl.starts_with("wss://")) {
-    httpUrl.replace(0, 3, "https");
-  }
-  SoupMessage* message = soup_message_new("GET", httpUrl.c_str());
+  SoupMessage* message = soup_message_new("GET", spec.url.c_str());
   if (message == nullptr) {
     failed(id, "Invalid URL: " + spec.url);
     return;

@@ -14,16 +14,9 @@ DevServerWebSocket::DevServerWebSocket(
     const std::string& url,
     Callbacks callbacks)
     : callbacks_(std::move(callbacks)), cancellable_(g_cancellable_new()) {
-  // libsoup takes the HTTP URL the WebSocket handshake starts with.
-  std::string httpUrl = url;
-  if (httpUrl.starts_with("ws://")) {
-    httpUrl.replace(0, 2, "http");
-  } else if (httpUrl.starts_with("wss://")) {
-    httpUrl.replace(0, 3, "https");
-  }
   auto* pending = new PendingConnection{
       .socket = this, .cancellable = G_CANCELLABLE(g_object_ref(cancellable_))};
-  SoupMessage* message = soup_message_new("GET", httpUrl.c_str());
+  SoupMessage* message = soup_message_new("GET", url.c_str());
   if (message == nullptr) {
     // Fails as connecting does, from the main loop.
     g_idle_add_once(
