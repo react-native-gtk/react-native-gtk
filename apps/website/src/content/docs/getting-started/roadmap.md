@@ -54,9 +54,8 @@ it:
 
 ## Building and distributing
 
-Today every app compiles the host and React Native's C++ core from source, which needs React
-Native's sources, as the `react-native` npm package does not include them all, and takes about
-35 minutes of CPU time the first time.
+Today every app compiles the host and React Native's C++ core, from the `react-native` package
+it installs, which takes about 35 minutes of CPU time the first time.
 
 - **A `run-gtk` command**, which builds the app's native project and runs it, as `run-android`
   and `run-ios` do.

@@ -202,7 +202,7 @@ set_target_properties(boost double-conversion fast_float fmt folly_runtime glog
 
 # --- Hermes -------------------------------------------------------------------
 
-file(READ "${REACT_NATIVE_DIR}/packages/react-native/sdks/.hermesv1version"
+file(READ "${REACT_NATIVE_DIR}/sdks/.hermesv1version"
   react_native_hermes_version)
 string(STRIP "${react_native_hermes_version}" react_native_hermes_version)
 if(NOT react_native_hermes_version STREQUAL RNGTK_HERMES_VERSION)
@@ -268,21 +268,14 @@ add_dependencies(hermes-engine::hermesvm hermes_build)
 set(codegen_dir "${CMAKE_BINARY_DIR}/codegen")
 set(codegen_output_dir "${codegen_dir}/jni")
 execute_process(
-  COMMAND node --print "require.resolve('react-native/package.json')"
-  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-  OUTPUT_VARIABLE react_native_package_json
-  OUTPUT_STRIP_TRAILING_WHITESPACE
-  COMMAND_ERROR_IS_FATAL ANY)
-get_filename_component(react_native_package_dir "${react_native_package_json}" DIRECTORY)
-execute_process(
   COMMAND node --print "require.resolve('@react-native/codegen/package.json')"
-  WORKING_DIRECTORY "${react_native_package_dir}"
+  WORKING_DIRECTORY "${REACT_NATIVE_DIR}"
   OUTPUT_VARIABLE codegen_package_json
   OUTPUT_STRIP_TRAILING_WHITESPACE
   COMMAND_ERROR_IS_FATAL ANY)
 get_filename_component(codegen_package_dir "${codegen_package_json}" DIRECTORY)
 
-file(READ "${react_native_package_json}" react_native_package)
+file(READ "${REACT_NATIVE_DIR}/package.json" react_native_package)
 string(JSON react_native_version GET "${react_native_package}" version)
 set(codegen_stamp "${codegen_dir}/.rngtk-${react_native_version}")
 if(NOT EXISTS "${codegen_stamp}")
@@ -294,11 +287,11 @@ if(NOT EXISTS "${codegen_stamp}")
       "${codegen_package_dir}/lib/cli/combine/combine-js-to-schema-cli.js"
       --platform android
       "${codegen_dir}/schema.json"
-      "${react_native_package_dir}/src"
+      "${REACT_NATIVE_DIR}/src"
     COMMAND_ERROR_IS_FATAL ANY)
   execute_process(
     COMMAND node
-      "${react_native_package_dir}/scripts/generate-specs-cli.js"
+      "${REACT_NATIVE_DIR}/scripts/generate-specs-cli.js"
       --platform android
       --schemaPath "${codegen_dir}/schema.json"
       --outputDir "${codegen_dir}"

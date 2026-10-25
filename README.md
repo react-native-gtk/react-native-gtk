@@ -56,7 +56,6 @@ It needs GTK 4.24 or newer (GNOME 51, Fedora 45). On Fedora, with Node 22.18 or 
 sudo dnf install clang cmake ninja-build gtk4-devel libadwaita-devel libsoup3-devel \
   glycin-devel glycin-gtk4-devel libatomic libicu-devel readline-devel python3
 
-git submodule update --init --depth 1   # React Native's C++ sources
 pnpm install                            # also generates the platform's JavaScript
 pnpm build:host                         # the first build takes a while
 

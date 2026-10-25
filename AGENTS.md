@@ -23,12 +23,12 @@ scenarios and the development aids.
 | `packages/adwaita` | The Adwaita package |
 | `apps/playground`, `apps/tests` | The demo app, and the screenshot tests with the tests' native package |
 | `apps/website` | The website and docs |
-| `vendor/react-native` | Upstream React Native at the targeted release (submodule) |
 
 ## Principles
 
 - Follow React Native's own platforms. For anything the platform implements, find what Android
-  and iOS do in the same place (in `vendor/react-native`), follow it, and name things after it.
+  and iOS do in the same place (in `node_modules/react-native`, the targeted release), follow
+  it, and name things after it.
 - Never change upstream code. Fix upstream problems with a pull request to React Native. Until
   then, patch JavaScript only through `patches` in `overrides.json`, and replace C++ with the
   host's own, as `platform/` replaces ReactCommon's modules.
@@ -59,7 +59,6 @@ The host:
 - `include/rngtk` is the public API, which the built-in components use as packages do.
   Everything in `src` is private. Add to `Package` and `ApplicationConfig` only as packages
   need it.
-- Never build from upstream's `private/`, such as Fantom's files: it is not published.
 - Include upstream's umbrella headers (`<React/Timing.h>`, `<React/FeatureFlags.h>`) where its
   CMake build exports them, and module headers otherwise.
 - What only helps while developing, Metro and the debugger included, builds in development

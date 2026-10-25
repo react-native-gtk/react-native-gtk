@@ -25,20 +25,21 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 # includes too), jsinspector-modern's HttpUtils.h and redbox's AnsiParser.h.
 add_compile_options("SHELL:-include cstdint")
 
-set(REACT_NATIVE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../vendor/react-native"
-  CACHE PATH "Upstream React Native checkout")
-cmake_path(ABSOLUTE_PATH REACT_NATIVE_DIR NORMALIZE)
-set(REACT_COMMON_DIR "${REACT_NATIVE_DIR}/packages/react-native/ReactCommon")
+# React Native's package, the one the app's JavaScript runs on, with the
+# sources of its C++.
+execute_process(
+  COMMAND node --print "require.resolve('react-native/package.json')"
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+  OUTPUT_VARIABLE react_native_package_json
+  OUTPUT_STRIP_TRAILING_WHITESPACE
+  COMMAND_ERROR_IS_FATAL ANY)
+cmake_path(GET react_native_package_json PARENT_PATH REACT_NATIVE_DIR)
+set(REACT_COMMON_DIR "${REACT_NATIVE_DIR}/ReactCommon")
 # Some ReactCommon CMake files include helpers from ReactAndroid.
-set(REACT_ANDROID_DIR "${REACT_NATIVE_DIR}/packages/react-native/ReactAndroid")
+set(REACT_ANDROID_DIR "${REACT_NATIVE_DIR}/ReactAndroid")
 # The GTK platform's implementations of ReactCommon's platform-specific parts,
 # laid out like ReactCommon's platform directories.
 set(RNGTK_PLATFORM_DIR "${CMAKE_CURRENT_SOURCE_DIR}/platform")
-if(NOT EXISTS "${REACT_COMMON_DIR}")
-  message(FATAL_ERROR
-    "React Native was not found in ${REACT_NATIVE_DIR}. "
-    "Run `git submodule update --init --depth 1`.")
-endif()
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GTK4 REQUIRED IMPORTED_TARGET gtk4>=4.24)

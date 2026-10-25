@@ -16,7 +16,6 @@ builds the host, [run an app](/getting-started/running/) runs the playground, an
 | `apps/playground` | A demo app, for trying features by hand |
 | `apps/tests` | The screenshot tests: a screen per feature, the runner, and a native package for them (`test-package/`) |
 | `apps/website` | This website (Astro and Starlight) |
-| `vendor/react-native` | React Native's sources at the release the platform targets, for its C++ |
 
 ## Making a change
 
@@ -68,11 +67,12 @@ Android's branch (a patch), as React Native's C++ module specs take colors as An
 
 ## Upgrading React Native
 
-Each branch targets one React Native minor version, set in three places that must agree:
-`baseVersion` in `overrides.json`, the catalog in `pnpm-workspace.yaml`, which every
-`package.json` refers to, and the tag of the `vendor/react-native` submodule.
+Each branch targets one React Native minor version, set in two places that must agree:
+`baseVersion` in `overrides.json`, and the catalog in `pnpm-workspace.yaml`, which every
+`package.json` refers to. The host builds React Native's C++ from the `react-native` package
+that is installed.
 
-1. Bump the versions and move the submodule to the new release's tag.
+1. Bump the versions.
 2. Run `pnpm install`. The sync fails or warns about modules without a `gtk` variant,
    removed base files, changed bases of hand-written files, and new exports of the
    `react-native` package.

@@ -1,4 +1,4 @@
-# React Native's C++ style (vendor/react-native/.clang-format), which the
+# React Native's C++ style (its repository's .clang-format), which the
 # host's code follows as it builds on React Native's C++.
 ---
 AccessModifierOffset: -1

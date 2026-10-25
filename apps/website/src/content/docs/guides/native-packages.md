@@ -45,9 +45,8 @@ for another bundle (`--bundle=<file>`) or app name, and in a development build, 
 elsewhere (`--dev-server=<host>:<port>`). A release build runs a bundle only, without Metro or
 the debugger.
 
-Its build compiles the host and React Native's C++ from source, which takes a while the first
-time, and needs React Native's sources at the release the platform targets: give a checkout
-of that tag with `-DREACT_NATIVE_DIR=<path>`. A prebuilt host is planned.
+Its build compiles the host and React Native's C++ from source, from the app's
+`react-native` package, which takes a while the first time. A prebuilt host is planned.
 
 When the project is configured, `npx react-native autolink-gtk` finds the native packages
 among the app's dependencies, and writes what links them: a CMake file that builds each

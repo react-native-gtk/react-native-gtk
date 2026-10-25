@@ -23,7 +23,6 @@ sudo dnf install clang cmake ninja-build gtk4-devel libadwaita-devel libsoup3-de
 ## Build
 
 ```sh
-git submodule update --init --depth 1   # React Native's C++ sources
 pnpm install                            # also generates the platform's JavaScript
 
 pnpm build:host                         # configures build/host the first time, then builds

@@ -33,8 +33,6 @@ jobs:
           mesa-vulkan-drivers
 
       - uses: actions/checkout@v7
-        with:
-          submodules: true
 
       - name: Check C++ formatting
         run: git ls-files '*.cpp' '*.h' | xargs clang-format --dry-run --Werror
@@ -104,8 +102,6 @@ jobs:
           libatomic libicu-devel readline-devel python3 nodejs npm
 
       - uses: actions/checkout@v7
-        with:
-          submodules: true
 
       - name: Install JavaScript dependencies
         run: |
