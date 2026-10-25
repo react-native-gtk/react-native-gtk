@@ -1,5 +1,7 @@
 #include "ReactHost.h"
 
+#include "GtkEventBeat.h"
+#include "MainLoopObserver.h"
 #include "MainThread.h"
 #include "TimerRegistry.h"
 #ifdef RNGTK_DEV
@@ -335,13 +337,17 @@ void ReactHost::createInstance() {
       reactInstance.getUnbufferedRuntimeExecutor();
   toolbox.componentRegistryFactory =
       config_.mountingManager->getComponentRegistryFactory();
-  toolbox.eventBeatFactory =
-      [runLoopObserverManager = config_.runLoopObserverManager,
-       runtimeScheduler = reactInstance.getRuntimeScheduler()](
-          std::shared_ptr<EventBeat::OwnerBox> ownerBox) {
-        return runLoopObserverManager->createEventBeat(
-            std::move(ownerBox), *runtimeScheduler);
-      };
+  // Events reach JavaScript on each main loop iteration, as iOS's do on
+  // each run loop iteration.
+  toolbox.eventBeatFactory = [runtimeScheduler =
+                                  reactInstance.getRuntimeScheduler()](
+                                 std::shared_ptr<EventBeat::OwnerBox> ownerBox)
+      -> std::unique_ptr<EventBeat> {
+    auto observer = std::make_unique<const MainLoopObserver>(
+        RunLoopObserver::Activity::BeforeWaiting, ownerBox->owner);
+    return std::make_unique<GtkEventBeat>(
+        std::move(ownerBox), std::move(observer), *runtimeScheduler);
+  };
   instance.schedulerDelegate =
       std::make_unique<GtkSchedulerDelegate>(config_.mountingManager);
   instance.scheduler = std::make_unique<Scheduler>(

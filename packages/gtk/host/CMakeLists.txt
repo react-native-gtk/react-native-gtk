@@ -67,6 +67,8 @@ include(Packages)
 add_library(rngtk_host STATIC
   src/AppWindow.cpp
   src/Host.cpp
+  src/GtkEventBeat.cpp
+  src/MainLoopObserver.cpp
   src/MainThread.cpp
   src/Options.cpp
   src/Packages.cpp

@@ -22,7 +22,6 @@
 #include <gtk/gtk.h>
 #include <react/renderer/core/LayoutConstraints.h>
 #include <react/renderer/core/LayoutContext.h>
-#include <react/utils/RunLoopObserverManager.h>
 
 #include <iostream>
 #include <memory>
@@ -122,8 +121,6 @@ struct Host {
   std::shared_ptr<rngtk::BlobStore> blobs{std::make_shared<rngtk::BlobStore>()};
   std::shared_ptr<rngtk::ImageLoader> imageLoader;
   std::shared_ptr<rngtk::GtkMountingManager> mountingManager;
-  std::shared_ptr<RunLoopObserverManager> runLoopObserverManager;
-  guint mainLoopObserverId{0};
   std::shared_ptr<rngtk::ReactHost> reactHost;
   std::shared_ptr<SurfaceLayout> surfaceLayout;
   // The app's surface, which the window shows.
@@ -214,7 +211,6 @@ void onActivate(GtkApplication* application, gpointer data) {
       rngtk::createContextContainer(host->imageLoader, host->windowState);
   host->mountingManager = std::make_shared<rngtk::GtkMountingManager>(
       contextContainer, host->packages);
-  host->runLoopObserverManager = std::make_shared<RunLoopObserverManager>();
 #ifdef RNGTK_DEV
   startDevSupport(*host);
 #endif
@@ -222,7 +218,6 @@ void onActivate(GtkApplication* application, gpointer data) {
       .options = options,
       .contextContainer = contextContainer,
       .mountingManager = host->mountingManager,
-      .runLoopObserverManager = host->runLoopObserverManager,
       .modules = [host] {
         return rngtk::TurboModuleProviders{
             rngtk::packageModuleProvider(host->packages),
@@ -281,21 +276,11 @@ void onActivate(GtkApplication* application, gpointer data) {
       options.appName,
       layoutConstraints(metrics),
       layoutContext(metrics));
-
-  // React Native delivers the events of each main loop iteration to
-  // JavaScript, as iOS does from its run loop.
-  host->mainLoopObserverId = rngtk::observeMainLoop(
-      [runLoopObserverManager = host->runLoopObserverManager] {
-        runLoopObserverManager->onRender();
-      });
   gtk_window_present(host->window->window());
 }
 
 void onShutdown(GApplication* /*application*/, gpointer data) {
   auto* host = static_cast<Host*>(data);
-  if (host->mainLoopObserverId != 0) {
-    g_source_remove(host->mainLoopObserverId);
-  }
   host->input = {};
 #ifdef RNGTK_DEV
   host->logBoxInput = {};

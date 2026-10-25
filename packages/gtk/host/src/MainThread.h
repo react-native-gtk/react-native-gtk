@@ -14,10 +14,4 @@ void runInContext(GMainContext* context, std::function<void()> task);
 // from that thread, while React Native mounts from its JavaScript thread.
 void runOnMainThread(std::function<void()> task);
 
-// Calls `beforeWaiting` on each iteration of the main thread's main loop,
-// before it waits for events: the run loop activity React Native delivers
-// events on. Returns the ID of the GLib source that does it, for
-// g_source_remove.
-guint observeMainLoop(std::function<void()> beforeWaiting);
-
 } // namespace rngtk

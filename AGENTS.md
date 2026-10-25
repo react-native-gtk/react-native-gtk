@@ -32,10 +32,10 @@ scenarios and the development aids.
 - Never change upstream code. Fix upstream problems with a pull request to React Native. Until
   then, patch JavaScript only through `patches` in `overrides.json`, and replace C++ with the
   host's own, as `platform/` replaces ReactCommon's modules.
-- Build on ReactCommon, as Android and iOS do. The host still uses some of
-  `ReactCxxPlatform`'s building blocks (its JavaScript thread and event beat), which it
-  replaces over time: add no new uses of it, and replace a part when it gets in the way, with
-  code that works the way GTK and GLib do (main loop sources, `GCancellable`, libsoup).
+- Build on ReactCommon, as Android and iOS do. The host still uses `ReactCxxPlatform`'s
+  JavaScript thread, which it replaces over time: add no new uses of `ReactCxxPlatform`, and
+  replace a part when it gets in the way, with code that works the way GTK and GLib do (main
+  loop sources, `GCancellable`, libsoup).
 - Keep each file to one job. A component's code goes in its component view, never in the view
   widget or the mounting manager.
 - Document what is specific to GTK, and link to reactnative.dev for React Native's shared API.

@@ -8,9 +8,8 @@ sidebar:
 The host, in `packages/gtk/host`, runs React Native on GTK. It builds on ReactCommon, React
 Native's C++ core, as Android and iOS do, and implements what is platform-specific, following
 what they do in the same place. It still uses some of the building blocks of
-`ReactCxxPlatform`, React Native's generic C++ platform: its JavaScript thread and event
-beat. Upstream's Fantom test runner is the reference for building React Native's C++ with
-CMake on Linux.
+`ReactCxxPlatform`, React Native's generic C++ platform: its JavaScript thread. Upstream's
+Fantom test runner is the reference for building React Native's C++ with CMake on Linux.
 
 ## Sources
 
@@ -71,9 +70,11 @@ or on the main thread for synchronous commits. The host touches GTK on the main 
 (`runOnMainThread`). Transactions mount in the order they were committed: they all go
 through the mounting manager's queue.
 
-React Native delivers events to JavaScript before each main loop iteration waits, as iOS does
-from a run loop observer (`observeMainLoop`). Nothing runs on the frame clock while the app is
-idle, so an idle app does not wake up; animations use it only while they run.
+React Native delivers events to JavaScript before each main loop iteration waits: each React
+instance's event beat (`GtkEventBeat`) observes the main loop with a GLib source that GLib
+prepares before it waits (`MainLoopObserver`), as iOS's observes its run loop. Nothing runs on
+the frame clock while the app is idle, so an idle app does not wake up; animations use it only
+while they run.
 
 The requests React Native makes, for `fetch`, WebSockets and images, use libsoup on a thread
 of their own (`NetworkThread`), as React Native waits for some requests on the main thread;

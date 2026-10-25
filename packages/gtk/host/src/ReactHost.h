@@ -11,7 +11,6 @@
 #include <react/renderer/core/LayoutConstraints.h>
 #include <react/renderer/core/LayoutContext.h>
 #include <react/utils/ContextContainer.h>
-#include <react/utils/RunLoopObserverManager.h>
 #include "modules/TurboModuleProvider.h"
 
 #include <functional>
@@ -51,7 +50,6 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
     Options options;
     std::shared_ptr<const ContextContainer> contextContainer;
     std::shared_ptr<GtkMountingManager> mountingManager;
-    std::shared_ptr<RunLoopObserverManager> runLoopObserverManager;
     // Creates the providers of each React instance's native modules, which
     // React Native asks before the host's own and its defaults: an
     // instance's modules can share what is theirs.

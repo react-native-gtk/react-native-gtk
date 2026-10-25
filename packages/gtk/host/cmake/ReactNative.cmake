@@ -252,8 +252,7 @@ target_compile_reactnative_options(rrc_textinput PRIVATE)
 target_compile_options(rrc_textinput PRIVATE -Wpedantic)
 
 set(react_cxx_platform_modules
-  react/threading
-  react/utils)
+  react/threading)
 
 foreach(module IN LISTS react_cxx_platform_modules)
   add_subdirectory("${REACT_CXX_PLATFORM_DIR}/${module}" "ReactCxxPlatform/${module}")
@@ -347,5 +346,4 @@ set(RNGTK_REACT_NATIVE_LIBRARIES
   yogacore
 
   # ReactCxxPlatform
-  react_cxx_platform_react_threading
-  react_cxx_platform_react_utils)
+  react_cxx_platform_react_threading)
