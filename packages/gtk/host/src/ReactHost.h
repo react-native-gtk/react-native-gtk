@@ -77,9 +77,10 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
   void load(std::function<void(bool loaded)> onLoaded);
 
 #ifdef RNGTK_DEV
-  // Loads the app from Metro again, with its running surfaces, as Metro and
-  // DevSettings.reload ask. Any thread.
-  void reload();
+  // Loads the app from Metro again, with its running surfaces, as Metro, React
+  // Native DevTools and DevSettings.reload ask, on the main thread if `host`
+  // still runs then. Any thread: only the main thread holds the host.
+  static void reload(const std::weak_ptr<ReactHost>& host);
 #endif
 
   void startSurface(
@@ -109,18 +110,17 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
   void loadFromDevServer(std::function<void(bool loaded)> onLoaded);
 #endif
   void createInstance();
-  // Detaches the instance from the host and its views, and returns it for
-  // destroying, which waits for its JavaScript thread to stop.
+  // Detaches the instance from the host and its views: quits its JavaScript
+  // thread, without waiting for it, and destroys its scheduler. Returns what
+  // is left of it, to destroy once its JavaScript has stopped.
   std::unique_ptr<Instance> detachInstance();
   // Runs the bundle file. Returns whether it could read it.
   bool loadBundleFile();
 
-  // The native modules the host provides with `instance`, as Android's
-  // CoreReactPackage does. On the instance's JavaScript thread.
-  std::shared_ptr<TurboModule> createInstanceModule(
-      const Instance& instance,
-      const std::string& name,
-      const std::shared_ptr<CallInvoker>& jsInvoker);
+  // The providers of the native modules the host provides with `instance`,
+  // as Android's CoreReactPackage does. Their modules run on the instance's
+  // JavaScript thread, and never hold the host there.
+  TurboModuleProviders createInstanceModuleProviders(const Instance& instance);
 
   const Config config_;
 #ifdef RNGTK_DEV
@@ -130,12 +130,6 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
 #endif
 
   std::unique_ptr<Instance> instance_;
-  // Destroys the instance a reload replaced, off the main thread, so the
-  // window never waits for its JavaScript to stop.
-  GThread* teardown_{nullptr};
-  // The script the instance runs, Metro's bundle URL or the bundle file's
-  // URI, which SourceCode reports. Set before the script loads.
-  std::string sourceUrl_;
 };
 
 } // namespace rngtk

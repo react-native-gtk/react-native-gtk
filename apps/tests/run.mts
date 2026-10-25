@@ -50,9 +50,9 @@ type Scenario = {
   host?: 'adwaita' | 'app';
   // Runs from Metro, as in development, with what React Native shows then.
   dev?: boolean;
-  // Sends Metro's reload, as its terminal does, once the app runs, and
-  // expects the app to start again. Needs dev.
-  metroReload?: boolean;
+  // Sends Metro's reload, as its terminal does, once the app runs, or once
+  // the host logs this text, and expects the app to start again. Needs dev.
+  metroReload?: true | string;
   // Errors the scenario causes, which the host's log may report: text in
   // each line.
   expectedErrors?: string[];
@@ -224,11 +224,22 @@ const SCENARIOS: Scenario[] = [
     metroReload: true,
     screenshotDelay: 4000,
     expectedErrors: [
-      // Reloaded as soon as it runs, the replaced instance is still starting
-      // network requests, which fail once the reload has taken the instance
-      // from React Native's debugger, as on iOS.
+      // Reloaded as soon as it runs, the replaced instance is still running
+      // the task that starts it, which no reload waits for. Its network
+      // requests fail once the reload has taken the instance from React
+      // Native's debugger, as on iOS.
       'React Native Runtime is shutting down',
     ],
+  },
+  // Reloaded by Metro while its JavaScript never returns: the app starts
+  // again, and quits.
+  {
+    name: 'dev-metro-reload-hung',
+    screen: 'Reload',
+    click: '124,176',
+    dev: true,
+    metroReload: 'Reload screen: hanging',
+    screenshotDelay: 4000,
   },
   {name: 'scroll-view', screen: 'ScrollView'},
   {name: 'scroll-view-scroll-to', screen: 'ScrollView', click: '124,44'},
@@ -780,8 +791,10 @@ async function runScenario(
     colorScheme: scenario.colorScheme ?? 'light',
   });
   // How many times the app started, which React Native logs.
-  const starts = (log: string) =>
-    log.split(`Running "${scenario.screen}"`).length - 1;
+  const starting = `Running "${scenario.screen}"`;
+  const starts = (log: string) => log.split(starting).length - 1;
+  const reloadAfter =
+    scenario.metroReload === true ? starting : scenario.metroReload;
   let reloadSent = false;
   const result = await runHost(
     hostExecutable(host, scenario),
@@ -792,9 +805,9 @@ async function runScenario(
       scenario.screen,
     ],
     env,
-    scenario.metroReload === true
+    reloadAfter !== undefined
       ? log => {
-          if (!reloadSent && starts(log) === 1) {
+          if (!reloadSent && log.includes(reloadAfter)) {
             reloadSent = true;
             sendMetroReload();
           }
@@ -827,7 +840,7 @@ async function runScenario(
   if (errors.length > 0) {
     return `the host reported errors:\n      ${errors.join('\n      ')}`;
   }
-  if (scenario.metroReload === true && starts(log) < 2) {
+  if (reloadAfter !== undefined && starts(log) < 2) {
     return "the app did not start again on Metro's reload";
   }
   if (!fs.existsSync(screenshot)) {

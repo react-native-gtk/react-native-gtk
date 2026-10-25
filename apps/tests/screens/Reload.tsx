@@ -1,8 +1,9 @@
 import {useState} from 'react';
 import {DevSettings, Pressable, StyleSheet, Text, View} from 'react-native';
 
-// Two buttons, 200 by 48, at (24, 24) and (24, 88): one counts its presses,
-// the other reloads the app, which starts again with no presses. Run from
+// Three buttons, 200 by 48, at (24, 24), (24, 88) and (24, 152): one counts
+// its presses, one reloads the app, which starts again with no presses, and
+// one runs JavaScript that never returns, as a stuck app does. Run from
 // Metro.
 export default function Reload() {
   const [presses, setPresses] = useState(0);
@@ -13,6 +14,13 @@ export default function Reload() {
         onPress={() => setPresses(count => count + 1)}
       />
       <Button label="Reload" onPress={() => DevSettings.reload()} />
+      <Button
+        label="Hang"
+        onPress={() => {
+          console.log('Reload screen: hanging');
+          for (;;) {}
+        }}
+      />
     </View>
   );
 }

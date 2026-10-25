@@ -93,11 +93,14 @@ to the instance, such as `SourceCode` and `DevSettings`, then React Native's def
 In development builds, the app's JavaScript comes from Metro, with the bundle file as the
 fallback, or from the bundle file; release builds run the bundle file only. The bundle
 downloads in the background (`DevServerHelper`), so the window shows at once, with the loading
-banner; surfaces started before the script runs wait for it. Metro's reload, and
-`DevSettings.reload`, replace the instance on the main thread, and restart the surfaces that
-were running. The replaced instance is destroyed on a thread of its own, as destroying it
-waits for its JavaScript to stop, so the window never waits for JavaScript. From Metro, the
-host also turns on Fast Refresh and connects the debugger.
+banner; surfaces started before the script runs wait for it. Metro's reload, React Native
+DevTools and `DevSettings.reload` replace the instance on the main thread, and restart the
+surfaces that were running. The replaced instance's JavaScript thread quits, and its scheduler,
+whose event beat observes the main loop, is destroyed on the main thread, as iOS's surface
+presenter destroys its own. The rest of the instance is destroyed on a thread of its own once
+its JavaScript stops, so the window never waits for JavaScript, even JavaScript that never
+returns. As the app ends, its JavaScript stops, and what is left of the instance goes with the
+process, as on iOS. From Metro, the host also turns on Fast Refresh and connects the debugger.
 
 ## Mounting
 

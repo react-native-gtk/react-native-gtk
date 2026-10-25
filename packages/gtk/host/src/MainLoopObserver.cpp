@@ -7,8 +7,8 @@ namespace {
 struct ObserverSource {
   GSource source;
   const MainLoopObserver* observer;
-  // A copy of the observer's owner, locked before the observer is used: the
-  // observer may be destroyed on another thread.
+  // A copy of the observer's owner, which RunLoopObserver requires locked
+  // while it is used, as iOS's run loop handler keeps one.
   RunLoopObserver::WeakOwner* owner;
 };
 

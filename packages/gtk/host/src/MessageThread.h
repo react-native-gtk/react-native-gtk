@@ -31,8 +31,10 @@ class MessageThread : public MessageQueueThread {
   // Runs `runnable` and waits for it: at once on this thread. Returns without
   // running it once the thread quits.
   void runOnQueueSync(std::function<void()>&& runnable) override;
-  // Runs no more tasks, and waits for the one running, unless called on this
-  // thread. The tasks left in the queue are dropped.
+  // Runs no more tasks once the one running returns, without waiting for it.
+  // The tasks left in the queue are dropped on this thread. Any thread.
+  void quit();
+  // Quits, and waits for the task running, unless called on this thread.
   void quitSynchronous() override;
 
  private:

@@ -94,15 +94,18 @@ void MessageThread::runOnQueueSync(std::function<void()>&& runnable) {
   future.wait();
 }
 
-void MessageThread::quitSynchronous() {
+void MessageThread::quit() {
   {
     std::lock_guard lock(tasksMutex_);
-    if (!running_.exchange(false)) {
-      return;
-    }
+    running_ = false;
   }
   // Thread-safe: the loop ends once the task running, if any, returns.
   g_main_loop_quit(loop_);
+}
+
+void MessageThread::quitSynchronous() {
+  quit();
+  // Once the thread has ended, joining it again returns at once.
   if (!isOnThread()) {
     g_thread_join(g_thread_ref(thread_));
   }
