@@ -4,7 +4,10 @@
 #include "mounting/ViewWidget.h"
 
 #include <gtk/gtk.h>
-#include <react/renderer/uimanager/IMountingManager.h>
+#include <react/renderer/componentregistry/ComponentDescriptorFactory.h>
+#include <react/renderer/mounting/MountingTransaction.h>
+#include <react/renderer/mounting/ShadowView.h>
+#include <react/renderer/scheduler/Scheduler.h>
 #include <rngtk/ComponentRegistry.h>
 #include <rngtk/Package.h>
 
@@ -23,20 +26,24 @@ using namespace facebook::react;
 // Applies React Native's mounting transactions to GTK widgets: one view per
 // shadow view, created, moved, updated and destroyed as each transaction
 // says, with the component view its component registers, if any. React
-// Native calls it on its JavaScript thread; widgets are only touched on the
-// GTK main thread.
+// Native calls it on its JavaScript thread, through each instance's
+// GtkSchedulerDelegate; widgets are only touched on the GTK main thread.
 class GtkMountingManager
-    : public IMountingManager,
-      public std::enable_shared_from_this<GtkMountingManager> {
+    : public std::enable_shared_from_this<GtkMountingManager> {
  public:
   using SurfaceResizeCallback = std::function<void(int width, int height)>;
+  // Runs a task with the React instance's scheduler.
+  using SchedulerTask = std::function<void(Scheduler& scheduler)>;
+  using SchedulerTaskExecutor = std::function<void(SchedulerTask&& task)>;
 
   // `contextContainer` is the host's, for the component views. Knows the
   // host's components, then those of `packages`.
   GtkMountingManager(
       const std::shared_ptr<const ContextContainer>& contextContainer,
       const std::vector<std::unique_ptr<Package>>& packages);
-  ~GtkMountingManager() noexcept override;
+  ~GtkMountingManager() noexcept;
+  GtkMountingManager(const GtkMountingManager&) = delete;
+  GtkMountingManager& operator=(const GtkMountingManager&) = delete;
 
   // Creates the widget that shows a surface. It takes its size from where
   // the caller puts it, and reports it through `onResize` so the surface can
@@ -54,27 +61,33 @@ class GtkMountingManager
   // thread.
   bool isViewInside(Tag tag, Tag ancestor) const;
 
+  // Queues a committed transaction, which mounts on the main thread in the
+  // order of commits.
   void executeMount(
       SurfaceId surfaceId,
-      MountingTransaction&& mountingTransaction) override;
+      MountingTransaction&& mountingTransaction);
 
   void dispatchCommand(
       const ShadowView& shadowView,
       const std::string& commandName,
-      const folly::dynamic& args) override;
+      const folly::dynamic& args);
 
   // Applies props that Animated's native driver changes, without a commit.
   // Called on the main thread, on each frame of an animation.
   void synchronouslyUpdateViewOnUIThread(
       Tag reactTag,
-      const folly::dynamic& changedProps) override;
+      const folly::dynamic& changedProps);
 
-  ComponentRegistryFactory getComponentRegistryFactory() override;
+  // The components the host and the packages have, for React Native's
+  // scheduler.
+  ComponentRegistryFactory getComponentRegistryFactory();
 
-  bool hasComponent(const std::string& name) override;
+  bool hasComponent(const std::string& name);
 
+  // How to run tasks with the current React instance's scheduler, or null
+  // while there is none. Call on the main thread.
   void setSchedulerTaskExecutor(
-      SchedulerTaskExecutor&& schedulerTaskExecutor) noexcept override;
+      SchedulerTaskExecutor&& schedulerTaskExecutor) noexcept;
 
  private:
   // Mounts queued transactions in order. Call on the main thread.

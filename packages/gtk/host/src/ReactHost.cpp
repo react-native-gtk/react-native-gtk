@@ -12,6 +12,7 @@
 #include "modules/DevSettingsModule.h"
 #include "modules/ExceptionsManagerModule.h"
 #include "modules/SourceCodeModule.h"
+#include "mounting/GtkSchedulerDelegate.h"
 
 #include <React/FeatureFlags.h>
 #include <ReactCommon/TurboModuleBinding.h>
@@ -23,7 +24,6 @@
 #include <react/renderer/componentregistry/native/NativeComponentRegistryBinding.h>
 #include <react/renderer/runtimescheduler/RuntimeScheduler.h>
 #include <react/renderer/scheduler/Scheduler.h>
-#include <react/renderer/scheduler/SchedulerDelegateImpl.h>
 #include <react/renderer/scheduler/SurfaceManager.h>
 #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
 #include <react/runtime/JSRuntimeBindings.h>
@@ -119,7 +119,7 @@ std::shared_ptr<const ContextContainer> createContextContainer(
 struct ReactHost::Instance {
   std::shared_ptr<MessageQueueThread> jsThread;
   std::unique_ptr<ReactInstance> reactInstance;
-  std::unique_ptr<SchedulerDelegateImpl> schedulerDelegate;
+  std::unique_ptr<GtkSchedulerDelegate> schedulerDelegate;
   std::unique_ptr<Scheduler> scheduler;
   std::unique_ptr<SurfaceManager> surfaceManager;
 #ifdef RNGTK_DEV
@@ -343,7 +343,7 @@ void ReactHost::createInstance() {
             std::move(ownerBox), *runtimeScheduler);
       };
   instance.schedulerDelegate =
-      std::make_unique<SchedulerDelegateImpl>(config_.mountingManager);
+      std::make_unique<GtkSchedulerDelegate>(config_.mountingManager);
   instance.scheduler = std::make_unique<Scheduler>(
       toolbox, nullptr, instance.schedulerDelegate.get());
   instance.surfaceManager =
@@ -352,10 +352,8 @@ void ReactHost::createInstance() {
   // The mounting manager runs these on the main thread, and this host
   // detaches the scheduler there.
   config_.mountingManager->setSchedulerTaskExecutor(
-      [scheduler = instance.scheduler.get()](SchedulerTask&& task) {
-        task(*scheduler);
-      });
-  config_.mountingManager->setUIManager(instance.scheduler->getUIManager());
+      [scheduler = instance.scheduler.get()](
+          GtkMountingManager::SchedulerTask&& task) { task(*scheduler); });
 
   auto jsInvoker = reactInstance.createJSCallInvoker();
   reactInstance.initializeRuntime(

@@ -8,9 +8,9 @@ sidebar:
 The host, in `packages/gtk/host`, runs React Native on GTK. It builds on ReactCommon, React
 Native's C++ core, as Android and iOS do, and implements what is platform-specific, following
 what they do in the same place. It still uses some of the building blocks of
-`ReactCxxPlatform`, React Native's generic C++ platform, such as its JavaScript thread and
-scheduler delegate. Upstream's Fantom test runner is the reference for building React
-Native's C++ with CMake on Linux.
+`ReactCxxPlatform`, React Native's generic C++ platform: its JavaScript thread and event
+beat. Upstream's Fantom test runner is the reference for building React Native's C++ with
+CMake on Linux.
 
 ## Sources
 
@@ -105,6 +105,9 @@ iOS's `RCTMountingManager` does: each view is a widget (`RngtkView`), created on
 Insert it gets its props, state and layout, and is mounted in its parent; an update applies
 only what changed. The manager applies what every view has: its frame, style, transform,
 opacity, cursor, pointer events and focusability. It keeps no code for any one component.
+Each React instance's scheduler reaches it through a scheduler delegate
+(`GtkSchedulerDelegate`), as Android's Fabric binding does: committed transactions go to the
+manager's queue, and the commands JavaScript sends to views run on the main thread.
 
 The view widget draws its view with GSK, one function per layer in `ViewDrawing.cpp`, as
 Android draws views with separate drawables: outer shadows, background, inset shadows, the
