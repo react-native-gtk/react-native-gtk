@@ -6,6 +6,7 @@
 #include "devsupport/DevLoadingViewModule.h"
 #include "devsupport/DevServerHelper.h"
 #include "devsupport/LogBoxModule.h"
+#include "devsupport/LogBoxSurface.h"
 #include "devsupport/ReactHostInspectorTarget.h"
 #endif
 #include "modules/DevSettingsModule.h"
@@ -16,9 +17,6 @@
 #include <cxxreact/JSBigString.h>
 #include <glog/logging.h>
 #include <jserrorhandler/JsErrorHandler.h>
-#ifdef RNGTK_DEV
-#include <jsinspector-modern/InspectorFlags.h>
-#endif
 #include <react/logging/DefaultLogger.h>
 #include <react/logging/NativeExceptionsManager.h>
 #include <react/nativemodule/defaults/DefaultTurboModules.h>
@@ -109,6 +107,9 @@ struct ReactHost::Instance {
   std::unique_ptr<SchedulerDelegateImpl> schedulerDelegate;
   std::unique_ptr<Scheduler> scheduler;
   std::unique_ptr<SurfaceManager> surfaceManager;
+#ifdef RNGTK_DEV
+  std::shared_ptr<LogBoxSurface> logBox;
+#endif
 
   // Stops its JavaScript, then destroys what ran it, in the order the
   // scheduler and the instance depend on each other. Any thread.
@@ -185,24 +186,19 @@ bool ReactHost::loadBundleFile() {
 
 #ifdef RNGTK_DEV
 void ReactHost::startDevSupport() {
+  if (!devServerHelper_ || inspectorTarget_) {
+    return;
+  }
   const auto reload = [weakThis = weak_from_this()] {
     if (auto strongThis = weakThis.lock()) {
       strongThis->reload();
     }
   };
-  // While React Native's debugger is on, as Android's ReactHostImpl and iOS's
-  // RCTHost create theirs.
-  if (!inspectorTarget_ &&
-      jsinspector_modern::InspectorFlags::getInstance().getFuseboxEnabled()) {
-    inspectorTarget_ = std::make_unique<ReactHostInspectorTarget>(
-        config_.options.appName, config_.title, config_.devUI, reload);
-  }
-  if (devServerHelper_) {
-    devServerHelper_->openPackagerConnection(reload);
-    if (inspectorTarget_) {
-      devServerHelper_->openInspectorConnection();
-    }
-  }
+  // DevTools connects to it through Metro.
+  inspectorTarget_ = std::make_unique<ReactHostInspectorTarget>(
+      config_.options.appName, config_.title, config_.devUI, reload);
+  devServerHelper_->openPackagerConnection(reload);
+  devServerHelper_->openInspectorConnection();
 }
 
 void ReactHost::loadFromDevServer(std::function<void(bool loaded)> onLoaded) {
@@ -243,11 +239,9 @@ void ReactHost::reload() {
         !strongThis->instance_) {
       return;
     }
-    // LogBox goes with the instance that showed it, as Android's does when
-    // its module goes; the new instance shows it again for its own errors.
-    if (strongThis->config_.logBox) {
-      strongThis->config_.logBox->hide();
-    }
+    // LogBox goes with the instance that showed it, as Android's goes with
+    // its module; the new instance shows its own.
+    strongThis->instance_->logBox->close();
     // The new instance runs the surfaces that were running, which wait for
     // its script.
     const auto& surfaceManager = *strongThis->instance_->surfaceManager;
@@ -292,6 +286,10 @@ void ReactHost::createInstance() {
   instance_ = std::make_unique<Instance>();
   auto& instance = *instance_;
   instance.jsThread = std::make_shared<MessageQueueThreadImpl>();
+#ifdef RNGTK_DEV
+  instance.logBox =
+      std::make_shared<LogBoxSurface>(config_.showLogBox, config_.hideLogBox);
+#endif
   auto timerRegistry = std::make_unique<TimerRegistry>();
   auto* timers = timerRegistry.get();
   auto timerManager = std::make_shared<TimerManager>(std::move(timerRegistry));
@@ -348,6 +346,7 @@ void ReactHost::createInstance() {
   reactInstance.initializeRuntime(
       {},
       [weakThis = weak_from_this(),
+       instance = &instance,
        weakMountingManager = std::weak_ptr(config_.mountingManager),
        modules = config_.modules,
        jsInvoker](facebook::jsi::Runtime& runtime) {
@@ -359,7 +358,7 @@ void ReactHost::createInstance() {
             });
         TurboModuleBinding::install(
             runtime,
-            [weakThis, modules, jsInvoker](
+            [weakThis, instance, modules, jsInvoker](
                 facebook::jsi::Runtime& /*runtime*/,
                 const std::string& name) -> std::shared_ptr<TurboModule> {
               for (const auto& provider : modules) {
@@ -367,10 +366,11 @@ void ReactHost::createInstance() {
                   return module;
                 }
               }
-              // The host outlives its instance, whose thread asks this.
+              // The host outlives its instance, whose thread asks this, and
+              // the instance its thread.
               if (auto strongThis = weakThis.lock()) {
-                if (auto module =
-                        strongThis->createInstanceModule(name, jsInvoker)) {
+                if (auto module = strongThis->createInstanceModule(
+                        *instance, name, jsInvoker)) {
                   return module;
                 }
               }
@@ -397,6 +397,7 @@ std::unique_ptr<ReactHost::Instance> ReactHost::detachInstance() {
 }
 
 std::shared_ptr<TurboModule> ReactHost::createInstanceModule(
+    const Instance& instance,
     const std::string& name,
     const std::shared_ptr<CallInvoker>& jsInvoker) {
   if (name == SourceCodeModule::kModuleName) {
@@ -426,8 +427,8 @@ std::shared_ptr<TurboModule> ReactHost::createInstanceModule(
   if (name == DevLoadingViewModule::kModuleName && config_.devUI) {
     return std::make_shared<DevLoadingViewModule>(jsInvoker, config_.devUI);
   }
-  if (name == LogBoxModule::kModuleName && config_.logBox) {
-    return std::make_shared<LogBoxModule>(jsInvoker, config_.logBox);
+  if (name == LogBoxModule::kModuleName) {
+    return std::make_shared<LogBoxModule>(jsInvoker, instance.logBox);
   }
 #endif
   // Without Metro, as in release builds, DevSettings does nothing, but

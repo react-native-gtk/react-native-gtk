@@ -8,8 +8,6 @@ namespace rngtk {
 
 namespace {
 
-// The version of Metro's message protocol.
-constexpr int kProtocolVersion = 2;
 constexpr guint kReconnectDelayMs = 2000;
 
 } // namespace
@@ -67,8 +65,7 @@ void PackagerConnection::reconnectLater() {
       this);
 }
 
-// As Android's JSPackagerClient: notifications run their handler, and
-// requests for a method with none get an error.
+// Metro's terminal sends reload, and devMenu, for a menu the host has none of.
 void PackagerConnection::handleMessage(const std::string& message) {
   folly::dynamic json;
   try {
@@ -77,26 +74,15 @@ void PackagerConnection::handleMessage(const std::string& message) {
     LOG(ERROR) << "Could not parse Metro's message: " << error.what();
     return;
   }
-  if (!json.isObject() || json.getDefault("version", 0) != kProtocolVersion) {
-    LOG(ERROR) << "Metro's message has an unsupported protocol version";
+  const auto* method = json.isObject() ? json.get_ptr("method") : nullptr;
+  if (method == nullptr || !method->isString()) {
     return;
   }
-  const auto* methodValue = json.get_ptr("method");
-  const std::string method = methodValue != nullptr && methodValue->isString()
-      ? methodValue->getString()
-      : "";
-  const auto* id = json.get_ptr("id");
-  if (method == "reload" && id == nullptr) {
+  if (*method == "reload") {
     onReload_();
-    return;
-  }
-  LOG(INFO) << "Metro asked for '" << method
-            << "', which the host does not handle";
-  if (id != nullptr) {
-    socket_->send(
-        folly::toJson(
-            folly::dynamic::object("version", kProtocolVersion)("id", *id)(
-                "error", "No request handler for method: " + method)));
+  } else {
+    LOG(INFO) << "Metro asked for '" << method->getString()
+              << "', which the host does not handle";
   }
 }
 

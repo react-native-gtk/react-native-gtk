@@ -19,7 +19,9 @@ GPU. A scenario can set the desktop's text scaling (`textScale`) and color schem
 (`colorScheme`), and run as an Adwaita app (`host: 'adwaita'`), with `rngtk-adwaita-host`, or
 with the tests app's own executable (`host: 'app'`), which links the tests' native package. A
 development scenario (`dev`) runs from Metro, which the runner starts on port 48081, to check
-what React Native shows while developing, such as LogBox. A host's log fails a scenario when it
+what React Native shows while developing, such as LogBox; with `metroReload`, the runner sends
+Metro's reload once the app runs, as Metro's terminal does, and expects the app to start
+again. A host's log fails a scenario when it
 reports an error, unless the scenario causes it (`expectedErrors`). On Fedora, the tests need:
 
 ```sh

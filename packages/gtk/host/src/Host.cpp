@@ -4,7 +4,6 @@
 #ifdef RNGTK_DEV
 #include "DevelopmentAids.h"
 #include "devsupport/DevUI.h"
-#include "devsupport/LogBoxSurface.h"
 #endif
 #include "MainThread.h"
 #include "Options.h"
@@ -133,7 +132,6 @@ struct Host {
   GtkWidget* logBoxView{nullptr};
   SurfaceInput logBoxInput;
   std::shared_ptr<rngtk::DevUI> devUI;
-  std::shared_ptr<rngtk::LogBoxSurface> logBox;
 #endif
 };
 
@@ -153,6 +151,30 @@ void printLoadError(const rngtk::Options& options) {
 }
 
 #ifdef RNGTK_DEV
+// Starts LogBox's surface, and shows it over the app's.
+void showLogBox(Host& host) {
+  if (!host.reactHost) {
+    return;
+  }
+  if (!host.reactHost->isSurfaceRunning(kLogBoxSurfaceId)) {
+    const auto metrics = host.windowState->metrics();
+    host.reactHost->startSurface(
+        kLogBoxSurfaceId,
+        "LogBox",
+        layoutConstraints(metrics),
+        layoutContext(metrics));
+  }
+  gtk_widget_set_visible(host.logBoxView, TRUE);
+}
+
+// Hides LogBox's surface, and stops it.
+void hideLogBox(Host& host) {
+  gtk_widget_set_visible(host.logBoxView, FALSE);
+  if (host.reactHost && host.reactHost->isSurfaceRunning(kLogBoxSurfaceId)) {
+    host.reactHost->stopSurface(kLogBoxSurfaceId);
+  }
+}
+
 // Shows what React Native shows while developing, over the app's surface:
 // LogBox, in a surface of its own, then the dev UI's banners. Call before
 // React Native starts.
@@ -163,28 +185,6 @@ void startDevSupport(Host& host) {
   host.window->addOverlay(host.logBoxView);
   host.logBoxInput = createSurfaceInput(
       host.logBoxView, kLogBoxSurfaceId, host.mountingManager);
-  host.logBox = std::make_shared<rngtk::LogBoxSurface>(
-      [&host] {
-        if (!host.reactHost) {
-          return;
-        }
-        if (!host.reactHost->isSurfaceRunning(kLogBoxSurfaceId)) {
-          const auto metrics = host.windowState->metrics();
-          host.reactHost->startSurface(
-              kLogBoxSurfaceId,
-              "LogBox",
-              layoutConstraints(metrics),
-              layoutContext(metrics));
-        }
-        gtk_widget_set_visible(host.logBoxView, TRUE);
-      },
-      [&host] {
-        gtk_widget_set_visible(host.logBoxView, FALSE);
-        if (host.reactHost &&
-            host.reactHost->isSurfaceRunning(kLogBoxSurfaceId)) {
-          host.reactHost->stopSurface(kLogBoxSurfaceId);
-        }
-      });
 
   const auto& devServer = host.options.devServer;
   host.devUI = rngtk::DevUI::create(
@@ -232,7 +232,8 @@ void onActivate(GtkApplication* application, gpointer data) {
 #ifdef RNGTK_DEV
   reactHostConfig.title = host->title;
   reactHostConfig.devUI = host->devUI;
-  reactHostConfig.logBox = host->logBox;
+  reactHostConfig.showLogBox = [host] { showLogBox(*host); };
+  reactHostConfig.hideLogBox = [host] { hideLogBox(*host); };
 #endif
   host->reactHost =
       std::make_shared<rngtk::ReactHost>(std::move(reactHostConfig));
@@ -299,7 +300,6 @@ void onShutdown(GApplication* /*application*/, gpointer data) {
   host->reactHost.reset();
 #ifdef RNGTK_DEV
   host->devUI.reset();
-  host->logBox.reset();
 #endif
   host->mountingManager.reset();
   host->window.reset();

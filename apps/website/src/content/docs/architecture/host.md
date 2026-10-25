@@ -194,11 +194,12 @@ iOS keeps it to `RCT_DEV` and Android to debug builds:
   messages, which reload the app (`PackagerConnection`, as Android's `JSPackagerClient`), and
   its inspector proxy, which connects React Native DevTools, with ReactCommon's and Hermes'
   debugger support, which their builds also keep to debug builds;
-- the app's target for DevTools (`ReactHostInspectorTarget`, as Android's): the app's page,
-  which DevTools reloads, pauses with a bar over the app, and loads network resources from;
+- the app's target for DevTools (`ReactHostInspectorTarget`, as Android's), while the app runs
+  from Metro: the app's page, which DevTools reloads, and pauses with a bar over the app;
 - what React Native shows over the app: LogBox, in a surface of its own, which runs while
-  LogBox shows (`LogBoxSurface`, as Android's `LogBoxDialogSurfaceDelegate`), and the dev UI:
-  the loading banner, and the bar while DevTools pauses the app (`DevUI`);
+  LogBox shows, and goes with the React instance that showed it (`LogBoxSurface`, as
+  Android's `LogBoxDialogSurfaceDelegate`), and the dev UI: the loading banner, and the bar
+  while DevTools pauses the app (`DevUI`);
 - the [development aids](/guides/testing/#development-aids) the tests use.
 
 Release builds run the app's bundle. As on Android and iOS, they still have the `DevSettings`

@@ -11,7 +11,7 @@ LogBoxSurface::LogBoxSurface(
 // The surface starts when LogBox shows, as Android's starts when its dialog
 // does, and stops when it hides.
 void LogBoxSurface::show() {
-  if (!showing_) {
+  if (!showing_ && !closed_) {
     showing_ = true;
     showSurface_();
   }
@@ -22,6 +22,11 @@ void LogBoxSurface::hide() {
     showing_ = false;
     hideSurface_();
   }
+}
+
+void LogBoxSurface::close() {
+  hide();
+  closed_ = true;
 }
 
 } // namespace rngtk

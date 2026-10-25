@@ -6,7 +6,6 @@
 #include "mounting/GtkMountingManager.h"
 #ifdef RNGTK_DEV
 #include "devsupport/DevUI.h"
-#include "devsupport/LogBoxSurface.h"
 #endif
 
 #include <react/nativemodule/TurboModuleProvider.h>
@@ -60,9 +59,12 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
 #ifdef RNGTK_DEV
     // The window's title, which names the app in React Native DevTools.
     std::string title;
-    // What React Native shows while developing.
+    // What React Native shows while developing: the dev UI, and LogBox's
+    // surface, which `showLogBox` starts and shows over the app's, and
+    // `hideLogBox` hides and stops.
     std::shared_ptr<DevUI> devUI;
-    std::shared_ptr<LogBoxSurface> logBox;
+    std::function<void()> showLogBox;
+    std::function<void()> hideLogBox;
 #endif
   };
 
@@ -101,8 +103,8 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
   struct Instance;
 
 #ifdef RNGTK_DEV
-  // Creates the app's target for React Native DevTools, and while the app
-  // runs from Metro, connects to Metro's messages and inspector proxy, once.
+  // While the app runs from Metro, creates the app's target for React Native
+  // DevTools, and connects to Metro's messages and inspector proxy, once.
   void startDevSupport();
   // Downloads the bundle from Metro and runs it, with the bundle file as the
   // fallback.
@@ -115,9 +117,10 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
   // Runs the bundle file. Returns whether it could read it.
   bool loadBundleFile();
 
-  // The native modules the host provides with the instance, as Android's
-  // CoreReactPackage does. On the JavaScript thread.
+  // The native modules the host provides with `instance`, as Android's
+  // CoreReactPackage does. On the instance's JavaScript thread.
   std::shared_ptr<TurboModule> createInstanceModule(
+      const Instance& instance,
       const std::string& name,
       const std::shared_ptr<CallInvoker>& jsInvoker);
 
@@ -125,7 +128,6 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
 #ifdef RNGTK_DEV
   // While the app runs from Metro.
   std::unique_ptr<DevServerHelper> devServerHelper_;
-  // While React Native's debugger is on, as in development builds.
   std::unique_ptr<ReactHostInspectorTarget> inspectorTarget_;
 #endif
 

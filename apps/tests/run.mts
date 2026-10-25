@@ -48,6 +48,9 @@ type Scenario = {
   host?: 'adwaita' | 'app';
   // Runs from Metro, as in development, with what React Native shows then.
   dev?: boolean;
+  // Sends Metro's reload, as its terminal does, once the app runs, and
+  // expects the app to start again. Needs dev.
+  metroReload?: boolean;
   // Errors the scenario causes, which the host's log may report: text in
   // each line.
   expectedErrors?: string[];
@@ -205,6 +208,21 @@ const SCENARIOS: Scenario[] = [
     click: '124,48;124,112',
     dev: true,
     screenshotDelay: 4000,
+  },
+  // Reloaded by Metro, as when r is pressed in its terminal: the app starts
+  // again.
+  {
+    name: 'dev-metro-reload',
+    screen: 'Reload',
+    dev: true,
+    metroReload: true,
+    screenshotDelay: 4000,
+    expectedErrors: [
+      // Reloaded as soon as it runs, the replaced instance is still starting
+      // network requests, which fail once the reload has taken the instance
+      // from React Native's debugger, as on iOS.
+      'React Native Runtime is shutting down',
+    ],
   },
   {name: 'scroll-view', screen: 'ScrollView'},
   {name: 'scroll-view-scroll-to', screen: 'ScrollView', click: '124,44'},
@@ -457,6 +475,15 @@ function startImageServer(): Promise<http.Server> {
   });
 }
 
+// Sends Metro's reload to the apps connected to it, as its terminal does.
+function sendMetroReload(): void {
+  const socket = new WebSocket(`ws://localhost:${METRO_PORT}/message`);
+  socket.onopen = () => {
+    socket.send(JSON.stringify({version: 2, method: 'reload'}));
+    socket.close();
+  };
+}
+
 // Starts Metro for the development scenarios, and waits until it serves
 // the bundle, which it builds once.
 async function startMetro(): Promise<childProcess.ChildProcess> {
@@ -514,17 +541,22 @@ function hostExecutable(host: string, scenario: Scenario): string {
 
 // Runs the host to its end, or kills it after SCENARIO_TIMEOUT_MS. Resolves
 // to its exit status or signal, or the error that kept it from running, and
-// its output.
+// its output. `onLog` gets the output so far as it grows.
 function runHost(
   host: string,
   args: string[],
   env: Record<string, string>,
+  onLog?: (log: string) => void,
 ): Promise<HostResult> {
   return new Promise(resolve => {
     const child = childProcess.spawn(host, args, {env});
     let log = '';
-    child.stdout.on('data', data => (log += data));
-    child.stderr.on('data', data => (log += data));
+    const append = (data: Buffer) => {
+      log += data;
+      onLog?.(log);
+    };
+    child.stdout.on('data', append);
+    child.stderr.on('data', append);
     const timer = setTimeout(() => child.kill('SIGKILL'), SCENARIO_TIMEOUT_MS);
     let settled = false;
     const settle = (result: Omit<HostResult, 'log'>) => {
@@ -570,6 +602,10 @@ async function runScenario(
     textScale: scenario.textScale ?? 1,
     colorScheme: scenario.colorScheme ?? 'light',
   });
+  // How many times the app started, which React Native logs.
+  const starts = (log: string) =>
+    log.split(`Running "${scenario.screen}"`).length - 1;
+  let reloadSent = false;
   const result = await runHost(
     hostExecutable(host, scenario),
     [
@@ -579,6 +615,14 @@ async function runScenario(
       scenario.screen,
     ],
     env,
+    scenario.metroReload === true
+      ? log => {
+          if (!reloadSent && starts(log) === 1) {
+            reloadSent = true;
+            sendMetroReload();
+          }
+        }
+      : undefined,
   );
   const log = result.log;
   const logPath = path.join(RESULTS_DIR, `${scenario.name}.log`);
@@ -605,6 +649,9 @@ async function runScenario(
     );
   if (errors.length > 0) {
     return `the host reported errors:\n      ${errors.join('\n      ')}`;
+  }
+  if (scenario.metroReload === true && starts(log) < 2) {
+    return "the app did not start again on Metro's reload";
   }
   if (!fs.existsSync(screenshot)) {
     return 'the host saved no screenshot';

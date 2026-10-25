@@ -3,7 +3,6 @@
 #include "devsupport/DevUI.h"
 
 #include <jsinspector-modern/HostTarget.h>
-#include <libsoup/soup.h>
 
 #include <functional>
 #include <memory>
@@ -14,10 +13,8 @@ namespace rngtk {
 // The app's target for React Native DevTools, as Android's
 // ReactHostInspectorTarget and iOS's RCTHost give it: the app's page in React
 // Native's inspector, which each React instance registers with, and what
-// DevTools asks of the host: reloading, the bar while it pauses the app, and
-// the network resources it loads, such as source maps, which load on the main
-// loop. The inspector runs it on the main thread, as iOS does. Main thread
-// only.
+// DevTools asks of the host: reloading, and the bar while it pauses the app.
+// The inspector runs it on the main thread, as iOS does. Main thread only.
 class ReactHostInspectorTarget
     : public facebook::react::jsinspector_modern::HostTargetDelegate {
  public:
@@ -39,21 +36,12 @@ class ReactHostInspectorTarget
   void onReload(const PageReloadRequest& request) override;
   void onSetPausedInDebuggerMessage(
       const OverlaySetPausedInDebuggerMessageRequest& request) override;
-  void loadNetworkResource(
-      const facebook::react::jsinspector_modern::LoadNetworkResourceRequest&
-          params,
-      facebook::react::jsinspector_modern::ScopedExecutor<
-          facebook::react::jsinspector_modern::NetworkRequestListener> executor)
-      override;
 
  private:
   std::string appName_;
   std::string title_;
   std::shared_ptr<DevUI> devUI_;
   std::function<void()> reload_;
-  SoupSession* session_;
-  // Cancels the network resources loading, when this goes.
-  GCancellable* cancellable_;
   std::shared_ptr<facebook::react::jsinspector_modern::HostTarget> target_;
   int pageId_;
 };
