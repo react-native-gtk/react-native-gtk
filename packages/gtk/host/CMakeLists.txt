@@ -114,8 +114,12 @@ target_sources(rngtk_host
   PRIVATE
     $<$<CONFIG:Debug>:src/DevelopmentAids.cpp>
     $<$<CONFIG:Debug>:src/devsupport/DevServerHelper.cpp>
+    $<$<CONFIG:Debug>:src/devsupport/DevServerWebSocket.cpp>
     $<$<CONFIG:Debug>:src/devsupport/DevUI.cpp>
-    $<$<CONFIG:Debug>:src/devsupport/LogBoxSurface.cpp>)
+    $<$<CONFIG:Debug>:src/devsupport/InspectorPackagerConnectionDelegate.cpp>
+    $<$<CONFIG:Debug>:src/devsupport/LogBoxSurface.cpp>
+    $<$<CONFIG:Debug>:src/devsupport/PackagerConnection.cpp>
+    $<$<CONFIG:Debug>:src/devsupport/ReactHostInspectorTarget.cpp>)
 target_compile_definitions(rngtk_host PRIVATE $<$<CONFIG:Debug>:RNGTK_DEV>)
 target_include_directories(rngtk_host
   PUBLIC include

@@ -91,7 +91,7 @@ void DevUI::hideLoadingView() {
   runOnMain([](DevUI& devUI) { devUI.hideBanner(); });
 }
 
-void DevUI::showDebuggerOverlay(std::function<void()>&& resumeDebugger) {
+void DevUI::showDebuggerOverlay(std::function<void()> resumeDebugger) {
   runOnMain([resumeDebugger = std::move(resumeDebugger)](DevUI& devUI) {
     devUI.resumeDebugger_ = resumeDebugger;
     gtk_widget_set_visible(devUI.debuggerBar_, TRUE);

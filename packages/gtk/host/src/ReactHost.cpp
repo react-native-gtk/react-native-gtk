@@ -3,7 +3,10 @@
 #include "MainThread.h"
 #include "TimerRegistry.h"
 #ifdef RNGTK_DEV
+#include "devsupport/DevLoadingViewModule.h"
 #include "devsupport/DevServerHelper.h"
+#include "devsupport/LogBoxModule.h"
+#include "devsupport/ReactHostInspectorTarget.h"
 #endif
 #include "modules/DevSettingsModule.h"
 #include "modules/SourceCodeModule.h"
@@ -14,12 +17,7 @@
 #include <glog/logging.h>
 #include <jserrorhandler/JsErrorHandler.h>
 #ifdef RNGTK_DEV
-#include <react/devsupport/DevLoadingViewModule.h>
-#include <react/devsupport/LogBoxModule.h>
-#include <react/devsupport/PackagerConnection.h>
-#include <react/devsupport/inspector/Inspector.h>
-#include <react/http/IHttpClient.h>
-#include <react/http/IWebSocketClient.h>
+#include <jsinspector-modern/InspectorFlags.h>
 #endif
 #include <react/logging/DefaultLogger.h>
 #include <react/logging/NativeExceptionsManager.h>
@@ -187,37 +185,24 @@ bool ReactHost::loadBundleFile() {
 
 #ifdef RNGTK_DEV
 void ReactHost::startDevSupport() {
-  if (!devServerHelper_ || inspector_) {
-    return;
-  }
-  // Metro and the debugger call back on their own threads.
   const auto reload = [weakThis = weak_from_this()] {
     if (auto strongThis = weakThis.lock()) {
       strongThis->reload();
     }
   };
-  inspector_ = std::make_shared<Inspector>(
-      config_.options.appName,
-      g_get_host_name(),
-      getWebSocketClientFactory(),
-      getHttpClientFactory());
-  inspector_->ensureHostTarget(
-      reload,
-      [weakDevUI = std::weak_ptr(config_.devUI)](
-          bool showOverlay, std::function<void()>&& resume) {
-        if (auto devUI = weakDevUI.lock()) {
-          if (showOverlay) {
-            devUI->showDebuggerOverlay(std::move(resume));
-          } else {
-            devUI->hideDebuggerOverlay();
-          }
-        }
-      });
-  packagerConnection_ = std::make_unique<PackagerConnection>(
-      getWebSocketClientFactory(),
-      devServerHelper_->packagerConnectionUrl(),
-      reload,
-      [] {});
+  // While React Native's debugger is on, as Android's ReactHostImpl and iOS's
+  // RCTHost create theirs.
+  if (!inspectorTarget_ &&
+      jsinspector_modern::InspectorFlags::getInstance().getFuseboxEnabled()) {
+    inspectorTarget_ = std::make_unique<ReactHostInspectorTarget>(
+        config_.options.appName, config_.title, config_.devUI, reload);
+  }
+  if (devServerHelper_) {
+    devServerHelper_->openPackagerConnection(reload);
+    if (inspectorTarget_) {
+      devServerHelper_->openInspectorConnection();
+    }
+  }
 }
 
 void ReactHost::loadFromDevServer(std::function<void(bool loaded)> onLoaded) {
@@ -257,6 +242,11 @@ void ReactHost::reload() {
     if (!strongThis || !strongThis->devServerHelper_ ||
         !strongThis->instance_) {
       return;
+    }
+    // LogBox goes with the instance that showed it, as Android's does when
+    // its module goes; the new instance shows it again for its own errors.
+    if (strongThis->config_.logBox) {
+      strongThis->config_.logBox->hide();
     }
     // The new instance runs the surfaces that were running, which wait for
     // its script.
@@ -308,8 +298,8 @@ void ReactHost::createInstance() {
   timers->setTimerManager(timerManager);
   jsinspector_modern::HostTarget* inspectorTarget = nullptr;
 #ifdef RNGTK_DEV
-  if (inspector_) {
-    inspectorTarget = inspector_->inspectorTarget().get();
+  if (inspectorTarget_) {
+    inspectorTarget = inspectorTarget_->target();
   }
 #endif
   instance.reactInstance = std::make_unique<ReactInstance>(
@@ -354,12 +344,6 @@ void ReactHost::createInstance() {
       });
   config_.mountingManager->setUIManager(instance.scheduler->getUIManager());
 
-#ifdef RNGTK_DEV
-  if (inspector_) {
-    inspector_->connectDebugger(devServerHelper_->inspectorUrl());
-  }
-#endif
-
   auto jsInvoker = reactInstance.createJSCallInvoker();
   reactInstance.initializeRuntime(
       {},
@@ -402,7 +386,7 @@ void ReactHost::createInstance() {
 
 std::unique_ptr<ReactHost::Instance> ReactHost::detachInstance() {
 #ifdef RNGTK_DEV
-  if (inspector_) {
+  if (inspectorTarget_) {
     instance_->reactInstance->unregisterFromInspector();
   }
 #endif

@@ -1,5 +1,5 @@
-// The HTTP client React Native uses for fetch, XMLHttpRequest, images and the
-// debugger, built on libsoup. ReactCxxPlatform declares
+// The HTTP client React Native uses for fetch, XMLHttpRequest and images,
+// built on libsoup. ReactCxxPlatform declares
 // getHttpClientFactory() and leaves it to each platform. Callbacks run on the
 // network thread.
 

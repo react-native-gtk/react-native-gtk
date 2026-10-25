@@ -132,8 +132,8 @@ struct Host {
   // developing.
   GtkWidget* logBoxView{nullptr};
   SurfaceInput logBoxInput;
-  std::shared_ptr<IDevUIDelegate> devUI;
-  std::shared_ptr<SurfaceDelegate> logBox;
+  std::shared_ptr<rngtk::DevUI> devUI;
+  std::shared_ptr<rngtk::LogBoxSurface> logBox;
 #endif
 };
 
@@ -230,6 +230,7 @@ void onActivate(GtkApplication* application, gpointer data) {
           rngtk::createAnimatedModuleProvider(
               GTK_WIDGET(host->window->window()))}};
 #ifdef RNGTK_DEV
+  reactHostConfig.title = host->title;
   reactHostConfig.devUI = host->devUI;
   reactHostConfig.logBox = host->logBox;
 #endif

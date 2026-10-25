@@ -186,19 +186,10 @@ endforeach()
 rngtk_copy_if_different("${glog_dir}/glog-0.3.5/src/glog/log_severity.h"
   "${glog_dir}/exported/glog/log_severity.h")
 
-# --- nlohmann_json (headers only) -------------------------------------------
-
-rngtk_fetch_archive(nlohmann_json
-  https://github.com/nlohmann/json/archive/v3.11.2.tar.gz
-  d69f9deb6a75e2580465c6c4c5111b89c4dc2fa94e3a85fcd2ffcd9a143d9273
-  "${RNGTK_THIRD_PARTY_DIR}/nlohmann_json")
-rngtk_copy_if_different("${host_third_party}/nlohmann_json/CMakeLists.txt"
-  "${RNGTK_THIRD_PARTY_DIR}/nlohmann_json/CMakeLists.txt")
-
 # The third-party CMake files above use these variables.
 set(REACT_THIRD_PARTY_NDK_DIR "${RNGTK_THIRD_PARTY_DIR}")
 
-foreach(library boost double-conversion fast_float fmt folly glog nlohmann_json)
+foreach(library boost double-conversion fast_float fmt folly glog)
   add_subdirectory("${RNGTK_THIRD_PARTY_DIR}/${library}"
     "${CMAKE_BINARY_DIR}/third-party-build/${library}")
 endforeach()
@@ -207,7 +198,7 @@ endforeach()
 # with warn about these libraries' headers. Include them as system headers,
 # so their warnings do not fail React Native's code.
 set_target_properties(boost double-conversion fast_float fmt folly_runtime glog
-  nlohmann_json PROPERTIES SYSTEM TRUE)
+  PROPERTIES SYSTEM TRUE)
 
 # --- Hermes -------------------------------------------------------------------
 

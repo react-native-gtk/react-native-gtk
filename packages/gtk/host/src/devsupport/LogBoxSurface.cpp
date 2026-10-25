@@ -1,9 +1,5 @@
 #include "devsupport/LogBoxSurface.h"
 
-#include "MainThread.h"
-
-#include <glog/logging.h>
-
 namespace rngtk {
 
 LogBoxSurface::LogBoxSurface(
@@ -13,50 +9,19 @@ LogBoxSurface::LogBoxSurface(
       hideSurface_(std::move(hideSurface)) {}
 
 // The surface starts when LogBox shows, as Android's starts when its dialog
-// does: a reload then restarts it only if LogBox was showing, before the new
-// instance's JavaScript can show it again.
-void LogBoxSurface::createContentView(std::string appKey) {
-  if (appKey != "LogBox") {
-    LOG(ERROR) << "LogBoxSurface only runs the LogBox app, not " << appKey;
-    return;
-  }
-  ready_ = true;
-}
-
-bool LogBoxSurface::isContentViewReady() {
-  return ready_;
-}
-
-void LogBoxSurface::destroyContentView() {
-  ready_ = false;
-  hide();
-}
-
+// does, and stops when it hides.
 void LogBoxSurface::show() {
-  if (!ready_ || showing_.exchange(true)) {
-    return;
+  if (!showing_) {
+    showing_ = true;
+    showSurface_();
   }
-  updateOnMain(true);
 }
 
 void LogBoxSurface::hide() {
-  if (!showing_.exchange(false)) {
-    return;
+  if (showing_) {
+    showing_ = false;
+    hideSurface_();
   }
-  updateOnMain(false);
-}
-
-bool LogBoxSurface::isShowing() {
-  return showing_;
-}
-
-// In the order JavaScript asked, as the main thread runs tasks in order.
-void LogBoxSurface::updateOnMain(bool show) {
-  runOnMainThread([weakThis = weak_from_this(), show] {
-    if (auto strongThis = weakThis.lock()) {
-      (show ? strongThis->showSurface_ : strongThis->hideSurface_)();
-    }
-  });
 }
 
 } // namespace rngtk

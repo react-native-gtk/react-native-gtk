@@ -1,5 +1,5 @@
-// The WebSocket client React Native uses for the WebSocket API, Fast Refresh,
-// Metro's reload messages and the debugger, built on libsoup.
+// The WebSocket client React Native uses for the WebSocket API, and so Fast
+// Refresh, built on libsoup.
 // ReactCxxPlatform declares getWebSocketClientFactory() and leaves it to each
 // platform. Callbacks run on the network thread, never after the client is
 // destroyed.

@@ -8,9 +8,9 @@ sidebar:
 The host, in `packages/gtk/host`, runs React Native on GTK. It builds on ReactCommon, React
 Native's C++ core, as Android and iOS do, and implements what is platform-specific, following
 what they do in the same place. It still uses some of `ReactCxxPlatform`, React Native's
-generic C++ platform: the networking, WebSocket and image loader modules, dev support's
-modules, and its connections to Metro and the debugger. Upstream's Fantom test runner is the
-reference for building React Native's C++ with CMake on Linux.
+generic C++ platform: its networking, WebSocket and image loader modules, and their network
+client interfaces. Upstream's Fantom test runner is the reference for building React Native's
+C++ with CMake on Linux.
 
 ## Sources
 
@@ -39,8 +39,8 @@ The host's C++ is grouped as iOS groups its own. Includes are written from `src`
 `cmake/Dependencies.cmake` does what upstream's Gradle tasks do: it downloads the pinned
 third-party libraries and Hermes, prepares them, and runs codegen for React Native's own
 specs. The libraries build with the CMake files ReactAndroid ships, or with the host's own in
-`cmake/third-party`, for boost and folly, whose ReactAndroid files need the Android NDK, and
-for nlohmann_json, which has none. `cmake/ReactNative.cmake` adds React Native's modules.
+`cmake/third-party`, for boost and folly, whose ReactAndroid files need the Android NDK.
+`cmake/ReactNative.cmake` adds React Native's modules.
 
 The host replaces some of ReactCommon's platform-specific parts with its own, in `platform`:
 text layout, the image manager, the view props (which add `focusable`) and the switch's size.
@@ -75,10 +75,10 @@ React Native delivers events to JavaScript before each main loop iteration waits
 from a run loop observer (`observeMainLoop`). Nothing runs on the frame clock while the app is
 idle, so an idle app does not wake up; animations use it only while they run.
 
-The network clients React Native uses, for `fetch`, WebSockets, images and the debugger, use
-libsoup on a thread of their own, as React Native waits for some requests on the main thread.
-The host's own requests to Metro, for the bundle and to open the debugger, run on the main
-loop, asynchronously.
+The network clients React Native uses, for `fetch`, WebSockets and images, use libsoup on a
+thread of their own, as React Native waits for some requests on the main thread. The host's
+own connections to Metro, for the bundle, Metro's messages and the debugger, run on the main
+loop, asynchronously, as iOS's run on its main queue.
 
 ## The React instance
 
@@ -89,10 +89,11 @@ modules: the packages' first, then the host's (`ModuleProviders.cpp`), then thos
 to the instance, such as `SourceCode` and `DevSettings`, then React Native's defaults.
 
 In development builds, the app's JavaScript comes from Metro, with the bundle file as the
-fallback, or from the bundle file; release builds run the bundle file only. The bundle downloads in the background (`DevServerHelper`), so the window shows at once,
-with the loading banner; surfaces started before the script runs wait for it. Metro's reload,
-and `DevSettings.reload`, replace the instance on the main thread, and restart the surfaces
-that were running. The replaced instance is destroyed on a thread of its own, as destroying it
+fallback, or from the bundle file; release builds run the bundle file only. The bundle
+downloads in the background (`DevServerHelper`), so the window shows at once, with the loading
+banner; surfaces started before the script runs wait for it. Metro's reload, and
+`DevSettings.reload`, replace the instance on the main thread, and restart the surfaces that
+were running. The replaced instance is destroyed on a thread of its own, as destroying it
 waits for its JavaScript to stop, so the window never waits for JavaScript. From Metro, the
 host also turns on Fast Refresh and connects the debugger.
 
@@ -189,12 +190,15 @@ parent.
 What only helps while developing is in development (Debug) builds only, under `RNGTK_DEV`, as
 iOS keeps it to `RCT_DEV` and Android to debug builds:
 
-- Metro's connection: loading from Metro, reloading, Fast Refresh, and the debugger, with
-  ReactCommon's and Hermes' debugger support, which their builds also keep to debug builds;
+- Metro's connections, as Android's `DevServerHelper` makes them: loading from Metro, Metro's
+  messages, which reload the app (`PackagerConnection`, as Android's `JSPackagerClient`), and
+  its inspector proxy, which connects React Native DevTools, with ReactCommon's and Hermes'
+  debugger support, which their builds also keep to debug builds;
+- the app's target for DevTools (`ReactHostInspectorTarget`, as Android's): the app's page,
+  which DevTools reloads, pauses with a bar over the app, and loads network resources from;
 - what React Native shows over the app: LogBox, in a surface of its own, which runs while
-  LogBox shows (`LogBoxSurface`, as Android's `LogBoxDialogSurfaceDelegate`), and
-  ReactCxxPlatform's dev UI: the loading banner, and the bar while DevTools pauses the app
-  (`DevUI`);
+  LogBox shows (`LogBoxSurface`, as Android's `LogBoxDialogSurfaceDelegate`), and the dev UI:
+  the loading banner, and the bar while DevTools pauses the app (`DevUI`);
 - the [development aids](/guides/testing/#development-aids) the tests use.
 
 Release builds run the app's bundle. As on Android and iOS, they still have the `DevSettings`

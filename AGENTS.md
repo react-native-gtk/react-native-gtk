@@ -33,9 +33,9 @@ scenarios and the development aids.
   then, patch JavaScript only through `patches` in `overrides.json`, and replace C++ with the
   host's own, as `platform/` replaces ReactCommon's modules.
 - Build on ReactCommon, as Android and iOS do. The host still uses parts of
-  `ReactCxxPlatform` (its modules, and Metro's and the debugger's connections), which it
-  replaces over time: add no new uses of it, and replace a part when it gets in the way, with
-  code that works the way GTK and GLib do (main loop sources, `GCancellable`, libsoup).
+  `ReactCxxPlatform` (its networking, WebSocket and image loader modules), which it replaces
+  over time: add no new uses of it, and replace a part when it gets in the way, with code that
+  works the way GTK and GLib do (main loop sources, `GCancellable`, libsoup).
 - Keep each file to one job. A component's code goes in its component view, never in the view
   widget or the mounting manager.
 - Document what is specific to GTK, and link to reactnative.dev for React Native's shared API.
@@ -72,8 +72,8 @@ The host:
   something animates.
 - The network clients React Native uses run on `NetworkThread`, never the main loop, as React
   Native waits for some requests on the main thread, and never call back after they are
-  destroyed. The host's own requests to Metro (`DevServerHelper`) run on the main loop,
-  asynchronously.
+  destroyed. The host's own connections to Metro (`DevServerHelper`), for the bundle, Metro's
+  messages and the debugger, run on the main loop, asynchronously.
 - `ReactHost` creates and replaces the React instance on the main thread. Nothing on the main
   thread waits for JavaScript: a replaced instance is destroyed on a thread of its own.
 - Measure and draw text with the same Pango layout (`TextLayoutManager::createLayout`).

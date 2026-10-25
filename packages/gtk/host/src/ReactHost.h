@@ -4,14 +4,14 @@
 #include "WindowState.h"
 #include "images/ImageLoader.h"
 #include "mounting/GtkMountingManager.h"
-
 #ifdef RNGTK_DEV
-#include <react/devsupport/IDevUIDelegate.h>
+#include "devsupport/DevUI.h"
+#include "devsupport/LogBoxSurface.h"
 #endif
+
 #include <react/nativemodule/TurboModuleProvider.h>
 #include <react/renderer/core/LayoutConstraints.h>
 #include <react/renderer/core/LayoutContext.h>
-#include <react/renderer/scheduler/SurfaceDelegate.h>
 #include <react/utils/ContextContainer.h>
 #include <react/utils/RunLoopObserverManager.h>
 
@@ -22,10 +22,6 @@
 #include <unordered_set>
 
 namespace facebook::react {
-#ifdef RNGTK_DEV
-class Inspector;
-class PackagerConnection;
-#endif
 class TurboModule;
 } // namespace facebook::react
 
@@ -33,6 +29,7 @@ namespace rngtk {
 
 #ifdef RNGTK_DEV
 class DevServerHelper;
+class ReactHostInspectorTarget;
 #endif
 
 // Sets the feature flags the host needs. Call before anything reads a flag.
@@ -61,9 +58,11 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
     // defaults.
     TurboModuleProviders modules;
 #ifdef RNGTK_DEV
+    // The window's title, which names the app in React Native DevTools.
+    std::string title;
     // What React Native shows while developing.
-    std::shared_ptr<IDevUIDelegate> devUI;
-    std::shared_ptr<SurfaceDelegate> logBox;
+    std::shared_ptr<DevUI> devUI;
+    std::shared_ptr<LogBoxSurface> logBox;
 #endif
   };
 
@@ -102,7 +101,8 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
   struct Instance;
 
 #ifdef RNGTK_DEV
-  // Connects to Metro's messages and the debugger, once.
+  // Creates the app's target for React Native DevTools, and while the app
+  // runs from Metro, connects to Metro's messages and inspector proxy, once.
   void startDevSupport();
   // Downloads the bundle from Metro and runs it, with the bundle file as the
   // fallback.
@@ -125,8 +125,8 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
 #ifdef RNGTK_DEV
   // While the app runs from Metro.
   std::unique_ptr<DevServerHelper> devServerHelper_;
-  std::shared_ptr<Inspector> inspector_;
-  std::unique_ptr<PackagerConnection> packagerConnection_;
+  // While React Native's debugger is on, as in development builds.
+  std::unique_ptr<ReactHostInspectorTarget> inspectorTarget_;
 #endif
 
   std::unique_ptr<Instance> instance_;

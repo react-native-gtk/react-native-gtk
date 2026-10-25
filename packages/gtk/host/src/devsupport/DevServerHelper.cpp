@@ -1,11 +1,15 @@
 #include "devsupport/DevServerHelper.h"
 
+#include "devsupport/InspectorPackagerConnectionDelegate.h"
+
 #include <glog/logging.h>
 #include <jsinspector-modern/InspectorFlags.h>
 
 #include <memory>
 
 namespace rngtk {
+
+using facebook::react::jsinspector_modern::InspectorPackagerConnection;
 
 namespace {
 
@@ -73,6 +77,9 @@ DevServerHelper::DevServerHelper(
 }
 
 DevServerHelper::~DevServerHelper() {
+  if (inspectorConnection_) {
+    inspectorConnection_->closeQuietly();
+  }
   if (download_ != nullptr) {
     g_cancellable_cancel(download_);
     g_object_unref(download_);
@@ -123,6 +130,26 @@ void DevServerHelper::downloadBundle(
       download_,
       onBundleDownloaded,
       new BundleDownload{.done = std::move(done), .message = message});
+}
+
+void DevServerHelper::openPackagerConnection(std::function<void()> onReload) {
+  if (packagerConnection_) {
+    return;
+  }
+  packagerConnection_ = std::make_unique<PackagerConnection>(
+      session_, packagerConnectionUrl(), std::move(onReload));
+}
+
+void DevServerHelper::openInspectorConnection() {
+  if (inspectorConnection_) {
+    return;
+  }
+  inspectorConnection_ = std::make_unique<InspectorPackagerConnection>(
+      inspectorUrl(),
+      deviceName_,
+      appName_,
+      std::make_unique<InspectorPackagerConnectionDelegate>(session_));
+  inspectorConnection_->connect();
 }
 
 void DevServerHelper::openDebugger() const {
