@@ -2,6 +2,7 @@
 
 #include "modules/BlobData.h"
 #include "modules/DeviceEvents.h"
+#include "network/Bytes.h"
 #include "network/ContentType.h"
 #include "network/HttpRequest.h"
 #include "network/LocalResources.h"
@@ -571,12 +572,12 @@ void NetworkRequests::complete(
   const bool streamsText = transfer->decoder && transfer->incrementalUpdates;
   if (error.empty() && transfer->responseType == "blob") {
     // A Blob, as fetch's responses are, with the response's media type.
-    GBytes* bytes = g_bytes_new(transfer->body.data(), transfer->body.size());
+    GBytes* bytes = takeBytes(std::move(transfer->body));
     emit(
         "didReceiveNetworkData",
         [id,
          blobId = blobs_->add(bytes),
-         size = transfer->body.size(),
+         size = g_bytes_get_size(bytes),
          type = mediaTypeOf(transfer->contentType)](
             jsi::Runtime& rt, std::vector<jsi::Value>& args) {
           jsi::Object blob(rt);

@@ -1,5 +1,6 @@
 #include "images/ImageLoader.h"
 
+#include "network/Bytes.h"
 #include "network/HttpRequest.h"
 #include "network/LocalResources.h"
 #include "network/NetworkThread.h"
@@ -352,9 +353,7 @@ void ImageLoader::fetchOverHttp(const LoadPtr& load) {
                   }
                   return;
                 }
-                GBytes* bytes =
-                    g_bytes_new(load->body.data(), load->body.size());
-                load->body.clear();
+                GBytes* bytes = takeBytes(std::move(load->body));
                 decode(
                     load,
                     gly_loader_new_for_bytes(bytes),
