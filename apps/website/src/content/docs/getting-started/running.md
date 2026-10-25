@@ -19,7 +19,10 @@ code changes with Fast Refresh, and opens React Native DevTools when you press <
 As on Android and iOS, a development build shows over the app what React Native shows while
 developing: LogBox, with warnings and errors as notifications and uncaught errors in its
 inspector, symbolicated by Metro; a banner while a bundle loads or reloads; and a bar with a
-Resume button while DevTools pauses the app. Release builds have none of them.
+Resume button while DevTools pauses the app.
+
+Release builds have none of these, and do not load from Metro: they run a bundle, and an
+uncaught JavaScript error ends the app, as on Android and iOS.
 
 ## From a bundle
 
@@ -29,8 +32,8 @@ pnpm bundle:gtk
 ```
 
 `react-native bundle --platform gtk` writes the bundle, and copies its assets next to it,
-where the host finds them. With both `--bundle` and `--dev-server`, the bundle is the
-fallback when Metro is not running.
+where the host finds them. In a development build, with both `--bundle` and `--dev-server`,
+the bundle is the fallback when Metro is not running.
 
 `rngtk-host --help` lists every option.
 

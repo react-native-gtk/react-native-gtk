@@ -267,35 +267,6 @@ foreach(module IN LISTS react_cxx_platform_modules)
   add_subdirectory("${REACT_CXX_PLATFORM_DIR}/${module}" "ReactCxxPlatform/${module}")
 endforeach()
 
-# Dev support's modules and its connections to Metro and the debugger,
-# without what the host has its own of: DevServerHelper and DevSettings.
-set(devsupport_dir "${REACT_CXX_PLATFORM_DIR}/react/devsupport")
-file(GLOB react_cxx_platform_react_devsupport_SRC CONFIGURE_DEPENDS
-  "${devsupport_dir}/*.cpp"
-  "${devsupport_dir}/inspector/*.cpp")
-list(REMOVE_ITEM react_cxx_platform_react_devsupport_SRC
-  "${devsupport_dir}/DevServerHelper.cpp"
-  "${devsupport_dir}/DevSettingsModule.cpp")
-add_library(react_cxx_platform_react_devsupport OBJECT
-  ${react_cxx_platform_react_devsupport_SRC})
-target_include_directories(react_cxx_platform_react_devsupport
-  PUBLIC "${REACT_CXX_PLATFORM_DIR}")
-target_link_libraries(react_cxx_platform_react_devsupport
-  glog
-  nlohmann_json
-  folly_runtime
-  jsi
-  react_cxx_platform_react_http
-  react_cxx_platform_react_nativemodule
-  react_cxx_platform_react_renderer_scheduler
-  react_cxx_platform_react_threading
-  react_codegen_rncore
-  jsinspector
-  react_debug
-  react_renderer_graphics)
-target_compile_reactnative_options(react_cxx_platform_react_devsupport PRIVATE)
-target_compile_options(react_cxx_platform_react_devsupport PRIVATE -Wpedantic)
-
 set(RNGTK_REACT_NATIVE_LIBRARIES
   # third-party
   boost
@@ -385,7 +356,6 @@ set(RNGTK_REACT_NATIVE_LIBRARIES
 
   # ReactCxxPlatform
   react_cxx_platform_react_coremodules
-  react_cxx_platform_react_devsupport
   react_cxx_platform_react_http
   react_cxx_platform_react_io
   react_cxx_platform_react_logging
@@ -393,3 +363,38 @@ set(RNGTK_REACT_NATIVE_LIBRARIES
   react_cxx_platform_react_renderer_scheduler
   react_cxx_platform_react_threading
   react_cxx_platform_react_utils)
+
+# Dev support's modules and its connections to Metro and the debugger,
+# without what the host has its own of: DevServerHelper, DevSettings and
+# SourceCode. In development builds only, as the host's own dev support
+# (RNGTK_DEV) and ReactCommon's debugger support.
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+  set(devsupport_dir "${REACT_CXX_PLATFORM_DIR}/react/devsupport")
+  file(GLOB react_cxx_platform_react_devsupport_SRC CONFIGURE_DEPENDS
+    "${devsupport_dir}/*.cpp"
+    "${devsupport_dir}/inspector/*.cpp")
+  list(REMOVE_ITEM react_cxx_platform_react_devsupport_SRC
+    "${devsupport_dir}/DevServerHelper.cpp"
+    "${devsupport_dir}/DevSettingsModule.cpp"
+    "${devsupport_dir}/SourceCodeModule.cpp")
+  add_library(react_cxx_platform_react_devsupport OBJECT
+    ${react_cxx_platform_react_devsupport_SRC})
+  target_include_directories(react_cxx_platform_react_devsupport
+    PUBLIC "${REACT_CXX_PLATFORM_DIR}")
+  target_link_libraries(react_cxx_platform_react_devsupport
+    glog
+    nlohmann_json
+    folly_runtime
+    jsi
+    react_cxx_platform_react_http
+    react_cxx_platform_react_nativemodule
+    react_cxx_platform_react_renderer_scheduler
+    react_cxx_platform_react_threading
+    react_codegen_rncore
+    jsinspector
+    react_debug
+    react_renderer_graphics)
+  target_compile_reactnative_options(react_cxx_platform_react_devsupport PRIVATE)
+  target_compile_options(react_cxx_platform_react_devsupport PRIVATE -Wpedantic)
+  list(APPEND RNGTK_REACT_NATIVE_LIBRARIES react_cxx_platform_react_devsupport)
+endif()

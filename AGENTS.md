@@ -64,8 +64,8 @@ The host:
 - Never build from upstream's `private/`, such as Fantom's files: it is not published.
 - Include upstream's umbrella headers (`<React/Timing.h>`, `<React/FeatureFlags.h>`) where its
   CMake build exports them, and module headers otherwise.
-- What only helps while developing builds in development (Debug) builds only, under
-  `RNGTK_DEV`, as iOS's `RCT_DEV`.
+- What only helps while developing, Metro and the debugger included, builds in development
+  (Debug) builds only, under `RNGTK_DEV`, as iOS's `RCT_DEV`. Release builds run a bundle.
 - Touch GTK only on the main thread (`runOnMainThread`). Every mounting transaction goes
   through `GtkMountingManager`'s queue, never straight to `applyMount`.
 - Never keep the frame clock running while the app is idle: no tick callbacks except while

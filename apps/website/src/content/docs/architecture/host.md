@@ -29,7 +29,7 @@ The host's C++ is grouped as iOS groups its own. Includes are written from `src`
 | `src/components` | The component views of the built-in components |
 | `src/modules` | The native modules the host provides, listed in `ModuleProviders.cpp` |
 | `src/images`, `src/network`, `src/input` | The image loader, the network clients, touch and pointer input |
-| `src/devsupport` | Metro's connection and DevSettings, and what development builds show |
+| `src/devsupport` | What only development builds have: Metro's connection, LogBox and the dev UI |
 | `src/DevelopmentAids.cpp` | The input and screenshots development builds simulate |
 | `platform` | GTK versions of React Native's platform-specific C++, laid out as ReactCommon's `platform/<name>` directories |
 | `cmake` | Building React Native's C++, its dependencies and packages' codegen |
@@ -88,8 +88,8 @@ the main loop, as Android runs them on its UI thread, Fabric's scheduler, and th
 modules: the packages' first, then the host's (`ModuleProviders.cpp`), then those that belong
 to the instance, such as `SourceCode` and `DevSettings`, then React Native's defaults.
 
-The app's JavaScript comes from Metro, with the bundle file as the fallback, or from the bundle
-file. The bundle downloads in the background (`DevServerHelper`), so the window shows at once,
+In development builds, the app's JavaScript comes from Metro, with the bundle file as the
+fallback, or from the bundle file; release builds run the bundle file only. The bundle downloads in the background (`DevServerHelper`), so the window shows at once,
 with the loading banner; surfaces started before the script runs wait for it. Metro's reload,
 and `DevSettings.reload`, replace the instance on the main thread, and restart the surfaces
 that were running. The replaced instance is destroyed on a thread of its own, as destroying it
@@ -186,8 +186,17 @@ parent.
 
 ## Development builds
 
-Development (Debug) builds show what React Native shows while developing, over the app:
-LogBox, in a surface of its own, which runs while LogBox shows (`LogBoxSurface`, as Android's
-`LogBoxDialogSurfaceDelegate`), and ReactCxxPlatform's dev UI: the loading banner, and the bar
-while DevTools pauses the app (`DevUI`). They also have the [development
-aids](/guides/testing/#development-aids) the tests use. Release builds build none of them.
+What only helps while developing is in development (Debug) builds only, under `RNGTK_DEV`, as
+iOS keeps it to `RCT_DEV` and Android to debug builds:
+
+- Metro's connection: loading from Metro, reloading, Fast Refresh, and the debugger, with
+  ReactCommon's and Hermes' debugger support, which their builds also keep to debug builds;
+- what React Native shows over the app: LogBox, in a surface of its own, which runs while
+  LogBox shows (`LogBoxSurface`, as Android's `LogBoxDialogSurfaceDelegate`), and
+  ReactCxxPlatform's dev UI: the loading banner, and the bar while DevTools pauses the app
+  (`DevUI`);
+- the [development aids](/guides/testing/#development-aids) the tests use.
+
+Release builds run the app's bundle. As on Android and iOS, they still have the `DevSettings`
+module, which does nothing, and an uncaught JavaScript error ends the app, which a development
+build shows in LogBox.

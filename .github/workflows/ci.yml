@@ -86,3 +86,58 @@ jobs:
           path: apps/tests/build/results/
           if-no-files-found: ignore
           retention-days: 7
+
+  release:
+    name: Build the host for release
+    runs-on: ubuntu-24.04
+    container: registry.fedoraproject.org/fedora:45
+    timeout-minutes: 120
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 2G
+    steps:
+      - name: Install dependencies
+        run: >
+          dnf install -y --setopt=install_weak_deps=False
+          clang cmake ninja-build ccache git
+          gtk4-devel libadwaita-devel libsoup3-devel glycin-devel glycin-gtk4-devel
+          libatomic libicu-devel readline-devel python3 nodejs npm
+
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Install JavaScript dependencies
+        run: |
+          npm install --global corepack
+          corepack enable
+          COREPACK_ENABLE_DOWNLOAD_PROMPT=0 pnpm install --frozen-lockfile
+
+      - name: Restore downloads
+        uses: actions/cache@v6
+        with:
+          path: build/host/downloads
+          key: downloads-${{ hashFiles('packages/gtk/host/cmake/Dependencies.cmake') }}
+
+      - name: Restore compiler cache
+        uses: actions/cache@v6
+        with:
+          path: .ccache
+          key: ccache-release-${{ github.run_id }}
+          restore-keys: ccache-release-
+
+      # Without development builds' dev support, and with the apps' bundles.
+      - name: Configure
+        run: >
+          cmake -S packages/gtk/host -B build/release -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache
+          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          -DRNGTK_DOWNLOADS_DIR=${{ github.workspace }}/build/host/downloads
+
+      - name: Build
+        run: cmake --build build/release
+
+      - name: Show compiler cache statistics
+        run: ccache --show-stats

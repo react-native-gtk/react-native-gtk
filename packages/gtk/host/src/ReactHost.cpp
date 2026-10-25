@@ -2,22 +2,26 @@
 
 #include "MainThread.h"
 #include "TimerRegistry.h"
+#ifdef RNGTK_DEV
 #include "devsupport/DevServerHelper.h"
-#include "devsupport/DevSettingsModule.h"
+#endif
+#include "modules/DevSettingsModule.h"
+#include "modules/SourceCodeModule.h"
 
 #include <React/FeatureFlags.h>
 #include <ReactCommon/TurboModuleBinding.h>
 #include <cxxreact/JSBigString.h>
 #include <glog/logging.h>
+#include <jserrorhandler/JsErrorHandler.h>
+#ifdef RNGTK_DEV
 #include <react/devsupport/DevLoadingViewModule.h>
 #include <react/devsupport/LogBoxModule.h>
 #include <react/devsupport/PackagerConnection.h>
-#include <react/devsupport/SourceCodeModule.h>
 #include <react/devsupport/inspector/Inspector.h>
 #include <react/http/IHttpClient.h>
 #include <react/http/IWebSocketClient.h>
+#endif
 #include <react/logging/DefaultLogger.h>
-#include <react/logging/DefaultOnJsErrorHandler.h>
 #include <react/logging/NativeExceptionsManager.h>
 #include <react/nativemodule/defaults/DefaultTurboModules.h>
 #include <react/renderer/componentregistry/native/NativeComponentRegistryBinding.h>
@@ -69,6 +73,21 @@ std::string interfaceFontFamily() {
   return result;
 }
 
+// Logs JavaScript's errors. A fatal one ends a release build, as Android's
+// and iOS's release builds crash on it; a development build shows it in
+// LogBox.
+JsErrorHandler::OnJsError onJsError() {
+  return [](facebook::jsi::Runtime& /*runtime*/,
+            const JsErrorHandler::ProcessedError& error) {
+#ifndef RNGTK_DEV
+    if (error.isFatal) {
+      LOG(FATAL) << "Unhandled JavaScript error: " << error;
+    }
+#endif
+    LOG(ERROR) << error;
+  };
+}
+
 } // namespace
 
 void overrideFeatureFlags() {
@@ -105,6 +124,7 @@ struct ReactHost::Instance {
 };
 
 ReactHost::ReactHost(Config config) : config_(std::move(config)) {
+#ifdef RNGTK_DEV
   if (const auto& devServer = config_.options.devServer) {
     devServerHelper_ = std::make_unique<DevServerHelper>(
         *devServer,
@@ -112,6 +132,7 @@ ReactHost::ReactHost(Config config) : config_(std::move(config)) {
         g_get_host_name(),
         config_.options.entry);
   }
+#endif
 }
 
 ReactHost::~ReactHost() {
@@ -125,6 +146,46 @@ ReactHost::~ReactHost() {
   }
 }
 
+void ReactHost::load(std::function<void(bool loaded)> onLoaded) {
+#ifdef RNGTK_DEV
+  startDevSupport();
+#endif
+  if (!instance_) {
+    createInstance();
+  }
+#ifdef RNGTK_DEV
+  if (devServerHelper_) {
+    loadFromDevServer(std::move(onLoaded));
+    return;
+  }
+#endif
+  onLoaded(loadBundleFile());
+}
+
+bool ReactHost::loadBundleFile() {
+  const auto& path = config_.options.bundlePath;
+  if (path.empty() || !g_file_test(path.c_str(), G_FILE_TEST_IS_REGULAR)) {
+    return false;
+  }
+  std::unique_ptr<const JSBigFileString> script;
+  try {
+    script = JSBigFileString::fromPath(path);
+  } catch (const std::exception& error) {
+    LOG(ERROR) << error.what();
+    return false;
+  }
+  // React Native finds the bundle's assets next to the URI SourceCode
+  // reports.
+  gchar* canonical = g_canonicalize_filename(path.c_str(), nullptr);
+  gchar* uri = g_filename_to_uri(canonical, nullptr, nullptr);
+  sourceUrl_ = uri != nullptr ? uri : "";
+  g_free(uri);
+  g_free(canonical);
+  instance_->reactInstance->loadScript(std::move(script), path);
+  return true;
+}
+
+#ifdef RNGTK_DEV
 void ReactHost::startDevSupport() {
   if (!devServerHelper_ || inspector_) {
     return;
@@ -159,15 +220,7 @@ void ReactHost::startDevSupport() {
       [] {});
 }
 
-void ReactHost::load(std::function<void(bool loaded)> onLoaded) {
-  startDevSupport();
-  if (!instance_) {
-    createInstance();
-  }
-  if (!devServerHelper_) {
-    onLoaded(loadBundleFile());
-    return;
-  }
+void ReactHost::loadFromDevServer(std::function<void(bool loaded)> onLoaded) {
   if (config_.devUI) {
     config_.devUI->showDownloadBundleProgress();
   }
@@ -196,29 +249,6 @@ void ReactHost::load(std::function<void(bool loaded)> onLoaded) {
             strongThis->devServerHelper_->hmrClientSetupArguments());
         onLoaded(true);
       });
-}
-
-bool ReactHost::loadBundleFile() {
-  const auto& path = config_.options.bundlePath;
-  if (path.empty() || !g_file_test(path.c_str(), G_FILE_TEST_IS_REGULAR)) {
-    return false;
-  }
-  std::unique_ptr<const JSBigFileString> script;
-  try {
-    script = JSBigFileString::fromPath(path);
-  } catch (const std::exception& error) {
-    LOG(ERROR) << error.what();
-    return false;
-  }
-  // React Native finds the bundle's assets next to the URI SourceCode
-  // reports.
-  gchar* canonical = g_canonicalize_filename(path.c_str(), nullptr);
-  gchar* uri = g_filename_to_uri(canonical, nullptr, nullptr);
-  sourceUrl_ = uri != nullptr ? uri : "";
-  g_free(uri);
-  g_free(canonical);
-  instance_->reactInstance->loadScript(std::move(script), path);
-  return true;
 }
 
 void ReactHost::reload() {
@@ -266,6 +296,7 @@ void ReactHost::reload() {
     });
   });
 }
+#endif
 
 void ReactHost::createInstance() {
   instance_ = std::make_unique<Instance>();
@@ -275,13 +306,19 @@ void ReactHost::createInstance() {
   auto* timers = timerRegistry.get();
   auto timerManager = std::make_shared<TimerManager>(std::move(timerRegistry));
   timers->setTimerManager(timerManager);
+  jsinspector_modern::HostTarget* inspectorTarget = nullptr;
+#ifdef RNGTK_DEV
+  if (inspector_) {
+    inspectorTarget = inspector_->inspectorTarget().get();
+  }
+#endif
   instance.reactInstance = std::make_unique<ReactInstance>(
       HermesInstance::createJSRuntime(
           nullptr, instance.jsThread, /*allocInOldGenBeforeTTI=*/false),
       instance.jsThread,
       timerManager,
-      getDefaultOnJsErrorFunc(),
-      inspector_ ? inspector_->inspectorTarget().get() : nullptr);
+      onJsError(),
+      inspectorTarget);
   auto& reactInstance = *instance.reactInstance;
   timerManager->setRuntimeExecutor(reactInstance.getBufferedRuntimeExecutor());
   config_.contextContainer->insert(
@@ -317,9 +354,11 @@ void ReactHost::createInstance() {
       });
   config_.mountingManager->setUIManager(instance.scheduler->getUIManager());
 
+#ifdef RNGTK_DEV
   if (inspector_) {
     inspector_->connectDebugger(devServerHelper_->inspectorUrl());
   }
+#endif
 
   auto jsInvoker = reactInstance.createJSCallInvoker();
   reactInstance.initializeRuntime(
@@ -362,9 +401,11 @@ void ReactHost::createInstance() {
 }
 
 std::unique_ptr<ReactHost::Instance> ReactHost::detachInstance() {
+#ifdef RNGTK_DEV
   if (inspector_) {
     instance_->reactInstance->unregisterFromInspector();
   }
+#endif
   instance_->surfaceManager->stopAllSurfaces();
   config_.mountingManager->setSchedulerTaskExecutor(nullptr);
   config_.contextContainer->erase(RuntimeSchedulerKey);
@@ -378,9 +419,9 @@ std::shared_ptr<TurboModule> ReactHost::createInstanceModule(
     return std::make_shared<SourceCodeModule>(jsInvoker, sourceUrl_);
   }
   if (name == NativeExceptionsManager::kModuleName) {
-    return std::make_shared<NativeExceptionsManager>(
-        getDefaultOnJsErrorFunc(), jsInvoker);
+    return std::make_shared<NativeExceptionsManager>(onJsError(), jsInvoker);
   }
+#ifdef RNGTK_DEV
   if (name == DevSettingsModule::kModuleName && devServerHelper_) {
     auto weakThis = weak_from_this();
     return std::make_shared<DevSettingsModule>(
@@ -403,6 +444,12 @@ std::shared_ptr<TurboModule> ReactHost::createInstanceModule(
   }
   if (name == LogBoxModule::kModuleName && config_.logBox) {
     return std::make_shared<LogBoxModule>(jsInvoker, config_.logBox);
+  }
+#endif
+  // Without Metro, as in release builds, DevSettings does nothing, but
+  // JavaScript still requires it.
+  if (name == DevSettingsModule::kModuleName) {
+    return std::make_shared<DevSettingsModule>(jsInvoker);
   }
   return nullptr;
 }

@@ -9,30 +9,37 @@ namespace rngtk {
 
 using namespace facebook::react;
 
-// React Native's DevSettings module, while the app runs from Metro: it
-// reloads the app and opens the debugger. The other settings have nothing to
-// set on GTK. JavaScript calls it on its thread.
+// React Native's DevSettings module, in every build, as Android and iOS have
+// it: while the app runs from Metro, it reloads the app and opens the
+// debugger; otherwise, and in release builds, it does nothing. The other
+// settings have nothing to set on GTK. JavaScript calls it on its thread.
 class DevSettingsModule : public NativeDevSettingsCxxSpec<DevSettingsModule> {
  public:
-  // `reload` and `openDebugger` may be called on any thread.
-  DevSettingsModule(
+  // `reload` and `openDebugger`, if set, may be called on any thread.
+  explicit DevSettingsModule(
       std::shared_ptr<CallInvoker> jsInvoker,
-      std::function<void()> reload,
-      std::function<void()> openDebugger)
+      std::function<void()> reload = {},
+      std::function<void()> openDebugger = {})
       : NativeDevSettingsCxxSpec(std::move(jsInvoker)),
         reload_(std::move(reload)),
         openDebugger_(std::move(openDebugger)) {}
 
   void reload(facebook::jsi::Runtime& /*rt*/) {
-    reload_();
+    if (reload_) {
+      reload_();
+    }
   }
   void reloadWithReason(
       facebook::jsi::Runtime& /*rt*/,
       const std::string& /*reason*/) {
-    reload_();
+    if (reload_) {
+      reload_();
+    }
   }
   void openDebugger(facebook::jsi::Runtime& /*rt*/) {
-    openDebugger_();
+    if (openDebugger_) {
+      openDebugger_();
+    }
   }
 
   void onFastRefresh(facebook::jsi::Runtime& /*rt*/) {}

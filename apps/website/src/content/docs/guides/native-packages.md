@@ -41,7 +41,9 @@ second one. A development build, the default (`-DCMAKE_BUILD_TYPE=Debug`), loads
 Metro; others, such as `-DCMAKE_BUILD_TYPE=Release`, bundle its JavaScript and assets into
 `share/MyApp`, next to `bin/`, and run the bundle (`-DRNGTK_BUNDLE` overrides it). `cmake --install build/gtk --prefix <prefix>` installs
 the executable, the bundle and the host's shared libraries. The command line can still ask
-for another source: `--bundle=<file>`, `--dev-server=<host>:<port>`, or another app name.
+for another bundle (`--bundle=<file>`) or app name, and in a development build, for Metro
+elsewhere (`--dev-server=<host>:<port>`). A release build runs a bundle only, without Metro or
+the debugger.
 
 Its build compiles the host and React Native's C++ from source, which takes a while the first
 time, and needs React Native's sources at the release the platform targets: give a checkout

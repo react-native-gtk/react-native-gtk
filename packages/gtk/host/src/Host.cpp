@@ -36,7 +36,9 @@ using namespace facebook::react;
 // The app's surface, and LogBox's in development builds. React Native's root
 // tags end in 1, apart from its views' tags.
 constexpr SurfaceId kSurfaceId = 1;
+#ifdef RNGTK_DEV
 constexpr SurfaceId kLogBoxSurfaceId = 11;
+#endif
 
 // The surface fills the window exactly. GTK sizes are in logical pixels,
 // which are React Native's density-independent pixels.
@@ -122,16 +124,21 @@ struct Host {
   guint mainLoopObserverId{0};
   std::shared_ptr<rngtk::ReactHost> reactHost;
   std::shared_ptr<SurfaceLayout> surfaceLayout;
+  // The app's surface, which the window shows.
+  GtkWidget* surfaceView{nullptr};
   SurfaceInput input;
-  // In development builds: LogBox's surface, over the app's, and what React
-  // Native shows while developing.
+#ifdef RNGTK_DEV
+  // LogBox's surface, over the app's, and what React Native shows while
+  // developing.
   GtkWidget* logBoxView{nullptr};
   SurfaceInput logBoxInput;
   std::shared_ptr<IDevUIDelegate> devUI;
   std::shared_ptr<SurfaceDelegate> logBox;
+#endif
 };
 
 void printLoadError(const rngtk::Options& options) {
+#ifdef RNGTK_DEV
   if (options.devServer) {
     std::cerr << "Could not load the app from Metro at "
               << options.devServer->host << ':' << options.devServer->port;
@@ -139,9 +146,10 @@ void printLoadError(const rngtk::Options& options) {
       std::cerr << ", or from " << options.bundlePath;
     }
     std::cerr << ". Start Metro with `react-native start`.\n";
-  } else {
-    std::cerr << "Could not load " << options.bundlePath << '\n';
+    return;
   }
+#endif
+  std::cerr << "Could not load " << options.bundlePath << '\n';
 }
 
 #ifdef RNGTK_DEV
@@ -208,31 +216,35 @@ void onActivate(GtkApplication* application, gpointer data) {
 #ifdef RNGTK_DEV
   startDevSupport(*host);
 #endif
-  host->reactHost = std::make_shared<rngtk::ReactHost>(rngtk::ReactHost::Config{
+  rngtk::ReactHost::Config reactHostConfig{
       .options = options,
       .contextContainer = contextContainer,
       .mountingManager = host->mountingManager,
       .runLoopObserverManager = host->runLoopObserverManager,
-      .modules =
-          {rngtk::packageModuleProvider(host->packages),
-           rngtk::createModuleProvider(
-               host->windowState,
-               host->imageLoader,
-               host->config.setColorScheme),
-           rngtk::createAnimatedModuleProvider(
-               GTK_WIDGET(host->window->window()))},
-      .devUI = host->devUI,
-      .logBox = host->logBox});
+      .modules = {
+          rngtk::packageModuleProvider(host->packages),
+          rngtk::createModuleProvider(
+              host->windowState,
+              host->imageLoader,
+              host->config.setColorScheme),
+          rngtk::createAnimatedModuleProvider(
+              GTK_WIDGET(host->window->window()))}};
+#ifdef RNGTK_DEV
+  reactHostConfig.devUI = host->devUI;
+  reactHostConfig.logBox = host->logBox;
+#endif
+  host->reactHost =
+      std::make_shared<rngtk::ReactHost>(std::move(reactHostConfig));
 
-  GtkWidget* surfaceView = host->mountingManager->createSurfaceView(
+  host->surfaceView = host->mountingManager->createSurfaceView(
       kSurfaceId, [window = host->window.get()](int /*width*/, int /*height*/) {
         window->updateMetrics();
       });
-  host->window->setSurfaceView(surfaceView);
+  host->window->setSurfaceView(host->surfaceView);
   host->input =
-      createSurfaceInput(surfaceView, kSurfaceId, host->mountingManager);
+      createSurfaceInput(host->surfaceView, kSurfaceId, host->mountingManager);
 
-  host->reactHost->load([host, application, surfaceView](bool loaded) {
+  host->reactHost->load([host, application](bool loaded) {
     if (!loaded) {
       printLoadError(host->options);
       host->loadFailed = true;
@@ -243,7 +255,7 @@ void onActivate(GtkApplication* application, gpointer data) {
     // Once the app runs, which input and screenshots are for.
     rngtk::startDevelopmentAids(
         host->window->window(),
-        surfaceView,
+        host->surfaceView,
         *host->input.touchHandler,
         *host->input.pointerHandler);
 #endif
@@ -278,12 +290,16 @@ void onShutdown(GApplication* /*application*/, gpointer data) {
     g_source_remove(host->mainLoopObserverId);
   }
   host->input = {};
+#ifdef RNGTK_DEV
   host->logBoxInput = {};
+#endif
   host->surfaceLayout.reset();
   // Stops the surfaces and the React instance.
   host->reactHost.reset();
+#ifdef RNGTK_DEV
   host->devUI.reset();
   host->logBox.reset();
+#endif
   host->mountingManager.reset();
   host->window.reset();
 }

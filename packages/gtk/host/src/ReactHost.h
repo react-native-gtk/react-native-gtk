@@ -5,7 +5,9 @@
 #include "images/ImageLoader.h"
 #include "mounting/GtkMountingManager.h"
 
+#ifdef RNGTK_DEV
 #include <react/devsupport/IDevUIDelegate.h>
+#endif
 #include <react/nativemodule/TurboModuleProvider.h>
 #include <react/renderer/core/LayoutConstraints.h>
 #include <react/renderer/core/LayoutContext.h>
@@ -20,14 +22,18 @@
 #include <unordered_set>
 
 namespace facebook::react {
+#ifdef RNGTK_DEV
 class Inspector;
 class PackagerConnection;
+#endif
 class TurboModule;
 } // namespace facebook::react
 
 namespace rngtk {
 
+#ifdef RNGTK_DEV
 class DevServerHelper;
+#endif
 
 // Sets the feature flags the host needs. Call before anything reads a flag.
 void overrideFeatureFlags();
@@ -41,9 +47,9 @@ std::shared_ptr<const ContextContainer> createContextContainer(
 
 // Runs React Native for the app, as Android's ReactHostImpl and iOS's RCTHost
 // do: the React instance, with its JavaScript thread, scheduler and native
-// modules, and the app's surfaces; while the app runs from Metro, also
-// reloading, Fast Refresh and the debugger. Main thread only, unless said
-// otherwise.
+// modules, and the app's surfaces; in development builds, while the app runs
+// from Metro, also reloading, Fast Refresh and the debugger. Main thread
+// only, unless said otherwise.
 class ReactHost : public std::enable_shared_from_this<ReactHost> {
  public:
   struct Config {
@@ -54,9 +60,11 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
     // Native modules, which React Native asks before the host's own and its
     // defaults.
     TurboModuleProviders modules;
-    // What React Native shows while developing, or null in release builds.
+#ifdef RNGTK_DEV
+    // What React Native shows while developing.
     std::shared_ptr<IDevUIDelegate> devUI;
     std::shared_ptr<SurfaceDelegate> logBox;
+#endif
   };
 
   explicit ReactHost(Config config);
@@ -65,12 +73,15 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
   ReactHost& operator=(const ReactHost&) = delete;
 
   // Loads the app's JavaScript, from Metro, with the bundle file as the
-  // fallback, then calls `onLoaded` with whether it could.
+  // fallback, or from the bundle file, then calls `onLoaded` with whether it
+  // could.
   void load(std::function<void(bool loaded)> onLoaded);
 
+#ifdef RNGTK_DEV
   // Loads the app from Metro again, with its running surfaces, as Metro and
   // DevSettings.reload ask. Any thread.
   void reload();
+#endif
 
   void startSurface(
       SurfaceId surfaceId,
@@ -90,8 +101,13 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
   // which go together.
   struct Instance;
 
+#ifdef RNGTK_DEV
   // Connects to Metro's messages and the debugger, once.
   void startDevSupport();
+  // Downloads the bundle from Metro and runs it, with the bundle file as the
+  // fallback.
+  void loadFromDevServer(std::function<void(bool loaded)> onLoaded);
+#endif
   void createInstance();
   // Detaches the instance from the host and its views, and returns it for
   // destroying, which waits for its JavaScript thread to stop.
@@ -106,10 +122,12 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
       const std::shared_ptr<CallInvoker>& jsInvoker);
 
   const Config config_;
+#ifdef RNGTK_DEV
   // While the app runs from Metro.
   std::unique_ptr<DevServerHelper> devServerHelper_;
   std::shared_ptr<Inspector> inspector_;
   std::unique_ptr<PackagerConnection> packagerConnection_;
+#endif
 
   std::unique_ptr<Instance> instance_;
   // Destroys the instance a reload replaced, off the main thread, so the

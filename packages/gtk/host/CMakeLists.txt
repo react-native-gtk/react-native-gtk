@@ -83,7 +83,6 @@ add_library(rngtk_host STATIC
   src/components/textinput/MultilineTextInputEditor.cpp
   src/components/textinput/SingleLineTextInputEditor.cpp
   src/components/textinput/TextInputEditor.cpp
-  src/devsupport/DevServerHelper.cpp
   src/images/ImageLoader.cpp
   src/input/SurfacePointerHandler.cpp
   src/input/SurfaceTouchHandler.cpp
@@ -108,11 +107,13 @@ add_library(rngtk_host STATIC
 add_library(rngtk::host ALIAS rngtk_host)
 # What helps while developing, in development (Debug) builds only (RNGTK_DEV,
 # as iOS's RCT_DEV), as Android and iOS keep their development tools to debug
-# builds: LogBox and the dev UI (devsupport/), and the development aids, so a
-# release build has no code that RNGTK_* variables would drive.
+# builds: Metro's connection, LogBox and the dev UI (devsupport/), and the
+# development aids, so a release build runs its bundle only, and has no code
+# that RNGTK_* variables would drive.
 target_sources(rngtk_host
   PRIVATE
     $<$<CONFIG:Debug>:src/DevelopmentAids.cpp>
+    $<$<CONFIG:Debug>:src/devsupport/DevServerHelper.cpp>
     $<$<CONFIG:Debug>:src/devsupport/DevUI.cpp>
     $<$<CONFIG:Debug>:src/devsupport/LogBoxSurface.cpp>)
 target_compile_definitions(rngtk_host PRIVATE $<$<CONFIG:Debug>:RNGTK_DEV>)

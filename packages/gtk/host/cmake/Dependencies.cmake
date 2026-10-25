@@ -235,8 +235,14 @@ file(COPY "${hermes_source_dir}/API/" "${hermes_source_dir}/public/"
   FILES_MATCHING PATTERN "*.h"
   PATTERN "jsi" EXCLUDE)
 
-# Built with its own CMake project, like ReactAndroid's hermes-engine. Fantom
-# enables the debugger because it builds React Native in debug mode.
+# Built with its own CMake project, like ReactAndroid's hermes-engine, with
+# the debugger in development builds only, as ReactAndroid builds it, and as
+# ReactCommon's CMake files build their side of it.
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+  set(hermes_enable_debugger ON)
+else()
+  set(hermes_enable_debugger OFF)
+endif()
 set(hermes_library "${hermes_binary_dir}/lib/${CMAKE_SHARED_LIBRARY_PREFIX}hermesvm${CMAKE_SHARED_LIBRARY_SUFFIX}")
 ExternalProject_Add(hermes_build
   SOURCE_DIR "${hermes_source_dir}"
@@ -251,7 +257,7 @@ ExternalProject_Add(hermes_build
     -DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER}
     -DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER}
     -DJSI_DIR=${REACT_COMMON_DIR}/jsi
-    -DHERMES_ENABLE_DEBUGGER=ON
+    -DHERMES_ENABLE_DEBUGGER=${hermes_enable_debugger}
     -DHERMESVM_HEAP_HV_MODE=HEAP_HV_PREFER32
   BUILD_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target hermesvm
   BUILD_BYPRODUCTS "${hermes_library}"
