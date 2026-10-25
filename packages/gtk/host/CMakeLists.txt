@@ -29,7 +29,6 @@ set(REACT_NATIVE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../vendor/react-native"
   CACHE PATH "Upstream React Native checkout")
 cmake_path(ABSOLUTE_PATH REACT_NATIVE_DIR NORMALIZE)
 set(REACT_COMMON_DIR "${REACT_NATIVE_DIR}/packages/react-native/ReactCommon")
-set(REACT_CXX_PLATFORM_DIR "${REACT_NATIVE_DIR}/packages/react-native/ReactCxxPlatform")
 # Some ReactCommon CMake files include helpers from ReactAndroid.
 set(REACT_ANDROID_DIR "${REACT_NATIVE_DIR}/packages/react-native/ReactAndroid")
 # The GTK platform's implementations of ReactCommon's platform-specific parts,
@@ -70,6 +69,7 @@ add_library(rngtk_host STATIC
   src/GtkEventBeat.cpp
   src/MainLoopObserver.cpp
   src/MainThread.cpp
+  src/MessageThread.cpp
   src/Options.cpp
   src/Packages.cpp
   src/ReactHost.cpp

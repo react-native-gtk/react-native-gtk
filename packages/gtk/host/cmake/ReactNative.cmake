@@ -1,14 +1,13 @@
-# Adds React Native's C++ core: ReactCommon and the generic C++ platform
-# (ReactCxxPlatform), using their own CMake files. The module list follows
-# Fantom's tester (private/react-native-fantom/tester/CMakeLists.txt), minus
-# its test-only modules (fantomtestspecificmethods, and cputime for
-# benchmarks).
+# Adds React Native's C++ core, ReactCommon, using its own CMake files. The
+# module list follows Fantom's tester
+# (private/react-native-fantom/tester/CMakeLists.txt), minus its test-only
+# modules (fantomtestspecificmethods, and cputime for benchmarks).
 #
 # Defines RNGTK_REACT_NATIVE_LIBRARIES: everything an executable has to link.
 # Most of these are object libraries, whose objects only reach the targets
 # that link them directly, so the list cannot be wrapped in one target.
 #
-# Expects REACT_COMMON_DIR, REACT_CXX_PLATFORM_DIR, RNGTK_PLATFORM_DIR and
+# Expects REACT_COMMON_DIR, RNGTK_PLATFORM_DIR and
 # RNGTK_LIBRARY_VERSION_DEFINITIONS to be set, and Dependencies.cmake to be
 # included first.
 
@@ -251,13 +250,6 @@ target_link_libraries(rrc_textinput
 target_compile_reactnative_options(rrc_textinput PRIVATE)
 target_compile_options(rrc_textinput PRIVATE -Wpedantic)
 
-set(react_cxx_platform_modules
-  react/threading)
-
-foreach(module IN LISTS react_cxx_platform_modules)
-  add_subdirectory("${REACT_CXX_PLATFORM_DIR}/${module}" "ReactCxxPlatform/${module}")
-endforeach()
-
 set(RNGTK_REACT_NATIVE_LIBRARIES
   # third-party
   boost
@@ -343,7 +335,4 @@ set(RNGTK_REACT_NATIVE_LIBRARIES
   rrc_textinput
   rrc_view
   runtimeexecutor
-  yogacore
-
-  # ReactCxxPlatform
-  react_cxx_platform_react_threading)
+  yogacore)

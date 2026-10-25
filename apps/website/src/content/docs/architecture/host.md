@@ -7,9 +7,8 @@ sidebar:
 
 The host, in `packages/gtk/host`, runs React Native on GTK. It builds on ReactCommon, React
 Native's C++ core, as Android and iOS do, and implements what is platform-specific, following
-what they do in the same place. It still uses some of the building blocks of
-`ReactCxxPlatform`, React Native's generic C++ platform: its JavaScript thread. Upstream's
-Fantom test runner is the reference for building React Native's C++ with CMake on Linux.
+what they do in the same place. Upstream's Fantom test runner is the reference for building
+React Native's C++ with CMake on Linux.
 
 ## Sources
 
@@ -66,7 +65,8 @@ builds the library only, and installs Hermes and JSI with the app.
 ## Threads
 
 React Native runs JavaScript on a thread of its own, and calls the mounting manager there,
-or on the main thread for synchronous commits. The host touches GTK on the main thread only
+or on the main thread for synchronous commits. The JavaScript thread (`MessageThread`) runs a
+GLib main loop on a main context of its own, as Android's runs a Looper and iOS's a run loop. The host touches GTK on the main thread only
 (`runOnMainThread`). Transactions mount in the order they were committed: they all go
 through the mounting manager's queue.
 

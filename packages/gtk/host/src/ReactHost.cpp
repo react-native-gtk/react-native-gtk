@@ -3,6 +3,7 @@
 #include "GtkEventBeat.h"
 #include "MainLoopObserver.h"
 #include "MainThread.h"
+#include "MessageThread.h"
 #include "TimerRegistry.h"
 #ifdef RNGTK_DEV
 #include "devsupport/DevLoadingViewModule.h"
@@ -32,7 +33,6 @@
 #include <react/runtime/ReactInstance.h>
 #include <react/runtime/TimerManager.h>
 #include <react/runtime/hermes/HermesInstance.h>
-#include <react/threading/MessageQueueThreadImpl.h>
 
 #include <gtk/gtk.h>
 
@@ -302,7 +302,7 @@ void ReactHost::reload() {
 void ReactHost::createInstance() {
   instance_ = std::make_unique<Instance>();
   auto& instance = *instance_;
-  instance.jsThread = std::make_shared<MessageQueueThreadImpl>();
+  instance.jsThread = std::make_shared<MessageThread>("JavaScript");
 #ifdef RNGTK_DEV
   instance.logBox =
       std::make_shared<LogBoxSurface>(config_.showLogBox, config_.hideLogBox);
