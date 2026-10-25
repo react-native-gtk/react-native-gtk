@@ -252,7 +252,6 @@ target_compile_reactnative_options(rrc_textinput PRIVATE)
 target_compile_options(rrc_textinput PRIVATE -Wpedantic)
 
 set(react_cxx_platform_modules
-  react/logging
   react/renderer/scheduler
   react/renderer/uimanager
   react/threading
@@ -350,7 +349,6 @@ set(RNGTK_REACT_NATIVE_LIBRARIES
   yogacore
 
   # ReactCxxPlatform
-  react_cxx_platform_react_logging
   react_cxx_platform_react_renderer_scheduler
   react_cxx_platform_react_threading
   react_cxx_platform_react_utils)

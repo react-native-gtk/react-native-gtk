@@ -92,6 +92,7 @@ add_library(rngtk_host STATIC
   src/modules/AppearanceModule.cpp
   src/modules/BlobModule.cpp
   src/modules/DeviceInfoModule.cpp
+  src/modules/ExceptionsManagerModule.cpp
   src/modules/FileReaderModule.cpp
   src/modules/ImageLoaderModule.cpp
   src/modules/LinkingModule.cpp

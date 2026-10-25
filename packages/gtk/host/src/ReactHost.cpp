@@ -10,6 +10,7 @@
 #include "devsupport/ReactHostInspectorTarget.h"
 #endif
 #include "modules/DevSettingsModule.h"
+#include "modules/ExceptionsManagerModule.h"
 #include "modules/SourceCodeModule.h"
 
 #include <React/FeatureFlags.h>
@@ -17,8 +18,7 @@
 #include <cxxreact/JSBigString.h>
 #include <glog/logging.h>
 #include <jserrorhandler/JsErrorHandler.h>
-#include <react/logging/DefaultLogger.h>
-#include <react/logging/NativeExceptionsManager.h>
+#include <logger/react_native_log.h>
 #include <react/nativemodule/defaults/DefaultTurboModules.h>
 #include <react/renderer/componentregistry/native/NativeComponentRegistryBinding.h>
 #include <react/renderer/runtimescheduler/RuntimeScheduler.h>
@@ -82,6 +82,21 @@ JsErrorHandler::OnJsError onJsError() {
 #endif
     LOG(ERROR) << error;
   };
+}
+
+// Logs what JavaScript's console prints, at its level.
+void logJavaScript(const std::string& message, unsigned int level) {
+  switch (level) {
+    case ReactNativeLogLevelFatal:
+    case ReactNativeLogLevelError:
+      LOG(ERROR) << "[JavaScript]: " << message;
+      break;
+    case ReactNativeLogLevelWarning:
+      LOG(WARNING) << "[JavaScript]: " << message;
+      break;
+    default:
+      LOG(INFO) << "[JavaScript]: " << message;
+  }
 }
 
 } // namespace
@@ -350,7 +365,7 @@ void ReactHost::createInstance() {
        weakMountingManager = std::weak_ptr(config_.mountingManager),
        modules = config_.modules(),
        jsInvoker](facebook::jsi::Runtime& runtime) {
-        bindNativeLogger(runtime, getDefaultLogger());
+        bindNativeLogger(runtime, logJavaScript);
         bindHasComponentProvider(
             runtime, [weakMountingManager](const std::string& name) {
               auto mountingManager = weakMountingManager.lock();
@@ -403,8 +418,8 @@ std::shared_ptr<TurboModule> ReactHost::createInstanceModule(
   if (name == SourceCodeModule::kModuleName) {
     return std::make_shared<SourceCodeModule>(jsInvoker, sourceUrl_);
   }
-  if (name == NativeExceptionsManager::kModuleName) {
-    return std::make_shared<NativeExceptionsManager>(onJsError(), jsInvoker);
+  if (name == ExceptionsManagerModule::kModuleName) {
+    return std::make_shared<ExceptionsManagerModule>(jsInvoker, onJsError());
   }
 #ifdef RNGTK_DEV
   if (name == DevSettingsModule::kModuleName && devServerHelper_) {
