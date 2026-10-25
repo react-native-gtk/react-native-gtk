@@ -1,7 +1,5 @@
 #include "WindowState.h"
 
-#include <algorithm>
-
 namespace rngtk {
 
 WindowState::Metrics WindowState::metrics() const {

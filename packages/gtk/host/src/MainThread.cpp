@@ -2,11 +2,7 @@
 
 namespace rngtk {
 
-namespace {
-
 using Task = std::function<void()>;
-
-} // namespace
 
 void runInContext(GMainContext* context, Task task) {
   g_main_context_invoke_full(

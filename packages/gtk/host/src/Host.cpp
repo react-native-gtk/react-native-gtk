@@ -5,7 +5,6 @@
 #include "DevelopmentAids.h"
 #include "devsupport/DevUI.h"
 #endif
-#include "MainThread.h"
 #include "Options.h"
 #include "Packages.h"
 #include "ReactHost.h"

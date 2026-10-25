@@ -10,7 +10,6 @@
 #include <react/renderer/core/PropsParserContext.h>
 #include <react/renderer/core/RawProps.h>
 #include <react/renderer/scheduler/Scheduler.h>
-#include <react/renderer/textlayoutmanager/TextLayoutManager.h>
 
 namespace rngtk {
 
