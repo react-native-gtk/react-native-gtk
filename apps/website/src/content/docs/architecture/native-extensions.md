@@ -184,13 +184,16 @@ struct ApplicationConfig {
   // through AdwStyleManager, which sets GTK's setting itself. One package at
   // most may set it; without it, the host sets GTK's setting.
   std::function<void(GtkInterfaceColorScheme)> setColorScheme;
+  // Creates the window, with the surface and what shows over it as its
+  // content, such as an AdwApplicationWindow. One package at most may set
+  // it; without it, the host creates a GtkApplicationWindow.
+  std::function<GtkWindow*(GtkApplication*, GtkWidget* content)> createWindow;
 };
 ```
 
-Hooks are added as packages need them. Those planned: `createWindow`, which creates the
-window the surface goes in, such as an `AdwApplicationWindow`; `onStartup`, which runs before
-any window, for `gst_init` say; `onWindowCreated`, with each window; and `onShutdown`, after
-React Native has stopped.
+Hooks are added as packages need them. Those planned: `onStartup`, which runs before any
+window, for `gst_init` say; `onWindowCreated`, with each window; and `onShutdown`, after React
+Native has stopped.
 
 Two packages setting the same exclusive hook is a startup error that names both. React
 Native's root view fills the window's content. An Adwaita app's

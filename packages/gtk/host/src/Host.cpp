@@ -203,7 +203,7 @@ void onActivate(GtkApplication* application, gpointer data) {
   }
   const auto& options = host->options;
   host->window = std::make_unique<rngtk::AppWindow>(
-      application, host->title, host->windowState);
+      application, host->title, host->windowState, host->config.createWindow);
 
   host->imageLoader = std::make_shared<rngtk::ImageLoader>(host->blobs);
   auto contextContainer =

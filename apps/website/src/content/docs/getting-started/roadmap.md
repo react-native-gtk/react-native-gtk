@@ -42,8 +42,8 @@ both, and the tests cover both.
 ## Native packages
 
 The [extension API](/architecture/native-extensions/) grows as packages need it: application
-hooks to create the window (`createWindow`), and to run at startup, with each window and at
-shutdown, and public helpers such as `runOnMainThread`. These packages show how others map to
+hooks to run at startup, with each window and at shutdown, and public helpers such as
+`runOnMainThread`. These packages show how others map to
 it:
 
 | Package | Components | Modules and hooks |

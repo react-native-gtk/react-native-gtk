@@ -12,12 +12,10 @@ constexpr int kDefaultHeight = 600;
 AppWindow::AppWindow(
     GtkApplication* application,
     const std::string& title,
-    std::shared_ptr<WindowState> windowState)
-    : window_(
-          GTK_WINDOW(g_object_ref(gtk_application_window_new(application)))),
-      overlay_(gtk_overlay_new()),
-      windowState_(std::move(windowState)) {
-  gtk_window_set_child(window_, overlay_);
+    std::shared_ptr<WindowState> windowState,
+    const CreateWindow& createWindow)
+    : overlay_(gtk_overlay_new()), windowState_(std::move(windowState)) {
+  window_ = GTK_WINDOW(g_object_ref(createWindow(application, overlay_)));
   gtk_window_set_title(window_, title.c_str());
   gtk_window_set_default_size(window_, kDefaultWidth, kDefaultHeight);
   g_signal_connect(window_, "realize", G_CALLBACK(onRealize), this);

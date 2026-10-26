@@ -190,7 +190,8 @@ Layout uses the window surface's fractional scale, and runs again when it change
 `WindowState` holds what `Dimensions`, `PixelRatio` and `AppState` report: the window's and
 the screen's sizes, the scale, the font scale from GTK's text scaling, and the window's focus
 and visibility. `Appearance` reports and sets GTK's color scheme, so GTK's widgets follow the
-app's.
+app's. A package can create the window itself (`createWindow`), as the Adwaita package makes
+it an `AdwApplicationWindow`.
 
 ## Native modules
 

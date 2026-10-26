@@ -39,12 +39,14 @@ std::optional<ApplicationConfig> configureApplication(
   ApplicationConfig combined;
   std::string applicationTypeOwner;
   std::string setColorSchemeOwner;
+  std::string createWindowOwner;
   for (const auto& package : packages) {
     ApplicationConfig config;
     package->configureApplication(config);
     const bool setsApplicationType =
         config.applicationType != GTK_TYPE_APPLICATION;
     const bool setsColorScheme = static_cast<bool>(config.setColorScheme);
+    const bool createsWindow = static_cast<bool>(config.createWindow);
     if (!takeHook(
             combined.applicationType,
             std::move(config.applicationType),
@@ -58,7 +60,14 @@ std::optional<ApplicationConfig> configureApplication(
             setsColorScheme,
             setColorSchemeOwner,
             *package,
-            "the color scheme")) {
+            "the color scheme") ||
+        !takeHook(
+            combined.createWindow,
+            std::move(config.createWindow),
+            createsWindow,
+            createWindowOwner,
+            *package,
+            "the window")) {
       return std::nullopt;
     }
   }
@@ -70,6 +79,14 @@ std::optional<ApplicationConfig> configureApplication(
   }
   if (!combined.setColorScheme) {
     combined.setColorScheme = setGtkColorScheme;
+  }
+  if (!combined.createWindow) {
+    combined.createWindow = [](GtkApplication* application,
+                               GtkWidget* content) {
+      GtkWidget* window = gtk_application_window_new(application);
+      gtk_window_set_child(GTK_WINDOW(window), content);
+      return GTK_WINDOW(window);
+    };
   }
   return combined;
 }

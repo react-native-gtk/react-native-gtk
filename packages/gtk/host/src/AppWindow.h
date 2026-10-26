@@ -4,6 +4,7 @@
 
 #include <gtk/gtk.h>
 
+#include <functional>
 #include <memory>
 #include <string>
 
@@ -16,10 +17,16 @@ namespace rngtk {
 // Use on the main thread.
 class AppWindow {
  public:
+  // Creates the window, with `content` as its content
+  // (ApplicationConfig::createWindow).
+  using CreateWindow = std::function<
+      GtkWindow*(GtkApplication* application, GtkWidget* content)>;
+
   AppWindow(
       GtkApplication* application,
       const std::string& title,
-      std::shared_ptr<WindowState> windowState);
+      std::shared_ptr<WindowState> windowState,
+      const CreateWindow& createWindow);
   ~AppWindow();
   AppWindow(const AppWindow&) = delete;
   AppWindow& operator=(const AppWindow&) = delete;
