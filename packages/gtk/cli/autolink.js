@@ -14,102 +14,16 @@
 
 'use strict';
 
-const childProcess = require('node:child_process');
-const fs = require('node:fs');
 const path = require('node:path');
+
+const {generateSpecs, writeIfChanged} = require('./codegen');
 
 const HOST_DIR = path.join(__dirname, '..', 'host');
 
 const HEADER = 'Written by `react-native autolink-gtk`. Do not edit.';
 
-/**
- * Writes `content` to `file`, unless it already holds it, so an unchanged
- * file does not rebuild what depends on it.
- */
-function writeIfChanged(file, content) {
-  if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === content) {
-    return;
-  }
-  fs.mkdirSync(path.dirname(file), {recursive: true});
-  fs.writeFileSync(file, content);
-}
-
-// Copies the files of `source` into `target`, those that changed only.
-function copyChanged(source, target) {
-  for (const entry of fs.readdirSync(source, {withFileTypes: true})) {
-    const from = path.join(source, entry.name);
-    const to = path.join(target, entry.name);
-    if (entry.isDirectory()) {
-      copyChanged(from, to);
-    } else {
-      writeIfChanged(to, fs.readFileSync(from, 'utf8'));
-    }
-  }
-}
-
 function cmakePath(file) {
   return JSON.stringify(file.split(path.sep).join('/'));
-}
-
-/**
- * Generates a package's specs, as React Native's Android build does, into
- * `outputDir`, rewriting only the files that changed. Returns the directory
- * with their C++.
- */
-function generateSpecs(dependency, gtk, ctx, outputDir) {
-  fs.mkdirSync(path.dirname(outputDir), {recursive: true});
-  const generatedDir = fs.mkdtempSync(`${outputDir}.`);
-  try {
-    generateSpecsInto(dependency, gtk, ctx, generatedDir);
-    copyChanged(generatedDir, outputDir);
-  } finally {
-    fs.rmSync(generatedDir, {recursive: true, force: true});
-  }
-  return path.join(outputDir, 'jni');
-}
-
-function generateSpecsInto(dependency, gtk, ctx, outputDir) {
-  const {name, type = 'all', jsSrcsDir = '.', android = {}} = gtk.codegenConfig;
-  const reactNativeDir = ctx.reactNativePath;
-  const codegenDir = path.dirname(
-    require.resolve('@react-native/codegen/package.json', {
-      paths: [reactNativeDir],
-    }),
-  );
-  const schema = path.join(outputDir, 'schema.json');
-  childProcess.execFileSync(
-    process.execPath,
-    [
-      path.join(codegenDir, 'lib/cli/combine/combine-js-to-schema-cli.js'),
-      '--platform',
-      'android',
-      '--libraryName',
-      name,
-      schema,
-      path.join(dependency.root, jsSrcsDir),
-    ],
-    {stdio: 'inherit'},
-  );
-  childProcess.execFileSync(
-    process.execPath,
-    [
-      path.join(reactNativeDir, 'scripts/generate-specs-cli.js'),
-      '--platform',
-      'android',
-      '--schemaPath',
-      schema,
-      '--outputDir',
-      outputDir,
-      '--libraryName',
-      name,
-      '--libraryType',
-      type,
-      ...(android.javaPackageName != null
-        ? ['--javaPackageName', android.javaPackageName]
-        : []),
-    ],
-    {stdio: 'inherit'},
-  );
 }
 
 /**
@@ -139,9 +53,9 @@ function autolink(_argv, ctx, args) {
     cmake.push('', `# ${dependency.name}`);
     if (gtk.codegenConfig != null) {
       const codegenDir = generateSpecs(
-        dependency,
-        gtk,
-        ctx,
+        dependency.root,
+        gtk.codegenConfig,
+        ctx.reactNativePath,
         path.join(outputDir, 'codegen', gtk.codegenConfig.name),
       );
       cmake.push(
