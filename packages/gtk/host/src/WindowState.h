@@ -54,7 +54,7 @@ class WindowState {
   void setColorScheme(ColorScheme colorScheme);
 
   // Held weakly, so an observer goes when its owner lets it go.
-  void addObserver(std::weak_ptr<Observer> observer);
+  void addObserver(std::weak_ptr<Observer> observer) const;
 
  private:
   void notify();
@@ -63,7 +63,8 @@ class WindowState {
   Metrics metrics_;
   Activity activity_{Activity::Active};
   ColorScheme colorScheme_{ColorScheme::Light};
-  std::vector<std::weak_ptr<Observer>> observers_;
+  // Observing changes nothing of the state.
+  mutable std::vector<std::weak_ptr<Observer>> observers_;
 };
 
 } // namespace rngtk

@@ -119,8 +119,9 @@
   },
   {
     "name": "Modal",
-    "status": "planned",
-    "notes": ""
+    "status": "supported",
+    "notes": "Over the app, in its window: full-screen and transparent, with slide and fade animations, onShow and onDismiss, Escape for onRequestClose, and the keyboard focus kept in it",
+    "screenshot": "modal-transparent"
   },
   {
     "name": "Accessibility",

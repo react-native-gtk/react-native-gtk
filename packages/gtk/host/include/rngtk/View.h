@@ -31,4 +31,16 @@ void setViewNativeChildLayout(
     const facebook::react::EdgeInsets& insets,
     int baseline);
 
+// Shows `layer`, a GTK widget, over the surface `view` is in, as a modal shows
+// its content: it fills the surface, above its views and the layers shown
+// before it. Only the topmost layer takes touches, the pointer and the
+// keyboard focus, which moves into it, or to the layer itself while nothing
+// in it takes the focus. Returns false, showing nothing, while the view is in
+// no surface.
+bool showSurfaceLayer(RngtkView* view, GtkWidget* layer);
+
+// Hides a layer that showSurfaceLayer showed. The keyboard focus goes back to
+// where it was when the layer showed, if the layer was the topmost one.
+void hideSurfaceLayer(GtkWidget* layer);
+
 } // namespace rngtk

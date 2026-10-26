@@ -50,7 +50,7 @@ void WindowState::setColorScheme(ColorScheme colorScheme) {
   notify();
 }
 
-void WindowState::addObserver(std::weak_ptr<Observer> observer) {
+void WindowState::addObserver(std::weak_ptr<Observer> observer) const {
   std::scoped_lock lock(mutex_);
   std::erase_if(
       observers_, [](const auto& existing) { return existing.expired(); });

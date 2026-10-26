@@ -10,7 +10,7 @@ This page collects what is planned.
 
 ## Components and APIs
 
-- **`Modal`** and **accessibility**, through GTK's accessibility API.
+- **Accessibility**, through GTK's accessibility API.
 - `Alert.prompt`'s text fields, and apps receiving URLs through `Linking`.
 - Key events (`onKeyDown`, `onKeyUp`) and `ref.focus()` on views, once React Native releases
   them (see [keyboard focus](/architecture/focus/)).

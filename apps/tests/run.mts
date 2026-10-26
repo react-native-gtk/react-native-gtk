@@ -37,7 +37,7 @@ type Scenario = {
   type?: string;
   hover?: string;
   click?: string;
-  // Focus moves: next, previous or activate.
+  // Focus moves: next, previous, activate or escape.
   focus?: string;
   screenshotDelay?: number;
   // The desktop's text scaling, as GNOME's Large Text sets it (1.25).
@@ -119,6 +119,24 @@ const SCENARIOS: Scenario[] = [
   {name: 'controls', screen: 'Controls'},
   {name: 'alert', screen: 'Alerts', click: '104,44'},
   {name: 'alert-choice', screen: 'Alerts', click: '104,44;200,110'},
+  // A full-screen modal that slides up, and its events once it closes.
+  {name: 'modal', screen: 'Modal', click: '104,44'},
+  {name: 'modal-dismissed', screen: 'Modal', click: '104,44;104,44'},
+  // A transparent modal over the screen, which takes the presses on what it
+  // covers, closes with Escape, and keeps the focus in it.
+  {name: 'modal-transparent', screen: 'Modal', click: '104,100'},
+  {
+    name: 'modal-escape',
+    screen: 'Modal',
+    click: '104,100;104,156',
+    focus: 'escape',
+  },
+  {
+    name: 'modal-focus',
+    screen: 'Modal',
+    click: '104,100',
+    focus: 'next;next;next',
+  },
   {name: 'appearance', screen: 'Appearance'},
   {name: 'appearance-chosen', screen: 'Appearance', click: '182,44'},
   // A desktop that prefers dark: the app starts dark, and follows it again

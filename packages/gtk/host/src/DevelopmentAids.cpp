@@ -178,6 +178,51 @@ void moveFocus(GtkWindow* window, GtkDirectionType direction) {
   }
 }
 
+// Runs the shortcut `widget` has for Escape, if any. Returns whether it ran.
+bool runEscapeShortcut(GtkWidget* widget) {
+  GListModel* controllers = gtk_widget_observe_controllers(widget);
+  bool ran = false;
+  for (guint i = 0; !ran && i < g_list_model_get_n_items(controllers); ++i) {
+    auto* controller = g_list_model_get_item(controllers, i);
+    if (GTK_IS_SHORTCUT_CONTROLLER(controller)) {
+      auto* shortcuts = G_LIST_MODEL(controller);
+      for (guint j = 0; !ran && j < g_list_model_get_n_items(shortcuts); ++j) {
+        auto* shortcut = GTK_SHORTCUT(g_list_model_get_item(shortcuts, j));
+        GtkShortcutTrigger* trigger = gtk_shortcut_get_trigger(shortcut);
+        if (GTK_IS_KEYVAL_TRIGGER(trigger) &&
+            gtk_keyval_trigger_get_keyval(GTK_KEYVAL_TRIGGER(trigger)) ==
+                GDK_KEY_Escape &&
+            gtk_keyval_trigger_get_modifiers(GTK_KEYVAL_TRIGGER(trigger)) ==
+                0) {
+          ran = gtk_shortcut_action_activate(
+                    gtk_shortcut_get_action(shortcut),
+                    GTK_SHORTCUT_ACTION_EXCLUSIVE,
+                    widget,
+                    gtk_shortcut_get_arguments(shortcut)) != FALSE;
+        }
+        g_object_unref(shortcut);
+      }
+    }
+    g_object_unref(controller);
+  }
+  g_object_unref(controllers);
+  return ran;
+}
+
+// Presses Escape as GTK does for shortcuts: the focused widget's runs, or
+// else the nearest of its ancestors that has one.
+void pressEscape(GtkWindow* window) {
+  GtkWidget* focus = gtk_root_get_focus(GTK_ROOT(window));
+  for (GtkWidget* widget = focus != nullptr ? focus : GTK_WIDGET(window);
+       widget != nullptr;
+       widget = gtk_widget_get_parent(widget)) {
+    if (runEscapeShortcut(widget)) {
+      return;
+    }
+  }
+  std::cerr << "RNGTK_FOCUS: nothing handled escape\n";
+}
+
 // Starts moving `start` milliseconds after the surface opens. Returns when
 // the last move happens.
 guint scheduleFocusMoves(
@@ -204,9 +249,11 @@ guint scheduleFocusMoves(
           std::cerr << "RNGTK_FOCUS: nothing has the focus to activate\n";
         }
       });
+    } else if (move == "escape") {
+      runAfter(time, [window] { pressEscape(window); });
     } else {
-      std::cerr << "Moves in RNGTK_FOCUS must be next, previous or "
-                << "activate, not " << move << '\n';
+      std::cerr << "Moves in RNGTK_FOCUS must be next, previous, activate "
+                << "or escape, not " << move << '\n';
       continue;
     }
     time += kTimeBetweenInputsMs;

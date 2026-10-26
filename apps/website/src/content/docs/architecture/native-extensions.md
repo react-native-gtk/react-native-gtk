@@ -122,9 +122,11 @@ backgrounds, borders, transforms, hit testing and pointer events work for all co
 A component view adds its content to it: a native GTK widget through `setViewNativeChild`
 (Switch, TextInput, Adwaita's widgets), or its own drawing in `snapshotContent` (Image,
 Text, TextInput's placeholder), which the view draws in CSS's order with its background,
-shadows and border. `ComponentView`, `ComponentRegistry` and what component views do with
-the view widget (`<rngtk/View.h>`: the native child, its layout, the view's tag) are public
-API; the rest of the view widget stays the host's.
+shadows and border. A component that shows its content over everything, as Modal does, shows
+a layer over the view's surface (`showSurfaceLayer`), which then alone takes input and the
+keyboard focus. `ComponentView`, `ComponentRegistry` and what component views do with the
+view widget (`<rngtk/View.h>`: the native child, its layout, surface layers, the view's tag)
+are public API; the rest of the view widget stays the host's.
 
 The platform's own components (Text, TextInput, Image, Switch, ActivityIndicator,
 ScrollView) use this API, so it is exercised by code we test, and the mounting manager keeps
@@ -162,8 +164,8 @@ as the image loader's does.
 What packages build on, under `rngtk/` and versioned with the platform:
 
 - `Package`, `ComponentView`, `ComponentRegistry` and `ApplicationConfig`;
-- what component views do with the view widget (`View.h`): its tag, and the native child with
-  its layout;
+- what component views do with the view widget (`View.h`): its tag, the native child with its
+  layout, and layers over its surface;
 - React Native's own C++ API: shadow nodes, props, event emitters, state, TurboModules.
 
 Anything else in the host is private, and becomes public as packages need it, such as

@@ -3,6 +3,7 @@
 #include "WindowState.h"
 #include "components/ActivityIndicatorComponentView.h"
 #include "components/ImageComponentView.h"
+#include "components/ModalHostViewComponentView.h"
 #include "components/ParagraphComponentView.h"
 #include "components/ScrollViewComponentView.h"
 #include "components/SwitchComponentView.h"
@@ -37,7 +38,14 @@ void registerBuiltInComponents(
   registry.add<ImageComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ImageComponentView>(view);
   });
-  registry.add<ModalHostViewComponentDescriptor>();
+  registry.add<ModalHostViewComponentDescriptor>(
+      [windowState](RngtkView* view) {
+        auto componentView =
+            std::make_shared<ModalHostViewComponentView>(view, windowState);
+        // It lays its content out at the window's size.
+        windowState->addObserver(componentView);
+        return componentView;
+      });
   registry.add<ParagraphComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ParagraphComponentView>(view);
   });

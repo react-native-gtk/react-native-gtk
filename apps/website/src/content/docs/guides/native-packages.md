@@ -121,6 +121,10 @@ component view adds its content to it:
   inside its padding and border;
 - or its own drawing, in `snapshotContent`.
 
+A component that shows its content over the whole app, as `Modal` does, shows a GTK widget
+over the view's surface instead, with `rngtk::showSurfaceLayer`: only the topmost layer takes
+touches, the pointer and the keyboard focus, until `rngtk::hideSurfaceLayer`.
+
 It gets each change as iOS's component views do: `updateProps`, `updateState` and
 `updateLayoutMetrics` with the old values, then `finalizeUpdates`. `propsAs<MyButtonProps>()`
 and `eventEmitterAs<MyButtonEventEmitter>()` give the current props and the events to send.

@@ -47,7 +47,9 @@ app opens, they type, then hover, then click, then move the focus:
   with GDK's button number (1, the primary, by default; 3 is the secondary). A native widget
   there, such as a Switch's, is activated instead. While a dialog is open, such as an alert's, a
   click activates its button at that point of the dialog.
-- `RNGTK_FOCUS=<next|previous|activate>[;…]` moves the keyboard focus as Tab and Shift+Tab
-  do, or activates the focused view or widget as Return does.
+- `RNGTK_FOCUS=<next|previous|activate|escape>[;…]` moves the keyboard focus as Tab and
+  Shift+Tab do, activates the focused view or widget as Return does, or presses Escape, which
+  runs the Escape shortcut of the focused widget or its nearest ancestor that has one, such as
+  a modal's.
 - `RNGTK_SCREENSHOT=<file.png>` saves the window's content, or the open dialog, then quits.
   `RNGTK_SCREENSHOT_DELAY=<milliseconds>` sets when.

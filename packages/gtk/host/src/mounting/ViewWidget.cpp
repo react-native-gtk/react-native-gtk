@@ -2,8 +2,18 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
+#include <vector>
 
 namespace {
+
+// A layer over a surface, as showSurfaceLayer shows it.
+struct SurfaceLayer {
+  GtkWidget* widget;
+  // A reference to what had the keyboard focus when the layer showed, or
+  // null.
+  GtkWidget* previousFocus;
+};
 
 struct ViewState {
   facebook::react::Tag tag{};
@@ -22,6 +32,8 @@ struct ViewState {
   std::function<void(int, int)> onResize;
   int width{-1};
   int height{-1};
+  // The layers shown over the surface, the topmost last.
+  std::vector<SurfaceLayer> layers;
 };
 
 } // namespace
@@ -54,6 +66,9 @@ void rngtk_view_dispose(GObject* object) {
 
 void rngtk_view_finalize(GObject* object) {
   auto* state = RNGTK_VIEW(object)->state;
+  for (auto& layer : state->layers) {
+    g_clear_object(&layer.previousFocus);
+  }
   gsk_transform_unref(state->transform);
   delete state;
   G_OBJECT_CLASS(rngtk_view_parent_class)->finalize(object);
@@ -118,6 +133,9 @@ void rngtk_view_size_allocate(
         -1,
         transform);
   }
+  for (const auto& layer : state->layers) {
+    gtk_widget_allocate(layer.widget, width, height, -1, nullptr);
+  }
 
   if (state->onResize && (width != state->width || height != state->height)) {
     state->width = width;
@@ -179,6 +197,16 @@ void rngtk_view_state_flags_changed(
   }
 }
 
+// Tab and Shift+Tab move the focus only through a surface's topmost layer,
+// while it has one.
+gboolean rngtk_view_focus(GtkWidget* widget, GtkDirectionType direction) {
+  const auto& layers = RNGTK_VIEW(widget)->state->layers;
+  if (!layers.empty()) {
+    return gtk_widget_child_focus(layers.back().widget, direction);
+  }
+  return GTK_WIDGET_CLASS(rngtk_view_parent_class)->focus(widget, direction);
+}
+
 // The class handler of the view's activate signal, which
 // gtk_widget_activate emits.
 void rngtk_view_activate(RngtkView* view) {
@@ -208,6 +236,7 @@ static void rngtk_view_class_init(RngtkViewClass* klass) {
   widgetClass->size_allocate = rngtk_view_size_allocate;
   widgetClass->snapshot = rngtk_view_snapshot;
   widgetClass->state_flags_changed = rngtk_view_state_flags_changed;
+  widgetClass->focus = rngtk_view_focus;
   gtk_widget_class_set_activate_signal(
       widgetClass,
       g_signal_new_class_handler(
@@ -295,14 +324,15 @@ namespace {
 // Hit tests the children of `widget`, a view or a GTK widget a component
 // added, at `point` in its coordinates. The last child is drawn on top. GTK
 // knows where each child is, with its transform and any scrolling; a child
-// that cannot be located, such as one scaled to nothing, is not hit.
+// that cannot be located, such as one scaled to nothing, is not hit, nor is
+// one that GTK does not target either.
 std::optional<HitTestResult> hitTestChildren(
     GtkWidget* widget,
     graphene_point_t point) {
   for (GtkWidget* child = gtk_widget_get_last_child(widget); child != nullptr;
        child = gtk_widget_get_prev_sibling(child)) {
     graphene_point_t childPoint;
-    if (!gtk_widget_get_mapped(child) ||
+    if (!gtk_widget_get_mapped(child) || !gtk_widget_get_can_target(child) ||
         !gtk_widget_compute_point(widget, child, &point, &childPoint)) {
       continue;
     }
@@ -340,6 +370,16 @@ std::optional<HitTestResult> hitTestView(
     return std::nullopt;
   }
   GtkWidget* widget = GTK_WIDGET(view);
+  // Only a surface's topmost layer takes touches while it has one.
+  if (!state->layers.empty()) {
+    GtkWidget* layer = state->layers.back().widget;
+    const graphene_point_t surfacePoint{point.x, point.y};
+    graphene_point_t layerPoint;
+    if (!gtk_widget_compute_point(widget, layer, &surfacePoint, &layerPoint)) {
+      return std::nullopt;
+    }
+    return hitTestChildren(layer, layerPoint);
+  }
   const bool inside = point.x >= 0 && point.y >= 0 &&
       point.x < gtk_widget_get_width(widget) &&
       point.y < gtk_widget_get_height(widget);
@@ -423,6 +463,64 @@ void setViewNativeChildLayout(
   state->nativeChildInsets = insets;
   state->nativeChildBaseline = baseline;
   gtk_widget_queue_allocate(GTK_WIDGET(view));
+}
+
+namespace {
+
+// The root view of the surface `widget` is in, or null.
+RngtkView* surfaceRootOf(GtkWidget* widget) {
+  for (; widget != nullptr; widget = gtk_widget_get_parent(widget)) {
+    if (RNGTK_IS_VIEW(widget) && RNGTK_VIEW(widget)->state->isSurfaceRoot) {
+      return RNGTK_VIEW(widget);
+    }
+  }
+  return nullptr;
+}
+
+} // namespace
+
+bool showSurfaceLayer(RngtkView* view, GtkWidget* layer) {
+  RngtkView* root = surfaceRootOf(GTK_WIDGET(view));
+  if (root == nullptr) {
+    return false;
+  }
+  GtkRoot* window = gtk_widget_get_root(GTK_WIDGET(root));
+  GtkWidget* focus = window != nullptr ? gtk_root_get_focus(window) : nullptr;
+  root->state->layers.push_back(
+      SurfaceLayer{
+          .widget = layer,
+          .previousFocus =
+              focus != nullptr ? GTK_WIDGET(g_object_ref(focus)) : nullptr});
+  // Last, so it is drawn over the surface's views and the earlier layers.
+  gtk_widget_insert_before(layer, GTK_WIDGET(root), nullptr);
+  gtk_widget_set_focusable(layer, FALSE);
+  if (!gtk_widget_child_focus(layer, GTK_DIR_TAB_FORWARD)) {
+    gtk_widget_set_focusable(layer, TRUE);
+    gtk_widget_grab_focus(layer);
+  }
+  return true;
+}
+
+void hideSurfaceLayer(GtkWidget* layer) {
+  GtkWidget* root = gtk_widget_get_parent(layer);
+  if (root == nullptr || !RNGTK_IS_VIEW(root)) {
+    return;
+  }
+  auto& layers = RNGTK_VIEW(root)->state->layers;
+  auto shown = std::ranges::find(layers, layer, &SurfaceLayer::widget);
+  if (shown == layers.end()) {
+    return;
+  }
+  const bool wasTopmost = std::next(shown) == layers.end();
+  GtkWidget* previousFocus = shown->previousFocus;
+  layers.erase(shown);
+  gtk_widget_unparent(layer);
+  // Unless what had it has left the window since.
+  if (wasTopmost && previousFocus != nullptr &&
+      gtk_widget_get_root(previousFocus) == gtk_widget_get_root(root)) {
+    gtk_widget_grab_focus(previousFocus);
+  }
+  g_clear_object(&previousFocus);
 }
 
 } // namespace rngtk

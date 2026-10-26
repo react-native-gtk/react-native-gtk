@@ -154,6 +154,13 @@ The built-in components register in `BuiltInComponents.cpp`:
 - **Switch** uses iOS's shadow node, sized as a `GtkSwitch`, and **ActivityIndicator** the
   codegen one; their views drive a `GtkSwitch` and a `GtkSpinner`, styled through
   `WidgetStyle.h`.
+- **Modal** follows iOS's component view, in the window: its children go in a layer over the
+  surface (`showSurfaceLayer`), laid out at the window's size, which the shadow node takes
+  from its state. While the layer shows, only it takes touches, the pointer and the keyboard
+  focus. It slides or fades in and out on the frame clock, unless the desktop turns
+  animations off, then sends `onShow`, or `onDismiss`, which `Modal.js` waits for to unmount
+  it, as it does on iOS (a patch). Escape sends `onRequestClose`, as Android's back button
+  does.
 
 Hit testing finds views inside any GTK widget a component adds, such as a ScrollView's
 viewport, and maps points with `gtk_widget_compute_point`, so it follows transforms and

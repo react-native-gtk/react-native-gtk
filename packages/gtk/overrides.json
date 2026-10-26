@@ -63,6 +63,17 @@
       ]
     },
     {
+      "file": "Libraries/Modal/Modal.gtk.js",
+      "baseFile": "Libraries/Modal/Modal.js",
+      "replacements": [
+        {
+          "find": "if (Platform.OS === 'ios') {\n",
+          "replace": "if (Platform.OS === 'ios' || Platform.OS === 'gtk') {\n",
+          "count": 3
+        }
+      ]
+    },
+    {
       "file": "Libraries/NativeComponent/BaseViewConfig.gtk.js",
       "baseFile": "Libraries/NativeComponent/BaseViewConfig.android.js",
       "replacements": [

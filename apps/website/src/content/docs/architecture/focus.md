@@ -66,6 +66,10 @@ with absolute positions or reversed directions, the position is what the user se
 children are those of the mounted widgets: React Native mounts a view's children in an
 ancestor unless the view forms a stacking context, so they move with the ancestor's.
 
+While a `Modal` shows, the focus moves into it, to its first focusable view, or to the modal
+itself if it has none, and only moves through it, as in a GTK dialog. Escape in it sends
+`onRequestClose`. When it closes, the focus goes back to where it was.
+
 ## Focus indicator
 
 A view draws no focus indicator. React Native draws none on Android or iOS, where apps style a
@@ -75,7 +79,8 @@ widgets in views keep their ring: a `Switch`'s and a `TextInput`'s editor show t
 
 ## Testing
 
-`RNGTK_FOCUS`, a development aid, moves the focus as Tab and Shift+Tab do, and activates the
-focused widget as Return does. The `Focus` screen lists the focus and blur events of focusable
-views, written in another order than they are placed, with a view that is not focusable and a
-`Pressable` that counts its presses.
+`RNGTK_FOCUS`, a development aid, moves the focus as Tab and Shift+Tab do, activates the
+focused widget as Return does, and presses Escape. The `Focus` screen lists the focus and blur
+events of focusable views, written in another order than they are placed, with a view that is
+not focusable and a `Pressable` that counts its presses. The `Modal` screen keeps the focus in
+a dialog, and closes it with Escape.
