@@ -8,10 +8,11 @@
     "typecheck": "tsc"
   },
   "dependencies": {
+    "@react-native-gtk/adwaita": "workspace:*",
     "@react-native-gtk/gtk": "workspace:*",
-    "rngtk-test-package": "workspace:*",
     "react": "catalog:",
-    "react-native": "catalog:"
+    "react-native": "catalog:",
+    "rngtk-test-package": "workspace:*"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

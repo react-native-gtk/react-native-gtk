@@ -144,13 +144,18 @@ used. So:
   state; the component view, on the main thread, sets that state when it learns the size, and
   React Native lays out again. Switch measures to a size computed on the main thread, the
   simpler case of the same rule: measurement never touches GTK.
-- **Containers that size their children themselves** (GtkPaned, AdwToolbarView,
-  AdwNavigationView, GtkStack), planned with Adwaita's toolbar view, put each child view in a
-  slot with `mountChild`. The child is
-  then laid out by GTK, not by its parent's Yoga node: the component view reports each slot's
-  size into its shadow node's state, and the custom shadow node lays out each child as a root
-  of that size. iOS libraries that wrap native navigation, such as react-native-screens, use
-  the same state round trip.
+- **Containers that size their children themselves** (AdwToolbarView, GtkPaned,
+  AdwNavigationView, GtkStack) put each child view in a slot with `mountChild`, telling their
+  children apart by their component views (`componentViewOf`), as iOS's component views do by
+  their classes. A child GTK sizes, as the toolbar view sizes its content, is a component of its
+  own: GTK allocates its view (`setViewSizedByGtk`), which asks for no size, as a surface's
+  root does; its component view reports each size into its shadow node's state, and the shadow
+  node takes that size, whatever its style says. Until GTK has allocated it, Yoga lays it out
+  as its style says, so the first frame comes close. A child that sizes itself, as a header
+  bar does, measures as its frame, and GTK gives it that size. iOS libraries that wrap native
+  navigation, such as react-native-screens, use the same state round trip. A container keeps
+  its children views of their own (`ChildrenFormStackingContext`), which React Native would
+  otherwise flatten into it when they only lay out theirs.
 
 ### Threads
 

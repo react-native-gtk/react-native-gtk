@@ -1,3 +1,4 @@
+import {HeaderBar, ToolbarView} from '@react-native-gtk/adwaita';
 import {useRef, useState} from 'react';
 import {
   Platform,
@@ -8,12 +9,27 @@ import {
   TextInput,
   View,
   type ScrollViewInstance,
+  UIManager,
 } from 'react-native';
 
 const COLORS = ['#e01b24', '#33d17a', '#3584e4'];
 const ROWS = Array.from({length: 20}, (_, index) => index + 1);
 
+// Run as an Adwaita app, by rngtk-adwaita-host, the window has no title bar
+// of its own: the app shows a header bar, as GNOME's apps do.
+const isAdwaitaApp = UIManager.hasViewManagerConfig('AdwToolbarView');
+
 export default function App() {
+  return isAdwaitaApp ? (
+    <ToolbarView topBar={<HeaderBar />}>
+      <Playground />
+    </ToolbarView>
+  ) : (
+    <Playground />
+  );
+}
+
+function Playground() {
   const [pressCount, setPressCount] = useState(0);
   const [scrollY, setScrollY] = useState(0);
   const [selectedRow, setSelectedRow] = useState<number | null>(null);

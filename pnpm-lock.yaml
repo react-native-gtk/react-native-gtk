@@ -205,6 +205,9 @@ importers:
 
   apps/playground:
     dependencies:
+      '@react-native-gtk/adwaita':
+        specifier: workspace:*
+        version: link:../../packages/adwaita
       '@react-native-gtk/gtk':
         specifier: workspace:*
         version: link:../../packages/gtk
@@ -245,6 +248,9 @@ importers:
 
   apps/tests:
     dependencies:
+      '@react-native-gtk/adwaita':
+        specifier: workspace:*
+        version: link:../../packages/adwaita
       '@react-native-gtk/gtk':
         specifier: workspace:*
         version: link:../../packages/gtk
@@ -309,6 +315,12 @@ importers:
       '@react-native-gtk/gtk':
         specifier: workspace:*
         version: link:../gtk
+      react:
+        specifier: '*'
+        version: 19.3.0
+      react-native:
+        specifier: '*'
+        version: 0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1)
 
   packages/gtk:
     devDependencies:

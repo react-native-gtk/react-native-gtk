@@ -125,6 +125,12 @@ A component that shows its content over the whole app, as `Modal` does, shows a 
 over the view's surface instead, with `rngtk::showSurfaceLayer`: only the topmost layer takes
 touches, the pointer and the keyboard focus, until `rngtk::hideSurfaceLayer`.
 
+A container widget, such as a `GtkPaned`, puts its React children in its own slots, in
+`mountChild`, and tells them apart by their component views (`rngtk::componentViewOf`). A
+child the container sizes takes the size GTK allocates it (`rngtk::setViewSizedByGtk`), which
+its component view gives its shadow node through its state, as the Adwaita package's toolbar
+view does with its content: see [layout](/architecture/native-extensions/#layout).
+
 It gets each change as iOS's component views do: `updateProps`, `updateState` and
 `updateLayoutMetrics` with the old values, then `finalizeUpdates`. `propsAs<MyButtonProps>()`
 and `eventEmitterAs<MyButtonEventEmitter>()` give the current props and the events to send.

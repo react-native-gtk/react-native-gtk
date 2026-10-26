@@ -3,11 +3,20 @@
   "version": "0.88.0-alpha.0",
   "description": "libadwaita for React Native GTK apps: GNOME's style, and its components",
   "license": "MIT",
+  "main": "src/index.ts",
   "files": [
     "gtk",
+    "src",
     "react-native.config.js"
   ],
   "peerDependencies": {
-    "@react-native-gtk/gtk": "workspace:*"
+    "@react-native-gtk/gtk": "workspace:*",
+    "react": "*",
+    "react-native": "*"
+  },
+  "codegenConfig": {
+    "name": "RNGtkAdwaitaSpec",
+    "type": "components",
+    "jsSrcsDir": "src"
   }
 }

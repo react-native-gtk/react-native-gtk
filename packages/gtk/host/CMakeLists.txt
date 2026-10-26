@@ -185,8 +185,19 @@ target_compile_definitions(rngtk-host PRIVATE ${RNGTK_LIBRARY_VERSION_DEFINITION
 target_compile_options(rngtk-host PRIVATE -Wall -Werror)
 
 set(repository_dir "${CMAKE_CURRENT_SOURCE_DIR}/../../..")
-# Runs apps with the Adwaita package.
-add_subdirectory("${repository_dir}/packages/adwaita/gtk" adwaita)
+# Runs apps with the Adwaita package, with its codegen library, generated as
+# autolink-gtk generates an app's.
+set(adwaita_dir "${repository_dir}/packages/adwaita")
+set(adwaita_codegen_dir "${CMAKE_CURRENT_BINARY_DIR}/adwaita-codegen")
+file(GLOB adwaita_specs CONFIGURE_DEPENDS "${adwaita_dir}/src/*NativeComponent.ts")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+  "${adwaita_dir}/package.json" ${adwaita_specs})
+execute_process(
+  COMMAND node "${CMAKE_CURRENT_SOURCE_DIR}/../cli/codegen.js"
+    "${adwaita_dir}" "${adwaita_codegen_dir}"
+  COMMAND_ERROR_IS_FATAL ANY)
+rngtk_add_codegen_library(RNGtkAdwaitaSpec "${adwaita_codegen_dir}/jni")
+add_subdirectory("${adwaita_dir}/gtk" adwaita)
 add_executable(rngtk-adwaita-host
   "${repository_dir}/packages/adwaita/gtk/HostMain.cpp")
 target_link_libraries(rngtk-adwaita-host PRIVATE rngtk::adwaita)

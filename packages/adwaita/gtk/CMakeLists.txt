@@ -1,14 +1,23 @@
 # The Adwaita package, which apps link, and rngtk-adwaita-host in this
-# repository: rngtk::adwaita, built with the host it links, rngtk::host.
+# repository: rngtk::adwaita, built with the host it links, rngtk::host, and
+# its codegen library, react_codegen_RNGtkAdwaitaSpec, which autolink-gtk
+# generates.
 
 pkg_check_modules(ADWAITA REQUIRED IMPORTED_TARGET libadwaita-1>=1.10)
 
-add_library(rngtk_adwaita STATIC AdwaitaPackage.cpp)
+add_library(rngtk_adwaita STATIC
+  AdwaitaPackage.cpp
+  HeaderBarComponentView.cpp
+  HeaderBarShadowNode.cpp
+  ToolbarViewComponentView.cpp
+  ToolbarViewContentComponentView.cpp
+  ToolbarViewContentShadowNode.cpp
+  ToolbarViewShadowNode.cpp)
 add_library(rngtk::adwaita ALIAS rngtk_adwaita)
 target_include_directories(rngtk_adwaita PUBLIC include)
 target_link_libraries(rngtk_adwaita
   PUBLIC rngtk::host
-  PRIVATE PkgConfig::ADWAITA)
+  PRIVATE PkgConfig::ADWAITA react_codegen_RNGtkAdwaitaSpec)
 # As the host's: libadwaita's API up to the version it requires, and none it
 # deprecates.
 target_compile_definitions(rngtk_adwaita

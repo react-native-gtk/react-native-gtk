@@ -15,10 +15,37 @@ are. Without it, an app is a plain GTK app, and never loads libadwaita.
   desktop's accent color.
 - The color scheme comes from libadwaita's style manager: `useColorScheme` reports it, and
   `Appearance.setColorScheme` sets it, so libadwaita's widgets follow the app's choice.
+- The window is an `AdwApplicationWindow`, which has no title bar of its own, as in GNOME's
+  apps: the app's `HeaderBar` is its title bar.
 
 <Screenshot name="adwaita-controls" alt="Switches in libadwaita's style" />
 
 <Screenshot name="adwaita-appearance-chosen" alt="An Adwaita app switched to the dark color scheme" />
+
+## Components
+
+- **`ToolbarView`**, an `AdwToolbarView`: the content of a GNOME app's window, its children,
+  between its header bar and any other bars, above it (`topBar`) or below it (`bottomBar`).
+  GTK lays out the bars and the content, which takes the size GTK gives it. It fills its
+  parent unless its style says otherwise. `topBarStyle` and `bottomBarStyle` (`'flat'`,
+  `'raised'` or `'raised-border'`) set how the bars stand out from the content.
+- **`HeaderBar`**, an `AdwHeaderBar`: its `title` and `subtitle`, or the window's title without
+  them, and the window's buttons, which `showStartTitleButtons` and `showEndTitleButtons` can
+  hide. It is as tall as libadwaita makes it, which the desktop's text scaling changes.
+
+```tsx
+import {HeaderBar, ToolbarView} from '@react-native-gtk/adwaita';
+
+export default function App() {
+  return (
+    <ToolbarView topBar={<HeaderBar title="Notes" />}>
+      <NoteList />
+    </ToolbarView>
+  );
+}
+```
+
+<Screenshot name="adwaita-toolbar" alt="A toolbar view with a header bar, its content and a bottom bar" />
 
 ## Using it
 
@@ -31,5 +58,5 @@ without:
 ./build/host/rngtk-adwaita-host Playground
 ```
 
-Adwaita's components come next, a few at a time: see the
+More of Adwaita's components come next, a few at a time: see the
 [roadmap](/getting-started/roadmap/#adwaita).

@@ -303,6 +303,22 @@ const SCENARIOS: Scenario[] = [
     host: 'adwaita',
   },
   {name: 'adwaita-alert', screen: 'Alerts', click: '104,44', host: 'adwaita'},
+  // A toolbar view: a header bar, the content at the size GTK gives it, and
+  // a bottom bar.
+  {name: 'adwaita-toolbar', screen: 'Toolbar', host: 'adwaita'},
+  {
+    name: 'adwaita-toolbar-press',
+    screen: 'Toolbar',
+    click: '104,91',
+    host: 'adwaita',
+  },
+  // With the desktop's Large Text, which the header bar's height follows.
+  {
+    name: 'adwaita-toolbar-large-text',
+    screen: 'Toolbar',
+    textScale: 1.25,
+    host: 'adwaita',
+  },
 ];
 
 async function main() {

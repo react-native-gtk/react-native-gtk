@@ -114,8 +114,8 @@
   {
     "name": "Adwaita apps",
     "status": "supported",
-    "notes": "@react-native-gtk/adwaita: libadwaita's style, accent color and color scheme; its components are planned",
-    "screenshot": "adwaita-controls"
+    "notes": "@react-native-gtk/adwaita: libadwaita's style, accent color and color scheme, an AdwApplicationWindow, ToolbarView and HeaderBar; more components are planned",
+    "screenshot": "adwaita-toolbar"
   },
   {
     "name": "Modal",

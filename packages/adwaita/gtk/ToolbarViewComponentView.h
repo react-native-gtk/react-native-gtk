@@ -1,0 +1,44 @@
+#pragma once
+
+#include <adwaita.h>
+#include <rngtk/ComponentView.h>
+
+#include <utility>
+#include <vector>
+
+namespace rngtk {
+
+using namespace facebook::react;
+
+// Shows a ToolbarView as an AdwToolbarView, which lays its children out: its
+// content, the ToolbarViewContent among the children, between the bars, the
+// children before it at the top and those after it at the bottom.
+class ToolbarViewComponentView : public ComponentView {
+ public:
+  explicit ToolbarViewComponentView(RngtkView* view);
+  ~ToolbarViewComponentView() override;
+
+  void mountChild(RngtkView* child, int index) override;
+  void unmountChild(RngtkView* child, int index) override;
+
+ protected:
+  void updateProps(const Props::Shared& props, const Props::Shared& oldProps)
+      override;
+
+ private:
+  enum class Slot { TopBar, Content, BottomBar };
+  using Placement = std::vector<std::pair<RngtkView*, Slot>>;
+
+  // Puts the children where they go, moving them only when that changes.
+  void placeChildren();
+  void place(RngtkView* child, Slot slot);
+  void remove(RngtkView* child, Slot slot);
+
+  AdwToolbarView* toolbarView_;
+  // The React children, in order.
+  std::vector<RngtkView*> children_;
+  // Where they are in the toolbar view.
+  Placement placement_;
+};
+
+} // namespace rngtk
