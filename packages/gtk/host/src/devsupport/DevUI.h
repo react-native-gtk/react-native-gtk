@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AppWindow.h"
+#include "WeakWidget.h"
 
 #include <gtk/gtk.h>
 #include <react/renderer/graphics/Color.h>
@@ -41,7 +42,11 @@ class DevUI : public std::enable_shared_from_this<DevUI> {
   DevUI& operator=(const DevUI&) = delete;
 
  private:
-  explicit DevUI(std::string devServer);
+  DevUI(
+      std::string devServer,
+      GtkWidget* banner,
+      GtkWidget* bannerLabel,
+      GtkWidget* debuggerBar);
 
   // Runs `task` on the main thread, while this lasts.
   void runOnMain(std::function<void(DevUI&)> task);
@@ -52,10 +57,12 @@ class DevUI : public std::enable_shared_from_this<DevUI> {
   void hideBanner();
 
   std::string devServer_;
+  // The window's, which go with it as it closes: JavaScript may still show
+  // a banner then.
+  WeakWidget banner_;
+  WeakWidget bannerLabel_;
+  WeakWidget debuggerBar_;
   // Main thread only.
-  GtkWidget* banner_;
-  GtkWidget* bannerLabel_;
-  GtkWidget* debuggerBar_;
   std::function<void()> resumeDebugger_;
 };
 

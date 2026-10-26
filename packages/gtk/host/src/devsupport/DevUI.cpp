@@ -14,36 +14,43 @@ constexpr int kBannerPaddingY = 6;
 
 } // namespace
 
-DevUI::DevUI(std::string devServer)
+DevUI::DevUI(
+    std::string devServer,
+    GtkWidget* banner,
+    GtkWidget* bannerLabel,
+    GtkWidget* debuggerBar)
     : devServer_(std::move(devServer)),
-      banner_(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0)),
-      bannerLabel_(gtk_label_new(nullptr)),
-      debuggerBar_(
-          gtk_box_new(GTK_ORIENTATION_HORIZONTAL, kDebuggerBarMargin)) {
-  // Across the top, as Android's and iOS's.
-  gtk_widget_set_valign(banner_, GTK_ALIGN_START);
-  gtk_widget_set_hexpand(bannerLabel_, TRUE);
-  gtk_widget_set_margin_start(bannerLabel_, kBannerPaddingX);
-  gtk_widget_set_margin_end(bannerLabel_, kBannerPaddingX);
-  gtk_widget_set_margin_top(bannerLabel_, kBannerPaddingY);
-  gtk_widget_set_margin_bottom(bannerLabel_, kBannerPaddingY);
-  gtk_label_set_ellipsize(GTK_LABEL(bannerLabel_), PANGO_ELLIPSIZE_END);
-  gtk_box_append(GTK_BOX(banner_), bannerLabel_);
-  gtk_widget_set_visible(banner_, FALSE);
-
-  // GTK's on-screen display style, centered at the top.
-  gtk_widget_add_css_class(debuggerBar_, "osd");
-  gtk_widget_add_css_class(debuggerBar_, "toolbar");
-  gtk_widget_set_halign(debuggerBar_, GTK_ALIGN_CENTER);
-  gtk_widget_set_valign(debuggerBar_, GTK_ALIGN_START);
-  gtk_widget_set_margin_top(debuggerBar_, kDebuggerBarMargin);
-  gtk_box_append(GTK_BOX(debuggerBar_), gtk_label_new("Paused in debugger"));
-  gtk_widget_set_visible(debuggerBar_, FALSE);
-}
+      banner_(banner),
+      bannerLabel_(bannerLabel),
+      debuggerBar_(debuggerBar) {}
 
 std::shared_ptr<DevUI> DevUI::create(AppWindow& window, std::string devServer) {
+  // Across the top, as Android's and iOS's.
+  GtkWidget* banner = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+  GtkWidget* bannerLabel = gtk_label_new(nullptr);
+  gtk_widget_set_valign(banner, GTK_ALIGN_START);
+  gtk_widget_set_hexpand(bannerLabel, TRUE);
+  gtk_widget_set_margin_start(bannerLabel, kBannerPaddingX);
+  gtk_widget_set_margin_end(bannerLabel, kBannerPaddingX);
+  gtk_widget_set_margin_top(bannerLabel, kBannerPaddingY);
+  gtk_widget_set_margin_bottom(bannerLabel, kBannerPaddingY);
+  gtk_label_set_ellipsize(GTK_LABEL(bannerLabel), PANGO_ELLIPSIZE_END);
+  gtk_box_append(GTK_BOX(banner), bannerLabel);
+  gtk_widget_set_visible(banner, FALSE);
+  // GTK's on-screen display style, centered at the top.
+  GtkWidget* debuggerBar =
+      gtk_box_new(GTK_ORIENTATION_HORIZONTAL, kDebuggerBarMargin);
+  gtk_widget_add_css_class(debuggerBar, "osd");
+  gtk_widget_add_css_class(debuggerBar, "toolbar");
+  gtk_widget_set_halign(debuggerBar, GTK_ALIGN_CENTER);
+  gtk_widget_set_valign(debuggerBar, GTK_ALIGN_START);
+  gtk_widget_set_margin_top(debuggerBar, kDebuggerBarMargin);
+  gtk_box_append(GTK_BOX(debuggerBar), gtk_label_new("Paused in debugger"));
+  gtk_widget_set_visible(debuggerBar, FALSE);
+
   // The constructor is private, so make_shared cannot call it.
-  auto devUI = std::shared_ptr<DevUI>(new DevUI(std::move(devServer)));
+  auto devUI = std::shared_ptr<DevUI>(
+      new DevUI(std::move(devServer), banner, bannerLabel, debuggerBar));
   GtkWidget* resume = gtk_button_new_with_label("Resume");
   // The window owns the button, and may outlast this: the signal keeps a
   // weak reference, which it frees with itself.
@@ -62,9 +69,9 @@ std::shared_ptr<DevUI> DevUI::create(AppWindow& window, std::string devServer) {
         delete static_cast<WeakDevUI*>(data);
       },
       GConnectFlags{});
-  gtk_box_append(GTK_BOX(devUI->debuggerBar_), resume);
-  window.addOverlay(devUI->banner_);
-  window.addOverlay(devUI->debuggerBar_);
+  gtk_box_append(GTK_BOX(debuggerBar), resume);
+  window.addOverlay(banner);
+  window.addOverlay(debuggerBar);
   return devUI;
 }
 
@@ -94,14 +101,18 @@ void DevUI::hideLoadingView() {
 void DevUI::showDebuggerOverlay(std::function<void()> resumeDebugger) {
   runOnMain([resumeDebugger = std::move(resumeDebugger)](DevUI& devUI) {
     devUI.resumeDebugger_ = resumeDebugger;
-    gtk_widget_set_visible(devUI.debuggerBar_, TRUE);
+    if (auto debuggerBar = devUI.debuggerBar_.get()) {
+      gtk_widget_set_visible(debuggerBar.get(), TRUE);
+    }
   });
 }
 
 void DevUI::hideDebuggerOverlay() {
   runOnMain([](DevUI& devUI) {
     devUI.resumeDebugger_ = nullptr;
-    gtk_widget_set_visible(devUI.debuggerBar_, FALSE);
+    if (auto debuggerBar = devUI.debuggerBar_.get()) {
+      gtk_widget_set_visible(debuggerBar.get(), FALSE);
+    }
   });
 }
 
@@ -118,23 +129,30 @@ void DevUI::showBanner(
     const std::string& message,
     facebook::react::SharedColor textColor,
     facebook::react::SharedColor backgroundColor) {
-  gtk_label_set_text(GTK_LABEL(bannerLabel_), message.c_str());
+  auto banner = banner_.get();
+  auto bannerLabel = bannerLabel_.get();
+  if (!banner || !bannerLabel) {
+    return;
+  }
+  gtk_label_set_text(GTK_LABEL(bannerLabel.get()), message.c_str());
   if (textColor && backgroundColor) {
-    gtk_widget_remove_css_class(banner_, "osd");
+    gtk_widget_remove_css_class(banner.get(), "osd");
     setWidgetStyle(
-        banner_,
+        banner.get(),
         std::string(kWidgetStyleSelector) + " { color: " +
             cssColor(toGdkRGBA(textColor, GdkRGBA{})) + "; background-color: " +
             cssColor(toGdkRGBA(backgroundColor, GdkRGBA{})) + "; }");
   } else {
-    setWidgetStyle(banner_, "");
-    gtk_widget_add_css_class(banner_, "osd");
+    setWidgetStyle(banner.get(), "");
+    gtk_widget_add_css_class(banner.get(), "osd");
   }
-  gtk_widget_set_visible(banner_, TRUE);
+  gtk_widget_set_visible(banner.get(), TRUE);
 }
 
 void DevUI::hideBanner() {
-  gtk_widget_set_visible(banner_, FALSE);
+  if (auto banner = banner_.get()) {
+    gtk_widget_set_visible(banner.get(), FALSE);
+  }
 }
 
 } // namespace rngtk
