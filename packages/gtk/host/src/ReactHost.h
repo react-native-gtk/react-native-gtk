@@ -17,7 +17,6 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <unordered_set>
 
 namespace facebook::react {
 class TurboModule;
@@ -83,6 +82,8 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
   static void reload(const std::weak_ptr<ReactHost>& host);
 #endif
 
+  // The surfaces React Native runs, once load has started the React
+  // instance: none runs before.
   void startSurface(
       SurfaceId surfaceId,
       const std::string& moduleName,
@@ -94,7 +95,6 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
       const LayoutContext& layoutContext);
   void stopSurface(SurfaceId surfaceId);
   bool isSurfaceRunning(SurfaceId surfaceId) const;
-  std::unordered_set<SurfaceId> runningSurfaces() const;
 
  private:
   // A React instance: its JavaScript thread, the instance and its scheduler,

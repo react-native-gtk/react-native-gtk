@@ -8,10 +8,9 @@
 #include "Options.h"
 #include "Packages.h"
 #include "ReactHost.h"
+#include "ReactSurface.h"
 #include "WindowState.h"
 #include "images/ImageLoader.h"
-#include "input/SurfacePointerHandler.h"
-#include "input/SurfaceTouchHandler.h"
 #include "modules/AnimatedModuleProvider.h"
 #include "modules/ModuleProviders.h"
 #include "mounting/GtkMountingManager.h"
@@ -19,8 +18,6 @@
 
 #include <glog/logging.h>
 #include <gtk/gtk.h>
-#include <react/renderer/core/LayoutConstraints.h>
-#include <react/renderer/core/LayoutContext.h>
 
 #include <iostream>
 #include <memory>
@@ -38,73 +35,6 @@ constexpr SurfaceId kSurfaceId = 1;
 constexpr SurfaceId kLogBoxSurfaceId = 11;
 #endif
 
-// The surface fills the window exactly. GTK sizes are in logical pixels,
-// which are React Native's density-independent pixels.
-LayoutConstraints layoutConstraints(
-    const rngtk::WindowState::Metrics& metrics) {
-  return LayoutConstraints{
-      .minimumSize = metrics.window,
-      .maximumSize = metrics.window,
-      .layoutDirection = LayoutDirection::LeftToRight};
-}
-
-// Text scales with the desktop's text scaling, as iOS and Android scale it
-// with their accessibility settings.
-LayoutContext layoutContext(const rngtk::WindowState::Metrics& metrics) {
-  return LayoutContext{
-      .pointScaleFactor = metrics.scale,
-      .fontSizeMultiplier = metrics.fontScale};
-}
-
-// Lays the running surfaces out again as the window's metrics change.
-class SurfaceLayout : public rngtk::WindowState::Observer {
- public:
-  explicit SurfaceLayout(rngtk::ReactHost& reactHost) : reactHost_(reactHost) {}
-
-  void windowStateChanged(const rngtk::WindowState& state) override {
-    // React Native ignores constraints that have not changed.
-    const auto metrics = state.metrics();
-    for (const auto surfaceId : reactHost_.runningSurfaces()) {
-      reactHost_.setSurfaceConstraints(
-          surfaceId, layoutConstraints(metrics), layoutContext(metrics));
-    }
-  }
-
- private:
-  rngtk::ReactHost& reactHost_;
-};
-
-// What turns a surface view's input into React Native's events.
-struct SurfaceInput {
-  std::unique_ptr<rngtk::SurfaceTouchHandler> touchHandler;
-  std::unique_ptr<rngtk::SurfacePointerHandler> pointerHandler;
-};
-
-SurfaceInput createSurfaceInput(
-    GtkWidget* surfaceView,
-    SurfaceId surfaceId,
-    const std::shared_ptr<rngtk::GtkMountingManager>& mountingManager) {
-  const auto findTarget =
-      [weakMountingManager = std::weak_ptr(mountingManager),
-       surfaceId](Point point) -> std::optional<rngtk::TouchTarget> {
-    if (auto mountingManager = weakMountingManager.lock()) {
-      return mountingManager->findTouchTarget(surfaceId, point);
-    }
-    return std::nullopt;
-  };
-  const auto isViewInside = [weakMountingManager = std::weak_ptr(
-                                 mountingManager)](Tag tag, Tag ancestor) {
-    auto mountingManager = weakMountingManager.lock();
-    return mountingManager && mountingManager->isViewInside(tag, ancestor);
-  };
-  SurfaceInput input;
-  input.touchHandler =
-      std::make_unique<rngtk::SurfaceTouchHandler>(surfaceView, findTarget);
-  input.pointerHandler = std::make_unique<rngtk::SurfacePointerHandler>(
-      surfaceView, *input.touchHandler, findTarget, isViewInside);
-  return input;
-}
-
 struct Host {
   rngtk::Options options;
   // The window's title.
@@ -121,15 +51,12 @@ struct Host {
   std::shared_ptr<rngtk::ImageLoader> imageLoader;
   std::shared_ptr<rngtk::GtkMountingManager> mountingManager;
   std::shared_ptr<rngtk::ReactHost> reactHost;
-  std::shared_ptr<SurfaceLayout> surfaceLayout;
   // The app's surface, which the window shows.
-  GtkWidget* surfaceView{nullptr};
-  SurfaceInput input;
+  std::shared_ptr<rngtk::ReactSurface> surface;
 #ifdef RNGTK_DEV
   // LogBox's surface, over the app's, and what React Native shows while
   // developing.
-  GtkWidget* logBoxView{nullptr};
-  SurfaceInput logBoxInput;
+  std::shared_ptr<rngtk::ReactSurface> logBox;
   std::shared_ptr<rngtk::DevUI> devUI;
 #endif
 };
@@ -152,38 +79,24 @@ void printLoadError(const rngtk::Options& options) {
 #ifdef RNGTK_DEV
 // Starts LogBox's surface, and shows it over the app's.
 void showLogBox(Host& host) {
-  if (!host.reactHost) {
-    return;
-  }
-  if (!host.reactHost->isSurfaceRunning(kLogBoxSurfaceId)) {
-    const auto metrics = host.windowState->metrics();
-    host.reactHost->startSurface(
-        kLogBoxSurfaceId,
-        "LogBox",
-        layoutConstraints(metrics),
-        layoutContext(metrics));
-  }
-  gtk_widget_set_visible(host.logBoxView, TRUE);
+  host.logBox->start();
+  gtk_widget_set_visible(host.logBox->view(), TRUE);
 }
 
 // Hides LogBox's surface, and stops it.
 void hideLogBox(Host& host) {
-  gtk_widget_set_visible(host.logBoxView, FALSE);
-  if (host.reactHost && host.reactHost->isSurfaceRunning(kLogBoxSurfaceId)) {
-    host.reactHost->stopSurface(kLogBoxSurfaceId);
-  }
+  gtk_widget_set_visible(host.logBox->view(), FALSE);
+  host.logBox->stop();
 }
 
 // Shows what React Native shows while developing, over the app's surface:
 // LogBox, in a surface of its own, then the dev UI's banners. Call before
-// React Native starts.
+// React Native starts, which LogBox's surface runs on.
 void startDevSupport(Host& host) {
-  host.logBoxView = host.mountingManager->createSurfaceView(
-      kLogBoxSurfaceId, [](int /*width*/, int /*height*/) {});
-  gtk_widget_set_visible(host.logBoxView, FALSE);
-  host.window->addOverlay(host.logBoxView);
-  host.logBoxInput = createSurfaceInput(
-      host.logBoxView, kLogBoxSurfaceId, host.mountingManager);
+  host.logBox = rngtk::ReactSurface::create(
+      kLogBoxSurfaceId, "LogBox", host.mountingManager, host.windowState);
+  gtk_widget_set_visible(host.logBox->view(), FALSE);
+  host.window->addOverlay(host.logBox->view());
 
   const auto& devServer = host.options.devServer;
   host.devUI = rngtk::DevUI::create(
@@ -236,14 +149,21 @@ void onActivate(GtkApplication* application, gpointer data) {
 #endif
   host->reactHost =
       std::make_shared<rngtk::ReactHost>(std::move(reactHostConfig));
+#ifdef RNGTK_DEV
+  host->logBox->attach(host->reactHost);
+#endif
 
-  host->surfaceView = host->mountingManager->createSurfaceView(
-      kSurfaceId, [window = host->window.get()](int /*width*/, int /*height*/) {
+  // The window's metrics follow its size.
+  host->surface = rngtk::ReactSurface::create(
+      kSurfaceId,
+      options.appName,
+      host->mountingManager,
+      host->windowState,
+      [window = host->window.get()](int /*width*/, int /*height*/) {
         window->updateMetrics();
       });
-  host->window->setSurfaceView(host->surfaceView);
-  host->input =
-      createSurfaceInput(host->surfaceView, kSurfaceId, host->mountingManager);
+  host->surface->attach(host->reactHost);
+  host->window->setSurfaceView(host->surface->view());
 
   host->reactHost->load([host, application](bool loaded) {
     if (!loaded) {
@@ -256,38 +176,28 @@ void onActivate(GtkApplication* application, gpointer data) {
     // Once the app runs, which input and screenshots are for.
     rngtk::startDevelopmentAids(
         host->window->window(),
-        host->surfaceView,
-        *host->input.touchHandler,
-        *host->input.pointerHandler);
+        host->surface->view(),
+        host->surface->touchHandler(),
+        host->surface->pointerHandler());
 #endif
   });
   if (host->loadFailed) {
     return;
   }
-  host->surfaceLayout = std::make_shared<SurfaceLayout>(*host->reactHost);
-  host->windowState->addObserver(host->surfaceLayout);
-
   // At the default window size; the window reports its real size once it is
-  // shown. React Native runs it once the app's JavaScript has loaded.
-  const auto metrics = host->windowState->metrics();
-  host->reactHost->startSurface(
-      kSurfaceId,
-      options.appName,
-      layoutConstraints(metrics),
-      layoutContext(metrics));
+  // shown.
+  host->surface->start();
   gtk_window_present(host->window->window());
 }
 
 void onShutdown(GApplication* /*application*/, gpointer data) {
   auto* host = static_cast<Host*>(data);
-  host->input = {};
-#ifdef RNGTK_DEV
-  host->logBoxInput = {};
-#endif
-  host->surfaceLayout.reset();
-  // Stops the surfaces and the React instance.
+  // Stops the surfaces and the React instance, whose JavaScript then runs no
+  // more. LogBox hides as it goes.
   host->reactHost.reset();
+  host->surface.reset();
 #ifdef RNGTK_DEV
+  host->logBox.reset();
   host->devUI.reset();
 #endif
   host->mountingManager.reset();

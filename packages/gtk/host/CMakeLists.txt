@@ -74,6 +74,7 @@ add_library(rngtk_host STATIC
   src/Options.cpp
   src/Packages.cpp
   src/ReactHost.cpp
+  src/ReactSurface.cpp
   src/TimerRegistry.cpp
   src/WindowState.cpp
   src/components/ActivityIndicatorComponentView.cpp

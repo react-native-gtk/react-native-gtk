@@ -46,8 +46,8 @@ class GtkMountingManager
   GtkMountingManager& operator=(const GtkMountingManager&) = delete;
 
   // Creates the widget that shows a surface. It takes its size from where
-  // the caller puts it, and reports it through `onResize` so the surface can
-  // be laid out to fit. Call on the main thread.
+  // the caller puts it, and reports it through `onResize`, if set. Call on
+  // the main thread.
   GtkWidget* createSurfaceView(
       SurfaceId surfaceId,
       SurfaceResizeCallback onResize);

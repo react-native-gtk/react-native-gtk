@@ -21,6 +21,7 @@ The host's C++ is grouped as iOS groups its own. Includes are written from `src`
 | `src/main.cpp` | `rngtk-host`, which runs apps with no native packages |
 | `src/AppWindow.cpp`, `src/WindowState.cpp` | The window, and what it reports to React Native |
 | `src/ReactHost.cpp` | Runs React Native: the React instance, its surfaces and reloads, and its feature flags |
+| `src/ReactSurface.cpp` | Each surface the app shows: its view, the input on it, and its layout at the window's size |
 | `src/TimerRegistry.cpp` | JavaScript's timers, as GLib timeouts |
 | `src/MainThread.cpp` | Running work on the main thread, and observing its main loop |
 | `src/mounting` | The mounting manager, the view widget and its drawing, the component registry |
@@ -189,7 +190,9 @@ views as direct prop updates (`synchronouslyUpdateViewOnUIThread`), as on iOS.
 
 ## The window
 
-Layout uses the window surface's fractional scale, and runs again when it changes.
+Each surface, the app's and, in development builds, LogBox's over it, is a `ReactSurface`, as
+iOS's `RCTFabricSurface` and Android's `ReactSurfaceImpl` are: its view, the input on it, and
+its layout at the window's size, which it follows while it runs. Layout uses the window surface's fractional scale, and runs again when it changes.
 `WindowState` holds what `Dimensions`, `PixelRatio` and `AppState` report: the window's and
 the screen's sizes, the scale, the font scale from GTK's text scaling, and the window's focus
 and visibility. `Appearance` reports and sets GTK's color scheme, so GTK's widgets follow the

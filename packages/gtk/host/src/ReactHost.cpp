@@ -514,11 +514,8 @@ void ReactHost::stopSurface(SurfaceId surfaceId) {
 }
 
 bool ReactHost::isSurfaceRunning(SurfaceId surfaceId) const {
-  return instance_->surfaceManager->isSurfaceRunning(surfaceId);
-}
-
-std::unordered_set<SurfaceId> ReactHost::runningSurfaces() const {
-  return instance_->surfaceManager->getRunningSurfaces();
+  // None runs before the host loads the app.
+  return instance_ && instance_->surfaceManager->isSurfaceRunning(surfaceId);
 }
 
 } // namespace rngtk
