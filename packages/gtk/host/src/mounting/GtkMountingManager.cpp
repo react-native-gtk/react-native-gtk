@@ -231,15 +231,20 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
       setViewFocusHandlers(RNGTK_VIEW(widget), focusHandlers(shadowView.tag));
       if (auto componentView = registry_.createView(
               shadowView.componentName, RNGTK_VIEW(widget))) {
+        setViewComponentView(RNGTK_VIEW(widget), componentView.get());
         componentViews_[shadowView.tag] = std::move(componentView);
       }
       break;
     }
     case ShadowViewMutation::Delete: {
       const auto tag = mutation.oldChildShadowView.tag;
+      auto it = views_.find(tag);
+      if (it != views_.end()) {
+        setViewComponentView(RNGTK_VIEW(it->second), nullptr);
+      }
       // Before the view it adds to.
       componentViews_.erase(tag);
-      if (auto it = views_.find(tag); it != views_.end()) {
+      if (it != views_.end()) {
         g_object_unref(it->second);
         views_.erase(it);
       }

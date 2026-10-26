@@ -27,8 +27,12 @@ struct ViewState {
   GtkWidget* nativeChild{nullptr};
   facebook::react::EdgeInsets nativeChildInsets{};
   int nativeChildBaseline{-1};
-  // For a surface's root view.
+  // The component view that shows the view, if any.
+  rngtk::ComponentView* componentView{nullptr};
   bool isSurfaceRoot{false};
+  // For a view GTK sizes, in a GTK widget.
+  bool isSizedByGtk{false};
+  // For a surface's root, and a view GTK sizes: what runs with each new size.
   std::function<void(int, int)> onResize;
   int width{-1};
   int height{-1};
@@ -86,7 +90,7 @@ void rngtk_view_measure(
     int* /*minimumBaseline*/,
     int* /*naturalBaseline*/) {
   int size = 0;
-  if (isInNativeWidget(widget)) {
+  if (isInNativeWidget(widget) && !RNGTK_VIEW(widget)->state->isSizedByGtk) {
     const auto& frameSize = RNGTK_VIEW(widget)->state->frame.size;
     size = static_cast<int>(std::ceil(
         orientation == GTK_ORIENTATION_HORIZONTAL ? frameSize.width
@@ -278,6 +282,26 @@ void makeViewSurfaceRoot(
     std::function<void(int width, int height)> onResize) {
   view->state->isSurfaceRoot = true;
   view->state->onResize = std::move(onResize);
+}
+
+void setViewComponentView(RngtkView* view, ComponentView* componentView) {
+  view->state->componentView = componentView;
+}
+
+ComponentView* componentViewOf(RngtkView* view) {
+  return view->state->componentView;
+}
+
+void setViewSizedByGtk(
+    RngtkView* view,
+    std::function<void(int width, int height)> onResize) {
+  auto* state = view->state;
+  state->isSizedByGtk = static_cast<bool>(onResize);
+  state->onResize = std::move(onResize);
+  // So the next allocation reports its size.
+  state->width = -1;
+  state->height = -1;
+  gtk_widget_queue_resize(GTK_WIDGET(view));
 }
 
 void insertViewChild(RngtkView* parent, GtkWidget* child, int index) {

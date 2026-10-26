@@ -26,6 +26,10 @@ void makeViewSurfaceRoot(
     RngtkView* view,
     std::function<void(int width, int height)> onResize);
 
+// Sets the component view that shows the view, which componentViewOf
+// returns, or null.
+void setViewComponentView(RngtkView* view, ComponentView* componentView);
+
 // Inserts `child` as the `index`th child of `parent`, as a mount does.
 void insertViewChild(RngtkView* parent, GtkWidget* child, int index);
 

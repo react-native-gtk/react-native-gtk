@@ -7,6 +7,8 @@
 #include <react/renderer/core/ReactPrimitives.h>
 #include <react/renderer/graphics/RectangleEdges.h>
 
+#include <functional>
+
 G_BEGIN_DECLS
 
 // The widget for every React Native view: it draws the view, and places its
@@ -18,7 +20,24 @@ G_END_DECLS
 
 namespace rngtk {
 
+class ComponentView;
+
 facebook::react::Tag viewTag(RngtkView* view);
+
+// The component view that shows the view, or null for a plain view. A
+// container tells its children apart by theirs, as iOS's component views do
+// by their classes.
+ComponentView* componentViewOf(RngtkView* view);
+
+// Lets the GTK widget a component puts the view in size it, as a toolbar
+// view sizes its content: the view takes the size GTK allocates it, as a
+// surface's root does, and asks for none, and `onResize` runs with each new
+// size, for the component to lay it out at that size, through its shadow
+// node's state. Null makes it measure as its frame again, as views in GTK
+// widgets do.
+void setViewSizedByGtk(
+    RngtkView* view,
+    std::function<void(int width, int height)> onResize);
 
 // Shows `child`, a GTK widget, as the view's content, below its React
 // children. Replaces any previous one; null removes it.
