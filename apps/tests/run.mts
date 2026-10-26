@@ -6,14 +6,17 @@
  * reference in references/. The host runs in a headless Weston, with one
  * font, fixed GTK settings and GTK's Vulkan renderer on Mesa's software
  * driver, so screenshots depend on neither the machine's desktop nor its
- * GPU.
+ * GPU. Scenarios run side by side, each worker with a Weston of its own,
+ * then the development scenarios, which run from Metro, one at a time.
  *
  * Usage: node apps/tests/run.mts [--update] [--no-bundle] [--host=PATH]
- *                               [SCENARIO...]
+ *                               [--jobs=N] [SCENARIO...]
  *
  * --update     Saves the screenshots as the new references instead of
  *              comparing them. Review the changed images before committing.
  * --no-bundle  Uses the existing build/index.gtk.bundle.
+ * --jobs=N     Runs N scenarios at a time (default: half the processors, up
+ *              to 8).
  * --host=PATH  The host executable (default: build/host/rngtk-host at the
  *              repository root). Some scenarios run rngtk-adwaita-host, next
  *              to it, or the tests app's own executable, in tests-app/bin.
@@ -61,10 +64,16 @@ type Scenario = {
 // The desktop settings a scenario runs with.
 type DesktopSettings = {textScale: number; colorScheme: 'light' | 'dark'};
 
+// What one worker's hosts run with: a Weston and a home of its own, as the
+// window's focus and the host's files are its own.
 type Environment = {
   env: Record<string, string>;
   // GTK's configuration directory for some desktop settings.
   configDir(settings: DesktopSettings): string;
+};
+
+type Environments = {
+  workers: Environment[];
   dispose(): void;
 };
 
@@ -325,6 +334,12 @@ async function main() {
   const args = process.argv.slice(2);
   const update = args.includes('--update');
   const bundle = !args.includes('--no-bundle');
+  const jobsArg = args.find(arg => arg.startsWith('--jobs='));
+  const jobs =
+    jobsArg != null ? Number(jobsArg.slice('--jobs='.length)) : defaultJobs();
+  if (!Number.isInteger(jobs) || jobs < 1) {
+    fail(`--jobs must be a number of scenarios, not ${jobsArg}`);
+  }
   const hostArg = args.find(arg => arg.startsWith('--host='));
   const host = path.resolve(
     hostArg != null
@@ -356,26 +371,49 @@ async function main() {
   fs.mkdirSync(RESULTS_DIR, {recursive: true});
   fs.mkdirSync(REFERENCES_DIR, {recursive: true});
 
-  const environment = await createEnvironment();
+  // The development scenarios run last, one at a time, with nothing else
+  // running: they load from Metro, which sends its reload to every app
+  // connected to it, and they are slower, so the load of others running
+  // makes their screenshots early.
+  const devScenarios = scenarios.filter(scenario => scenario.dev === true);
+  const queue = scenarios.filter(scenario => scenario.dev !== true);
+  const environments = await createEnvironments(
+    Math.max(1, Math.min(jobs, queue.length)),
+  );
   const testServer = await startTestServer();
-  const metro = scenarios.some(scenario => scenario.dev === true)
-    ? await startMetro()
-    : null;
+  const metro = devScenarios.length > 0 ? await startMetro() : null;
   let failures = 0;
+  const runAndReport = async (
+    scenario: Scenario,
+    environment: Environment,
+  ) => {
+    const error = await runScenario(scenario, host, environment, update);
+    if (error == null) {
+      console.log(`ok    ${scenario.name}`);
+    } else {
+      console.log(`FAIL  ${scenario.name}: ${error}`);
+      failures++;
+    }
+  };
   try {
-    for (const scenario of scenarios) {
-      const error = await runScenario(scenario, host, environment, update);
-      if (error == null) {
-        console.log(`ok    ${scenario.name}`);
-      } else {
-        console.log(`FAIL  ${scenario.name}: ${error}`);
-        failures++;
-      }
+    await Promise.all(
+      environments.workers.map(async environment => {
+        for (
+          let scenario = queue.shift();
+          scenario != null;
+          scenario = queue.shift()
+        ) {
+          await runAndReport(scenario, environment);
+        }
+      }),
+    );
+    for (const scenario of devScenarios) {
+      await runAndReport(scenario, environments.workers[0]);
     }
   } finally {
     metro?.kill();
     testServer.close();
-    environment.dispose();
+    environments.dispose();
   }
   for (const file of fs.readdirSync(REFERENCES_DIR)) {
     if (!SCENARIOS.some(scenario => `${scenario.name}.png` === file)) {
@@ -397,9 +435,16 @@ async function main() {
   );
 }
 
-// Starts a headless Weston and writes the configuration that makes the host's
-// rendering independent of the machine.
-async function createEnvironment(): Promise<Environment> {
+// Half the processors, as each scenario's host runs JavaScript, GTK and a
+// software renderer, and timing-sensitive scenarios need them free, up to 8.
+function defaultJobs(): number {
+  return Math.max(1, Math.min(8, Math.floor(os.availableParallelism() / 2)));
+}
+
+// Starts a headless Weston for each of `count` workers, and writes the
+// configuration that makes the host's rendering independent of the machine,
+// which the workers share.
+async function createEnvironments(count: number): Promise<Environments> {
   const lavapipe = fs.existsSync(VULKAN_DRIVERS_DIR)
     ? fs
         .readdirSync(VULKAN_DRIVERS_DIR)
@@ -416,8 +461,6 @@ async function createEnvironment(): Promise<Environment> {
     );
   }
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'rngtk-tests-'));
-  const runtimeDir = path.join(directory, 'runtime');
-  fs.mkdirSync(runtimeDir, {mode: 0o700});
   const configDir = ({textScale, colorScheme}: DesktopSettings): string => {
     const dir = path.join(directory, `config-${textScale}-${colorScheme}`);
     if (!fs.existsSync(dir)) {
@@ -454,56 +497,70 @@ async function createEnvironment(): Promise<Environment> {
     ].join('\n'),
   );
 
-  const socket = 'wayland-rngtk-tests';
-  const weston = childProcess.spawn(
-    'weston',
-    [
-      '--backend=headless',
-      '--renderer=pixman',
-      '--shell=kiosk',
-      `--width=${SCREEN_WIDTH}`,
-      `--height=${SCREEN_HEIGHT}`,
-      `--socket=${socket}`,
-      '--idle-time=0',
-      `--log=${path.join(directory, 'weston.log')}`,
-    ],
-    {env: {...process.env, XDG_RUNTIME_DIR: runtimeDir}, stdio: 'ignore'},
-  );
-  const socketPath = path.join(runtimeDir, socket);
-  const deadline = Date.now() + 10_000;
-  while (!fs.existsSync(socketPath)) {
-    if (weston.exitCode != null || Date.now() > deadline) {
+  const westons: childProcess.ChildProcess[] = [];
+  const dispose = () => {
+    for (const weston of westons) {
       weston.kill();
-      fail(`Weston did not start; its log is in ${directory}/weston.log.`);
     }
-    await new Promise(resolve => setTimeout(resolve, 100));
-  }
-
-  const env: Record<string, string> = {
-    PATH: process.env.PATH ?? '',
-    HOME: directory,
-    LANG: 'C.UTF-8',
-    XDG_RUNTIME_DIR: runtimeDir,
-    XDG_CONFIG_HOME: configDir({textScale: 1, colorScheme: 'light'}),
-    WAYLAND_DISPLAY: socket,
-    GDK_BACKEND: 'wayland',
-    // GTK's default renderer, on the software Vulkan driver, which draws the
-    // same pixels on every machine, with a GPU or without.
-    GSK_RENDERER: 'vulkan',
-    VK_DRIVER_FILES: path.join(VULKAN_DRIVERS_DIR, lavapipe),
-    // Settings come from settings.ini alone: no desktop, portal or
-    // accessibility bus.
-    GSETTINGS_BACKEND: 'memory',
-    GTK_A11Y: 'none',
-    FONTCONFIG_FILE: fontsConfig,
+    fs.rmSync(directory, {recursive: true, force: true});
+  };
+  const startWorker = async (index: number): Promise<Environment> => {
+    const home = path.join(directory, `worker-${index}`);
+    const runtimeDir = path.join(home, 'runtime');
+    fs.mkdirSync(runtimeDir, {recursive: true, mode: 0o700});
+    const socket = 'wayland-rngtk-tests';
+    const weston = childProcess.spawn(
+      'weston',
+      [
+        '--backend=headless',
+        '--renderer=pixman',
+        '--shell=kiosk',
+        `--width=${SCREEN_WIDTH}`,
+        `--height=${SCREEN_HEIGHT}`,
+        `--socket=${socket}`,
+        '--idle-time=0',
+        `--log=${path.join(home, 'weston.log')}`,
+      ],
+      {env: {...process.env, XDG_RUNTIME_DIR: runtimeDir}, stdio: 'ignore'},
+    );
+    westons.push(weston);
+    const socketPath = path.join(runtimeDir, socket);
+    const deadline = Date.now() + 10_000;
+    while (!fs.existsSync(socketPath)) {
+      if (weston.exitCode != null || Date.now() > deadline) {
+        const log = fs.readFileSync(path.join(home, 'weston.log'), 'utf8');
+        dispose();
+        fail(`Weston did not start:\n${log}`);
+      }
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    return {
+      env: {
+        PATH: process.env.PATH ?? '',
+        HOME: home,
+        LANG: 'C.UTF-8',
+        XDG_RUNTIME_DIR: runtimeDir,
+        XDG_CONFIG_HOME: configDir({textScale: 1, colorScheme: 'light'}),
+        WAYLAND_DISPLAY: socket,
+        GDK_BACKEND: 'wayland',
+        // GTK's default renderer, on the software Vulkan driver, which draws
+        // the same pixels on every machine, with a GPU or without.
+        GSK_RENDERER: 'vulkan',
+        VK_DRIVER_FILES: path.join(VULKAN_DRIVERS_DIR, lavapipe),
+        // Settings come from settings.ini alone: no desktop, portal or
+        // accessibility bus.
+        GSETTINGS_BACKEND: 'memory',
+        GTK_A11Y: 'none',
+        FONTCONFIG_FILE: fontsConfig,
+      },
+      configDir,
+    };
   };
   return {
-    env,
-    configDir,
-    dispose() {
-      weston.kill();
-      fs.rmSync(directory, {recursive: true, force: true});
-    },
+    workers: await Promise.all(
+      Array.from({length: count}, (_, index) => startWorker(index)),
+    ),
+    dispose,
   };
 }
 

@@ -11,20 +11,24 @@ with its reference.
 pnpm test:host                          # every scenario
 pnpm test:host text-input hover         # some of them
 pnpm test:host --update                 # new references, after an intended change
+pnpm test:host --jobs=1                 # one scenario at a time
 ```
 
 The host runs in a headless Weston, with one font, fixed GTK settings, and GTK's Vulkan
-renderer on Mesa's software driver, so screenshots depend on neither your desktop nor your
-GPU. A scenario can set the desktop's text scaling (`textScale`) and color scheme
-(`colorScheme`), and run as an Adwaita app (`host: 'adwaita'`), with `rngtk-adwaita-host`, or
-with the tests app's own executable (`host: 'app'`), which links the tests' native package. A
-development scenario (`dev`) runs from Metro, which the runner starts on port 48081, to check
-what React Native shows while developing, such as LogBox; with `metroReload`, the runner sends
-Metro's reload, as Metro's terminal does, once the app runs or once the host logs a given
-text, and expects the app to start again. Screens request what the runner serves on port 47613: the files in `assets/`, and the
-Network screen's endpoints under `/network/`, with a WebSocket that echoes. A host's log fails
-a scenario when it
-reports an error, unless the scenario causes it (`expectedErrors`). On Fedora, the tests need:
+renderer on Mesa's software driver, so screenshots depend on neither your desktop nor your GPU.
+Scenarios run side by side, half as many as the processors, up to 8 (`--jobs`), each worker
+with a Weston of its own, as the window's focus is the compositor's; the development scenarios
+then run one at a time, with nothing else running. A scenario can set the desktop's text
+scaling (`textScale`) and color scheme (`colorScheme`), and run as an Adwaita app (`host:
+'adwaita'`), with `rngtk-adwaita-host`, or with the tests app's own executable (`host: 'app'`),
+which links the tests' native package. A development scenario (`dev`) runs from Metro, which
+the runner starts on port 48081, to check what React Native shows while developing, such as
+LogBox; with `metroReload`, the runner sends Metro's reload, as Metro's terminal does, once the
+app runs or once the host logs a given text, and expects the app to start again. Screens
+request what the runner serves on port 47613: the files in `assets/`, and the Network screen's
+endpoints under `/network/`, with a WebSocket that echoes. A host's log fails a scenario when
+it reports an error, unless the scenario causes it (`expectedErrors`). On Fedora, the tests
+need:
 
 ```sh
 sudo dnf install weston adwaita-sans-fonts mesa-vulkan-drivers
