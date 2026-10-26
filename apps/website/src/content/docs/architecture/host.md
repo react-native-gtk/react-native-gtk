@@ -171,7 +171,10 @@ scrolling.
 Presses become React Native's touch events (`SurfaceTouchHandler`) and pointer events
 (`SurfacePointerHandler`, as iOS's `RCTSurfacePointerHandler`): down, up, cancel, move, leave,
 and click when the primary button is released over the pressed view or an ancestor. Their
-press gestures are grouped, so both see every press, as iOS's recognizers do. React Native
+press gestures are grouped, so both see every press, as iOS's recognizers do. They leave each
+press to GTK's widgets in the surface, which take it by claiming it, as a header bar does to
+drag the window and a scrolled window to scroll by touch: React Native's touch is then
+cancelled, as a native view intercepting a touch cancels it on Android. React Native
 derives enter, leave, over and out from these, and `Pressable` hovers with pointer events (the
 `shouldPressibilityUseW3CPointerEventsForHover` feature flag). Keyboard focus is described in
 [its own page](/architecture/focus/).

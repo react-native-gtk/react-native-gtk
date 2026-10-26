@@ -143,8 +143,7 @@ void onDragBegin(
     double x,
     double y,
     gpointer handler) {
-  // Takes the press, together with the touch handler's gesture.
-  gtk_gesture_set_state(GTK_GESTURE(gesture), GTK_EVENT_SEQUENCE_CLAIMED);
+  // Leaves the press to GTK's widgets, as the touch handler's gesture does.
   static_cast<SurfacePointerHandler*>(handler)->pointerPressed(
       pointFrom(x, y),
       gtk_gesture_single_get_current_button(GTK_GESTURE_SINGLE(gesture)),

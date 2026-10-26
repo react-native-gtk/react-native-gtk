@@ -11,8 +11,9 @@ void onDragBegin(
     double x,
     double y,
     gpointer handler) {
-  // Takes the press, so no other gesture handles it.
-  gtk_gesture_set_state(GTK_GESTURE(gesture), GTK_EVENT_SEQUENCE_CLAIMED);
+  // Leaves the press to GTK's widgets, which take it by claiming it, as a
+  // header bar does to drag the window: the touch is then cancelled, as a
+  // native view intercepting it cancels it on Android.
   static_cast<SurfaceTouchHandler*>(handler)->touchBegan(
       Point{.x = static_cast<Float>(x), .y = static_cast<Float>(y)});
 }
