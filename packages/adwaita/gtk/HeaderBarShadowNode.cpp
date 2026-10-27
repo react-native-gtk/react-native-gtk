@@ -1,7 +1,5 @@
 #include "HeaderBarShadowNode.h"
 
-#include <react/renderer/core/LayoutConstraints.h>
-
 #include <atomic>
 
 namespace rngtk {
@@ -21,13 +19,18 @@ HeaderBarState::HeaderBarState() : height(defaultHeight) {}
 
 const char HeaderBarComponentName[] = "AdwHeaderBar";
 
-Size HeaderBarShadowNode::measureContent(
-    const LayoutContext& /*layoutContext*/,
-    const LayoutConstraints& layoutConstraints) const {
-  return layoutConstraints.clamp(
-      Size{
-          .width = layoutConstraints.minimumSize.width,
-          .height = getStateData().height});
+void HeaderBarShadowNode::adjustLayoutWithState() const {
+  ensureUnsealed();
+  auto style = yogaNode_.style();
+  style.setDimension(
+      facebook::yoga::Dimension::Height,
+      facebook::yoga::StyleSizeLength::points(getStateData().height));
+  // A positive flex would make its flex basis 0 rather than that height.
+  style.setFlex(facebook::yoga::FloatOptional{});
+  style.setFlexGrow(facebook::yoga::FloatOptional{0});
+  style.setFlexShrink(facebook::yoga::FloatOptional{0});
+  yogaNode_.setStyle(style);
+  yogaNode_.setDirty(true);
 }
 
 } // namespace rngtk

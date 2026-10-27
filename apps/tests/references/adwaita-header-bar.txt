@@ -1,0 +1,42 @@
+application "rngtk-adwaita-host" description="rngtk-adwaita-host" [insensitive]
+  window "HeaderBar" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+                group
+                  generic
+                    label "Pressed 0 times at the start, 0 at the end"
+                    label "Header bar laid out at 800 by 47"
+                  group
+                    generic
+                      generic
+                        generic
+                          group
+                            generic
+                              generic
+                                generic
+                                  generic
+                                    generic
+                                      group "Start 0" [focusable] actions=view.activate
+                                        label "Start 0"
+                                generic
+                                  generic
+                                    generic
+                                      label "Header bar" text="Header bar" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                generic
+                                  generic
+                                    generic
+                                      generic
+                                        switch [focusable] actions=Toggle
+                                      group "End 0" [focusable] actions=view.activate
+                                        label "End 0"
+                                    group
+                                      button "Minimize" description="Minimize the window" [focusable] actions=Click
+                                      button "Maximize" description="Maximize the window" [focusable] actions=Click
+                                      button "Close" description="Close the window" [focusable] actions=Click
+                  group
+                    generic
+                      generic

@@ -17,7 +17,9 @@ export interface NativeProps extends ViewProps {
 }
 
 // An AdwHeaderBar, the bar at the top of a GNOME app's window, as tall as
-// libadwaita makes it. The package's shadow node measures it.
+// libadwaita makes it: its children are what it packs at its start and end
+// (a HeaderBarStart and a HeaderBarEnd). The package's shadow node lays it
+// out at the height its view measures.
 export default codegenNativeComponent<NativeProps>('AdwHeaderBar', {
   interfaceOnly: true,
 }) as HostComponent<NativeProps>;

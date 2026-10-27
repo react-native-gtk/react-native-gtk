@@ -1,0 +1,13 @@
+import {
+  codegenNativeComponent,
+  type HostComponent,
+  type ViewProps,
+} from 'react-native';
+
+export interface NativeProps extends ViewProps {}
+
+// What a header bar packs at its end, before the window's buttons there:
+// one view, which lays out its children, sized to them.
+export default codegenNativeComponent<NativeProps>(
+  'AdwHeaderBarEnd',
+) as HostComponent<NativeProps>;

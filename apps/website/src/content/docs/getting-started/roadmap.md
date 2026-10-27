@@ -33,8 +33,7 @@ The packages grow to serve each kind of app:
 ## Adwaita
 
 The [Adwaita package](/guides/adwaita/) gains Adwaita's components, a few at a time, after
-the toolbar view and the header bar: buttons in the header bar, at its start and end, then a
-navigation view, a clamp, preference rows and banners. Like the toolbar view, the navigation
+the toolbar view and the header bar: a navigation view, a clamp, preference rows and banners. Like the toolbar view, the navigation
 view is a container whose children GTK sizes, through the
 [layout](/architecture/native-extensions/#layout) the extension API describes.
 

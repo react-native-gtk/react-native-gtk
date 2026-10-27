@@ -394,6 +394,41 @@ const SCENARIOS: Scenario[] = [
     textScale: 1.25,
     host: 'adwaita',
   },
+  // A header bar with what it shows at its start and end, centered in it.
+  {
+    name: 'adwaita-header-bar',
+    screen: 'HeaderBar',
+    host: 'adwaita',
+    accessibility: true,
+  },
+  {
+    name: 'adwaita-header-bar-press',
+    screen: 'HeaderBar',
+    click: '54,23;632,23',
+    host: 'adwaita',
+  },
+  // The switch makes the start's button taller, and the header bar with it,
+  // then short again.
+  {
+    name: 'adwaita-header-bar-tall',
+    screen: 'HeaderBar',
+    click: '555,23',
+    host: 'adwaita',
+  },
+  {
+    name: 'adwaita-header-bar-short',
+    screen: 'HeaderBar',
+    click: '555,23;555,38',
+    host: 'adwaita',
+  },
+  // Tab moves through the start, then the end: the switch, then the button,
+  // which Enter presses.
+  {
+    name: 'adwaita-header-bar-focus',
+    screen: 'HeaderBar',
+    focus: 'next;next;next;activate',
+    host: 'adwaita',
+  },
 ];
 
 async function main() {

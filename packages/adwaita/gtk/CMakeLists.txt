@@ -9,6 +9,7 @@ add_library(rngtk_adwaita STATIC
   AdwaitaPackage.cpp
   HeaderBarComponentView.cpp
   HeaderBarShadowNode.cpp
+  HeaderBarSideComponentView.cpp
   ToolbarViewComponentView.cpp
   ToolbarViewContentComponentView.cpp
   ToolbarViewContentShadowNode.cpp

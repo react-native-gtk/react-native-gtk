@@ -24,8 +24,8 @@ struct HeaderBarState {
 
 extern const char HeaderBarComponentName[];
 
-// Measures a HeaderBar as tall as its AdwHeaderBar, as its state says, and as
-// wide as its parent lets it be.
+// Lays out a HeaderBar as tall as its AdwHeaderBar, as its state says,
+// whatever its style says, and as wide as its style makes it.
 class HeaderBarShadowNode final : public ConcreteViewShadowNode<
                                       HeaderBarComponentName,
                                       AdwHeaderBarProps,
@@ -34,19 +34,18 @@ class HeaderBarShadowNode final : public ConcreteViewShadowNode<
  public:
   using ConcreteViewShadowNode::ConcreteViewShadowNode;
 
-  static ShadowNodeTraits BaseTraits() {
-    auto traits = ConcreteViewShadowNode::BaseTraits();
-    traits.set(ShadowNodeTraits::Trait::LeafYogaNode);
-    traits.set(ShadowNodeTraits::Trait::MeasurableYogaNode);
-    return traits;
-  }
-
-  Size measureContent(
-      const LayoutContext& layoutContext,
-      const LayoutConstraints& layoutConstraints) const override;
+  void adjustLayoutWithState() const;
 };
 
-using HeaderBarComponentDescriptor =
-    ConcreteComponentDescriptor<HeaderBarShadowNode>;
+class HeaderBarComponentDescriptor final
+    : public ConcreteComponentDescriptor<HeaderBarShadowNode> {
+ public:
+  using ConcreteComponentDescriptor::ConcreteComponentDescriptor;
+
+  void adopt(ShadowNode& shadowNode) const override {
+    static_cast<const HeaderBarShadowNode&>(shadowNode).adjustLayoutWithState();
+    ConcreteComponentDescriptor::adopt(shadowNode);
+  }
+};
 
 } // namespace rngtk

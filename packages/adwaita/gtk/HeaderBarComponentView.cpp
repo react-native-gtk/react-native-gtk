@@ -1,6 +1,10 @@
 #include "HeaderBarComponentView.h"
 
+#include "HeaderBarSideComponentView.h"
+
 #include <adwaita.h>
+
+#include <algorithm>
 
 namespace rngtk {
 
@@ -16,7 +20,46 @@ HeaderBarComponentView::HeaderBarComponentView(RngtkView* view)
 
 HeaderBarComponentView::~HeaderBarComponentView() {
   g_signal_handlers_disconnect_by_data(gtk_settings_get_default(), this);
+  for (RngtkView* child : children_) {
+    unpack(child);
+  }
   setViewNativeChild(view_, nullptr);
+}
+
+void HeaderBarComponentView::mountChild(RngtkView* child, int /*index*/) {
+  auto* side =
+      dynamic_cast<HeaderBarSideComponentView*>(componentViewOf(child));
+  if (side == nullptr) {
+    return;
+  }
+  // GTK would stretch it to the header bar's height, past its frame.
+  gtk_widget_set_valign(GTK_WIDGET(child), GTK_ALIGN_CENTER);
+  if (side->packType() == GTK_PACK_START) {
+    adw_header_bar_pack_start(ADW_HEADER_BAR(headerBar_), GTK_WIDGET(child));
+  } else {
+    adw_header_bar_pack_end(ADW_HEADER_BAR(headerBar_), GTK_WIDGET(child));
+  }
+  side->setOnResize([this] { updateHeight(); });
+  children_.push_back(child);
+  updateHeight();
+}
+
+void HeaderBarComponentView::unmountChild(RngtkView* child, int /*index*/) {
+  if (std::ranges::find(children_, child) == children_.end()) {
+    return;
+  }
+  std::erase(children_, child);
+  unpack(child);
+  updateHeight();
+}
+
+void HeaderBarComponentView::unpack(RngtkView* child) {
+  if (auto* side =
+          dynamic_cast<HeaderBarSideComponentView*>(componentViewOf(child))) {
+    side->setOnResize(nullptr);
+  }
+  adw_header_bar_remove(ADW_HEADER_BAR(headerBar_), GTK_WIDGET(child));
+  gtk_widget_set_valign(GTK_WIDGET(child), GTK_ALIGN_FILL);
 }
 
 void HeaderBarComponentView::updateProps(

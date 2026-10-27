@@ -7,6 +7,7 @@ import Appearance from './screens/Appearance';
 import Controls from './screens/Controls';
 import DevSupport from './screens/DevSupport';
 import Focus from './screens/Focus';
+import HeaderBarScreen from './screens/HeaderBarScreen';
 import Hover from './screens/Hover';
 import Images from './screens/Images';
 import LinkedPackage from './screens/LinkedPackage';
@@ -33,6 +34,7 @@ const screens = {
   Controls,
   DevSupport,
   Focus,
+  HeaderBar: HeaderBarScreen,
   Hover,
   Images,
   LinkedPackage,

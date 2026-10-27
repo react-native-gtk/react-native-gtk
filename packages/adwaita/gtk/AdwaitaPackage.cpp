@@ -1,11 +1,13 @@
 #include <rngtk-adwaita/AdwaitaPackage.h>
 
 #include "HeaderBarComponentView.h"
+#include "HeaderBarSideComponentView.h"
 #include "ToolbarViewComponentView.h"
 #include "ToolbarViewContentComponentView.h"
 #include "ToolbarViewShadowNode.h"
 
 #include <adwaita.h>
+#include <react/renderer/components/RNGtkAdwaitaSpec/ComponentDescriptors.h>
 
 namespace rngtk {
 
@@ -52,6 +54,12 @@ class AdwaitaPackage : public Package {
     setDefaultHeaderBarHeight(headerBarHeight());
     registry.add<HeaderBarComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<HeaderBarComponentView>(view);
+    });
+    registry.add<AdwHeaderBarStartComponentDescriptor>([](RngtkView* view) {
+      return std::make_shared<HeaderBarSideComponentView>(view, GTK_PACK_START);
+    });
+    registry.add<AdwHeaderBarEndComponentDescriptor>([](RngtkView* view) {
+      return std::make_shared<HeaderBarSideComponentView>(view, GTK_PACK_END);
     });
     registry.add<ToolbarViewComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<ToolbarViewComponentView>(view);
