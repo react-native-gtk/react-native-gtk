@@ -103,6 +103,31 @@ void rngtk_view_measure(
   *natural = size;
 }
 
+// Allocates `child` `width` by `height`, or its minimum size where that is
+// larger, as GTK allows no less. GTK's containers measure each child before
+// they allocate it, which GTK requires, and so does this.
+void allocateChild(
+    GtkWidget* child,
+    int width,
+    int height,
+    int baseline,
+    GskTransform* transform) {
+  const auto minimum = [child](GtkOrientation orientation, int forSize) {
+    int size = 0;
+    gtk_widget_measure(
+        child, orientation, forSize, &size, nullptr, nullptr, nullptr);
+    return size;
+  };
+  if (gtk_widget_get_request_mode(child) == GTK_SIZE_REQUEST_WIDTH_FOR_HEIGHT) {
+    height = std::max(height, minimum(GTK_ORIENTATION_VERTICAL, -1));
+    width = std::max(width, minimum(GTK_ORIENTATION_HORIZONTAL, height));
+  } else {
+    width = std::max(width, minimum(GTK_ORIENTATION_HORIZONTAL, -1));
+    height = std::max(height, minimum(GTK_ORIENTATION_VERTICAL, width));
+  }
+  gtk_widget_allocate(child, width, height, baseline, transform);
+}
+
 void rngtk_view_size_allocate(
     GtkWidget* widget,
     int width,
@@ -121,7 +146,7 @@ void rngtk_view_size_allocate(
     const auto& insets = state->nativeChildInsets;
     graphene_point_t origin{
         static_cast<float>(insets.left), static_cast<float>(insets.top)};
-    gtk_widget_allocate(
+    allocateChild(
         state->nativeChild,
         std::max(0, width - static_cast<int>(insets.left + insets.right)),
         std::max(0, height - static_cast<int>(insets.top + insets.bottom)),
@@ -141,7 +166,7 @@ void rngtk_view_size_allocate(
         static_cast<float>(frame.origin.x), static_cast<float>(frame.origin.y)};
     GskTransform* transform = gsk_transform_transform(
         gsk_transform_translate(nullptr, &origin), childState->transform);
-    gtk_widget_allocate(
+    allocateChild(
         child,
         static_cast<int>(std::ceil(frame.size.width)),
         static_cast<int>(std::ceil(frame.size.height)),
@@ -149,7 +174,7 @@ void rngtk_view_size_allocate(
         transform);
   }
   for (const auto& layer : state->layers) {
-    gtk_widget_allocate(layer.widget, width, height, -1, nullptr);
+    allocateChild(layer.widget, width, height, -1, nullptr);
   }
 }
 

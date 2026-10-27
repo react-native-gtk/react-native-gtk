@@ -27,7 +27,9 @@ LogBox; with `metroReload`, the runner sends Metro's reload, as Metro's terminal
 app runs or once the host logs a given text, and expects the app to start again. Screens
 request what the runner serves on port 47613: the files in `assets/`, and the Network screen's
 endpoints under `/network/`, with a WebSocket that echoes. A host's log fails a scenario when
-it reports an error, unless the scenario causes it (`expectedErrors`). On Fedora, the tests
+it reports an error, unless the scenario causes it (`expectedErrors`). GTK runs with
+`GTK_DEBUG=geometry`, and its warnings about sizes asked for while it allocates count as
+errors. On Fedora, the tests
 need:
 
 ```sh

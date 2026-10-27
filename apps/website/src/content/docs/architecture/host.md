@@ -118,7 +118,10 @@ The view widget draws its view with GSK, one function per layer in `ViewDrawing.
 Android draws views with separate drawables: outer shadows, background, inset shadows, the
 component's content, the children, then the border. It places its children at the frames
 Yoga computed, with their transforms, which are built from React Native's transform
-operations, CSS's transform functions as GSK's are, so GSK knows 2D transforms as such.
+operations, CSS's transform functions as GSK's are, so GSK knows 2D transforms as such. As
+GTK's containers do, it measures each widget it allocates first, and never allocates one less
+than its minimum size: a GTK widget it shows, such as a header bar, takes at least the size
+it needs.
 
 ### Component views
 

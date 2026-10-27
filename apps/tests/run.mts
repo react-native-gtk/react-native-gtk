@@ -115,6 +115,11 @@ const VULKAN_DRIVERS_DIR = '/usr/share/vulkan/icd.d';
 const CHANNEL_TOLERANCE = 32;
 const MAX_DIFFERING_PIXELS = 16;
 
+// What the TextInput screen's multiline input, a GtkTextView, causes: it
+// asks for another size as it wraps its text at the width GTK allocates it,
+// as it does in any GTK widget.
+const TEXT_VIEW_ERRORS = ['during size_allocate()'];
+
 // Coordinates are documented in each screen.
 const SCENARIOS: Scenario[] = [
   {name: 'views', screen: 'Views'},
@@ -170,15 +175,31 @@ const SCENARIOS: Scenario[] = [
     click: '475,410;570,410;365,365;530,370',
   },
   {name: 'text', screen: 'Text'},
-  {name: 'text-input', screen: 'TextInput'},
-  {name: 'text-input-typing', screen: 'TextInput', type: 'Hello GTK'},
-  {name: 'text-input-submit', screen: 'TextInput', type: 'Hello GTK\n'},
-  {name: 'text-input-large-text', screen: 'TextInput', textScale: 1.25},
+  {name: 'text-input', screen: 'TextInput', expectedErrors: TEXT_VIEW_ERRORS},
+  {
+    name: 'text-input-typing',
+    screen: 'TextInput',
+    type: 'Hello GTK',
+    expectedErrors: TEXT_VIEW_ERRORS,
+  },
+  {
+    name: 'text-input-submit',
+    screen: 'TextInput',
+    type: 'Hello GTK\n',
+    expectedErrors: TEXT_VIEW_ERRORS,
+  },
+  {
+    name: 'text-input-large-text',
+    screen: 'TextInput',
+    textScale: 1.25,
+    expectedErrors: TEXT_VIEW_ERRORS,
+  },
   {
     name: 'text-input-clear',
     screen: 'TextInput',
     type: 'Hello GTK',
     click: '372,44',
+    expectedErrors: TEXT_VIEW_ERRORS,
   },
   {name: 'touch', screen: 'Touch', click: '124,48;124,48;124,120'},
   // A nested Text gets its own presses, and the paragraph its text's.
@@ -304,6 +325,7 @@ const SCENARIOS: Scenario[] = [
     screen: 'TextInput',
     type: 'Hello GTK',
     host: 'adwaita',
+    expectedErrors: TEXT_VIEW_ERRORS,
   },
   {
     name: 'adwaita-appearance-chosen',
@@ -551,6 +573,9 @@ async function createEnvironments(count: number): Promise<Environments> {
         // accessibility bus.
         GSETTINGS_BACKEND: 'memory',
         GTK_A11Y: 'none',
+        // GTK warns when sizes are asked for while it allocates, which the
+        // views must not do.
+        GTK_DEBUG: 'geometry',
         FONTCONFIG_FILE: fontsConfig,
       },
       configDir,
@@ -917,11 +942,11 @@ async function runScenario(
       ? `the host did not finish in ${SCENARIO_TIMEOUT_MS / 1000} seconds`
       : `the host exited with status ${result.status ?? result.signal}`;
   }
-  // glog's errors and fatal errors, which include JavaScript errors, and
-  // GLib's criticals.
+  // glog's errors and fatal errors, which include JavaScript errors, GLib's
+  // criticals, and GTK's warnings about sizes asked for while it allocates.
   const errors = log
     .split('\n')
-    .filter(line => /^[EF]\d{4} |CRITICAL/.test(line))
+    .filter(line => /^[EF]\d{4} |CRITICAL|during size_allocate\(\)/.test(line))
     .filter(
       line =>
         !(scenario.expectedErrors ?? []).some(expected =>
