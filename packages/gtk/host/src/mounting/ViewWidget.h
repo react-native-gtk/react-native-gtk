@@ -78,6 +78,13 @@ void setViewFocusable(RngtkView* view, bool focusable);
 
 void setViewFocusHandlers(RngtkView* view, ViewFocusHandlers handlers);
 
+// Gives `widget`, a view or a GTK widget a component shows, the keyboard
+// focus, which assistive technologies follow, as AccessibilityInfo's focus
+// moves theirs on Android and iOS. One that does not take it, such as a
+// heading, takes it until it loses it, without a Tab stop once it has.
+// False if it cannot, as when it is insensitive or out of a window.
+bool focusForAccessibility(GtkWidget* widget);
+
 // Sets the view's role for assistive technologies. GTK sets a widget's role
 // only while it is out of a window, so a view in one leaves its parent and
 // comes back, keeping the keyboard focus.
@@ -90,7 +97,7 @@ void setViewAccessibilityHidden(RngtkView* view, bool hidden);
 
 // Hides the view from assistive technologies again if it is, after a GTK
 // widget mapped it, which shows it to them, as a component's container does
-// to the views it holds.
+// to the views it holds: now, and whenever that widget maps again.
 void updateViewAccessibilityHidden(RngtkView* view);
 
 struct HitTestResult {

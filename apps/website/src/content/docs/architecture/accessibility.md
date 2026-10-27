@@ -47,8 +47,9 @@ whose `nativeID` it lists, which GTK reads their names from; a `TextInput` takes
   technologies as `view.<name>`; performing one sends `onAccessibilityAction`. A focusable
   view also has `view.activate`, which activates it as Enter does, unless it lists activate
   itself, as on Android.
-- `importantForAccessibility="no-hide-descendants"`, which `aria-hidden` sets, hides a view
-  and everything in it.
+- `aria-hidden`, `importantForAccessibility="no-hide-descendants"` and
+  `accessibilityElementsHidden` hide a view and everything in it, in whatever GTK widget
+  holds it.
 
 ## Components
 
@@ -80,7 +81,7 @@ Upstream's JavaScript takes its iOS path on `gtk`, so the host implements iOS's
 | `isReduceMotionEnabled`, `reduceMotionChanged` | GTK's animations turned off |
 | `isDarkerSystemColorsEnabled`, `darkerSystemColorsChanged` | GTK's contrast preference, more contrast |
 | `announceForAccessibility`, `announceForAccessibilityWithOptions` | An announcement, with its priority |
-| `setAccessibilityFocus`, `sendAccessibilityEvent` with focus | The keyboard focus, which assistive technologies follow, if the view can take it |
+| `setAccessibilityFocus`, `sendAccessibilityEvent` with focus | The keyboard focus, which assistive technologies follow. A view that does not take it, such as a heading, takes it until it loses it, without a Tab stop |
 | Bold text, grayscale, inverted colors, reduced transparency | Off: GTK has no such settings |
 
 ## Testing

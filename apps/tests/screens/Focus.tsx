@@ -1,5 +1,6 @@
-import {useState} from 'react';
+import {useRef, useState, type ComponentRef} from 'react';
 import {
+  AccessibilityInfo,
   Pressable,
   StyleSheet,
   Text,
@@ -12,12 +13,15 @@ import {
 // placed: One at x 248, Two at x 24, Three at x 136, with a focusable child,
 // Four, 24 by 24 in its bottom right corner, whose focus events bubble to
 // Three. A view that is not focusable is at x 360. A
-// button, 200 by 48 at (24, 120), counts its presses. The focus and blur
-// events are listed from y 192.
+// button, 200 by 48 at (24, 120), counts its presses, and becomes a link
+// once pressed. Another, 200 by 48 at (248, 120), which Tab skips, gives the
+// view that is not focusable the focus of assistive technologies. The focus
+// and blur events are listed from y 192.
 export default function Focus() {
   const [events, setEvents] = useState<string[]>([]);
   const [presses, setPresses] = useState(0);
   const [focused, setFocused] = useState<string | null>(null);
+  const notFocusable = useRef<ComponentRef<typeof View>>(null);
   // Focus events bubble: a view also gets its children's.
   const log = (name: string) => {
     // Read as the event is dispatched, which clears currentTarget after.
@@ -63,14 +67,31 @@ export default function Focus() {
           {...log('Four')}
         />
       </View>
-      <View style={[styles.box, {left: 360}]}>
+      <View
+        ref={notFocusable}
+        style={box('Not focusable', 360)}
+        {...log('Not focusable')}>
         <Text style={styles.label}>Not focusable</Text>
       </View>
       <Pressable
+        role={presses > 0 ? 'link' : 'button'}
         onPress={() => setPresses(count => count + 1)}
         style={[styles.button, focused === 'Button' && styles.focused]}
         {...log('Button')}>
         <Text style={styles.label}>Pressed {presses} times</Text>
+      </Pressable>
+      <Pressable
+        focusable={false}
+        onPress={() => {
+          if (notFocusable.current != null) {
+            AccessibilityInfo.sendAccessibilityEvent(
+              notFocusable.current,
+              'focus',
+            );
+          }
+        }}
+        style={[styles.button, {left: 248}]}>
+        <Text style={styles.label}>Focus Not focusable</Text>
       </Pressable>
       <View style={styles.log}>
         {events.length > 0 ? (

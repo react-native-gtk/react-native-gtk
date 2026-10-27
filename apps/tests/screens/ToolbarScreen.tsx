@@ -6,15 +6,18 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 // makes it, then the content, then a 48-pixel bottom bar. The content shows
 // the size React Native lays it out at, which GTK gives it, and a 160 by 40
 // button at (24, 24) of it, which counts its presses; a green line marks its
-// bottom edge. Run with the Adwaita package.
+// bottom edge. The bottom bar is hidden from assistive technologies, and
+// the toolbar view becomes the main landmark once the button is pressed.
+// Run with the Adwaita package.
 export default function ToolbarScreen() {
   const [presses, setPresses] = useState(0);
   const [size, setSize] = useState('none');
   return (
     <ToolbarView
+      role={presses > 0 ? 'main' : undefined}
       topBar={<HeaderBar title="Notes" subtitle="A toolbar view" />}
       bottomBar={
-        <View style={styles.bottomBar}>
+        <View style={styles.bottomBar} aria-hidden>
           <Text style={styles.text}>A bottom bar</Text>
         </View>
       }

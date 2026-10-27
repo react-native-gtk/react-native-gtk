@@ -252,11 +252,20 @@ const SCENARIOS: Scenario[] = [
     screen: 'Focus',
     focus: 'previous;previous;previous',
   },
-  // The button, focused, pressed as Return and Space press it.
+  // The button, focused, pressed as Return and Space press it: it becomes a
+  // link, and keeps the focus, with no blur.
   {
     name: 'focus-activate',
     screen: 'Focus',
     focus: 'previous;activate;activate',
+  },
+  // The focus of assistive technologies, given to the view that is not
+  // focusable, which keeps it until Tab moves on, and is no Tab stop after.
+  {
+    name: 'focus-accessibility',
+    screen: 'Focus',
+    click: '348,144',
+    focus: 'next;previous',
   },
   // What React Native shows while developing: LogBox's notifications of a
   // warning and an error, its inspector, over the app, for an uncaught
@@ -363,13 +372,20 @@ const SCENARIOS: Scenario[] = [
   },
   {name: 'adwaita-alert', screen: 'Alerts', click: '104,44', host: 'adwaita'},
   // A toolbar view: a header bar, the content at the size GTK gives it, and
-  // a bottom bar.
-  {name: 'adwaita-toolbar', screen: 'Toolbar', host: 'adwaita'},
+  // a bottom bar, hidden from assistive technologies, which stays hidden
+  // once the press makes the toolbar view a landmark.
+  {
+    name: 'adwaita-toolbar',
+    screen: 'Toolbar',
+    host: 'adwaita',
+    accessibility: true,
+  },
   {
     name: 'adwaita-toolbar-press',
     screen: 'Toolbar',
     click: '104,91',
     host: 'adwaita',
+    accessibility: true,
   },
   // With the desktop's Large Text, which the header bar's height follows.
   {

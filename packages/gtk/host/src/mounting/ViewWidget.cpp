@@ -414,8 +414,62 @@ void setViewPointerEvents(
   view->state->pointerEvents = pointerEvents;
 }
 
+namespace {
+
+// Marks a widget that takes the keyboard focus only until it loses it.
+constexpr const char* kFocusableUntilBlurKey = "rngtk-focusable-until-blur";
+
+void onRootFocusChanged(
+    GtkRoot* root,
+    GParamSpec* /*pspec*/,
+    GtkWidget* widget) {
+  if (gtk_root_get_focus(root) == widget) {
+    return;
+  }
+  g_signal_handlers_disconnect_by_func(
+      root, reinterpret_cast<gpointer>(onRootFocusChanged), widget);
+  if (g_object_get_data(G_OBJECT(widget), kFocusableUntilBlurKey) != nullptr) {
+    g_object_set_data(G_OBJECT(widget), kFocusableUntilBlurKey, nullptr);
+    gtk_widget_set_focusable(widget, FALSE);
+  }
+}
+
+} // namespace
+
 void setViewFocusable(RngtkView* view, bool focusable) {
-  gtk_widget_set_focusable(GTK_WIDGET(view), focusable);
+  GtkWidget* widget = GTK_WIDGET(view);
+  if (focusable) {
+    g_object_set_data(G_OBJECT(widget), kFocusableUntilBlurKey, nullptr);
+  } else if (
+      g_object_get_data(G_OBJECT(widget), kFocusableUntilBlurKey) != nullptr) {
+    // Until it loses the focus it was given.
+    return;
+  }
+  gtk_widget_set_focusable(widget, focusable);
+}
+
+bool focusForAccessibility(GtkWidget* widget) {
+  if (gtk_widget_grab_focus(widget)) {
+    return true;
+  }
+  GtkRoot* root = gtk_widget_get_root(widget);
+  if (root == nullptr || gtk_widget_get_focusable(widget)) {
+    return false;
+  }
+  gtk_widget_set_focusable(widget, TRUE);
+  if (!gtk_widget_grab_focus(widget)) {
+    gtk_widget_set_focusable(widget, FALSE);
+    return false;
+  }
+  g_object_set_data(
+      G_OBJECT(widget), kFocusableUntilBlurKey, GINT_TO_POINTER(TRUE));
+  g_signal_connect_object(
+      root,
+      "notify::focus-widget",
+      G_CALLBACK(onRootFocusChanged),
+      widget,
+      GConnectFlags{});
+  return true;
 }
 
 void setViewFocusHandlers(RngtkView* view, ViewFocusHandlers handlers) {
@@ -453,7 +507,10 @@ void setViewAccessibleRole(RngtkView* view, GtkAccessibleRole role) {
   updateAccessibilityHidden(widget);
   g_object_unref(widget);
   if (hadFocus) {
-    gtk_widget_grab_focus(focus);
+    // The window still has it as its focus, which it would move elsewhere
+    // once it draws. Setting it again keeps it, and a text's selection,
+    // which grabbing the focus would select all of.
+    gtk_root_set_focus(root, focus);
     g_object_unref(focus);
   }
 }
@@ -463,8 +520,34 @@ void setViewAccessibilityHidden(RngtkView* view, bool hidden) {
   updateAccessibilityHidden(GTK_WIDGET(view));
 }
 
+namespace {
+
+// Marks a GTK widget that hides the views in it again after it maps.
+constexpr const char* kHidesViewsKey = "rngtk-hides-views";
+
+void onNativeParentMapped(GtkWidget* widget, gpointer /*data*/) {
+  for (GtkWidget* child = gtk_widget_get_first_child(widget); child != nullptr;
+       child = gtk_widget_get_next_sibling(child)) {
+    if (RNGTK_IS_VIEW(child)) {
+      updateAccessibilityHidden(child);
+    }
+  }
+}
+
+} // namespace
+
 void updateViewAccessibilityHidden(RngtkView* view) {
-  updateAccessibilityHidden(GTK_WIDGET(view));
+  GtkWidget* widget = GTK_WIDGET(view);
+  // A GTK widget maps the views in it as a view does, but does not hide
+  // them again, as rngtk_view_map does: after its own map, which maps them.
+  if (GtkWidget* parent = gtk_widget_get_parent(widget);
+      isInNativeWidget(widget) &&
+      g_object_get_data(G_OBJECT(parent), kHidesViewsKey) == nullptr) {
+    g_object_set_data(G_OBJECT(parent), kHidesViewsKey, GINT_TO_POINTER(TRUE));
+    g_signal_connect_after(
+        parent, "map", G_CALLBACK(onNativeParentMapped), nullptr);
+  }
+  updateAccessibilityHidden(widget);
 }
 
 namespace {

@@ -429,7 +429,9 @@ void GtkMountingManager::sendAccessibilityEvent(
       widget = GTK_WIDGET(element);
     }
   }
-  gtk_widget_grab_focus(widget);
+  if (!focusForAccessibility(widget)) {
+    LOG(WARNING) << "View " << tag << " cannot take the focus";
+  }
 }
 
 ComponentRegistryFactory GtkMountingManager::getComponentRegistryFactory() {

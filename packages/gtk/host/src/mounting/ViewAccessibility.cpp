@@ -418,9 +418,12 @@ void ViewAccessibility::updateView(
 
   // Hiding it, or a new name, changes the names of the views around it.
   bool contentChanged = false;
-  // aria-hidden too, which View turns into it.
+  // As Android's no-hide-descendants and iOS's accessibilityElementsHidden
+  // hide it. aria-hidden sets both on a View, and only the latter on a
+  // TextInput, which takes its iOS path on gtk.
   const bool hidden = props.importantForAccessibility ==
-      ImportantForAccessibility::NoHideDescendants;
+          ImportantForAccessibility::NoHideDescendants ||
+      props.accessibilityElementsHidden;
   if (hidden != element.hidden || oldProps == nullptr) {
     contentChanged = hidden != element.hidden;
     element.hidden = hidden;

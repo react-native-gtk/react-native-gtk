@@ -18,8 +18,8 @@ const SERVER = 'http://127.0.0.1:47613';
 // Left: a Save button, 160 by 32 at (24, 24), which counts its presses in a
 // live region below it; a heading; a checkbox, 160 by 32 at (24, 144), that
 // toggles; an accessible group of two texts; a volume control with a value
-// and actions; an image with alt text; and a view hidden from assistive
-// technologies.
+// and actions; an image with alt text; and a view and a text input hidden
+// from assistive technologies.
 //
 // Right: a text input labeled by the text above it, a switch with a label, a
 // disabled button with a hint, a toggle button, a view that is not important
@@ -93,6 +93,7 @@ export default function Accessibility() {
         <View style={styles.row} aria-hidden>
           <Text>Hidden from assistive technologies</Text>
         </View>
+        <TextInput style={styles.input} placeholder="Hidden" aria-hidden />
       </View>
       <View style={[styles.column, styles.right]}>
         <Text style={styles.row} nativeID="name-label">
