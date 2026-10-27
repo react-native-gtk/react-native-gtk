@@ -121,6 +121,12 @@ component view adds its content to it:
   inside its padding and border;
 - or its own drawing, in `snapshotContent`.
 
+Assistive technologies read the view as its accessibility props describe it. A GTK widget
+that describes itself, as a button or an entry does, is returned from `accessibilityElement`:
+it then takes the view's label and the keyboard focus, and keeps its own role and state. A
+component that draws its content gives its role in `accessibleRole`, and its text, which
+names it, in `accessibilityText`. See [accessibility](/architecture/accessibility/).
+
 A component that shows its content over the whole app, as `Modal` does, shows a GTK widget
 over the view's surface instead, with `rngtk::showSurfaceLayer`: only the topmost layer takes
 touches, the pointer and the keyboard focus, until `rngtk::hideSurfaceLayer`.

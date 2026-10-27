@@ -27,6 +27,9 @@ class SwitchComponentView : public ComponentView {
   void runCommand(const std::string& commandName, const folly::dynamic& args)
       override;
 
+  // The GtkSwitch, which describes its role and state.
+  GtkAccessible* accessibilityElement() const override;
+
   // From the GtkSwitch.
   void onToggled();
 

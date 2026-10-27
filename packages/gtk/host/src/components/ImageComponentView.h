@@ -22,6 +22,10 @@ class ImageComponentView
   explicit ImageComponentView(RngtkView* view);
   ~ImageComponentView() override;
 
+  // An image, once it is accessible or labeled, as alt makes it. Otherwise
+  // assistive technologies skip it, as decoration.
+  GtkAccessibleRole accessibleRole() const override;
+
  protected:
   void updateState(const State::Shared& state, const State::Shared& oldState)
       override;

@@ -30,6 +30,10 @@ namespace rngtk {
 //   second after it opens, or after the last input), or the dialog open over
 //   it, then closes the window.
 //   RNGTK_SCREENSHOT_DELAY=<milliseconds> sets another time.
+// - RNGTK_ACCESSIBILITY_TREE=<file.txt> saves the accessibility tree of the
+//   app's windows to that file at the same time, as assistive technologies
+//   read it over AT-SPI, with what the app announced (AccessibilityTree),
+//   then closes the window.
 //
 // Starts the aids the environment asks for. Call when the window is shown.
 // The handlers must last until the window closes.

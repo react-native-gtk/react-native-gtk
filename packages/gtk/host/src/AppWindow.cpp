@@ -31,9 +31,19 @@ AppWindow::AppWindow(
       "notify::gtk-interface-color-scheme",
       G_CALLBACK(onColorSchemeChanged),
       this);
-  // Before JavaScript reads Dimensions and Appearance, as the bundle loads.
+  for (const char* signal :
+       {"notify::gtk-enable-animations", "notify::gtk-interface-contrast"}) {
+    g_signal_connect(
+        gtk_settings_get_default(),
+        signal,
+        G_CALLBACK(onAccessibilityChanged),
+        this);
+  }
+  // Before JavaScript reads Dimensions, Appearance and AccessibilityInfo, as
+  // the bundle loads.
   windowState_->setMetrics(metrics());
   updateColorScheme();
+  updateAccessibility();
 }
 
 AppWindow::~AppWindow() {
@@ -131,6 +141,22 @@ void AppWindow::updateColorScheme() {
           : WindowState::ColorScheme::Light);
 }
 
+void AppWindow::updateAccessibility() {
+  gboolean enableAnimations = TRUE;
+  GtkInterfaceContrast contrast = GTK_INTERFACE_CONTRAST_NO_PREFERENCE;
+  g_object_get(
+      gtk_settings_get_default(),
+      "gtk-enable-animations",
+      &enableAnimations,
+      "gtk-interface-contrast",
+      &contrast,
+      nullptr);
+  auto accessibility = windowState_->accessibility();
+  accessibility.reduceMotion = enableAnimations == FALSE;
+  accessibility.highContrast = contrast == GTK_INTERFACE_CONTRAST_MORE;
+  windowState_->setAccessibility(accessibility);
+}
+
 void AppWindow::onRealize(GtkWidget* window, gpointer appWindow) {
   GdkSurface* surface = gtk_native_get_surface(GTK_NATIVE(window));
   // The scale and the screen change as the window moves between monitors.
@@ -161,6 +187,13 @@ void AppWindow::onColorSchemeChanged(
     GParamSpec* /*property*/,
     gpointer appWindow) {
   static_cast<AppWindow*>(appWindow)->updateColorScheme();
+}
+
+void AppWindow::onAccessibilityChanged(
+    GObject* /*settings*/,
+    GParamSpec* /*property*/,
+    gpointer appWindow) {
+  static_cast<AppWindow*>(appWindow)->updateAccessibility();
 }
 
 void AppWindow::onActivitySourceChanged(

@@ -1,5 +1,7 @@
 #include "mounting/ViewWidget.h"
 
+#include <glog/logging.h>
+
 #include <algorithm>
 #include <cmath>
 #include <iterator>
@@ -29,6 +31,8 @@ struct ViewState {
   int nativeChildBaseline{-1};
   // The component view that shows the view, if any.
   rngtk::ComponentView* componentView{nullptr};
+  // Whether assistive technologies skip the view and its descendants.
+  bool isAccessibilityHidden{false};
   bool isSurfaceRoot{false};
   // For a view in a GTK widget: the dimensions the widget sizes, which the
   // view asks for none of.
@@ -61,6 +65,33 @@ bool isInNativeWidget(GtkWidget* widget) {
   GtkWidget* parent = gtk_widget_get_parent(widget);
   return parent != nullptr && !RNGTK_IS_VIEW(parent) &&
       !RNGTK_VIEW(widget)->state->isSurfaceRoot;
+}
+
+// Shows `child` to assistive technologies, or hides it from them, with its
+// descendants: hidden when its props say so, or when a layer covers it. GTK
+// shows each widget it maps, so this runs again whenever `child` maps.
+void updateAccessibilityHidden(GtkWidget* child) {
+  if (!gtk_widget_get_mapped(child)) {
+    // GTK hides it until it maps.
+    return;
+  }
+  bool hidden =
+      RNGTK_IS_VIEW(child) && RNGTK_VIEW(child)->state->isAccessibilityHidden;
+  // Only the topmost layer over a surface shows, as in a modal dialog.
+  if (GtkWidget* parent = gtk_widget_get_parent(child);
+      parent != nullptr && RNGTK_IS_VIEW(parent)) {
+    const auto& layers = RNGTK_VIEW(parent)->state->layers;
+    hidden = hidden || (!layers.empty() && layers.back().widget != child);
+  }
+  gtk_accessible_update_state(
+      GTK_ACCESSIBLE(child), GTK_ACCESSIBLE_STATE_HIDDEN, hidden, -1);
+}
+
+void updateChildrenAccessibilityHidden(GtkWidget* widget) {
+  for (GtkWidget* child = gtk_widget_get_first_child(widget); child != nullptr;
+       child = gtk_widget_get_next_sibling(child)) {
+    updateAccessibilityHidden(child);
+  }
 }
 
 void rngtk_view_dispose(GObject* object) {
@@ -215,6 +246,13 @@ void rngtk_view_snapshot(GtkWidget* widget, GtkSnapshot* snapshot) {
   rngtk::snapshotBorder(style, outline, snapshot);
 }
 
+// GTK shows a widget to assistive technologies once it has mapped, after its
+// own map, in which its children map: they are hidden again here.
+void rngtk_view_map(GtkWidget* widget) {
+  GTK_WIDGET_CLASS(rngtk_view_parent_class)->map(widget);
+  updateChildrenAccessibilityHidden(widget);
+}
+
 void rngtk_view_state_flags_changed(
     GtkWidget* widget,
     GtkStateFlags previousFlags) {
@@ -269,6 +307,7 @@ static void rngtk_view_class_init(RngtkViewClass* klass) {
   widgetClass->measure = rngtk_view_measure;
   widgetClass->size_allocate = rngtk_view_size_allocate;
   widgetClass->snapshot = rngtk_view_snapshot;
+  widgetClass->map = rngtk_view_map;
   widgetClass->state_flags_changed = rngtk_view_state_flags_changed;
   widgetClass->focus = rngtk_view_focus;
   gtk_widget_class_set_activate_signal(
@@ -381,6 +420,51 @@ void setViewFocusable(RngtkView* view, bool focusable) {
 
 void setViewFocusHandlers(RngtkView* view, ViewFocusHandlers handlers) {
   view->state->focusHandlers = std::move(handlers);
+}
+
+void setViewAccessibleRole(RngtkView* view, GtkAccessibleRole role) {
+  GtkWidget* widget = GTK_WIDGET(view);
+  if (gtk_accessible_get_accessible_role(GTK_ACCESSIBLE(view)) == role) {
+    return;
+  }
+  GtkWidget* parent = gtk_widget_get_parent(widget);
+  if (gtk_widget_get_root(widget) == nullptr || parent == nullptr) {
+    g_object_set(view, "accessible-role", role, nullptr);
+    return;
+  }
+  // GTK sets the role of a widget only while it is out of a window.
+  if (!RNGTK_IS_VIEW(parent)) {
+    LOG(WARNING) << "The role of view " << view->state->tag
+                 << " cannot change while a GTK widget holds it";
+    return;
+  }
+  GtkRoot* root = gtk_widget_get_root(widget);
+  GtkWidget* focus = gtk_root_get_focus(root);
+  const bool hadFocus = focus != nullptr &&
+      (focus == widget || gtk_widget_is_ancestor(focus, widget));
+  if (hadFocus) {
+    g_object_ref(focus);
+  }
+  GtkWidget* previousSibling = gtk_widget_get_prev_sibling(widget);
+  g_object_ref(widget);
+  gtk_widget_unparent(widget);
+  g_object_set(view, "accessible-role", role, nullptr);
+  gtk_widget_insert_after(widget, parent, previousSibling);
+  updateAccessibilityHidden(widget);
+  g_object_unref(widget);
+  if (hadFocus) {
+    gtk_widget_grab_focus(focus);
+    g_object_unref(focus);
+  }
+}
+
+void setViewAccessibilityHidden(RngtkView* view, bool hidden) {
+  view->state->isAccessibilityHidden = hidden;
+  updateAccessibilityHidden(GTK_WIDGET(view));
+}
+
+void updateViewAccessibilityHidden(RngtkView* view) {
+  updateAccessibilityHidden(GTK_WIDGET(view));
 }
 
 namespace {
@@ -564,6 +648,10 @@ bool showSurfaceLayer(RngtkView* view, GtkWidget* layer) {
               focus != nullptr ? GTK_WIDGET(g_object_ref(focus)) : nullptr});
   // Last, so it is drawn over the surface's views and the earlier layers.
   gtk_widget_insert_before(layer, GTK_WIDGET(root), nullptr);
+  // It covers them from assistive technologies too. The views in it mapped
+  // with it.
+  updateChildrenAccessibilityHidden(GTK_WIDGET(root));
+  updateChildrenAccessibilityHidden(layer);
   gtk_widget_set_focusable(layer, FALSE);
   if (!gtk_widget_child_focus(layer, GTK_DIR_TAB_FORWARD)) {
     gtk_widget_set_focusable(layer, TRUE);
@@ -586,6 +674,7 @@ void hideSurfaceLayer(GtkWidget* layer) {
   GtkWidget* previousFocus = shown->previousFocus;
   layers.erase(shown);
   gtk_widget_unparent(layer);
+  updateChildrenAccessibilityHidden(root);
   // Unless what had it has left the window since.
   if (wasTopmost && previousFocus != nullptr &&
       gtk_widget_get_root(previousFocus) == gtk_widget_get_root(root)) {

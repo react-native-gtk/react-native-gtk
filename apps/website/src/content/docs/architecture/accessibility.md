@@ -1,0 +1,92 @@
+---
+title: Accessibility
+description: How views describe themselves to screen readers and other assistive technologies, and what React Native's accessibility API maps to.
+sidebar:
+  order: 5
+---
+
+Assistive technologies, such as the Orca screen reader, read an app through GTK's
+accessibility API: each widget is an accessible object with a role, a name, a description,
+states and a value. GTK presents them to the desktop's assistive technologies over AT-SPI, or
+through AccessKit where GTK is built with it, so describing views with GTK's API reaches them
+all. Each React Native view is a widget, so it is one of these objects, which the host
+describes from React Native's accessibility props, as Android's `ReactAccessibilityDelegate`
+and iOS's component views describe theirs.
+
+## Roles
+
+`role` sets a view's role, or `accessibilityRole` without it, as on Android and iOS: `button`,
+`checkbox`, `heading`, `link`, `slider`, `switch`, `tab`, and the rest of ARIA's roles that
+GTK has. A role GTK lacks, such as `complementary`, and `none` and `presentation`, leave a
+plain container, as ARIA's generic. Without a role, a view is a plain container, unless its
+component has a role of its own (a `Text` is a label, an `Image` with `alt` an image), or it is
+`accessible` or has a label, which makes it a group, which assistive technologies read.
+`importantForAccessibility="no"` keeps a view a plain container; its children still count.
+
+GTK sets a widget's role only while it is out of a window, so a view whose role changes once
+it shows leaves its parent and comes back, keeping the keyboard focus.
+
+## Names
+
+A view's name is its `accessibilityLabel` (`aria-label`), or its component's content, as a
+`Text`'s text. An `accessible` view without a label takes its content's, as on iOS: the names
+of the views in it, without the hidden ones, separated by commas, so a `Pressable` with a
+`Text` in it is a button named by its text. The views in it stay in the tree, as a GTK
+button's label does. `aria-labelledby` (`accessibilityLabelledBy`) names a view by the views
+whose `nativeID` it lists, which GTK reads their names from; a `TextInput` takes it too.
+
+`accessibilityHint` is the view's description.
+
+## States, values and actions
+
+- `accessibilityState` (`aria-disabled`, `aria-selected`, `aria-busy`, `aria-expanded`,
+  `aria-checked`) sets GTK's states; checked is pressed for a toggle button, as in ARIA.
+- `accessibilityValue` (`aria-valuemin`, `aria-valuemax`, `aria-valuenow`,
+  `aria-valuetext`) sets the value, as of a slider.
+- `accessibilityActions` become actions of the view's widget, which GTK lists to assistive
+  technologies as `view.<name>`; performing one sends `onAccessibilityAction`. A focusable
+  view also has `view.activate`, which activates it as Enter does, unless it lists activate
+  itself, as on Android.
+- `importantForAccessibility="no-hide-descendants"`, which `aria-hidden` sets, hides a view
+  and everything in it.
+
+## Components
+
+A component that shows a GTK widget lets the widget describe itself, with the role, state and
+value GTK gives it, and takes the view's label and description: a `Switch` is a `GtkSwitch`, a
+`TextInput` a text box, with its placeholder, and an `ActivityIndicator` a `GtkSpinner`.
+That widget, rather than the view, takes the keyboard focus. Component views choose this in
+`accessibilityElement`, and their role and text in `accessibleRole` and
+`accessibilityText` ([component views](/architecture/native-extensions/#component-views)).
+
+While a `Modal` shows, its layer is a modal dialog, and the views it covers are hidden from
+assistive technologies, as from the keyboard.
+
+## Announcements
+
+A live region (`accessibilityLiveRegion`, `aria-live`) announces its name when it changes, as
+on Android: politely, or at once when assertive. `AccessibilityInfo.announceForAccessibility`
+announces a text. The window announces both: GTK describes it as soon as an assistive
+technology connects, while it describes a view only once one has looked at it.
+
+## AccessibilityInfo
+
+Upstream's JavaScript takes its iOS path on `gtk`, so the host implements iOS's
+`AccessibilityManager`, with events as the settings change:
+
+| API | On GTK |
+| --- | --- |
+| `isScreenReaderEnabled`, `screenReaderChanged` | AT-SPI's status (`org.a11y.Status`), which the desktop sets while Orca runs |
+| `isReduceMotionEnabled`, `reduceMotionChanged` | GTK's animations turned off |
+| `isDarkerSystemColorsEnabled`, `darkerSystemColorsChanged` | GTK's contrast preference, more contrast |
+| `announceForAccessibility`, `announceForAccessibilityWithOptions` | An announcement, with its priority |
+| `setAccessibilityFocus`, `sendAccessibilityEvent` with focus | The keyboard focus, which assistive technologies follow, if the view can take it |
+| Bold text, grayscale, inverted colors, reduced transparency | Off: GTK has no such settings |
+
+## Testing
+
+`RNGTK_ACCESSIBILITY_TREE`, a [development aid](/guides/testing/#development-aids), saves
+the tree as assistive technologies read it over AT-SPI, with what the app announced. The
+`Accessibility` screen covers roles, names from content, labels, states, values, actions,
+hidden views, live regions, announcements and `AccessibilityInfo`; the Controls, `TextInput`
+and `Modal` scenarios check their components' trees too.

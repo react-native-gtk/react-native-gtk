@@ -5,7 +5,8 @@ description: Check what the host renders, and how it responds to input.
 
 `apps/tests` holds the host's screenshot tests. Each screen of the test app is an app the
 host runs by name; each scenario runs a screen, simulates input, and compares a screenshot
-with its reference.
+with its reference. An accessibility scenario (`accessibility`) also compares the
+accessibility tree, as assistive technologies read it, with its reference, a text file.
 
 ```sh
 pnpm test:host                          # every scenario
@@ -26,18 +27,20 @@ the runner starts on port 48081, to check what React Native shows while developi
 LogBox; with `metroReload`, the runner sends Metro's reload, as Metro's terminal does, once the
 app runs or once the host logs a given text, and expects the app to start again. Screens
 request what the runner serves on port 47613: the files in `assets/`, and the Network screen's
-endpoints under `/network/`, with a WebSocket that echoes. A host's log fails a scenario when
+endpoints under `/network/`, with a WebSocket that echoes. Each worker has an
+accessibility bus of its own, with AT-SPI's registry on it, for the accessibility scenarios;
+the others run with GTK's accessibility turned off. A host's log fails a scenario when
 it reports an error, unless the scenario causes it (`expectedErrors`). GTK runs with
 `GTK_DEBUG=geometry`, and its warnings about sizes asked for while it allocates count as
 errors. On Fedora, the tests
 need:
 
 ```sh
-sudo dnf install weston adwaita-sans-fonts mesa-vulkan-drivers
+sudo dnf install weston adwaita-sans-fonts mesa-vulkan-drivers dbus-daemon at-spi2-core
 ```
 
-A failed scenario leaves its screenshot, a diff image with the differing pixels in red, and
-the host's log in `apps/tests/build/results/`. Look at every new or changed reference before
+A failed scenario leaves its screenshot, a diff image with the differing pixels in red, its
+accessibility tree, and the host's log in `apps/tests/build/results/`. Look at every new or changed reference before
 committing it: a reference that shows a bug makes the bug the expected result.
 
 ## Development aids
@@ -59,3 +62,8 @@ app opens, they type, then hover, then click, then move the focus:
   a modal's.
 - `RNGTK_SCREENSHOT=<file.png>` saves the window's content, or the open dialog, then quits.
   `RNGTK_SCREENSHOT_DELAY=<milliseconds>` sets when.
+- `RNGTK_ACCESSIBILITY_TREE=<file.txt>` saves the accessibility tree at the same time, as
+  assistive technologies read it over AT-SPI: one line for each object, indented below its
+  parent, with its role, name, description, states, placeholder, text, value, actions and
+  labels, then what the app announced. It reads the bus GTK connects to:
+  `AT_SPI_BUS_ADDRESS`, or the desktop's.

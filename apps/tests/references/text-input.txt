@@ -1,0 +1,11 @@
+application "rngtk-host" description="rngtk-host" [insensitive]
+  window "TextInput" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          text box [focusable, editable] placeholder="Type your name" actions=text.undo,text.redo,clipboard.copy,selection.delete,text.clear,clipboard.paste,misc.insert-emoji,clipboard.cut,menu.popup,misc.toggle-visibility,misc.toggle-direction,selection.select-all
+        group "Clear" [focusable] actions=view.activate
+          label "Clear"
+        label "Live:  (0 characters)"
+        generic
+          text box [focusable, editable, multi-line] placeholder="Notes, over several lines" actions=clipboard.copy,selection.delete,text.clear,clipboard.paste,misc.insert-emoji,clipboard.cut,menu.popup,selection.select-all

@@ -92,6 +92,15 @@ class ComponentView {
   virtual void mountChild(RngtkView* child, int index);
   virtual void unmountChild(RngtkView* child, int index);
 
+  // What describes the view to assistive technologies, as iOS's
+  // accessibilityElement: the view, or a GTK widget the component shows, such
+  // as a GtkSwitch, which describes its own role and state.
+  virtual GtkAccessible* accessibilityElement() const;
+  // The view's role without a role prop, and its content as text, which
+  // names it and the accessible views around it, as a paragraph's text does.
+  virtual GtkAccessibleRole accessibleRole() const;
+  virtual std::string accessibilityText() const;
+
  protected:
   // Each runs when a mount changes that part, with the mount's old value.
   virtual void updateProps(const Props::Shared& props, const Props::Shared& oldProps) {}
@@ -128,6 +137,10 @@ keyboard focus. `ComponentView`, `ComponentRegistry` and what component views do
 view widget (`<rngtk/View.h>`: the native child, its layout, surface layers, the view's tag,
 its component view and whether GTK sizes it) are public API; the rest of the view widget stays
 the host's.
+
+The host describes every view to assistive technologies from its accessibility props, as
+[accessibility](/architecture/accessibility/) describes; a component view gives it the
+component's role, text and the GTK widget that describes it.
 
 The platform's own components (Text, TextInput, Image, Switch, ActivityIndicator,
 ScrollView) use this API, so it is exercised by code we test, and the mounting manager keeps

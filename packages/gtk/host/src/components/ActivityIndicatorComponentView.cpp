@@ -16,6 +16,10 @@ ActivityIndicatorComponentView::~ActivityIndicatorComponentView() {
   setViewNativeChild(view_, nullptr);
 }
 
+GtkAccessible* ActivityIndicatorComponentView::accessibilityElement() const {
+  return GTK_ACCESSIBLE(spinner_);
+}
+
 void ActivityIndicatorComponentView::updateProps(
     const Props::Shared& props,
     const Props::Shared& /*oldProps*/) {

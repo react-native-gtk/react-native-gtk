@@ -75,6 +75,7 @@ add_library(rngtk_host STATIC
   src/Packages.cpp
   src/ReactHost.cpp
   src/ReactSurface.cpp
+  src/ScreenReaderStatus.cpp
   src/TimerRegistry.cpp
   src/WindowState.cpp
   src/components/ActivityIndicatorComponentView.cpp
@@ -91,6 +92,7 @@ add_library(rngtk_host STATIC
   src/images/ImageLoader.cpp
   src/input/SurfacePointerHandler.cpp
   src/input/SurfaceTouchHandler.cpp
+  src/modules/AccessibilityManagerModule.cpp
   src/modules/AlertModule.cpp
   src/modules/AnimatedModuleProvider.cpp
   src/modules/AppStateModule.cpp
@@ -109,6 +111,7 @@ add_library(rngtk_host STATIC
   src/mounting/ComponentView.cpp
   src/mounting/GtkMountingManager.cpp
   src/mounting/GtkSchedulerDelegate.cpp
+  src/mounting/ViewAccessibility.cpp
   src/mounting/ViewDrawing.cpp
   src/mounting/ViewPropsConversions.cpp
   src/mounting/ViewWidget.cpp
@@ -126,6 +129,7 @@ add_library(rngtk::host ALIAS rngtk_host)
 # that RNGTK_* variables would drive.
 target_sources(rngtk_host
   PRIVATE
+    $<$<CONFIG:Debug>:src/AccessibilityTree.cpp>
     $<$<CONFIG:Debug>:src/DevelopmentAids.cpp>
     $<$<CONFIG:Debug>:src/devsupport/DevServerHelper.cpp>
     $<$<CONFIG:Debug>:src/devsupport/DevServerWebSocket.cpp>

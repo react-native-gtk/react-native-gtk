@@ -34,6 +34,9 @@ class TextInputComponentView : public ComponentView,
   void runCommand(const std::string& commandName, const folly::dynamic& args)
       override;
 
+  // The editor, which describes its role and its text.
+  GtkAccessible* accessibilityElement() const override;
+
   void textInputDidChange() override;
   void textInputDidChangeSelection() override;
   void textInputDidBeginEditing() override;

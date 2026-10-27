@@ -73,6 +73,14 @@ SharedTouchEventEmitter ParagraphComponentView::touchEventEmitterAtPoint(
   return eventEmitter ? eventEmitter : ownEventEmitter;
 }
 
+GtkAccessibleRole ParagraphComponentView::accessibleRole() const {
+  return GTK_ACCESSIBLE_ROLE_LABEL;
+}
+
+std::string ParagraphComponentView::accessibilityText() const {
+  return state_ ? state_->getData().attributedString.getString() : "";
+}
+
 void ParagraphComponentView::snapshotContent(
     GtkSnapshot* snapshot,
     const GskRoundedRect& /*paddingBox*/) {

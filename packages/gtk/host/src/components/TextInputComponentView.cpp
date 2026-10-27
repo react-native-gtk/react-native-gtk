@@ -78,16 +78,41 @@ void TextInputComponentView::setEditor(
   editor_ = std::move(editor);
 }
 
+GtkAccessible* TextInputComponentView::accessibilityElement() const {
+  return editor_ ? GTK_ACCESSIBLE(editor_->widget())
+                 : ComponentView::accessibilityElement();
+}
+
 void TextInputComponentView::updateProps(
     const Props::Shared& props,
-    const Props::Shared& /*oldProps*/) {
+    const Props::Shared& oldProps) {
   const auto& newProps = static_cast<const TextInputProps&>(*props);
+  const auto* previousProps =
+      static_cast<const TextInputProps*>(oldProps.get());
   if (!editor_ || newProps.multiline != editor_->isMultiline()) {
     setEditor(TextInputEditor::create(newProps.multiline, *this));
     // A new editor needs its text and style applied again.
     appliedState_.reset();
     appliedTextAttributes_.reset();
+    previousProps = nullptr;
   }
+  // The placeholder is drawn by the view, so the editor does not know it.
+  if (previousProps == nullptr ||
+      newProps.placeholder != previousProps->placeholder) {
+    if (newProps.placeholder.empty()) {
+      gtk_accessible_reset_property(
+          GTK_ACCESSIBLE(editor_->widget()),
+          GTK_ACCESSIBLE_PROPERTY_PLACEHOLDER);
+    } else {
+      gtk_accessible_update_property(
+          GTK_ACCESSIBLE(editor_->widget()),
+          GTK_ACCESSIBLE_PROPERTY_PLACEHOLDER,
+          newProps.placeholder.c_str(),
+          -1);
+    }
+  }
+  // The editor takes the keyboard focus, rather than the view.
+  gtk_widget_set_focusable(editor_->widget(), newProps.focusable);
   editor_->setEditable(newProps.traits.editable && !newProps.readOnly);
   editor_->setSecureTextEntry(newProps.traits.secureTextEntry);
   editor_->setMaxLength(

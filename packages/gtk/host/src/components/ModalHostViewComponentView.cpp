@@ -20,7 +20,15 @@ ModalHostViewComponentView::ModalHostViewComponentView(
     std::shared_ptr<const WindowState> windowState)
     : ComponentView(view),
       windowState_(std::move(windowState)),
-      layer_(GTK_WIDGET(g_object_ref_sink(gtk_fixed_new()))) {
+      layer_(GTK_WIDGET(g_object_ref_sink(g_object_new(
+          GTK_TYPE_FIXED,
+          // A modal dialog to assistive technologies, which see only it
+          // while it shows, as VoiceOver sees only a modal on iOS.
+          "accessible-role",
+          GTK_ACCESSIBLE_ROLE_DIALOG,
+          nullptr)))) {
+  gtk_accessible_update_property(
+      GTK_ACCESSIBLE(layer_), GTK_ACCESSIBLE_PROPERTY_MODAL, TRUE, -1);
   // React Native lays the view out at the window's size where the Modal is,
   // over what is around it; it shows nothing there.
   gtk_widget_set_can_target(GTK_WIDGET(view_), FALSE);

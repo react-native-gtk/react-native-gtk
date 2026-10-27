@@ -82,6 +82,10 @@ void SwitchComponentView::updateProps(
   setWidgetStyle(switch_, css);
 }
 
+GtkAccessible* SwitchComponentView::accessibilityElement() const {
+  return GTK_ACCESSIBLE(switch_);
+}
+
 void SwitchComponentView::runCommand(
     const std::string& commandName,
     const folly::dynamic& args) {

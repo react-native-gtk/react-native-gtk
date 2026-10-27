@@ -113,6 +113,13 @@ ImageComponentView::~ImageComponentView() {
   unsubscribe();
 }
 
+GtkAccessibleRole ImageComponentView::accessibleRole() const {
+  const auto& props = propsAs<ImageProps>();
+  return props.accessible || !props.accessibilityLabel.empty()
+      ? GTK_ACCESSIBLE_ROLE_IMG
+      : GTK_ACCESSIBLE_ROLE_GENERIC;
+}
+
 void ImageComponentView::updateState(
     const State::Shared& state,
     const State::Shared& /*oldState*/) {

@@ -9,6 +9,7 @@
 #include "Packages.h"
 #include "ReactHost.h"
 #include "ReactSurface.h"
+#include "ScreenReaderStatus.h"
 #include "WindowState.h"
 #include "images/ImageLoader.h"
 #include "modules/AnimatedModuleProvider.h"
@@ -46,6 +47,7 @@ struct Host {
   std::shared_ptr<rngtk::WindowState> windowState{
       std::make_shared<rngtk::WindowState>()};
   std::unique_ptr<rngtk::AppWindow> window;
+  std::unique_ptr<rngtk::ScreenReaderStatus> screenReaderStatus;
   // JavaScript's Blobs, which networking, WebSockets and images share.
   std::shared_ptr<rngtk::BlobStore> blobs{std::make_shared<rngtk::BlobStore>()};
   std::shared_ptr<rngtk::ImageLoader> imageLoader;
@@ -117,6 +119,8 @@ void onActivate(GtkApplication* application, gpointer data) {
   const auto& options = host->options;
   host->window = std::make_unique<rngtk::AppWindow>(
       application, host->title, host->windowState, host->config.createWindow);
+  host->screenReaderStatus =
+      std::make_unique<rngtk::ScreenReaderStatus>(host->windowState);
 
   host->imageLoader = std::make_shared<rngtk::ImageLoader>(host->blobs);
   auto contextContainer =
@@ -137,7 +141,8 @@ void onActivate(GtkApplication* application, gpointer data) {
                 host->windowState,
                 host->imageLoader,
                 host->blobs,
-                host->config.setColorScheme),
+                host->config.setColorScheme,
+                host->mountingManager),
             rngtk::createAnimatedModuleProvider(
                 GTK_WIDGET(host->window->window()))};
       }};

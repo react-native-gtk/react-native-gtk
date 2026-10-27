@@ -11,6 +11,8 @@
 #include <react/renderer/core/RawProps.h>
 #include <react/renderer/scheduler/Scheduler.h>
 
+#include <algorithm>
+
 namespace rngtk {
 
 void GtkMountingManager::updateView(
@@ -40,7 +42,6 @@ void GtkMountingManager::updateView(
     setViewTransform(view, resolveViewTransform(*props, layoutMetrics));
     if (propsChanged) {
       setViewPointerEvents(view, props->pointerEvents);
-      setViewFocusable(view, props->focusable);
       gtk_widget_set_cursor_from_name(widget, cursorName(props->cursor));
       gtk_widget_set_opacity(widget, props->opacity);
     }
@@ -50,6 +51,54 @@ void GtkMountingManager::updateView(
   if (auto componentView = componentViews_.find(newShadowView.tag);
       componentView != componentViews_.end()) {
     componentView->second->update(oldShadowView, newShadowView, mask);
+  }
+
+  // After the component view, which may change what describes the view, and
+  // what its content says.
+  if (const auto* props =
+          dynamic_cast<const ViewProps*>(newShadowView.props.get());
+      props != nullptr &&
+      (mask &
+       (ComponentView::kUpdateMaskProps | ComponentView::kUpdateMaskState)) !=
+          0) {
+    // A GTK widget that describes the view, such as a TextInput's editor,
+    // takes the keyboard focus itself.
+    const ComponentView* componentView = componentViewOf(view);
+    setViewFocusable(
+        view,
+        props->focusable &&
+            (componentView == nullptr ||
+             componentView->accessibilityElement() == GTK_ACCESSIBLE(view)));
+    accessibility_.updateView(
+        view,
+        *props,
+        dynamic_cast<const ViewProps*>(oldShadowView.props.get()));
+  }
+}
+
+void GtkMountingManager::performAccessibilityAction(
+    Tag tag,
+    const std::string& actionName) {
+  auto shadowView = shadowViews_.find(tag);
+  auto view = views_.find(tag);
+  if (shadowView == shadowViews_.end() || view == views_.end()) {
+    return;
+  }
+  const auto* props =
+      dynamic_cast<const ViewProps*>(shadowView->second.props.get());
+  const bool handledByJavaScript = props != nullptr &&
+      std::ranges::any_of(props->accessibilityActions,
+                          [&actionName](const AccessibilityAction& action) {
+                            return action.name == actionName;
+                          });
+  if (handledByJavaScript) {
+    if (auto viewEventEmitter =
+            std::dynamic_pointer_cast<const BaseViewEventEmitter>(
+                shadowView->second.eventEmitter)) {
+      viewEventEmitter->onAccessibilityAction(actionName);
+    }
+  } else if (actionName == "activate") {
+    gtk_widget_activate(view->second);
   }
 }
 
@@ -88,7 +137,11 @@ ViewFocusHandlers GtkMountingManager::focusHandlers(Tag tag) {
 
 GtkMountingManager::GtkMountingManager(
     const std::shared_ptr<const ContextContainer>& contextContainer,
-    const std::vector<std::unique_ptr<Package>>& packages) {
+    const std::vector<std::unique_ptr<Package>>& packages)
+    // The views' actions go before the manager does.
+    : accessibility_([this](Tag tag, const std::string& actionName) {
+        performAccessibilityAction(tag, actionName);
+      }) {
   registerBuiltInComponents(registry_, contextContainer);
   for (const auto& package : packages) {
     package->registerComponents(registry_);
@@ -97,6 +150,7 @@ GtkMountingManager::GtkMountingManager(
 
 GtkMountingManager::~GtkMountingManager() noexcept {
   // Before the views they add to.
+  accessibility_.clear();
   componentViews_.clear();
   for (auto& [tag, widget] : views_) {
     g_object_unref(widget);
@@ -203,6 +257,7 @@ void GtkMountingManager::applyMount(
   for (const auto& mutation : mountingTransaction.getMutations()) {
     applyMutation(mutation);
   }
+  accessibility_.finishTransaction();
 
   if (schedulerTaskExecutor_) {
     schedulerTaskExecutor_([surfaceId](Scheduler& scheduler) {
@@ -242,7 +297,8 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
       if (it != views_.end()) {
         setViewComponentView(RNGTK_VIEW(it->second), nullptr);
       }
-      // Before the view it adds to.
+      // Before the view they add to.
+      accessibility_.removeView(tag);
       componentViews_.erase(tag);
       if (it != views_.end()) {
         g_object_unref(it->second);
@@ -264,6 +320,9 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
       } else {
         insertViewChild(RNGTK_VIEW(parent), child, mutation.index);
       }
+      // Whatever GTK widget holds it showed it as it mapped it.
+      updateViewAccessibilityHidden(RNGTK_VIEW(child));
+      accessibility_.contentChanged(child);
       break;
     }
     case ShadowViewMutation::Remove: {
@@ -276,6 +335,9 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
         componentView->second->unmountChild(RNGTK_VIEW(child), mutation.index);
       } else {
         removeViewChild(child);
+      }
+      if (GtkWidget* parent = find(mutation.parentTag)) {
+        accessibility_.contentChanged(parent);
       }
       break;
     }
@@ -335,6 +397,7 @@ void GtkMountingManager::synchronouslyUpdateViewOnUIThread(
   });
   if (updated) {
     updateView(view->second, oldShadowView, updatedShadowView);
+    accessibility_.finishTransaction();
   }
 }
 
@@ -348,6 +411,25 @@ void GtkMountingManager::runCommand(
   } else {
     LOG(WARNING) << "Unsupported command " << commandName << " on view " << tag;
   }
+}
+
+void GtkMountingManager::sendAccessibilityEvent(
+    Tag tag,
+    const std::string& eventType) {
+  auto view = views_.find(tag);
+  if (eventType != "focus" || view == views_.end()) {
+    return;
+  }
+  // What describes the view, such as a TextInput's editor, has the focus.
+  GtkWidget* widget = view->second;
+  if (auto componentView = componentViews_.find(tag);
+      componentView != componentViews_.end()) {
+    if (GtkAccessible* element = componentView->second->accessibilityElement();
+        GTK_IS_WIDGET(element)) {
+      widget = GTK_WIDGET(element);
+    }
+  }
+  gtk_widget_grab_focus(widget);
 }
 
 ComponentRegistryFactory GtkMountingManager::getComponentRegistryFactory() {

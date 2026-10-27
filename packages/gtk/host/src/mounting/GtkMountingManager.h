@@ -1,6 +1,7 @@
 #pragma once
 
 #include "input/SurfaceTouchHandler.h"
+#include "mounting/ViewAccessibility.h"
 #include "mounting/ViewWidget.h"
 
 #include <gtk/gtk.h>
@@ -78,6 +79,12 @@ class GtkMountingManager
       Tag reactTag,
       const folly::dynamic& changedProps);
 
+  // Sends an accessibility event to the view `tag`, as Android's
+  // FabricUIManager does: focus gives it the keyboard focus, which assistive
+  // technologies follow, if it can take it. GTK has no counterpart for the
+  // others. Call on the main thread.
+  void sendAccessibilityEvent(Tag tag, const std::string& eventType);
+
   // The components the host and the packages have, for React Native's
   // scheduler.
   ComponentRegistryFactory getComponentRegistryFactory();
@@ -110,6 +117,10 @@ class GtkMountingManager
   // What the view `tag` sends when it takes or loses the keyboard focus, or
   // is activated while it has it.
   ViewFocusHandlers focusHandlers(Tag tag);
+  // Runs an action an assistive technology performed on the view `tag`: one
+  // JavaScript handles, as its accessibilityActions list, or activate, as
+  // Enter activates a focusable view.
+  void performAccessibilityAction(Tag tag, const std::string& actionName);
 
   void runCommand(
       Tag tag,
@@ -129,6 +140,7 @@ class GtkMountingManager
   // What each view was last updated with, by tag: its props, which direct
   // updates change, and where its events go.
   std::unordered_map<Tag, ShadowView> shadowViews_;
+  ViewAccessibility accessibility_;
 
   struct PendingTransaction {
     SurfaceId surfaceId;

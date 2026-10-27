@@ -74,6 +74,22 @@ class ComponentView {
   virtual facebook::react::SharedTouchEventEmitter touchEventEmitterAtPoint(
       facebook::react::Point point) const;
 
+  // What describes the view to assistive technologies, as iOS's
+  // accessibilityElement: the view, which takes its role, state and value
+  // from its props, or a GTK widget showing the component, such as a
+  // GtkSwitch, which describes its own, and takes its label and description
+  // from them.
+  virtual GtkAccessible* accessibilityElement() const;
+
+  // The view's role without a role prop: GTK_ACCESSIBLE_ROLE_GENERIC, a plain
+  // container, by default, as a paragraph's is a label.
+  virtual GtkAccessibleRole accessibleRole() const;
+
+  // The component's content as text, as a paragraph's is its text: the
+  // view's name without a label, and part of the name of an accessible view
+  // around it. Empty for none.
+  virtual std::string accessibilityText() const;
+
  protected:
   // Each runs when a mount changes that part of the view, with the mount's
   // old value: null, or EmptyLayoutMetrics, when the view is mounted, as it is

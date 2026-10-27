@@ -1,5 +1,6 @@
 #include "modules/ModuleProviders.h"
 
+#include "modules/AccessibilityManagerModule.h"
 #include "modules/AlertModule.h"
 #include "modules/AppStateModule.h"
 #include "modules/AppearanceModule.h"
@@ -24,7 +25,8 @@ TurboModuleProvider createModuleProvider(
     std::shared_ptr<WindowState> windowState,
     std::weak_ptr<ImageLoader> imageLoader,
     std::shared_ptr<BlobStore> blobs,
-    std::function<void(GtkInterfaceColorScheme)> setColorScheme) {
+    std::function<void(GtkInterfaceColorScheme)> setColorScheme,
+    std::weak_ptr<GtkMountingManager> mountingManager) {
   // The instance's WebSocket module, once JavaScript asks for it, which
   // BlobModule sends Blobs on.
   auto webSocketModule = std::make_shared<std::weak_ptr<WebSocketModule>>();
@@ -32,6 +34,7 @@ TurboModuleProvider createModuleProvider(
           imageLoader = std::move(imageLoader),
           blobs = std::move(blobs),
           setColorScheme = std::move(setColorScheme),
+          mountingManager = std::move(mountingManager),
           webSocketModule](
              const std::string& name,
              const std::shared_ptr<CallInvoker>& jsInvoker)
@@ -52,6 +55,12 @@ TurboModuleProvider createModuleProvider(
     if (name == AppearanceModule::kModuleName) {
       auto module = std::make_shared<AppearanceModule>(
           jsInvoker, windowState, setColorScheme);
+      windowState->addObserver(module);
+      return module;
+    }
+    if (name == AccessibilityManagerModule::kModuleName) {
+      auto module = std::make_shared<AccessibilityManagerModule>(
+          jsInvoker, windowState, mountingManager);
       windowState->addObserver(module);
       return module;
     }

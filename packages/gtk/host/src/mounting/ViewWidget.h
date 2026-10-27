@@ -78,6 +78,21 @@ void setViewFocusable(RngtkView* view, bool focusable);
 
 void setViewFocusHandlers(RngtkView* view, ViewFocusHandlers handlers);
 
+// Sets the view's role for assistive technologies. GTK sets a widget's role
+// only while it is out of a window, so a view in one leaves its parent and
+// comes back, keeping the keyboard focus.
+void setViewAccessibleRole(RngtkView* view, GtkAccessibleRole role);
+
+// Hides the view and its descendants from assistive technologies, or shows
+// them, as Android's importantForAccessibility no-hide-descendants and iOS's
+// accessibilityElementsHidden do.
+void setViewAccessibilityHidden(RngtkView* view, bool hidden);
+
+// Hides the view from assistive technologies again if it is, after a GTK
+// widget mapped it, which shows it to them, as a component's container does
+// to the views it holds.
+void updateViewAccessibilityHidden(RngtkView* view);
+
 struct HitTestResult {
   facebook::react::Tag tag;
   // The point in the coordinates of the view that was hit.

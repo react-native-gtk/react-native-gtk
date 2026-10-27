@@ -17,6 +17,11 @@ WindowState::ColorScheme WindowState::colorScheme() const {
   return colorScheme_;
 }
 
+WindowState::Accessibility WindowState::accessibility() const {
+  std::scoped_lock lock(mutex_);
+  return accessibility_;
+}
+
 void WindowState::setMetrics(const Metrics& metrics) {
   {
     std::scoped_lock lock(mutex_);
@@ -46,6 +51,17 @@ void WindowState::setColorScheme(ColorScheme colorScheme) {
       return;
     }
     colorScheme_ = colorScheme;
+  }
+  notify();
+}
+
+void WindowState::setAccessibility(const Accessibility& accessibility) {
+  {
+    std::scoped_lock lock(mutex_);
+    if (accessibility_ == accessibility) {
+      return;
+    }
+    accessibility_ = accessibility;
   }
   notify();
 }

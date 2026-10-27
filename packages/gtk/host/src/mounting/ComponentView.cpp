@@ -83,4 +83,16 @@ SharedTouchEventEmitter ComponentView::touchEventEmitterAtPoint(
   return std::dynamic_pointer_cast<const TouchEventEmitter>(eventEmitter_);
 }
 
+GtkAccessible* ComponentView::accessibilityElement() const {
+  return GTK_ACCESSIBLE(view_);
+}
+
+GtkAccessibleRole ComponentView::accessibleRole() const {
+  return GTK_ACCESSIBLE_ROLE_GENERIC;
+}
+
+std::string ComponentView::accessibilityText() const {
+  return {};
+}
+
 } // namespace rngtk

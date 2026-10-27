@@ -1,0 +1,13 @@
+application "rngtk-host" description="rngtk-host" [insensitive]
+  window "Modal" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        dialog [modal]
+          generic
+            generic
+            generic
+            label "A dialog over the screen"
+            group "Close" [focusable] actions=view.activate
+              label "Close"
+            group "Confirm" [focusable] actions=view.activate
+              label "Confirm"

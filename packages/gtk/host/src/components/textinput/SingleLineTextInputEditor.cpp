@@ -5,7 +5,15 @@ namespace rngtk {
 using namespace facebook::react;
 
 SingleLineTextInputEditor::SingleLineTextInputEditor(Delegate& delegate)
-    : TextInputEditor(gtk_text_new(), delegate) {
+    : TextInputEditor(
+          // A text box to assistive technologies, as a GtkEntry, which holds
+          // a GtkText, is: a GtkText alone has no role.
+          GTK_WIDGET(g_object_new(
+              GTK_TYPE_TEXT,
+              "accessible-role",
+              GTK_ACCESSIBLE_ROLE_TEXT_BOX,
+              nullptr)),
+          delegate) {
   // React Native sizes the editor, not a number of characters.
   gtk_editable_set_width_chars(GTK_EDITABLE(gtkText()), 0);
   // Takes the baseline it is allocated with, which centers its line.

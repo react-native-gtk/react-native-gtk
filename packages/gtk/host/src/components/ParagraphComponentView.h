@@ -22,6 +22,10 @@ class ParagraphComponentView : public ComponentView {
   // finds it, so it gets its own presses; otherwise the paragraph's.
   SharedTouchEventEmitter touchEventEmitterAtPoint(Point point) const override;
 
+  // A label, named by its text, as GTK's labels are.
+  GtkAccessibleRole accessibleRole() const override;
+  std::string accessibilityText() const override;
+
  protected:
   void updateState(const State::Shared& state, const State::Shared& oldState)
       override;

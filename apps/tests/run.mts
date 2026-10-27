@@ -59,6 +59,10 @@ type Scenario = {
   // Errors the scenario causes, which the host's log may report: text in
   // each line.
   expectedErrors?: string[];
+  // Also saves the accessibility tree, as assistive technologies read it
+  // over AT-SPI, with what the app announced, and compares it with its
+  // reference, references/<name>.txt.
+  accessibility?: boolean;
 };
 
 // The desktop settings a scenario runs with.
@@ -68,6 +72,8 @@ type DesktopSettings = {textScale: number; colorScheme: 'light' | 'dark'};
 // window's focus and the host's files are its own.
 type Environment = {
   env: Record<string, string>;
+  // The address of the worker's accessibility bus, if it has one.
+  accessibilityBus?: string;
   // GTK's configuration directory for some desktop settings.
   configDir(settings: DesktopSettings): string;
 };
@@ -103,6 +109,8 @@ const RESULTS_DIR = path.join(APP_DIR, 'build/results');
 const SCREEN_WIDTH = 800;
 const SCREEN_HEIGHT = 600;
 const SCENARIO_TIMEOUT_MS = 60_000;
+// AT-SPI's registry, which keeps the apps on an accessibility bus.
+const REGISTRY_DAEMON = '/usr/libexec/at-spi2-registryd';
 // The only font the host sees, whatever family text asks for.
 const FONT_DIR = '/usr/share/fonts/adwaita-sans-fonts';
 // Where Mesa's software Vulkan driver, lavapipe, registers itself.
@@ -130,7 +138,7 @@ const SCENARIOS: Scenario[] = [
   // What XMLHttpRequest, fetch and WebSocket send and get, from run.mts's
   // server.
   {name: 'network', screen: 'Network', screenshotDelay: 3000},
-  {name: 'controls', screen: 'Controls'},
+  {name: 'controls', screen: 'Controls', accessibility: true},
   {name: 'alert', screen: 'Alerts', click: '104,44'},
   {name: 'alert-choice', screen: 'Alerts', click: '104,44;200,110'},
   // A full-screen modal that slides up, and its events once it closes.
@@ -138,7 +146,12 @@ const SCENARIOS: Scenario[] = [
   {name: 'modal-dismissed', screen: 'Modal', click: '104,44;104,44'},
   // A transparent modal over the screen, which takes the presses on what it
   // covers, closes with Escape, and keeps the focus in it.
-  {name: 'modal-transparent', screen: 'Modal', click: '104,100'},
+  {
+    name: 'modal-transparent',
+    screen: 'Modal',
+    click: '104,100',
+    accessibility: true,
+  },
   {
     name: 'modal-escape',
     screen: 'Modal',
@@ -162,6 +175,16 @@ const SCENARIOS: Scenario[] = [
     colorScheme: 'dark',
     click: '74,44;290,44',
   },
+  // What assistive technologies read, then after pressing Save, which a live
+  // region announces and which makes Help a link, the checkbox, which checks
+  // it, and Announce, which announces.
+  {name: 'accessibility', screen: 'Accessibility', accessibility: true},
+  {
+    name: 'accessibility-press',
+    screen: 'Accessibility',
+    click: '104,40;104,160;480,280',
+    accessibility: true,
+  },
   {name: 'linking', screen: 'Linking'},
   {name: 'window', screen: 'Window'},
   {name: 'window-large-text', screen: 'Window', textScale: 1.25},
@@ -175,7 +198,12 @@ const SCENARIOS: Scenario[] = [
     click: '475,410;570,410;365,365;530,370',
   },
   {name: 'text', screen: 'Text'},
-  {name: 'text-input', screen: 'TextInput', expectedErrors: TEXT_VIEW_ERRORS},
+  {
+    name: 'text-input',
+    screen: 'TextInput',
+    expectedErrors: TEXT_VIEW_ERRORS,
+    accessibility: true,
+  },
   {
     name: 'text-input-typing',
     screen: 'TextInput',
@@ -401,6 +429,7 @@ async function main() {
   const queue = scenarios.filter(scenario => scenario.dev !== true);
   const environments = await createEnvironments(
     Math.max(1, Math.min(jobs, queue.length)),
+    scenarios.some(scenario => scenario.accessibility === true),
   );
   const testServer = await startTestServer();
   const metro = devScenarios.length > 0 ? await startMetro() : null;
@@ -438,7 +467,13 @@ async function main() {
     environments.dispose();
   }
   for (const file of fs.readdirSync(REFERENCES_DIR)) {
-    if (!SCENARIOS.some(scenario => `${scenario.name}.png` === file)) {
+    if (
+      !SCENARIOS.some(
+        scenario =>
+          `${scenario.name}.png` === file ||
+          (scenario.accessibility === true && `${scenario.name}.txt` === file),
+      )
+    ) {
       console.warn(`warning: references/${file} belongs to no scenario`);
     }
   }
@@ -463,10 +498,14 @@ function defaultJobs(): number {
   return Math.max(1, Math.min(8, Math.floor(os.availableParallelism() / 2)));
 }
 
-// Starts a headless Weston for each of `count` workers, and writes the
-// configuration that makes the host's rendering independent of the machine,
-// which the workers share.
-async function createEnvironments(count: number): Promise<Environments> {
+// Starts a headless Weston for each of `count` workers, with an
+// accessibility bus if `accessibility`, and writes the configuration that
+// makes the host's rendering independent of the machine, which the workers
+// share.
+async function createEnvironments(
+  count: number,
+  accessibility: boolean,
+): Promise<Environments> {
   const lavapipe = fs.existsSync(VULKAN_DRIVERS_DIR)
     ? fs
         .readdirSync(VULKAN_DRIVERS_DIR)
@@ -480,6 +519,16 @@ async function createEnvironments(count: number): Promise<Environments> {
     fail(
       'The tests need Weston, the Adwaita Sans font and Mesa\'s Vulkan ' +
         'drivers: dnf install weston adwaita-sans-fonts mesa-vulkan-drivers',
+    );
+  }
+  if (
+    accessibility &&
+    (childProcess.spawnSync('dbus-daemon', ['--version']).error != null ||
+      !fs.existsSync(REGISTRY_DAEMON))
+  ) {
+    fail(
+      "The accessibility tests need D-Bus's daemon and AT-SPI's registry: " +
+        'dnf install dbus-daemon at-spi2-core',
     );
   }
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'rngtk-tests-'));
@@ -519,10 +568,10 @@ async function createEnvironments(count: number): Promise<Environments> {
     ].join('\n'),
   );
 
-  const westons: childProcess.ChildProcess[] = [];
+  const daemons: childProcess.ChildProcess[] = [];
   const dispose = () => {
-    for (const weston of westons) {
-      weston.kill();
+    for (const daemon of daemons) {
+      daemon.kill();
     }
     fs.rmSync(directory, {recursive: true, force: true});
   };
@@ -545,7 +594,7 @@ async function createEnvironments(count: number): Promise<Environments> {
       ],
       {env: {...process.env, XDG_RUNTIME_DIR: runtimeDir}, stdio: 'ignore'},
     );
-    westons.push(weston);
+    daemons.push(weston);
     const socketPath = path.join(runtimeDir, socket);
     const deadline = Date.now() + 10_000;
     while (!fs.existsSync(socketPath)) {
@@ -556,7 +605,11 @@ async function createEnvironments(count: number): Promise<Environments> {
       }
       await new Promise(resolve => setTimeout(resolve, 100));
     }
+    const accessibilityBus = accessibility
+      ? await startAccessibilityBus(home, daemons)
+      : undefined;
     return {
+      accessibilityBus,
       env: {
         PATH: process.env.PATH ?? '',
         HOME: home,
@@ -570,7 +623,7 @@ async function createEnvironments(count: number): Promise<Environments> {
         GSK_RENDERER: 'vulkan',
         VK_DRIVER_FILES: path.join(VULKAN_DRIVERS_DIR, lavapipe),
         // Settings come from settings.ini alone: no desktop, portal or
-        // accessibility bus.
+        // accessibility bus, but for the accessibility scenarios.
         GSETTINGS_BACKEND: 'memory',
         GTK_A11Y: 'none',
         // GTK warns when sizes are asked for while it allocates, which the
@@ -587,6 +640,75 @@ async function createEnvironments(count: number): Promise<Environments> {
     ),
     dispose,
   };
+}
+
+// Starts a worker's accessibility bus, in `home`, as at-spi-bus-launcher
+// starts the desktop's, with AT-SPI's registry on it, which the host
+// registers with. Adds the daemons to `daemons`. Resolves to its address.
+async function startAccessibilityBus(
+  home: string,
+  daemons: childProcess.ChildProcess[],
+): Promise<string> {
+  const socketPath = path.join(home, 'accessibility-bus');
+  const address = `unix:path=${socketPath}`;
+  const config = path.join(home, 'accessibility-bus.conf');
+  fs.writeFileSync(
+    config,
+    [
+      '<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"',
+      ' "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">',
+      '<busconfig>',
+      '  <type>accessibility</type>',
+      `  <listen>${address}</listen>`,
+      '  <auth>EXTERNAL</auth>',
+      '  <policy context="default">',
+      '    <allow send_destination="*"/>',
+      '    <allow receive_type="method_call"/>',
+      '    <allow receive_type="method_return"/>',
+      '    <allow receive_type="error"/>',
+      '    <allow receive_type="signal"/>',
+      '    <allow own="*"/>',
+      '  </policy>',
+      '</busconfig>',
+      '',
+    ].join('\n'),
+  );
+  daemons.push(
+    childProcess.spawn('dbus-daemon', ['--nofork', `--config-file=${config}`], {
+      stdio: 'ignore',
+    }),
+  );
+  const registry = () =>
+    childProcess.spawnSync(
+      'gdbus',
+      [
+        'call',
+        `--address=${address}`,
+        '--dest=org.freedesktop.DBus',
+        '--object-path=/org/freedesktop/DBus',
+        '--method=org.freedesktop.DBus.NameHasOwner',
+        'org.a11y.atspi.Registry',
+      ],
+      {encoding: 'utf8'},
+    ).stdout;
+  const deadline = Date.now() + 10_000;
+  let registryStarted = false;
+  while (!registry().includes('true')) {
+    if (Date.now() > deadline) {
+      fail('The accessibility bus or its registry did not start');
+    }
+    if (!registryStarted && fs.existsSync(socketPath)) {
+      registryStarted = true;
+      daemons.push(
+        childProcess.spawn(REGISTRY_DAEMON, [], {
+          env: {...process.env, AT_SPI_BUS_ADDRESS: address},
+          stdio: 'ignore',
+        }),
+      );
+    }
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  return address;
 }
 
 // Serves the files in assets/, the Network screen's endpoints under
@@ -902,6 +1024,12 @@ async function runScenario(
   if (scenario.screenshotDelay != null) {
     env.RNGTK_SCREENSHOT_DELAY = String(scenario.screenshotDelay);
   }
+  const tree = path.join(RESULTS_DIR, `${scenario.name}.txt`);
+  if (scenario.accessibility === true) {
+    env.GTK_A11Y = 'atspi';
+    env.AT_SPI_BUS_ADDRESS = environment.accessibilityBus ?? '';
+    env.RNGTK_ACCESSIBILITY_TREE = tree;
+  }
   env.XDG_CONFIG_HOME = environment.configDir({
     textScale: scenario.textScale ?? 1,
     colorScheme: scenario.colorScheme ?? 'light',
@@ -963,10 +1091,30 @@ async function runScenario(
     return 'the host saved no screenshot';
   }
 
+  if (scenario.accessibility === true && !fs.existsSync(tree)) {
+    return 'the host saved no accessibility tree';
+  }
+
   const reference = path.join(REFERENCES_DIR, `${scenario.name}.png`);
+  const treeReference = path.join(REFERENCES_DIR, `${scenario.name}.txt`);
   if (update) {
     fs.copyFileSync(screenshot, reference);
+    if (scenario.accessibility === true) {
+      fs.copyFileSync(tree, treeReference);
+    }
     return null;
+  }
+  if (scenario.accessibility === true) {
+    if (!fs.existsSync(treeReference)) {
+      return 'there is no accessibility tree reference; create it with --update';
+    }
+    const treeError = compareTrees(
+      fs.readFileSync(treeReference, 'utf8'),
+      fs.readFileSync(tree, 'utf8'),
+    );
+    if (treeError != null) {
+      return treeError;
+    }
   }
   if (!fs.existsSync(reference)) {
     return 'there is no reference; create it with --update';
@@ -979,8 +1127,27 @@ async function runScenario(
   if (error == null) {
     fs.rmSync(screenshot);
     fs.rmSync(logPath);
+    fs.rmSync(tree, {force: true});
   }
   return error;
+}
+
+// Returns where the accessibility trees differ, or null.
+function compareTrees(expected: string, actual: string): string | null {
+  if (expected === actual) {
+    return null;
+  }
+  const expectedLines = expected.split('\n');
+  const actualLines = actual.split('\n');
+  const line = expectedLines.findIndex(
+    (expectedLine, index) => expectedLine !== actualLines[index],
+  );
+  const index = line === -1 ? expectedLines.length : line;
+  return (
+    `the accessibility tree differs at line ${index + 1}:\n` +
+    `      expected: ${expectedLines[index] ?? '(the end)'}\n` +
+    `      actual:   ${actualLines[index] ?? '(the end)'}`
+  );
 }
 
 // Returns why the images differ, or null. Writes a diff image when they do:

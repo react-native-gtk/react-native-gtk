@@ -2,7 +2,7 @@
   "baseVersion": "0.88.0",
   "copies": {
     "Libraries/Alert/RCTAlertManager.gtk.js": "Libraries/Alert/RCTAlertManager.ios.js",
-    "Libraries/Components/AccessibilityInfo/legacySendAccessibilityEvent.gtk.js": "Libraries/Components/AccessibilityInfo/legacySendAccessibilityEvent.android.js",
+    "Libraries/Components/AccessibilityInfo/legacySendAccessibilityEvent.gtk.js": "Libraries/Components/AccessibilityInfo/legacySendAccessibilityEvent.ios.js",
     "Libraries/Components/DrawerAndroid/DrawerLayoutAndroid.gtk.js": "Libraries/Components/DrawerAndroid/DrawerLayoutAndroid.ios.js",
     "Libraries/Components/ToastAndroid/ToastAndroid.gtk.js": "Libraries/Components/ToastAndroid/ToastAndroid.ios.js",
     "Libraries/Image/Image.gtk.js": "Libraries/Image/Image.android.js",
@@ -48,6 +48,10 @@
         {
           "find": "  if (Platform.OS === 'ios') {\n    const RCTTextInputView =",
           "replace": "  if (Platform.OS === 'ios' || Platform.OS === 'gtk') {\n    const RCTTextInputView ="
+        },
+        {
+          "find": "        accessibilityElementsHidden={_accessibilityElementsHidden}\n",
+          "replace": "        accessibilityElementsHidden={_accessibilityElementsHidden}\n        accessibilityLabelledBy={\n          props?.['aria-labelledby'] ?? props?.accessibilityLabelledBy\n        }\n"
         }
       ]
     },

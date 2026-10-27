@@ -14,6 +14,9 @@ class ActivityIndicatorComponentView : public ComponentView {
   explicit ActivityIndicatorComponentView(RngtkView* view);
   ~ActivityIndicatorComponentView() override;
 
+  // The GtkSpinner, which describes its role and state.
+  GtkAccessible* accessibilityElement() const override;
+
  protected:
   void updateProps(const Props::Shared& props, const Props::Shared& oldProps)
       override;

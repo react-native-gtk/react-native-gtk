@@ -1,5 +1,7 @@
 #include "mounting/GtkSchedulerDelegate.h"
 
+#include "MainThread.h"
+
 namespace rngtk {
 
 GtkSchedulerDelegate::GtkSchedulerDelegate(
@@ -20,6 +22,19 @@ void GtkSchedulerDelegate::schedulerDidDispatchCommand(
     const std::string& commandName,
     const folly::dynamic& args) {
   mountingManager_->dispatchCommand(shadowView, commandName, args);
+}
+
+void GtkSchedulerDelegate::schedulerDidSendAccessibilityEvent(
+    const ShadowView& shadowView,
+    const std::string& eventType) {
+  // Called on the JavaScript thread.
+  runOnMainThread([weakMountingManager = std::weak_ptr(mountingManager_),
+                   tag = shadowView.tag,
+                   eventType] {
+    if (auto mountingManager = weakMountingManager.lock()) {
+      mountingManager->sendAccessibilityEvent(tag, eventType);
+    }
+  });
 }
 
 void GtkSchedulerDelegate::schedulerShouldSynchronouslyUpdateViewOnUIThread(

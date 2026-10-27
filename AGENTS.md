@@ -8,7 +8,8 @@ desktop, such as GTK's own components, belongs in `gtk`; what is GNOME's, in `ad
 
 How it works is documented in `apps/website/src/content/docs`: read
 `architecture/overview.md` and `architecture/host.md` before changing the host
-(`architecture/focus.md` for keyboard focus), `architecture/native-extensions.md` before
+(`architecture/focus.md` for keyboard focus, `architecture/accessibility.md` for
+accessibility), `architecture/native-extensions.md` before
 changing the public API or packages, `guides/contributing.md` before changing the JavaScript
 variants or upgrading React Native, and `guides/testing.md` for the screenshot tests'
 scenarios and the development aids.
@@ -83,6 +84,9 @@ The host:
   module spec. Dialogs and launchers take `activeAppWindow()` as their parent.
 - Keep `TextInputComponentView` in step with iOS's event counting
   (`RCTTextInputComponentView.mm`).
+- Describe views to assistive technologies only through GTK's accessibility API
+  (`ViewAccessibility`). A component's GTK widget describes itself
+  (`accessibilityElement`), and a feature's screen gets an `accessibility` scenario.
 
 Scripts: the CLI's code (`cli/`, `react-native.config.js`) is plain CommonJS. Node runs the
 TypeScript scripts by stripping types, so use no enums, namespaces or parameter properties.

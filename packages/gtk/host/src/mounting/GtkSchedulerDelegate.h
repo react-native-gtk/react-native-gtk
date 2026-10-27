@@ -37,9 +37,10 @@ class GtkSchedulerDelegate : public SchedulerDelegate {
       const ShadowView& /*shadowView*/,
       bool /*isJSResponder*/,
       bool /*blockNativeResponder*/) override {}
+  // Sends it to the mounting manager on the main thread.
   void schedulerDidSendAccessibilityEvent(
-      const ShadowView& /*shadowView*/,
-      const std::string& /*eventType*/) override {}
+      const ShadowView& shadowView,
+      const std::string& eventType) override;
   void schedulerShouldSynchronouslyUpdateViewOnUIThread(
       Tag tag,
       const folly::dynamic& props) override;

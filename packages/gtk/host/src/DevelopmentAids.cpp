@@ -1,5 +1,6 @@
 #include "DevelopmentAids.h"
 
+#include "AccessibilityTree.h"
 #include "mounting/ViewWidget.h"
 
 #include <algorithm>
@@ -7,6 +8,7 @@
 #include <cstdlib>
 #include <functional>
 #include <iostream>
+#include <memory>
 #include <string>
 
 namespace rngtk {
@@ -20,6 +22,9 @@ constexpr guint kTimeBetweenHoversMs = 300;
 constexpr guint kScreenshotDelayMs = 1000;
 constexpr guint kSettleTimeMs = 600;
 constexpr guint kScreenshotRetryMs = 100;
+
+// What RNGTK_ACCESSIBILITY_TREE reads, from the start, for the announcements.
+std::unique_ptr<AccessibilityTree> accessibilityTree;
 
 void runAfter(guint delayMs, std::function<void()> task) {
   using Task = std::function<void()>;
@@ -295,8 +300,9 @@ void typeText(GtkWindow* window, const std::string& text) {
   }
 }
 
-gboolean saveScreenshot(gpointer data) {
-  GtkWidget* surfaceView = GTK_WIDGET(data);
+// Saves the screenshot RNGTK_SCREENSHOT asks for. Returns false when the
+// window has not been drawn yet.
+bool saveScreenshot(GtkWidget* surfaceView) {
   auto* window = GTK_WINDOW(gtk_widget_get_root(surfaceView));
   // The window's content: the surface, and what shows over it, such as
   // LogBox. A dialog open over the surface instead, as it is what shows.
@@ -314,8 +320,7 @@ gboolean saveScreenshot(gpointer data) {
   if (node == nullptr) {
     // The window has not been drawn yet, as can happen on a busy system.
     std::cerr << "RNGTK_SCREENSHOT: nothing drawn yet, trying again\n";
-    g_timeout_add(kScreenshotRetryMs, saveScreenshot, surfaceView);
-    return G_SOURCE_REMOVE;
+    return false;
   }
 
   graphene_rect_t viewport;
@@ -330,11 +335,40 @@ gboolean saveScreenshot(gpointer data) {
   }
   g_object_unref(texture);
   gsk_render_node_unref(node);
+  return true;
+}
 
-  if (dialog != nullptr) {
+// Closes the dialog open over the window, if any, and the window, which ends
+// the app.
+void closeWindows(GtkWidget* surfaceView) {
+  auto* window = GTK_WINDOW(gtk_widget_get_root(surfaceView));
+  if (window == nullptr) {
+    return;
+  }
+  if (GtkWindow* dialog = openDialog(window)) {
     gtk_window_close(dialog);
   }
   gtk_window_close(window);
+}
+
+// Once the app has settled: saves what RNGTK_SCREENSHOT and
+// RNGTK_ACCESSIBILITY_TREE ask for, then closes the window.
+gboolean finish(gpointer data) {
+  GtkWidget* surfaceView = GTK_WIDGET(data);
+  if (g_getenv("RNGTK_SCREENSHOT") != nullptr && !saveScreenshot(surfaceView)) {
+    g_timeout_add(kScreenshotRetryMs, finish, surfaceView);
+    return G_SOURCE_REMOVE;
+  }
+  if (accessibilityTree) {
+    g_object_ref(surfaceView);
+    accessibilityTree->save(
+        g_getenv("RNGTK_ACCESSIBILITY_TREE"), [surfaceView] {
+          closeWindows(surfaceView);
+          g_object_unref(surfaceView);
+        });
+  } else {
+    closeWindows(surfaceView);
+  }
   return G_SOURCE_REMOVE;
 }
 
@@ -345,6 +379,9 @@ void startDevelopmentAids(
     GtkWidget* surfaceView,
     SurfaceTouchHandler& touchHandler,
     SurfacePointerHandler& pointerHandler) {
+  if (g_getenv("RNGTK_ACCESSIBILITY_TREE") != nullptr) {
+    accessibilityTree = std::make_unique<AccessibilityTree>();
+  }
   guint lastInput = 0;
   const auto nextInputTime = [&lastInput] {
     return lastInput == 0 ? kInputDelayMs : lastInput + kTimeBetweenInputsMs;
@@ -365,13 +402,14 @@ void startDevelopmentAids(
   if (const char* moves = g_getenv("RNGTK_FOCUS")) {
     lastInput = scheduleFocusMoves(window, moves, nextInputTime());
   }
-  if (g_getenv("RNGTK_SCREENSHOT") != nullptr) {
+  if (g_getenv("RNGTK_SCREENSHOT") != nullptr ||
+      g_getenv("RNGTK_ACCESSIBILITY_TREE") != nullptr) {
     const char* delay = g_getenv("RNGTK_SCREENSHOT_DELAY");
     g_timeout_add(
         delay != nullptr
             ? static_cast<guint>(std::strtoul(delay, nullptr, 10))
             : std::max(kScreenshotDelayMs, lastInput + kSettleTimeMs),
-        saveScreenshot,
+        finish,
         surfaceView);
   }
 }

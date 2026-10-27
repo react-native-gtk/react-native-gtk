@@ -109,7 +109,9 @@ The mounting manager (`GtkMountingManager`) applies Fabric's mutations to GTK wi
 iOS's `RCTMountingManager` does: each view is a widget (`RngtkView`), created on Create; on
 Insert it gets its props, state and layout, and is mounted in its parent; an update applies
 only what changed. The manager applies what every view has: its frame, style, transform,
-opacity, cursor, pointer events and focusability. It keeps no code for any one component.
+opacity, cursor, pointer events and focusability, and, once the component view has applied
+its own, how assistive technologies read it (`ViewAccessibility`, described in
+[accessibility](/architecture/accessibility/)). It keeps no code for any one component.
 Each React instance's scheduler reaches it through a scheduler delegate
 (`GtkSchedulerDelegate`), as Android's Fabric binding does: committed transactions go to the
 manager's queue, and the commands JavaScript sends to views run on the main thread.
@@ -208,8 +210,8 @@ it an `AdwApplicationWindow`.
 
 The host's modules are in `src/modules`. Where upstream's JavaScript takes its Android path on
 `gtk`, as `Image` and `fetch` do, the host implements Android's spec, and where it takes its
-iOS path, as `Linking` and `Alert` do, iOS's. Dialogs and launchers take the app's window as
-their parent.
+iOS path, as `Linking`, `Alert` and `AccessibilityInfo` do, iOS's. Dialogs and launchers take
+the app's window as their parent.
 
 The networking modules follow Android's, with libsoup:
 

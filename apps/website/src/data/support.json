@@ -125,7 +125,8 @@
   },
   {
     "name": "Accessibility",
-    "status": "planned",
-    "notes": ""
+    "status": "supported",
+    "notes": "Roles, names from labels and content, labelledBy, hints, states, values, actions, hidden views, live regions and announcements, through GTK's accessibility API; AccessibilityInfo's screen reader, reduced motion and contrast; text is read whole, not yet by character",
+    "screenshot": "accessibility"
   }
 ]

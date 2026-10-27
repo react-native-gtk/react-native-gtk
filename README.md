@@ -28,8 +28,8 @@ out with Pango, and inputs, switches and scroll views are GTK's own widgets.
 ## Status
 
 Early development, targeting React Native 0.88. Views, text, images, `TextInput`, `ScrollView`,
-touch, pointer and keyboard input, `Animated`, Metro with Fast Refresh and DevTools, and native
-packages work; accessibility, `Modal` and packaging do not yet.
+touch, pointer and keyboard input, `Animated`, `Modal`, accessibility, Metro with Fast Refresh
+and DevTools, and native packages work; packaging does not yet.
 [`support.json`](apps/website/src/data/support.json) lists what works, component by component,
 and the [roadmap](apps/website/src/content/docs/getting-started/roadmap.md) what comes next.
 
