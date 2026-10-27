@@ -192,7 +192,9 @@ views as direct prop updates (`synchronouslyUpdateViewOnUIThread`), as on iOS.
 
 Each surface, the app's and, in development builds, LogBox's over it, is a `ReactSurface`, as
 iOS's `RCTFabricSurface` and Android's `ReactSurfaceImpl` are: its view, the input on it, and
-its layout at the window's size, which it follows while it runs. Layout uses the window surface's fractional scale, and runs again when it changes.
+its layout at the window's size, which it follows while it runs. A new size commits as GTK
+allocates the surface's view, before the view places its children: the commit mounts at once
+on the main thread, so the views take the frames of that size in the same frame. Layout uses the window surface's fractional scale, and runs again when it changes.
 `WindowState` holds what `Dimensions`, `PixelRatio` and `AppState` report: the window's and
 the screen's sizes, the scale, the font scale from GTK's text scaling, and the window's focus
 and visibility. `Appearance` reports and sets GTK's color scheme, so GTK's widgets follow the

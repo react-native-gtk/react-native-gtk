@@ -149,10 +149,16 @@ used. So:
   children apart by their component views (`componentViewOf`), as iOS's component views do by
   their classes. A child GTK sizes, as the toolbar view sizes its content, is a component of its
   own: GTK allocates its view (`setViewSizedByGtk`), which asks for no size, as a surface's
-  root does; its component view reports each size into its shadow node's state, and the shadow
-  node takes that size, whatever its style says. Until GTK has allocated it, Yoga lays it out
+  root does; its component view reports each size into its shadow node's state, at once, on
+  the main thread (`EventQueue::UpdateMode::unstable_Immediate`, as iOS's scroll view reports
+  its content offset), so the commit mounts before the view places its children, in the same
+  frame; the shadow node takes that size, whatever its style says. Until GTK has allocated it, Yoga lays it out
   as its style says, so the first frame comes close. A child that sizes itself, as a header
-  bar does, measures as its frame, and GTK gives it that size. iOS libraries that wrap native
+  bar does, measures as its frame, and GTK gives it that size, except in the dimensions the
+  container sizes, which it asks for none of: a toolbar view's bars take its width
+  (`setViewWidthSizedByGtk`), which their layout stretches them to as well. Its size request
+  then only changes with its layout, never with the window's size, which GTK must not be asked
+  for while it allocates. iOS libraries that wrap native
   navigation, such as react-native-screens, use the same state round trip. A container keeps
   its children views of their own (`ChildrenFormStackingContext`), which React Native would
   otherwise flatten into it when they only lay out theirs.

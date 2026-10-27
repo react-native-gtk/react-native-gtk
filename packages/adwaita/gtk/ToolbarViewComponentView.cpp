@@ -100,12 +100,15 @@ void ToolbarViewComponentView::placeChildren() {
 void ToolbarViewComponentView::place(RngtkView* child, Slot slot) {
   switch (slot) {
     case Slot::TopBar:
+      // The toolbar view gives its bars its width, as their layout does.
+      setViewWidthSizedByGtk(child, true);
       adw_toolbar_view_add_top_bar(toolbarView_, GTK_WIDGET(child));
       break;
     case Slot::Content:
       adw_toolbar_view_set_content(toolbarView_, GTK_WIDGET(child));
       break;
     case Slot::BottomBar:
+      setViewWidthSizedByGtk(child, true);
       adw_toolbar_view_add_bottom_bar(toolbarView_, GTK_WIDGET(child));
       break;
   }
@@ -115,6 +118,7 @@ void ToolbarViewComponentView::remove(RngtkView* child, Slot slot) {
   if (slot == Slot::Content) {
     adw_toolbar_view_set_content(toolbarView_, nullptr);
   } else {
+    setViewWidthSizedByGtk(child, false);
     adw_toolbar_view_remove(toolbarView_, GTK_WIDGET(child));
   }
 }

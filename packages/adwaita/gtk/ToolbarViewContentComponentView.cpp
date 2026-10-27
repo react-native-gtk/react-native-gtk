@@ -28,7 +28,12 @@ void ToolbarViewContentComponentView::updateState(
 void ToolbarViewContentComponentView::updateSize() {
   if (state_ && size_.width > 0 && size_.height > 0 &&
       state_->getData().size != size_) {
-    state_->updateState(ToolbarViewContentState{.size = size_});
+    // At once, on the main thread, as iOS's scroll view reports its content
+    // offset: GTK reports a size as it allocates the view, which then places
+    // its children at the frames of that size, in the same frame.
+    state_->updateState(
+        ToolbarViewContentState{.size = size_},
+        EventQueue::UpdateMode::unstable_Immediate);
   }
 }
 

@@ -30,8 +30,10 @@ struct ViewState {
   // The component view that shows the view, if any.
   rngtk::ComponentView* componentView{nullptr};
   bool isSurfaceRoot{false};
-  // For a view GTK sizes, in a GTK widget.
-  bool isSizedByGtk{false};
+  // For a view in a GTK widget: the dimensions the widget sizes, which the
+  // view asks for none of.
+  bool isWidthSizedByGtk{false};
+  bool isHeightSizedByGtk{false};
   // For a surface's root, and a view GTK sizes: what runs with each new size.
   std::function<void(int, int)> onResize;
   int width{-1};
@@ -80,7 +82,7 @@ void rngtk_view_finalize(GObject* object) {
 
 // Views have no size of their own: their parent view allocates them the size
 // React Native computed. A GTK widget does not know that size, so a view in
-// one measures as its frame.
+// one measures as its frame, in the dimensions the widget does not size.
 void rngtk_view_measure(
     GtkWidget* widget,
     GtkOrientation orientation,
@@ -89,12 +91,13 @@ void rngtk_view_measure(
     int* natural,
     int* /*minimumBaseline*/,
     int* /*naturalBaseline*/) {
+  const auto* state = RNGTK_VIEW(widget)->state;
+  const bool horizontal = orientation == GTK_ORIENTATION_HORIZONTAL;
   int size = 0;
-  if (isInNativeWidget(widget) && !RNGTK_VIEW(widget)->state->isSizedByGtk) {
-    const auto& frameSize = RNGTK_VIEW(widget)->state->frame.size;
+  if (isInNativeWidget(widget) &&
+      !(horizontal ? state->isWidthSizedByGtk : state->isHeightSizedByGtk)) {
     size = static_cast<int>(std::ceil(
-        orientation == GTK_ORIENTATION_HORIZONTAL ? frameSize.width
-                                                  : frameSize.height));
+        horizontal ? state->frame.size.width : state->frame.size.height));
   }
   *minimum = size;
   *natural = size;
@@ -106,6 +109,14 @@ void rngtk_view_size_allocate(
     int height,
     int /*baseline*/) {
   auto* state = RNGTK_VIEW(widget)->state;
+  // Before the children are placed: a new size commits on the main thread,
+  // which mounts at once, so they are placed at the frames of that size.
+  if (state->onResize && (width != state->width || height != state->height)) {
+    state->width = width;
+    state->height = height;
+    state->onResize(width, height);
+  }
+
   if (state->nativeChild != nullptr) {
     const auto& insets = state->nativeChildInsets;
     graphene_point_t origin{
@@ -139,12 +150,6 @@ void rngtk_view_size_allocate(
   }
   for (const auto& layer : state->layers) {
     gtk_widget_allocate(layer.widget, width, height, -1, nullptr);
-  }
-
-  if (state->onResize && (width != state->width || height != state->height)) {
-    state->width = width;
-    state->height = height;
-    state->onResize(width, height);
   }
 }
 
@@ -296,11 +301,21 @@ void setViewSizedByGtk(
     RngtkView* view,
     std::function<void(int width, int height)> onResize) {
   auto* state = view->state;
-  state->isSizedByGtk = static_cast<bool>(onResize);
+  state->isWidthSizedByGtk = static_cast<bool>(onResize);
+  state->isHeightSizedByGtk = static_cast<bool>(onResize);
   state->onResize = std::move(onResize);
   // So the next allocation reports its size.
   state->width = -1;
   state->height = -1;
+  gtk_widget_queue_resize(GTK_WIDGET(view));
+}
+
+void setViewWidthSizedByGtk(RngtkView* view, bool sizedByGtk) {
+  auto* state = view->state;
+  if (state->isWidthSizedByGtk == sizedByGtk) {
+    return;
+  }
+  state->isWidthSizedByGtk = sizedByGtk;
   gtk_widget_queue_resize(GTK_WIDGET(view));
 }
 
@@ -428,11 +443,18 @@ void setViewFrame(RngtkView* view, const facebook::react::Rect& frame) {
   if (state->frame == frame) {
     return;
   }
+  const auto previousSize = state->frame.size;
   state->frame = frame;
   GtkWidget* widget = GTK_WIDGET(view);
   if (isInNativeWidget(widget)) {
-    // Its size is what it measures as.
-    gtk_widget_queue_resize(widget);
+    // Its size is what it measures as, so only the dimensions the GTK widget
+    // does not size change it. A new window size mounts while GTK allocates,
+    // when nothing may ask for another size.
+    if ((!state->isWidthSizedByGtk && frame.size.width != previousSize.width) ||
+        (!state->isHeightSizedByGtk &&
+         frame.size.height != previousSize.height)) {
+      gtk_widget_queue_resize(widget);
+    }
   } else if (GtkWidget* parent = gtk_widget_get_parent(widget)) {
     gtk_widget_queue_allocate(parent);
   }
