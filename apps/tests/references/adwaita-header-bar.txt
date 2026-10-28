@@ -9,7 +9,7 @@ application "rngtk-adwaita-host" description="rngtk-adwaita-host" [insensitive]
                 group
                   generic
                     label "Pressed 0 times at the start, 0 at the end"
-                    label "Header bar laid out at 800 by 47"
+                    label "Header bar laid out at 800 by 46"
                   group
                     generic
                       generic

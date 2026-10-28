@@ -10,7 +10,7 @@ application "rngtk-adwaita-host" description="rngtk-adwaita-host" [insensitive]
                   generic
                     group "Pressed 0 times" [focusable] actions=view.activate
                       label "Pressed 0 times"
-                    label "Content laid out at 800 by 505"
+                    label "Content laid out at 800 by 506"
                     generic
                   group
                     generic

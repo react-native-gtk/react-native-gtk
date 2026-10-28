@@ -19,8 +19,8 @@ export type HeaderBarProps = NativeProps & {
 
 // An AdwHeaderBar: the window's title, or its own, and the window's buttons,
 // with what the app shows at its start and end, which it centers
-// vertically. It is as tall as libadwaita makes it, or as what it shows
-// there needs.
+// vertically. It is as tall as libadwaita makes it where it is, or as what
+// it shows there needs: GTK sizes it.
 export default function HeaderBar({start, end, ...props}: HeaderBarProps) {
   return (
     <HeaderBarNativeComponent {...props}>

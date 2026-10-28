@@ -26,6 +26,15 @@ void makeViewSurfaceRoot(
     RngtkView* view,
     std::function<void(int width, int height)> onResize);
 
+// Lets the GTK widget a component puts the view in size it, as SizedByGtk
+// does: the view asks for its native child's size, or none without one, and
+// takes the size GTK allocates it, as a surface's root does, and `onResize`
+// runs with each new size, before the view places its children. Null makes
+// it measure as its frame again, as views in GTK widgets do.
+void setViewSizedByGtk(
+    RngtkView* view,
+    std::function<void(int width, int height)> onResize);
+
 // Sets the component view that shows the view, which componentViewOf
 // returns, or null.
 void setViewComponentView(RngtkView* view, ComponentView* componentView);

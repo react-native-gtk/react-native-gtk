@@ -394,6 +394,21 @@ const SCENARIOS: Scenario[] = [
     textScale: 1.25,
     host: 'adwaita',
   },
+  // The switch adds a second top bar, which makes libadwaita's header bar
+  // shorter, then removes it, which makes it as tall again.
+  {name: 'adwaita-toolbar-bars', screen: 'ToolbarBars', host: 'adwaita'},
+  {
+    name: 'adwaita-toolbar-bars-second',
+    screen: 'ToolbarBars',
+    click: '632,23',
+    host: 'adwaita',
+  },
+  {
+    name: 'adwaita-toolbar-bars-removed',
+    screen: 'ToolbarBars',
+    click: '632,23;632,20',
+    host: 'adwaita',
+  },
   // A header bar with what it shows at its start and end, centered in it.
   {
     name: 'adwaita-header-bar',

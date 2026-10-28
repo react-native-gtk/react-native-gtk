@@ -2,8 +2,6 @@
 
 #include <rngtk/ComponentView.h>
 
-#include <functional>
-
 namespace rngtk {
 
 using namespace facebook::react;
@@ -18,17 +16,8 @@ class HeaderBarSideComponentView : public ComponentView {
     return packType_;
   }
 
-  // Runs whenever its size changes, which the header bar's height follows.
-  void setOnResize(std::function<void()> onResize);
-
- protected:
-  void updateLayoutMetrics(
-      const LayoutMetrics& layoutMetrics,
-      const LayoutMetrics& oldLayoutMetrics) override;
-
  private:
   const GtkPackType packType_;
-  std::function<void()> onResize_;
 };
 
 } // namespace rngtk

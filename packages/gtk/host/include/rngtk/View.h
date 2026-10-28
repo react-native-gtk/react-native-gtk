@@ -7,8 +7,6 @@
 #include <react/renderer/core/ReactPrimitives.h>
 #include <react/renderer/graphics/RectangleEdges.h>
 
-#include <functional>
-
 G_BEGIN_DECLS
 
 // The widget for every React Native view: it draws the view, and places its
@@ -29,21 +27,12 @@ facebook::react::Tag viewTag(RngtkView* view);
 // by their classes.
 ComponentView* componentViewOf(RngtkView* view);
 
-// Lets the GTK widget a component puts the view in size it, as a toolbar
-// view sizes its content: the view takes the size GTK allocates it, as a
-// surface's root does, and asks for none, and `onResize` runs with each new
-// size, before the view places its children, for the component to lay it out
-// at that size, through its shadow node's state. Null makes it measure as its
-// frame again, as views in GTK widgets do.
-void setViewSizedByGtk(
-    RngtkView* view,
-    std::function<void(int width, int height)> onResize);
-
 // Lets the GTK widget a component puts the view in size its width, as a
 // toolbar view sizes its bars to its own width, which their layout stretches
-// them to as well: the view asks for no width, and takes the one GTK
-// allocates it. It still asks for its frame's height. False makes it ask for
-// its frame's width again.
+// them to as well: the view asks for its native child's width, or none
+// without one, and takes the one GTK allocates it. It still asks for its
+// frame's height. False makes it ask for its frame's width again. A view GTK
+// sizes whole is a component of its own (<rngtk/SizedByGtk.h>).
 void setViewWidthSizedByGtk(RngtkView* view, bool sizedByGtk);
 
 // Shows `child`, a GTK widget, as the view's content, below its React

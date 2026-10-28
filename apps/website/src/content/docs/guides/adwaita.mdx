@@ -34,7 +34,8 @@ are. Without it, an app is a plain GTK app, and never loads libadwaita.
   hide. What it shows at its start (`start`) and end (`end`), next to the window's buttons
   there, is laid out in a row, 6 pixels apart, as libadwaita spaces a header bar's widgets; a
   fragment holds more than one. The header bar centers each side vertically. It is as tall as
-  libadwaita makes it, which the desktop's text scaling changes, or as its sides need.
+  libadwaita makes it where it is, which the desktop's text scaling changes, or as its sides
+  need: in a toolbar view, 46 pixels alone, and 40 with other top bars.
 
 ```tsx
 import {HeaderBar, ToolbarView} from '@react-native-gtk/adwaita';
@@ -63,6 +64,8 @@ export default function App() {
 <Screenshot name="adwaita-toolbar" alt="A toolbar view with a header bar, its content and a bottom bar" />
 
 <Screenshot name="adwaita-header-bar" alt="A header bar with a button at its start, and a switch and a button at its end" />
+
+<Screenshot name="adwaita-toolbar-bars-second" alt="A header bar with a second top bar below it, which makes the header bar shorter" />
 
 ## Using it
 

@@ -11,15 +11,9 @@ namespace rngtk {
 HeaderBarComponentView::HeaderBarComponentView(RngtkView* view)
     : ComponentView(view), headerBar_(adw_header_bar_new()) {
   setViewNativeChild(view_, headerBar_);
-  g_signal_connect(
-      gtk_settings_get_default(),
-      "notify::gtk-xft-dpi",
-      G_CALLBACK(onTextScaleChanged),
-      this);
 }
 
 HeaderBarComponentView::~HeaderBarComponentView() {
-  g_signal_handlers_disconnect_by_data(gtk_settings_get_default(), this);
   for (RngtkView* child : children_) {
     unpack(child);
   }
@@ -39,9 +33,7 @@ void HeaderBarComponentView::mountChild(RngtkView* child, int /*index*/) {
   } else {
     adw_header_bar_pack_end(ADW_HEADER_BAR(headerBar_), GTK_WIDGET(child));
   }
-  side->setOnResize([this] { updateHeight(); });
   children_.push_back(child);
-  updateHeight();
 }
 
 void HeaderBarComponentView::unmountChild(RngtkView* child, int /*index*/) {
@@ -50,14 +42,9 @@ void HeaderBarComponentView::unmountChild(RngtkView* child, int /*index*/) {
   }
   std::erase(children_, child);
   unpack(child);
-  updateHeight();
 }
 
 void HeaderBarComponentView::unpack(RngtkView* child) {
-  if (auto* side =
-          dynamic_cast<HeaderBarSideComponentView*>(componentViewOf(child))) {
-    side->setOnResize(nullptr);
-  }
   adw_header_bar_remove(ADW_HEADER_BAR(headerBar_), GTK_WIDGET(child));
   gtk_widget_set_valign(GTK_WIDGET(child), GTK_ALIGN_FILL);
 }
@@ -85,37 +72,12 @@ void HeaderBarComponentView::updateProps(
       headerBar, newProps.showStartTitleButtons);
   adw_header_bar_set_show_end_title_buttons(
       headerBar, newProps.showEndTitleButtons);
-  updateHeight();
 }
 
 void HeaderBarComponentView::updateState(
     const State::Shared& state,
     const State::Shared& /*oldState*/) {
-  state_ =
-      std::static_pointer_cast<const HeaderBarShadowNode::ConcreteState>(state);
-  updateHeight();
-}
-
-void HeaderBarComponentView::updateHeight() {
-  int height = 0;
-  gtk_widget_measure(
-      headerBar_,
-      GTK_ORIENTATION_VERTICAL,
-      -1,
-      nullptr,
-      &height,
-      nullptr,
-      nullptr);
-  if (state_ && state_->getData().height != static_cast<Float>(height)) {
-    state_->updateState(HeaderBarState{static_cast<Float>(height)});
-  }
-}
-
-void HeaderBarComponentView::onTextScaleChanged(
-    GObject* /*settings*/,
-    GParamSpec* /*property*/,
-    gpointer self) {
-  static_cast<HeaderBarComponentView*>(self)->updateHeight();
+  sizedByGtk_.updateState(state);
 }
 
 } // namespace rngtk
