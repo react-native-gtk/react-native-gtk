@@ -18,7 +18,7 @@ import type {
   AdwaitaStackNavigationOptions,
   AdwaitaStackNavigationProp,
   AdwaitaStackNavigatorProps,
-} from './types';
+} from './stackTypes';
 
 // A stack navigator on libadwaita's navigation view, as native-stack's is on
 // react-native-screens: React Navigation's stack router, whose routes are the

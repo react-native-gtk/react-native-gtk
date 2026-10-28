@@ -15,13 +15,21 @@ export type HeaderBarProps = NativeProps & {
   // What it shows at its end, before the window's buttons there, such as a
   // menu button.
   end?: ReactNode;
+  // What it shows in place of the title, such as a ViewSwitcher, which GTK
+  // sizes.
+  titleWidget?: ReactNode;
 };
 
 // An AdwHeaderBar: the window's title, or its own, and the window's buttons,
 // with what the app shows at its start and end, which it centers
 // vertically. It is as tall as libadwaita makes it where it is, or as what
 // it shows there needs: GTK sizes it.
-export default function HeaderBar({start, end, ...props}: HeaderBarProps) {
+export default function HeaderBar({
+  start,
+  end,
+  titleWidget,
+  ...props
+}: HeaderBarProps) {
   return (
     <HeaderBarNativeComponent {...props}>
       {start != null && (
@@ -34,6 +42,7 @@ export default function HeaderBar({start, end, ...props}: HeaderBarProps) {
           {end}
         </HeaderBarEndNativeComponent>
       )}
+      {titleWidget}
     </HeaderBarNativeComponent>
   );
 }

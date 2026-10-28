@@ -24,8 +24,7 @@ void SizedByGtk::updateState(const facebook::react::State::Shared& state) {
 }
 
 void SizedByGtk::reportSize() {
-  if (state_ && size_.width > 0 && size_.height > 0 &&
-      state_->getData().size != size_) {
+  if (state_ && size_ && state_->getData().size != size_) {
     // At once, on the main thread, as iOS's scroll view reports its content
     // offset: GTK reports a size as it allocates the view, which then places
     // its children at the frames of that size, in the same frame.

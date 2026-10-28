@@ -66,10 +66,51 @@ the screen offers its own way back, which goes through the hook's callback.
 
 <Screenshot name="adwaita-stack-push" alt="A note opened from a stack navigator's first screen, with a back button in its header bar" />
 
+## Tabs
+
+`createAdwaitaTabNavigator` is a tab navigator on a [`ViewStack`](/guides/adwaita/#components):
+React Navigation's tab router, whose routes are the view stack's pages, below a header bar
+whose view switcher shows the tabs. On windows narrower than 550sp, libadwaita's breakpoint
+for them, the header bar shows the focused screen's title, and a view switcher bar the tabs
+below the screens, as GNOME's apps do. A switch the user makes is a tab press: the screen's
+`tabPress` listeners can prevent it, as with bottom-tabs.
+
+```tsx
+const Tab = createAdwaitaTabNavigator<ParamList>();
+
+<Tab.Navigator>
+  <Tab.Screen
+    name="Inbox"
+    component={InboxScreen}
+    options={{tabBarIconName: 'mail-unread-symbolic', tabBarBadge: unread}}
+  />
+  <Tab.Screen
+    name="Sent"
+    component={SentScreen}
+    options={{tabBarIconName: 'document-send-symbolic'}}
+  />
+</Tab.Navigator>
+```
+
+Its screens' options:
+
+| Option | |
+| --- | --- |
+| `title` | The screen's title, which the header bar shows on narrow windows. The route's name without it. |
+| `tabBarLabel` | The tab's label, the title without it. |
+| `tabBarIconName` | The icon theme's icon the tab shows. |
+| `tabBarBadge` | A number the tab shows, such as unread messages. |
+| `headerShown` | Whether the screens are shown below a header bar, as the focused screen says. True by default; without one, the tabs are below the screens. |
+| `headerLeft`, `headerRight` | What the header bar shows at its start and end while the screen is focused. |
+| `lazy` | Whether the screen renders only once it is first focused. True by default. |
+
+<Screenshot name="adwaita-tabs" alt="A tab navigator, with its tabs in the header bar" />
+
+<Screenshot name="adwaita-tabs-narrow" alt="A tab navigator on a narrow window, with the screen's title in the header bar and the tabs below the screen" />
+
 ## Using it
 
 Add it, with `@react-navigation/native` and the [Adwaita package](/guides/adwaita/), to the
 app's dependencies. It is JavaScript only, and needs no native project of its own.
 
-Tabs on a view stack and a sidebar on a split view come next: see the
-[roadmap](/getting-started/roadmap/#navigation).
+A sidebar on a split view comes next: see the [roadmap](/getting-started/roadmap/#navigation).

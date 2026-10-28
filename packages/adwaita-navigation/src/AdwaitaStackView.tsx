@@ -14,7 +14,7 @@ import {
 import type {
   AdwaitaStackDescriptorMap,
   AdwaitaStackNavigationHelpers,
-} from './types';
+} from './stackTypes';
 
 type Props = {
   state: StackNavigationState<ParamListBase>;

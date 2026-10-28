@@ -10,13 +10,14 @@
 #include <rngtk/View.h>
 
 #include <memory>
+#include <optional>
 
 namespace rngtk {
 
 // The size GTK allocated a view, which its component view reports, or none
 // before GTK has allocated it.
 struct SizedByGtkState {
-  facebook::react::Size size;
+  std::optional<facebook::react::Size> size;
 };
 
 // Lays out a view GTK sizes at the size GTK gave it, which its state holds:
@@ -42,17 +43,17 @@ class SizedByGtkShadowNode : public facebook::react::ConcreteViewShadowNode<
 
   void adjustLayoutWithState() const {
     const auto& size = this->getStateData().size;
-    if (size.width <= 0 || size.height <= 0) {
+    if (!size) {
       return;
     }
     this->ensureUnsealed();
     auto style = this->yogaNode_.style();
     style.setDimension(
         facebook::yoga::Dimension::Width,
-        facebook::yoga::StyleSizeLength::points(size.width));
+        facebook::yoga::StyleSizeLength::points(size->width));
     style.setDimension(
         facebook::yoga::Dimension::Height,
-        facebook::yoga::StyleSizeLength::points(size.height));
+        facebook::yoga::StyleSizeLength::points(size->height));
     // A positive flex would make its flex basis 0 rather than that size.
     style.setFlex(facebook::yoga::FloatOptional{});
     style.setFlexGrow(facebook::yoga::FloatOptional{0});
@@ -98,7 +99,7 @@ class SizedByGtk {
 
   RngtkView* const view_;
   // What GTK allocated the view last, or none yet.
-  facebook::react::Size size_;
+  std::optional<facebook::react::Size> size_;
   std::shared_ptr<const facebook::react::ConcreteState<SizedByGtkState>> state_;
 };
 

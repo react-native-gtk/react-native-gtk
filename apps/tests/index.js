@@ -22,10 +22,12 @@ import StackScreen from './screens/StackScreen';
 import ToolbarBarsScreen from './screens/ToolbarBarsScreen';
 import ToolbarScreen from './screens/ToolbarScreen';
 import Shadows from './screens/Shadows';
+import TabsScreen from './screens/TabsScreen';
 import Text from './screens/Text';
 import TextInput from './screens/TextInput';
 import Touch from './screens/Touch';
 import Transforms from './screens/Transforms';
+import ViewStackScreen from './screens/ViewStackScreen';
 import Views from './screens/Views';
 import Window from './screens/Window';
 
@@ -49,6 +51,7 @@ const screens = {
   Reload,
   ScrollView: ScrollViewScreen,
   Stack: StackScreen,
+  Tabs: TabsScreen,
   Toolbar: ToolbarScreen,
   ToolbarBars: ToolbarBarsScreen,
   Shadows,
@@ -56,6 +59,7 @@ const screens = {
   TextInput,
   Touch,
   Transforms,
+  ViewStack: ViewStackScreen,
   Views,
   Window,
 };

@@ -492,6 +492,64 @@ const SCENARIOS: Scenario[] = [
     click: '104,90;104,218;104,154',
     host: 'adwaita',
   },
+  // A view stack, with a view switcher in its header bar.
+  {
+    name: 'adwaita-view-stack',
+    screen: 'ViewStack',
+    host: 'adwaita',
+    accessibility: true,
+  },
+  // The user switches to Sent from the switcher, and the view stack shows
+  // it, as it follows the switches, or shows the inbox again, as it does
+  // not.
+  {
+    name: 'adwaita-view-stack-switch',
+    screen: 'ViewStack',
+    click: '399,23',
+    host: 'adwaita',
+  },
+  {
+    name: 'adwaita-view-stack-ignored',
+    screen: 'ViewStack',
+    click: '104,90;399,23',
+    host: 'adwaita',
+  },
+  // The view switcher bar at the bottom, from which the user switches to
+  // Archive.
+  {
+    name: 'adwaita-view-stack-bar',
+    screen: 'ViewStack',
+    click: '104,154;503,577',
+    host: 'adwaita',
+    accessibility: true,
+  },
+  // A tab navigator, with its tabs in the header bar, from which the user
+  // switches to Sent, or not to the archive, which the inbox locks.
+  {
+    name: 'adwaita-tabs',
+    screen: 'Tabs',
+    host: 'adwaita',
+    accessibility: true,
+  },
+  {
+    name: 'adwaita-tabs-switch',
+    screen: 'Tabs',
+    click: '399,23',
+    host: 'adwaita',
+  },
+  {
+    name: 'adwaita-tabs-prevented',
+    screen: 'Tabs',
+    click: '104,90;522,23',
+    host: 'adwaita',
+  },
+  // Too narrow for the tabs in the header bar, which are below the screens.
+  {
+    name: 'adwaita-tabs-narrow',
+    screen: 'Tabs',
+    textScale: 1.5,
+    host: 'adwaita',
+  },
   // A header bar with what it shows at its start and end, centered in it.
   {
     name: 'adwaita-header-bar',

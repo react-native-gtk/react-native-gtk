@@ -9,7 +9,10 @@
 namespace rngtk {
 
 HeaderBarComponentView::HeaderBarComponentView(RngtkView* view)
-    : ComponentView(view), headerBar_(adw_header_bar_new()) {
+    : ComponentView(view),
+      headerBar_(adw_header_bar_new()),
+      windowTitle_(
+          GTK_WIDGET(g_object_ref_sink(adw_window_title_new("", "")))) {
   setViewNativeChild(view_, headerBar_);
 }
 
@@ -17,13 +20,17 @@ HeaderBarComponentView::~HeaderBarComponentView() {
   for (RngtkView* child : children_) {
     unpack(child);
   }
+  adw_header_bar_set_title_widget(ADW_HEADER_BAR(headerBar_), nullptr);
   setViewNativeChild(view_, nullptr);
+  g_object_unref(windowTitle_);
 }
 
 void HeaderBarComponentView::mountChild(RngtkView* child, int /*index*/) {
   auto* side =
       dynamic_cast<HeaderBarSideComponentView*>(componentViewOf(child));
   if (side == nullptr) {
+    titleWidget_ = child;
+    updateTitleWidget();
     return;
   }
   // GTK would stretch it to the header bar's height, past its frame.
@@ -37,6 +44,11 @@ void HeaderBarComponentView::mountChild(RngtkView* child, int /*index*/) {
 }
 
 void HeaderBarComponentView::unmountChild(RngtkView* child, int /*index*/) {
+  if (child == titleWidget_) {
+    titleWidget_ = nullptr;
+    updateTitleWidget();
+    return;
+  }
   if (std::ranges::find(children_, child) == children_.end()) {
     return;
   }
@@ -54,24 +66,27 @@ void HeaderBarComponentView::updateProps(
     const Props::Shared& /*oldProps*/) {
   const auto& newProps = static_cast<const AdwHeaderBarProps&>(*props);
   auto* headerBar = ADW_HEADER_BAR(headerBar_);
-  if (newProps.title.empty() && newProps.subtitle.empty()) {
-    // The window's title.
-    adw_header_bar_set_title_widget(headerBar, nullptr);
-    windowTitle_ = nullptr;
-  } else {
-    if (windowTitle_ == nullptr) {
-      windowTitle_ = adw_window_title_new("", "");
-      adw_header_bar_set_title_widget(headerBar, windowTitle_);
-    }
-    adw_window_title_set_title(
-        ADW_WINDOW_TITLE(windowTitle_), newProps.title.c_str());
-    adw_window_title_set_subtitle(
-        ADW_WINDOW_TITLE(windowTitle_), newProps.subtitle.c_str());
-  }
+  hasTitle_ = !newProps.title.empty() || !newProps.subtitle.empty();
+  adw_window_title_set_title(
+      ADW_WINDOW_TITLE(windowTitle_), newProps.title.c_str());
+  adw_window_title_set_subtitle(
+      ADW_WINDOW_TITLE(windowTitle_), newProps.subtitle.c_str());
+  updateTitleWidget();
   adw_header_bar_set_show_start_title_buttons(
       headerBar, newProps.showStartTitleButtons);
   adw_header_bar_set_show_end_title_buttons(
       headerBar, newProps.showEndTitleButtons);
+}
+
+void HeaderBarComponentView::updateTitleWidget() {
+  GtkWidget* titleWidget = titleWidget_ != nullptr ? GTK_WIDGET(titleWidget_)
+      : hasTitle_                                  ? windowTitle_
+                                                   : nullptr;
+  auto* headerBar = ADW_HEADER_BAR(headerBar_);
+  // Null shows the window's title.
+  if (adw_header_bar_get_title_widget(headerBar) != titleWidget) {
+    adw_header_bar_set_title_widget(headerBar, titleWidget);
+  }
 }
 
 void HeaderBarComponentView::updateState(

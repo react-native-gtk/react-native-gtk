@@ -7,6 +7,10 @@
 #include "ToolbarViewComponentView.h"
 #include "ToolbarViewContentComponentView.h"
 #include "ToolbarViewShadowNode.h"
+#include "ViewStackComponentView.h"
+#include "ViewStackPageComponentView.h"
+#include "ViewSwitcherBarComponentView.h"
+#include "ViewSwitcherComponentView.h"
 
 #include <adwaita.h>
 #include <react/renderer/components/RNGtkAdwaitaSpec/ComponentDescriptors.h>
@@ -56,6 +60,18 @@ class AdwaitaPackage : public Package {
     });
     registry.add<ToolbarViewContentComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<ToolbarViewContentComponentView>(view);
+    });
+    registry.add<AdwViewStackComponentDescriptor>([](RngtkView* view) {
+      return std::make_shared<ViewStackComponentView>(view);
+    });
+    registry.add<ViewStackPageComponentDescriptor>([](RngtkView* view) {
+      return std::make_shared<ViewStackPageComponentView>(view);
+    });
+    registry.add<ViewSwitcherComponentDescriptor>([](RngtkView* view) {
+      return std::make_shared<ViewSwitcherComponentView>(view);
+    });
+    registry.add<ViewSwitcherBarComponentDescriptor>([](RngtkView* view) {
+      return std::make_shared<ViewSwitcherBarComponentView>(view);
     });
   }
 

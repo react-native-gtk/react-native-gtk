@@ -114,13 +114,13 @@
   {
     "name": "Adwaita apps",
     "status": "supported",
-    "notes": "@react-native-gtk/adwaita: libadwaita's style, accent color and color scheme, an AdwApplicationWindow, ToolbarView, HeaderBar with what it shows at its start and end, and NavigationView with its pages; more components are planned",
+    "notes": "@react-native-gtk/adwaita: libadwaita's style, accent color and color scheme, an AdwApplicationWindow, ToolbarView, HeaderBar with what it shows at its start and end and its title widget, NavigationView with its pages, and ViewStack with its switchers; more components are planned",
     "screenshot": "adwaita-toolbar"
   },
   {
     "name": "React Navigation",
     "status": "supported",
-    "notes": "@react-native-gtk/adwaita-navigation: a stack navigator on libadwaita's navigation view, with its header bars and back button; tabs and a sidebar are planned",
+    "notes": "@react-native-gtk/adwaita-navigation: a stack navigator on libadwaita's navigation view, with its header bars and back button, and a tab navigator on its view stack and switchers; a sidebar is planned",
     "screenshot": "adwaita-stack-push"
   },
   {

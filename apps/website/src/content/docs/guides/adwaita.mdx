@@ -35,7 +35,8 @@ are. Without it, an app is a plain GTK app, and never loads libadwaita.
   there, is laid out in a row, 6 pixels apart, as libadwaita spaces a header bar's widgets; a
   fragment holds more than one. The header bar centers each side vertically. It is as tall as
   libadwaita makes it where it is, which the desktop's text scaling changes, or as its sides
-  need: in a toolbar view, 46 pixels alone, and 40 with other top bars.
+  need: in a toolbar view, 46 pixels alone, and 40 with other top bars. Its `titleWidget`,
+  such as a `ViewSwitcher`, shows in place of the title.
 
 ```tsx
 import {HeaderBar, ToolbarView} from '@react-native-gtk/adwaita';
@@ -115,6 +116,37 @@ export default function App() {
 ```
 
 <Screenshot name="adwaita-navigation-push" alt="The second page of a navigation view, with a back button and its title in its header bar" />
+
+- **`ViewStack`**, an `AdwViewStack`: pages, its children, of which it shows the one
+  `visiblePage` names. When the user switches to another page, from a switcher, it sends
+  `onVisiblePageChange` with the page's name, and shows `visiblePage`'s again unless the app
+  changes it to that page, as a `Switch` does with its value. It fills its parent unless its
+  style says otherwise.
+- **`ViewStackPage`**, a page of a view stack, which takes the size GTK gives it: its `name`,
+  and what switchers show for it, its `title`, the icon theme's icon `iconName`, a
+  `badgeNumber`, and whether it `needsAttention`.
+- **`ViewSwitcher`**, an `AdwViewSwitcher`, buttons that switch the view stack whose
+  `nativeID` its `stack` gives, as a header bar's `titleWidget`, with its `policy`: `'wide'`
+  shows icons beside titles, as in a header bar, and `'narrow'` above them.
+- **`ViewSwitcherBar`**, an `AdwViewSwitcherBar`, the same buttons in a bar, as a toolbar view's
+  `bottomBar`, which shows while `reveal` is true, as GNOME's apps show it on narrow windows.
+
+```tsx
+<ToolbarView
+  topBar={<HeaderBar titleWidget={<ViewSwitcher stack="mail" policy="wide" />} />}
+  bottomBar={<ViewSwitcherBar stack="mail" reveal={narrow} />}>
+  <ViewStack nativeID="mail" visiblePage={page} onVisiblePageChange={setPage}>
+    <ViewStackPage name="inbox" title="Inbox" iconName="mail-unread-symbolic">
+      <Inbox />
+    </ViewStackPage>
+    <ViewStackPage name="sent" title="Sent" iconName="document-send-symbolic">
+      <Sent />
+    </ViewStackPage>
+  </ViewStack>
+</ToolbarView>
+```
+
+<Screenshot name="adwaita-view-stack-bar" alt="A view stack with a view switcher in its header bar, and a view switcher bar below it" />
 
 ## Using it
 

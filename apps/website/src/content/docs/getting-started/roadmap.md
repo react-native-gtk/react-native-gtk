@@ -33,8 +33,8 @@ The packages grow to serve each kind of app:
 ## Adwaita
 
 The [Adwaita package](/guides/adwaita/) gains Adwaita's components, a few at a time, after
-the toolbar view, the header bar and the navigation view: a clamp, preference rows and
-banners.
+the toolbar view, the header bar, the navigation view and the view stack with its switchers:
+a clamp, preference rows and banners.
 
 The package lives in this repository while the extension API changes, so one change updates
 both, and the tests cover both.
@@ -43,12 +43,10 @@ both, and the tests cover both.
 
 GNOME apps [navigate](/guides/navigation/) with libadwaita's own widgets, driven by React
 Navigation, as its `native-stack` is by `react-native-screens`. After the stack on the
-navigation view, `@react-native-gtk/adwaita-navigation` gains:
+navigation view and the tabs on the view stack, `@react-native-gtk/adwaita-navigation` gains:
 
-- **Tabs**, on a `ViewStack` (`AdwViewStack`, with `AdwViewSwitcher` and
-  `AdwViewSwitcherBar`), a component of the Adwaita package.
 - **A sidebar**, on a `NavigationSplitView` (`AdwNavigationSplitView`, and
-  `AdwOverlaySplitView`).
+  `AdwOverlaySplitView`), a component of the Adwaita package.
 - **Transition events**, `transitionStart` and `transitionEnd`, from the pages' showing and
   hiding.
 

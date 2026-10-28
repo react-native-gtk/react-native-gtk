@@ -16,7 +16,13 @@ add_library(rngtk_adwaita STATIC
   ToolbarViewComponentView.cpp
   ToolbarViewContentComponentView.cpp
   ToolbarViewContentShadowNode.cpp
-  ToolbarViewShadowNode.cpp)
+  ToolbarViewShadowNode.cpp
+  ViewStackComponentView.cpp
+  ViewStackPageComponentView.cpp
+  ViewStackPageShadowNode.cpp
+  ViewSwitcherBarComponentView.cpp
+  ViewSwitcherComponentView.cpp
+  ViewSwitcherShadowNode.cpp)
 add_library(rngtk::adwaita ALIAS rngtk_adwaita)
 target_include_directories(rngtk_adwaita PUBLIC include)
 target_link_libraries(rngtk_adwaita

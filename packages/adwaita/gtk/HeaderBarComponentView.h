@@ -9,10 +9,11 @@
 namespace rngtk {
 
 // Shows a HeaderBar as an AdwHeaderBar: its title, the window's own unless
-// it has one, the window's buttons, and its children, a HeaderBarStart and a
-// HeaderBarEnd, packed at its start and end. GTK sizes it as its
-// AdwHeaderBar asks, which the props, where it is, the children's sizes and
-// the desktop's text scaling change.
+// it has one, the window's buttons, and its children: a HeaderBarStart and a
+// HeaderBarEnd, packed at its start and end, and any other as its title
+// widget, in place of the title. GTK sizes it as its AdwHeaderBar asks,
+// which the props, where it is, the children's sizes and the desktop's text
+// scaling change.
 class HeaderBarComponentView : public ComponentView {
  public:
   explicit HeaderBarComponentView(RngtkView* view);
@@ -29,12 +30,16 @@ class HeaderBarComponentView : public ComponentView {
 
  private:
   void unpack(RngtkView* child);
+  // Shows the title widget, the title the props give, or the window's.
+  void updateTitleWidget();
 
   GtkWidget* headerBar_;
-  // Shows the title, once the props give one.
-  GtkWidget* windowTitle_{nullptr};
+  // A reference to what shows the title the props give.
+  GtkWidget* const windowTitle_;
+  bool hasTitle_{false};
   // The children it packed.
   std::vector<RngtkView*> children_;
+  RngtkView* titleWidget_{nullptr};
   SizedByGtk sizedByGtk_{view_};
 };
 

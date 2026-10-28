@@ -12,4 +12,16 @@ export type {
   AdwaitaStackNavigationProp,
   AdwaitaStackNavigatorProps,
   AdwaitaStackScreenProps,
-} from './types';
+} from './stackTypes';
+export {
+  type AdwaitaTabTypeBag,
+  createAdwaitaTabNavigator,
+  createAdwaitaTabScreen,
+} from './createAdwaitaTabNavigator';
+export type {
+  AdwaitaTabNavigationEventMap,
+  AdwaitaTabNavigationOptions,
+  AdwaitaTabNavigationProp,
+  AdwaitaTabNavigatorProps,
+  AdwaitaTabScreenProps,
+} from './tabTypes';
