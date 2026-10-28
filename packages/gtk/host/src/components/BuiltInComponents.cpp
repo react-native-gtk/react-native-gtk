@@ -14,8 +14,7 @@
 #include <react/renderer/components/iostextinput/TextInputComponentDescriptor.h>
 #include <react/renderer/components/modal/ModalHostViewComponentDescriptor.h>
 #include <react/renderer/components/scrollview/ScrollViewComponentDescriptor.h>
-#include <react/renderer/components/switch/AppleSwitchComponentDescriptor.h>
-#include <react/renderer/components/switch/GtkSwitchSize.h>
+#include <react/renderer/components/switch/GtkSwitchShadowNode.h>
 #include <react/renderer/components/text/ParagraphComponentDescriptor.h>
 #include <react/renderer/components/text/RawTextComponentDescriptor.h>
 #include <react/renderer/components/text/TextComponentDescriptor.h>
@@ -53,9 +52,10 @@ void registerBuiltInComponents(
   registry.add<ScrollViewComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ScrollViewComponentView>(view);
   });
-  // Its shadow node measures every Switch at this size.
-  setGtkSwitchSize(SwitchComponentView::naturalSize());
-  registry.add<SwitchComponentDescriptor>([](RngtkView* view) {
+  // What its shadow node measures Switches as until their views measure
+  // their own.
+  setDefaultGtkSwitchSize(SwitchComponentView::naturalSize());
+  registry.add<GtkSwitchComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<SwitchComponentView>(view);
   });
   registry.add<TextComponentDescriptor>();

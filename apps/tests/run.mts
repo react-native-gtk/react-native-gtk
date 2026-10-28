@@ -577,6 +577,13 @@ const SCENARIOS: Scenario[] = [
     click: '555,23;555,38',
     host: 'adwaita',
   },
+  // A switch alone in a header bar, which GTK measures where it is, with
+  // libadwaita's margins there, and one in the content, without them.
+  {
+    name: 'adwaita-header-bar-switch',
+    screen: 'HeaderBarSwitch',
+    host: 'adwaita',
+  },
   // Tab moves through the start, then the end: the switch, then the button,
   // which Enter presses.
   {

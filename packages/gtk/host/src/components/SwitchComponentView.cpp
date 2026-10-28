@@ -47,11 +47,34 @@ SwitchComponentView::SwitchComponentView(RngtkView* view)
     : ComponentView(view), switch_(gtk_switch_new()) {
   g_signal_connect(switch_, "notify::active", G_CALLBACK(onActiveNotify), this);
   setViewNativeChild(view_, switch_);
+  setViewNativeChildMeasured(view_, [this](int width, int height) {
+    size_ = Size{
+        .width = static_cast<Float>(width),
+        .height = static_cast<Float>(height)};
+    updateSize();
+  });
 }
 
 SwitchComponentView::~SwitchComponentView() {
   g_signal_handlers_disconnect_by_data(switch_, this);
+  setViewNativeChildMeasured(view_, nullptr);
   setViewNativeChild(view_, nullptr);
+}
+
+void SwitchComponentView::updateState(
+    const State::Shared& state,
+    const State::Shared& /*oldState*/) {
+  state_ =
+      std::static_pointer_cast<const GtkSwitchShadowNode::ConcreteState>(state);
+  updateSize();
+}
+
+void SwitchComponentView::updateSize() {
+  if (state_ && size_ && state_->getData().size != *size_) {
+    // As React Native lays the view out again, the commit mounts in a later
+    // frame: GTK measured it as it allocated the view.
+    state_->updateState(GtkSwitchState{*size_});
+  }
 }
 
 void SwitchComponentView::updateProps(

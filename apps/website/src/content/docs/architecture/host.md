@@ -42,7 +42,8 @@ specs. The libraries build with the CMake files ReactAndroid ships, or with the 
 `cmake/ReactNative.cmake` adds React Native's modules.
 
 The host replaces some of ReactCommon's platform-specific parts with its own, in `platform`:
-text layout, the image manager, the view props (which add `focusable`) and the switch's size.
+text layout, the image manager, the view props (which add `focusable`) and the switch's shadow
+node.
 Each replaces an upstream module with a target of the same name, which builds the module's
 shared sources with the GTK ones. Upstream code itself is never changed.
 
@@ -161,9 +162,9 @@ The built-in components register in `BuiltInComponents.cpp`:
 - **TextInput** uses upstream's iOS flavor, which is plain C++, and follows the iOS
   implementation's event counting (`RCTTextInputComponentView.mm`). Its editor is a `GtkText`
   or a `GtkTextView` behind one interface, as iOS's `RCTBackedTextInputViewProtocol`.
-- **Switch** uses iOS's shadow node, sized as a `GtkSwitch`, and **ActivityIndicator** the
-  codegen one; their views drive a `GtkSwitch` and a `GtkSpinner`, styled through
-  `WidgetStyle.h`.
+- **Switch** has a shadow node of its own, as Android's and iOS's do, which measures as its
+  `GtkSwitch`, as GTK measures it where it is, and **ActivityIndicator** the codegen one;
+  their views drive a `GtkSwitch` and a `GtkSpinner`, styled through `WidgetStyle.h`.
 - **Modal** follows iOS's component view, in the window: its children go in a layer over the
   surface (`showSurfaceLayer`), laid out at the window's size, which the shadow node takes
   from its state. While the layer shows, only it takes touches, the pointer and the keyboard

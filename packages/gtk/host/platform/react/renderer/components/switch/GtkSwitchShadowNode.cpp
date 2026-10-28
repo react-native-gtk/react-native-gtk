@@ -1,30 +1,28 @@
-// The GTK platform's part of the Switch shadow node that iOS uses
-// (iosswitch/AppleSwitchShadowNode.h): its name and size.
-
-#include "GtkSwitchSize.h"
-
-#include <react/renderer/components/switch/AppleSwitchShadowNode.h>
+#include "GtkSwitchShadowNode.h"
 
 #include <atomic>
 
 namespace facebook::react {
 
-extern const char AppleSwitchComponentName[] = "Switch";
+extern const char GtkSwitchComponentName[] = "Switch";
 
 namespace {
 
-std::atomic<Size> switchSize;
+// Set on the main thread, read on the JavaScript thread.
+std::atomic<Size> defaultSize;
 
 } // namespace
 
-void setGtkSwitchSize(Size size) {
-  switchSize = size;
+void setDefaultGtkSwitchSize(Size size) {
+  defaultSize = size;
 }
 
-Size SwitchShadowNode::measureContent(
+GtkSwitchState::GtkSwitchState() : size(defaultSize) {}
+
+Size GtkSwitchShadowNode::measureContent(
     const LayoutContext& /*layoutContext*/,
     const LayoutConstraints& /*layoutConstraints*/) const {
-  return switchSize;
+  return getStateData().size;
 }
 
 } // namespace facebook::react

@@ -194,14 +194,11 @@ target_compile_options(react_renderer_imagemanager PRIVATE -Wpedantic)
 target_compile_definitions(react_renderer_imagemanager
   PRIVATE ${RNGTK_LIBRARY_VERSION_DEFINITIONS})
 
-# Switch: the shadow node iOS uses (AppleSwitchShadowNode.h), with the GTK
-# platform's size. ReactCommon's CMake file only builds Android's.
+# Switch: the GTK platform's shadow node, as Android and iOS have their own.
+# ReactCommon's CMake file only builds Android's.
 add_library(rrc_switch OBJECT
   "${RNGTK_PLATFORM_DIR}/react/renderer/components/switch/GtkSwitchShadowNode.cpp")
-target_include_directories(rrc_switch
-  PUBLIC
-    "${REACT_COMMON_DIR}/react/renderer/components/switch/iosswitch"
-    "${RNGTK_PLATFORM_DIR}")
+target_include_directories(rrc_switch PUBLIC "${RNGTK_PLATFORM_DIR}")
 target_link_libraries(rrc_switch
   glog
   folly_runtime

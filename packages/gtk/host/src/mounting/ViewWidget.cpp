@@ -29,6 +29,11 @@ struct ViewState {
   GtkWidget* nativeChild{nullptr};
   facebook::react::EdgeInsets nativeChildInsets{};
   int nativeChildBaseline{-1};
+  // What runs with the native child's natural size, and the size it ran with
+  // last.
+  std::function<void(int, int)> onNativeChildMeasured;
+  int nativeChildWidth{-1};
+  int nativeChildHeight{-1};
   // The component view that shows the view, if any.
   rngtk::ComponentView* componentView{nullptr};
   // Whether assistive technologies skip the view and its descendants.
@@ -110,6 +115,47 @@ void rngtk_view_finalize(GObject* object) {
   gsk_transform_unref(state->transform);
   delete state;
   G_OBJECT_CLASS(rngtk_view_parent_class)->finalize(object);
+}
+
+// How many views GTK is allocating, one inside another. Main thread only.
+int allocationDepth = 0;
+
+void runDeferredResize(GdkFrameClock* clock, gpointer widget) {
+  gtk_widget_queue_resize(GTK_WIDGET(widget));
+  // Which drops the reference.
+  g_signal_handlers_disconnect_by_func(
+      clock, reinterpret_cast<gpointer>(runDeferredResize), widget);
+}
+
+// Asks GTK to measure the view again: at once, or while GTK allocates, which
+// nothing may ask then, as when a commit mounts as it does, once it has.
+// The frame clock then runs the layout again, in the same frame.
+void queueResize(GtkWidget* widget) {
+  GdkFrameClock* clock =
+      allocationDepth > 0 ? gtk_widget_get_frame_clock(widget) : nullptr;
+  if (clock == nullptr) {
+    gtk_widget_queue_resize(widget);
+    return;
+  }
+  if (g_signal_handler_find(
+          clock,
+          static_cast<GSignalMatchType>(
+              G_SIGNAL_MATCH_FUNC | G_SIGNAL_MATCH_DATA),
+          0,
+          0,
+          nullptr,
+          reinterpret_cast<gpointer>(runDeferredResize),
+          widget) != 0) {
+    return;
+  }
+  // After GTK's own handler, which allocates the window.
+  g_signal_connect_data(
+      clock,
+      "layout",
+      G_CALLBACK(runDeferredResize),
+      g_object_ref(widget),
+      [](gpointer data, GClosure* /*closure*/) { g_object_unref(data); },
+      G_CONNECT_AFTER);
 }
 
 // Whether the GTK widget the view is in sizes it in `orientation`.
@@ -212,6 +258,7 @@ void rngtk_view_size_allocate(
     int width,
     int height,
     int /*baseline*/) {
+  ++allocationDepth;
   auto* state = RNGTK_VIEW(widget)->state;
   // Before the children are placed: a new size commits on the main thread,
   // which mounts at once, so they are placed at the frames of that size.
@@ -219,6 +266,35 @@ void rngtk_view_size_allocate(
     state->width = width;
     state->height = height;
     state->onResize(width, height);
+  }
+
+  if (state->nativeChild != nullptr && state->onNativeChildMeasured) {
+    // GTK measures it again only when it asks for another size, which
+    // allocates the view again too.
+    int naturalWidth = 0;
+    int naturalHeight = 0;
+    gtk_widget_measure(
+        state->nativeChild,
+        GTK_ORIENTATION_HORIZONTAL,
+        -1,
+        nullptr,
+        &naturalWidth,
+        nullptr,
+        nullptr);
+    gtk_widget_measure(
+        state->nativeChild,
+        GTK_ORIENTATION_VERTICAL,
+        naturalWidth,
+        nullptr,
+        &naturalHeight,
+        nullptr,
+        nullptr);
+    if (naturalWidth != state->nativeChildWidth ||
+        naturalHeight != state->nativeChildHeight) {
+      state->nativeChildWidth = naturalWidth;
+      state->nativeChildHeight = naturalHeight;
+      state->onNativeChildMeasured(naturalWidth, naturalHeight);
+    }
   }
 
   if (state->nativeChild != nullptr) {
@@ -255,6 +331,7 @@ void rngtk_view_size_allocate(
   for (const auto& layer : state->layers) {
     allocateChild(layer.widget, width, height, -1, nullptr);
   }
+  --allocationDepth;
 }
 
 void rngtk_view_snapshot(GtkWidget* widget, GtkSnapshot* snapshot) {
@@ -402,6 +479,17 @@ void makeViewSurfaceRoot(
   view->state->onResize = std::move(onResize);
 }
 
+void setViewNativeChildMeasured(
+    RngtkView* view,
+    std::function<void(int width, int height)> onMeasured) {
+  auto* state = view->state;
+  state->onNativeChildMeasured = std::move(onMeasured);
+  // So the next allocation reports its size.
+  state->nativeChildWidth = -1;
+  state->nativeChildHeight = -1;
+  gtk_widget_queue_allocate(GTK_WIDGET(view));
+}
+
 void setViewComponentView(RngtkView* view, ComponentView* componentView) {
   view->state->componentView = componentView;
 }
@@ -419,7 +507,7 @@ void setViewSizedByGtk(
   // So the next allocation reports its size.
   state->width = -1;
   state->height = -1;
-  gtk_widget_queue_resize(GTK_WIDGET(view));
+  queueResize(GTK_WIDGET(view));
 }
 
 void setViewWidthSizedByGtk(RngtkView* view, bool sizedByGtk) {
@@ -428,7 +516,7 @@ void setViewWidthSizedByGtk(RngtkView* view, bool sizedByGtk) {
     return;
   }
   state->isWidthSizedByGtk = sizedByGtk;
-  gtk_widget_queue_resize(GTK_WIDGET(view));
+  queueResize(GTK_WIDGET(view));
 }
 
 void insertViewChild(RngtkView* parent, GtkWidget* child, int index) {
@@ -688,13 +776,12 @@ void setViewFrame(RngtkView* view, const facebook::react::Rect& frame) {
   GtkWidget* widget = GTK_WIDGET(view);
   if (isInNativeWidget(widget)) {
     // Its size is what it measures as, so only the dimensions the GTK widget
-    // does not size change it. A new window size mounts while GTK allocates,
-    // when nothing may ask for another size.
+    // does not size change it.
     if ((!isSizedByGtk(state, GTK_ORIENTATION_HORIZONTAL) &&
          frame.size.width != previousSize.width) ||
         (!isSizedByGtk(state, GTK_ORIENTATION_VERTICAL) &&
          frame.size.height != previousSize.height)) {
-      gtk_widget_queue_resize(widget);
+      queueResize(widget);
     }
   } else if (GtkWidget* parent = gtk_widget_get_parent(widget)) {
     gtk_widget_queue_allocate(parent);
@@ -752,7 +839,7 @@ void setViewNativeChildLayout(
   state->nativeChildBaseline = baseline;
   // The insets are part of its size where it measures as its native child.
   if (insetsChanged && measuresAsNativeChild(GTK_WIDGET(view))) {
-    gtk_widget_queue_resize(GTK_WIDGET(view));
+    queueResize(GTK_WIDGET(view));
   } else {
     gtk_widget_queue_allocate(GTK_WIDGET(view));
   }

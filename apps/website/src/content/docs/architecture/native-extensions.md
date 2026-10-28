@@ -155,8 +155,13 @@ used. So:
   A component that sizes itself from its content, like a video from its natural size, has a
   custom shadow node (codegen's `interfaceOnly`) whose `measureContent` reads a size from its
   state; the component view, on the main thread, sets that state when it learns the size, and
-  React Native lays out again. Switch measures to a size computed on the main thread, the
-  simpler case of the same rule: measurement never touches GTK.
+  React Native lays out again: measurement never touches GTK. A component that measures as
+  its GTK widget, as Switch does as its `GtkSwitch`, gets that size from its view
+  (`setViewNativeChildMeasured`), which GTK measures where it is, with the style it has there,
+  as libadwaita gives a switch in a header bar margins, and anew whenever its style or what it
+  shows changes; until then, its state holds the size a widget has out of any window. The size
+  comes as GTK allocates the view, so the component view updates its state as React Native's
+  do by default, which lays it out again after the frame.
 - **Containers that size their children themselves** (AdwToolbarView, GtkPaned,
   AdwNavigationView, GtkStack) put each child view in a slot with `mountChild`, telling their
   children apart by their component views (`componentViewOf`), as iOS's component views do by
@@ -174,8 +179,10 @@ used. So:
   changes, as it does any widget. Any other child measures as its frame, and GTK gives it that
   size, except in the dimensions the container sizes, in which it asks for its native child's
   size: a toolbar view's bars take its width (`setViewWidthSizedByGtk`), which their layout
-  stretches them to as well. Its size request then only changes with its layout, never with
-  the window's size, which GTK must not be asked for while it allocates. A container whose
+  stretches them to as well. Its size request then only changes with its layout. A layout
+  that mounts while GTK allocates, as a size GTK gives a view commits at once, with any state
+  updates waiting, asks GTK to measure the views it resizes once GTK has allocated, in the same
+  frame, as nothing may ask for a size while GTK allocates. A container whose
   children's changes apply as one, as a navigation view's are pushes and pops, also derives
   from `MountingTransactionObserving`, as on iOS: it learns of each transaction before its
   mutations, when it can still save what the transaction deletes, and after them, when it
