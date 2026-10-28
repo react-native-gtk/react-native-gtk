@@ -409,6 +409,52 @@ const SCENARIOS: Scenario[] = [
     click: '632,23;632,20',
     host: 'adwaita',
   },
+  // A navigation view: its first page, then the second, which the first's
+  // button pushes, hiding the first from assistive technologies.
+  {
+    name: 'adwaita-navigation',
+    screen: 'Navigation',
+    host: 'adwaita',
+    accessibility: true,
+  },
+  {
+    name: 'adwaita-navigation-push',
+    screen: 'Navigation',
+    click: '104,90',
+    host: 'adwaita',
+    accessibility: true,
+  },
+  // Pushed twice, then popped from JavaScript, back to the second page.
+  {
+    name: 'adwaita-navigation-pop',
+    screen: 'Navigation',
+    click: '104,90;104,154;104,90',
+    host: 'adwaita',
+  },
+  // The user pops the second page with its back button, or the third with
+  // Escape, once the focus is in it, and the page reports it.
+  {
+    name: 'adwaita-navigation-back',
+    screen: 'Navigation',
+    click: '104,90;23,23',
+    host: 'adwaita',
+  },
+  {
+    name: 'adwaita-navigation-escape',
+    screen: 'Navigation',
+    click: '104,90;104,154',
+    focus: 'next;escape',
+    host: 'adwaita',
+  },
+  // From the keyboard: Return pushes the second page, whose first button
+  // takes the focus, then the third, from the second's second button, and
+  // pops the third from JavaScript, which gives that button the focus back.
+  {
+    name: 'adwaita-navigation-focus',
+    screen: 'Navigation',
+    focus: 'next;activate;next;activate;activate',
+    host: 'adwaita',
+  },
   // A header bar with what it shows at its start and end, centered in it.
   {
     name: 'adwaita-header-bar',

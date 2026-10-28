@@ -254,8 +254,16 @@ void GtkMountingManager::mountPendingTransactions() {
 void GtkMountingManager::applyMount(
     SurfaceId surfaceId,
     const MountingTransaction& mountingTransaction) {
+  // As iOS's mounting manager does: those created in the transaction learn
+  // only that it mounted, and those deleted in it only that it will.
+  for (auto* observer : transactionObservers(surfaceId)) {
+    observer->mountingTransactionWillMount(mountingTransaction);
+  }
   for (const auto& mutation : mountingTransaction.getMutations()) {
     applyMutation(mutation);
+  }
+  for (auto* observer : transactionObservers(surfaceId)) {
+    observer->mountingTransactionDidMount(mountingTransaction);
   }
   accessibility_.finishTransaction();
 
@@ -264,6 +272,20 @@ void GtkMountingManager::applyMount(
       scheduler.reportMount(surfaceId);
     });
   }
+}
+
+std::vector<MountingTransactionObserving*>
+GtkMountingManager::transactionObservers(SurfaceId surfaceId) const {
+  std::vector<MountingTransactionObserving*> observers;
+  if (auto tags = transactionObservers_.find(surfaceId);
+      tags != transactionObservers_.end()) {
+    for (Tag tag : tags->second) {
+      observers.push_back(
+          dynamic_cast<MountingTransactionObserving*>(
+              componentViews_.at(tag).get()));
+    }
+  }
+  return observers;
 }
 
 void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
@@ -287,6 +309,9 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
       if (auto componentView = registry_.createView(
               shadowView.componentName, RNGTK_VIEW(widget))) {
         setViewComponentView(RNGTK_VIEW(widget), componentView.get());
+        if (dynamic_cast<MountingTransactionObserving*>(componentView.get())) {
+          transactionObservers_[shadowView.surfaceId].push_back(shadowView.tag);
+        }
         componentViews_[shadowView.tag] = std::move(componentView);
       }
       break;
@@ -299,6 +324,14 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
       }
       // Before the view they add to.
       accessibility_.removeView(tag);
+      if (auto observers =
+              transactionObservers_.find(mutation.oldChildShadowView.surfaceId);
+          observers != transactionObservers_.end()) {
+        std::erase(observers->second, tag);
+        if (observers->second.empty()) {
+          transactionObservers_.erase(observers);
+        }
+      }
       componentViews_.erase(tag);
       if (it != views_.end()) {
         g_object_unref(it->second);

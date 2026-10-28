@@ -140,7 +140,11 @@ class keeps the props, event emitter and layout metrics. A component view:
 - decides where React children go (`mountChild`), as ScrollView puts its content in its
   viewport;
 - picks where a touch's events go (`touchEventEmitterAtPoint`), as a paragraph sends them to
-  the nested Text under the pointer.
+  the nested Text under the pointer;
+- learns of each transaction that mounts in its surface, before and after its mutations,
+  when it also derives from `MountingTransactionObserving`, iOS's
+  `RCTMountingTransactionObserving`, as a navigation view applies its children's changes to
+  its stack at once.
 
 The built-in components register in `BuiltInComponents.cpp`:
 

@@ -114,7 +114,7 @@
   {
     "name": "Adwaita apps",
     "status": "supported",
-    "notes": "@react-native-gtk/adwaita: libadwaita's style, accent color and color scheme, an AdwApplicationWindow, ToolbarView, and HeaderBar with what it shows at its start and end; more components are planned",
+    "notes": "@react-native-gtk/adwaita: libadwaita's style, accent color and color scheme, an AdwApplicationWindow, ToolbarView, HeaderBar with what it shows at its start and end, and NavigationView with its pages; more components are planned",
     "screenshot": "adwaita-toolbar"
   },
   {

@@ -106,6 +106,12 @@ class GtkMountingManager
 
   void applyMutation(const ShadowViewMutation& mutation);
 
+  // The component views observing the surface's transactions, in the order
+  // they were created. A transaction an observer commits mounts after the
+  // current one, so none is deleted while they are notified.
+  std::vector<MountingTransactionObserving*> transactionObservers(
+      SurfaceId surfaceId) const;
+
   // Applies what changed from `oldShadowView`, an empty shadow view for a
   // view being inserted: first what every view has from its props and
   // layout, then the changed parts to its component view, if any.
@@ -140,6 +146,10 @@ class GtkMountingManager
   // What each view was last updated with, by tag: its props, which direct
   // updates change, and where its events go.
   std::unordered_map<Tag, ShadowView> shadowViews_;
+  // The views whose component views observe their surface's transactions
+  // (MountingTransactionObserving), by surface, in the order they were
+  // created.
+  std::unordered_map<SurfaceId, std::vector<Tag>> transactionObservers_;
   ViewAccessibility accessibility_;
 
   struct PendingTransaction {

@@ -2,6 +2,8 @@
 
 #include "HeaderBarComponentView.h"
 #include "HeaderBarSideComponentView.h"
+#include "NavigationPageComponentView.h"
+#include "NavigationViewComponentView.h"
 #include "ToolbarViewComponentView.h"
 #include "ToolbarViewContentComponentView.h"
 #include "ToolbarViewShadowNode.h"
@@ -42,6 +44,12 @@ class AdwaitaPackage : public Package {
     });
     registry.add<AdwHeaderBarEndComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<HeaderBarSideComponentView>(view, GTK_PACK_END);
+    });
+    registry.add<AdwNavigationViewComponentDescriptor>([](RngtkView* view) {
+      return std::make_shared<NavigationViewComponentView>(view);
+    });
+    registry.add<NavigationPageComponentDescriptor>([](RngtkView* view) {
+      return std::make_shared<NavigationPageComponentView>(view);
     });
     registry.add<ToolbarViewComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<ToolbarViewComponentView>(view);

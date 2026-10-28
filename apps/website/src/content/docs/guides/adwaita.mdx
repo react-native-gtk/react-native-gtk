@@ -67,6 +67,55 @@ export default function App() {
 
 <Screenshot name="adwaita-toolbar-bars-second" alt="A header bar with a second top bar below it, which makes the header bar shorter" />
 
+- **`NavigationView`**, an `AdwNavigationView`: a stack of pages, its children, which shows
+  the last. A page added at the end slides in over the one before, and removing pages from the
+  end slides back to the one left on top; any other change shows at once. It fills its parent
+  unless its style says otherwise.
+- **`NavigationPage`**, an `AdwNavigationPage`: a page of a navigation view, which takes the
+  size GTK gives it. Its `title` names it, and a header bar on it shows the title, and, from
+  the second page, a back button. The user pops a page from its back button, a swipe, Escape,
+  Alt+Left or the mouse's back button, unless `canPop` is false. A popped page sends
+  `onPopped`: it stays out of the stack from then on, and the app stops rendering it.
+
+A page removed from the end slides out as it was, from a picture of it, as React Native
+deletes its views at once; the page left on top gets the keyboard focus back if the removed
+one had it.
+
+```tsx
+import {
+  HeaderBar,
+  NavigationPage,
+  NavigationView,
+  ToolbarView,
+} from '@react-native-gtk/adwaita';
+import {useState} from 'react';
+
+export default function App() {
+  const [notes, setNotes] = useState<Note[]>([]);
+  return (
+    <NavigationView>
+      <NavigationPage title="Notes">
+        <ToolbarView topBar={<HeaderBar />}>
+          <NoteList onOpen={note => setNotes([note])} />
+        </ToolbarView>
+      </NavigationPage>
+      {notes.map(note => (
+        <NavigationPage
+          key={note.id}
+          title={note.title}
+          onPopped={() => setNotes([])}>
+          <ToolbarView topBar={<HeaderBar />}>
+            <NoteEditor note={note} />
+          </ToolbarView>
+        </NavigationPage>
+      ))}
+    </NavigationView>
+  );
+}
+```
+
+<Screenshot name="adwaita-navigation-push" alt="The second page of a navigation view, with a back button and its title in its header bar" />
+
 ## Using it
 
 Add it to the app's dependencies, and the app's [native project](/guides/native-packages/)

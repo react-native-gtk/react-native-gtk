@@ -53,8 +53,8 @@ app opens, they type, then hover, then click, then move the focus:
 - `RNGTK_TYPE=<text>` types into the focused text input; a newline presses Return.
 - `RNGTK_HOVER=<x>,<y>[;…]` moves the pointer through those points.
 - `RNGTK_CLICK=<x>,<y>[,<milliseconds>[,<button>]][;…]` clicks those points with the mouse,
-  with GDK's button number (1, the primary, by default; 3 is the secondary). A native widget
-  there, such as a Switch's, is activated instead. While a dialog is open, such as an alert's, a
+  with GDK's button number (1, the primary, by default; 3 is the secondary). A GTK widget there
+  that activates, such as a Switch's or a header bar's back button, is activated instead. While a dialog is open, such as an alert's, a
   click activates its button at that point of the dialog.
 - `RNGTK_FOCUS=<next|previous|activate|escape>[;…]` moves the keyboard focus as Tab and
   Shift+Tab do, activates the focused view or widget as Return does, or presses Escape, which

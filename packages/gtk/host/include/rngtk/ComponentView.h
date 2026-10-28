@@ -11,6 +11,7 @@
 #include <react/renderer/core/LayoutMetrics.h>
 #include <react/renderer/core/Props.h>
 #include <react/renderer/core/State.h>
+#include <react/renderer/mounting/MountingTransaction.h>
 #include <react/renderer/mounting/ShadowView.h>
 #include <rngtk/View.h>
 
@@ -135,6 +136,24 @@ class ComponentView {
   facebook::react::EventEmitter::Shared eventEmitter_;
   facebook::react::LayoutMetrics layoutMetrics_{
       facebook::react::EmptyLayoutMetrics};
+};
+
+// What a component view also derives from to learn of each transaction that
+// mounts in its surface, as iOS's RCTMountingTransactionObserving: when a
+// change to its children must be applied whole, as a navigation view applies
+// pushes and pops to its stack, or before the transaction removes them. Only
+// for the few components that need it: it runs with every transaction.
+class MountingTransactionObserving {
+ public:
+  virtual ~MountingTransactionObserving() = default;
+
+  // Before the first mutation, unless the view is created in the
+  // transaction.
+  virtual void mountingTransactionWillMount(
+      const facebook::react::MountingTransaction& /*transaction*/) {}
+  // After the last mutation, unless the view is deleted in the transaction.
+  virtual void mountingTransactionDidMount(
+      const facebook::react::MountingTransaction& /*transaction*/) {}
 };
 
 } // namespace rngtk

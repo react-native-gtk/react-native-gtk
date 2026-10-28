@@ -33,9 +33,8 @@ The packages grow to serve each kind of app:
 ## Adwaita
 
 The [Adwaita package](/guides/adwaita/) gains Adwaita's components, a few at a time, after
-the toolbar view and the header bar: a navigation view, a clamp, preference rows and banners. Like the toolbar view, the navigation
-view is a container whose children GTK sizes, through the
-[layout](/architecture/native-extensions/#layout) the extension API describes.
+the toolbar view, the header bar and the navigation view: a clamp, preference rows and
+banners.
 
 The package lives in this repository while the extension API changes, so one change updates
 both, and the tests cover both.
@@ -48,24 +47,21 @@ navigation state, linking and deep links, state persistence and typed routes all
 unchanged. The work splits as React Navigation's own `native-stack` does between
 `react-native-screens`, which holds the native views, and the navigator:
 
-- **The components, in the Adwaita package**, which apps can use without a router too:
-  `NavigationView` and `NavigationPage` (`AdwNavigationView`), `ViewStack` (`AdwViewStack`,
-  with `AdwViewSwitcher` and `AdwViewSwitcherBar`), and `NavigationSplitView`
-  (`AdwNavigationSplitView`, and `AdwOverlaySplitView`).
+- **The components, in the Adwaita package**, which apps can use without a router too: after
+  [`NavigationView` and `NavigationPage`](/guides/adwaita/#components), `ViewStack`
+  (`AdwViewStack`, with `AdwViewSwitcher` and `AdwViewSwitcherBar`), and
+  `NavigationSplitView` (`AdwNavigationSplitView`, and `AdwOverlaySplitView`).
 - **The navigators, in a JavaScript package of their own**, such as
   `@react-native-gtk/adwaita-navigation`, built with React Navigation's
   `useNavigationBuilder` and `createNavigatorFactory`: a stack on the navigation view, tabs
   on the view stack, and a sidebar on the split view. A screen's `options.title` titles its
   page, and each page's toolbar view and header bar show the back button.
 
-A navigation view pops pages itself, from its back button, a swipe, Escape, Alt+Left and the
-mouse's back button. As `react-native-screens` does, the page reports each pop to JavaScript
-(`onPopped`), and the navigator dispatches it to React Navigation's state without animating
-it again; pushes and pops from JavaScript are reconciled with the view's stack. Deep links
-arrive through `Linking`.
+The stack navigator renders its routes as a navigation view's pages, and dispatches each
+page's `onPopped`, a pop the user made, to React Navigation's state, which the view has
+animated already. Deep links arrive through `Linking`.
 
-The order: the navigation view and its pages, with their pop events; the stack navigator;
-then tabs and the split view. File-based routes, as Expo Router's, follow on top: Metro's
+The order: the stack navigator, then tabs and the split view. File-based routes, as Expo Router's, follow on top: Metro's
 `require.context` maps an `app/` directory to React Navigation's static configuration. Expo
 Router takes custom navigators (`withLayoutContext`), so these navigators fit its layouts
 once Expo's modules run on GTK.

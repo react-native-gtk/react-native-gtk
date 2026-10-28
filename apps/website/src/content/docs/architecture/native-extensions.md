@@ -175,7 +175,11 @@ used. So:
   size, except in the dimensions the container sizes, in which it asks for its native child's
   size: a toolbar view's bars take its width (`setViewWidthSizedByGtk`), which their layout
   stretches them to as well. Its size request then only changes with its layout, never with
-  the window's size, which GTK must not be asked for while it allocates. iOS libraries that wrap native
+  the window's size, which GTK must not be asked for while it allocates. A container whose
+  children's changes apply as one, as a navigation view's are pushes and pops, also derives
+  from `MountingTransactionObserving`, as on iOS: it learns of each transaction before its
+  mutations, when it can still save what the transaction deletes, and after them, when it
+  applies the change. iOS libraries that wrap native
   navigation, such as react-native-screens, use the same state round trip. A container keeps
   its children views of their own (`ChildrenFormStackingContext`), which React Native would
   otherwise flatten into it when they only lay out theirs.

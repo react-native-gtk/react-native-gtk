@@ -1,0 +1,36 @@
+application "rngtk-adwaita-host" description="rngtk-adwaita-host" [insensitive]
+  window "Navigation" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+                group actions=navigation.pop
+                  group "Page 1"
+                    generic
+                      generic
+                        group
+                          generic
+                            group "Push page 2" [focusable] actions=view.activate
+                              label "Push page 2"
+                            label "Popped by the user: none"
+                          group
+                            generic
+                              generic
+                                generic
+                                  group
+                                    generic
+                                      generic
+                                        generic
+                                        generic
+                                          label "Page 1" text="Page 1" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                        generic
+                                          generic
+                                            group
+                                              button "Minimize" description="Minimize the window" [focusable] actions=Click
+                                              button "Maximize" description="Maximize the window" [focusable] actions=Click
+                                              button "Close" description="Close the window" [focusable] actions=Click
+                          group
+                            generic
+                              generic

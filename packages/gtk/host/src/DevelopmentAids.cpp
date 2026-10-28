@@ -66,15 +66,16 @@ guint scheduleHovers(
   return time - kTimeBetweenHoversMs;
 }
 
-// The native GTK widget of a view under `point`, such as a Switch's
-// GtkSwitch, or null.
-GtkWidget* nativeWidgetAt(GtkWidget* surfaceView, Point point) {
+// The innermost GTK widget under `point` that activates, such as a
+// Switch's GtkSwitch, or a header bar's back button, or null: none of the
+// views under it, which React Native's events go to.
+GtkWidget* activatableWidgetAt(GtkWidget* surfaceView, Point point) {
   for (GtkWidget* widget =
            gtk_widget_pick(surfaceView, point.x, point.y, GTK_PICK_DEFAULT);
-       widget != nullptr && widget != surfaceView;
+       widget != nullptr && !RNGTK_IS_VIEW(widget);
        widget = gtk_widget_get_parent(widget)) {
-    if (RNGTK_IS_VIEW(gtk_widget_get_parent(widget)) &&
-        !RNGTK_IS_VIEW(widget)) {
+    if (gtk_widget_class_get_activate_signal(GTK_WIDGET_GET_CLASS(widget)) !=
+        0) {
       return widget;
     }
   }
@@ -143,8 +144,8 @@ guint scheduleClicks(
                 << "<x>,<y>[,<milliseconds>[,<button>]], not " << click << '\n';
       continue;
     }
-    // A native widget handles its own clicks, so it is activated instead,
-    // as a click would. Otherwise the press goes to both handlers, pointer
+    // A GTK widget handles its own clicks, so it is activated instead, as a
+    // click would. Otherwise the press goes to both handlers, pointer
     // events first, as GTK runs their gestures; the touch handler takes the
     // primary button only.
     runAfter(
@@ -154,7 +155,7 @@ guint scheduleClicks(
             clickDialog(dialog, point);
             return;
           }
-          GtkWidget* widget = nativeWidgetAt(surfaceView, point);
+          GtkWidget* widget = activatableWidgetAt(surfaceView, point);
           if (widget == nullptr || !gtk_widget_activate(widget)) {
             pointerHandler.pointerPressed(
                 point, button, GdkModifierType{}, PointerKind::Mouse);
@@ -164,7 +165,7 @@ guint scheduleClicks(
           }
         });
     end = start + durationMs;
-    // Ignored when the click went to a dialog or a native widget.
+    // Ignored when the click went to a dialog or a GTK widget.
     runAfter(end, [&touchHandler, &pointerHandler, point] {
       pointerHandler.pointerReleased(point, GdkModifierType{});
       touchHandler.touchEnded(point);
