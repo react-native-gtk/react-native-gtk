@@ -90,13 +90,17 @@ void ScrollViewComponentView::runCommand(
 }
 
 void ScrollViewComponentView::mountChild(RngtkView* child, int /*index*/) {
+  // At its frame's size from the content's top left, as React Native lays it
+  // out: the viewport would stretch it to its own size.
+  gtk_widget_set_halign(GTK_WIDGET(child), GTK_ALIGN_START);
+  gtk_widget_set_valign(GTK_WIDGET(child), GTK_ALIGN_START);
   gtk_viewport_set_child(viewport_, GTK_WIDGET(child));
 }
 
-void ScrollViewComponentView::unmountChild(
-    RngtkView* /*child*/,
-    int /*index*/) {
+void ScrollViewComponentView::unmountChild(RngtkView* child, int /*index*/) {
   gtk_viewport_set_child(viewport_, nullptr);
+  gtk_widget_set_halign(GTK_WIDGET(child), GTK_ALIGN_FILL);
+  gtk_widget_set_valign(GTK_WIDGET(child), GTK_ALIGN_FILL);
 }
 
 Point ScrollViewComponentView::contentOffset() const {

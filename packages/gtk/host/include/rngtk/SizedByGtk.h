@@ -1,28 +1,38 @@
 #pragma once
 
-// Components whose views GTK sizes, as a toolbar view sizes its content, and
-// as a header bar takes the size it asks GTK for. Part of the host's public
-// API, versioned with the platform.
+// Components whose size GTK knows: where a GTK widget holds the view, as a
+// toolbar view holds its content and its header bar, the size GTK allocates
+// it, and where a view holds it, as a view holds a Switch, its native
+// child's size. Every other view is sized by React Native's layout. Part of
+// the host's public API, versioned with the platform.
 
 #include <react/renderer/components/view/ConcreteViewShadowNode.h>
 #include <react/renderer/core/ConcreteComponentDescriptor.h>
 #include <react/renderer/core/ConcreteState.h>
+#include <react/renderer/core/LayoutConstraints.h>
 #include <rngtk/View.h>
 
+#include <atomic>
 #include <memory>
 #include <optional>
 
 namespace rngtk {
 
-// The size GTK allocated a view, which its component view reports, or none
-// before GTK has allocated it.
+// What GTK says of a view's size, which its component view reports.
 struct SizedByGtkState {
-  std::optional<facebook::react::Size> size;
+  // Where a GTK widget holds the view: the size GTK allocated it, which it
+  // takes whatever its style says. None before GTK has.
+  std::optional<facebook::react::Size> allocated;
+  // Where a view holds it: its native child's natural size, as GTK measures
+  // it there, with the style it has there.
+  std::optional<facebook::react::Size> natural;
+
+  bool operator==(const SizedByGtkState& other) const = default;
 };
 
-// Lays out a view GTK sizes at the size GTK gave it, which its state holds:
-// neither more nor less, whatever its style says. Until GTK has, it is laid
-// out as its style says.
+// Lays out a view GTK sizes: at the size GTK allocated it, where a GTK widget
+// holds it, which also places it, as React Native lays a Modal out at the
+// window's size; until GTK has, and where a view holds it, as its style says.
 template <
     const char* concreteComponentName,
     typename ViewPropsT,
@@ -40,27 +50,50 @@ class SizedByGtkShadowNode : public facebook::react::ConcreteViewShadowNode<
 
  public:
   using Base::Base;
+};
 
-  void adjustLayoutWithState() const {
-    const auto& size = this->getStateData().size;
-    if (!size) {
-      return;
-    }
-    this->ensureUnsealed();
-    auto style = this->yogaNode_.style();
-    style.setDimension(
-        facebook::yoga::Dimension::Width,
-        facebook::yoga::StyleSizeLength::points(size->width));
-    style.setDimension(
-        facebook::yoga::Dimension::Height,
-        facebook::yoga::StyleSizeLength::points(size->height));
-    // A positive flex would make its flex basis 0 rather than that size.
-    style.setFlex(facebook::yoga::FloatOptional{});
-    style.setFlexGrow(facebook::yoga::FloatOptional{0});
-    style.setFlexShrink(facebook::yoga::FloatOptional{0});
-    this->yogaNode_.setStyle(style);
-    this->yogaNode_.setDirty(true);
+// A leaf GTK sizes, such as a Switch: where a view holds it, it measures as
+// its native child, or, until GTK has measured that, as the size such a
+// widget has out of any window, which the component sets on the main thread,
+// the only one GTK widgets can be measured on, before surfaces start.
+template <
+    const char* concreteComponentName,
+    typename ViewPropsT,
+    typename ViewEventEmitterT>
+class SizedByGtkLeafShadowNode : public SizedByGtkShadowNode<
+                                     concreteComponentName,
+                                     ViewPropsT,
+                                     ViewEventEmitterT> {
+  using Base = SizedByGtkShadowNode<
+      concreteComponentName,
+      ViewPropsT,
+      ViewEventEmitterT>;
+
+ public:
+  using Base::Base;
+
+  static facebook::react::ShadowNodeTraits BaseTraits() {
+    auto traits = Base::BaseTraits();
+    traits.set(facebook::react::ShadowNodeTraits::Trait::LeafYogaNode);
+    traits.set(facebook::react::ShadowNodeTraits::Trait::MeasurableYogaNode);
+    return traits;
   }
+
+  static void setDefaultSize(facebook::react::Size size) {
+    defaultSize_ = size;
+  }
+
+  facebook::react::Size measureContent(
+      const facebook::react::LayoutContext& /*layoutContext*/,
+      const facebook::react::LayoutConstraints& layoutConstraints)
+      const override {
+    return layoutConstraints.clamp(
+        this->getStateData().natural.value_or(defaultSize_.load()));
+  }
+
+ private:
+  // Set on the main thread, read on the JavaScript thread.
+  static inline std::atomic<facebook::react::Size> defaultSize_;
 };
 
 template <typename ShadowNodeT>
@@ -72,17 +105,24 @@ class SizedByGtkComponentDescriptor final
   using Base::Base;
 
   void adopt(facebook::react::ShadowNode& shadowNode) const override {
-    static_cast<const ShadowNodeT&>(shadowNode).adjustLayoutWithState();
+    const auto& node = static_cast<const ShadowNodeT&>(shadowNode);
+    if (const auto& allocated = node.getStateData().allocated) {
+      // As ModalHostViewComponentDescriptor does: whatever its style says,
+      // as GTK, not Yoga, places it.
+      node.setSize(*allocated);
+      node.setPositionType(YGPositionTypeAbsolute);
+    }
     Base::adopt(shadowNode);
   }
 };
 
-// The component view's part: lets GTK size the view, and reports each size
-// GTK allocates it to its shadow node, a SizedByGtkShadowNode, which lays it
-// out at that size. In a GTK widget, the view asks for the size of its native
-// child, which GTK measures where it is, with the style it has there, or for
-// none without one; it takes what the widget allocates it, as a surface's
-// root does. Main thread only.
+// The component view's part: lets GTK size the view, and gives its shadow
+// node, one of the above, what GTK says of its size. Where a GTK widget holds
+// the view, it asks for its native child's size, or for none without one, and
+// takes what the widget allocates it, which it reports at once, as GTK then
+// places its children, in the same frame. Where a view holds it, it takes its
+// frame, and reports its native child's size as GTK measures it there anew,
+// for React Native to lay it out again. Main thread only.
 class SizedByGtk {
  public:
   explicit SizedByGtk(RngtkView* view);
@@ -95,11 +135,11 @@ class SizedByGtk {
   void updateState(const facebook::react::State::Shared& state);
 
  private:
-  void reportSize();
+  void report();
 
   RngtkView* const view_;
-  // What GTK allocated the view last, or none yet.
-  std::optional<facebook::react::Size> size_;
+  // What GTK said last.
+  SizedByGtkState size_;
   std::shared_ptr<const facebook::react::ConcreteState<SizedByGtkState>> state_;
 };
 

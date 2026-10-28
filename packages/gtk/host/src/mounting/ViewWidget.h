@@ -9,6 +9,7 @@
 #include <react/renderer/components/view/primitives.h>
 #include <react/renderer/core/ReactPrimitives.h>
 #include <react/renderer/graphics/Rect.h>
+#include <rngtk/SizedByGtk.h>
 #include <rngtk/View.h>
 
 #include <functional>
@@ -26,14 +27,16 @@ void makeViewSurfaceRoot(
     RngtkView* view,
     std::function<void(int width, int height)> onResize);
 
-// Lets the GTK widget a component puts the view in size it, as SizedByGtk
-// does: the view asks for its native child's size, or none without one, and
-// takes the size GTK allocates it, as a surface's root does, and `onResize`
-// runs with each new size, before the view places its children. Null makes
-// it measure as its frame again, as views in GTK widgets do.
+// Lets GTK size the view, as SizedByGtk does: where a GTK widget holds it,
+// the view asks for its native child's size, or none without one, and takes
+// the size GTK allocates it, as a surface's root does; where a view holds
+// it, it takes its frame. `onSize` runs with what GTK says of its size
+// whenever that changes, as GTK allocates the view, before the view places
+// its children. Null makes it measure as its frame again, as other views in
+// GTK widgets do.
 void setViewSizedByGtk(
     RngtkView* view,
-    std::function<void(int width, int height)> onResize);
+    std::function<void(const SizedByGtkState& size)> onSize);
 
 // Sets the component view that shows the view, which componentViewOf
 // returns, or null.

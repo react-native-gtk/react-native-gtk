@@ -134,9 +134,9 @@ Text, TextInput's placeholder), which the view draws in CSS's order with its bac
 shadows and border. A component that shows its content over everything, as Modal does, shows
 a layer over the view's surface (`showSurfaceLayer`), which then alone takes input and the
 keyboard focus. `ComponentView`, `ComponentRegistry` and what component views do with the
-view widget (`<rngtk/View.h>`: the native child, its layout, surface layers, the view's tag,
-its component view and whether GTK sizes its width) and the components GTK sizes
-(`<rngtk/SizedByGtk.h>`) are public API; the rest of the view widget stays the host's.
+view widget (`<rngtk/View.h>`: the native child, its layout, surface layers, the view's tag
+and its component view) and the components GTK sizes (`<rngtk/SizedByGtk.h>`) are public
+API; the rest of the view widget stays the host's.
 
 The host describes every view to assistive technologies from its accessibility props, as
 [accessibility](/architecture/accessibility/) describes; a component view gives it the
@@ -149,47 +149,57 @@ no per-component code. ScrollView, whose content goes in a GtkViewport, uses `mo
 ### Layout
 
 React Native lays everything out with Yoga, on its JavaScript thread, where GTK cannot be
-used. So:
+used; GTK knows the size of the widgets it draws, and of the views its widgets hold. Each view
+is sized by one of them:
 
-- **Leaf widgets** (a video, a code editor, a map, a terminal) fill the frame Yoga gives them.
-  A component that sizes itself from its content, like a video from its natural size, has a
-  custom shadow node (codegen's `interfaceOnly`) whose `measureContent` reads a size from its
-  state; the component view, on the main thread, sets that state when it learns the size, and
-  React Native lays out again: measurement never touches GTK. A component that measures as
-  its GTK widget, as Switch does as its `GtkSwitch`, gets that size from its view
-  (`setViewNativeChildMeasured`), which GTK measures where it is, with the style it has there,
-  as libadwaita gives a switch in a header bar margins, and anew whenever its style or what it
-  shows changes; until then, its state holds the size a widget has out of any window. The size
-  comes as GTK allocates the view, so the component view updates its state as React Native's
-  do by default, which lays it out again after the frame.
-- **Containers that size their children themselves** (AdwToolbarView, GtkPaned,
-  AdwNavigationView, GtkStack) put each child view in a slot with `mountChild`, telling their
-  children apart by their component views (`componentViewOf`), as iOS's component views do by
-  their classes. A child GTK sizes, as the toolbar view sizes its content, is a component of its
-  own (`<rngtk/SizedByGtk.h>`): GTK allocates its view, which asks for its native child's
-  size, or none without one, as a surface's root does; its component view (`SizedByGtk`)
-  reports each size into its shadow node's state (`SizedByGtkShadowNode`), at once, on the
-  main thread (`EventQueue::UpdateMode::unstable_Immediate`, as iOS's scroll view reports its
-  content offset), so the commit mounts before the view places its children, in the same
-  frame; the shadow node takes that size, whatever its style says. Until GTK has allocated it,
-  Yoga lays it out as its style says, so the first frame comes close. A GTK widget whose size
-  depends on where it is, as a header bar's does, is a child GTK sizes too: libadwaita makes a
-  header bar 46 pixels high in a toolbar view, 40 with another top bar, and taller for what it
-  shows, so GTK measures it in place, and resizes it whenever its style or what it shows
-  changes, as it does any widget. Any other child measures as its frame, and GTK gives it that
-  size, except in the dimensions the container sizes, in which it asks for its native child's
-  size: a toolbar view's bars take its width (`setViewWidthSizedByGtk`), which their layout
-  stretches them to as well. Its size request then only changes with its layout. A layout
-  that mounts while GTK allocates, as a size GTK gives a view commits at once, with any state
-  updates waiting, asks GTK to measure the views it resizes once GTK has allocated, in the same
-  frame, as nothing may ask for a size while GTK allocates. A container whose
-  children's changes apply as one, as a navigation view's are pushes and pops, also derives
-  from `MountingTransactionObserving`, as on iOS: it learns of each transaction before its
-  mutations, when it can still save what the transaction deletes, and after them, when it
-  applies the change. iOS libraries that wrap native
-  navigation, such as react-native-screens, use the same state round trip. A container keeps
-  its children views of their own (`ChildrenFormStackingContext`), which React Native would
-  otherwise flatten into it when they only lay out theirs.
+- **Yoga sizes every view a view holds, and every plain view a GTK widget holds.** A view
+  places its children at their frames, and its native child, such as a code editor or a
+  video, fills it inside its padding and border. A GTK widget asks a view it holds for its
+  frame, and
+  places it as its alignment says, as GTK's containers place their children: a header bar
+  centers what it shows at its start and end, and a scroll view puts its content at its top
+  left.
+- **GTK sizes a component whose size GTK knows** (`<rngtk/SizedByGtk.h>`): its shadow node is
+  a `SizedByGtkShadowNode`, and its component view keeps a `SizedByGtk`, which gives the shadow
+  node's state what GTK says of its size:
+  - where a GTK widget holds the view, as a toolbar view holds its content and its header bar,
+    the view asks for its native child's size, or for none without one, and takes what the
+    widget allocates it. It reports that size at once, on the main thread
+    (`EventQueue::UpdateMode::unstable_Immediate`, as iOS's scroll view reports its content
+    offset), so the commit mounts before the view places its children, in the same frame. The
+    shadow node takes the size whatever its style says, and GTK, not Yoga, places it, as React
+    Native lays a Modal out at the window's size. Until GTK has allocated it, Yoga lays it out
+    as its style says, so the first frame comes close. A widget whose size depends on where it
+    is, as a header bar's does, is sized so: libadwaita makes a header bar 46 pixels high in a
+    toolbar view, 40 with another top bar, and taller for what it shows, so GTK measures it in
+    place, and anew whenever its style or what it shows changes, as it does any widget;
+  - where a view holds it, a leaf (`SizedByGtkLeafShadowNode`), as a Switch, measures as its
+    native child, which GTK measures where it is, with the style it has there, as libadwaita
+    gives a switch in a header bar margins. The size comes as GTK allocates the view, once the
+    view's parent has placed its other children, so the view reports it as React Native's
+    components report theirs, and React Native lays it out again after the frame. Until then,
+    it measures as such a widget does out of any window, which the component sets as it
+    registers (`setDefaultSize`).
+- A component that sizes itself from what it shows rather than from its widget, as a video
+  from its natural size, has a shadow node (codegen's `interfaceOnly`) whose `measureContent`
+  reads a size from its state, as React Native's own do.
+
+A size GTK gives a view commits at once, with any state updates waiting, while GTK allocates.
+The views that commit resizes in GTK widgets, whose size requests are their frames, ask GTK to
+measure them again once it has allocated, and GTK lays the window out again in the same frame,
+as nothing may ask for a size while GTK allocates.
+
+Containers whose GTK widgets size their children themselves (AdwToolbarView,
+AdwNavigationView, AdwViewStack, GtkPaned) put each child view in a slot with `mountChild`,
+telling their children apart by their component views (`componentViewOf`), as iOS's component
+views do by their classes; a slot GTK fills, as a toolbar view's content, is a component GTK
+sizes. A container whose children's changes apply as one, as a navigation view's are pushes
+and pops, also derives from `MountingTransactionObserving`, as on iOS: it learns of each
+transaction before its mutations, when it can still save what the transaction deletes, and
+after them, when it applies the change. iOS libraries that wrap native navigation, such as
+react-native-screens, use the same state round trip. A container keeps its children views of
+their own (`ChildrenFormStackingContext`), which React Native would otherwise flatten into it
+when they only lay out theirs.
 
 ### Threads
 
@@ -205,7 +215,7 @@ What packages build on, under `rngtk/` and versioned with the platform:
 
 - `Package`, `ComponentView`, `ComponentRegistry` and `ApplicationConfig`;
 - what component views do with the view widget (`View.h`): its tag, the native child with its
-  layout, layers over its surface, its component view, and whether GTK sizes its width;
+  layout, layers over its surface, and its component view;
 - the shadow node, state and component view part of a component GTK sizes (`SizedByGtk.h`);
 - React Native's own C++ API: shadow nodes, props, event emitters, state, TurboModules.
 

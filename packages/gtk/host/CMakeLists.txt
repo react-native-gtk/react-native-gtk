@@ -85,6 +85,7 @@ add_library(rngtk_host STATIC
   src/components/ParagraphComponentView.cpp
   src/components/ScrollViewComponentView.cpp
   src/components/SwitchComponentView.cpp
+  src/components/SwitchShadowNode.cpp
   src/components/TextInputComponentView.cpp
   src/components/textinput/MultilineTextInputEditor.cpp
   src/components/textinput/SingleLineTextInputEditor.cpp

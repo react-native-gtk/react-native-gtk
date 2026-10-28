@@ -133,11 +133,12 @@ touches, the pointer and the keyboard focus, until `rngtk::hideSurfaceLayer`.
 
 A container widget, such as a `GtkPaned`, puts its React children in its own slots, in
 `mountChild`, and tells them apart by their component views (`rngtk::componentViewOf`). A
-child GTK sizes is a component whose shadow node is a `rngtk::SizedByGtkShadowNode`
-(`<rngtk/SizedByGtk.h>`), and whose component view keeps a `rngtk::SizedByGtk`, which gives
-the shadow node each size GTK allocates the view, as the Adwaita package's toolbar view does
-with its content, and its header bar with itself: see
-[layout](/architecture/native-extensions/#layout).
+component whose size GTK knows, as a slot the container fills or a widget that sizes itself,
+has a `rngtk::SizedByGtkShadowNode` (`<rngtk/SizedByGtk.h>`), or a
+`rngtk::SizedByGtkLeafShadowNode` for a leaf, and its component view keeps a
+`rngtk::SizedByGtk`, which gives the shadow node what GTK says of its size, as the Adwaita
+package's toolbar view content and header bar do; every other view is sized by React Native's
+layout: see [layout](/architecture/native-extensions/#layout).
 
 It gets each change as iOS's component views do: `updateProps`, `updateState` and
 `updateLayoutMetrics` with the old values, then `finalizeUpdates`. `propsAs<MyButtonProps>()`

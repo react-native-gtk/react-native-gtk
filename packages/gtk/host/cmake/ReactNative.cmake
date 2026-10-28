@@ -194,23 +194,6 @@ target_compile_options(react_renderer_imagemanager PRIVATE -Wpedantic)
 target_compile_definitions(react_renderer_imagemanager
   PRIVATE ${RNGTK_LIBRARY_VERSION_DEFINITIONS})
 
-# Switch: the GTK platform's shadow node, as Android and iOS have their own.
-# ReactCommon's CMake file only builds Android's.
-add_library(rrc_switch OBJECT
-  "${RNGTK_PLATFORM_DIR}/react/renderer/components/switch/GtkSwitchShadowNode.cpp")
-target_include_directories(rrc_switch PUBLIC "${RNGTK_PLATFORM_DIR}")
-target_link_libraries(rrc_switch
-  glog
-  folly_runtime
-  react_codegen_rncore
-  react_debug
-  react_renderer_core
-  react_renderer_graphics
-  rrc_view
-  yoga)
-target_compile_reactnative_options(rrc_switch PRIVATE)
-target_compile_options(rrc_switch PRIVATE -Wpedantic)
-
 # TextInput: ReactCommon's shared sources with its iOS flavor, which is plain
 # C++ and the one JavaScript uses on gtk (TextInput.gtk.js). ReactCommon's
 # CMake file only builds the Android flavor.
@@ -327,7 +310,6 @@ set(RNGTK_REACT_NATIVE_LIBRARIES
   rrc_native
   rrc_root
   rrc_scrollview
-  rrc_switch
   rrc_text
   rrc_textinput
   rrc_view

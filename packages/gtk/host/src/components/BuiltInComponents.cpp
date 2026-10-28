@@ -7,6 +7,7 @@
 #include "components/ParagraphComponentView.h"
 #include "components/ScrollViewComponentView.h"
 #include "components/SwitchComponentView.h"
+#include "components/SwitchShadowNode.h"
 #include "components/TextInputComponentView.h"
 
 #include <react/renderer/components/FBReactNativeSpec/ComponentDescriptors.h>
@@ -14,7 +15,6 @@
 #include <react/renderer/components/iostextinput/TextInputComponentDescriptor.h>
 #include <react/renderer/components/modal/ModalHostViewComponentDescriptor.h>
 #include <react/renderer/components/scrollview/ScrollViewComponentDescriptor.h>
-#include <react/renderer/components/switch/GtkSwitchShadowNode.h>
 #include <react/renderer/components/text/ParagraphComponentDescriptor.h>
 #include <react/renderer/components/text/RawTextComponentDescriptor.h>
 #include <react/renderer/components/text/TextComponentDescriptor.h>
@@ -52,10 +52,9 @@ void registerBuiltInComponents(
   registry.add<ScrollViewComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ScrollViewComponentView>(view);
   });
-  // What its shadow node measures Switches as until their views measure
-  // their own.
-  setDefaultGtkSwitchSize(SwitchComponentView::naturalSize());
-  registry.add<GtkSwitchComponentDescriptor>([](RngtkView* view) {
+  // What a Switch measures as until GTK has measured its own.
+  SwitchShadowNode::setDefaultSize(SwitchComponentView::naturalSize());
+  registry.add<SwitchComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<SwitchComponentView>(view);
   });
   registry.add<TextComponentDescriptor>();

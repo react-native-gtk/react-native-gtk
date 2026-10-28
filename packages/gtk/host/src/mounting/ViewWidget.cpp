@@ -29,25 +29,20 @@ struct ViewState {
   GtkWidget* nativeChild{nullptr};
   facebook::react::EdgeInsets nativeChildInsets{};
   int nativeChildBaseline{-1};
-  // What runs with the native child's natural size, and the size it ran with
-  // last.
-  std::function<void(int, int)> onNativeChildMeasured;
-  int nativeChildWidth{-1};
-  int nativeChildHeight{-1};
   // The component view that shows the view, if any.
   rngtk::ComponentView* componentView{nullptr};
   // Whether assistive technologies skip the view and its descendants.
   bool isAccessibilityHidden{false};
   bool isSurfaceRoot{false};
-  // For a view in a GTK widget: whether the widget sizes it, as its
-  // component asks, or only its width, as the widget's own component asks.
-  // The view asks for its native child's size in the dimensions it sizes.
-  bool isSizedByGtk{false};
-  bool isWidthSizedByGtk{false};
-  // For a surface's root, and a view GTK sizes: what runs with each new size.
+  // For a surface's root: what runs with each new size, and the size it ran
+  // with last.
   std::function<void(int, int)> onResize;
   int width{-1};
   int height{-1};
+  // For a view GTK sizes: what runs with what GTK says of its size, and what
+  // it ran with last.
+  std::function<void(const rngtk::SizedByGtkState&)> onSizedByGtk;
+  rngtk::SizedByGtkState sizedByGtk;
   // The layers shown over the surface, the topmost last.
   std::vector<SurfaceLayer> layers;
 };
@@ -158,18 +153,35 @@ void queueResize(GtkWidget* widget) {
       G_CONNECT_AFTER);
 }
 
-// Whether the GTK widget the view is in sizes it in `orientation`.
-bool isSizedByGtk(const ViewState* state, GtkOrientation orientation) {
-  return state->isSizedByGtk ||
-      (orientation == GTK_ORIENTATION_HORIZONTAL && state->isWidthSizedByGtk);
+// Whether GTK sizes the view, as its component asks, where a GTK widget holds
+// it. React Native's layout sizes every other view.
+bool isSizedByGtk(GtkWidget* widget) {
+  return RNGTK_VIEW(widget)->state->onSizedByGtk && isInNativeWidget(widget);
 }
 
-// Whether the view measures as its native child in a dimension, as
-// rngtk_view_measure says.
+// Whether the view measures as its native child, as rngtk_view_measure says.
 bool measuresAsNativeChild(GtkWidget* widget) {
-  const auto* state = RNGTK_VIEW(widget)->state;
-  return state->nativeChild != nullptr && isInNativeWidget(widget) &&
-      (state->isSizedByGtk || state->isWidthSizedByGtk);
+  return RNGTK_VIEW(widget)->state->nativeChild != nullptr &&
+      isSizedByGtk(widget);
+}
+
+// The native child's natural size, its height for its natural width.
+facebook::react::Size naturalSize(GtkWidget* child) {
+  int width = 0;
+  int height = 0;
+  gtk_widget_measure(
+      child, GTK_ORIENTATION_HORIZONTAL, -1, nullptr, &width, nullptr, nullptr);
+  gtk_widget_measure(
+      child,
+      GTK_ORIENTATION_VERTICAL,
+      width,
+      nullptr,
+      &height,
+      nullptr,
+      nullptr);
+  return {
+      .width = static_cast<facebook::react::Float>(width),
+      .height = static_cast<facebook::react::Float>(height)};
 }
 
 // As its native child trades width for height, while it measures as it.
@@ -182,9 +194,9 @@ GtkSizeRequestMode rngtk_view_get_request_mode(GtkWidget* widget) {
 
 // Views have no size of their own: their parent view allocates them the size
 // React Native computed. A GTK widget does not know that size, so a view in
-// one measures as its frame, except in the dimensions the widget sizes: there
-// it measures as its native child, which GTK measures where it is, as the
-// widget's own children are, or as nothing without one.
+// one measures as its frame, unless GTK sizes it: it then measures as its
+// native child, which GTK measures where it is, as the widget's own children
+// are, or as nothing without one.
 void rngtk_view_measure(
     GtkWidget* widget,
     GtkOrientation orientation,
@@ -200,7 +212,7 @@ void rngtk_view_measure(
   if (!isInNativeWidget(widget)) {
     return;
   }
-  if (!isSizedByGtk(state, orientation)) {
+  if (!isSizedByGtk(widget)) {
     const int size = static_cast<int>(std::ceil(
         horizontal ? state->frame.size.width : state->frame.size.height));
     *minimum = size;
@@ -268,32 +280,21 @@ void rngtk_view_size_allocate(
     state->onResize(width, height);
   }
 
-  if (state->nativeChild != nullptr && state->onNativeChildMeasured) {
-    // GTK measures it again only when it asks for another size, which
-    // allocates the view again too.
-    int naturalWidth = 0;
-    int naturalHeight = 0;
-    gtk_widget_measure(
-        state->nativeChild,
-        GTK_ORIENTATION_HORIZONTAL,
-        -1,
-        nullptr,
-        &naturalWidth,
-        nullptr,
-        nullptr);
-    gtk_widget_measure(
-        state->nativeChild,
-        GTK_ORIENTATION_VERTICAL,
-        naturalWidth,
-        nullptr,
-        &naturalHeight,
-        nullptr,
-        nullptr);
-    if (naturalWidth != state->nativeChildWidth ||
-        naturalHeight != state->nativeChildHeight) {
-      state->nativeChildWidth = naturalWidth;
-      state->nativeChildHeight = naturalHeight;
-      state->onNativeChildMeasured(naturalWidth, naturalHeight);
+  // Before the children are placed too: an allocated size commits at once.
+  // A native child's natural size is measured anew only when it asks for
+  // another size, which allocates the view again.
+  if (state->onSizedByGtk) {
+    rngtk::SizedByGtkState size;
+    if (isInNativeWidget(widget)) {
+      size.allocated = facebook::react::Size{
+          .width = static_cast<facebook::react::Float>(width),
+          .height = static_cast<facebook::react::Float>(height)};
+    } else if (state->nativeChild != nullptr) {
+      size.natural = naturalSize(state->nativeChild);
+    }
+    if (size != state->sizedByGtk) {
+      state->sizedByGtk = size;
+      state->onSizedByGtk(size);
     }
   }
 
@@ -479,17 +480,6 @@ void makeViewSurfaceRoot(
   view->state->onResize = std::move(onResize);
 }
 
-void setViewNativeChildMeasured(
-    RngtkView* view,
-    std::function<void(int width, int height)> onMeasured) {
-  auto* state = view->state;
-  state->onNativeChildMeasured = std::move(onMeasured);
-  // So the next allocation reports its size.
-  state->nativeChildWidth = -1;
-  state->nativeChildHeight = -1;
-  gtk_widget_queue_allocate(GTK_WIDGET(view));
-}
-
 void setViewComponentView(RngtkView* view, ComponentView* componentView) {
   view->state->componentView = componentView;
 }
@@ -500,22 +490,11 @@ ComponentView* componentViewOf(RngtkView* view) {
 
 void setViewSizedByGtk(
     RngtkView* view,
-    std::function<void(int width, int height)> onResize) {
+    std::function<void(const SizedByGtkState& size)> onSize) {
   auto* state = view->state;
-  state->isSizedByGtk = static_cast<bool>(onResize);
-  state->onResize = std::move(onResize);
-  // So the next allocation reports its size.
-  state->width = -1;
-  state->height = -1;
-  queueResize(GTK_WIDGET(view));
-}
-
-void setViewWidthSizedByGtk(RngtkView* view, bool sizedByGtk) {
-  auto* state = view->state;
-  if (state->isWidthSizedByGtk == sizedByGtk) {
-    return;
-  }
-  state->isWidthSizedByGtk = sizedByGtk;
+  state->onSizedByGtk = std::move(onSize);
+  // So the next allocation reports what GTK says.
+  state->sizedByGtk = {};
   queueResize(GTK_WIDGET(view));
 }
 
@@ -775,12 +754,8 @@ void setViewFrame(RngtkView* view, const facebook::react::Rect& frame) {
   state->frame = frame;
   GtkWidget* widget = GTK_WIDGET(view);
   if (isInNativeWidget(widget)) {
-    // Its size is what it measures as, so only the dimensions the GTK widget
-    // does not size change it.
-    if ((!isSizedByGtk(state, GTK_ORIENTATION_HORIZONTAL) &&
-         frame.size.width != previousSize.width) ||
-        (!isSizedByGtk(state, GTK_ORIENTATION_VERTICAL) &&
-         frame.size.height != previousSize.height)) {
+    // Its size is what it measures as, unless GTK sizes it.
+    if (!isSizedByGtk(widget) && frame.size != previousSize) {
       queueResize(widget);
     }
   } else if (GtkWidget* parent = gtk_widget_get_parent(widget)) {
