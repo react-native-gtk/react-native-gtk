@@ -5,11 +5,13 @@ const workspaceRoot = path.resolve(__dirname, '../..');
 
 const config = {
   // Dependencies are hoisted to the workspace root, and the platform's
-  // packages are symlinks to packages/gtk and packages/adwaita.
+  // packages are symlinks to packages/gtk, packages/adwaita and
+  // packages/adwaita-navigation.
   watchFolders: [
     path.join(workspaceRoot, 'node_modules'),
     path.join(workspaceRoot, 'packages/gtk'),
     path.join(workspaceRoot, 'packages/adwaita'),
+    path.join(workspaceRoot, 'packages/adwaita-navigation'),
   ],
 };
 

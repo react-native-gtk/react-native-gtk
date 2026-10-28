@@ -18,6 +18,7 @@ import Network from './screens/Network';
 import PointerEvents from './screens/PointerEvents';
 import Reload from './screens/Reload';
 import ScrollViewScreen from './screens/ScrollViewScreen';
+import StackScreen from './screens/StackScreen';
 import ToolbarBarsScreen from './screens/ToolbarBarsScreen';
 import ToolbarScreen from './screens/ToolbarScreen';
 import Shadows from './screens/Shadows';
@@ -47,6 +48,7 @@ const screens = {
   PointerEvents,
   Reload,
   ScrollView: ScrollViewScreen,
+  Stack: StackScreen,
   Toolbar: ToolbarScreen,
   ToolbarBars: ToolbarBarsScreen,
   Shadows,

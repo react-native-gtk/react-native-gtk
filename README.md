@@ -24,6 +24,7 @@ out with Pango, and inputs, switches and scroll views are GTK's own widgets.
 | --- | --- |
 | [`@react-native-gtk/gtk`](packages/gtk) | The platform: React Native rendered with GTK 4 |
 | [`@react-native-gtk/adwaita`](packages/adwaita) | Makes the app a GNOME app, with libadwaita |
+| [`@react-native-gtk/adwaita-navigation`](packages/adwaita-navigation) | React Navigation's navigators on libadwaita's widgets |
 
 ## Status
 

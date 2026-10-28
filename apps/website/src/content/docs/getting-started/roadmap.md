@@ -41,30 +41,20 @@ both, and the tests cover both.
 
 ## Navigation
 
-GNOME apps navigate with libadwaita's own widgets, driven by
-[React Navigation](https://reactnavigation.org/), whose core is plain JavaScript: its
-navigation state, linking and deep links, state persistence and typed routes all work
-unchanged. The work splits as React Navigation's own `native-stack` does between
-`react-native-screens`, which holds the native views, and the navigator:
+GNOME apps [navigate](/guides/navigation/) with libadwaita's own widgets, driven by React
+Navigation, as its `native-stack` is by `react-native-screens`. After the stack on the
+navigation view, `@react-native-gtk/adwaita-navigation` gains:
 
-- **The components, in the Adwaita package**, which apps can use without a router too: after
-  [`NavigationView` and `NavigationPage`](/guides/adwaita/#components), `ViewStack`
-  (`AdwViewStack`, with `AdwViewSwitcher` and `AdwViewSwitcherBar`), and
-  `NavigationSplitView` (`AdwNavigationSplitView`, and `AdwOverlaySplitView`).
-- **The navigators, in a JavaScript package of their own**, such as
-  `@react-native-gtk/adwaita-navigation`, built with React Navigation's
-  `useNavigationBuilder` and `createNavigatorFactory`: a stack on the navigation view, tabs
-  on the view stack, and a sidebar on the split view. A screen's `options.title` titles its
-  page, and each page's toolbar view and header bar show the back button.
+- **Tabs**, on a `ViewStack` (`AdwViewStack`, with `AdwViewSwitcher` and
+  `AdwViewSwitcherBar`), a component of the Adwaita package.
+- **A sidebar**, on a `NavigationSplitView` (`AdwNavigationSplitView`, and
+  `AdwOverlaySplitView`).
+- **Transition events**, `transitionStart` and `transitionEnd`, from the pages' showing and
+  hiding.
 
-The stack navigator renders its routes as a navigation view's pages, and dispatches each
-page's `onPopped`, a pop the user made, to React Navigation's state, which the view has
-animated already. Deep links arrive through `Linking`.
-
-The order: the stack navigator, then tabs and the split view. File-based routes, as Expo Router's, follow on top: Metro's
-`require.context` maps an `app/` directory to React Navigation's static configuration. Expo
-Router takes custom navigators (`withLayoutContext`), so these navigators fit its layouts
-once Expo's modules run on GTK.
+File-based routes, as Expo Router's, follow on top: Metro's `require.context` maps an `app/`
+directory to React Navigation's static configuration. Expo Router takes custom navigators
+(`withLayoutContext`), so these navigators fit its layouts once Expo's modules run on GTK.
 
 ## Native packages
 

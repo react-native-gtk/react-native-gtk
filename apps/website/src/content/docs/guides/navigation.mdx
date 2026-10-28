@@ -1,0 +1,75 @@
+---
+title: Navigation
+description: Navigate between screens with React Navigation, on libadwaita's navigation view.
+---
+
+import Screenshot from '../../../components/Screenshot.astro';
+
+GNOME apps navigate with [React Navigation](https://reactnavigation.org/), whose navigators
+`@react-native-gtk/adwaita-navigation` builds on libadwaita's widgets, as `native-stack` builds
+on iOS's and Android's through `react-native-screens`. React Navigation's core is unchanged:
+its navigation state, actions, linking, state persistence and typed routes work as on any
+platform.
+
+## Stack
+
+`createAdwaitaStackNavigator` is a stack navigator on a
+[`NavigationView`](/guides/adwaita/#components): React Navigation's stack router, whose routes
+are the view's pages. Each screen is shown below a header bar, in a toolbar view, as GNOME's
+pages are; from the second screen, the header bar shows a back button.
+
+```tsx
+import {createAdwaitaStackNavigator} from '@react-native-gtk/adwaita-navigation';
+import {NavigationContainer} from '@react-navigation/native';
+
+type ParamList = {
+  Notes: undefined;
+  Note: {id: string};
+};
+
+const Stack = createAdwaitaStackNavigator<ParamList>();
+
+export default function App() {
+  return (
+    <NavigationContainer>
+      <Stack.Navigator>
+        <Stack.Screen name="Notes" component={NotesScreen} />
+        <Stack.Screen
+          name="Note"
+          component={NoteScreen}
+          options={({route}) => ({title: noteTitle(route.params.id)})}
+        />
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+}
+```
+
+`navigate`, `push`, `pop`, `goBack` and React Navigation's other stack actions change the
+stack: a screen pushed on the one shown slides in over it, and going back slides it out. The
+user goes back from the header bar's back button, whose menu goes back several screens at
+once, a swipe, Escape, Alt+Left or the mouse's back button; the navigator pops those routes from
+React Navigation's state.
+
+Its screens' options:
+
+| Option | |
+| --- | --- |
+| `title` | The page's title, which its header bar shows. The route's name without it. |
+| `headerShown` | Whether the screen is shown below a header bar. True by default; without one, the screen shows its own, in a `ToolbarView` of its own. |
+| `headerLeft`, `headerRight` | What the header bar shows at its start, after the back button, and at its end: functions of `{canGoBack}`. |
+| `gestureEnabled` | Whether the user can go back from the screen. True by default. |
+
+`usePreventRemove` keeps the user from going back, and hides the back button, while it
+prevents removing the screen, as libadwaita lets nothing stop going back once the user does:
+the screen offers its own way back, which goes through the hook's callback.
+
+<Screenshot name="adwaita-stack-push" alt="A note opened from a stack navigator's first screen, with a back button in its header bar" />
+
+## Using it
+
+Add it, with `@react-navigation/native` and the [Adwaita package](/guides/adwaita/), to the
+app's dependencies. It is JavaScript only, and needs no native project of its own.
+
+Tabs on a view stack and a sidebar on a split view come next: see the
+[roadmap](/getting-started/roadmap/#navigation).

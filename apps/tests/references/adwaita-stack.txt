@@ -1,0 +1,39 @@
+application "rngtk-adwaita-host" description="rngtk-adwaita-host" [insensitive]
+  window "Stack" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+                group actions=navigation.pop
+                  group "Notes"
+                    generic
+                      generic
+                        group
+                          generic
+                            group "Open note 1" [focusable] actions=view.activate
+                              label "Open note 1"
+                            label "Stack: Home"
+                          group
+                            generic
+                              generic
+                                generic
+                                  group
+                                    generic
+                                      generic
+                                        generic
+                                        generic
+                                          label "Notes" text="Notes" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                        generic
+                                          generic
+                                            generic
+                                              generic
+                                              label "End"
+                                            group
+                                              button "Minimize" description="Minimize the window" [focusable] actions=Click
+                                              button "Maximize" description="Maximize the window" [focusable] actions=Click
+                                              button "Close" description="Close the window" [focusable] actions=Click
+                          group
+                            generic
+                              generic

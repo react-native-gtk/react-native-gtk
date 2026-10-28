@@ -118,6 +118,12 @@
     "screenshot": "adwaita-toolbar"
   },
   {
+    "name": "React Navigation",
+    "status": "supported",
+    "notes": "@react-native-gtk/adwaita-navigation: a stack navigator on libadwaita's navigation view, with its header bars and back button; tabs and a sidebar are planned",
+    "screenshot": "adwaita-stack-push"
+  },
+  {
     "name": "Modal",
     "status": "supported",
     "notes": "Over the app, in its window: full-screen and transparent, with slide and fade animations, onShow and onDismiss, Escape for onRequestClose, and the keyboard focus kept in it",

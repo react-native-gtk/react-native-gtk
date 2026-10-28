@@ -455,6 +455,43 @@ const SCENARIOS: Scenario[] = [
     focus: 'next;activate;next;activate;activate',
     host: 'adwaita',
   },
+  // A stack navigator on a navigation view: its first screen, then a note,
+  // which the first screen's button opens.
+  {
+    name: 'adwaita-stack',
+    screen: 'Stack',
+    host: 'adwaita',
+    accessibility: true,
+  },
+  {
+    name: 'adwaita-stack-push',
+    screen: 'Stack',
+    click: '104,90',
+    host: 'adwaita',
+  },
+  // Two notes, then the user goes back from the second with its back button,
+  // which pops its route.
+  {
+    name: 'adwaita-stack-back',
+    screen: 'Stack',
+    click: '104,90;104,90;23,23',
+    host: 'adwaita',
+  },
+  // A note goes back from JavaScript.
+  {
+    name: 'adwaita-stack-go-back',
+    screen: 'Stack',
+    click: '104,90;104,154',
+    host: 'adwaita',
+  },
+  // A note that prevents going back, which hides its back button, and keeps
+  // it from going back from JavaScript.
+  {
+    name: 'adwaita-stack-prevented',
+    screen: 'Stack',
+    click: '104,90;104,218;104,154',
+    host: 'adwaita',
+  },
   // A header bar with what it shows at its start and end, centered in it.
   {
     name: 'adwaita-header-bar',

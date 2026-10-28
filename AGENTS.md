@@ -3,8 +3,10 @@
 React Native for Linux, rendered with GTK 4, for three kinds of apps: cross-platform apps that
 add Linux, GTK apps, and GNOME apps. Its packages, under the `@react-native-gtk` scope:
 `@react-native-gtk/gtk`, the out-of-tree platform (`Platform.OS === 'gtk'`), which every app
-uses, and `@react-native-gtk/adwaita`, which makes an app a GNOME app. What works on any GTK
-desktop, such as GTK's own components, belongs in `gtk`; what is GNOME's, in `adwaita`.
+uses, `@react-native-gtk/adwaita`, which makes an app a GNOME app, and
+`@react-native-gtk/adwaita-navigation`, React Navigation's navigators on its widgets. What
+works on any GTK desktop, such as GTK's own components, belongs in `gtk`; what is GNOME's, in
+`adwaita`.
 
 How it works is documented in `apps/website/src/content/docs`: read
 `architecture/overview.md` and `architecture/host.md` before changing the host
@@ -22,6 +24,7 @@ scenarios and the development aids.
 | `packages/gtk/cli`, `template/` | The CLI's `gtk` platform: `init-gtk` and `autolink-gtk`, and the app template |
 | `packages/gtk/host` | The native host: `include/rngtk` (public API), `src` (private), `platform` (GTK versions of ReactCommon's platform code), `cmake` |
 | `packages/adwaita` | The Adwaita package |
+| `packages/adwaita-navigation` | The navigators on the Adwaita package's components, in JavaScript only |
 | `apps/playground`, `apps/tests` | The demo app, and the screenshot tests with the tests' native package |
 | `apps/website` | The website and docs |
 
