@@ -58,6 +58,14 @@ modules and application hooks, and `runHost`, which runs an `App`: its name, tit
 application ID, from `app.json`, its packages, and its bundle. The built-in components use the
 same API as packages. Everything in `src` is private.
 
+The app is a `GtkApplication`, run as GTK's apps are: GApplication parses the whole command
+line, with its own options, such as D-Bus activation's, and the host's (`Options.cpp`), which
+development builds alone have, and reads them before it registers the application
+(`handle-local-options`), so a second launch only activates the running app. The primary
+instance sets up what the application has whatever its windows in `startup`: the name the
+desktop and assistive technologies know it by (`g_set_application_name`) and the cookie jar.
+It creates the window and starts React Native in `activate`.
+
 The host's own build also builds `rngtk-host`, which runs apps with no packages,
 `rngtk-adwaita-host`, which runs them with the [Adwaita package](/guides/adwaita/), and the
 playground's and the tests app's own executables. Built as part of an app's `gtk/` project, it

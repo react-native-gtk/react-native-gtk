@@ -1,4 +1,4 @@
-application "rngtk-adwaita-host" description="rngtk-adwaita-host" [insensitive]
+application "rngtk-adwaita-host" description="Tabs" [insensitive]
   window "Tabs" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic

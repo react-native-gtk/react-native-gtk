@@ -40,17 +40,28 @@ desktop knows it by its application ID, a reverse domain name that GTK apps have
 ```
 
 With an application ID, launching the app again shows the running app's window rather than a
-second one. The window opens at `width` by `height`, 800 by 600 without them, and the user can
+second one, and the app is named in the desktop and to assistive technologies by its
+`displayName`. The window opens at `width` by `height`, 800 by 600 without them, and the user can
 resize it down to `minimumWidth` by `minimumHeight`, in logical pixels, its title bar included.
 Unlike GTK's widgets, React Native's layout gives the window no minimum size, so give the
 least size the app's screens fit in: GNOME's apps fit 360 by 294, and an Adwaita app's
 window is at least 360 by 200 without one. A development build, the default (`-DCMAKE_BUILD_TYPE=Debug`), loads the app from
 Metro; others, such as `-DCMAKE_BUILD_TYPE=Release`, bundle its JavaScript and assets into
-`share/MyApp`, next to `bin/`, and run the bundle (`-DRNGTK_BUNDLE` overrides it). `cmake --install build/gtk --prefix <prefix>` installs
-the executable, the bundle and the host's shared libraries. The command line can still ask
-for another bundle (`--bundle=<file>`) or app name, and in a development build, for Metro
-elsewhere (`--dev-server=<host>:<port>`). A release build runs a bundle only, without Metro or
-the debugger.
+`share/MyApp`, next to `bin/`, and run the bundle (`-DRNGTK_BUNDLE` overrides it).
+
+`cmake --install build/gtk` installs the executable, the bundle and the host's shared
+libraries in the prefix the build is configured with (`-DCMAKE_INSTALL_PREFIX`), and, with an
+application ID, what the desktop knows the app by, as GNOME's apps install it: its launcher,
+`gtk/app.desktop.in`, which starts it through D-Bus activation (`gtk/app.service.in`), and its
+icon, `gtk/icons/hicolor/scalable/apps/<application ID>.svg`, if it has one. The launcher
+and the D-Bus service name the installed executable, so configure the build with the prefix
+it installs to. `app.desktop.in` is the app's to change, as its categories.
+
+The app is a `GtkApplication`, which parses the command line, with GApplication's own options,
+such as D-Bus activation's. A release build takes no others, as Android's and iOS's apps take
+none: it runs its own bundle, without Metro or the debugger. A development build can also run
+another bundle (`--bundle=<file>`) or app name, or load from Metro elsewhere
+(`--dev-server=<host>:<port>`).
 
 Its build compiles the host and React Native's C++ from source, from the app's
 `react-native` package, which takes a while the first time. A prebuilt host is planned.

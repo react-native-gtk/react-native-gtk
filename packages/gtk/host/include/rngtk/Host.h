@@ -22,9 +22,11 @@ struct WindowSize {
 // (linkedApp()).
 struct App {
   // The name the app registers its root component under (app.json's
-  // `name`), or empty for the one the command line gives.
+  // `name`), or empty for the one the command line of a development build
+  // gives.
   std::string name;
-  // The window's title (app.json's `displayName`), or empty for the name.
+  // The window's title, and the name the desktop and assistive technologies
+  // know the app by (app.json's `displayName`), or empty for the name.
   std::string title;
   // The application's ID (app.json's `gtk.applicationId`), such as
   // org.example.MyApp, or empty for none. The desktop knows the app by it,
@@ -38,15 +40,17 @@ struct App {
   // which React Native's layout does not tell GTK, and at least 360 by 200
   // in an Adwaita app.
   WindowSize minimumWindowSize{.width = -1, .height = -1};
-  // The bundle file the app runs unless the command line says otherwise,
-  // relative to the executable's directory. Empty, or a file that does not
-  // exist, as in a development build, loads the app from Metro.
+  // The bundle file the app runs, relative to the executable's directory. A
+  // development build loads the app from Metro without one, or while the file
+  // does not exist.
   std::string bundle;
   std::vector<std::unique_ptr<Package>> packages;
 };
 
-// Runs `app`, or what the command line asks instead: another bundle, Metro,
-// or another app name (see Options.h). Returns the process's exit status.
+// Runs `app` as a GtkApplication, which parses the command line: a release
+// build takes only GApplication's own options, as Android's and iOS's apps
+// take none, and a development build can also run another bundle, Metro or
+// another app name (see Options.h). Returns the process's exit status.
 int runHost(int argc, char** argv, App app);
 
 } // namespace rngtk

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <gio/gio.h>
+
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -13,7 +15,8 @@ struct DevServer {
 };
 #endif
 
-// What the command line asks the host to run.
+// What the host runs: the app's own name and bundle, or, in development
+// builds, what the command line asks for instead.
 struct Options {
   std::string appName;
   std::string bundlePath;
@@ -27,13 +30,24 @@ struct Options {
 #endif
 };
 
-// Parses the command line, or prints why it cannot. `defaultAppName` is the
+// Adds the host's options to the command line GApplication parses, with its
+// own: in development builds, --bundle, --dev-server, --entry and the name
+// of the app to run. Release builds add none, as Android's and iOS's apps
+// take none: they run the app they were built for, and GApplication's own
+// options, such as D-Bus activation's, still work. `defaultAppName` is the
 // app the command line need not name, or empty for none; `defaultBundle` is
-// the bundle file to load without --bundle or --dev-server, or empty for
-// none: a development build then loads from Metro.
-std::optional<Options> parseOptions(
-    int argc,
-    char** argv,
+// the app's bundle file, or empty for none.
+void addOptions(
+    GApplication* application,
+    const std::string& defaultAppName,
+    const std::string& defaultBundle);
+
+// What the command line asks for, from `options`, the dictionary
+// GApplication::handle-local-options gets, or nothing, after printing why. A
+// development build loads the app from Metro unless the command line gives a
+// bundle, or the app's bundle exists.
+std::optional<Options> readOptions(
+    GVariantDict* options,
     const std::string& defaultAppName,
     const std::string& defaultBundle);
 

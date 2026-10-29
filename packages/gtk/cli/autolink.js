@@ -4,8 +4,9 @@
  * CMakeLists.txt runs it when it is configured, and includes what it writes:
  *
  * - autolinking.cmake: the host, each package's codegen library and CMake
- *   project, and RNGTK_LINKED_LIBRARIES and RNGTK_LINKED_SOURCES for the
- *   app's executable;
+ *   project, RNGTK_LINKED_LIBRARIES and RNGTK_LINKED_SOURCES for the app's
+ *   executable, and RNGTK_APPLICATION_ID and RNGTK_APP_TITLE for its
+ *   launcher;
  * - LinkedApp.h and LinkedApp.cpp: linkedApp(), the app as its app.json
  *   describes it, with its packages' rngtk::Package objects;
  * - codegen/<library>: each package's codegen output, generated as on
@@ -54,6 +55,7 @@ function autolink(_argv, ctx, args) {
     throw new Error('autolink-gtk needs --output, where to write.');
   }
   const outputDir = path.resolve(args.output);
+  const project = ctx.project.gtk ?? {};
   const packages = Object.values(ctx.dependencies)
     .map(dependency => ({dependency, gtk: dependency.platforms.gtk}))
     .filter(({gtk}) => gtk != null)
@@ -94,10 +96,16 @@ function autolink(_argv, ctx, args) {
     `set(RNGTK_LINKED_SOURCES ${cmakePath(path.join(outputDir, 'LinkedApp.cpp'))})`,
     `set(RNGTK_LINKED_INCLUDE_DIR ${cmakePath(outputDir)})`,
     '',
+    "# The app's application ID, or empty for none, and its name for people,",
+    '# which its launcher shows.',
+    `set(RNGTK_APPLICATION_ID ${JSON.stringify(project.applicationId ?? '')})`,
+    `set(RNGTK_APP_TITLE ${JSON.stringify(
+      project.displayName ?? project.name ?? '',
+    )})`,
+    '',
   );
   writeIfChanged(path.join(outputDir, 'autolinking.cmake'), cmake.join('\n'));
 
-  const project = ctx.project.gtk ?? {};
   writeIfChanged(
     path.join(outputDir, 'LinkedApp.h'),
     [

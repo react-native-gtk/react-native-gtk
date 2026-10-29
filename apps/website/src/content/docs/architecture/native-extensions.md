@@ -260,6 +260,8 @@ template by `react-native init-gtk`:
 gtk/
   CMakeLists.txt    the app's executable: rngtk::host, plus the linked packages
   main.cpp          a few lines: runs the host with the linked packages
+  app.desktop.in    the launcher installed with an application ID
+  app.service.in    its D-Bus service, which starts the app as the launcher asks
 ```
 
 The platform's `react-native.config.js` (`cli/`):
@@ -274,7 +276,8 @@ The platform's `react-native.config.js` (`cli/`):
 into the build directory:
 
 - `autolinking.cmake`: the host, unless the build has it, and each package's codegen library
-  and `add_subdirectory`, with `RNGTK_LINKED_LIBRARIES` for the app's executable;
+  and `add_subdirectory`, with `RNGTK_LINKED_LIBRARIES` for the app's executable, and the
+  application ID and title from `app.json` for its launcher;
 - `LinkedApp.cpp`: `rngtk::App linkedApp()`, the app as `app.json` describes it, with its
   packages, which the template's `main.cpp` runs with `runHost`;
 - each package's codegen output, from its `codegenConfig`, generated as on Android, with

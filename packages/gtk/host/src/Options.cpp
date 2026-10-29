@@ -1,130 +1,151 @@
 #include "Options.h"
 
-#include <glib.h>
-
 #include <cstdlib>
 #include <iostream>
 
 namespace rngtk {
 
-std::optional<Options> parseOptions(
-    int argc,
-    char** argv,
+#ifdef RNGTK_DEV
+
+namespace {
+
+// Whether the app's bundle exists, which a development build then loads
+// without --bundle or --dev-server.
+bool hasBundle(const std::string& defaultBundle) {
+  return !defaultBundle.empty() &&
+      g_file_test(defaultBundle.c_str(), G_FILE_TEST_IS_REGULAR);
+}
+
+} // namespace
+
+void addOptions(
+    GApplication* application,
     const std::string& defaultAppName,
     const std::string& defaultBundle) {
-  gchar* bundle = nullptr;
-#ifdef RNGTK_DEV
-  gchar* devServer = nullptr;
-  gchar* entry = nullptr;
-#endif
-  GOptionEntry entries[] = {
+  // Without arg_data, GApplication keeps what the command line gives in the
+  // dictionary handle-local-options gets.
+  const GOptionEntry entries[] = {
       {"bundle",
        0,
        0,
        G_OPTION_ARG_FILENAME,
-       &bundle,
-#ifdef RNGTK_DEV
+       nullptr,
        "Load the app from this bundle file instead of Metro",
-#else
-       "Load the app from this bundle file",
-#endif
        "FILE"},
-#ifdef RNGTK_DEV
       {"dev-server",
        0,
        0,
        G_OPTION_ARG_STRING,
-       &devServer,
+       nullptr,
        "Load the app from Metro at this address (default: localhost:8081)",
        "HOST:PORT"},
       {"entry",
        0,
        0,
        G_OPTION_ARG_STRING,
-       &entry,
+       nullptr,
        "The entry file Metro bundles, without extension (default: index)",
        "PATH"},
-#endif
+      // The app's name, which GApplication would otherwise take for a file
+      // to open.
+      {G_OPTION_REMAINING,
+       0,
+       0,
+       G_OPTION_ARG_STRING_ARRAY,
+       nullptr,
+       nullptr,
+       nullptr},
       // Ends the list. G_OPTION_ENTRY_NULL does not compile as C++.
       {}};
-  GOptionContext* context = g_option_context_new(
-      defaultAppName.empty() ? "APP-NAME - run a React Native app with GTK"
-                             : "[APP-NAME] - run the app with GTK");
-#ifdef RNGTK_DEV
-  g_option_context_set_summary(
-      context,
-      defaultBundle.empty()
-          ? "Loads the app from Metro, with reload, Fast Refresh and the "
-            "debugger, unless --bundle is given. With both --bundle and "
-            "--dev-server, the bundle is the fallback when Metro is not "
-            "running."
-          : "Loads the app's bundle, unless --bundle or --dev-server says "
-            "otherwise. With both, the bundle is the fallback when Metro is "
-            "not running.");
-#else
-  g_option_context_set_summary(
-      context,
-      defaultBundle.empty() ? "Loads the app from the bundle --bundle gives."
-                            : "Loads the app's bundle, unless --bundle gives "
-                              "another.");
-#endif
-  g_option_context_add_main_entries(context, entries, nullptr);
-
-  std::optional<Options> options;
-  GError* error = nullptr;
-  if (!g_option_context_parse(context, &argc, &argv, &error)) {
-    std::cerr << error->message << '\n';
-    g_error_free(error);
-  } else if (argc > 2 || (argc < 2 && defaultAppName.empty())) {
-    gchar* help = g_option_context_get_help(context, TRUE, nullptr);
-    std::cerr << help;
-    g_free(help);
-  } else {
-#ifdef RNGTK_DEV
-    // Without --bundle or --dev-server, the app's own bundle, if it has one.
-    const bool useDefaultBundle =
-        bundle == nullptr && devServer == nullptr && !defaultBundle.empty();
-#else
-    const bool useDefaultBundle = bundle == nullptr;
-#endif
-    options = Options{
-        .appName = argc == 2 ? argv[1] : defaultAppName,
-        .bundlePath = bundle != nullptr ? bundle
-            : useDefaultBundle          ? defaultBundle
-                                        : ""};
-#ifdef RNGTK_DEV
-    options->entry = entry != nullptr ? entry : "index";
-    if (devServer != nullptr || options->bundlePath.empty()) {
-      const std::string address =
-          devServer != nullptr ? devServer : "localhost:8081";
-      const auto separator = address.rfind(':');
-      const auto port = separator == std::string::npos
-          ? 0
-          : std::strtoul(address.c_str() + separator + 1, nullptr, 10);
-      if (port == 0 || port > 65535) {
-        std::cerr << "--dev-server must be HOST:PORT, not " << address << '\n';
-        options.reset();
-      } else {
-        options->devServer = DevServer{
-            .host = address.substr(0, separator),
-            .port = static_cast<uint32_t>(port)};
-      }
-    }
-#else
-    if (options->bundlePath.empty()) {
-      std::cerr << "A release build runs a bundle file: give it with "
-                   "--bundle.\n";
-      options.reset();
-    }
-#endif
-  }
-  g_free(bundle);
-#ifdef RNGTK_DEV
-  g_free(devServer);
-  g_free(entry);
-#endif
-  g_option_context_free(context);
-  return options;
+  g_application_add_main_option_entries(application, entries);
+  g_application_set_option_context_parameter_string(
+      application, defaultAppName.empty() ? "APP-NAME" : "[APP-NAME]");
+  g_application_set_option_context_summary(
+      application,
+      hasBundle(defaultBundle)
+          ? "Runs the app registered as APP-NAME. Loads the app's bundle, "
+            "unless --bundle or --dev-server says otherwise. With both, the "
+            "bundle is the fallback when Metro is not running."
+          : "Runs the app registered as APP-NAME. Loads it from Metro, with "
+            "reload, Fast Refresh and the debugger, unless --bundle is "
+            "given. With both --bundle and --dev-server, the bundle is the "
+            "fallback when Metro is not running.");
 }
+
+std::optional<Options> readOptions(
+    GVariantDict* options,
+    const std::string& defaultAppName,
+    const std::string& defaultBundle) {
+  const gchar** names = nullptr;
+  g_variant_dict_lookup(options, G_OPTION_REMAINING, "^a&s", &names);
+  const guint nameCount =
+      names != nullptr ? g_strv_length(const_cast<gchar**>(names)) : 0;
+  std::string appName = nameCount == 1 ? names[0] : defaultAppName;
+  g_free(names);
+  if (nameCount > 1) {
+    std::cerr << "Give one app name, not " << nameCount << ".\n";
+    return std::nullopt;
+  }
+  if (appName.empty()) {
+    std::cerr << "Give the name of the app to run, as AppRegistry registers "
+                 "it: "
+              << g_get_prgname() << " APP-NAME\n";
+    return std::nullopt;
+  }
+
+  const char* bundle = nullptr;
+  const char* devServer = nullptr;
+  const char* entry = nullptr;
+  g_variant_dict_lookup(options, "bundle", "^&ay", &bundle);
+  g_variant_dict_lookup(options, "dev-server", "&s", &devServer);
+  g_variant_dict_lookup(options, "entry", "&s", &entry);
+  // Without --bundle or --dev-server, the app's own bundle, if it exists.
+  const bool useDefaultBundle =
+      bundle == nullptr && devServer == nullptr && hasBundle(defaultBundle);
+  Options result{
+      .appName = std::move(appName),
+      .bundlePath = bundle != nullptr ? bundle
+          : useDefaultBundle          ? defaultBundle
+                                      : "",
+      .entry = entry != nullptr ? entry : "index"};
+  if (devServer == nullptr && !result.bundlePath.empty()) {
+    return result;
+  }
+  const std::string address =
+      devServer != nullptr ? devServer : "localhost:8081";
+  const auto separator = address.rfind(':');
+  const auto port = separator == std::string::npos
+      ? 0
+      : std::strtoul(address.c_str() + separator + 1, nullptr, 10);
+  if (port == 0 || port > 65535) {
+    std::cerr << "--dev-server must be HOST:PORT, not " << address << '\n';
+    return std::nullopt;
+  }
+  result.devServer = DevServer{
+      .host = address.substr(0, separator),
+      .port = static_cast<uint32_t>(port)};
+  return result;
+}
+
+#else
+
+void addOptions(
+    GApplication* /*application*/,
+    const std::string& /*defaultAppName*/,
+    const std::string& /*defaultBundle*/) {}
+
+std::optional<Options> readOptions(
+    GVariantDict* /*options*/,
+    const std::string& defaultAppName,
+    const std::string& defaultBundle) {
+  if (defaultAppName.empty() || defaultBundle.empty()) {
+    std::cerr << "A release build runs the app it was built for, with its "
+                 "bundle, which this one does not name.\n";
+    return std::nullopt;
+  }
+  return Options{.appName = defaultAppName, .bundlePath = defaultBundle};
+}
+
+#endif
 
 } // namespace rngtk

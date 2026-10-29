@@ -37,8 +37,15 @@ constexpr SurfaceId kLogBoxSurfaceId = 11;
 #endif
 
 struct Host {
+  // The app's name and bundle file, which the command line can replace in
+  // development builds.
+  std::string defaultAppName;
+  std::string defaultBundle;
+  // What the host runs, once GApplication has parsed the command line.
   rngtk::Options options;
-  // The window's title, and its size as it opens and least size.
+  // The window's title, and the application's name (app.json's
+  // displayName), or empty for the app's name. Then its size as it opens and
+  // least size.
   std::string title;
   rngtk::WindowSize windowSize;
   rngtk::WindowSize minimumWindowSize;
@@ -109,6 +116,45 @@ void startDevSupport(Host& host) {
                 : "Metro");
 }
 #endif
+
+// Reads what the command line asks for, in every instance, before
+// GApplication registers it: a second instance of an app with an application
+// ID then activates the first, and exits.
+gint onHandleLocalOptions(
+    GApplication* /*application*/,
+    GVariantDict* dictionary,
+    gpointer data) {
+  auto* host = static_cast<Host*>(data);
+  auto options =
+      rngtk::readOptions(dictionary, host->defaultAppName, host->defaultBundle);
+  if (!options) {
+    return 1;
+  }
+  host->options = std::move(*options);
+  if (host->title.empty()) {
+    host->title = host->options.appName;
+  }
+  // GApplication goes on: it registers the application, then activates it.
+  return -1;
+}
+
+// Sets up what the application has whatever its windows, in the primary
+// instance only, as GTK apps do in startup.
+void onStartup(GApplication* application, gpointer data) {
+  auto* host = static_cast<Host*>(data);
+  // The name the desktop shows for the app, as in its notifications, and
+  // assistive technologies read.
+  g_set_application_name(host->title.c_str());
+  // In the app's data directory, named by its application ID, or its name.
+  const char* applicationId = g_application_get_application_id(application);
+  gchar* cookies = g_build_filename(
+      g_get_user_data_dir(),
+      applicationId != nullptr ? applicationId : host->options.appName.c_str(),
+      "cookies.sqlite",
+      nullptr);
+  rngtk::NetworkThread::keepCookiesIn(cookies);
+  g_free(cookies);
+}
 
 void onActivate(GtkApplication* application, gpointer data) {
   auto* host = static_cast<Host*>(data);
@@ -216,9 +262,9 @@ void onShutdown(GApplication* /*application*/, gpointer data) {
   host->window.reset();
 }
 
-// `bundle`, relative to the executable's directory, if the file exists, or
-// empty.
-std::string findBundle(const std::string& bundle) {
+// `bundle`, relative to the executable's directory, whether it exists or not,
+// or empty for none.
+std::string bundlePath(const std::string& bundle) {
   if (bundle.empty()) {
     return "";
   }
@@ -229,13 +275,12 @@ std::string findBundle(const std::string& bundle) {
   gchar* directory = g_path_get_dirname(executable);
   gchar* path = g_build_filename(directory, bundle.c_str(), nullptr);
   gchar* canonical = g_canonicalize_filename(path, nullptr);
-  std::string found =
-      g_file_test(canonical, G_FILE_TEST_IS_REGULAR) ? canonical : "";
+  std::string result = canonical;
   g_free(canonical);
   g_free(path);
   g_free(directory);
   g_free(executable);
-  return found;
+  return result;
 }
 
 } // namespace
@@ -243,10 +288,6 @@ std::string findBundle(const std::string& bundle) {
 namespace rngtk {
 
 int runHost(int argc, char** argv, App app) {
-  auto options = parseOptions(argc, argv, app.name, findBundle(app.bundle));
-  if (!options) {
-    return 2;
-  }
   if (!app.applicationId.empty() &&
       !g_application_id_is_valid(app.applicationId.c_str())) {
     std::cerr << app.applicationId << " is no valid application ID.\n";
@@ -261,20 +302,10 @@ int runHost(int argc, char** argv, App app) {
   google::InitGoogleLogging(argv[0]);
   FLAGS_logtostderr = true;
 
-  // In the app's data directory, named by its application ID, or its name.
-  gchar* cookies = g_build_filename(
-      g_get_user_data_dir(),
-      app.applicationId.empty() ? options->appName.c_str()
-                                : app.applicationId.c_str(),
-      "cookies.sqlite",
-      nullptr);
-  NetworkThread::keepCookiesIn(cookies);
-  g_free(cookies);
-
-  const std::string title = !app.title.empty() ? app.title : options->appName;
   Host host{
-      .options = std::move(*options),
-      .title = title,
+      .defaultAppName = std::move(app.name),
+      .defaultBundle = bundlePath(app.bundle),
+      .title = std::move(app.title),
       .windowSize = app.windowSize,
       .minimumWindowSize = app.minimumWindowSize,
       .packages = std::move(app.packages),
@@ -286,10 +317,19 @@ int runHost(int argc, char** argv, App app) {
       "flags",
       G_APPLICATION_DEFAULT_FLAGS,
       nullptr));
+  // GApplication parses the whole command line, with its own options, such
+  // as D-Bus activation's, and the host's.
+  addOptions(
+      G_APPLICATION(application), host.defaultAppName, host.defaultBundle);
+  g_signal_connect(
+      application,
+      "handle-local-options",
+      G_CALLBACK(onHandleLocalOptions),
+      &host);
+  g_signal_connect(application, "startup", G_CALLBACK(onStartup), &host);
   g_signal_connect(application, "activate", G_CALLBACK(onActivate), &host);
   g_signal_connect(application, "shutdown", G_CALLBACK(onShutdown), &host);
-  // Only the program name: GApplication would treat the rest as files to open.
-  int status = g_application_run(G_APPLICATION(application), 1, argv);
+  int status = g_application_run(G_APPLICATION(application), argc, argv);
   g_object_unref(application);
   return host.loadFailed ? 1 : status;
 }

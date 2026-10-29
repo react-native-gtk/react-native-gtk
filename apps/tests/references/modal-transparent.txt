@@ -1,4 +1,4 @@
-application "rngtk-host" description="rngtk-host" [insensitive]
+application "rngtk-host" description="Modal" [insensitive]
   window "Modal" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic

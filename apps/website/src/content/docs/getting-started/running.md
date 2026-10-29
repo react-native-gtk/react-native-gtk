@@ -35,7 +35,8 @@ pnpm bundle:gtk
 where the host finds them. In a development build, with both `--bundle` and `--dev-server`,
 the bundle is the fallback when Metro is not running.
 
-`rngtk-host --help` lists every option.
+`rngtk-host --help` lists every option. They are a development build's: a release build runs
+the app it was built for, with its bundle, and takes only GApplication's own options.
 
 ## With the app's own executable
 

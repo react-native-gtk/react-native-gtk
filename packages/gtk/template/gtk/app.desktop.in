@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=@RNGTK_APP_TITLE@
+Exec=@CMAKE_INSTALL_FULL_BINDIR@/HelloWorld
+Icon=@RNGTK_APPLICATION_ID@
+Terminal=false
+# Where launchers list the app: see the Desktop Menu Specification's
+# categories.
+Categories=Utility;
+StartupNotify=true
+DBusActivatable=true
