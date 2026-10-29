@@ -124,7 +124,8 @@ export default function App() {
   style says otherwise.
 - **`ViewStackPage`**, a page of a view stack, which takes the size GTK gives it: its `name`,
   and what switchers show for it, its `title`, the icon theme's icon `iconName`, a
-  `badgeNumber`, and whether it `needsAttention`.
+  `badgeNumber`, and whether it `needsAttention`. In a view switcher sidebar, a page that
+  `startsSection` starts a new section, titled `sectionTitle`, if any.
 - **`ViewSwitcher`**, an `AdwViewSwitcher`, buttons that switch the view stack whose
   `nativeID` its `stack` gives, as a header bar's `titleWidget`, with its `policy`: `'wide'`
   shows icons beside titles, as in a header bar, and `'narrow'` above them.
@@ -147,6 +148,52 @@ export default function App() {
 ```
 
 <Screenshot name="adwaita-view-stack-bar" alt="A view stack with a view switcher in its header bar, and a view switcher bar below it" />
+
+- **`NavigationSplitView`**, an `AdwNavigationSplitView`: a sidebar beside its content, its
+  two children, `NavigationPage`s, in that order. While `collapsed`, as on narrow windows, it
+  shows one of them, the content while `showContent` is true, with a back button in the
+  content's header bar. When the user goes back to the sidebar, from that button, a swipe,
+  Escape, Alt+Left or the mouse's back button, it sends `onShowContentChange` with false, and
+  shows `showContent`'s page again unless the app changes it, as a `ViewStack` does with its
+  page. It fills its parent unless its style says otherwise.
+- **`ViewSwitcherSidebar`**, an `AdwViewSwitcherSidebar`: the pages of the view stack whose
+  `nativeID` its `stack` gives, as a sidebar's rows, with their icons, titles and badges, in
+  the sections the pages start. Its `mode` is `'sidebar'`, or `'page'`, boxed lists, for a
+  collapsed split view. When the user activates a row, the view stack switches to its page,
+  and the sidebar sends `onActivated`, even for the page shown already: a collapsed split view
+  then shows its content. It fills its parent unless its style says otherwise.
+
+```tsx
+const narrow = width < 400 * fontScale;
+
+<NavigationSplitView
+  collapsed={narrow}
+  showContent={showContent}
+  onShowContentChange={setShowContent}>
+  <NavigationPage title="Mail">
+    <ToolbarView topBar={<HeaderBar />}>
+      <ViewSwitcherSidebar
+        stack="mail"
+        mode={narrow ? 'page' : 'sidebar'}
+        onActivated={() => setShowContent(true)}
+      />
+    </ToolbarView>
+  </NavigationPage>
+  <NavigationPage title={title}>
+    <ToolbarView topBar={<HeaderBar />}>
+      <ViewStack nativeID="mail" visiblePage={page} onVisiblePageChange={setPage}>
+        {/* ViewStackPages */}
+      </ViewStack>
+    </ToolbarView>
+  </NavigationPage>
+</NavigationSplitView>
+```
+
+The [sidebar navigator](/guides/navigation/#sidebar) is built this way.
+
+<Screenshot name="adwaita-sidebar" alt="A split view with a view switcher sidebar, its pages in two sections, beside the page it shows" />
+
+<Screenshot name="adwaita-sidebar-collapsed" alt="A collapsed split view on a narrow window, showing its sidebar as boxed lists" />
 
 ## Using it
 

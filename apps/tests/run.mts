@@ -572,6 +572,61 @@ const SCENARIOS: Scenario[] = [
     textScale: 1.5,
     host: 'adwaita',
   },
+  // A sidebar navigator, its sidebar beside the screen it shows, with Inbox
+  // at (100, 73), Sent at (100, 117) and Archive at (100, 203), and the
+  // inbox's button at (304, 90).
+  {
+    name: 'adwaita-sidebar',
+    screen: 'Sidebar',
+    host: 'adwaita',
+    accessibility: true,
+  },
+  {
+    name: 'adwaita-sidebar-pick',
+    screen: 'Sidebar',
+    click: '100,117',
+    host: 'adwaita',
+  },
+  {
+    name: 'adwaita-sidebar-prevented',
+    screen: 'Sidebar',
+    click: '304,90;100,203',
+    host: 'adwaita',
+  },
+  // Collapsed on a narrow window: the sidebar, as a page, with Inbox at
+  // (180, 97) and Sent at (180, 152), then the screen picked there, even the
+  // one focused already, with a back button at (24, 23).
+  {
+    name: 'adwaita-sidebar-collapsed',
+    screen: 'Sidebar',
+    windowed: true,
+    resize: '360,500',
+    host: 'adwaita',
+  },
+  {
+    name: 'adwaita-sidebar-collapsed-pick',
+    screen: 'Sidebar',
+    windowed: true,
+    resize: '360,500',
+    click: '180,152',
+    host: 'adwaita',
+  },
+  {
+    name: 'adwaita-sidebar-collapsed-focused',
+    screen: 'Sidebar',
+    windowed: true,
+    resize: '360,500',
+    click: '180,97',
+    host: 'adwaita',
+  },
+  {
+    name: 'adwaita-sidebar-collapsed-back',
+    screen: 'Sidebar',
+    windowed: true,
+    resize: '360,500',
+    click: '180,152;24,23',
+    host: 'adwaita',
+  },
   // A header bar with what it shows at its start and end, centered in it.
   {
     name: 'adwaita-header-bar',

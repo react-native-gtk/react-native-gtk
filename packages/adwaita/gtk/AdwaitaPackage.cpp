@@ -3,6 +3,7 @@
 #include "HeaderBarComponentView.h"
 #include "HeaderBarSideComponentView.h"
 #include "NavigationPageComponentView.h"
+#include "NavigationSplitViewComponentView.h"
 #include "NavigationViewComponentView.h"
 #include "ToolbarViewComponentView.h"
 #include "ToolbarViewContentComponentView.h"
@@ -11,6 +12,7 @@
 #include "ViewStackPageComponentView.h"
 #include "ViewSwitcherBarComponentView.h"
 #include "ViewSwitcherComponentView.h"
+#include "ViewSwitcherSidebarComponentView.h"
 
 #include <adwaita.h>
 #include <react/renderer/components/RNGtkAdwaitaSpec/ComponentDescriptors.h>
@@ -55,6 +57,10 @@ class AdwaitaPackage : public Package {
     registry.add<NavigationPageComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<NavigationPageComponentView>(view);
     });
+    registry.add<AdwNavigationSplitViewComponentDescriptor>(
+        [](RngtkView* view) {
+          return std::make_shared<NavigationSplitViewComponentView>(view);
+        });
     registry.add<ToolbarViewComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<ToolbarViewComponentView>(view);
     });
@@ -73,6 +79,10 @@ class AdwaitaPackage : public Package {
     registry.add<ViewSwitcherBarComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<ViewSwitcherBarComponentView>(view);
     });
+    registry.add<AdwViewSwitcherSidebarComponentDescriptor>(
+        [](RngtkView* view) {
+          return std::make_shared<ViewSwitcherSidebarComponentView>(view);
+        });
   }
 
   void configureApplication(ApplicationConfig& config) override {

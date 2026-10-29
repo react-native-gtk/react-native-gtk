@@ -12,6 +12,7 @@ add_library(rngtk_adwaita STATIC
   HeaderBarSideComponentView.cpp
   NavigationPageComponentView.cpp
   NavigationPageShadowNode.cpp
+  NavigationSplitViewComponentView.cpp
   NavigationViewComponentView.cpp
   ToolbarViewComponentView.cpp
   ToolbarViewContentComponentView.cpp
@@ -22,7 +23,8 @@ add_library(rngtk_adwaita STATIC
   ViewStackPageShadowNode.cpp
   ViewSwitcherBarComponentView.cpp
   ViewSwitcherComponentView.cpp
-  ViewSwitcherShadowNode.cpp)
+  ViewSwitcherShadowNode.cpp
+  ViewSwitcherSidebarComponentView.cpp)
 add_library(rngtk::adwaita ALIAS rngtk_adwaita)
 target_include_directories(rngtk_adwaita PUBLIC include)
 target_link_libraries(rngtk_adwaita

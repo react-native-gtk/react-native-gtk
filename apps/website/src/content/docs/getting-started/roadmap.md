@@ -33,8 +33,8 @@ The packages grow to serve each kind of app:
 ## Adwaita
 
 The [Adwaita package](/guides/adwaita/) gains Adwaita's components, a few at a time, after
-the toolbar view, the header bar, the navigation view and the view stack with its switchers:
-a clamp, preference rows and banners.
+the toolbar view, the header bar, the navigation view, the view stack with its switchers and
+the navigation split view with its sidebar: a clamp, preference rows and banners.
 
 The package lives in this repository while the extension API changes, so one change updates
 both, and the tests cover both.
@@ -43,12 +43,9 @@ both, and the tests cover both.
 
 GNOME apps [navigate](/guides/navigation/) with libadwaita's own widgets, driven by React
 Navigation, as its `native-stack` is by `react-native-screens`. After the stack on the
-navigation view and the tabs on the view stack, `@react-native-gtk/adwaita-navigation` gains:
-
-- **A sidebar**, on a `NavigationSplitView` (`AdwNavigationSplitView`, and
-  `AdwOverlaySplitView`), a component of the Adwaita package.
-- **Transition events**, `transitionStart` and `transitionEnd`, from the pages' showing and
-  hiding.
+navigation view, the tabs on the view stack and the sidebar on the navigation split view,
+`@react-native-gtk/adwaita-navigation` gains **transition events**, `transitionStart` and
+`transitionEnd`, from the pages' showing and hiding.
 
 File-based routes, as Expo Router's, follow on top: Metro's `require.context` maps an `app/`
 directory to React Navigation's static configuration. Expo Router takes custom navigators

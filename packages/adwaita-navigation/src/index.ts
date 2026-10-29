@@ -1,6 +1,18 @@
 // React Navigation's navigators on libadwaita's widgets, for apps that link
 // the Adwaita package.
 export {
+  type AdwaitaSidebarTypeBag,
+  createAdwaitaSidebarNavigator,
+  createAdwaitaSidebarScreen,
+} from './createAdwaitaSidebarNavigator';
+export type {
+  AdwaitaSidebarNavigationEventMap,
+  AdwaitaSidebarNavigationOptions,
+  AdwaitaSidebarNavigationProp,
+  AdwaitaSidebarNavigatorProps,
+  AdwaitaSidebarScreenProps,
+} from './sidebarTypes';
+export {
   type AdwaitaStackTypeBag,
   createAdwaitaStackNavigator,
   createAdwaitaStackScreen,

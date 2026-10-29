@@ -1,6 +1,6 @@
 ---
 title: Navigation
-description: Navigate between screens with React Navigation, on libadwaita's navigation view.
+description: Navigate between screens with React Navigation, on libadwaita's navigation view, view stack and split view.
 ---
 
 import Screenshot from '../../../components/Screenshot.astro';
@@ -108,9 +108,60 @@ Its screens' options:
 
 <Screenshot name="adwaita-tabs-narrow" alt="A tab navigator on a narrow window, with the screen's title in the header bar and the tabs below the screen" />
 
+## Sidebar
+
+`createAdwaitaSidebarNavigator` is a sidebar navigator on a
+[`NavigationSplitView`](/guides/adwaita/#components), as GNOME's apps with a sidebar have:
+React Navigation's tab router, whose routes are a view stack's pages, beside a
+`ViewSwitcherSidebar` that lists them. On windows narrower than 400sp, as libadwaita's
+documentation collapses a split view, the window shows the sidebar as boxed lists, then the
+screen the user picks there, whose header bar has a back button to the sidebar. A pick the user
+makes is a sidebar item press: the screen's `sidebarItemPress` listeners can prevent it, as
+with drawer's `drawerItemPress`. Navigating to another screen from the app shows it too.
+
+```tsx
+const Sidebar = createAdwaitaSidebarNavigator<ParamList>();
+
+<Sidebar.Navigator sidebarTitle="Mail" sidebarHeaderRight={() => <MainMenu />}>
+  <Sidebar.Screen
+    name="Inbox"
+    component={InboxScreen}
+    options={{sidebarIconName: 'mail-unread-symbolic', sidebarBadge: unread}}
+  />
+  <Sidebar.Screen
+    name="Archive"
+    component={ArchiveScreen}
+    options={{
+      sidebarIconName: 'folder-symbolic',
+      sidebarStartsSection: true,
+      sidebarSectionTitle: 'Folders',
+    }}
+  />
+</Sidebar.Navigator>
+```
+
+The navigator's own props give the sidebar's header bar: its `sidebarTitle`, and what it
+shows at its start and end, `sidebarHeaderLeft` and `sidebarHeaderRight`, such as the app's
+main menu. Its screens' options:
+
+| Option | |
+| --- | --- |
+| `title` | The screen's title, which its header bar shows. The route's name without it. |
+| `sidebarLabel` | The screen's row's label, the title without it. |
+| `sidebarIconName` | The icon theme's icon the row shows. |
+| `sidebarBadge` | A number the row shows, such as unread messages. |
+| `sidebarStartsSection`, `sidebarSectionTitle` | Whether the row starts a section of the sidebar, and the section's title, if any. |
+| `headerShown` | Whether the screen is shown below a header bar. True by default. |
+| `headerLeft`, `headerRight` | What the screen's header bar shows at its start and end. |
+| `lazy` | Whether the screen renders only once it is first focused. True by default. |
+
+<Screenshot name="adwaita-sidebar-pick" alt="A sidebar navigator, with the screen picked in its sidebar beside it" />
+
+<Screenshot name="adwaita-sidebar-collapsed-pick" alt="A sidebar navigator on a narrow window, showing the screen picked, with a back button to the sidebar" />
+
 ## Using it
 
 Add it, with `@react-navigation/native` and the [Adwaita package](/guides/adwaita/), to the
 app's dependencies. It is JavaScript only, and needs no native project of its own.
 
-A sidebar on a split view comes next: see the [roadmap](/getting-started/roadmap/#navigation).
+Transition events come next: see the [roadmap](/getting-started/roadmap/#navigation).

@@ -17,6 +17,10 @@ export interface NativeProps extends ViewProps {
   badgeNumber?: CodegenTypes.WithDefault<CodegenTypes.Int32, 0>;
   // Whether switchers draw the user's attention to the page.
   needsAttention?: CodegenTypes.WithDefault<boolean, false>;
+  // Whether the page starts a section of a view switcher sidebar, and the
+  // section's title, if any.
+  startsSection?: CodegenTypes.WithDefault<boolean, false>;
+  sectionTitle?: CodegenTypes.WithDefault<string, ''>;
 }
 
 // A page of a view stack, which takes the size GTK gives it. The package's

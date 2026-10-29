@@ -8,9 +8,9 @@
 namespace rngtk {
 
 // Shows a ViewStackPage, a view the view stack it is a child of shows as a
-// page, whose AdwViewStackPage it gives its name, title, icon, badge and
-// whether it needs attention. GTK sizes the view, as the view stack sizes
-// its pages.
+// page, whose AdwViewStackPage it gives its name, title, icon, badge,
+// whether it needs attention, and the section it starts. GTK sizes the view, as
+// the view stack sizes its pages.
 class ViewStackPageComponentView : public ComponentView {
  public:
   explicit ViewStackPageComponentView(RngtkView* view);

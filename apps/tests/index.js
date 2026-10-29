@@ -23,6 +23,7 @@ import StackScreen from './screens/StackScreen';
 import ToolbarBarsScreen from './screens/ToolbarBarsScreen';
 import ToolbarScreen from './screens/ToolbarScreen';
 import Shadows from './screens/Shadows';
+import SidebarScreen from './screens/SidebarScreen';
 import TabsScreen from './screens/TabsScreen';
 import Text from './screens/Text';
 import TextInput from './screens/TextInput';
@@ -57,6 +58,7 @@ const screens = {
   Toolbar: ToolbarScreen,
   ToolbarBars: ToolbarBarsScreen,
   Shadows,
+  Sidebar: SidebarScreen,
   Text,
   TextInput,
   Touch,

@@ -1,0 +1,94 @@
+application "rngtk-adwaita-host" description="rngtk-adwaita-host" [insensitive]
+  window "Sidebar" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+                group actions=navigation.pop
+                  generic
+                    group "Mail"
+                      generic
+                        generic
+                          group
+                            generic
+                              generic
+                                generic
+                                  generic
+                                    generic [focusable]
+                                      generic
+                                        generic
+                                          list [focusable]
+                                            list item [focusable, selected]
+                                              generic
+                                                generic
+                                                  label "Inbox" text="Inbox" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                                generic
+                                                  label "3" text="3" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                            list item [focusable]
+                                              generic
+                                                generic
+                                                  label "Sent" text="Sent" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                            list item [focusable]
+                                              generic
+                                                generic
+                                                  label "Archive" text="Archive" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                            list item [focusable]
+                                              generic
+                                                generic
+                                                  label "Spam" text="Spam" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                            group
+                                              tab panel
+                                                generic
+                                                  label "Folders" text="Folders" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                              tab panel
+                            group
+                              generic
+                                generic
+                                  generic
+                                    group
+                                      generic
+                                        generic
+                                          generic
+                                          generic
+                                            label "Mail" text="Mail" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                          generic
+                            group
+                              generic
+                                generic
+                  generic
+                    group "Inbox"
+                      generic
+                        generic
+                          group
+                            generic
+                              generic
+                                group
+                                  tab panel "Inbox"
+                                    generic
+                                      group "Lock archive" [focusable] actions=view.activate
+                                        label "Lock archive"
+                                      label "Focused: Inbox"
+                                  tab panel "Sent"
+                                  tab panel "Archive"
+                                  tab panel "Spam"
+                            group
+                              generic
+                                generic
+                                  generic
+                                    group
+                                      generic
+                                        generic
+                                          generic
+                                          generic
+                                            label "Inbox" text="Inbox" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                          generic
+                                            generic
+                                              group
+                                                button "Minimize" description="Minimize the window" [focusable] actions=Click
+                                                button "Maximize" description="Maximize the window" [focusable] actions=Click
+                                                button "Close" description="Close the window" [focusable] actions=Click
+                            group
+                              generic
+                                generic

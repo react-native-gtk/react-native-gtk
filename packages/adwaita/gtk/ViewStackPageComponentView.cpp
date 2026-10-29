@@ -31,6 +31,9 @@ void ViewStackPageComponentView::updatePage(
   adw_view_stack_page_set_badge_number(
       page_, static_cast<guint>(std::max(0, props.badgeNumber)));
   adw_view_stack_page_set_needs_attention(page_, props.needsAttention);
+  adw_view_stack_page_set_starts_section(page_, props.startsSection);
+  adw_view_stack_page_set_section_title(
+      page_, props.sectionTitle.empty() ? nullptr : props.sectionTitle.c_str());
 }
 
 void ViewStackPageComponentView::updateState(
