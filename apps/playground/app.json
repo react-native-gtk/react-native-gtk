@@ -2,6 +2,7 @@
   "name": "Playground",
   "displayName": "Playground",
   "gtk": {
-    "applicationId": "io.github.react_native_gtk.Playground"
+    "applicationId": "io.github.react_native_gtk.Playground",
+    "window": {"minimumWidth": 360, "minimumHeight": 294}
   }
 }

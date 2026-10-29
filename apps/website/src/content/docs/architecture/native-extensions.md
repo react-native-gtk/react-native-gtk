@@ -264,8 +264,8 @@ gtk/
 
 The platform's `react-native.config.js` (`cli/`):
 
-- `projectConfig` finds `gtk/`, and reads the app's name, display name and application ID
-  from `app.json`.
+- `projectConfig` finds `gtk/`, and reads the app's name, display name, application ID and
+  window sizes from `app.json`.
 - `dependencyConfig` returns a dependency's `gtk/` directory, CMake target, and the header
   and factory function of its package, from the dependency's `react-native.config.js`, and its
   `codegenConfig`.

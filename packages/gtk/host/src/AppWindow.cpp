@@ -2,22 +2,23 @@
 
 namespace rngtk {
 
-namespace {
-
-constexpr int kDefaultWidth = 800;
-constexpr int kDefaultHeight = 600;
-
-} // namespace
-
 AppWindow::AppWindow(
     GtkApplication* application,
     const std::string& title,
+    WindowSize size,
+    WindowSize minimumSize,
     std::shared_ptr<WindowState> windowState,
     const CreateWindow& createWindow)
-    : overlay_(gtk_overlay_new()), windowState_(std::move(windowState)) {
+    : overlay_(gtk_overlay_new()),
+      size_(size),
+      windowState_(std::move(windowState)) {
   window_ = GTK_WINDOW(g_object_ref(createWindow(application, overlay_)));
   gtk_window_set_title(window_, title.c_str());
-  gtk_window_set_default_size(window_, kDefaultWidth, kDefaultHeight);
+  gtk_window_set_default_size(window_, size.width, size.height);
+  // As libadwaita's apps set it: the window's content does not, as React
+  // Native's layout has no minimum size.
+  gtk_widget_set_size_request(
+      GTK_WIDGET(window_), minimumSize.width, minimumSize.height);
   g_signal_connect(window_, "realize", G_CALLBACK(onRealize), this);
   g_signal_connect(
       window_, "notify::is-active", G_CALLBACK(onActivitySourceChanged), this);
@@ -97,10 +98,10 @@ WindowState::Metrics AppWindow::metrics() const {
   const int height =
       surfaceView_ != nullptr ? gtk_widget_get_height(surfaceView_) : 0;
   return WindowState::Metrics{
-      // The default size until the window is first allocated.
+      // The size it opens at until the window is first allocated.
       .window =
-          {.width = static_cast<Float>(width > 0 ? width : kDefaultWidth),
-           .height = static_cast<Float>(height > 0 ? height : kDefaultHeight)},
+          {.width = static_cast<Float>(width > 0 ? width : size_.width),
+           .height = static_cast<Float>(height > 0 ? height : size_.height)},
       .screen =
           {.width = static_cast<Float>(screen.width),
            .height = static_cast<Float>(screen.height)},

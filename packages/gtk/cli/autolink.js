@@ -27,6 +27,24 @@ function cmakePath(file) {
 }
 
 /**
+ * What sets the window's sizes app.json gives, leaving App's defaults for
+ * the rest.
+ *
+ * @param {Record<string, number>} window
+ */
+function windowSizeLines(window) {
+  const fields = {
+    width: 'windowSize.width',
+    height: 'windowSize.height',
+    minimumWidth: 'minimumWindowSize.width',
+    minimumHeight: 'minimumWindowSize.height',
+  };
+  return Object.entries(fields)
+    .filter(([key]) => window[key] != null)
+    .map(([key, field]) => `  app.${field} = ${window[key]};`);
+}
+
+/**
  * @param {string[]} _argv
  * @param {import('@react-native-community/cli-types').Config} ctx
  * @param {{output: string}} args
@@ -115,6 +133,7 @@ function autolink(_argv, ctx, args) {
       `  app.name = ${JSON.stringify(project.name ?? '')};`,
       `  app.title = ${JSON.stringify(project.displayName ?? '')};`,
       `  app.applicationId = ${JSON.stringify(project.applicationId ?? '')};`,
+      ...windowSizeLines(project.window ?? {}),
       ...packages.map(
         ({gtk}) => `  app.packages.push_back(${gtk.packageFactory}());`,
       ),

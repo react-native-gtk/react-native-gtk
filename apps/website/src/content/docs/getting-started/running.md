@@ -40,8 +40,8 @@ the bundle is the fallback when Metro is not running.
 ## With the app's own executable
 
 An app with a [native project](/guides/native-packages/) has an executable of its own, which
-runs it with its native packages, and knows its name and application ID from `app.json`. The
-host's build builds the playground's:
+runs it with its native packages, and knows its name, application ID and window size from
+`app.json`. The host's build builds the playground's:
 
 ```sh
 ./build/host/playground/bin/Playground      # from Metro, as a development build

@@ -38,8 +38,10 @@ constexpr SurfaceId kLogBoxSurfaceId = 11;
 
 struct Host {
   rngtk::Options options;
-  // The window's title.
+  // The window's title, and its size as it opens and least size.
   std::string title;
+  rngtk::WindowSize windowSize;
+  rngtk::WindowSize minimumWindowSize;
   std::vector<std::unique_ptr<rngtk::Package>> packages;
   // What the packages changed, with the host's defaults for the rest.
   rngtk::ApplicationConfig config;
@@ -118,7 +120,12 @@ void onActivate(GtkApplication* application, gpointer data) {
   }
   const auto& options = host->options;
   host->window = std::make_unique<rngtk::AppWindow>(
-      application, host->title, host->windowState, host->config.createWindow);
+      application,
+      host->title,
+      host->windowSize,
+      host->minimumWindowSize,
+      host->windowState,
+      host->config.createWindow);
   host->screenReaderStatus =
       std::make_unique<rngtk::ScreenReaderStatus>(host->windowState);
 
@@ -268,6 +275,8 @@ int runHost(int argc, char** argv, App app) {
   Host host{
       .options = std::move(*options),
       .title = title,
+      .windowSize = app.windowSize,
+      .minimumWindowSize = app.minimumWindowSize,
       .packages = std::move(app.packages),
       .config = std::move(*config)};
   auto* application = GTK_APPLICATION(g_object_new(

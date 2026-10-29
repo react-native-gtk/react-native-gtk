@@ -11,6 +11,12 @@
 
 namespace rngtk {
 
+// A window's size, in logical pixels, its title bar included.
+struct WindowSize {
+  int width;
+  int height;
+};
+
 // What an app's executable runs: the app, as its app.json describes it, and
 // its native packages. `react-native autolink-gtk` writes an app's
 // (linkedApp()).
@@ -24,6 +30,14 @@ struct App {
   // org.example.MyApp, or empty for none. The desktop knows the app by it,
   // and a second launch shows the running app's window.
   std::string applicationId;
+  // The window's size as it opens (app.json's `gtk.window`: `width` and
+  // `height`).
+  WindowSize windowSize{.width = 800, .height = 600};
+  // The least size the user can resize the window to (`minimumWidth` and
+  // `minimumHeight`), or -1 for the window's own: what its content needs,
+  // which React Native's layout does not tell GTK, and at least 360 by 200
+  // in an Adwaita app.
+  WindowSize minimumWindowSize{.width = -1, .height = -1};
   // The bundle file the app runs unless the command line says otherwise,
   // relative to the executable's directory. Empty, or a file that does not
   // exist, as in a development build, loads the app from Metro.

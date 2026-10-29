@@ -1,0 +1,10 @@
+{
+  "gtk": {
+    "window": {
+      "width": 640,
+      "height": 480,
+      "minimumWidth": 360,
+      "minimumHeight": 294
+    }
+  }
+}

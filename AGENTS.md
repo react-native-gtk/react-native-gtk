@@ -125,4 +125,4 @@ To upgrade React Native, follow `guides/contributing.md`.
 | `./build/host/playground/bin/Playground` | Run it with its own executable, from its `gtk/` project |
 | `pnpm docs:dev` / `pnpm docs:build` | Preview the website, or build it |
 | `RNGTK_SCREENSHOT=out.png [RNGTK_SCREENSHOT_DELAY=<ms>] ./build/host/rngtk-host …` | Save the window to a PNG, then quit. Use it to check rendering |
-| `RNGTK_TYPE=<text> RNGTK_HOVER=<x>,<y>[;…] RNGTK_CLICK=<x>,<y>[,<ms>[,<button>]][;…] RNGTK_FOCUS=<next\|previous\|activate>[;…]` | Simulate typing, then hovering, clicking and focus moves, in development builds. Use it to check input (`guides/testing.md`) |
+| `RNGTK_RESIZE=<width>,<height>[;…] RNGTK_TYPE=<text> RNGTK_HOVER=<x>,<y>[;…] RNGTK_CLICK=<x>,<y>[,<ms>[,<button>]][;…] RNGTK_FOCUS=<next\|previous\|activate>[;…]` | Simulate resizing the window, then typing, hovering, clicking and focus moves, in development builds. Use it to check input and layout (`guides/testing.md`) |

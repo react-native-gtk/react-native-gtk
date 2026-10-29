@@ -2,6 +2,8 @@
 
 #include "WindowState.h"
 
+#include <rngtk/Host.h>
+
 #include <gtk/gtk.h>
 
 #include <functional>
@@ -18,13 +20,16 @@ namespace rngtk {
 class AppWindow {
  public:
   // Creates the window, with `content` as its content
-  // (ApplicationConfig::createWindow).
+  // (ApplicationConfig::createWindow), at `size`, with `minimumSize` as the
+  // least the user can resize it to (App::windowSize, minimumWindowSize).
   using CreateWindow = std::function<
       GtkWindow*(GtkApplication* application, GtkWidget* content)>;
 
   AppWindow(
       GtkApplication* application,
       const std::string& title,
+      WindowSize size,
+      WindowSize minimumSize,
       std::shared_ptr<WindowState> windowState,
       const CreateWindow& createWindow);
   ~AppWindow();
@@ -78,6 +83,8 @@ class AppWindow {
   // Holds the surface view, and what shows over it.
   GtkWidget* overlay_;
   GtkWidget* surfaceView_{nullptr};
+  // The size the window opens at.
+  WindowSize size_;
   std::shared_ptr<WindowState> windowState_;
 };
 

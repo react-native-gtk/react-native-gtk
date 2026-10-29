@@ -19,7 +19,10 @@ The host runs in a headless Weston, with one font, fixed GTK settings, and GTK's
 renderer on Mesa's software driver, so screenshots depend on neither your desktop nor your GPU.
 Scenarios run side by side, half as many as the processors, up to 8 (`--jobs`), each worker
 with a Weston of its own, as the window's focus is the compositor's; the development scenarios
-then run one at a time, with nothing else running. A scenario can set the desktop's text
+then run one at a time, with nothing else running. Weston's kiosk shell shows the window full
+screen, 800 by 600, without its title bar; a windowed scenario (`windowed`) runs under its
+desktop shell instead, where the window takes its own size, with its title bar, and can
+resize it (`resize`). A scenario can set the desktop's text
 scaling (`textScale`) and color scheme (`colorScheme`), and run as an Adwaita app (`host:
 'adwaita'`), with `rngtk-adwaita-host`, or with the tests app's own executable (`host: 'app'`),
 which links the tests' native package. A development scenario (`dev`) runs from Metro, which
@@ -48,8 +51,11 @@ committing it: a reference that shows a bug makes the bug the expected result.
 The host simulates input from environment variables, which the tests use and which help when
 checking a change by hand. Only development (Debug) builds have them, as Android and iOS keep
 their development tools to debug builds; a release build ignores the variables. After the
-app opens, they type, then hover, then click, then move the focus:
+app opens, they resize the window, then type, then hover, then click, then move the focus:
 
+- `RNGTK_RESIZE=<width>,<height>[;…]` resizes the window to those sizes, its title bar
+  included, as the user would, down to its minimum size. A compositor that shows windows full
+  screen, such as Weston's kiosk shell, keeps their size.
 - `RNGTK_TYPE=<text>` types into the focused text input; a newline presses Return.
 - `RNGTK_HOVER=<x>,<y>[;…]` moves the pointer through those points.
 - `RNGTK_CLICK=<x>,<y>[,<milliseconds>[,<button>]][;…]` clicks those points with the mouse,

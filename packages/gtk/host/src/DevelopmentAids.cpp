@@ -39,6 +39,35 @@ void runAfter(guint delayMs, std::function<void()> task) {
       [](gpointer data) { delete static_cast<Task*>(data); });
 }
 
+// Starts resizing `start` milliseconds after the surface opens. Returns when
+// the last resize happens.
+guint scheduleResizes(
+    GtkWindow* window,
+    const std::string& sizes,
+    guint start) {
+  guint time = start;
+  size_t position = 0;
+  while (position < sizes.size()) {
+    const size_t separator = std::min(sizes.find(';', position), sizes.size());
+    const std::string text = sizes.substr(position, separator - position);
+    position = separator + 1;
+    int width = 0;
+    int height = 0;
+    if (std::sscanf(text.c_str(), "%d,%d", &width, &height) != 2) {
+      std::cerr << "Sizes in RNGTK_RESIZE must be <width>,<height>, not "
+                << text << '\n';
+      continue;
+    }
+    // A shown window takes its new default size, as the user resizing it
+    // would, down to its minimum size.
+    runAfter(time, [window, width, height] {
+      gtk_window_set_default_size(window, width, height);
+    });
+    time += kTimeBetweenInputsMs;
+  }
+  return time - kTimeBetweenInputsMs;
+}
+
 // Starts moving `start` milliseconds after the surface opens. Returns when
 // the last move happens.
 guint scheduleHovers(
@@ -387,6 +416,9 @@ void startDevelopmentAids(
   const auto nextInputTime = [&lastInput] {
     return lastInput == 0 ? kInputDelayMs : lastInput + kTimeBetweenInputsMs;
   };
+  if (const char* sizes = g_getenv("RNGTK_RESIZE")) {
+    lastInput = scheduleResizes(window, sizes, nextInputTime());
+  }
   if (const char* text = g_getenv("RNGTK_TYPE")) {
     lastInput = nextInputTime();
     runAfter(lastInput, [window, text = std::string(text)] {

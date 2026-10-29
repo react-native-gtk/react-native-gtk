@@ -13,12 +13,17 @@ const path = require('node:path');
 const APPLICATION_ID =
   /^[A-Za-z_-][A-Za-z0-9_-]*(\.[A-Za-z_-][A-Za-z0-9_-]*)+$/;
 
+// The sizes app.json's `gtk.window` may give, in logical pixels.
+const WINDOW_SIZES = ['width', 'height', 'minimumWidth', 'minimumHeight'];
+
 /**
  * An app's native project: its `gtk/` directory, as `android/` and `ios/`,
  * or none, and the app as its app.json describes it:
  *
  *   {"name": "MyApp", "displayName": "My App",
- *    "gtk": {"applicationId": "org.example.MyApp"}}
+ *    "gtk": {"applicationId": "org.example.MyApp",
+ *            "window": {"width": 800, "height": 600,
+ *                       "minimumWidth": 360, "minimumHeight": 294}}}
  *
  * @param {string} projectRoot
  * @param {{sourceDir?: string} | void} params The app's
@@ -40,11 +45,27 @@ function projectConfig(projectRoot, params) {
         'org.example.MyApp.',
     );
   }
+  const window = appJson.gtk?.window ?? {};
+  for (const [key, value] of Object.entries(window)) {
+    if (!WINDOW_SIZES.includes(key)) {
+      throw new Error(
+        `${appJsonPath}: gtk.window has ${key}, which is none of ` +
+          `${WINDOW_SIZES.join(', ')}.`,
+      );
+    }
+    if (!Number.isInteger(value) || value <= 0) {
+      throw new Error(
+        `${appJsonPath}: gtk.window.${key} is ${JSON.stringify(value)}, ` +
+          'not a number of pixels.',
+      );
+    }
+  }
   return {
     sourceDir,
     name: appJson.name ?? null,
     displayName: appJson.displayName ?? null,
     applicationId,
+    window,
   };
 }
 

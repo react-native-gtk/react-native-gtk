@@ -32,12 +32,19 @@ desktop knows it by its application ID, a reverse domain name that GTK apps have
 {
   "name": "MyApp",
   "displayName": "My App",
-  "gtk": {"applicationId": "org.example.MyApp"}
+  "gtk": {
+    "applicationId": "org.example.MyApp",
+    "window": {"width": 800, "height": 600, "minimumWidth": 360, "minimumHeight": 294}
+  }
 }
 ```
 
 With an application ID, launching the app again shows the running app's window rather than a
-second one. A development build, the default (`-DCMAKE_BUILD_TYPE=Debug`), loads the app from
+second one. The window opens at `width` by `height`, 800 by 600 without them, and the user can
+resize it down to `minimumWidth` by `minimumHeight`, in logical pixels, its title bar included.
+Unlike GTK's widgets, React Native's layout gives the window no minimum size, so give the
+least size the app's screens fit in: GNOME's apps fit 360 by 294, and an Adwaita app's
+window is at least 360 by 200 without one. A development build, the default (`-DCMAKE_BUILD_TYPE=Debug`), loads the app from
 Metro; others, such as `-DCMAKE_BUILD_TYPE=Release`, bundle its JavaScript and assets into
 `share/MyApp`, next to `bin/`, and run the bundle (`-DRNGTK_BUNDLE` overrides it). `cmake --install build/gtk --prefix <prefix>` installs
 the executable, the bundle and the host's shared libraries. The command line can still ask

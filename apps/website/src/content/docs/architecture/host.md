@@ -208,8 +208,10 @@ on the main thread, so the views take the frames of that size in the same frame.
 `WindowState` holds what `Dimensions`, `PixelRatio` and `AppState` report: the window's and
 the screen's sizes, the scale, the font scale from GTK's text scaling, and the window's focus
 and visibility. `Appearance` reports and sets GTK's color scheme, so GTK's widgets follow the
-app's. A package can create the window itself (`createWindow`), as the Adwaita package makes
-it an `AdwApplicationWindow`.
+app's. The window opens at the size the app gives (`App::windowSize`), and its minimum size is
+the app's too (`minimumWindowSize`), as libadwaita's apps set theirs: the surface's root view
+measures as nothing, as React Native's layout has no minimum size. A package can create the
+window itself (`createWindow`), as the Adwaita package makes it an `AdwApplicationWindow`.
 
 ## Native modules
 

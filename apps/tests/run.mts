@@ -47,6 +47,12 @@ type Scenario = {
   textScale?: number;
   // The desktop's color scheme.
   colorScheme?: 'light' | 'dark';
+  // Runs the window at its own size, under Weston's desktop shell, rather
+  // than full screen, as the kiosk shell shows it, with its title bar.
+  windowed?: true;
+  // Resizes the window to these sizes, one after the other, before any
+  // input: <width>,<height>[;...] (RNGTK_RESIZE). Needs windowed.
+  resize?: string;
   // What runs the screen instead of rngtk-host: rngtk-adwaita-host, with the
   // Adwaita package, or the tests app's executable, built from its gtk/
   // project, which links its native package.
@@ -72,6 +78,9 @@ type DesktopSettings = {textScale: number; colorScheme: 'light' | 'dark'};
 // window's focus and the host's files are its own.
 type Environment = {
   env: Record<string, string>;
+  // The worker's Weston with the desktop shell, for windowed scenarios, if
+  // it has one.
+  windowedDisplay?: string;
   // The address of the worker's accessibility bus, if it has one.
   accessibilityBus?: string;
   // GTK's configuration directory for some desktop settings.
@@ -106,6 +115,7 @@ const TEST_SERVER_PORT = 47613;
 const RESULTS_DIR = path.join(APP_DIR, 'build/results');
 
 // The size of Weston's output, which the kiosk shell gives the window.
+// Windowed, the desktop shell lets it take its own.
 const SCREEN_WIDTH = 800;
 const SCREEN_HEIGHT = 600;
 const SCENARIO_TIMEOUT_MS = 60_000;
@@ -188,6 +198,18 @@ const SCENARIOS: Scenario[] = [
   {name: 'linking', screen: 'Linking'},
   {name: 'window', screen: 'Window'},
   {name: 'window-large-text', screen: 'Window', textScale: 1.25},
+  // The window resized, which lays the surface out at its new size.
+  {name: 'window-resized', screen: 'Window', windowed: true, resize: '500,400'},
+  // The tests app's window, at the size its app.json opens it at, then
+  // resized below the minimum size it gives, which it stops at.
+  {name: 'window-app-size', screen: 'Window', windowed: true, host: 'app'},
+  {
+    name: 'window-minimum-size',
+    screen: 'Window',
+    windowed: true,
+    resize: '200,150',
+    host: 'app',
+  },
   // Toggles the controlled switch on, then off, then on.
   {name: 'controls-toggle', screen: 'Controls', click: '44,44;44,44;44,44'},
   // Inside each button's transformed shape, then inside its untransformed
@@ -643,6 +665,7 @@ async function main() {
   const queue = scenarios.filter(scenario => scenario.dev !== true);
   const environments = await createEnvironments(
     Math.max(1, Math.min(jobs, queue.length)),
+    scenarios.some(scenario => scenario.windowed === true),
     scenarios.some(scenario => scenario.accessibility === true),
   );
   const testServer = await startTestServer();
@@ -712,12 +735,14 @@ function defaultJobs(): number {
   return Math.max(1, Math.min(8, Math.floor(os.availableParallelism() / 2)));
 }
 
-// Starts a headless Weston for each of `count` workers, with an
-// accessibility bus if `accessibility`, and writes the configuration that
+// Starts a headless Weston for each of `count` workers, with another with
+// the desktop shell if `windowed`, and an accessibility bus if
+// `accessibility`, and writes the configuration that
 // makes the host's rendering independent of the machine, which the workers
 // share.
 async function createEnvironments(
   count: number,
+  windowed: boolean,
   accessibility: boolean,
 ): Promise<Environments> {
   const lavapipe = fs.existsSync(VULKAN_DRIVERS_DIR)
@@ -793,37 +818,45 @@ async function createEnvironments(
     const home = path.join(directory, `worker-${index}`);
     const runtimeDir = path.join(home, 'runtime');
     fs.mkdirSync(runtimeDir, {recursive: true, mode: 0o700});
-    const socket = 'wayland-rngtk-tests';
-    const weston = childProcess.spawn(
-      'weston',
-      [
-        '--backend=headless',
-        '--renderer=pixman',
-        '--shell=kiosk',
-        `--width=${SCREEN_WIDTH}`,
-        `--height=${SCREEN_HEIGHT}`,
-        `--socket=${socket}`,
-        '--idle-time=0',
-        `--log=${path.join(home, 'weston.log')}`,
-      ],
-      {env: {...process.env, XDG_RUNTIME_DIR: runtimeDir}, stdio: 'ignore'},
-    );
-    daemons.push(weston);
-    const socketPath = path.join(runtimeDir, socket);
-    const deadline = Date.now() + 10_000;
-    while (!fs.existsSync(socketPath)) {
-      if (weston.exitCode != null || Date.now() > deadline) {
-        const log = fs.readFileSync(path.join(home, 'weston.log'), 'utf8');
-        dispose();
-        fail(`Weston did not start:\n${log}`);
+    // Resolves to the Wayland display of a Weston with `shell`.
+    const startWeston = async (shell: 'kiosk' | 'desktop') => {
+      const socket = `wayland-rngtk-tests-${shell}`;
+      const log = path.join(home, `weston-${shell}.log`);
+      const weston = childProcess.spawn(
+        'weston',
+        [
+          '--backend=headless',
+          '--renderer=pixman',
+          `--shell=${shell}`,
+          `--width=${SCREEN_WIDTH}`,
+          `--height=${SCREEN_HEIGHT}`,
+          `--socket=${socket}`,
+          '--idle-time=0',
+          `--log=${log}`,
+        ],
+        {env: {...process.env, XDG_RUNTIME_DIR: runtimeDir}, stdio: 'ignore'},
+      );
+      daemons.push(weston);
+      const socketPath = path.join(runtimeDir, socket);
+      const deadline = Date.now() + 10_000;
+      while (!fs.existsSync(socketPath)) {
+        if (weston.exitCode != null || Date.now() > deadline) {
+          const output = fs.readFileSync(log, 'utf8');
+          dispose();
+          fail(`Weston did not start:\n${output}`);
+        }
+        await new Promise(resolve => setTimeout(resolve, 100));
       }
-      await new Promise(resolve => setTimeout(resolve, 100));
-    }
+      return socket;
+    };
+    const socket = await startWeston('kiosk');
+    const windowedDisplay = windowed ? await startWeston('desktop') : undefined;
     const accessibilityBus = accessibility
       ? await startAccessibilityBus(home, daemons)
       : undefined;
     return {
       accessibilityBus,
+      windowedDisplay,
       env: {
         PATH: process.env.PATH ?? '',
         HOME: home,
@@ -1223,6 +1256,12 @@ async function runScenario(
     ...environment.env,
     RNGTK_SCREENSHOT: screenshot,
   };
+  if (scenario.windowed === true) {
+    env.WAYLAND_DISPLAY = environment.windowedDisplay ?? '';
+  }
+  if (scenario.resize != null) {
+    env.RNGTK_RESIZE = scenario.resize;
+  }
   if (scenario.type != null) {
     env.RNGTK_TYPE = scenario.type;
   }
