@@ -1,7 +1,7 @@
 #include "components/ImageComponentView.h"
 
-#include "MainThread.h"
 #include "mounting/ViewPropsConversions.h"
+#include "runtime/MainThread.h"
 
 #include <algorithm>
 #include <cstdlib>

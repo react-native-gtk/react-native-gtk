@@ -104,6 +104,30 @@ module.exports = {
 The tests' package, in `apps/tests/test-package`, is a small example: a module and a
 component, with specs in TypeScript, implemented in C++.
 
+## Native modules
+
+A module's spec, written with `TurboModuleRegistry` as on Android and iOS, becomes a C++ spec
+that the module implements. The package gives the module for each React instance from
+`getTurboModule`, as Android's packages do from `getModule`:
+
+```cpp
+std::shared_ptr<facebook::react::TurboModule> getTurboModule(
+    const std::string& name,
+    const rngtk::ReactContext& context) override {
+  if (name == MyModule::kModuleName) {
+    return std::make_shared<MyModule>(context.jsInvoker());
+  }
+  return nullptr;
+}
+```
+
+The instance asks once for each module, and keeps it. Its `ReactContext`
+(`<rngtk/ReactContext.h>`), as Android's `ReactApplicationContext`, gives the module its
+JavaScript (`jsInvoker`), what the host shares with it (`contextContainer`), and the
+instance's other modules (`getTurboModule`). A module that keeps the context holds it weakly
+(`weak_from_this`), as the instance holds its modules. The module's methods run on the
+JavaScript thread.
+
 ## Native components
 
 A component's spec is a `*NativeComponent.ts` file, as on Android and iOS, which declares its

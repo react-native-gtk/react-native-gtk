@@ -1,7 +1,7 @@
 #pragma once
 
-#include "AppWindow.h"
-#include "WeakWidget.h"
+#include "app/AppWindow.h"
+#include "devsupport/WeakWidget.h"
 
 #include <gtk/gtk.h>
 #include <react/renderer/graphics/Color.h>

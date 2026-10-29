@@ -1,6 +1,6 @@
 #pragma once
 
-#include "WindowState.h"
+#include "app/WindowState.h"
 #include "mounting/GtkMountingManager.h"
 
 #include <FBReactNativeSpec/FBReactNativeSpecJSI.h>

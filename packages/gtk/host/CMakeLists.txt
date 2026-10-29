@@ -65,21 +65,17 @@ include(Packages)
 # The host, as a library that apps and their native packages build on. Its
 # public API is in include/rngtk; the rest is private.
 add_library(rngtk_host STATIC
-  src/AppWindow.cpp
-  src/Host.cpp
-  src/GtkEventBeat.cpp
-  src/MainLoopObserver.cpp
-  src/MainThread.cpp
-  src/MessageThread.cpp
-  src/Options.cpp
-  src/Packages.cpp
-  src/ReactHost.cpp
-  src/ReactSurface.cpp
-  src/ScreenReaderStatus.cpp
-  src/TimerRegistry.cpp
-  src/WindowState.cpp
+  src/CorePackage.cpp
+  src/app/AppWindow.cpp
+  src/app/Host.cpp
+  src/app/Options.cpp
+  src/app/Packages.cpp
+  src/app/ScreenReaderStatus.cpp
+  src/app/WindowState.cpp
+  src/blob/BlobModule.cpp
+  src/blob/BlobStore.cpp
+  src/blob/FileReaderModule.cpp
   src/components/ActivityIndicatorComponentView.cpp
-  src/components/CorePackage.cpp
   src/components/ImageComponentView.cpp
   src/components/ModalHostViewComponentView.cpp
   src/components/ParagraphComponentView.cpp
@@ -91,23 +87,18 @@ add_library(rngtk_host STATIC
   src/components/textinput/SingleLineTextInputEditor.cpp
   src/components/textinput/TextInputEditor.cpp
   src/images/ImageLoader.cpp
+  src/images/ImageLoaderModule.cpp
   src/input/SurfacePointerHandler.cpp
   src/input/SurfaceTouchHandler.cpp
   src/modules/AccessibilityManagerModule.cpp
   src/modules/AlertModule.cpp
-  src/modules/AnimatedModuleProvider.cpp
+  src/modules/AnimatedModule.cpp
   src/modules/AppStateModule.cpp
   src/modules/AppearanceModule.cpp
-  src/modules/BlobModule.cpp
   src/modules/DeviceInfoModule.cpp
   src/modules/ExceptionsManagerModule.cpp
-  src/modules/FileReaderModule.cpp
-  src/modules/ImageLoaderModule.cpp
   src/modules/LinkingModule.cpp
-  src/modules/ModuleProviders.cpp
-  src/modules/NetworkingModule.cpp
   src/modules/PlatformConstantsModule.cpp
-  src/modules/WebSocketModule.cpp
   src/mounting/ComponentView.cpp
   src/mounting/ComponentViewFactory.cpp
   src/mounting/GtkMountingManager.cpp
@@ -118,11 +109,20 @@ add_library(rngtk_host STATIC
   src/mounting/ViewPropsConversions.cpp
   src/mounting/ViewWidget.cpp
   src/mounting/WidgetStyle.cpp
-  src/network/BlobStore.cpp
   src/network/HttpRequest.cpp
   src/network/LocalResources.cpp
   src/network/NetworkThread.cpp
-  src/network/TextDecoder.cpp)
+  src/network/NetworkingModule.cpp
+  src/network/TextDecoder.cpp
+  src/network/WebSocketModule.cpp
+  src/runtime/GtkEventBeat.cpp
+  src/runtime/MainLoopObserver.cpp
+  src/runtime/MainThread.cpp
+  src/runtime/MessageThread.cpp
+  src/runtime/ReactHost.cpp
+  src/runtime/ReactSurface.cpp
+  src/runtime/TimerRegistry.cpp
+  src/runtime/TurboModuleManager.cpp)
 add_library(rngtk::host ALIAS rngtk_host)
 # What helps while developing, in development (Debug) builds only (RNGTK_DEV,
 # as iOS's RCT_DEV), as Android and iOS keep their development tools to debug
@@ -131,8 +131,8 @@ add_library(rngtk::host ALIAS rngtk_host)
 # that RNGTK_* variables would drive.
 target_sources(rngtk_host
   PRIVATE
-    $<$<CONFIG:Debug>:src/AccessibilityTree.cpp>
-    $<$<CONFIG:Debug>:src/DevelopmentAids.cpp>
+    $<$<CONFIG:Debug>:src/devsupport/AccessibilityTree.cpp>
+    $<$<CONFIG:Debug>:src/devsupport/DevelopmentAids.cpp>
     $<$<CONFIG:Debug>:src/devsupport/DevServerHelper.cpp>
     $<$<CONFIG:Debug>:src/devsupport/DevServerWebSocket.cpp>
     $<$<CONFIG:Debug>:src/devsupport/DevUI.cpp>

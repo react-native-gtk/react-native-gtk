@@ -1,6 +1,6 @@
 #pragma once
 
-#include "WindowState.h"
+#include "app/WindowState.h"
 
 #include <FBReactNativeSpec/FBReactNativeSpecJSI.h>
 #include <gtk/gtk.h>
@@ -22,6 +22,11 @@ class AppearanceModule
     : public facebook::react::NativeAppearanceCxxSpec<AppearanceModule>,
       public WindowState::Observer {
  public:
+  // Where the host's context container holds the application's hook that
+  // sets the color scheme (ApplicationConfig::setColorScheme), as a
+  // std::function<void(GtkInterfaceColorScheme)>.
+  static constexpr char kSetColorSchemeKey[] = "RNGtkSetColorScheme";
+
   AppearanceModule(
       std::shared_ptr<facebook::react::CallInvoker> jsInvoker,
       std::shared_ptr<const WindowState> windowState,

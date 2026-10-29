@@ -1,7 +1,7 @@
 #include "modules/AlertModule.h"
 
-#include "AppWindow.h"
-#include "MainThread.h"
+#include "app/AppWindow.h"
+#include "runtime/MainThread.h"
 
 #include <glog/logging.h>
 #include <gtk/gtk.h>

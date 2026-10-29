@@ -12,23 +12,21 @@ React Native's C++ with CMake on Linux.
 
 ## Sources
 
-The host's C++ is grouped as iOS groups its own. Includes are written from `src`.
+The host's C++ is grouped by feature, as Android's `ReactAndroid` and iOS's `React` and
+`Libraries` group theirs. Includes are written from `src`.
 
 | Path | Contents |
 | --- | --- |
 | `include/rngtk` | The public API, which native packages build on |
-| `src/Host.cpp` | The application's lifecycle: starts React Native and the window, and stops them |
-| `src/AppWindow.cpp`, `src/WindowState.cpp` | The window, and what it reports to React Native |
-| `src/ReactHost.cpp` | Runs React Native: the React instance, its surfaces and reloads, and its feature flags |
-| `src/ReactSurface.cpp` | Each surface the app shows: its view, the input on it, and its layout at the window's size |
-| `src/TimerRegistry.cpp` | JavaScript's timers, as GLib timeouts |
-| `src/MainThread.cpp` | Running work on the main thread, and observing its main loop |
+| `src/app` | The application: its lifecycle (`Host.cpp`), its packages, the command line, the window and what it reports to React Native |
+| `src/runtime` | Runs React Native: the React host, its instances and surfaces, their native modules (`TurboModuleManager`), the JavaScript thread, the main thread and its loop, and timers |
+| `src/CorePackage.cpp` | React Native's core components and the host's native modules, as a package |
 | `src/mounting` | The mounting manager, the view widget and its drawing, and the component view factory, which keeps the components packages register |
-| `src/components` | The component views of the built-in components |
-| `src/modules` | The native modules the host provides, listed in `ModuleProviders.cpp` |
-| `src/images`, `src/network`, `src/input` | The image loader, the network thread and its requests, touch and pointer input |
-| `src/devsupport` | What only development builds have: Metro's connection, LogBox and the dev UI |
-| `src/DevelopmentAids.cpp` | The input and screenshots development builds simulate |
+| `src/components` | The component views of the core components |
+| `src/modules` | The core native modules: the platform, the window, the app's state, the color scheme, accessibility, Alert, Linking, Animated |
+| `src/network`, `src/blob`, `src/images` | Networking and WebSockets, on the network thread; Blobs and FileReader; the image loader and its module |
+| `src/input` | Touch and pointer input |
+| `src/devsupport` | What only development builds have: Metro's connection, LogBox, the dev UI, and the input and screenshots development builds simulate |
 | `platform` | GTK versions of React Native's platform-specific C++, laid out as ReactCommon's `platform/<name>` directories |
 | `cmake` | Building React Native's C++, its dependencies and packages' codegen |
 
@@ -94,8 +92,9 @@ loop, asynchronously, as iOS's run on its main queue.
 `ReactHost` runs React Native, as Android's `ReactHostImpl` and iOS's `RCTHost` do. It creates
 the React instance: Hermes on its JavaScript thread, the timers, which are GLib timeouts on
 the main loop, as Android runs them on its UI thread, Fabric's scheduler, and the native
-modules: the packages' first, then the host's (`ModuleProviders.cpp`), then those that belong
-to the instance, such as `SourceCode` and `DevSettings`, then React Native's defaults.
+modules, which its `TurboModuleManager` creates once each, as Android's and iOS's do: those
+that belong to the instance, such as `SourceCode` and `DevSettings`, then the packages', the
+host's own first (`CorePackage`), then React Native's defaults.
 
 In development builds, the app's JavaScript comes from Metro, with the bundle file as the
 fallback, or from the bundle file; release builds run the bundle file only. The bundle
@@ -201,7 +200,7 @@ derives enter, leave, over and out from these, and `Pressable` hovers with point
 ## Animations
 
 `Animated`'s native driver is React Native's C++ Animated (`cxxNativeAnimatedEnabled`), which
-`AnimatedModuleProvider.cpp` provides, with new animated nodes for each React instance, as a
+`AnimatedModule.cpp` creates, with new animated nodes for each React instance, as a
 reload replaces the UI manager they update. Its frames come from a tick callback on the
 window, added while an animation runs and removed when it ends. The values it animates reach
 views as direct prop updates (`synchronouslyUpdateViewOnUIThread`), as on iOS.
@@ -223,7 +222,8 @@ window itself (`createWindow`), as the Adwaita package makes it an `AdwApplicati
 
 ## Native modules
 
-The host's modules are in `src/modules`. Where upstream's JavaScript takes its Android path on
+The host's modules are in its core package, `CorePackage.cpp`, by name, as iOS lists its core
+modules, and in the folders of their features. Where upstream's JavaScript takes its Android path on
 `gtk`, as `Image` and `fetch` do, the host implements Android's spec, and where it takes its
 iOS path, as `Linking`, `Alert` and `AccessibilityInfo` do, iOS's. Dialogs and launchers take
 the app's window as their parent.
@@ -243,8 +243,10 @@ The networking modules follow Android's, with libsoup:
   `URL.createObjectURL` gives. A Blob's bytes go when JavaScript collects its Blob object, as
   Android's `BlobCollector` releases them.
 
-Each React instance gets its own module providers (`ModuleProviders.cpp`), so its modules can
-share what is theirs, as `BlobModule` sends on its instance's WebSockets.
+Each module gets its React instance's `ReactContext`, as Android's get their
+`ReactApplicationContext`: its JavaScript, what the host shares in its context container, such
+as the window's state and the Blobs, and its other modules, as `BlobModule` sends on its
+instance's WebSocket module.
 
 ## Development builds
 

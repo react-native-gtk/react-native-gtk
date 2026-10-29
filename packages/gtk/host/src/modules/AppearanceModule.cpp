@@ -1,6 +1,6 @@
 #include "modules/AppearanceModule.h"
 
-#include "MainThread.h"
+#include "runtime/MainThread.h"
 
 #include <glog/logging.h>
 #include <gtk/gtk.h>

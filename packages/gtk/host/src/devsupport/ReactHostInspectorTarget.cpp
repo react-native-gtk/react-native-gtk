@@ -1,6 +1,6 @@
 #include "devsupport/ReactHostInspectorTarget.h"
 
-#include "MainThread.h"
+#include "runtime/MainThread.h"
 
 #include <cxxreact/ReactNativeVersion.h>
 #include <jsinspector-modern/InspectorInterfaces.h>

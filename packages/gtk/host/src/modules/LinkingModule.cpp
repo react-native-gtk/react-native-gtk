@@ -1,7 +1,7 @@
 #include "modules/LinkingModule.h"
 
-#include "AppWindow.h"
-#include "MainThread.h"
+#include "app/AppWindow.h"
+#include "runtime/MainThread.h"
 
 #include <gtk/gtk.h>
 

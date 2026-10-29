@@ -81,9 +81,9 @@ class TestPackage : public rngtk::Package {
 
   std::shared_ptr<TurboModule> getTurboModule(
       const std::string& name,
-      const std::shared_ptr<CallInvoker>& jsInvoker) override {
+      const rngtk::ReactContext& context) override {
     if (name == TestPackageModule::kModuleName) {
-      return std::make_shared<TestPackageModule>(jsInvoker);
+      return std::make_shared<TestPackageModule>(context.jsInvoker());
     }
     return nullptr;
   }

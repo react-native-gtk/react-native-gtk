@@ -1,7 +1,7 @@
 #include "mounting/GtkMountingManager.h"
 
-#include "MainThread.h"
 #include "mounting/ViewPropsConversions.h"
+#include "runtime/MainThread.h"
 
 #include <glog/logging.h>
 #include <react/renderer/components/view/BaseViewEventEmitter.h>

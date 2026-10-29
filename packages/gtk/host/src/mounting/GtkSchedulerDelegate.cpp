@@ -1,6 +1,6 @@
 #include "mounting/GtkSchedulerDelegate.h"
 
-#include "MainThread.h"
+#include "runtime/MainThread.h"
 
 namespace rngtk {
 

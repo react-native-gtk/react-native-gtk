@@ -30,6 +30,10 @@ namespace rngtk {
 class GtkMountingManager
     : public std::enable_shared_from_this<GtkMountingManager> {
  public:
+  // Where the host's context container holds it, as a
+  // std::weak_ptr<GtkMountingManager>, as it holds the container.
+  static constexpr char kContextContainerKey[] = "RNGtkMountingManager";
+
   using SurfaceResizeCallback = std::function<void(int width, int height)>;
   // Runs a task with the React instance's scheduler.
   using SchedulerTask =

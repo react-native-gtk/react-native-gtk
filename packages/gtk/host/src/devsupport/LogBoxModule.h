@@ -1,7 +1,7 @@
 #pragma once
 
-#include "MainThread.h"
 #include "devsupport/LogBoxSurface.h"
+#include "runtime/MainThread.h"
 
 #include <FBReactNativeSpec/FBReactNativeSpecJSI.h>
 

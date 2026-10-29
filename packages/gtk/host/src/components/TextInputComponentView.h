@@ -1,6 +1,6 @@
 #pragma once
 
-#include "WindowState.h"
+#include "app/WindowState.h"
 #include "components/textinput/TextInputEditor.h"
 
 #include <gtk/gtk.h>

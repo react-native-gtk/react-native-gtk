@@ -55,10 +55,12 @@ class Package {
   // components in GTK.
   virtual void registerComponents(ComponentRegistry& registry) {}
 
-  // Native modules, consulted before the platform's own.
+  // The native module `name` for a React instance, as Android's packages'
+  // getModule: the instance's ReactContext gives its JavaScript, what the
+  // host shares, and its other modules.
   virtual std::shared_ptr<facebook::react::TurboModule> getTurboModule(
       const std::string& name,
-      const std::shared_ptr<facebook::react::CallInvoker>& jsInvoker) {
+      const ReactContext& context) {
     return nullptr;
   }
 
@@ -223,7 +225,7 @@ as the image loader's does.
 
 What packages build on, under `rngtk/` and versioned with the platform:
 
-- `Package`, `ComponentView`, `ComponentRegistry` and `ApplicationConfig`;
+- `Package`, `ComponentView`, `ComponentRegistry`, `ReactContext` and `ApplicationConfig`;
 - what component views do with the view widget (`View.h`): its tag, the native child with its
   layout, layers over its surface, and its component view;
 - the shadow node, state and component view part of a component GTK sizes (`SizedByGtk.h`);

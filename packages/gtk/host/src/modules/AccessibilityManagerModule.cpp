@@ -1,7 +1,7 @@
 #include "modules/AccessibilityManagerModule.h"
 
-#include "AppWindow.h"
-#include "MainThread.h"
+#include "app/AppWindow.h"
+#include "runtime/MainThread.h"
 
 namespace rngtk {
 

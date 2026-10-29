@@ -6,10 +6,10 @@
 // with React Native's own C++ API, such as TurboModule and the component
 // descriptors codegen generates.
 
-#include <ReactCommon/CallInvoker.h>
 #include <ReactCommon/TurboModule.h>
 #include <gtk/gtk.h>
 #include <rngtk/ComponentRegistry.h>
+#include <rngtk/ReactContext.h>
 
 #include <functional>
 #include <memory>
@@ -48,12 +48,13 @@ class Package {
   // components, in the order packages are linked.
   virtual void registerComponents(ComponentRegistry& /*registry*/) {}
 
-  // The native module called `name`, if the package provides it, or null.
-  // React Native asks packages, in the order they are linked, before the
-  // host's own modules, on its JavaScript thread.
+  // The native module called `name` for the React instance `context`, if
+  // the package provides it, or null, as Android's packages' getModule. Each
+  // instance asks packages in the order they are linked, the host's own
+  // first (CorePackage), once for each module, which it keeps.
   virtual std::shared_ptr<facebook::react::TurboModule> getTurboModule(
       const std::string& /*name*/,
-      const std::shared_ptr<facebook::react::CallInvoker>& /*jsInvoker*/) {
+      const ReactContext& /*context*/) {
     return nullptr;
   }
 

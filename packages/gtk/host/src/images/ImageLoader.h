@@ -1,6 +1,6 @@
 #pragma once
 
-#include "network/BlobStore.h"
+#include "blob/BlobStore.h"
 
 #include <react/renderer/imagemanager/GtkImageLoader.h>
 
@@ -28,6 +28,11 @@ struct ImageLoad;
 class ImageLoader : public facebook::react::GtkImageLoader,
                     public std::enable_shared_from_this<ImageLoader> {
  public:
+  // Where the host's context container holds it, as a
+  // std::shared_ptr<ImageLoader>, apart from React Native's image manager's
+  // GtkImageLoaderKey.
+  static constexpr char kContextContainerKey[] = "RNGtkImageLoaderImpl";
+
   explicit ImageLoader(std::shared_ptr<BlobStore> blobs);
   ~ImageLoader() override;
 

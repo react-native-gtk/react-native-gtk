@@ -1,0 +1,255 @@
+#include "CorePackage.h"
+
+#include "app/WindowState.h"
+#include "blob/BlobModule.h"
+#include "blob/BlobStore.h"
+#include "blob/FileReaderModule.h"
+#include "components/ActivityIndicatorComponentView.h"
+#include "components/ImageComponentView.h"
+#include "components/ModalHostViewComponentView.h"
+#include "components/ParagraphComponentView.h"
+#include "components/ScrollViewComponentView.h"
+#include "components/SwitchComponentView.h"
+#include "components/SwitchShadowNode.h"
+#include "components/TextInputComponentView.h"
+#include "images/ImageLoader.h"
+#include "images/ImageLoaderModule.h"
+#include "modules/AccessibilityManagerModule.h"
+#include "modules/AlertModule.h"
+#include "modules/AnimatedModule.h"
+#include "modules/AppStateModule.h"
+#include "modules/AppearanceModule.h"
+#include "modules/DeviceInfoModule.h"
+#include "modules/LinkingModule.h"
+#include "modules/PlatformConstantsModule.h"
+#include "mounting/GtkMountingManager.h"
+#include "network/NetworkingModule.h"
+#include "network/WebSocketModule.h"
+
+#include <react/nativemodule/intersectionobserver/NativeIntersectionObserver.h>
+#include <react/nativemodule/mutationobserver/NativeMutationObserver.h>
+#include <react/nativemodule/resizeobserver/NativeResizeObserver.h>
+#include <react/renderer/animated/AnimatedModule.h>
+#include <react/renderer/components/FBReactNativeSpec/ComponentDescriptors.h>
+#include <react/renderer/components/image/ImageComponentDescriptor.h>
+#include <react/renderer/components/iostextinput/TextInputComponentDescriptor.h>
+#include <react/renderer/components/modal/ModalHostViewComponentDescriptor.h>
+#include <react/renderer/components/scrollview/ScrollViewComponentDescriptor.h>
+#include <react/renderer/components/text/ParagraphComponentDescriptor.h>
+#include <react/renderer/components/text/RawTextComponentDescriptor.h>
+#include <react/renderer/components/text/TextComponentDescriptor.h>
+#include <react/renderer/components/view/ViewComponentDescriptor.h>
+#include <react/renderer/textlayoutmanager/TextLayoutManager.h>
+
+#include <string_view>
+#include <unordered_map>
+
+namespace rngtk {
+
+using namespace facebook::react;
+
+namespace {
+
+// What the host's context container holds under `key`, as a T.
+template <typename T>
+T fromContext(const ReactContext& context, const char* key) {
+  return context.contextContainer()->at<T>(key);
+}
+
+std::shared_ptr<const WindowState> windowState(const ReactContext& context) {
+  return fromContext<std::shared_ptr<const WindowState>>(
+      context, WindowState::kContextContainerKey);
+}
+
+std::shared_ptr<BlobStore> blobStore(const ReactContext& context) {
+  return fromContext<std::shared_ptr<BlobStore>>(
+      context, BlobStore::kContextContainerKey);
+}
+
+// A module that reports the window's state, which hears of its changes.
+template <typename Module, typename... Args>
+std::shared_ptr<TurboModule> createWindowStateModule(
+    const ReactContext& context,
+    Args&&... args) {
+  auto state = windowState(context);
+  auto module = std::make_shared<Module>(
+      context.jsInvoker(), state, std::forward<Args>(args)...);
+  state->addObserver(module);
+  return module;
+}
+
+using CreateModule = std::shared_ptr<TurboModule> (*)(const ReactContext&);
+
+// The host's native modules, by name, as iOS's RCTCoreModulesClassProvider
+// lists its core modules: the modules that report the platform, the window,
+// the app state, the color scheme and accessibility, Alert's and Linking's,
+// the image loader, networking, WebSocket, Blob and FileReader modules, C++
+// Animated, and React Native's observers, which its defaults only provide
+// behind feature flags.
+const std::unordered_map<std::string_view, CreateModule>& coreModules() {
+  static const std::unordered_map<std::string_view, CreateModule> modules{
+      {PlatformConstantsModule::kModuleName,
+       [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
+         return std::make_shared<PlatformConstantsModule>(context.jsInvoker());
+       }},
+      {DeviceInfoModule::kModuleName,
+       [](const ReactContext& context) {
+         return createWindowStateModule<DeviceInfoModule>(context);
+       }},
+      {AppStateModule::kModuleName,
+       [](const ReactContext& context) {
+         return createWindowStateModule<AppStateModule>(context);
+       }},
+      {AppearanceModule::kModuleName,
+       [](const ReactContext& context) {
+         return createWindowStateModule<AppearanceModule>(
+             context,
+             fromContext<std::function<void(GtkInterfaceColorScheme)>>(
+                 context, AppearanceModule::kSetColorSchemeKey));
+       }},
+      {AccessibilityManagerModule::kModuleName,
+       [](const ReactContext& context) {
+         return createWindowStateModule<AccessibilityManagerModule>(
+             context,
+             fromContext<std::weak_ptr<GtkMountingManager>>(
+                 context, GtkMountingManager::kContextContainerKey));
+       }},
+      {AlertModule::kModuleName,
+       [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
+         return std::make_shared<AlertModule>(context.jsInvoker());
+       }},
+      {LinkingModule::kModuleName,
+       [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
+         return std::make_shared<LinkingModule>(context.jsInvoker());
+       }},
+      {ImageLoaderModule::kModuleName,
+       [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
+         return std::make_shared<ImageLoaderModule>(
+             context.jsInvoker(),
+             fromContext<std::shared_ptr<ImageLoader>>(
+                 context, ImageLoader::kContextContainerKey));
+       }},
+      {NetworkingModule::kModuleName,
+       [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
+         return std::make_shared<NetworkingModule>(
+             context.jsInvoker(), blobStore(context));
+       }},
+      {WebSocketModule::kModuleName,
+       [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
+         return std::make_shared<WebSocketModule>(
+             context.jsInvoker(), blobStore(context));
+       }},
+      // It sends Blobs on the instance's WebSockets.
+      {BlobModule::kModuleName,
+       [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
+         return std::make_shared<BlobModule>(
+             context.jsInvoker(),
+             blobStore(context),
+             [weakContext = context.weak_from_this()]()
+                 -> std::shared_ptr<WebSocketModule> {
+               auto context = weakContext.lock();
+               return context
+                   ? std::static_pointer_cast<WebSocketModule>(
+                         context->getTurboModule(
+                             std::string(WebSocketModule::kModuleName)))
+                   : nullptr;
+             });
+       }},
+      {FileReaderModule::kModuleName,
+       [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
+         return std::make_shared<FileReaderModule>(
+             context.jsInvoker(), blobStore(context));
+       }},
+      {AnimatedModule::kModuleName,
+       [](const ReactContext& context) {
+         return createAnimatedModule(
+             context.jsInvoker(),
+             fromContext<GtkWidget*>(context, kAnimationWidgetKey));
+       }},
+      {NativeIntersectionObserver::kModuleName,
+       [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
+         return std::make_shared<NativeIntersectionObserver>(
+             context.jsInvoker());
+       }},
+      {NativeMutationObserver::kModuleName,
+       [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
+         return std::make_shared<NativeMutationObserver>(context.jsInvoker());
+       }},
+      {NativeResizeObserver::kModuleName,
+       [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
+         return std::make_shared<NativeResizeObserver>(context.jsInvoker());
+       }},
+  };
+  return modules;
+}
+
+// React Native's core components and the host's native modules, as
+// Android's MainReactPackage and CoreModulesPackage provide them, through the
+// API every package uses: they take what they need from the host's context
+// container.
+class CorePackage : public Package {
+ public:
+  std::string name() const override {
+    return "@react-native-gtk/gtk";
+  }
+
+  void registerComponents(ComponentRegistry& registry) override;
+
+  std::shared_ptr<TurboModule> getTurboModule(
+      const std::string& name,
+      const ReactContext& context) override {
+    const auto& modules = coreModules();
+    auto createModule = modules.find(name);
+    return createModule != modules.end() ? createModule->second(context)
+                                         : nullptr;
+  }
+};
+
+void CorePackage::registerComponents(ComponentRegistry& registry) {
+  const auto& contextContainer = registry.contextContainer();
+  auto textLayoutManager =
+      std::make_shared<const TextLayoutManager>(contextContainer);
+  auto windowState = contextContainer->at<std::shared_ptr<const WindowState>>(
+      WindowState::kContextContainerKey);
+  registry.add<ActivityIndicatorViewComponentDescriptor>([](RngtkView* view) {
+    return std::make_shared<ActivityIndicatorComponentView>(view);
+  });
+  registry.add<ImageComponentDescriptor>([](RngtkView* view) {
+    return std::make_shared<ImageComponentView>(view);
+  });
+  registry.add<ModalHostViewComponentDescriptor>(
+      [windowState](RngtkView* view) {
+        auto componentView =
+            std::make_shared<ModalHostViewComponentView>(view, windowState);
+        // It lays its content out at the window's size.
+        windowState->addObserver(componentView);
+        return componentView;
+      });
+  registry.add<ParagraphComponentDescriptor>([](RngtkView* view) {
+    return std::make_shared<ParagraphComponentView>(view);
+  });
+  registry.add<RawTextComponentDescriptor>();
+  registry.add<ScrollViewComponentDescriptor>([](RngtkView* view) {
+    return std::make_shared<ScrollViewComponentView>(view);
+  });
+  // What a Switch measures as until GTK has measured its own.
+  SwitchShadowNode::setDefaultSize(SwitchComponentView::naturalSize());
+  registry.add<SwitchComponentDescriptor>([](RngtkView* view) {
+    return std::make_shared<SwitchComponentView>(view);
+  });
+  registry.add<TextComponentDescriptor>();
+  registry.add<TextInputComponentDescriptor>(
+      [textLayoutManager, windowState](RngtkView* view) {
+        return std::make_shared<TextInputComponentView>(
+            view, textLayoutManager, windowState);
+      });
+  registry.add<ViewComponentDescriptor>();
+}
+
+} // namespace
+
+std::unique_ptr<Package> createCorePackage() {
+  return std::make_unique<CorePackage>();
+}
+
+} // namespace rngtk
