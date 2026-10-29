@@ -1,9 +1,7 @@
 /**
  * Generates a package's specs from its package.json's codegenConfig, as
- * React Native's Android build does, for the C++ the platform uses.
- * `react-native autolink-gtk` generates those of an app's packages; run as
- * `node codegen.js <package directory> <output directory>`, it generates one
- * package's, as the host's own build does for the Adwaita package.
+ * React Native's Android build does, for the C++ the platform uses:
+ * `react-native autolink-gtk` generates those of an app's packages.
  */
 
 'use strict';
@@ -99,27 +97,6 @@ function generateSpecsInto(
         : []),
     ],
     {stdio: 'inherit'},
-  );
-}
-
-if (require.main === module) {
-  const [packageDir, outputDir] = process.argv.slice(2);
-  if (packageDir == null || outputDir == null) {
-    throw new Error(
-      'Usage: node codegen.js <package directory> <output directory>',
-    );
-  }
-  const packageJson = JSON.parse(
-    fs.readFileSync(path.join(packageDir, 'package.json'), 'utf8'),
-  );
-  const reactNativeDir = path.dirname(
-    require.resolve('react-native/package.json', {paths: [packageDir]}),
-  );
-  generateSpecs(
-    packageDir,
-    packageJson.codegenConfig,
-    reactNativeDir,
-    path.resolve(outputDir),
   );
 }
 

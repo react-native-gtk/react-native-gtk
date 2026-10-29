@@ -6,8 +6,8 @@
 
 namespace rngtk::adwaita {
 
-extern const char ViewSwitcherComponentName[];
-extern const char ViewSwitcherBarComponentName[];
+inline constexpr char ViewSwitcherComponentName[] = "AdwViewSwitcher";
+inline constexpr char ViewSwitcherBarComponentName[] = "AdwViewSwitcherBar";
 
 // Lay out a switcher at the size GTK gives it, as a header bar's title
 // widget or a toolbar view's bar, or, in a view, as its buttons need: a view

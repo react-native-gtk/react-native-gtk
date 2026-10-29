@@ -6,7 +6,8 @@
 
 namespace rngtk::adwaita {
 
-extern const char ToolbarViewContentComponentName[];
+inline constexpr char ToolbarViewContentComponentName[] =
+    "AdwToolbarViewContent";
 
 // Lays out a toolbar view's content at the size GTK gave it, between the
 // bars, as GTK, not Yoga, sizes what a toolbar view holds. Until GTK has,

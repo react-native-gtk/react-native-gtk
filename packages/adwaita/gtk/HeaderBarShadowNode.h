@@ -6,7 +6,7 @@
 
 namespace rngtk::adwaita {
 
-extern const char HeaderBarComponentName[];
+inline constexpr char HeaderBarComponentName[] = "AdwHeaderBar";
 
 // Lays out a HeaderBar at the size GTK gave it: as tall as its AdwHeaderBar,
 // as libadwaita styles it where it is and what it shows needs, and as wide

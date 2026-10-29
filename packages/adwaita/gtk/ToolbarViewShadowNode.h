@@ -7,7 +7,7 @@
 
 namespace rngtk::adwaita {
 
-extern const char ToolbarViewComponentName[];
+inline constexpr char ToolbarViewComponentName[] = "AdwToolbarView";
 
 // Keeps a toolbar view's children, its bars and its content, views of their
 // own, which the AdwToolbarView lays out: React Native would flatten a bar

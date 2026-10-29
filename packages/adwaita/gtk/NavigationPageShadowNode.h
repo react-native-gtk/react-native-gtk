@@ -6,7 +6,7 @@
 
 namespace rngtk::adwaita {
 
-extern const char NavigationPageComponentName[];
+inline constexpr char NavigationPageComponentName[] = "AdwNavigationPage";
 
 // Lays out a navigation view's page at the size GTK gave it, as GTK, not
 // Yoga, sizes the pages of a navigation view.

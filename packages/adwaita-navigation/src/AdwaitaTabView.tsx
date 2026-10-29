@@ -11,13 +11,13 @@ import {
   type ParamListBase,
   type TabNavigationState,
 } from '@react-navigation/native';
-import {useState} from 'react';
 import {useWindowDimensions} from 'react-native';
 
 import type {
   AdwaitaTabDescriptorMap,
   AdwaitaTabNavigationHelpers,
 } from './tabTypes';
+import useRenderedRoutes from './useRenderedRoutes';
 
 type Props = {
   state: TabNavigationState<ParamListBase>;
@@ -43,11 +43,7 @@ export default function AdwaitaTabView({
   const focusedRoute = state.routes[state.index];
   const {options} = descriptors[focusedRoute.key];
   const headerShown = options.headerShown !== false;
-  // As bottom-tabs: the tabs focused once, which stay rendered.
-  const [loaded, setLoaded] = useState([focusedRoute.key]);
-  if (!loaded.includes(focusedRoute.key)) {
-    setLoaded([...loaded, focusedRoute.key]);
-  }
+  const isRendered = useRenderedRoutes(state);
   // What the switchers name the view stack by.
   const stack = `tabs-${state.key}`;
   return (
@@ -97,10 +93,6 @@ export default function AdwaitaTabView({
             tabBarIconName,
             tabBarBadge,
           } = descriptor.options;
-          const rendered =
-            !lazy ||
-            loaded.includes(route.key) ||
-            state.preloadedRouteKeys.includes(route.key);
           return (
             <ViewStackPage
               key={route.key}
@@ -108,7 +100,7 @@ export default function AdwaitaTabView({
               title={tabBarLabel ?? title ?? route.name}
               iconName={tabBarIconName}
               badgeNumber={tabBarBadge}>
-              {rendered ? descriptor.render() : null}
+              {isRendered(route.key, lazy) ? descriptor.render() : null}
             </ViewStackPage>
           );
         })}

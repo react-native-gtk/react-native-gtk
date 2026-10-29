@@ -6,7 +6,7 @@
 
 namespace rngtk::adwaita {
 
-extern const char ViewStackPageComponentName[];
+inline constexpr char ViewStackPageComponentName[] = "AdwViewStackPage";
 
 // Lays out a view stack's page at the size GTK gave it, as GTK, not Yoga,
 // sizes the pages of a view stack.

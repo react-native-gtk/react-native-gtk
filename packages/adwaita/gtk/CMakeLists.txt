@@ -8,22 +8,16 @@ pkg_check_modules(ADWAITA REQUIRED IMPORTED_TARGET libadwaita-1>=1.10)
 add_library(rngtk_adwaita STATIC
   AdwaitaPackage.cpp
   HeaderBarComponentView.cpp
-  HeaderBarShadowNode.cpp
   HeaderBarSideComponentView.cpp
   NavigationPageComponentView.cpp
-  NavigationPageShadowNode.cpp
   NavigationSplitViewComponentView.cpp
   NavigationViewComponentView.cpp
   ToolbarViewComponentView.cpp
   ToolbarViewContentComponentView.cpp
-  ToolbarViewContentShadowNode.cpp
-  ToolbarViewShadowNode.cpp
   ViewStackComponentView.cpp
   ViewStackPageComponentView.cpp
-  ViewStackPageShadowNode.cpp
   ViewSwitcherBarComponentView.cpp
   ViewSwitcherComponentView.cpp
-  ViewSwitcherShadowNode.cpp
   ViewSwitcherSidebarComponentView.cpp)
 add_library(rngtk::adwaita ALIAS rngtk_adwaita)
 target_include_directories(rngtk_adwaita PUBLIC include)

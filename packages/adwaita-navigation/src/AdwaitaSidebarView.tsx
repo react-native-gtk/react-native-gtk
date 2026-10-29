@@ -20,6 +20,7 @@ import type {
   AdwaitaSidebarHeaderProps,
   AdwaitaSidebarNavigationHelpers,
 } from './sidebarTypes';
+import useRenderedRoutes from './useRenderedRoutes';
 
 type Props = AdwaitaSidebarHeaderProps & {
   state: TabNavigationState<ParamListBase>;
@@ -47,11 +48,7 @@ export default function AdwaitaSidebarView({
   const collapsed = width < COLLAPSED_WIDTH * fontScale;
   const focusedRoute = state.routes[state.index];
   const {options} = descriptors[focusedRoute.key];
-  // As bottom-tabs: the screens focused once, which stay rendered.
-  const [loaded, setLoaded] = useState([focusedRoute.key]);
-  if (!loaded.includes(focusedRoute.key)) {
-    setLoaded([...loaded, focusedRoute.key]);
-  }
+  const isRendered = useRenderedRoutes(state);
   // Collapsed, the sidebar shows first, and the screen once the user picks
   // one, or the app navigates to another.
   const [showContent, setShowContent] = useState(false);
@@ -134,10 +131,6 @@ export default function AdwaitaSidebarView({
                 sidebarStartsSection,
                 sidebarSectionTitle,
               } = descriptor.options;
-              const rendered =
-                !lazy ||
-                loaded.includes(route.key) ||
-                state.preloadedRouteKeys.includes(route.key);
               return (
                 <ViewStackPage
                   key={route.key}
@@ -147,7 +140,7 @@ export default function AdwaitaSidebarView({
                   badgeNumber={sidebarBadge}
                   startsSection={sidebarStartsSection}
                   sectionTitle={sidebarSectionTitle}>
-                  {rendered ? descriptor.render() : null}
+                  {isRendered(route.key, lazy) ? descriptor.render() : null}
                 </ViewStackPage>
               );
             })}
