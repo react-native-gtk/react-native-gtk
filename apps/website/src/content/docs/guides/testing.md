@@ -25,7 +25,8 @@ then run one at a time, with nothing else running. Weston's kiosk shell shows th
 screen, 800 by 600, without its title bar; a windowed scenario (`windowed`) runs under its
 desktop shell instead, where the window takes its own size, with its title bar, and can
 resize it (`resize`). A scenario can set the desktop's text
-scaling (`textScale`) and color scheme (`colorScheme`), and run a screen of the Adwaita app
+scaling (`textScale`) and color scheme (`colorScheme`), which libadwaita takes from
+`ADW_DEBUG_COLOR_SCHEME` rather than from GTK's settings, and run a screen of the Adwaita app
 (`app: 'adwaita'`). A development scenario (`dev`) runs from Metro, which
 the runner starts on port 48081, to check what React Native shows while developing, such as
 LogBox; with `metroReload`, the runner sends Metro's reload, as Metro's terminal does, once the
@@ -67,7 +68,8 @@ app opens, they resize the window, then type, then hover, then click, then move 
   Shift+Tab do, activates the focused view or widget as Return does, or presses Escape, which
   runs the Escape shortcut of the focused widget or its nearest ancestor that has one, such as
   a modal's.
-- `RNGTK_SCREENSHOT=<file.png>` saves the window's content, or the open dialog, then quits.
+- `RNGTK_SCREENSHOT=<file.png>` saves the window's content on its background, as it shows,
+  without its title bar, or the open dialog, then quits.
   `RNGTK_SCREENSHOT_DELAY=<milliseconds>` sets when.
 - `RNGTK_ACCESSIBILITY_TREE=<file.txt>` saves the accessibility tree at the same time, as
   assistive technologies read it over AT-SPI: one line for each object, indented below its

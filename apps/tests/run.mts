@@ -592,6 +592,13 @@ const SCENARIOS: Scenario[] = [
   // Collapsed on a narrow window: the sidebar, as a page, with Inbox at
   // (180, 97) and Sent at (180, 152), then the screen picked there, even the
   // one focused already, with a back button at (24, 23).
+  // A desktop that prefers dark.
+  {
+    name: 'adwaita-sidebar-dark',
+    screen: 'Sidebar',
+    colorScheme: 'dark',
+    app: 'adwaita',
+  },
   {
     name: 'adwaita-sidebar-collapsed',
     screen: 'Sidebar',
@@ -1342,6 +1349,10 @@ async function runScenario(
     textScale: scenario.textScale ?? 1,
     colorScheme: scenario.colorScheme ?? 'light',
   });
+  // libadwaita takes the desktop's color scheme from its portal or its
+  // GSettings, not from GTK's settings, unless this says it.
+  env.ADW_DEBUG_COLOR_SCHEME =
+    scenario.colorScheme === 'dark' ? 'prefer-dark' : 'default';
   // How many times the app started, which React Native logs.
   const starting = `Running "${scenario.screen}"`;
   const starts = (log: string) => log.split(starting).length - 1;

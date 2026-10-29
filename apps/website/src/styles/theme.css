@@ -73,10 +73,7 @@
   border-radius: var(--rngtk-radius);
 }
 
-/* The app's window is light, in both of the site's themes: the screenshots
-   have no background of their own. */
 .screenshot {
-  background: #ffffff;
   border-radius: var(--rngtk-radius);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.15), 0 0 0 1px rgb(0 0 0 / 0.05);
 }

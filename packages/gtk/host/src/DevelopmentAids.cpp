@@ -346,17 +346,27 @@ void typeText(GtkWindow* window, const std::string& text) {
 // window has not been drawn yet.
 bool saveScreenshot(GtkWidget* surfaceView) {
   auto* window = GTK_WINDOW(gtk_widget_get_root(surfaceView));
-  // The window's content: the surface, and what shows over it, such as
-  // LogBox. A dialog open over the surface instead, as it is what shows.
+  // The window's content, the surface and what shows over it, such as
+  // LogBox, on the window's background, as the window draws it: without its
+  // title bar and shadow. A dialog open over the surface instead, as it is
+  // what shows.
   GtkWindow* dialog = openDialog(window);
-  GtkWidget* widget =
+  GtkWidget* drawn = GTK_WIDGET(dialog != nullptr ? dialog : window);
+  GtkWidget* content =
       dialog != nullptr ? GTK_WIDGET(dialog) : gtk_window_get_child(window);
-  const int width = gtk_widget_get_width(widget);
-  const int height = gtk_widget_get_height(widget);
+  graphene_rect_t viewport;
+  if (!gtk_widget_compute_bounds(content, drawn, &viewport)) {
+    std::cerr << "RNGTK_SCREENSHOT: nothing drawn yet, trying again\n";
+    return false;
+  }
 
-  GdkPaintable* paintable = gtk_widget_paintable_new(widget);
+  GdkPaintable* paintable = gtk_widget_paintable_new(drawn);
   GtkSnapshot* snapshot = gtk_snapshot_new();
-  gdk_paintable_snapshot(paintable, snapshot, width, height);
+  gdk_paintable_snapshot(
+      paintable,
+      snapshot,
+      gtk_widget_get_width(drawn),
+      gtk_widget_get_height(drawn));
   g_object_unref(paintable);
   GskRenderNode* node = gtk_snapshot_free_to_node(snapshot);
   if (node == nullptr) {
@@ -365,11 +375,7 @@ bool saveScreenshot(GtkWidget* surfaceView) {
     return false;
   }
 
-  graphene_rect_t viewport;
-  graphene_rect_init(
-      &viewport, 0, 0, static_cast<float>(width), static_cast<float>(height));
-  GskRenderer* renderer =
-      gtk_native_get_renderer(gtk_widget_get_native(widget));
+  GskRenderer* renderer = gtk_native_get_renderer(GTK_NATIVE(drawn));
   GdkTexture* texture = gsk_renderer_render_texture(renderer, node, &viewport);
   const char* path = g_getenv("RNGTK_SCREENSHOT");
   if (!gdk_texture_save_to_png(texture, path)) {
