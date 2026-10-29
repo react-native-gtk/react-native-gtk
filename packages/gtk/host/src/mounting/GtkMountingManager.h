@@ -2,6 +2,7 @@
 
 #include "input/SurfaceTouchHandler.h"
 #include "mounting/ComponentViewFactory.h"
+#include "mounting/ComponentViewRegistry.h"
 #include "mounting/ViewAccessibility.h"
 #include "mounting/ViewWidget.h"
 
@@ -115,17 +116,11 @@ class GtkMountingManager
 
   void applyMutation(const facebook::react::ShadowViewMutation& mutation);
 
-  // The component views observing the surface's transactions, in the order
-  // they were created. A transaction an observer commits mounts after the
-  // current one, so none is deleted while they are notified.
-  std::vector<MountingTransactionObserving*> transactionObservers(
-      facebook::react::SurfaceId surfaceId) const;
-
   // Applies what changed from `oldShadowView`, an empty shadow view for a
   // view being inserted: first what every view has from its props and
   // layout, then the changed parts to its component view, if any.
   void updateView(
-      GtkWidget* widget,
+      ComponentViewDescriptor& descriptor,
       const facebook::react::ShadowView& oldShadowView,
       const facebook::react::ShadowView& newShadowView);
 
@@ -144,29 +139,9 @@ class GtkMountingManager
       const std::string& commandName,
       const folly::dynamic& args);
 
-  // Where the view `tag`'s touch and pointer events go, or null.
-  facebook::react::SharedTouchEventEmitter touchEventEmitter(
-      facebook::react::Tag tag) const;
-
   ComponentViewFactory componentViewFactory_;
 
-  // Owned references to every view's widget, by tag. A surface's root view
-  // has the surface's ID as its tag.
-  std::unordered_map<facebook::react::Tag, GtkWidget*> views_;
-  // The component views of the views that have one, by tag.
-  std::unordered_map<facebook::react::Tag, std::shared_ptr<ComponentView>>
-      componentViews_;
-  // What each view was last updated with, by tag: its props, which direct
-  // updates change, and where its events go.
-  std::unordered_map<facebook::react::Tag, facebook::react::ShadowView>
-      shadowViews_;
-  // The views whose component views observe their surface's transactions
-  // (MountingTransactionObserving), by surface, in the order they were
-  // created.
-  std::unordered_map<
-      facebook::react::SurfaceId,
-      std::vector<facebook::react::Tag>>
-      transactionObservers_;
+  ComponentViewRegistry registry_;
   ViewAccessibility accessibility_;
 
   struct PendingTransaction {

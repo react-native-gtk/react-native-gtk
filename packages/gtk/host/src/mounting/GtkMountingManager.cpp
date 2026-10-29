@@ -42,7 +42,7 @@ ComponentView::UpdateMask changes(
 } // namespace
 
 void GtkMountingManager::updateView(
-    GtkWidget* widget,
+    ComponentViewDescriptor& descriptor,
     const ShadowView& oldShadowView,
     const ShadowView& newShadowView) {
   const auto mask = changes(oldShadowView, newShadowView);
@@ -53,7 +53,8 @@ void GtkMountingManager::updateView(
   const bool layoutChanged =
       (mask & ComponentView::kUpdateMaskLayoutMetrics) != 0;
 
-  auto* view = RNGTK_VIEW(widget);
+  auto* view = descriptor.view;
+  auto* widget = GTK_WIDGET(view);
   const auto& layoutMetrics = newShadowView.layoutMetrics;
   if (layoutChanged) {
     setViewFrame(view, layoutMetrics.frame);
@@ -72,11 +73,10 @@ void GtkMountingManager::updateView(
       gtk_widget_set_opacity(widget, props->opacity);
     }
   }
-  shadowViews_[newShadowView.tag] = newShadowView;
+  descriptor.shadowView = newShadowView;
 
-  if (auto componentView = componentViews_.find(newShadowView.tag);
-      componentView != componentViews_.end()) {
-    componentView->second->update(oldShadowView, newShadowView, mask);
+  if (descriptor.componentView) {
+    descriptor.componentView->update(oldShadowView, newShadowView, mask);
   }
 
   // After the component view, which may change what describes the view, and
@@ -105,13 +105,12 @@ void GtkMountingManager::updateView(
 void GtkMountingManager::performAccessibilityAction(
     Tag tag,
     const std::string& actionName) {
-  auto shadowView = shadowViews_.find(tag);
-  auto view = views_.find(tag);
-  if (shadowView == shadowViews_.end() || view == views_.end()) {
+  const auto* descriptor = registry_.find(tag);
+  if (descriptor == nullptr || !descriptor->shadowView.props) {
     return;
   }
-  const auto* props =
-      dynamic_cast<const ViewProps*>(shadowView->second.props.get());
+  const auto& shadowView = descriptor->shadowView;
+  const auto* props = dynamic_cast<const ViewProps*>(shadowView.props.get());
   const bool handledByJavaScript = props != nullptr &&
       std::ranges::any_of(props->accessibilityActions,
                           [&actionName](const AccessibilityAction& action) {
@@ -120,11 +119,11 @@ void GtkMountingManager::performAccessibilityAction(
   if (handledByJavaScript) {
     if (auto viewEventEmitter =
             std::dynamic_pointer_cast<const BaseViewEventEmitter>(
-                shadowView->second.eventEmitter)) {
+                shadowView.eventEmitter)) {
       viewEventEmitter->onAccessibilityAction(actionName);
     }
   } else if (actionName == "activate") {
-    gtk_widget_activate(view->second);
+    gtk_widget_activate(GTK_WIDGET(descriptor->view));
   }
 }
 
@@ -137,13 +136,13 @@ ViewFocusHandlers GtkMountingManager::focusHandlers(Tag tag) {
       if (!strongThis) {
         return;
       }
-      auto shadowView = strongThis->shadowViews_.find(tag);
-      if (shadowView == strongThis->shadowViews_.end()) {
+      const auto* descriptor = strongThis->registry_.find(tag);
+      if (descriptor == nullptr) {
         return;
       }
       if (auto viewEventEmitter =
               std::dynamic_pointer_cast<const BaseViewEventEmitter>(
-                  shadowView->second.eventEmitter)) {
+                  descriptor->shadowView.eventEmitter)) {
         dispatch(*viewEventEmitter);
       }
     };
@@ -175,31 +174,28 @@ GtkMountingManager::GtkMountingManager(
 }
 
 GtkMountingManager::~GtkMountingManager() noexcept {
-  // Before the views they add to.
+  // Before the views they add to, which the registry then lets go.
   accessibility_.clear();
-  componentViews_.clear();
-  for (auto& [tag, widget] : views_) {
-    g_object_unref(widget);
-  }
 }
 
 GtkWidget* GtkMountingManager::createSurfaceView(
     SurfaceId surfaceId,
     SurfaceResizeCallback onResize) {
-  GtkWidget* widget = createViewWidget(surfaceId);
-  views_[surfaceId] = GTK_WIDGET(g_object_ref_sink(widget));
-  makeViewSurfaceRoot(RNGTK_VIEW(widget), std::move(onResize));
-  return widget;
+  auto* view =
+      registry_.add(surfaceId, surfaceId, createViewWidget(surfaceId), nullptr)
+          .view;
+  makeViewSurfaceRoot(view, std::move(onResize));
+  return GTK_WIDGET(view);
 }
 
 std::optional<TouchTarget> GtkMountingManager::findTouchTarget(
     SurfaceId surfaceId,
     Point point) const {
-  auto view = views_.find(surfaceId);
-  if (view == views_.end()) {
+  const auto* root = registry_.find(surfaceId);
+  if (root == nullptr) {
     return std::nullopt;
   }
-  auto hit = hitTestView(RNGTK_VIEW(view->second), point);
+  auto hit = hitTestView(root->view, point);
   // The surface's root view is no React component, so React Native has no
   // one to deliver its events to.
   if (!hit || hit->tag == surfaceId) {
@@ -208,32 +204,28 @@ std::optional<TouchTarget> GtkMountingManager::findTouchTarget(
   // The view's component may send events to a part of it, as a paragraph
   // does to the nested Text under the point; the target stays the view, as
   // on iOS.
-  auto componentView = componentViews_.find(hit->tag);
+  const auto* descriptor = registry_.find(hit->tag);
+  if (descriptor == nullptr) {
+    return std::nullopt;
+  }
   return TouchTarget{
       .tag = hit->tag,
       .point = hit->point,
-      .eventEmitter = componentView != componentViews_.end()
-          ? componentView->second->touchEventEmitterAtPoint(hit->point)
-          : touchEventEmitter(hit->tag)};
-}
-
-SharedTouchEventEmitter GtkMountingManager::touchEventEmitter(Tag tag) const {
-  auto shadowView = shadowViews_.find(tag);
-  if (shadowView == shadowViews_.end()) {
-    return nullptr;
-  }
-  return std::dynamic_pointer_cast<const TouchEventEmitter>(
-      shadowView->second.eventEmitter);
+      .eventEmitter = descriptor->componentView
+          ? descriptor->componentView->touchEventEmitterAtPoint(hit->point)
+          : std::dynamic_pointer_cast<const TouchEventEmitter>(
+                descriptor->shadowView.eventEmitter)};
 }
 
 bool GtkMountingManager::isViewInside(Tag tag, Tag ancestor) const {
-  auto view = views_.find(tag);
-  auto ancestorView = views_.find(ancestor);
-  if (view == views_.end() || ancestorView == views_.end()) {
+  const auto* view = registry_.find(tag);
+  const auto* ancestorView = registry_.find(ancestor);
+  if (view == nullptr || ancestorView == nullptr) {
     return false;
   }
-  return view->second == ancestorView->second ||
-      gtk_widget_is_ancestor(view->second, ancestorView->second);
+  return view == ancestorView ||
+      gtk_widget_is_ancestor(
+             GTK_WIDGET(view->view), GTK_WIDGET(ancestorView->view));
 }
 
 void GtkMountingManager::executeMount(
@@ -282,13 +274,13 @@ void GtkMountingManager::applyMount(
     const MountingTransaction& mountingTransaction) {
   // As iOS's mounting manager does: those created in the transaction learn
   // only that it mounted, and those deleted in it only that it will.
-  for (auto* observer : transactionObservers(surfaceId)) {
+  for (auto* observer : registry_.transactionObservers(surfaceId)) {
     observer->mountingTransactionWillMount(mountingTransaction);
   }
   for (const auto& mutation : mountingTransaction.getMutations()) {
     applyMutation(mutation);
   }
-  for (auto* observer : transactionObservers(surfaceId)) {
+  for (auto* observer : registry_.transactionObservers(surfaceId)) {
     observer->mountingTransactionDidMount(mountingTransaction);
   }
   accessibility_.finishTransaction();
@@ -300,28 +292,13 @@ void GtkMountingManager::applyMount(
   }
 }
 
-std::vector<MountingTransactionObserving*>
-GtkMountingManager::transactionObservers(SurfaceId surfaceId) const {
-  std::vector<MountingTransactionObserving*> observers;
-  if (auto tags = transactionObservers_.find(surfaceId);
-      tags != transactionObservers_.end()) {
-    for (Tag tag : tags->second) {
-      observers.push_back(
-          dynamic_cast<MountingTransactionObserving*>(
-              componentViews_.at(tag).get()));
-    }
-  }
-  return observers;
-}
-
 void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
-  const auto find = [this](Tag tag) -> GtkWidget* {
-    auto it = views_.find(tag);
-    if (it == views_.end()) {
+  const auto find = [this](Tag tag) -> ComponentViewDescriptor* {
+    auto* descriptor = registry_.find(tag);
+    if (descriptor == nullptr) {
       LOG(ERROR) << "No view with tag " << tag;
-      return nullptr;
     }
-    return it->second;
+    return descriptor;
   };
 
   // As iOS's mounting manager does: a view gets its props, state and layout
@@ -330,80 +307,61 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
     case ShadowViewMutation::Create: {
       const auto& shadowView = mutation.newChildShadowView;
       GtkWidget* widget = createViewWidget(shadowView.tag);
-      views_[shadowView.tag] = GTK_WIDGET(g_object_ref_sink(widget));
       setViewFocusHandlers(RNGTK_VIEW(widget), focusHandlers(shadowView.tag));
-      if (auto componentView = componentViewFactory_.createView(
-              shadowView.componentName, RNGTK_VIEW(widget))) {
-        setViewComponentView(RNGTK_VIEW(widget), componentView.get());
-        if (dynamic_cast<MountingTransactionObserving*>(componentView.get())) {
-          transactionObservers_[shadowView.surfaceId].push_back(shadowView.tag);
-        }
-        componentViews_[shadowView.tag] = std::move(componentView);
-      }
+      registry_.add(
+          shadowView.tag,
+          shadowView.surfaceId,
+          widget,
+          componentViewFactory_.createView(
+              shadowView.componentName, RNGTK_VIEW(widget)));
       break;
     }
     case ShadowViewMutation::Delete: {
       const auto tag = mutation.oldChildShadowView.tag;
-      auto it = views_.find(tag);
-      if (it != views_.end()) {
-        setViewComponentView(RNGTK_VIEW(it->second), nullptr);
-      }
       // Before the view they add to.
       accessibility_.removeView(tag);
-      if (auto observers =
-              transactionObservers_.find(mutation.oldChildShadowView.surfaceId);
-          observers != transactionObservers_.end()) {
-        std::erase(observers->second, tag);
-        if (observers->second.empty()) {
-          transactionObservers_.erase(observers);
-        }
-      }
-      componentViews_.erase(tag);
-      if (it != views_.end()) {
-        g_object_unref(it->second);
-        views_.erase(it);
-      }
-      shadowViews_.erase(tag);
+      registry_.remove(tag);
       break;
     }
     case ShadowViewMutation::Insert: {
-      GtkWidget* parent = find(mutation.parentTag);
-      GtkWidget* child = find(mutation.newChildShadowView.tag);
+      auto* parent = find(mutation.parentTag);
+      auto* child = find(mutation.newChildShadowView.tag);
       if (parent == nullptr || child == nullptr) {
         break;
       }
-      updateView(child, ShadowView{}, mutation.newChildShadowView);
-      if (auto componentView = componentViews_.find(mutation.parentTag);
-          componentView != componentViews_.end()) {
-        componentView->second->mountChild(RNGTK_VIEW(child), mutation.index);
+      updateView(*child, ShadowView{}, mutation.newChildShadowView);
+      if (parent->componentView) {
+        parent->componentView->mountChild(child->view, mutation.index);
       } else {
-        insertViewChild(RNGTK_VIEW(parent), child, mutation.index);
+        insertViewChild(parent->view, GTK_WIDGET(child->view), mutation.index);
       }
       // Whatever GTK widget holds it showed it as it mapped it.
-      updateViewAccessibilityHidden(RNGTK_VIEW(child));
-      accessibility_.contentChanged(child);
+      updateViewAccessibilityHidden(child->view);
+      accessibility_.contentChanged(GTK_WIDGET(child->view));
       break;
     }
     case ShadowViewMutation::Remove: {
-      GtkWidget* child = find(mutation.oldChildShadowView.tag);
+      auto* child = find(mutation.oldChildShadowView.tag);
       if (child == nullptr) {
         break;
       }
-      if (auto componentView = componentViews_.find(mutation.parentTag);
-          componentView != componentViews_.end()) {
-        componentView->second->unmountChild(RNGTK_VIEW(child), mutation.index);
+      auto* parent = find(mutation.parentTag);
+      if (parent != nullptr && parent->componentView) {
+        parent->componentView->unmountChild(child->view, mutation.index);
       } else {
-        removeViewChild(child);
+        removeViewChild(GTK_WIDGET(child->view));
       }
-      if (GtkWidget* parent = find(mutation.parentTag)) {
-        accessibility_.contentChanged(parent);
+      if (parent != nullptr) {
+        accessibility_.contentChanged(GTK_WIDGET(parent->view));
       }
       break;
     }
     case ShadowViewMutation::Update: {
-      if (GtkWidget* widget = find(mutation.newChildShadowView.tag)) {
+      if (auto* descriptor = find(mutation.newChildShadowView.tag)) {
         updateView(
-            widget, mutation.oldChildShadowView, mutation.newChildShadowView);
+            *descriptor,
+            mutation.oldChildShadowView,
+            mutation.newChildShadowView);
       }
       break;
     }
@@ -426,19 +384,16 @@ void GtkMountingManager::dispatchCommand(
 void GtkMountingManager::synchronouslyUpdateViewOnUIThread(
     Tag reactTag,
     const folly::dynamic& changedProps) {
-  auto view = views_.find(reactTag);
-  auto shadowView = shadowViews_.find(reactTag);
-  if (view == views_.end() || shadowView == shadowViews_.end()) {
-    return;
-  }
-  if (!schedulerTaskExecutor_) {
+  auto* descriptor = registry_.find(reactTag);
+  if (descriptor == nullptr || !descriptor->shadowView.props ||
+      !schedulerTaskExecutor_) {
     return;
   }
 
   // The view's props with the changed ones, parsed by its component's
   // descriptor, as iOS does. The task runs at once, on this thread.
   // A copy, as updateView replaces the one it holds.
-  const ShadowView oldShadowView = shadowView->second;
+  const ShadowView oldShadowView = descriptor->shadowView;
   ShadowView updatedShadowView = oldShadowView;
   bool updated = false;
   schedulerTaskExecutor_([&](Scheduler& scheduler) {
@@ -455,7 +410,7 @@ void GtkMountingManager::synchronouslyUpdateViewOnUIThread(
     updated = true;
   });
   if (updated) {
-    updateView(view->second, oldShadowView, updatedShadowView);
+    updateView(*descriptor, oldShadowView, updatedShadowView);
     accessibility_.finishTransaction();
   }
 }
@@ -464,9 +419,9 @@ void GtkMountingManager::handleCommand(
     Tag tag,
     const std::string& commandName,
     const folly::dynamic& args) {
-  if (auto componentView = componentViews_.find(tag);
-      componentView != componentViews_.end()) {
-    componentView->second->handleCommand(commandName, args);
+  if (const auto* descriptor = registry_.find(tag);
+      descriptor != nullptr && descriptor->componentView) {
+    descriptor->componentView->handleCommand(commandName, args);
   } else {
     LOG(WARNING) << "Unsupported command " << commandName << " on view " << tag;
   }
@@ -475,15 +430,15 @@ void GtkMountingManager::handleCommand(
 void GtkMountingManager::sendAccessibilityEvent(
     Tag tag,
     const std::string& eventType) {
-  auto view = views_.find(tag);
-  if (eventType != "focus" || view == views_.end()) {
+  const auto* descriptor = registry_.find(tag);
+  if (eventType != "focus" || descriptor == nullptr) {
     return;
   }
   // What describes the view, such as a TextInput's editor, has the focus.
-  GtkWidget* widget = view->second;
-  if (auto componentView = componentViews_.find(tag);
-      componentView != componentViews_.end()) {
-    if (GtkAccessible* element = componentView->second->accessibilityElement();
+  GtkWidget* widget = GTK_WIDGET(descriptor->view);
+  if (descriptor->componentView) {
+    if (GtkAccessible* element =
+            descriptor->componentView->accessibilityElement();
         GTK_IS_WIDGET(element)) {
       widget = GTK_WIDGET(element);
     }

@@ -101,6 +101,7 @@ add_library(rngtk_host STATIC
   src/modules/PlatformConstantsModule.cpp
   src/mounting/ComponentView.cpp
   src/mounting/ComponentViewFactory.cpp
+  src/mounting/ComponentViewRegistry.cpp
   src/mounting/GtkMountingManager.cpp
   src/mounting/GtkSchedulerDelegate.cpp
   src/mounting/SizedByGtk.cpp

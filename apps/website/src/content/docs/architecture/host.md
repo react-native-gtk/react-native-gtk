@@ -21,7 +21,7 @@ The host's C++ is grouped by feature, as Android's `ReactAndroid` and iOS's `Rea
 | `src/app` | The application: its lifecycle (`Host.cpp`), its packages, the command line, the window and what it reports to React Native |
 | `src/runtime` | Runs React Native: the React host, its instances and surfaces, their native modules (`TurboModuleManager`), the JavaScript thread, the main thread and its loop, and timers |
 | `src/CorePackage.cpp` | React Native's core components and the host's native modules, as a package |
-| `src/mounting` | The mounting manager, the view widget and its drawing, and the component view factory, which keeps the components packages register |
+| `src/mounting` | The mounting manager and its view registry, the view widget and its drawing, and the component view factory, which keeps the components packages register |
 | `src/components` | The component views of the core components |
 | `src/modules` | The core native modules: the platform, the window, the app's state, the color scheme, accessibility, Alert, Linking, Animated |
 | `src/network`, `src/blob`, `src/images` | Networking and WebSockets, on the network thread; Blobs and FileReader; the image loader and its module |
@@ -113,7 +113,9 @@ process, as on iOS. From Metro, the host also turns on Fast Refresh and connects
 The mounting manager (`GtkMountingManager`) applies Fabric's mutations to GTK widgets, as
 iOS's `RCTMountingManager` does: each view is a widget (`RngtkView`), created on Create; on
 Insert it gets its props, state and layout, and is mounted in its parent; an update applies
-only what changed. The manager applies what every view has: its frame, style, transform,
+only what changed. It keeps each view in its view registry (`ComponentViewRegistry`, as iOS's
+`RCTComponentViewRegistry`): its widget, its component view, whether that observes its
+surface's transactions, and what the view was last updated with. The manager applies what every view has: its frame, style, transform,
 opacity, cursor, pointer events and focusability, and, once the component view has applied
 its own, how assistive technologies read it (`ViewAccessibility`, described in
 [accessibility](/architecture/accessibility/)). It keeps no code for any one component.
