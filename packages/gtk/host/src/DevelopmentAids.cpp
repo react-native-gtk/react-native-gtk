@@ -68,6 +68,20 @@ guint scheduleResizes(
   return time - kTimeBetweenInputsMs;
 }
 
+// Reads <x>,<y> from the start of `text` into `point`, with dots, whatever
+// the user's locale, which GTK sets. Returns where it stopped, or null if
+// `text` starts with no point.
+const char* readPoint(const char* text, Point& point) {
+  char* end = nullptr;
+  point.x = static_cast<Float>(g_ascii_strtod(text, &end));
+  if (end == text || *end != ',') {
+    return nullptr;
+  }
+  const char* y = end + 1;
+  point.y = static_cast<Float>(g_ascii_strtod(y, &end));
+  return end != y ? end : nullptr;
+}
+
 // Starts moving `start` milliseconds after the surface opens. Returns when
 // the last move happens.
 guint scheduleHovers(
@@ -82,7 +96,8 @@ guint scheduleHovers(
     const std::string text = points.substr(position, separator - position);
     position = separator + 1;
     Point point;
-    if (std::sscanf(text.c_str(), "%f,%f", &point.x, &point.y) != 2) {
+    const char* end = readPoint(text.c_str(), point);
+    if (end == nullptr || *end != '\0') {
       std::cerr << "Points in RNGTK_HOVER must be <x>,<y>, not " << text
                 << '\n';
       continue;
@@ -162,13 +177,10 @@ guint scheduleClicks(
     Point point;
     guint durationMs = kDefaultClickDurationMs;
     guint button = GDK_BUTTON_PRIMARY;
-    if (std::sscanf(
-            click.c_str(),
-            "%f,%f,%u,%u",
-            &point.x,
-            &point.y,
-            &durationMs,
-            &button) < 2) {
+    const char* rest = readPoint(click.c_str(), point);
+    if (rest == nullptr ||
+        (*rest != '\0' &&
+         std::sscanf(rest, ",%u,%u", &durationMs, &button) < 1)) {
       std::cerr << "Clicks in RNGTK_CLICK must be "
                 << "<x>,<y>[,<milliseconds>[,<button>]], not " << click << '\n';
       continue;

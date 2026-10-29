@@ -21,7 +21,9 @@ float imageScale(const std::string& uri) {
     return 1;
   }
   char* end = nullptr;
-  const float scale = std::strtof(uri.c_str() + at + 1, &end);
+  // With a dot, whatever the user's locale, which GTK sets.
+  const auto scale =
+      static_cast<float>(g_ascii_strtod(uri.c_str() + at + 1, &end));
   return scale > 0 && *end == 'x' ? scale : 1;
 }
 
