@@ -10,7 +10,7 @@ module.exports = {
       gtk: {
         cmakeTarget: 'rngtk::adwaita',
         packageHeader: 'rngtk-adwaita/AdwaitaPackage.h',
-        packageFactory: 'rngtk::createAdwaitaPackage',
+        packageFactory: 'rngtk::adwaita::createPackage',
       },
     },
   },

@@ -7,6 +7,8 @@
 
 namespace rngtk {
 
+using namespace facebook::react;
+
 namespace {
 
 void onActiveNotify(
@@ -92,7 +94,7 @@ GtkAccessible* SwitchComponentView::accessibilityElement() const {
   return GTK_ACCESSIBLE(switch_);
 }
 
-void SwitchComponentView::runCommand(
+void SwitchComponentView::handleCommand(
     const std::string& commandName,
     const folly::dynamic& args) {
   if (commandName == "setValue") {

@@ -6,9 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace rngtk {
-
-using namespace facebook::react;
+namespace rngtk::adwaita {
 
 // Shows a ViewStack as an AdwViewStack, whose pages are its children,
 // ViewStackPages, in order, and which shows the one its props name. The
@@ -26,12 +24,13 @@ class ViewStackComponentView : public ComponentView {
 
   void mountChild(RngtkView* child, int index) override;
   void unmountChild(RngtkView* child, int index) override;
-  void runCommand(const std::string& commandName, const folly::dynamic& args)
+  void handleCommand(const std::string& commandName, const folly::dynamic& args)
       override;
 
  protected:
-  void updateProps(const Props::Shared& props, const Props::Shared& oldProps)
-      override;
+  void updateProps(
+      const facebook::react::Props::Shared& props,
+      const facebook::react::Props::Shared& oldProps) override;
 
  private:
   void add(RngtkView* page);
@@ -53,4 +52,4 @@ class ViewStackComponentView : public ComponentView {
   bool changing_{false};
 };
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

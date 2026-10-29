@@ -43,14 +43,14 @@ struct Bridging<PlatformConstantsAndroid>
 
 namespace rngtk {
 
-using namespace facebook::react;
-
 // React Native's PlatformConstants module, which JavaScript reads through
 // Platform.gtk.js, with the Android spec Platform.android.js reads.
 class PlatformConstantsModule
-    : public NativePlatformConstantsAndroidCxxSpec<PlatformConstantsModule> {
+    : public facebook::react::NativePlatformConstantsAndroidCxxSpec<
+          PlatformConstantsModule> {
  public:
-  explicit PlatformConstantsModule(std::shared_ptr<CallInvoker> jsInvoker)
+  explicit PlatformConstantsModule(
+      std::shared_ptr<facebook::react::CallInvoker> jsInvoker)
       : NativePlatformConstantsAndroidCxxSpec(std::move(jsInvoker)) {}
 
   std::string getAndroidID(facebook::jsi::Runtime& /*rt*/) {
@@ -59,7 +59,8 @@ class PlatformConstantsModule
 
   // `Version` is the GTK version as major * 10000 + minor * 100 + micro, and
   // `Release` the same version as a string.
-  PlatformConstantsAndroid getConstants(facebook::jsi::Runtime& rt);
+  facebook::react::PlatformConstantsAndroid getConstants(
+      facebook::jsi::Runtime& rt);
 };
 
 } // namespace rngtk

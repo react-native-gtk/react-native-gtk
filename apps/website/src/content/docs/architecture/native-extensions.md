@@ -82,7 +82,7 @@ component keeps only what is its own, such as the state it follows:
 class ComponentView {
  public:
   virtual ~ComponentView() = default;
-  virtual void runCommand(const std::string& name, const folly::dynamic& args);
+  virtual void handleCommand(const std::string& name, const folly::dynamic& args);
 
   // Where the component's React children go, as iOS's
   // mountChildComponentView and Android's ViewGroupManager decide. By default
@@ -119,12 +119,20 @@ class ComponentView {
   LayoutMetrics layoutMetrics_;
 };
 
-struct ComponentRegistry {
-  // Adds a component: its descriptor, and the view each instance gets.
+class ComponentRegistry {
+ public:
+  // Adds a component: its descriptor, and the view each instance gets, as
+  // iOS's RCTComponentViewFactory registers component view classes.
   template <typename Descriptor>
   void add(std::function<std::shared_ptr<ComponentView>(RngtkView* view)> createView);
+  // What the host shares with component views, as React Native's C++ shares
+  // it with component descriptors.
+  const std::shared_ptr<const ContextContainer>& contextContainer() const;
 };
 ```
+
+The mounting manager drives the update methods, as iOS's does; the rest of the registry, which
+creates the views and gives React Native's scheduler the descriptors, is the host's.
 
 Every component instance keeps an `RngtkView`, drawn with GSK like any view, so layout,
 backgrounds, borders, transforms, hit testing and pointer events work for all components.
@@ -143,8 +151,10 @@ The host describes every view to assistive technologies from its accessibility p
 component's role, text and the GTK widget that describes it.
 
 The platform's own components (Text, TextInput, Image, Switch, ActivityIndicator,
-ScrollView) use this API, so it is exercised by code we test, and the mounting manager keeps
-no per-component code. ScrollView, whose content goes in a GtkViewport, uses `mountChild`.
+ScrollView) are a package too (`CorePackage.cpp`), which every app links first, as Android's
+apps list `MainReactPackage`, so the API is exercised by code we test, and the mounting
+manager keeps no per-component code. Their views take what they need, such as the window's
+state, from the context container. ScrollView, whose content goes in a GtkViewport, uses `mountChild`.
 
 ### Layout
 

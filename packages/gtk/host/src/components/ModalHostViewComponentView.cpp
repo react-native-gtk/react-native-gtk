@@ -8,6 +8,8 @@
 
 namespace rngtk {
 
+using namespace facebook::react;
+
 namespace {
 
 // As long as an animated scroll takes.

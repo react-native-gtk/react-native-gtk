@@ -5,30 +5,30 @@
 #include <react/renderer/components/view/ConcreteViewShadowNode.h>
 #include <react/renderer/core/ConcreteComponentDescriptor.h>
 
-namespace rngtk {
-
-using namespace facebook::react;
+namespace rngtk::adwaita {
 
 extern const char ToolbarViewComponentName[];
 
 // Keeps a toolbar view's children, its bars and its content, views of their
 // own, which the AdwToolbarView lays out: React Native would flatten a bar
 // that only lays out its children into the toolbar view.
-class ToolbarViewShadowNode final : public ConcreteViewShadowNode<
-                                        ToolbarViewComponentName,
-                                        AdwToolbarViewProps,
-                                        AdwToolbarViewEventEmitter> {
+class ToolbarViewShadowNode final
+    : public facebook::react::ConcreteViewShadowNode<
+          ToolbarViewComponentName,
+          facebook::react::AdwToolbarViewProps,
+          facebook::react::AdwToolbarViewEventEmitter> {
  public:
   using ConcreteViewShadowNode::ConcreteViewShadowNode;
 
-  static ShadowNodeTraits BaseTraits() {
+  static facebook::react::ShadowNodeTraits BaseTraits() {
     auto traits = ConcreteViewShadowNode::BaseTraits();
-    traits.set(ShadowNodeTraits::Trait::ChildrenFormStackingContext);
+    traits.set(
+        facebook::react::ShadowNodeTraits::Trait::ChildrenFormStackingContext);
     return traits;
   }
 };
 
 using ToolbarViewComponentDescriptor =
-    ConcreteComponentDescriptor<ToolbarViewShadowNode>;
+    facebook::react::ConcreteComponentDescriptor<ToolbarViewShadowNode>;
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

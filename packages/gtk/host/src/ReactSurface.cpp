@@ -5,6 +5,8 @@
 
 namespace rngtk {
 
+using namespace facebook::react;
+
 namespace {
 
 // The surface fills the window exactly. GTK sizes are in logical pixels,

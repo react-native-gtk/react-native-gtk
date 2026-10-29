@@ -4,9 +4,7 @@
 #include <react/renderer/components/RNGtkAdwaitaSpec/Props.h>
 #include <rngtk/SizedByGtk.h>
 
-namespace rngtk {
-
-using namespace facebook::react;
+namespace rngtk::adwaita {
 
 extern const char ToolbarViewContentComponentName[];
 
@@ -15,10 +13,10 @@ extern const char ToolbarViewContentComponentName[];
 // it is laid out as its style says, which fills the same space.
 using ToolbarViewContentShadowNode = SizedByGtkShadowNode<
     ToolbarViewContentComponentName,
-    AdwToolbarViewContentProps,
-    AdwToolbarViewContentEventEmitter>;
+    facebook::react::AdwToolbarViewContentProps,
+    facebook::react::AdwToolbarViewContentEventEmitter>;
 
 using ToolbarViewContentComponentDescriptor =
     SizedByGtkComponentDescriptor<ToolbarViewContentShadowNode>;
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

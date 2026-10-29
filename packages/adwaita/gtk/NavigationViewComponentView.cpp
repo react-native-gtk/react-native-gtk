@@ -6,7 +6,9 @@
 
 #include <algorithm>
 
-namespace rngtk {
+namespace rngtk::adwaita {
+
+using namespace facebook::react;
 
 namespace {
 
@@ -201,4 +203,4 @@ void NavigationViewComponentView::onPopped(
   }
 }
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

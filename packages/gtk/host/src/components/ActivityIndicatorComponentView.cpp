@@ -7,6 +7,8 @@
 
 namespace rngtk {
 
+using namespace facebook::react;
+
 ActivityIndicatorComponentView::ActivityIndicatorComponentView(RngtkView* view)
     : ComponentView(view), spinner_(gtk_spinner_new()) {
   setViewNativeChild(view_, spinner_);

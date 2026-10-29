@@ -5,7 +5,9 @@
 #include <react/renderer/components/RNGtkAdwaitaSpec/EventEmitters.h>
 #include <react/renderer/components/RNGtkAdwaitaSpec/Props.h>
 
-namespace rngtk {
+namespace rngtk::adwaita {
+
+using namespace facebook::react;
 
 ViewSwitcherSidebarComponentView::ViewSwitcherSidebarComponentView(
     RngtkView* view)
@@ -56,4 +58,4 @@ void ViewSwitcherSidebarComponentView::onActivated(
   }
 }
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

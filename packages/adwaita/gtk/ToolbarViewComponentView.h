@@ -6,9 +6,7 @@
 #include <utility>
 #include <vector>
 
-namespace rngtk {
-
-using namespace facebook::react;
+namespace rngtk::adwaita {
 
 // Shows a ToolbarView as an AdwToolbarView, which lays its children out: its
 // content, the ToolbarViewContent among the children, between the bars, the
@@ -22,8 +20,9 @@ class ToolbarViewComponentView : public ComponentView {
   void unmountChild(RngtkView* child, int index) override;
 
  protected:
-  void updateProps(const Props::Shared& props, const Props::Shared& oldProps)
-      override;
+  void updateProps(
+      const facebook::react::Props::Shared& props,
+      const facebook::react::Props::Shared& oldProps) override;
 
  private:
   enum class Slot { TopBar, Content, BottomBar };
@@ -41,4 +40,4 @@ class ToolbarViewComponentView : public ComponentView {
   Placement placement_;
 };
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

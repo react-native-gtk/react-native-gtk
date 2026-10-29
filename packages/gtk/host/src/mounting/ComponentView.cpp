@@ -19,25 +19,6 @@ ComponentView::~ComponentView() {
   setViewContentSnapshot(view_, nullptr);
 }
 
-ComponentView::UpdateMask ComponentView::changes(
-    const ShadowView& oldShadowView,
-    const ShadowView& newShadowView) {
-  UpdateMask mask = kUpdateMaskNone;
-  if (newShadowView.props != oldShadowView.props) {
-    mask |= kUpdateMaskProps;
-  }
-  if (newShadowView.eventEmitter != oldShadowView.eventEmitter) {
-    mask |= kUpdateMaskEventEmitter;
-  }
-  if (newShadowView.state != oldShadowView.state) {
-    mask |= kUpdateMaskState;
-  }
-  if (newShadowView.layoutMetrics != oldShadowView.layoutMetrics) {
-    mask |= kUpdateMaskLayoutMetrics;
-  }
-  return mask;
-}
-
 void ComponentView::update(
     const ShadowView& oldShadowView,
     const ShadowView& newShadowView,
@@ -63,7 +44,7 @@ void ComponentView::update(
   finalizeUpdates(mask);
 }
 
-void ComponentView::runCommand(
+void ComponentView::handleCommand(
     const std::string& commandName,
     const folly::dynamic& /*args*/) {
   LOG(WARNING) << "Unsupported command " << commandName << " on view "

@@ -4,7 +4,7 @@
 
 #include <rngtk/ComponentView.h>
 
-namespace rngtk {
+namespace rngtk::adwaita {
 
 // Shows a toolbar view's content, which GTK sizes, between the bars, and
 // gives its shadow node each size GTK allocates it.
@@ -13,11 +13,12 @@ class ToolbarViewContentComponentView : public ComponentView {
   explicit ToolbarViewContentComponentView(RngtkView* view);
 
  protected:
-  void updateState(const State::Shared& state, const State::Shared& oldState)
-      override;
+  void updateState(
+      const facebook::react::State::Shared& state,
+      const facebook::react::State::Shared& oldState) override;
 
  private:
   SizedByGtk sizedByGtk_{view_};
 };
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

@@ -15,8 +15,6 @@
 
 namespace rngtk {
 
-using namespace facebook::react;
-
 // Shows a TextInput, with an editor for a single line or several, as iOS's
 // RCTTextInputComponentView does. Applies React Native's props, state and
 // commands, and reports edits, selection, focus and key presses back, with
@@ -27,11 +25,12 @@ class TextInputComponentView : public ComponentView,
  public:
   TextInputComponentView(
       RngtkView* view,
-      std::shared_ptr<const TextLayoutManager> textLayoutManager,
+      std::shared_ptr<const facebook::react::TextLayoutManager>
+          textLayoutManager,
       std::shared_ptr<const WindowState> windowState);
   ~TextInputComponentView() override;
 
-  void runCommand(const std::string& commandName, const folly::dynamic& args)
+  void handleCommand(const std::string& commandName, const folly::dynamic& args)
       override;
 
   // The editor, which describes its role and its text.
@@ -46,10 +45,12 @@ class TextInputComponentView : public ComponentView,
   bool textInputShouldReturn() override;
 
  protected:
-  void updateProps(const Props::Shared& props, const Props::Shared& oldProps)
-      override;
-  void updateState(const State::Shared& state, const State::Shared& oldState)
-      override;
+  void updateProps(
+      const facebook::react::Props::Shared& props,
+      const facebook::react::Props::Shared& oldProps) override;
+  void updateState(
+      const facebook::react::State::Shared& state,
+      const facebook::react::State::Shared& oldState) override;
   // Applies the state's text, the text attributes and the placeholder, which
   // depend on the props, the state and the layout together.
   void finalizeUpdates(UpdateMask updateMask) override;
@@ -63,11 +64,12 @@ class TextInputComponentView : public ComponentView,
   // Applies the state's text to the editor, unless JavaScript has not seen
   // every native edit yet.
   void applyState(bool isFirstState);
-  void applyTextAttributes(const TextAttributes& textAttributes);
+  void applyTextAttributes(
+      const facebook::react::TextAttributes& textAttributes);
   void updatePlaceholder();
   // Where the line of a single-line input goes: its baseline, from the top of
   // the editor.
-  Float singleLineBaseline() const;
+  facebook::react::Float singleLineBaseline() const;
   // Puts the editor's text in the state, as an edit does.
   void updateStateFromEditor();
 
@@ -83,28 +85,30 @@ class TextInputComponentView : public ComponentView,
   // In characters.
   std::pair<int, int> selection() const;
   void setSelection(int start, int end);
-  TextAttributes baseTextAttributes() const;
-  TextInputEventEmitter::Metrics metrics() const;
+  facebook::react::TextAttributes baseTextAttributes() const;
+  facebook::react::TextInputEventEmitter::Metrics metrics() const;
   // Null until the view has props.
-  const TextInputProps* textInputProps() const;
+  const facebook::react::TextInputProps* textInputProps() const;
 
-  std::shared_ptr<const TextLayoutManager> textLayoutManager_;
+  std::shared_ptr<const facebook::react::TextLayoutManager> textLayoutManager_;
   // For the font scale.
   std::shared_ptr<const WindowState> windowState_;
   // The view's native child.
   std::unique_ptr<TextInputEditor> editor_;
 
-  std::shared_ptr<const TextInputShadowNode::ConcreteState> state_;
+  std::shared_ptr<const facebook::react::TextInputShadowNode::ConcreteState>
+      state_;
   // The state whose text the editor was last given, or null for a new editor.
-  std::shared_ptr<const TextInputShadowNode::ConcreteState> appliedState_;
+  std::shared_ptr<const facebook::react::TextInputShadowNode::ConcreteState>
+      appliedState_;
   // The placeholder, laid out, or null while none shows, and where its top
   // left corner goes. Runs that set no color take the theme's text color at
   // the opacity.
-  PangoLayoutPtr placeholderLayout_;
+  facebook::react::PangoLayoutPtr placeholderLayout_;
   graphene_point_t placeholderOrigin_{};
   float placeholderThemeColorOpacity_{1};
   // What the editor's text was last styled with.
-  std::optional<TextAttributes> appliedTextAttributes_;
+  std::optional<facebook::react::TextAttributes> appliedTextAttributes_;
   // Counts native edits, so React Native can tell when JavaScript has seen
   // them all and its own text can be applied.
   int64_t mostRecentEventCount_{0};

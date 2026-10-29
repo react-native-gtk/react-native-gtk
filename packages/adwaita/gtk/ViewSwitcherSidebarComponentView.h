@@ -5,9 +5,7 @@
 
 #include <string>
 
-namespace rngtk {
-
-using namespace facebook::react;
+namespace rngtk::adwaita {
 
 // Shows a ViewSwitcherSidebar as an AdwViewSwitcherSidebar, which switches
 // the view stack whose nativeID its props give, as a ViewSwitcher does, and
@@ -19,11 +17,12 @@ class ViewSwitcherSidebarComponentView : public ComponentView,
   ~ViewSwitcherSidebarComponentView() override;
 
   void mountingTransactionDidMount(
-      const MountingTransaction& transaction) override;
+      const facebook::react::MountingTransaction& transaction) override;
 
  protected:
-  void updateProps(const Props::Shared& props, const Props::Shared& oldProps)
-      override;
+  void updateProps(
+      const facebook::react::Props::Shared& props,
+      const facebook::react::Props::Shared& oldProps) override;
 
  private:
   void updateStack();
@@ -34,4 +33,4 @@ class ViewSwitcherSidebarComponentView : public ComponentView,
   std::string stack_;
 };
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

@@ -5,6 +5,8 @@
 
 namespace rngtk {
 
+using namespace facebook::react;
+
 namespace {
 
 constexpr gint64 kScrollAnimationDurationUs = 250'000;
@@ -71,7 +73,7 @@ void ScrollViewComponentView::updateState(
       state);
 }
 
-void ScrollViewComponentView::runCommand(
+void ScrollViewComponentView::handleCommand(
     const std::string& commandName,
     const folly::dynamic& args) {
   if (commandName == "scrollTo") {
@@ -85,7 +87,7 @@ void ScrollViewComponentView::runCommand(
   } else if (commandName == "flashScrollIndicators") {
     // GTK shows its overlay scrollbars whenever the pointer moves.
   } else {
-    ComponentView::runCommand(commandName, args);
+    ComponentView::handleCommand(commandName, args);
   }
 }
 

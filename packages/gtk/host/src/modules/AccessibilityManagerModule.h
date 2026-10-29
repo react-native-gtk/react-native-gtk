@@ -11,8 +11,6 @@
 
 namespace rngtk {
 
-using namespace facebook::react;
-
 // AccessibilityInfo's module, as iOS's RCTAccessibilityManager, whose spec
 // upstream's JavaScript takes on gtk: the desktop's accessibility settings,
 // with an event as each changes, announcements, which assistive technologies
@@ -20,11 +18,12 @@ using namespace facebook::react;
 // text, grayscale, inverted colors, reduced transparency or cross-fade
 // transitions, which are off.
 class AccessibilityManagerModule
-    : public NativeAccessibilityManagerCxxSpec<AccessibilityManagerModule>,
+    : public facebook::react::NativeAccessibilityManagerCxxSpec<
+          AccessibilityManagerModule>,
       public WindowState::Observer {
  public:
   AccessibilityManagerModule(
-      std::shared_ptr<CallInvoker> jsInvoker,
+      std::shared_ptr<facebook::react::CallInvoker> jsInvoker,
       std::shared_ptr<const WindowState> windowState,
       std::weak_ptr<GtkMountingManager> mountingManager)
       : NativeAccessibilityManagerCxxSpec(std::move(jsInvoker)),

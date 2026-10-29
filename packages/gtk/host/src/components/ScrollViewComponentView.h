@@ -11,8 +11,6 @@
 
 namespace rngtk {
 
-using namespace facebook::react;
-
 // Shows a ScrollView: its view shows a GtkScrolledWindow, which scrolls with
 // scrollbars, the mouse wheel, the touchpad and touch drags, and whose
 // viewport holds the content container, its one React child. Reports
@@ -23,23 +21,25 @@ class ScrollViewComponentView : public ComponentView {
   explicit ScrollViewComponentView(RngtkView* view);
   ~ScrollViewComponentView() override;
 
-  void runCommand(const std::string& commandName, const folly::dynamic& args)
+  void handleCommand(const std::string& commandName, const folly::dynamic& args)
       override;
   void mountChild(RngtkView* child, int index) override;
   void unmountChild(RngtkView* child, int index) override;
 
  protected:
-  void updateProps(const Props::Shared& props, const Props::Shared& oldProps)
-      override;
-  void updateState(const State::Shared& state, const State::Shared& oldState)
-      override;
+  void updateProps(
+      const facebook::react::Props::Shared& props,
+      const facebook::react::Props::Shared& oldProps) override;
+  void updateState(
+      const facebook::react::State::Shared& state,
+      const facebook::react::State::Shared& oldState) override;
 
  private:
-  Point contentOffset() const;
+  facebook::react::Point contentOffset() const;
 
   // Scrolls so `offset` of the content is at the top left, or as close as the
   // content allows.
-  void scrollTo(Point offset, bool animated);
+  void scrollTo(facebook::react::Point offset, bool animated);
   void scrollToEnd(bool animated);
   void stopScrollAnimation();
 
@@ -63,10 +63,11 @@ class ScrollViewComponentView : public ComponentView {
   graphene_point_t animationTo_{};
 
   // Where scrolling keeps the content offset.
-  std::shared_ptr<const ScrollViewShadowNode::ConcreteState> state_;
+  std::shared_ptr<const facebook::react::ScrollViewShadowNode::ConcreteState>
+      state_;
   // The shortest time between two onScroll events.
-  HighResDuration scrollEventThrottle_;
-  std::optional<HighResTimeStamp> lastScrollEventTime_;
+  facebook::react::HighResDuration scrollEventThrottle_;
+  std::optional<facebook::react::HighResTimeStamp> lastScrollEventTime_;
 };
 
 } // namespace rngtk

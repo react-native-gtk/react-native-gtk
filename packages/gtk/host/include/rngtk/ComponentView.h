@@ -20,6 +20,8 @@
 
 namespace rngtk {
 
+class GtkMountingManager;
+
 // Shows one instance of a component in GTK, as iOS's RCTComponentViewProtocol
 // and Android's ViewManager do. Every instance has a view (RngtkView), which
 // the mounting manager lays out and styles as any view; a component view adds
@@ -36,29 +38,14 @@ class ComponentView {
   static constexpr UpdateMask kUpdateMaskState = 1 << 2;
   static constexpr UpdateMask kUpdateMaskLayoutMetrics = 1 << 3;
 
-  // The parts that differ between two shadow views of a view. Against an
-  // empty shadow view, as for a view being mounted, every part does.
-  static UpdateMask changes(
-      const facebook::react::ShadowView& oldShadowView,
-      const facebook::react::ShadowView& newShadowView);
-
   explicit ComponentView(RngtkView* view);
   virtual ~ComponentView();
 
   ComponentView(const ComponentView&) = delete;
   ComponentView& operator=(const ComponentView&) = delete;
 
-  // Applies the parts in `mask` from `newShadowView`, as iOS's mounting
-  // manager does: calls updateProps, updateState and updateLayoutMetrics for
-  // those that changed, in that order, then finalizeUpdates. The mounting
-  // manager calls it after applying what every view has.
-  void update(
-      const facebook::react::ShadowView& oldShadowView,
-      const facebook::react::ShadowView& newShadowView,
-      UpdateMask mask);
-
   // A command JavaScript dispatches to the view, such as TextInput's focus.
-  virtual void runCommand(
+  virtual void handleCommand(
       const std::string& commandName,
       const folly::dynamic& args);
 
@@ -136,6 +123,18 @@ class ComponentView {
   facebook::react::EventEmitter::Shared eventEmitter_;
   facebook::react::LayoutMetrics layoutMetrics_{
       facebook::react::EmptyLayoutMetrics};
+
+ private:
+  friend class GtkMountingManager;
+
+  // Applies the parts in `mask` from `newShadowView`, as iOS's mounting
+  // manager does: calls updateProps, updateState and updateLayoutMetrics for
+  // those that changed, in that order, then finalizeUpdates. The mounting
+  // manager calls it after applying what every view has.
+  void update(
+      const facebook::react::ShadowView& oldShadowView,
+      const facebook::react::ShadowView& newShadowView,
+      UpdateMask mask);
 };
 
 // What a component view also derives from to learn of each transaction that

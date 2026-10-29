@@ -1,7 +1,9 @@
 #include "ViewStackPageShadowNode.h"
 
-namespace rngtk {
+namespace rngtk::adwaita {
+
+using namespace facebook::react;
 
 const char ViewStackPageComponentName[] = "AdwViewStackPage";
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

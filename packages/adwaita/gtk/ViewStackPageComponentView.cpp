@@ -2,7 +2,9 @@
 
 #include <algorithm>
 
-namespace rngtk {
+namespace rngtk::adwaita {
+
+using namespace facebook::react;
 
 ViewStackPageComponentView::ViewStackPageComponentView(RngtkView* view)
     : ComponentView(view) {}
@@ -42,4 +44,4 @@ void ViewStackPageComponentView::updateState(
   sizedByGtk_.updateState(state);
 }
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

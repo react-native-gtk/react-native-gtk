@@ -23,7 +23,7 @@ class ReactSurface : public WindowState::Observer {
  public:
   // `onResize` runs with each size GTK gives the view.
   static std::shared_ptr<ReactSurface> create(
-      SurfaceId surfaceId,
+      facebook::react::SurfaceId surfaceId,
       std::string moduleName,
       const std::shared_ptr<GtkMountingManager>& mountingManager,
       std::shared_ptr<const WindowState> windowState,
@@ -56,13 +56,13 @@ class ReactSurface : public WindowState::Observer {
 
  private:
   ReactSurface(
-      SurfaceId surfaceId,
+      facebook::react::SurfaceId surfaceId,
       std::string moduleName,
       const std::shared_ptr<GtkMountingManager>& mountingManager,
       std::shared_ptr<const WindowState> windowState,
       std::function<void(int width, int height)> onResize);
 
-  const SurfaceId surfaceId_;
+  const facebook::react::SurfaceId surfaceId_;
   const std::string moduleName_;
   std::weak_ptr<ReactHost> reactHost_;
   std::shared_ptr<const WindowState> windowState_;

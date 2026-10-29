@@ -9,6 +9,8 @@
 
 namespace rngtk {
 
+using namespace facebook::react;
+
 namespace {
 
 // Placeholders without a color take the theme's text color, dimmed as
@@ -401,7 +403,7 @@ void TextInputComponentView::blur() {
   }
 }
 
-void TextInputComponentView::runCommand(
+void TextInputComponentView::handleCommand(
     const std::string& commandName,
     const folly::dynamic& args) {
   if (commandName == "focus") {

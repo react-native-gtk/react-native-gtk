@@ -5,6 +5,8 @@
 
 namespace rngtk {
 
+using namespace facebook::react;
+
 namespace jsi = facebook::jsi;
 
 namespace {

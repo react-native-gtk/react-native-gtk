@@ -52,21 +52,20 @@ struct Bridging<DeviceInfoConstants>
 
 namespace rngtk {
 
-using namespace facebook::react;
-
 // React Native's DeviceInfo module, which reports the window's and the
 // screen's sizes, scale and font scale, for Dimensions and PixelRatio, and
 // sends didUpdateDimensions when they change, as iOS and Android do.
-class DeviceInfoModule : public NativeDeviceInfoCxxSpec<DeviceInfoModule>,
-                         public WindowState::Observer {
+class DeviceInfoModule
+    : public facebook::react::NativeDeviceInfoCxxSpec<DeviceInfoModule>,
+      public WindowState::Observer {
  public:
   DeviceInfoModule(
-      std::shared_ptr<CallInvoker> jsInvoker,
+      std::shared_ptr<facebook::react::CallInvoker> jsInvoker,
       std::shared_ptr<const WindowState> windowState)
       : NativeDeviceInfoCxxSpec(std::move(jsInvoker)),
         windowState_(std::move(windowState)) {}
 
-  DeviceInfoConstants getConstants(facebook::jsi::Runtime& rt);
+  facebook::react::DeviceInfoConstants getConstants(facebook::jsi::Runtime& rt);
 
   void windowStateChanged(const WindowState& state) override;
 

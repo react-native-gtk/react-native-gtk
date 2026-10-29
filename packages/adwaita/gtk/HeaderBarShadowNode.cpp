@@ -1,7 +1,9 @@
 #include "HeaderBarShadowNode.h"
 
-namespace rngtk {
+namespace rngtk::adwaita {
+
+using namespace facebook::react;
 
 const char HeaderBarComponentName[] = "AdwHeaderBar";
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

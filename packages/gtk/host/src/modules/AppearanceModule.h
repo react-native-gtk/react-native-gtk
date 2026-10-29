@@ -13,18 +13,17 @@
 
 namespace rngtk {
 
-using namespace facebook::react;
-
 // Reports the color scheme for Appearance and useColorScheme: the desktop's
 // (GTK's gtk-interface-color-scheme), light unless dark is preferred, as on
 // iOS. Sends appearanceChanged when it changes. setColorScheme overrides it
 // for the app, and for GTK's own widgets in it, as iOS overrides its windows'
 // interface style, through the application's hook (ApplicationConfig).
-class AppearanceModule : public NativeAppearanceCxxSpec<AppearanceModule>,
-                         public WindowState::Observer {
+class AppearanceModule
+    : public facebook::react::NativeAppearanceCxxSpec<AppearanceModule>,
+      public WindowState::Observer {
  public:
   AppearanceModule(
-      std::shared_ptr<CallInvoker> jsInvoker,
+      std::shared_ptr<facebook::react::CallInvoker> jsInvoker,
       std::shared_ptr<const WindowState> windowState,
       std::function<void(GtkInterfaceColorScheme)> setAppColorScheme)
       : NativeAppearanceCxxSpec(std::move(jsInvoker)),

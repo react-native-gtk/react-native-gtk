@@ -4,9 +4,7 @@
 #include <react/renderer/components/RNGtkAdwaitaSpec/Props.h>
 #include <rngtk/SizedByGtk.h>
 
-namespace rngtk {
-
-using namespace facebook::react;
+namespace rngtk::adwaita {
 
 extern const char ViewStackPageComponentName[];
 
@@ -14,10 +12,10 @@ extern const char ViewStackPageComponentName[];
 // sizes the pages of a view stack.
 using ViewStackPageShadowNode = SizedByGtkShadowNode<
     ViewStackPageComponentName,
-    AdwViewStackPageProps,
-    AdwViewStackPageEventEmitter>;
+    facebook::react::AdwViewStackPageProps,
+    facebook::react::AdwViewStackPageEventEmitter>;
 
 using ViewStackPageComponentDescriptor =
     SizedByGtkComponentDescriptor<ViewStackPageShadowNode>;
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

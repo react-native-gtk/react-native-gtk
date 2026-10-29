@@ -5,7 +5,7 @@
 #include <adwaita.h>
 #include <rngtk/ComponentView.h>
 
-namespace rngtk {
+namespace rngtk::adwaita {
 
 // Shows a ViewStackPage, a view the view stack it is a child of shows as a
 // page, whose AdwViewStackPage it gives its name, title, icon, badge,
@@ -19,16 +19,18 @@ class ViewStackPageComponentView : public ComponentView {
   void setPage(AdwViewStackPage* page);
 
  protected:
-  void updateProps(const Props::Shared& props, const Props::Shared& oldProps)
-      override;
-  void updateState(const State::Shared& state, const State::Shared& oldState)
-      override;
+  void updateProps(
+      const facebook::react::Props::Shared& props,
+      const facebook::react::Props::Shared& oldProps) override;
+  void updateState(
+      const facebook::react::State::Shared& state,
+      const facebook::react::State::Shared& oldState) override;
 
  private:
-  void updatePage(const AdwViewStackPageProps& props);
+  void updatePage(const facebook::react::AdwViewStackPageProps& props);
 
   AdwViewStackPage* page_{nullptr};
   SizedByGtk sizedByGtk_{view_};
 };
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

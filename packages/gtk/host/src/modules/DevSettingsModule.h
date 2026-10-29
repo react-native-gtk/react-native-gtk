@@ -7,17 +7,16 @@
 
 namespace rngtk {
 
-using namespace facebook::react;
-
 // React Native's DevSettings module, in every build, as Android and iOS have
 // it: while the app runs from Metro, it reloads the app and opens the
 // debugger; otherwise, and in release builds, it does nothing. The other
 // settings have nothing to set on GTK. JavaScript calls it on its thread.
-class DevSettingsModule : public NativeDevSettingsCxxSpec<DevSettingsModule> {
+class DevSettingsModule
+    : public facebook::react::NativeDevSettingsCxxSpec<DevSettingsModule> {
  public:
   // `reload` and `openDebugger`, if set, may be called on any thread.
   explicit DevSettingsModule(
-      std::shared_ptr<CallInvoker> jsInvoker,
+      std::shared_ptr<facebook::react::CallInvoker> jsInvoker,
       std::function<void()> reload = {},
       std::function<void()> openDebugger = {})
       : NativeDevSettingsCxxSpec(std::move(jsInvoker)),

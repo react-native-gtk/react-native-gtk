@@ -6,7 +6,7 @@
 
 #include <vector>
 
-namespace rngtk {
+namespace rngtk::adwaita {
 
 // Shows a HeaderBar as an AdwHeaderBar: its title, the window's own unless
 // it has one, the window's buttons, and its children: a HeaderBarStart and a
@@ -23,10 +23,12 @@ class HeaderBarComponentView : public ComponentView {
   void unmountChild(RngtkView* child, int index) override;
 
  protected:
-  void updateProps(const Props::Shared& props, const Props::Shared& oldProps)
-      override;
-  void updateState(const State::Shared& state, const State::Shared& oldState)
-      override;
+  void updateProps(
+      const facebook::react::Props::Shared& props,
+      const facebook::react::Props::Shared& oldProps) override;
+  void updateState(
+      const facebook::react::State::Shared& state,
+      const facebook::react::State::Shared& oldState) override;
 
  private:
   void unpack(RngtkView* child);
@@ -43,4 +45,4 @@ class HeaderBarComponentView : public ComponentView {
   SizedByGtk sizedByGtk_{view_};
 };
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

@@ -7,6 +7,8 @@
 
 namespace rngtk {
 
+using namespace facebook::react;
+
 namespace {
 
 struct LaunchRequest {

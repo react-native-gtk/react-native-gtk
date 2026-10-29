@@ -4,6 +4,8 @@
 
 namespace rngtk {
 
+using namespace facebook::react;
+
 GtkSchedulerDelegate::GtkSchedulerDelegate(
     std::shared_ptr<GtkMountingManager> mountingManager)
     : mountingManager_(std::move(mountingManager)) {}

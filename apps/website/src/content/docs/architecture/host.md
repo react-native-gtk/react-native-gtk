@@ -23,7 +23,7 @@ The host's C++ is grouped as iOS groups its own. Includes are written from `src`
 | `src/ReactSurface.cpp` | Each surface the app shows: its view, the input on it, and its layout at the window's size |
 | `src/TimerRegistry.cpp` | JavaScript's timers, as GLib timeouts |
 | `src/MainThread.cpp` | Running work on the main thread, and observing its main loop |
-| `src/mounting` | The mounting manager, the view widget and its drawing, the component registry |
+| `src/mounting` | The mounting manager, the view widget and its drawing, and the component view factory, which keeps the components packages register |
 | `src/components` | The component views of the built-in components |
 | `src/modules` | The native modules the host provides, listed in `ModuleProviders.cpp` |
 | `src/images`, `src/network`, `src/input` | The image loader, the network thread and its requests, touch and pointer input |
@@ -133,8 +133,9 @@ it needs.
 
 ### Component views
 
-Components register in a `ComponentRegistry`: a descriptor for the shadow tree and, when a
-plain view is not enough, a `ComponentView`, the counterpart of iOS's component views and
+Packages register their components in a `ComponentRegistry`, which the component view factory
+(`ComponentViewFactory`, as iOS's `RCTComponentViewFactory`) implements: a descriptor for the
+shadow tree and, when a plain view is not enough, a `ComponentView`, the counterpart of iOS's component views and
 Android's view managers. It gets each mount's changes as iOS's do: `updateProps`,
 `updateState` and `updateLayoutMetrics` with the old values, then `finalizeUpdates`. The base
 class keeps the props, event emitter and layout metrics. A component view:
@@ -142,7 +143,7 @@ class keeps the props, event emitter and layout metrics. A component view:
 - adds its content to its view: a GTK widget (`setViewNativeChild`), which fills the view
   inside its border and padding, or its own drawing (`snapshotContent`, as iOS's
   `drawRect`);
-- runs the commands JavaScript dispatches (`runCommand`);
+- runs the commands JavaScript dispatches (`handleCommand`);
 - decides where React children go (`mountChild`), as ScrollView puts its content in its
   viewport;
 - picks where a touch's events go (`touchEventEmitterAtPoint`), as a paragraph sends them to
@@ -152,7 +153,8 @@ class keeps the props, event emitter and layout metrics. A component view:
   `RCTMountingTransactionObserving`, as a navigation view applies its children's changes to
   its stack at once.
 
-The built-in components register in `BuiltInComponents.cpp`:
+React Native's core components are a package of their own (`CorePackage.cpp`), which every app
+links first, as Android's apps list `MainReactPackage`:
 
 - **Text** is measured and drawn with the same Pango layout
   (`TextLayoutManager::createLayout`), so measurement and drawing cannot disagree.

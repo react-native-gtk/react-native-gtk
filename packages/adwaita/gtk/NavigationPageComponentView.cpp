@@ -1,6 +1,8 @@
 #include "NavigationPageComponentView.h"
 
-namespace rngtk {
+namespace rngtk::adwaita {
+
+using namespace facebook::react;
 
 NavigationPageComponentView::NavigationPageComponentView(RngtkView* view)
     : ComponentView(view),
@@ -32,4 +34,4 @@ void NavigationPageComponentView::updateState(
   sizedByGtk_.updateState(state);
 }
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

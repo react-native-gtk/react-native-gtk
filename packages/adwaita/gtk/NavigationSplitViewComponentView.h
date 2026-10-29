@@ -5,9 +5,7 @@
 
 #include <vector>
 
-namespace rngtk {
-
-using namespace facebook::react;
+namespace rngtk::adwaita {
 
 // Shows a NavigationSplitView as an AdwNavigationSplitView, whose sidebar
 // and content are its children, two NavigationPages, in that order. While
@@ -21,12 +19,13 @@ class NavigationSplitViewComponentView : public ComponentView {
 
   void mountChild(RngtkView* child, int index) override;
   void unmountChild(RngtkView* child, int index) override;
-  void runCommand(const std::string& commandName, const folly::dynamic& args)
+  void handleCommand(const std::string& commandName, const folly::dynamic& args)
       override;
 
  protected:
-  void updateProps(const Props::Shared& props, const Props::Shared& oldProps)
-      override;
+  void updateProps(
+      const facebook::react::Props::Shared& props,
+      const facebook::react::Props::Shared& oldProps) override;
 
  private:
   // Makes the first page mounted the sidebar, and the second the content.
@@ -50,4 +49,4 @@ class NavigationSplitViewComponentView : public ComponentView {
   bool changing_{false};
 };
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

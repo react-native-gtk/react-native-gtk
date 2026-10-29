@@ -1,7 +1,9 @@
 #include "ToolbarViewShadowNode.h"
 
-namespace rngtk {
+namespace rngtk::adwaita {
+
+using namespace facebook::react;
 
 const char ToolbarViewComponentName[] = "AdwToolbarView";
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

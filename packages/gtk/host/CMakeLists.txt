@@ -79,7 +79,7 @@ add_library(rngtk_host STATIC
   src/TimerRegistry.cpp
   src/WindowState.cpp
   src/components/ActivityIndicatorComponentView.cpp
-  src/components/BuiltInComponents.cpp
+  src/components/CorePackage.cpp
   src/components/ImageComponentView.cpp
   src/components/ModalHostViewComponentView.cpp
   src/components/ParagraphComponentView.cpp
@@ -108,8 +108,8 @@ add_library(rngtk_host STATIC
   src/modules/NetworkingModule.cpp
   src/modules/PlatformConstantsModule.cpp
   src/modules/WebSocketModule.cpp
-  src/mounting/ComponentRegistry.cpp
   src/mounting/ComponentView.cpp
+  src/mounting/ComponentViewFactory.cpp
   src/mounting/GtkMountingManager.cpp
   src/mounting/GtkSchedulerDelegate.cpp
   src/mounting/SizedByGtk.cpp

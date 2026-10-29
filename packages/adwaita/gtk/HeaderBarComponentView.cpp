@@ -6,7 +6,9 @@
 
 #include <algorithm>
 
-namespace rngtk {
+namespace rngtk::adwaita {
+
+using namespace facebook::react;
 
 HeaderBarComponentView::HeaderBarComponentView(RngtkView* view)
     : ComponentView(view),
@@ -95,4 +97,4 @@ void HeaderBarComponentView::updateState(
   sizedByGtk_.updateState(state);
 }
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

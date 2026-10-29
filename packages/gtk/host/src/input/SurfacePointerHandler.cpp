@@ -4,6 +4,8 @@
 
 namespace rngtk {
 
+using namespace facebook::react;
+
 namespace {
 
 // The pointer IDs browsers give the mouse, and then a pen and a finger:

@@ -2,6 +2,8 @@
 
 namespace rngtk {
 
+using namespace facebook::react;
+
 GtkEventBeat::GtkEventBeat(
     std::shared_ptr<OwnerBox> ownerBox,
     std::unique_ptr<const RunLoopObserver> mainLoopObserver,

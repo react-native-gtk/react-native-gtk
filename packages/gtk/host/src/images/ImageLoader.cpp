@@ -12,6 +12,8 @@
 
 namespace rngtk {
 
+using namespace facebook::react;
+
 namespace {
 
 constexpr size_t kCacheCapacity = 64 * 1024 * 1024;

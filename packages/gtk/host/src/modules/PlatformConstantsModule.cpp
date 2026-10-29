@@ -5,6 +5,8 @@
 
 namespace rngtk {
 
+using namespace facebook::react;
+
 PlatformConstantsAndroid PlatformConstantsModule::getConstants(
     facebook::jsi::Runtime& /*rt*/) {
   const auto major = static_cast<int>(gtk_get_major_version());

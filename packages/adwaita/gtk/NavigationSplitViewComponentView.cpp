@@ -8,7 +8,9 @@
 
 #include <algorithm>
 
-namespace rngtk {
+namespace rngtk::adwaita {
+
+using namespace facebook::react;
 
 namespace {
 
@@ -90,7 +92,7 @@ void NavigationSplitViewComponentView::updatePages() {
   changing_ = false;
 }
 
-void NavigationSplitViewComponentView::runCommand(
+void NavigationSplitViewComponentView::handleCommand(
     const std::string& commandName,
     const folly::dynamic& args) {
   if (commandName == "setShowContent") {
@@ -134,4 +136,4 @@ void NavigationSplitViewComponentView::onShowContentChanged(
   }
 }
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

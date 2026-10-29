@@ -6,7 +6,9 @@
 
 #include <algorithm>
 
-namespace rngtk {
+namespace rngtk::adwaita {
+
+using namespace facebook::react;
 
 namespace {
 
@@ -119,4 +121,4 @@ void ToolbarViewComponentView::remove(RngtkView* child, Slot slot) {
   }
 }
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

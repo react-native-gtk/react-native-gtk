@@ -11,8 +11,6 @@
 
 namespace rngtk {
 
-using namespace facebook::react;
-
 // Drives the GtkSwitch of a Switch view, as iOS's RCTSwitchComponentView
 // drives a UISwitch: applies value, disabled and colors, reports the user's
 // toggles with onChange, and runs setValue. GTK sizes the view, as the
@@ -21,12 +19,12 @@ class SwitchComponentView : public ComponentView {
  public:
   // The natural size of a GtkSwitch out of any window, which Switches take
   // until GTK has measured their own. Call on the main thread.
-  static Size naturalSize();
+  static facebook::react::Size naturalSize();
 
   explicit SwitchComponentView(RngtkView* view);
   ~SwitchComponentView() override;
 
-  void runCommand(const std::string& commandName, const folly::dynamic& args)
+  void handleCommand(const std::string& commandName, const folly::dynamic& args)
       override;
 
   // The GtkSwitch, which describes its role and state.
@@ -36,10 +34,12 @@ class SwitchComponentView : public ComponentView {
   void onToggled();
 
  protected:
-  void updateProps(const Props::Shared& props, const Props::Shared& oldProps)
-      override;
-  void updateState(const State::Shared& state, const State::Shared& oldState)
-      override;
+  void updateProps(
+      const facebook::react::Props::Shared& props,
+      const facebook::react::Props::Shared& oldProps) override;
+  void updateState(
+      const facebook::react::State::Shared& state,
+      const facebook::react::State::Shared& oldState) override;
 
  private:
   // Without reporting it.

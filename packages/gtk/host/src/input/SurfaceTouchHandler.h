@@ -8,16 +8,14 @@
 
 namespace rngtk {
 
-using namespace facebook::react;
-
 // The view a touch or the pointer goes to.
 struct TouchTarget {
-  Tag tag;
+  facebook::react::Tag tag;
   // The position relative to the view.
-  Point point;
+  facebook::react::Point point;
   // Where its events go: the view's event emitter, or that of a part of it,
   // such as a nested Text in a paragraph.
-  SharedTouchEventEmitter eventEmitter;
+  facebook::react::SharedTouchEventEmitter eventEmitter;
 };
 
 // Turns presses on a surface into React Native touch events, which drive
@@ -26,7 +24,8 @@ struct TouchTarget {
 class SurfaceTouchHandler {
  public:
   // Finds the view under a point of the surface.
-  using FindTouchTarget = std::function<std::optional<TouchTarget>(Point)>;
+  using FindTouchTarget =
+      std::function<std::optional<TouchTarget>(facebook::react::Point)>;
 
   SurfaceTouchHandler(GtkWidget* surfaceView, FindTouchTarget findTouchTarget);
   ~SurfaceTouchHandler();
@@ -35,9 +34,9 @@ class SurfaceTouchHandler {
   SurfaceTouchHandler& operator=(const SurfaceTouchHandler&) = delete;
 
   // Points are in the surface's coordinates. Also used to simulate input.
-  void touchBegan(Point point);
-  void touchMoved(Point point);
-  void touchEnded(Point point);
+  void touchBegan(facebook::react::Point point);
+  void touchMoved(facebook::react::Point point);
+  void touchEnded(facebook::react::Point point);
   void touchCancelled();
 
   // The gesture that takes presses on the surface.
@@ -47,16 +46,17 @@ class SurfaceTouchHandler {
 
  private:
   struct ActiveTouch {
-    Touch touch;
-    SharedTouchEventEmitter eventEmitter;
+    facebook::react::Touch touch;
+    facebook::react::SharedTouchEventEmitter eventEmitter;
     // Where the target view was when the touch began, in the surface's
     // coordinates.
-    Point targetOrigin;
+    facebook::react::Point targetOrigin;
   };
 
-  void updateTouch(Point point);
+  void updateTouch(facebook::react::Point point);
   void dispatch(
-      void (TouchEventEmitter::*onTouch)(TouchEvent) const,
+      void (facebook::react::TouchEventEmitter::*onTouch)(
+          facebook::react::TouchEvent) const,
       bool ended);
 
   GtkGesture* gesture_;

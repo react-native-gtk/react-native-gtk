@@ -5,9 +5,7 @@
 
 #include <vector>
 
-namespace rngtk {
-
-using namespace facebook::react;
+namespace rngtk::adwaita {
 
 // Shows a NavigationView as an AdwNavigationView, whose navigation stack is
 // its children, NavigationPages, but those the user popped. Once a
@@ -25,9 +23,9 @@ class NavigationViewComponentView : public ComponentView,
   void unmountChild(RngtkView* child, int index) override;
 
   void mountingTransactionWillMount(
-      const MountingTransaction& transaction) override;
+      const facebook::react::MountingTransaction& transaction) override;
   void mountingTransactionDidMount(
-      const MountingTransaction& transaction) override;
+      const facebook::react::MountingTransaction& transaction) override;
 
  private:
   struct Page {
@@ -62,4 +60,4 @@ class NavigationViewComponentView : public ComponentView,
   bool updatingStack_{false};
 };
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

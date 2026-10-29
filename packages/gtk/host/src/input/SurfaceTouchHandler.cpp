@@ -4,6 +4,8 @@
 
 namespace rngtk {
 
+using namespace facebook::react;
+
 namespace {
 
 void onDragBegin(

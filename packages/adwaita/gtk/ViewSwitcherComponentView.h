@@ -7,7 +7,7 @@
 
 #include <string>
 
-namespace rngtk {
+namespace rngtk::adwaita {
 
 // Shows a ViewSwitcher as an AdwViewSwitcher, which switches the view stack
 // whose nativeID its props give, once both are in the same window: it looks
@@ -20,13 +20,15 @@ class ViewSwitcherComponentView : public ComponentView,
   ~ViewSwitcherComponentView() override;
 
   void mountingTransactionDidMount(
-      const MountingTransaction& transaction) override;
+      const facebook::react::MountingTransaction& transaction) override;
 
  protected:
-  void updateProps(const Props::Shared& props, const Props::Shared& oldProps)
-      override;
-  void updateState(const State::Shared& state, const State::Shared& oldState)
-      override;
+  void updateProps(
+      const facebook::react::Props::Shared& props,
+      const facebook::react::Props::Shared& oldProps) override;
+  void updateState(
+      const facebook::react::State::Shared& state,
+      const facebook::react::State::Shared& oldState) override;
 
  private:
   void updateStack();
@@ -36,4 +38,4 @@ class ViewSwitcherComponentView : public ComponentView,
   SizedByGtk sizedByGtk_{view_};
 };
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

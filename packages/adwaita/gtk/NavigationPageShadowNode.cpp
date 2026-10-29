@@ -1,7 +1,9 @@
 #include "NavigationPageShadowNode.h"
 
-namespace rngtk {
+namespace rngtk::adwaita {
+
+using namespace facebook::react;
 
 const char NavigationPageComponentName[] = "AdwNavigationPage";
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

@@ -8,18 +8,17 @@
 
 namespace rngtk {
 
-using namespace facebook::react;
-
 // React Native's ExceptionsManager module, as Android's: JavaScript reports
 // its errors, which go to the React instance's error handler, `onJsError`, as
 // the errors React Native's C++ catches do. LogBox shows them in development
 // builds itself. JavaScript calls it on its thread.
 class ExceptionsManagerModule
-    : public NativeExceptionsManagerCxxSpec<ExceptionsManagerModule> {
+    : public facebook::react::NativeExceptionsManagerCxxSpec<
+          ExceptionsManagerModule> {
  public:
   ExceptionsManagerModule(
-      std::shared_ptr<CallInvoker> jsInvoker,
-      JsErrorHandler::OnJsError onJsError);
+      std::shared_ptr<facebook::react::CallInvoker> jsInvoker,
+      facebook::react::JsErrorHandler::OnJsError onJsError);
 
   void reportFatalException(
       facebook::jsi::Runtime& rt,
@@ -43,7 +42,7 @@ class ExceptionsManagerModule
       double exceptionId,
       bool isFatal);
 
-  JsErrorHandler::OnJsError onJsError_;
+  facebook::react::JsErrorHandler::OnJsError onJsError_;
 };
 
 } // namespace rngtk

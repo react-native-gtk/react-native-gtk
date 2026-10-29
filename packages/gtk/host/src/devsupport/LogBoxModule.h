@@ -9,14 +9,12 @@
 
 namespace rngtk {
 
-using namespace facebook::react;
-
 // React Native's LogBox module, as Android's LogBoxModule: it shows and hides
 // LogBox's surface, on the main thread. JavaScript calls it on its thread.
-class LogBoxModule : public NativeLogBoxCxxSpec<LogBoxModule> {
+class LogBoxModule : public facebook::react::NativeLogBoxCxxSpec<LogBoxModule> {
  public:
   LogBoxModule(
-      std::shared_ptr<CallInvoker> jsInvoker,
+      std::shared_ptr<facebook::react::CallInvoker> jsInvoker,
       std::weak_ptr<LogBoxSurface> surface)
       : NativeLogBoxCxxSpec(std::move(jsInvoker)),
         surface_(std::move(surface)) {}

@@ -5,7 +5,7 @@
 #include <adwaita.h>
 #include <rngtk/ComponentView.h>
 
-namespace rngtk {
+namespace rngtk::adwaita {
 
 // Shows a NavigationPage as an AdwNavigationPage, with its title, which the
 // navigation view it is a child of shows the view in. GTK sizes the view, as
@@ -23,10 +23,12 @@ class NavigationPageComponentView : public ComponentView {
   void sendPopped() const;
 
  protected:
-  void updateProps(const Props::Shared& props, const Props::Shared& oldProps)
-      override;
-  void updateState(const State::Shared& state, const State::Shared& oldState)
-      override;
+  void updateProps(
+      const facebook::react::Props::Shared& props,
+      const facebook::react::Props::Shared& oldProps) override;
+  void updateState(
+      const facebook::react::State::Shared& state,
+      const facebook::react::State::Shared& oldState) override;
 
  private:
   // A reference, which the navigation view holds one of too while the page
@@ -35,4 +37,4 @@ class NavigationPageComponentView : public ComponentView {
   SizedByGtk sizedByGtk_{view_};
 };
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

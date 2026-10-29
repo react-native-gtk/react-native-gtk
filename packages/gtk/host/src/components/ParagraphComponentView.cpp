@@ -2,6 +2,8 @@
 
 namespace rngtk {
 
+using namespace facebook::react;
+
 void ParagraphComponentView::updateState(
     const State::Shared& state,
     const State::Shared& /*oldState*/) {

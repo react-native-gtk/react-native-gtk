@@ -26,25 +26,24 @@ struct Bridging<AppState> : NativeAppStateAppStateBridging<AppState> {};
 
 namespace rngtk {
 
-using namespace facebook::react;
-
 // React Native's AppState module, which reports the window's state: active
 // while it has the focus, inactive while it is visible without it, as iOS
 // calls an app that does not get input, and background while it is not
 // visible. Sends appStateDidChange when that changes.
-class AppStateModule : public NativeAppStateCxxSpec<AppStateModule>,
-                       public WindowState::Observer {
+class AppStateModule
+    : public facebook::react::NativeAppStateCxxSpec<AppStateModule>,
+      public WindowState::Observer {
  public:
   AppStateModule(
-      std::shared_ptr<CallInvoker> jsInvoker,
+      std::shared_ptr<facebook::react::CallInvoker> jsInvoker,
       std::shared_ptr<const WindowState> windowState)
       : NativeAppStateCxxSpec(std::move(jsInvoker)),
         windowState_(std::move(windowState)) {}
 
-  AppStateConstants getConstants(facebook::jsi::Runtime& rt);
+  facebook::react::AppStateConstants getConstants(facebook::jsi::Runtime& rt);
   void getCurrentAppState(
       facebook::jsi::Runtime& rt,
-      const AsyncCallback<AppState>& success,
+      const facebook::react::AsyncCallback<facebook::react::AppState>& success,
       facebook::jsi::Function error);
   void addListener(facebook::jsi::Runtime& rt, const std::string& eventName);
   void removeListeners(facebook::jsi::Runtime& rt, double count);

@@ -1,6 +1,8 @@
 #include "ToolbarViewContentComponentView.h"
 
-namespace rngtk {
+namespace rngtk::adwaita {
+
+using namespace facebook::react;
 
 ToolbarViewContentComponentView::ToolbarViewContentComponentView(
     RngtkView* view)
@@ -12,4 +14,4 @@ void ToolbarViewContentComponentView::updateState(
   sizedByGtk_.updateState(state);
 }
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

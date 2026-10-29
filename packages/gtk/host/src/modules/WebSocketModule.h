@@ -10,8 +10,6 @@
 
 namespace rngtk {
 
-using namespace facebook::react;
-
 class WebSocketConnections;
 
 // React Native's WebSocket module, as Android's WebSocketModule: connections
@@ -20,10 +18,11 @@ class WebSocketConnections;
 // Android sends it. Binary messages go both ways as base64, as JavaScript
 // gives and takes them, or as Blobs, in `blobs`, for a socket whose
 // binaryType is 'blob'. JavaScript calls it on its thread.
-class WebSocketModule : public NativeWebSocketModuleCxxSpec<WebSocketModule> {
+class WebSocketModule
+    : public facebook::react::NativeWebSocketModuleCxxSpec<WebSocketModule> {
  public:
   WebSocketModule(
-      std::shared_ptr<CallInvoker> jsInvoker,
+      std::shared_ptr<facebook::react::CallInvoker> jsInvoker,
       std::shared_ptr<BlobStore> blobs);
   ~WebSocketModule() override;
 

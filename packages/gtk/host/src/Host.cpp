@@ -11,6 +11,7 @@
 #include "ReactSurface.h"
 #include "ScreenReaderStatus.h"
 #include "WindowState.h"
+#include "components/CorePackage.h"
 #include "images/ImageLoader.h"
 #include "modules/AnimatedModuleProvider.h"
 #include "modules/ModuleProviders.h"
@@ -293,6 +294,9 @@ int runHost(int argc, char** argv, App app) {
     std::cerr << app.applicationId << " is no valid application ID.\n";
     return 1;
   }
+  // React Native's core components first, then the app's packages, which
+  // may use them.
+  app.packages.insert(app.packages.begin(), createCorePackage());
   auto config = configureApplication(app.packages);
   if (!config) {
     return 1;

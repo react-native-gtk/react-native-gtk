@@ -2,9 +2,7 @@
 
 #include <rngtk/ComponentView.h>
 
-namespace rngtk {
-
-using namespace facebook::react;
+namespace rngtk::adwaita {
 
 // Shows a HeaderBarStart or a HeaderBarEnd: a view, laid out by React
 // Native, which the header bar packs at its start or end.
@@ -20,4 +18,4 @@ class HeaderBarSideComponentView : public ComponentView {
   const GtkPackType packType_;
 };
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

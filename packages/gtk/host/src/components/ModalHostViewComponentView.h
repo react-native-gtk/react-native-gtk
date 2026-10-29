@@ -10,8 +10,6 @@
 
 namespace rngtk {
 
-using namespace facebook::react;
-
 // Shows a Modal, as iOS's RCTModalHostViewComponentView does: its React
 // children go in a layer over the surface (showSurfaceLayer), laid out at the
 // window's size, which the shadow node takes from the state. While visible,
@@ -33,8 +31,9 @@ class ModalHostViewComponentView : public ComponentView,
   void windowStateChanged(const WindowState& state) override;
 
  protected:
-  void updateState(const State::Shared& state, const State::Shared& oldState)
-      override;
+  void updateState(
+      const facebook::react::State::Shared& state,
+      const facebook::react::State::Shared& oldState) override;
   void finalizeUpdates(UpdateMask updateMask) override;
 
  private:
@@ -59,7 +58,8 @@ class ModalHostViewComponentView : public ComponentView,
   onEscape(GtkWidget* layer, GVariant* arguments, gpointer self);
 
   std::shared_ptr<const WindowState> windowState_;
-  std::shared_ptr<const ModalHostViewShadowNode::ConcreteState> state_;
+  std::shared_ptr<const facebook::react::ModalHostViewShadowNode::ConcreteState>
+      state_;
   // Holds the React children, over the surface while it shows.
   GtkWidget* layer_;
   // Whether the layer is over the surface, and whether it is going to show,

@@ -9,7 +9,9 @@
 #include <algorithm>
 #include <unordered_map>
 
-namespace rngtk {
+namespace rngtk::adwaita {
+
+using namespace facebook::react;
 
 namespace {
 
@@ -112,7 +114,7 @@ void ViewStackComponentView::remove(RngtkView* page) {
   adw_view_stack_remove(stack_, GTK_WIDGET(page));
 }
 
-void ViewStackComponentView::runCommand(
+void ViewStackComponentView::handleCommand(
     const std::string& commandName,
     const folly::dynamic& args) {
   if (commandName == "setVisiblePage") {
@@ -166,4 +168,4 @@ void ViewStackComponentView::onVisibleChildChanged(
   }
 }
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

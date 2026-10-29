@@ -16,8 +16,6 @@
 
 namespace rngtk {
 
-using namespace facebook::react;
-
 struct ImageLoad;
 
 // Loads images for the image manager (GtkImageLoader), and for JavaScript's
@@ -27,14 +25,15 @@ struct ImageLoad;
 // Requests for an image already loading share its load, and decoded images
 // stay in a memory cache of bounded size. Loads run on the network thread;
 // any thread can start or cancel one.
-class ImageLoader : public GtkImageLoader,
+class ImageLoader : public facebook::react::GtkImageLoader,
                     public std::enable_shared_from_this<ImageLoader> {
  public:
   explicit ImageLoader(std::shared_ptr<BlobStore> blobs);
   ~ImageLoader() override;
 
-  std::function<void()> load(const ImageSource& source, Callbacks callbacks)
-      override;
+  std::function<void()> load(
+      const facebook::react::ImageSource& source,
+      Callbacks callbacks) override;
 
   // Whether the image is in the memory cache.
   bool isCached(const std::string& uri);

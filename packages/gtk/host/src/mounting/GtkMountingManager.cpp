@@ -1,7 +1,6 @@
 #include "mounting/GtkMountingManager.h"
 
 #include "MainThread.h"
-#include "components/BuiltInComponents.h"
 #include "mounting/ViewPropsConversions.h"
 
 #include <glog/logging.h>
@@ -15,11 +14,38 @@
 
 namespace rngtk {
 
+using namespace facebook::react;
+
+namespace {
+
+// The parts that differ between two shadow views of a view. Against an empty
+// shadow view, as for a view being mounted, every part does.
+ComponentView::UpdateMask changes(
+    const ShadowView& oldShadowView,
+    const ShadowView& newShadowView) {
+  ComponentView::UpdateMask mask = ComponentView::kUpdateMaskNone;
+  if (newShadowView.props != oldShadowView.props) {
+    mask |= ComponentView::kUpdateMaskProps;
+  }
+  if (newShadowView.eventEmitter != oldShadowView.eventEmitter) {
+    mask |= ComponentView::kUpdateMaskEventEmitter;
+  }
+  if (newShadowView.state != oldShadowView.state) {
+    mask |= ComponentView::kUpdateMaskState;
+  }
+  if (newShadowView.layoutMetrics != oldShadowView.layoutMetrics) {
+    mask |= ComponentView::kUpdateMaskLayoutMetrics;
+  }
+  return mask;
+}
+
+} // namespace
+
 void GtkMountingManager::updateView(
     GtkWidget* widget,
     const ShadowView& oldShadowView,
     const ShadowView& newShadowView) {
-  const auto mask = ComponentView::changes(oldShadowView, newShadowView);
+  const auto mask = changes(oldShadowView, newShadowView);
   if (mask == ComponentView::kUpdateMaskNone) {
     return;
   }
@@ -138,13 +164,13 @@ ViewFocusHandlers GtkMountingManager::focusHandlers(Tag tag) {
 GtkMountingManager::GtkMountingManager(
     const std::shared_ptr<const ContextContainer>& contextContainer,
     const std::vector<std::unique_ptr<Package>>& packages)
-    // The views' actions go before the manager does.
-    : accessibility_([this](Tag tag, const std::string& actionName) {
+    : componentViewFactory_(contextContainer),
+      // The views' actions go before the manager does.
+      accessibility_([this](Tag tag, const std::string& actionName) {
         performAccessibilityAction(tag, actionName);
       }) {
-  registerBuiltInComponents(registry_, contextContainer);
   for (const auto& package : packages) {
-    package->registerComponents(registry_);
+    package->registerComponents(componentViewFactory_);
   }
 }
 
@@ -306,7 +332,7 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
       GtkWidget* widget = createViewWidget(shadowView.tag);
       views_[shadowView.tag] = GTK_WIDGET(g_object_ref_sink(widget));
       setViewFocusHandlers(RNGTK_VIEW(widget), focusHandlers(shadowView.tag));
-      if (auto componentView = registry_.createView(
+      if (auto componentView = componentViewFactory_.createView(
               shadowView.componentName, RNGTK_VIEW(widget))) {
         setViewComponentView(RNGTK_VIEW(widget), componentView.get());
         if (dynamic_cast<MountingTransactionObserving*>(componentView.get())) {
@@ -392,7 +418,7 @@ void GtkMountingManager::dispatchCommand(
   runOnMainThread(
       [weakThis = weak_from_this(), tag = shadowView.tag, commandName, args] {
         if (auto strongThis = weakThis.lock()) {
-          strongThis->runCommand(tag, commandName, args);
+          strongThis->handleCommand(tag, commandName, args);
         }
       });
 }
@@ -434,13 +460,13 @@ void GtkMountingManager::synchronouslyUpdateViewOnUIThread(
   }
 }
 
-void GtkMountingManager::runCommand(
+void GtkMountingManager::handleCommand(
     Tag tag,
     const std::string& commandName,
     const folly::dynamic& args) {
   if (auto componentView = componentViews_.find(tag);
       componentView != componentViews_.end()) {
-    componentView->second->runCommand(commandName, args);
+    componentView->second->handleCommand(commandName, args);
   } else {
     LOG(WARNING) << "Unsupported command " << commandName << " on view " << tag;
   }
@@ -468,11 +494,11 @@ void GtkMountingManager::sendAccessibilityEvent(
 }
 
 ComponentRegistryFactory GtkMountingManager::getComponentRegistryFactory() {
-  return registry_.componentRegistryFactory();
+  return componentViewFactory_.componentRegistryFactory();
 }
 
 bool GtkMountingManager::hasComponent(const std::string& name) {
-  return registry_.hasComponent(name);
+  return componentViewFactory_.hasComponent(name);
 }
 
 void GtkMountingManager::setSchedulerTaskExecutor(

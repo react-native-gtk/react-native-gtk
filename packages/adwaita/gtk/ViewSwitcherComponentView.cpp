@@ -2,7 +2,9 @@
 
 #include "ViewStackComponentView.h"
 
-namespace rngtk {
+namespace rngtk::adwaita {
+
+using namespace facebook::react;
 
 ViewSwitcherComponentView::ViewSwitcherComponentView(RngtkView* view)
     : ComponentView(view),
@@ -45,4 +47,4 @@ void ViewSwitcherComponentView::updateStack() {
   }
 }
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

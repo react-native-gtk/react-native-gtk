@@ -10,13 +10,11 @@
 
 namespace rngtk {
 
-using namespace facebook::react;
-
 // A thread that runs tasks in the order they are queued, as React Native's
 // JavaScript thread: a GLib main loop on a main context of its own, as iOS's
 // RCTMessageThread is a run loop and Android's a Looper. The context is the
 // thread's default, for what it attaches sources to.
-class MessageThread : public MessageQueueThread {
+class MessageThread : public facebook::react::MessageQueueThread {
  public:
   // `name` names the thread, at most 15 characters.
   explicit MessageThread(const char* name);

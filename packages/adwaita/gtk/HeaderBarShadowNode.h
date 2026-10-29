@@ -4,9 +4,7 @@
 #include <react/renderer/components/RNGtkAdwaitaSpec/Props.h>
 #include <rngtk/SizedByGtk.h>
 
-namespace rngtk {
-
-using namespace facebook::react;
+namespace rngtk::adwaita {
 
 extern const char HeaderBarComponentName[];
 
@@ -15,10 +13,10 @@ extern const char HeaderBarComponentName[];
 // as the toolbar view it is a bar of.
 using HeaderBarShadowNode = SizedByGtkShadowNode<
     HeaderBarComponentName,
-    AdwHeaderBarProps,
-    AdwHeaderBarEventEmitter>;
+    facebook::react::AdwHeaderBarProps,
+    facebook::react::AdwHeaderBarEventEmitter>;
 
 using HeaderBarComponentDescriptor =
     SizedByGtkComponentDescriptor<HeaderBarShadowNode>;
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

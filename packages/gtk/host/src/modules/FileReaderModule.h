@@ -10,23 +10,21 @@
 
 namespace rngtk {
 
-using namespace facebook::react;
-
 // React Native's FileReader module, as Android's: a Blob's bytes, from the
 // host's blob store, as text in the encoding JavaScript asks for, or as a
 // data URL, which readAsArrayBuffer decodes too. fetch's text() and json()
 // read Blobs with it. JavaScript calls it on its thread.
 class FileReaderModule
-    : public NativeFileReaderModuleCxxSpec<FileReaderModule> {
+    : public facebook::react::NativeFileReaderModuleCxxSpec<FileReaderModule> {
  public:
   FileReaderModule(
-      std::shared_ptr<CallInvoker> jsInvoker,
+      std::shared_ptr<facebook::react::CallInvoker> jsInvoker,
       std::shared_ptr<BlobStore> blobs);
 
-  AsyncPromise<std::string> readAsDataURL(
+  facebook::react::AsyncPromise<std::string> readAsDataURL(
       facebook::jsi::Runtime& rt,
       facebook::jsi::Object data);
-  AsyncPromise<std::string> readAsText(
+  facebook::react::AsyncPromise<std::string> readAsText(
       facebook::jsi::Runtime& rt,
       facebook::jsi::Object data,
       std::string encoding);

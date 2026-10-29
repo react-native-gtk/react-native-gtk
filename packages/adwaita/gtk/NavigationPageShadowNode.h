@@ -4,9 +4,7 @@
 #include <react/renderer/components/RNGtkAdwaitaSpec/Props.h>
 #include <rngtk/SizedByGtk.h>
 
-namespace rngtk {
-
-using namespace facebook::react;
+namespace rngtk::adwaita {
 
 extern const char NavigationPageComponentName[];
 
@@ -14,10 +12,10 @@ extern const char NavigationPageComponentName[];
 // Yoga, sizes the pages of a navigation view.
 using NavigationPageShadowNode = SizedByGtkShadowNode<
     NavigationPageComponentName,
-    AdwNavigationPageProps,
-    AdwNavigationPageEventEmitter>;
+    facebook::react::AdwNavigationPageProps,
+    facebook::react::AdwNavigationPageEventEmitter>;
 
 using NavigationPageComponentDescriptor =
     SizedByGtkComponentDescriptor<NavigationPageShadowNode>;
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

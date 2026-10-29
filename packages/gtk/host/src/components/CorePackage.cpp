@@ -1,4 +1,4 @@
-#include "components/BuiltInComponents.h"
+#include "components/CorePackage.h"
 
 #include "WindowState.h"
 #include "components/ActivityIndicatorComponentView.h"
@@ -19,14 +19,28 @@
 #include <react/renderer/components/text/RawTextComponentDescriptor.h>
 #include <react/renderer/components/text/TextComponentDescriptor.h>
 #include <react/renderer/components/view/ViewComponentDescriptor.h>
+#include <react/renderer/textlayoutmanager/TextLayoutManager.h>
 
 namespace rngtk {
 
 using namespace facebook::react;
 
-void registerBuiltInComponents(
-    ComponentRegistry& registry,
-    const std::shared_ptr<const ContextContainer>& contextContainer) {
+namespace {
+
+// React Native's core components, as Android's MainReactPackage provides
+// them, through the API every package uses: their views take what they need
+// from the host's context container.
+class CorePackage : public Package {
+ public:
+  std::string name() const override {
+    return "@react-native-gtk/gtk";
+  }
+
+  void registerComponents(ComponentRegistry& registry) override;
+};
+
+void CorePackage::registerComponents(ComponentRegistry& registry) {
+  const auto& contextContainer = registry.contextContainer();
   auto textLayoutManager =
       std::make_shared<const TextLayoutManager>(contextContainer);
   auto windowState = contextContainer->at<std::shared_ptr<const WindowState>>(
@@ -64,6 +78,12 @@ void registerBuiltInComponents(
             view, textLayoutManager, windowState);
       });
   registry.add<ViewComponentDescriptor>();
+}
+
+} // namespace
+
+std::unique_ptr<Package> createCorePackage() {
+  return std::make_unique<CorePackage>();
 }
 
 } // namespace rngtk

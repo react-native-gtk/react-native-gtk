@@ -13,6 +13,8 @@
 
 namespace rngtk {
 
+using namespace facebook::react;
+
 namespace {
 
 constexpr guint kInputDelayMs = 400;

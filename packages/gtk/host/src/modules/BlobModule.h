@@ -12,20 +12,18 @@
 
 namespace rngtk {
 
-using namespace facebook::react;
-
 // React Native's BlobModule, as Android's: the Blobs JavaScript builds and
 // releases, in the host's blob store, and the Blobs of WebSockets whose
 // binaryType is 'blob'. It installs the collector that releases a Blob's
 // bytes once JavaScript collects its Blob object (__blobCollectorProvider),
 // as Android's BlobCollector does. JavaScript calls it on its thread.
-class BlobModule : public NativeBlobModuleCxxSpec<BlobModule>,
-                   public TurboModuleWithJSIBindings {
+class BlobModule : public facebook::react::NativeBlobModuleCxxSpec<BlobModule>,
+                   public facebook::react::TurboModuleWithJSIBindings {
  public:
   // `webSocketModule` gives the instance's WebSocket module, if JavaScript
   // has asked for it.
   BlobModule(
-      std::shared_ptr<CallInvoker> jsInvoker,
+      std::shared_ptr<facebook::react::CallInvoker> jsInvoker,
       std::shared_ptr<BlobStore> blobs,
       std::function<std::shared_ptr<WebSocketModule>()> webSocketModule);
 

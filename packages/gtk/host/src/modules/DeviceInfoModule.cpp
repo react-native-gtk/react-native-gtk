@@ -2,6 +2,8 @@
 
 namespace rngtk {
 
+using namespace facebook::react;
+
 namespace {
 
 DimensionsPayload dimensions(const WindowState::Metrics& metrics) {

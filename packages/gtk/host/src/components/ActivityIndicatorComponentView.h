@@ -4,8 +4,6 @@
 
 namespace rngtk {
 
-using namespace facebook::react;
-
 // Drives the GtkSpinner of an ActivityIndicator view, as iOS's
 // RCTActivityIndicatorViewComponentView drives its indicator: animating,
 // hidesWhenStopped and color. Main thread only.
@@ -18,8 +16,9 @@ class ActivityIndicatorComponentView : public ComponentView {
   GtkAccessible* accessibilityElement() const override;
 
  protected:
-  void updateProps(const Props::Shared& props, const Props::Shared& oldProps)
-      override;
+  void updateProps(
+      const facebook::react::Props::Shared& props,
+      const facebook::react::Props::Shared& oldProps) override;
 
  private:
   GtkWidget* spinner_;

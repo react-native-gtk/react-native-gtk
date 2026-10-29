@@ -2,6 +2,8 @@
 
 namespace rngtk {
 
+using namespace facebook::react;
+
 namespace {
 
 std::string appState(WindowState::Activity activity) {

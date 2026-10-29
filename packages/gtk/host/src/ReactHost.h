@@ -34,7 +34,7 @@ void overrideFeatureFlags();
 
 // Holds what React Native's C++ needs from the host: the default font and the
 // image loader, and for the host's component views, the window state.
-std::shared_ptr<const ContextContainer> createContextContainer(
+std::shared_ptr<const facebook::react::ContextContainer> createContextContainer(
     const std::shared_ptr<ImageLoader>& imageLoader,
     const std::shared_ptr<const WindowState>& windowState);
 
@@ -47,7 +47,7 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
  public:
   struct Config {
     Options options;
-    std::shared_ptr<const ContextContainer> contextContainer;
+    std::shared_ptr<const facebook::react::ContextContainer> contextContainer;
     std::shared_ptr<GtkMountingManager> mountingManager;
     // Creates the providers of each React instance's native modules, which
     // React Native asks before the host's own and its defaults: an
@@ -85,16 +85,16 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
   // The surfaces React Native runs, once load has started the React
   // instance: none runs before.
   void startSurface(
-      SurfaceId surfaceId,
+      facebook::react::SurfaceId surfaceId,
       const std::string& moduleName,
-      const LayoutConstraints& layoutConstraints,
-      const LayoutContext& layoutContext);
+      const facebook::react::LayoutConstraints& layoutConstraints,
+      const facebook::react::LayoutContext& layoutContext);
   void setSurfaceConstraints(
-      SurfaceId surfaceId,
-      const LayoutConstraints& layoutConstraints,
-      const LayoutContext& layoutContext);
-  void stopSurface(SurfaceId surfaceId);
-  bool isSurfaceRunning(SurfaceId surfaceId) const;
+      facebook::react::SurfaceId surfaceId,
+      const facebook::react::LayoutConstraints& layoutConstraints,
+      const facebook::react::LayoutContext& layoutContext);
+  void stopSurface(facebook::react::SurfaceId surfaceId);
+  bool isSurfaceRunning(facebook::react::SurfaceId surfaceId) const;
 
  private:
   // A React instance: its JavaScript thread, the instance and its scheduler,

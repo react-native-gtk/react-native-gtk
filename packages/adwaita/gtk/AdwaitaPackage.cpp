@@ -17,7 +17,9 @@
 #include <adwaita.h>
 #include <react/renderer/components/RNGtkAdwaitaSpec/ComponentDescriptors.h>
 
-namespace rngtk {
+namespace rngtk::adwaita {
+
+using namespace facebook::react;
 
 namespace {
 
@@ -104,8 +106,8 @@ class AdwaitaPackage : public Package {
 
 } // namespace
 
-std::unique_ptr<Package> createAdwaitaPackage() {
+std::unique_ptr<Package> createPackage() {
   return std::make_unique<AdwaitaPackage>();
 }
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

@@ -10,16 +10,15 @@
 
 namespace rngtk {
 
-using namespace facebook::react;
-
 // React Native's DevLoadingView module, as Android's DevLoadingModule and
 // iOS's RCTDevLoadingView: it shows a message in the dev UI's banner, such as
 // Fast Refresh's. JavaScript calls it on its thread.
 class DevLoadingViewModule
-    : public NativeDevLoadingViewCxxSpec<DevLoadingViewModule> {
+    : public facebook::react::NativeDevLoadingViewCxxSpec<
+          DevLoadingViewModule> {
  public:
   DevLoadingViewModule(
-      std::shared_ptr<CallInvoker> jsInvoker,
+      std::shared_ptr<facebook::react::CallInvoker> jsInvoker,
       std::weak_ptr<DevUI> devUI)
       : NativeDevLoadingViewCxxSpec(std::move(jsInvoker)),
         devUI_(std::move(devUI)) {}
@@ -33,8 +32,10 @@ class DevLoadingViewModule
     if (auto devUI = devUI_.lock()) {
       devUI->showLoadingView(
           message,
-          textColor ? SharedColor(*textColor) : SharedColor(),
-          backgroundColor ? SharedColor(*backgroundColor) : SharedColor());
+          textColor ? facebook::react::SharedColor(*textColor)
+                    : facebook::react::SharedColor(),
+          backgroundColor ? facebook::react::SharedColor(*backgroundColor)
+                          : facebook::react::SharedColor());
     }
   }
 

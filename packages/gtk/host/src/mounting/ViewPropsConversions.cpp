@@ -6,6 +6,8 @@
 
 namespace rngtk {
 
+using namespace facebook::react;
+
 namespace {
 
 float toDegrees(Float radians) {

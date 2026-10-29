@@ -9,8 +9,6 @@
 
 namespace rngtk {
 
-using namespace facebook::react;
-
 class NetworkRequests;
 
 // React Native's Networking module, for fetch and XMLHttpRequest, with the
@@ -20,10 +18,10 @@ class NetworkRequests;
 // are, go in `blobs`, as do the bodies they send, and URL.createObjectURL's
 // URLs. JavaScript calls it on its thread.
 class NetworkingModule
-    : public NativeNetworkingAndroidCxxSpec<NetworkingModule> {
+    : public facebook::react::NativeNetworkingAndroidCxxSpec<NetworkingModule> {
  public:
   NetworkingModule(
-      std::shared_ptr<CallInvoker> jsInvoker,
+      std::shared_ptr<facebook::react::CallInvoker> jsInvoker,
       std::shared_ptr<BlobStore> blobs);
   ~NetworkingModule() override;
 
@@ -39,7 +37,9 @@ class NetworkingModule
       double timeout,
       bool withCredentials);
   void abortRequest(facebook::jsi::Runtime& rt, double requestId);
-  void clearCookies(facebook::jsi::Runtime& rt, AsyncCallback<bool> callback);
+  void clearCookies(
+      facebook::jsi::Runtime& rt,
+      facebook::react::AsyncCallback<bool> callback);
 
   // The events go out whether JavaScript listens or not.
   void addListener(

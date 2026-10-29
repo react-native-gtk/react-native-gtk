@@ -4,9 +4,7 @@
 #include <react/renderer/components/RNGtkAdwaitaSpec/Props.h>
 #include <rngtk/SizedByGtk.h>
 
-namespace rngtk {
-
-using namespace facebook::react;
+namespace rngtk::adwaita {
 
 extern const char ViewSwitcherComponentName[];
 extern const char ViewSwitcherBarComponentName[];
@@ -16,16 +14,16 @@ extern const char ViewSwitcherBarComponentName[];
 // switcher bar not at all while hidden.
 using ViewSwitcherShadowNode = SizedByGtkLeafShadowNode<
     ViewSwitcherComponentName,
-    AdwViewSwitcherProps,
-    AdwViewSwitcherEventEmitter>;
+    facebook::react::AdwViewSwitcherProps,
+    facebook::react::AdwViewSwitcherEventEmitter>;
 using ViewSwitcherBarShadowNode = SizedByGtkLeafShadowNode<
     ViewSwitcherBarComponentName,
-    AdwViewSwitcherBarProps,
-    AdwViewSwitcherBarEventEmitter>;
+    facebook::react::AdwViewSwitcherBarProps,
+    facebook::react::AdwViewSwitcherBarEventEmitter>;
 
 using ViewSwitcherComponentDescriptor =
     SizedByGtkComponentDescriptor<ViewSwitcherShadowNode>;
 using ViewSwitcherBarComponentDescriptor =
     SizedByGtkComponentDescriptor<ViewSwitcherBarShadowNode>;
 
-} // namespace rngtk
+} // namespace rngtk::adwaita

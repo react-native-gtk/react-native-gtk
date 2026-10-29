@@ -9,6 +9,8 @@
 
 namespace rngtk {
 
+using namespace facebook::react;
+
 namespace {
 
 // The pixels per logical pixel of the image at `uri`: N for a file named

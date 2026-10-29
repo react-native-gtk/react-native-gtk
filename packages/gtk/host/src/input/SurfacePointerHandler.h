@@ -10,8 +10,6 @@
 
 namespace rngtk {
 
-using namespace facebook::react;
-
 // What moves a pointer.
 enum class PointerKind { Mouse, Pen, Touch };
 
@@ -31,7 +29,8 @@ class SurfacePointerHandler {
   // Finds the view under a point of the surface, as for touches.
   using FindTarget = SurfaceTouchHandler::FindTouchTarget;
   // Whether the view `tag` is `ancestor` or inside it.
-  using IsViewInside = std::function<bool(Tag tag, Tag ancestor)>;
+  using IsViewInside = std::function<
+      bool(facebook::react::Tag tag, facebook::react::Tag ancestor)>;
 
   // Takes presses together with `touchHandler`, as iOS's touch and pointer
   // handlers both recognize them.
@@ -47,17 +46,20 @@ class SurfacePointerHandler {
 
   // Points are in the surface's coordinates, and `state` is GDK's, of the
   // event. Also used to simulate input.
-  void pointerMoved(Point point, GdkModifierType state, PointerKind kind);
+  void pointerMoved(
+      facebook::react::Point point,
+      GdkModifierType state,
+      PointerKind kind);
   void pointerLeft();
   // `button` is GDK's. `state` holds the buttons already held.
   void pointerPressed(
-      Point point,
+      facebook::react::Point point,
       guint button,
       GdkModifierType state,
       PointerKind kind);
   // A finger's move, which is no motion event.
-  void touchMoved(Point point);
-  void pointerReleased(Point point, GdkModifierType state);
+  void touchMoved(facebook::react::Point point);
+  void pointerReleased(facebook::react::Point point, GdkModifierType state);
   void pointerCancelled();
 
  private:
@@ -66,16 +68,16 @@ class SurfacePointerHandler {
     PointerKind kind;
     guint button;
     // The view it pressed.
-    Tag initialTag;
+    facebook::react::Tag initialTag;
     // Where its last event went, and where it was then.
     TouchTarget lastTarget;
-    Point lastPoint;
+    facebook::react::Point lastPoint;
     GdkModifierType state;
   };
 
-  PointerEvent pointerEvent(
+  facebook::react::PointerEvent pointerEvent(
       PointerKind kind,
-      Point point,
+      facebook::react::Point point,
       const TouchTarget& target,
       GdkModifierType state,
       int button,
@@ -88,7 +90,7 @@ class SurfacePointerHandler {
   // Where the last hovering event went, and the pointer's position and kind
   // then.
   std::optional<TouchTarget> lastTarget_;
-  Point lastPoint_;
+  facebook::react::Point lastPoint_;
   PointerKind lastKind_{PointerKind::Mouse};
   GdkModifierType state_{};
   std::optional<Press> press_;

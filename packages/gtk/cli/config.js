@@ -75,7 +75,7 @@ function projectConfig(projectRoot, params) {
  *   dependency: {platforms: {gtk: {
  *     cmakeTarget: 'rngtk::adwaita',
  *     packageHeader: 'rngtk-adwaita/AdwaitaPackage.h',
- *     packageFactory: 'rngtk::createAdwaitaPackage',
+ *     packageFactory: 'rngtk::adwaita::createPackage',
  *   }}}
  *
  * `sourceDir`, `gtk` by default, holds its CMakeLists.txt, which defines

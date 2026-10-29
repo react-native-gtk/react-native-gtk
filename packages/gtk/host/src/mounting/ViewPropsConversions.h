@@ -9,22 +9,24 @@
 
 namespace rngtk {
 
-using namespace facebook::react;
-
 // `color`, or `undefinedColor` when it is not set.
-GdkRGBA toGdkRGBA(const SharedColor& color, GdkRGBA undefinedColor);
+GdkRGBA toGdkRGBA(
+    const facebook::react::SharedColor& color,
+    GdkRGBA undefinedColor);
 
 // React Native's cursors are CSS's, whose names GTK uses. Null shows the
 // parent's cursor.
-const char* cursorName(Cursor cursor);
+const char* cursorName(facebook::react::Cursor cursor);
 
 // How a view draws, from the props and layout every view has.
-ViewStyle resolveViewStyle(const ViewProps& props, const LayoutMetrics& layout);
+ViewStyle resolveViewStyle(
+    const facebook::react::ViewProps& props,
+    const facebook::react::LayoutMetrics& layout);
 
 // The view's transform, from its top left corner, as React Native resolves
 // it (BaseViewProps::resolveTransform). Null for none.
 GskTransform* resolveViewTransform(
-    const ViewProps& props,
-    const LayoutMetrics& layout);
+    const facebook::react::ViewProps& props,
+    const facebook::react::LayoutMetrics& layout);
 
 } // namespace rngtk
