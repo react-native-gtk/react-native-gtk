@@ -1,22 +1,34 @@
-import {UIManager} from 'react-native';
+import {createAdwaitaSidebarNavigator} from '@react-native-gtk/adwaita-navigation';
+import {NavigationContainer} from '@react-navigation/native';
 
-import Navigation from './Navigation';
 import {Page, SECTIONS} from './Sections';
 
-// Run as an Adwaita app, by rngtk-adwaita-host, the window has no title bar
-// of its own: the app shows its sections with a sidebar, whose header bars
-// are its title bar, as GNOME's apps do. Otherwise, it shows them one after
-// the other.
-const isAdwaitaApp = UIManager.hasViewManagerConfig('AdwToolbarView');
+const Sidebar = createAdwaitaSidebarNavigator();
 
+// The sections as a GNOME app shows them: in a sidebar, each on a page of
+// its own, or, on narrow windows, the sidebar, then the section picked
+// there.
 export default function App() {
-  return isAdwaitaApp ? (
-    <Navigation />
-  ) : (
-    <Page>
-      {SECTIONS.map(section => (
-        <section.component key={section.name} />
-      ))}
-    </Page>
+  return (
+    <NavigationContainer>
+      <Sidebar.Navigator sidebarTitle="Playground">
+        {SECTIONS.map(section => (
+          <Sidebar.Screen
+            key={section.name}
+            name={section.name}
+            options={{
+              sidebarIconName: section.iconName,
+              sidebarStartsSection: section.sectionTitle != null,
+              sidebarSectionTitle: section.sectionTitle,
+            }}>
+            {() => (
+              <Page>
+                <section.component />
+              </Page>
+            )}
+          </Sidebar.Screen>
+        ))}
+      </Sidebar.Navigator>
+    </NavigationContainer>
   );
 }

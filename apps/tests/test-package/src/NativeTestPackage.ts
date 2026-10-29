@@ -7,5 +7,4 @@ export interface Spec extends TurboModule {
   getGtkVersion(): string;
 }
 
-// Null in an app that does not link the package.
-export default TurboModuleRegistry.get<Spec>('TestPackage');
+export default TurboModuleRegistry.getEnforcing<Spec>('TestPackage');

@@ -3,8 +3,10 @@ title: Screenshot tests
 description: Check what the host renders, and how it responds to input.
 ---
 
-`apps/tests` holds the host's screenshot tests. Each screen of the test app is an app the
-host runs by name; each scenario runs a screen, simulates input, and compares a screenshot
+`apps/tests` holds the host's screenshot tests, in two apps, built from their `gtk/` projects
+as any app is: the tests app, which links the tests' native package, and, in
+`apps/tests/adwaita`, the tests' Adwaita app, which links the Adwaita package, with the Adwaita
+screens and some of the tests app's. Each screen is an app the executable runs by name; each scenario runs a screen, simulates input, and compares a screenshot
 with its reference. An accessibility scenario (`accessibility`) also compares the
 accessibility tree, as assistive technologies read it, with its reference, a text file.
 
@@ -23,9 +25,8 @@ then run one at a time, with nothing else running. Weston's kiosk shell shows th
 screen, 800 by 600, without its title bar; a windowed scenario (`windowed`) runs under its
 desktop shell instead, where the window takes its own size, with its title bar, and can
 resize it (`resize`). A scenario can set the desktop's text
-scaling (`textScale`) and color scheme (`colorScheme`), and run as an Adwaita app (`host:
-'adwaita'`), with `rngtk-adwaita-host`, or with the tests app's own executable (`host: 'app'`),
-which links the tests' native package. A development scenario (`dev`) runs from Metro, which
+scaling (`textScale`) and color scheme (`colorScheme`), and run a screen of the Adwaita app
+(`app: 'adwaita'`). A development scenario (`dev`) runs from Metro, which
 the runner starts on port 48081, to check what React Native shows while developing, such as
 LogBox; with `metroReload`, the runner sends Metro's reload, as Metro's terminal does, once the
 app runs or once the host logs a given text, and expects the app to start again. Screens

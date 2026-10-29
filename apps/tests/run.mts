@@ -1,25 +1,26 @@
 /**
  * Runs the host's screenshot tests.
  *
- * Each scenario runs one screen of this app in the host, simulates input
- * with the host's development aids, and compares the screenshot with the
- * reference in references/. The host runs in a headless Weston, with one
- * font, fixed GTK settings and GTK's Vulkan renderer on Mesa's software
- * driver, so screenshots depend on neither the machine's desktop nor its
- * GPU. Scenarios run side by side, each worker with a Weston of its own,
+ * Each scenario runs one screen of a tests app, built from its gtk/ project
+ * as any app's is, simulates input with the host's development aids, and
+ * compares the screenshot with the reference in references/. This app links
+ * the tests' native package; the Adwaita screens, and some of this app's in
+ * an Adwaita app, run in adwaita/, which links the Adwaita package. The
+ * apps run in a headless Weston, with one font, fixed GTK settings and GTK's
+ * Vulkan renderer on Mesa's software driver, so screenshots depend on
+ * neither the machine's desktop nor its GPU. Scenarios run side by side, each worker with a Weston of its own,
  * then the development scenarios, which run from Metro, one at a time.
  *
- * Usage: node apps/tests/run.mts [--update] [--no-bundle] [--host=PATH]
+ * Usage: node apps/tests/run.mts [--update] [--no-bundle] [--build=DIR]
  *                               [--jobs=N] [SCENARIO...]
  *
  * --update     Saves the screenshots as the new references instead of
  *              comparing them. Review the changed images before committing.
- * --no-bundle  Uses the existing build/index.gtk.bundle.
+ * --no-bundle  Uses the apps' existing bundles, build/index.gtk.bundle.
  * --jobs=N     Runs N scenarios at a time (default: half the processors, up
  *              to 8).
- * --host=PATH  The host executable (default: build/host/rngtk-host at the
- *              repository root). Some scenarios run rngtk-adwaita-host, next
- *              to it, or the tests app's own executable, in tests-app/bin.
+ * --build=DIR  The repository's build, with the apps' executables
+ *              (default: build/host at the repository root).
  *
  * Failed scenarios leave their screenshot, a diff image and the host's log in
  * build/results/.
@@ -53,10 +54,8 @@ type Scenario = {
   // Resizes the window to these sizes, one after the other, before any
   // input: <width>,<height>[;...] (RNGTK_RESIZE). Needs windowed.
   resize?: string;
-  // What runs the screen instead of rngtk-host: rngtk-adwaita-host, with the
-  // Adwaita package, or the tests app's executable, built from its gtk/
-  // project, which links its native package.
-  host?: 'adwaita' | 'app';
+  // The app whose screen it runs: this one, or the Adwaita tests' app.
+  app?: 'adwaita';
   // Runs from Metro, as in development, with what React Native shows then.
   dev?: boolean;
   // Sends Metro's reload, as its terminal does, once the app runs, or once
@@ -103,7 +102,8 @@ type HostResult = {
 
 const APP_DIR = import.meta.dirname;
 const REPOSITORY_ROOT = path.resolve(APP_DIR, '../..');
-const BUNDLE_PATH = path.join(APP_DIR, 'build/index.gtk.bundle');
+// The Adwaita tests' app, in adwaita/.
+const ADWAITA_APP_DIR = path.join(APP_DIR, 'adwaita');
 // Where Metro serves development scenarios, apart from the default port.
 const METRO_PORT = 48081;
 const METRO_TIMEOUT_MS = 120_000;
@@ -200,15 +200,14 @@ const SCENARIOS: Scenario[] = [
   {name: 'window-large-text', screen: 'Window', textScale: 1.25},
   // The window resized, which lays the surface out at its new size.
   {name: 'window-resized', screen: 'Window', windowed: true, resize: '500,400'},
-  // The tests app's window, at the size its app.json opens it at, then
-  // resized below the minimum size it gives, which it stops at.
-  {name: 'window-app-size', screen: 'Window', windowed: true, host: 'app'},
+  // The window at the size the app's app.json opens it at, then resized
+  // below the minimum size it gives, which it stops at.
+  {name: 'window-app-size', screen: 'Window', windowed: true},
   {
     name: 'window-minimum-size',
     screen: 'Window',
     windowed: true,
     resize: '200,150',
-    host: 'app',
   },
   // Toggles the controlled switch on, then off, then on.
   {name: 'controls-toggle', screen: 'Controls', click: '44,44;44,44;44,44'},
@@ -365,48 +364,45 @@ const SCENARIOS: Scenario[] = [
     click: '500,44',
     screenshotDelay: 2000,
   },
-  // The tests app, which links the tests' native package, then the host,
-  // which does not.
-  {name: 'linked-package', screen: 'LinkedPackage', host: 'app'},
+  // The tests' native package, which the app links.
+  {name: 'linked-package', screen: 'LinkedPackage'},
   // The package's component, clicked twice.
   {
     name: 'linked-package-component',
     screen: 'LinkedPackage',
     click: '104,44;104,44',
-    host: 'app',
   },
-  {name: 'linked-package-missing', screen: 'LinkedPackage'},
   // An Adwaita app: GTK's widgets in libadwaita's style, and the color
   // scheme set through its style manager.
-  {name: 'adwaita-controls', screen: 'Controls', host: 'adwaita'},
+  {name: 'adwaita-controls', screen: 'Controls', app: 'adwaita'},
   {
     name: 'adwaita-text-input',
     screen: 'TextInput',
     type: 'Hello GTK',
-    host: 'adwaita',
+    app: 'adwaita',
     expectedErrors: TEXT_VIEW_ERRORS,
   },
   {
     name: 'adwaita-appearance-chosen',
     screen: 'Appearance',
     click: '182,44',
-    host: 'adwaita',
+    app: 'adwaita',
   },
-  {name: 'adwaita-alert', screen: 'Alerts', click: '104,44', host: 'adwaita'},
+  {name: 'adwaita-alert', screen: 'Alerts', click: '104,44', app: 'adwaita'},
   // A toolbar view: a header bar, the content at the size GTK gives it, and
   // a bottom bar, hidden from assistive technologies, which stays hidden
   // once the press makes the toolbar view a landmark.
   {
     name: 'adwaita-toolbar',
     screen: 'Toolbar',
-    host: 'adwaita',
+    app: 'adwaita',
     accessibility: true,
   },
   {
     name: 'adwaita-toolbar-press',
     screen: 'Toolbar',
     click: '104,91',
-    host: 'adwaita',
+    app: 'adwaita',
     accessibility: true,
   },
   // With the desktop's Large Text, which the header bar's height follows.
@@ -414,36 +410,36 @@ const SCENARIOS: Scenario[] = [
     name: 'adwaita-toolbar-large-text',
     screen: 'Toolbar',
     textScale: 1.25,
-    host: 'adwaita',
+    app: 'adwaita',
   },
   // The switch adds a second top bar, which makes libadwaita's header bar
   // shorter, then removes it, which makes it as tall again.
-  {name: 'adwaita-toolbar-bars', screen: 'ToolbarBars', host: 'adwaita'},
+  {name: 'adwaita-toolbar-bars', screen: 'ToolbarBars', app: 'adwaita'},
   {
     name: 'adwaita-toolbar-bars-second',
     screen: 'ToolbarBars',
     click: '632,23',
-    host: 'adwaita',
+    app: 'adwaita',
   },
   {
     name: 'adwaita-toolbar-bars-removed',
     screen: 'ToolbarBars',
     click: '632,23;632,20',
-    host: 'adwaita',
+    app: 'adwaita',
   },
   // A navigation view: its first page, then the second, which the first's
   // button pushes, hiding the first from assistive technologies.
   {
     name: 'adwaita-navigation',
     screen: 'Navigation',
-    host: 'adwaita',
+    app: 'adwaita',
     accessibility: true,
   },
   {
     name: 'adwaita-navigation-push',
     screen: 'Navigation',
     click: '104,90',
-    host: 'adwaita',
+    app: 'adwaita',
     accessibility: true,
   },
   // Pushed twice, then popped from JavaScript, back to the second page.
@@ -451,7 +447,7 @@ const SCENARIOS: Scenario[] = [
     name: 'adwaita-navigation-pop',
     screen: 'Navigation',
     click: '104,90;104,154;104,90',
-    host: 'adwaita',
+    app: 'adwaita',
   },
   // The user pops the second page with its back button, or the third with
   // Escape, once the focus is in it, and the page reports it.
@@ -459,14 +455,14 @@ const SCENARIOS: Scenario[] = [
     name: 'adwaita-navigation-back',
     screen: 'Navigation',
     click: '104,90;23,23',
-    host: 'adwaita',
+    app: 'adwaita',
   },
   {
     name: 'adwaita-navigation-escape',
     screen: 'Navigation',
     click: '104,90;104,154',
     focus: 'next;escape',
-    host: 'adwaita',
+    app: 'adwaita',
   },
   // From the keyboard: Return pushes the second page, whose first button
   // takes the focus, then the third, from the second's second button, and
@@ -475,21 +471,21 @@ const SCENARIOS: Scenario[] = [
     name: 'adwaita-navigation-focus',
     screen: 'Navigation',
     focus: 'next;activate;next;activate;activate',
-    host: 'adwaita',
+    app: 'adwaita',
   },
   // A stack navigator on a navigation view: its first screen, then a note,
   // which the first screen's button opens.
   {
     name: 'adwaita-stack',
     screen: 'Stack',
-    host: 'adwaita',
+    app: 'adwaita',
     accessibility: true,
   },
   {
     name: 'adwaita-stack-push',
     screen: 'Stack',
     click: '104,90',
-    host: 'adwaita',
+    app: 'adwaita',
   },
   // Two notes, then the user goes back from the second with its back button,
   // which pops its route.
@@ -497,14 +493,14 @@ const SCENARIOS: Scenario[] = [
     name: 'adwaita-stack-back',
     screen: 'Stack',
     click: '104,90;104,90;23,23',
-    host: 'adwaita',
+    app: 'adwaita',
   },
   // A note goes back from JavaScript.
   {
     name: 'adwaita-stack-go-back',
     screen: 'Stack',
     click: '104,90;104,154',
-    host: 'adwaita',
+    app: 'adwaita',
   },
   // A note that prevents going back, which hides its back button, and keeps
   // it from going back from JavaScript.
@@ -512,13 +508,13 @@ const SCENARIOS: Scenario[] = [
     name: 'adwaita-stack-prevented',
     screen: 'Stack',
     click: '104,90;104,218;104,154',
-    host: 'adwaita',
+    app: 'adwaita',
   },
   // A view stack, with a view switcher in its header bar.
   {
     name: 'adwaita-view-stack',
     screen: 'ViewStack',
-    host: 'adwaita',
+    app: 'adwaita',
     accessibility: true,
   },
   // The user switches to Sent from the switcher, and the view stack shows
@@ -528,13 +524,13 @@ const SCENARIOS: Scenario[] = [
     name: 'adwaita-view-stack-switch',
     screen: 'ViewStack',
     click: '399,23',
-    host: 'adwaita',
+    app: 'adwaita',
   },
   {
     name: 'adwaita-view-stack-ignored',
     screen: 'ViewStack',
     click: '104,90;399,23',
-    host: 'adwaita',
+    app: 'adwaita',
   },
   // The view switcher bar at the bottom, from which the user switches to
   // Archive.
@@ -542,7 +538,7 @@ const SCENARIOS: Scenario[] = [
     name: 'adwaita-view-stack-bar',
     screen: 'ViewStack',
     click: '104,154;503,577',
-    host: 'adwaita',
+    app: 'adwaita',
     accessibility: true,
   },
   // A tab navigator, with its tabs in the header bar, from which the user
@@ -550,27 +546,27 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'adwaita-tabs',
     screen: 'Tabs',
-    host: 'adwaita',
+    app: 'adwaita',
     accessibility: true,
   },
   {
     name: 'adwaita-tabs-switch',
     screen: 'Tabs',
     click: '399,23',
-    host: 'adwaita',
+    app: 'adwaita',
   },
   {
     name: 'adwaita-tabs-prevented',
     screen: 'Tabs',
     click: '104,90;522,23',
-    host: 'adwaita',
+    app: 'adwaita',
   },
   // Too narrow for the tabs in the header bar, which are below the screens.
   {
     name: 'adwaita-tabs-narrow',
     screen: 'Tabs',
     textScale: 1.5,
-    host: 'adwaita',
+    app: 'adwaita',
   },
   // A sidebar navigator, its sidebar beside the screen it shows, with Inbox
   // at (100, 73), Sent at (100, 117) and Archive at (100, 203), and the
@@ -578,20 +574,20 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'adwaita-sidebar',
     screen: 'Sidebar',
-    host: 'adwaita',
+    app: 'adwaita',
     accessibility: true,
   },
   {
     name: 'adwaita-sidebar-pick',
     screen: 'Sidebar',
     click: '100,117',
-    host: 'adwaita',
+    app: 'adwaita',
   },
   {
     name: 'adwaita-sidebar-prevented',
     screen: 'Sidebar',
     click: '304,90;100,203',
-    host: 'adwaita',
+    app: 'adwaita',
   },
   // Collapsed on a narrow window: the sidebar, as a page, with Inbox at
   // (180, 97) and Sent at (180, 152), then the screen picked there, even the
@@ -601,7 +597,7 @@ const SCENARIOS: Scenario[] = [
     screen: 'Sidebar',
     windowed: true,
     resize: '360,500',
-    host: 'adwaita',
+    app: 'adwaita',
   },
   {
     name: 'adwaita-sidebar-collapsed-pick',
@@ -609,7 +605,7 @@ const SCENARIOS: Scenario[] = [
     windowed: true,
     resize: '360,500',
     click: '180,152',
-    host: 'adwaita',
+    app: 'adwaita',
   },
   {
     name: 'adwaita-sidebar-collapsed-focused',
@@ -617,7 +613,7 @@ const SCENARIOS: Scenario[] = [
     windowed: true,
     resize: '360,500',
     click: '180,97',
-    host: 'adwaita',
+    app: 'adwaita',
   },
   {
     name: 'adwaita-sidebar-collapsed-back',
@@ -625,20 +621,20 @@ const SCENARIOS: Scenario[] = [
     windowed: true,
     resize: '360,500',
     click: '180,152;24,23',
-    host: 'adwaita',
+    app: 'adwaita',
   },
   // A header bar with what it shows at its start and end, centered in it.
   {
     name: 'adwaita-header-bar',
     screen: 'HeaderBar',
-    host: 'adwaita',
+    app: 'adwaita',
     accessibility: true,
   },
   {
     name: 'adwaita-header-bar-press',
     screen: 'HeaderBar',
     click: '54,23;632,23',
-    host: 'adwaita',
+    app: 'adwaita',
   },
   // The switch makes the start's button taller, and the header bar with it,
   // then short again.
@@ -646,20 +642,20 @@ const SCENARIOS: Scenario[] = [
     name: 'adwaita-header-bar-tall',
     screen: 'HeaderBar',
     click: '555,23',
-    host: 'adwaita',
+    app: 'adwaita',
   },
   {
     name: 'adwaita-header-bar-short',
     screen: 'HeaderBar',
     click: '555,23;555,38',
-    host: 'adwaita',
+    app: 'adwaita',
   },
   // A switch alone in a header bar, which GTK measures where it is, with
   // libadwaita's margins there, and one in the content, without them.
   {
     name: 'adwaita-header-bar-switch',
     screen: 'HeaderBarSwitch',
-    host: 'adwaita',
+    app: 'adwaita',
   },
   // Tab moves through the start, then the end: the switch, then the button,
   // which Enter presses.
@@ -667,7 +663,7 @@ const SCENARIOS: Scenario[] = [
     name: 'adwaita-header-bar-focus',
     screen: 'HeaderBar',
     focus: 'next;next;next;activate',
-    host: 'adwaita',
+    app: 'adwaita',
   },
 ];
 
@@ -681,11 +677,11 @@ async function main() {
   if (!Number.isInteger(jobs) || jobs < 1) {
     fail(`--jobs must be a number of scenarios, not ${jobsArg}`);
   }
-  const hostArg = args.find(arg => arg.startsWith('--host='));
-  const host = path.resolve(
-    hostArg != null
-      ? hostArg.slice('--host='.length)
-      : path.join(REPOSITORY_ROOT, 'build/host/rngtk-host'),
+  const buildArg = args.find(arg => arg.startsWith('--build='));
+  const buildDir = path.resolve(
+    buildArg != null
+      ? buildArg.slice('--build='.length)
+      : path.join(REPOSITORY_ROOT, 'build/host'),
   );
   const names = args.filter(arg => !arg.startsWith('--'));
   const unknown = names.filter(
@@ -698,7 +694,7 @@ async function main() {
     scenario => names.length === 0 || names.includes(scenario.name),
   );
   for (const executable of new Set(
-    scenarios.map(scenario => hostExecutable(host, scenario)),
+    scenarios.map(scenario => appExecutable(buildDir, scenario)),
   )) {
     if (!fs.existsSync(executable)) {
       fail(`${executable} does not exist. Build the host first.`);
@@ -706,7 +702,9 @@ async function main() {
   }
 
   if (bundle) {
-    run('pnpm', ['-s', 'bundle:gtk'], {cwd: APP_DIR, stdio: 'inherit'});
+    for (const appDir of new Set(scenarios.map(appDirectory))) {
+      run('pnpm', ['-s', 'bundle:gtk'], {cwd: appDir, stdio: 'inherit'});
+    }
   }
   fs.rmSync(RESULTS_DIR, {recursive: true, force: true});
   fs.mkdirSync(RESULTS_DIR, {recursive: true});
@@ -730,7 +728,7 @@ async function main() {
     scenario: Scenario,
     environment: Environment,
   ) => {
-    const error = await runScenario(scenario, host, environment, update);
+    const error = await runScenario(scenario, buildDir, environment, update);
     if (error == null) {
       console.log(`ok    ${scenario.name}`);
     } else {
@@ -1255,29 +1253,31 @@ async function startMetro(): Promise<childProcess.ChildProcess> {
   fail(`Metro did not serve the bundle on port ${METRO_PORT}`);
 }
 
-// The executable that runs `scenario`, next to the host.
-function hostExecutable(host: string, scenario: Scenario): string {
-  switch (scenario.host) {
-    case 'adwaita':
-      return path.join(path.dirname(host), 'rngtk-adwaita-host');
-    case 'app':
-      return path.join(path.dirname(host), 'tests-app/bin/host-tests');
-    default:
-      return host;
-  }
+// The directory of the app whose screen `scenario` runs.
+function appDirectory(scenario: Scenario): string {
+  return scenario.app === 'adwaita' ? ADWAITA_APP_DIR : APP_DIR;
 }
 
-// Runs the host to its end, or kills it after SCENARIO_TIMEOUT_MS. Resolves
-// to its exit status or signal, or the error that kept it from running, and
-// its output. `onLog` gets the output so far as it grows.
-function runHost(
-  host: string,
+// The executable of the app whose screen `scenario` runs, in the
+// repository's build, `buildDir`, which builds each app's gtk/ project.
+function appExecutable(buildDir: string, scenario: Scenario): string {
+  return scenario.app === 'adwaita'
+    ? path.join(buildDir, 'tests-adwaita/bin/adwaita-tests')
+    : path.join(buildDir, 'tests/bin/host-tests');
+}
+
+// Runs an app's executable to its end, or kills it after
+// SCENARIO_TIMEOUT_MS. Resolves to its exit status or signal, or the error
+// that kept it from running, and its output. `onLog` gets the output so far
+// as it grows.
+function runApp(
+  executable: string,
   args: string[],
   env: Record<string, string>,
   onLog?: (log: string) => void,
 ): Promise<HostResult> {
   return new Promise(resolve => {
-    const child = childProcess.spawn(host, args, {env});
+    const child = childProcess.spawn(executable, args, {env});
     let log = '';
     const append = (data: Buffer) => {
       log += data;
@@ -1302,7 +1302,7 @@ function runHost(
 // Returns why the scenario failed, or null.
 async function runScenario(
   scenario: Scenario,
-  host: string,
+  buildDir: string,
   environment: Environment,
   update: boolean,
 ): Promise<string | null> {
@@ -1348,12 +1348,12 @@ async function runScenario(
   const reloadAfter =
     scenario.metroReload === true ? starting : scenario.metroReload;
   let reloadSent = false;
-  const result = await runHost(
-    hostExecutable(host, scenario),
+  const result = await runApp(
+    appExecutable(buildDir, scenario),
     [
       scenario.dev === true
         ? `--dev-server=localhost:${METRO_PORT}`
-        : `--bundle=${BUNDLE_PATH}`,
+        : `--bundle=${path.join(appDirectory(scenario), 'build/index.gtk.bundle')}`,
       scenario.screen,
     ],
     env,

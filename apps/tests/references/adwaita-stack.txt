@@ -1,4 +1,4 @@
-application "rngtk-adwaita-host" description="Stack" [insensitive]
+application "adwaita-tests" description="Stack" [insensitive]
   window "Stack" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic

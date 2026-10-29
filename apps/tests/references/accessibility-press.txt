@@ -1,4 +1,4 @@
-application "rngtk-host" description="Accessibility" [insensitive]
+application "host-tests" description="Accessibility" [insensitive]
   window "Accessibility" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic

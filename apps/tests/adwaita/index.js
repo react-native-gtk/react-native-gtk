@@ -1,0 +1,36 @@
+// Each screen is a separate app, which the host runs by name: the Adwaita
+// package's, then some of the core tests', in an Adwaita app.
+import {AppRegistry} from 'react-native';
+import Alerts from '../screens/Alerts';
+import Appearance from '../screens/Appearance';
+import Controls from '../screens/Controls';
+import TextInput from '../screens/TextInput';
+import HeaderBarScreen from './screens/HeaderBarScreen';
+import HeaderBarSwitchScreen from './screens/HeaderBarSwitchScreen';
+import NavigationScreen from './screens/NavigationScreen';
+import SidebarScreen from './screens/SidebarScreen';
+import StackScreen from './screens/StackScreen';
+import TabsScreen from './screens/TabsScreen';
+import ToolbarBarsScreen from './screens/ToolbarBarsScreen';
+import ToolbarScreen from './screens/ToolbarScreen';
+import ViewStackScreen from './screens/ViewStackScreen';
+
+const screens = {
+  HeaderBar: HeaderBarScreen,
+  HeaderBarSwitch: HeaderBarSwitchScreen,
+  Navigation: NavigationScreen,
+  Sidebar: SidebarScreen,
+  Stack: StackScreen,
+  Tabs: TabsScreen,
+  Toolbar: ToolbarScreen,
+  ToolbarBars: ToolbarBarsScreen,
+  ViewStack: ViewStackScreen,
+  Alerts,
+  Appearance,
+  Controls,
+  TextInput,
+};
+
+for (const [name, Screen] of Object.entries(screens)) {
+  AppRegistry.registerComponent(name, () => Screen);
+}

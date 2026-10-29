@@ -25,7 +25,8 @@ scenarios and the development aids.
 | `packages/gtk/host` | The native host: `include/rngtk` (public API), `src` (private), `platform` (GTK versions of ReactCommon's platform code), `cmake` |
 | `packages/adwaita` | The Adwaita package |
 | `packages/adwaita-navigation` | The navigators on the Adwaita package's components, in JavaScript only |
-| `apps/playground`, `apps/tests` | The demo app, and the screenshot tests with the tests' native package |
+| `apps/playground`, `apps/tests` | The demo app, an Adwaita app, and the screenshot tests: their app, with the tests' native package, and their Adwaita app (`apps/tests/adwaita`) |
+| `CMakeLists.txt` | The repository's build: the host, and each app's `gtk/` project, built as any app's is |
 | `apps/website` | The website and docs |
 
 ## Principles
@@ -97,8 +98,8 @@ TypeScript scripts by stripping types, so use no enums, namespaces or parameter 
 ## Finishing a change
 
 1. Build the host (`pnpm build:host`), and run `pnpm typecheck`.
-2. Give each feature a screen in `apps/tests/screens`, or extend one, with scenarios for its
-   input in `apps/tests/run.mts`. Lay screens out at fixed positions, with the coordinates in
+2. Give each feature a screen in `apps/tests/screens` (`apps/tests/adwaita/screens` for the
+   Adwaita package's), or extend one, with scenarios for its input in `apps/tests/run.mts`. Lay screens out at fixed positions, with the coordinates in
    the screen's comment. A scenario lists the errors it causes in `expectedErrors`.
 3. Run `pnpm test:host`. Look at every new or changed reference before committing it: a
    reference that shows a bug makes the bug the expected result. Regenerate references
@@ -116,13 +117,12 @@ To upgrade React Native, follow `guides/contributing.md`.
 | `pnpm install` | Install dependencies and generate the platform package's JavaScript |
 | `pnpm sync` | Regenerate the platform package's JavaScript |
 | `pnpm typecheck` | Type-check the apps and the scripts |
-| `pnpm build:host` | Configure the host the first time, then build it (`cmake --build build/host -- -k 0` shows every failure) |
+| `pnpm build:host` | Configure the repository's build the first time, then build the host and the apps (`cmake --build build/host -- -k 0` shows every failure) |
 | `pnpm test:host [SCENARIO…]` | Run the screenshot tests in a headless Weston; `--update` regenerates references; failures leave screenshots, diffs and logs in `apps/tests/build/results/` |
 | `pnpm start` | Start Metro for the playground (`pnpm --filter playground exec react-native start --no-interactive` without a terminal) |
 | `pnpm bundle:gtk` | Bundle the playground into `apps/playground/build/` |
-| `./build/host/rngtk-host Playground` | Run the playground from Metro (`--bundle=<file>` for a bundle) |
-| `./build/host/rngtk-adwaita-host Playground` | Run it as an Adwaita app |
-| `./build/host/playground/bin/Playground` | Run it with its own executable, from its `gtk/` project |
+| `./build/host/playground/bin/Playground` | Run the playground, an Adwaita app, from Metro (`--bundle=<file>` for a bundle) |
+| `./build/host/tests/bin/host-tests <Screen>` | Run a screen of the tests app (`tests-adwaita/bin/adwaita-tests` for the Adwaita screens) |
 | `pnpm docs:dev` / `pnpm docs:build` | Preview the website, or build it |
-| `RNGTK_SCREENSHOT=out.png [RNGTK_SCREENSHOT_DELAY=<ms>] ./build/host/rngtk-host …` | Save the window to a PNG, then quit. Use it to check rendering |
+| `RNGTK_SCREENSHOT=out.png [RNGTK_SCREENSHOT_DELAY=<ms>] ./build/host/playground/bin/Playground …` | Save the window to a PNG, then quit. Use it to check rendering |
 | `RNGTK_RESIZE=<width>,<height>[;…] RNGTK_TYPE=<text> RNGTK_HOVER=<x>,<y>[;…] RNGTK_CLICK=<x>,<y>[,<ms>[,<button>]][;…] RNGTK_FOCUS=<next\|previous\|activate>[;…]` | Simulate resizing the window, then typing, hovering, clicking and focus moves, in development builds. Use it to check input and layout (`guides/testing.md`) |

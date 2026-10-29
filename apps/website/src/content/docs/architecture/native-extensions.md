@@ -283,10 +283,9 @@ into the build directory:
 - each package's codegen output, from its `codegenConfig`, generated as on Android, with
   only the C++ built (`rngtk_add_codegen_library`).
 
-`rngtk-host` runs the playground and most tests, built from the same library with no
-packages, and `rngtk-adwaita-host` with the Adwaita package. The playground and the tests app
-have `gtk/` projects too, which the host's own build includes; the tests app's links the
-tests' package. A package finds the system libraries it uses in its own `gtk/CMakeLists.txt`,
+This repository's apps are built so too, from their `gtk/` projects, which the repository's
+build includes: the playground's links the Adwaita package, the tests app's the tests'
+package, and the tests' Adwaita app's the Adwaita package. A package finds the system libraries it uses in its own `gtk/CMakeLists.txt`,
 with `pkg_check_modules`, as the host finds GTK.
 
 The [roadmap](/getting-started/roadmap/) describes what comes next for packages: more

@@ -62,7 +62,7 @@ jobs:
 
       - name: Configure
         run: >
-          cmake -S packages/gtk/host -B build/host -G Ninja
+          cmake -S . -B build/host -G Ninja
           -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
           -DCMAKE_C_COMPILER_LAUNCHER=ccache
           -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
@@ -125,7 +125,7 @@ jobs:
       # Without development builds' dev support, and with the apps' bundles.
       - name: Configure
         run: >
-          cmake -S packages/gtk/host -B build/release -G Ninja
+          cmake -S . -B build/release -G Ninja
           -DCMAKE_BUILD_TYPE=Release
           -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
           -DCMAKE_C_COMPILER_LAUNCHER=ccache

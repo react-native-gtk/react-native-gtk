@@ -1,4 +1,4 @@
-application "rngtk-adwaita-host" description="Toolbar" [insensitive]
+application "adwaita-tests" description="Toolbar" [insensitive]
   window "Toolbar" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic

@@ -8,9 +8,14 @@ sidebar:
 ## From Metro
 
 ```sh
-pnpm start                              # Metro, in its own terminal
-./build/host/rngtk-host Playground      # the app registered as "Playground"
+pnpm start                                # Metro, in its own terminal
+./build/host/playground/bin/Playground    # the playground's executable
 ```
+
+Each app runs with an executable of its own, built from its [native
+project](/guides/native-packages/), `gtk/`, with its native packages, which knows its name,
+application ID and window size from `app.json`. The repository's build builds the
+playground's, an Adwaita app.
 
 Loaded from Metro, the app reloads when you press <kbd>r</kbd> in Metro's terminal, picks up
 code changes with Fast Refresh, and opens React Native DevTools when you press <kbd>j</kbd>.
@@ -28,22 +33,13 @@ uncaught JavaScript error ends the app, as on Android and iOS.
 
 ```sh
 pnpm bundle:gtk
-./build/host/rngtk-host --bundle=apps/playground/build/index.gtk.bundle Playground
+./build/host/playground/bin/Playground --bundle=apps/playground/build/index.gtk.bundle
 ```
 
 `react-native bundle --platform gtk` writes the bundle, and copies its assets next to it,
 where the host finds them. In a development build, with both `--bundle` and `--dev-server`,
 the bundle is the fallback when Metro is not running.
 
-`rngtk-host --help` lists every option. They are a development build's: a release build runs
-the app it was built for, with its bundle, and takes only GApplication's own options.
-
-## With the app's own executable
-
-An app with a [native project](/guides/native-packages/) has an executable of its own, which
-runs it with its native packages, and knows its name, application ID and window size from
-`app.json`. The host's build builds the playground's:
-
-```sh
-./build/host/playground/bin/Playground      # from Metro, as a development build
-```
+`--help` lists every option. They are a development build's, which can also run another of
+the bundle's apps, by the name it registers: a release build runs the app it was built for,
+with its bundle, and takes only GApplication's own options.

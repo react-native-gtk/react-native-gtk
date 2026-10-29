@@ -5,5 +5,6 @@
     "types": []
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["**/node_modules", "build"]
+  // The Adwaita tests' app type-checks itself.
+  "exclude": ["**/node_modules", "build", "adwaita"]
 }

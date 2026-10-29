@@ -79,7 +79,9 @@ function autolink(_argv, ctx, args) {
         path.join(outputDir, 'codegen', gtk.codegenConfig.name),
       );
       cmake.push(
-        `rngtk_add_codegen_library(${gtk.codegenConfig.name} ${cmakePath(codegenDir)})`,
+        `if(NOT TARGET react_codegen_${gtk.codegenConfig.name})`,
+        `  rngtk_add_codegen_library(${gtk.codegenConfig.name} ${cmakePath(codegenDir)})`,
+        'endif()',
       );
     }
     cmake.push(

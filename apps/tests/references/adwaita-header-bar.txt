@@ -1,4 +1,4 @@
-application "rngtk-adwaita-host" description="HeaderBar" [insensitive]
+application "adwaita-tests" description="HeaderBar" [insensitive]
   window "HeaderBar" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic

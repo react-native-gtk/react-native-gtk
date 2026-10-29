@@ -1,4 +1,4 @@
-application "rngtk-host" description="TextInput" [insensitive]
+application "host-tests" description="TextInput" [insensitive]
   window "TextInput" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic

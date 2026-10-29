@@ -41,6 +41,23 @@ target_compile_definitions(host-tests
   PRIVATE RNGTK_APP_BUNDLE="../${data_dir}/index.gtk.bundle")
 install(TARGETS host-tests)
 
+# With an application ID, what the desktop knows the app by, as GNOME's apps
+# install it: its launcher, which starts it through D-Bus activation, and
+# its icon, gtk/icons/hicolor/scalable/apps/<application ID>.svg, which the
+# launcher and the window show. They name the executable where the build's
+# prefix (CMAKE_INSTALL_PREFIX) installs it.
+if(RNGTK_APPLICATION_ID)
+  foreach(file desktop service)
+    configure_file("app.${file}.in" "${RNGTK_APPLICATION_ID}.${file}" @ONLY)
+  endforeach()
+  install(FILES "${CMAKE_CURRENT_BINARY_DIR}/${RNGTK_APPLICATION_ID}.desktop"
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
+  install(FILES "${CMAKE_CURRENT_BINARY_DIR}/${RNGTK_APPLICATION_ID}.service"
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/dbus-1/services")
+  install(DIRECTORY icons/ DESTINATION "${CMAKE_INSTALL_DATADIR}/icons"
+    OPTIONAL)
+endif()
+
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
   set(bundle_default OFF)
 else()

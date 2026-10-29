@@ -1,4 +1,4 @@
-application "rngtk-host" description="Controls" [insensitive]
+application "host-tests" description="Controls" [insensitive]
   window "Controls" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic

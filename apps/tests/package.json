@@ -8,10 +8,7 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@react-native-gtk/adwaita": "workspace:*",
-    "@react-native-gtk/adwaita-navigation": "workspace:*",
     "@react-native-gtk/gtk": "workspace:*",
-    "@react-navigation/native": "catalog:",
     "react": "catalog:",
     "react-native": "catalog:",
     "rngtk-test-package": "workspace:*"

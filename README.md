@@ -61,7 +61,7 @@ pnpm install                            # also generates the platform's JavaScri
 pnpm build:host                         # the first build takes a while
 
 pnpm start                              # Metro, in its own terminal
-./build/host/rngtk-host Playground      # runs the playground app from Metro
+./build/host/playground/bin/Playground # runs the playground app from Metro
 ```
 
 ## Documentation

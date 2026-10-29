@@ -1,4 +1,4 @@
-application "rngtk-adwaita-host" description="Sidebar" [insensitive]
+application "adwaita-tests" description="Sidebar" [insensitive]
   window "Sidebar" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic

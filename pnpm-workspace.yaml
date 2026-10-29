@@ -1,8 +1,9 @@
 packages:
   - packages/*
   - apps/*
-  # The tests' native package.
+  # The tests' native package, and their Adwaita app.
   - apps/tests/test-package
+  - apps/tests/adwaita
 
 # React Native's tooling, Metro included, expects a flat node_modules.
 nodeLinker: hoisted

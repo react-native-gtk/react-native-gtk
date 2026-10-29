@@ -18,7 +18,6 @@ The host's C++ is grouped as iOS groups its own. Includes are written from `src`
 | --- | --- |
 | `include/rngtk` | The public API, which native packages build on |
 | `src/Host.cpp` | The application's lifecycle: starts React Native and the window, and stops them |
-| `src/main.cpp` | `rngtk-host`, which runs apps with no native packages |
 | `src/AppWindow.cpp`, `src/WindowState.cpp` | The window, and what it reports to React Native |
 | `src/ReactHost.cpp` | Runs React Native: the React instance, its surfaces and reloads, and its feature flags |
 | `src/ReactSurface.cpp` | Each surface the app shows: its view, the input on it, and its layout at the window's size |
@@ -66,10 +65,9 @@ instance sets up what the application has whatever its windows in `startup`: the
 desktop and assistive technologies know it by (`g_set_application_name`) and the cookie jar.
 It creates the window and starts React Native in `activate`.
 
-The host's own build also builds `rngtk-host`, which runs apps with no packages,
-`rngtk-adwaita-host`, which runs them with the [Adwaita package](/guides/adwaita/), and the
-playground's and the tests app's own executables. Built as part of an app's `gtk/` project, it
-builds the library only, and installs Hermes and JSI with the app.
+An app's `gtk/` project builds the library, and installs Hermes and JSI with the app. The
+repository's build, `CMakeLists.txt` at its root, builds it with the apps' `gtk/` projects:
+the playground's, and the tests' apps'.
 
 ## Threads
 
