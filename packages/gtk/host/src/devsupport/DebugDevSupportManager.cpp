@@ -1,0 +1,220 @@
+#include "devsupport/DevSupportManager.h"
+
+#include "app/AppWindow.h"
+#include "devsupport/DevLoadingViewModule.h"
+#include "devsupport/DevServerHelper.h"
+#include "devsupport/DevUI.h"
+#include "devsupport/DevelopmentAids.h"
+#include "devsupport/LogBoxModule.h"
+#include "devsupport/LogBoxSurface.h"
+#include "devsupport/ReactHostInspectorTarget.h"
+#include "modules/DevSettingsModule.h"
+#include "runtime/MainThread.h"
+#include "runtime/ReactHost.h"
+#include "runtime/ReactSurface.h"
+
+#include <glog/logging.h>
+#include <react/runtime/ReactInstance.h>
+
+namespace rngtk {
+
+using namespace facebook::react;
+
+namespace {
+
+// LogBox's surface, apart from the app's. React Native's root tags end in 1,
+// apart from its views' tags.
+constexpr SurfaceId kLogBoxSurfaceId = 11;
+
+// What development builds do while developing, as Android's
+// BridgelessDevSupportManager: while the app runs from Metro, loading it
+// from there, Metro's reloads, Fast Refresh and React Native DevTools, as
+// Android's DevServerHelper connects them; in any case LogBox, in a surface
+// of its own over the app's, the dev UI's banners, and the development aids.
+class DebugDevSupportManager final
+    : public DevSupportManager,
+      public std::enable_shared_from_this<DebugDevSupportManager> {
+ public:
+  explicit DebugDevSupportManager(Params params)
+      : options_(std::move(params.options)),
+        title_(std::move(params.title)),
+        window_(params.window),
+        logBoxSurface_(
+            ReactSurface::create(
+                kLogBoxSurfaceId,
+                "LogBox",
+                params.mountingManager,
+                std::move(params.windowState))),
+        devUI_(DevUI::create(window_, devServerAddress().value_or("Metro"))) {
+    gtk_widget_set_visible(logBoxSurface_->view(), FALSE);
+    window_.addOverlay(logBoxSurface_->view());
+    if (const auto& devServer = options_.devServer) {
+      devServerHelper_ = std::make_unique<DevServerHelper>(
+          *devServer, options_.appName, g_get_host_name(), options_.entry);
+    }
+  }
+
+  std::optional<std::string> devServerAddress() const override {
+    const auto& devServer = options_.devServer;
+    if (!devServer) {
+      return std::nullopt;
+    }
+    return devServer->host + ":" + std::to_string(devServer->port);
+  }
+
+  void attach(const std::shared_ptr<ReactHost>& host) override {
+    host_ = host;
+    logBoxSurface_->attach(host);
+    if (!devServerHelper_) {
+      return;
+    }
+    // DevTools connects to it through Metro.
+    inspectorTarget_ = std::make_unique<ReactHostInspectorTarget>(
+        options_.appName, title_, devUI_, reloader());
+    devServerHelper_->openPackagerConnection(reloader());
+    devServerHelper_->openInspectorConnection();
+  }
+
+  jsinspector_modern::HostTarget* inspectorTarget() const override {
+    return inspectorTarget_ ? inspectorTarget_->target() : nullptr;
+  }
+
+  void downloadScript(
+      std::function<void(std::optional<Script> script)> done) override {
+    if (!devServerHelper_) {
+      done(std::nullopt);
+      return;
+    }
+    devUI_->showDownloadBundleProgress();
+    devServerHelper_->downloadBundle(
+        [weakThis = weak_from_this(),
+         done = std::move(done)](std::optional<std::string> source) {
+          auto strongThis = weakThis.lock();
+          if (!strongThis) {
+            return;
+          }
+          strongThis->devUI_->hideDownloadBundleProgress();
+          if (!source) {
+            done(std::nullopt);
+            return;
+          }
+          done(
+              Script{
+                  .source = std::move(*source),
+                  .url = strongThis->devServerHelper_->bundleUrl()});
+        });
+  }
+
+  void onScriptLoaded(ReactInstance& instance) override {
+    if (devServerHelper_) {
+      instance.callFunctionOnModule(
+          "HMRClient", "setup", devServerHelper_->hmrClientSetupArguments());
+    }
+  }
+
+  TurboModuleManager::InstanceModules onInstanceCreated() override {
+    // Each instance shows its errors in a LogBox of its own, as each of
+    // Android's LogBox modules does, while the surface stays.
+    auto showLogBox = [weakThis = weak_from_this()] {
+      if (auto strongThis = weakThis.lock()) {
+        strongThis->logBoxSurface_->start();
+        gtk_widget_set_visible(strongThis->logBoxSurface_->view(), TRUE);
+      }
+    };
+    auto hideLogBox = [weakThis = weak_from_this()] {
+      if (auto strongThis = weakThis.lock()) {
+        gtk_widget_set_visible(strongThis->logBoxSurface_->view(), FALSE);
+        strongThis->logBoxSurface_->stop();
+      }
+    };
+    logBox_ = std::make_shared<LogBoxSurface>(
+        std::move(showLogBox), std::move(hideLogBox));
+    // They run on the instance's JavaScript thread, and hold nothing of the
+    // host there.
+    return [weakThis = weak_from_this(),
+            reload = reloader(),
+            hasDevServer = devServerHelper_ != nullptr,
+            devUI = std::weak_ptr(devUI_),
+            logBox = std::weak_ptr(logBox_)](
+               const std::string& name,
+               const ReactContext& context) -> std::shared_ptr<TurboModule> {
+      const auto& jsInvoker = context.jsInvoker();
+      if (name == DevSettingsModule::kModuleName && hasDevServer) {
+        return std::make_shared<DevSettingsModule>(
+            jsInvoker, reload, [weakThis] {
+              runOnMainThread([weakThis] {
+                if (auto strongThis = weakThis.lock()) {
+                  strongThis->devServerHelper_->openDebugger();
+                }
+              });
+            });
+      }
+      if (name == DevLoadingViewModule::kModuleName) {
+        return std::make_shared<DevLoadingViewModule>(jsInvoker, devUI);
+      }
+      if (name == LogBoxModule::kModuleName) {
+        return std::make_shared<LogBoxModule>(jsInvoker, logBox);
+      }
+      return nullptr;
+    };
+  }
+
+  void onInstanceDetached() override {
+    // LogBox goes with the instance that showed it, as Android's goes with
+    // its module; what that instance still asks for is dropped.
+    if (logBox_) {
+      logBox_->close();
+      logBox_.reset();
+    }
+  }
+
+  void handleJsError(const JsErrorHandler::ProcessedError& error) override {
+    // LogBox shows it.
+    LOG(ERROR) << error;
+  }
+
+  void onAppLoaded(ReactSurface& surface) override {
+    // Once the app runs, which input and screenshots are for.
+    startDevelopmentAids(
+        window_.window(),
+        surface.view(),
+        surface.touchHandler(),
+        surface.pointerHandler());
+  }
+
+ private:
+  // Reloads the app from Metro, as Metro, React Native DevTools and
+  // DevSettings.reload ask: on the main thread, if the host still runs then.
+  // Any thread.
+  std::function<void()> reloader() const {
+    return [host = host_] {
+      runOnMainThread([host] {
+        if (auto strongHost = host.lock()) {
+          strongHost->reload();
+        }
+      });
+    };
+  }
+
+  const Options options_;
+  const std::string title_;
+  AppWindow& window_;
+  std::weak_ptr<ReactHost> host_;
+  // Over the app's surface, while LogBox shows.
+  const std::shared_ptr<ReactSurface> logBoxSurface_;
+  const std::shared_ptr<DevUI> devUI_;
+  // While the app runs from Metro.
+  std::unique_ptr<DevServerHelper> devServerHelper_;
+  std::unique_ptr<ReactHostInspectorTarget> inspectorTarget_;
+  // The React instance's LogBox.
+  std::shared_ptr<LogBoxSurface> logBox_;
+};
+
+} // namespace
+
+std::shared_ptr<DevSupportManager> createDevSupportManager(
+    DevSupportManager::Params params) {
+  return std::make_shared<DebugDevSupportManager>(std::move(params));
+}
+
+} // namespace rngtk

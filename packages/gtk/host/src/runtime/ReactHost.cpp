@@ -1,22 +1,15 @@
 #include "runtime/ReactHost.h"
 
+#include "modules/DevSettingsModule.h"
+#include "modules/ExceptionsManagerModule.h"
+#include "modules/SourceCodeModule.h"
+#include "mounting/GtkSchedulerDelegate.h"
 #include "runtime/GtkEventBeat.h"
 #include "runtime/MainLoopObserver.h"
 #include "runtime/MainThread.h"
 #include "runtime/MessageThread.h"
 #include "runtime/TimerRegistry.h"
 #include "runtime/TurboModuleManager.h"
-#ifdef RNGTK_DEV
-#include "devsupport/DevLoadingViewModule.h"
-#include "devsupport/DevServerHelper.h"
-#include "devsupport/LogBoxModule.h"
-#include "devsupport/LogBoxSurface.h"
-#include "devsupport/ReactHostInspectorTarget.h"
-#endif
-#include "modules/DevSettingsModule.h"
-#include "modules/ExceptionsManagerModule.h"
-#include "modules/SourceCodeModule.h"
-#include "mounting/GtkSchedulerDelegate.h"
 
 #include <React/FeatureFlags.h>
 #include <ReactCommon/TurboModuleBinding.h>
@@ -64,21 +57,6 @@ class FeatureFlags : public ReactNativeFeatureFlagsDefaults {
   }
 };
 
-// Logs JavaScript's errors. A fatal one ends a release build, as Android's
-// and iOS's release builds crash on it; a development build shows it in
-// LogBox.
-JsErrorHandler::OnJsError onJsError() {
-  return [](facebook::jsi::Runtime& /*runtime*/,
-            const JsErrorHandler::ProcessedError& error) {
-#ifndef RNGTK_DEV
-    if (error.isFatal) {
-      LOG(FATAL) << "Unhandled JavaScript error: " << error;
-    }
-#endif
-    LOG(ERROR) << error;
-  };
-}
-
 // Logs what JavaScript's console prints, at its level.
 void logJavaScript(const std::string& message, unsigned int level) {
   switch (level) {
@@ -109,9 +87,6 @@ struct ReactHost::Instance {
   // The script it runs, Metro's bundle URL or the bundle file's URI, which
   // SourceCode reports. Set before the script loads.
   std::string sourceUrl;
-#ifdef RNGTK_DEV
-  std::shared_ptr<LogBoxSurface> logBox;
-#endif
 
   // Waits for its JavaScript to stop, then destroys what ran it. Detached
   // first, and off the main thread, which never waits for JavaScript.
@@ -121,17 +96,7 @@ struct ReactHost::Instance {
   }
 };
 
-ReactHost::ReactHost(Config config) : config_(std::move(config)) {
-#ifdef RNGTK_DEV
-  if (const auto& devServer = config_.options.devServer) {
-    devServerHelper_ = std::make_unique<DevServerHelper>(
-        *devServer,
-        config_.options.appName,
-        g_get_host_name(),
-        config_.options.entry);
-  }
-#endif
-}
+ReactHost::ReactHost(Config config) : config_(std::move(config)) {}
 
 ReactHost::~ReactHost() {
   // As the app ends, its JavaScript runs no more, and what is left of the
@@ -143,20 +108,11 @@ ReactHost::~ReactHost() {
 }
 
 void ReactHost::load(std::function<void(bool loaded)> onLoaded) {
-#ifdef RNGTK_DEV
-  startDevSupport();
-#endif
   if (!instance_) {
     createInstance();
   }
-#ifdef RNGTK_DEV
-  if (devServerHelper_) {
-    onLoaded_ = std::move(onLoaded);
-    loadFromDevServer();
-    return;
-  }
-#endif
-  onLoaded(loadBundleFile());
+  onLoaded_ = std::move(onLoaded);
+  loadScript();
 }
 
 bool ReactHost::loadBundleFile() {
@@ -182,33 +138,13 @@ bool ReactHost::loadBundleFile() {
   return true;
 }
 
-#ifdef RNGTK_DEV
-void ReactHost::startDevSupport() {
-  if (!devServerHelper_ || inspectorTarget_) {
-    return;
-  }
-  const auto reload = [weakThis = weak_from_this()] {
-    ReactHost::reload(weakThis);
-  };
-  // DevTools connects to it through Metro.
-  inspectorTarget_ = std::make_unique<ReactHostInspectorTarget>(
-      config_.options.appName, config_.title, config_.devUI, reload);
-  devServerHelper_->openPackagerConnection(reload);
-  devServerHelper_->openInspectorConnection();
-}
-
-void ReactHost::loadFromDevServer() {
-  if (config_.devUI) {
-    config_.devUI->showDownloadBundleProgress();
-  }
-  devServerHelper_->downloadBundle(
-      [weakThis = weak_from_this()](std::optional<std::string> script) {
+void ReactHost::loadScript() {
+  config_.devSupport->downloadScript(
+      [weakThis =
+           weak_from_this()](std::optional<DevSupportManager::Script> script) {
         auto strongThis = weakThis.lock();
         if (!strongThis) {
           return;
-        }
-        if (strongThis->config_.devUI) {
-          strongThis->config_.devUI->hideDownloadBundleProgress();
         }
         auto onLoaded = std::exchange(strongThis->onLoaded_, nullptr);
         if (!script) {
@@ -216,96 +152,75 @@ void ReactHost::loadFromDevServer() {
           return;
         }
         auto& instance = *strongThis->instance_;
-        instance.sourceUrl = strongThis->devServerHelper_->bundleUrl();
+        instance.sourceUrl = std::move(script->url);
         auto& reactInstance = *instance.reactInstance;
         reactInstance.loadScript(
-            std::make_unique<JSBigStdString>(std::move(*script)),
+            std::make_unique<JSBigStdString>(std::move(script->source)),
             instance.sourceUrl);
-        reactInstance.callFunctionOnModule(
-            "HMRClient",
-            "setup",
-            strongThis->devServerHelper_->hmrClientSetupArguments());
+        strongThis->config_.devSupport->onScriptLoaded(reactInstance);
         onLoaded(true);
       });
 }
 
-void ReactHost::reload(const std::weak_ptr<ReactHost>& host) {
-  runOnMainThread([weakThis = host] {
-    auto strongThis = weakThis.lock();
-    if (!strongThis || !strongThis->devServerHelper_ ||
-        !strongThis->instance_) {
-      return;
+void ReactHost::reload() {
+  if (!instance_) {
+    return;
+  }
+  // The new instance runs the surfaces that were running, which wait for its
+  // script.
+  const auto& surfaceManager = *instance_->surfaceManager;
+  std::vector<SurfaceManager::SurfaceProps> surfaces;
+  for (const auto surfaceId : surfaceManager.getRunningSurfaces()) {
+    if (auto props = surfaceManager.getSurfaceProps(surfaceId)) {
+      surfaces.push_back(std::move(*props));
     }
-    // LogBox goes with the instance that showed it, as Android's goes with
-    // its module; the new instance shows its own.
-    strongThis->instance_->logBox->close();
-    // The new instance runs the surfaces that were running, which wait for
-    // its script.
-    const auto& surfaceManager = *strongThis->instance_->surfaceManager;
-    std::vector<SurfaceManager::SurfaceProps> surfaces;
-    for (const auto surfaceId : surfaceManager.getRunningSurfaces()) {
-      if (auto props = surfaceManager.getSurfaceProps(surfaceId)) {
-        surfaces.push_back(std::move(*props));
+  }
+  auto replaced = detachInstance();
+  createInstance();
+  for (const auto& surface : surfaces) {
+    instance_->surfaceManager->startSurface(
+        surface.surfaceId,
+        surface.moduleName,
+        surface.props,
+        surface.layoutConstraints,
+        surface.layoutContext);
+  }
+  // On a thread that nothing waits for: JavaScript that never returns, as a
+  // reload may be for, keeps it waiting.
+  g_thread_unref(g_thread_new(
+      "rngtk-teardown",
+      [](gpointer instance) -> gpointer {
+        delete static_cast<Instance*>(instance);
+        return nullptr;
+      },
+      replaced.release()));
+  // A load the reload interrupts, such as the app's first, ends with the
+  // reload's.
+  if (!onLoaded_) {
+    onLoaded_ = [](bool loaded) {
+      if (!loaded) {
+        LOG(ERROR) << "Could not reload the app";
       }
-    }
-    auto replaced = strongThis->detachInstance();
-    strongThis->createInstance();
-    for (const auto& surface : surfaces) {
-      strongThis->instance_->surfaceManager->startSurface(
-          surface.surfaceId,
-          surface.moduleName,
-          surface.props,
-          surface.layoutConstraints,
-          surface.layoutContext);
-    }
-    // On a thread that nothing waits for: JavaScript that never returns, as
-    // a reload may be for, keeps it waiting.
-    g_thread_unref(g_thread_new(
-        "rngtk-teardown",
-        [](gpointer instance) -> gpointer {
-          delete static_cast<Instance*>(instance);
-          return nullptr;
-        },
-        replaced.release()));
-    // A load the reload interrupts, such as the app's first, ends with the
-    // reload's.
-    if (!strongThis->onLoaded_) {
-      strongThis->onLoaded_ = [](bool loaded) {
-        if (!loaded) {
-          LOG(ERROR) << "Could not reload the app from Metro";
-        }
-      };
-    }
-    strongThis->loadFromDevServer();
-  });
+    };
+  }
+  loadScript();
 }
-#endif
 
 void ReactHost::createInstance() {
   instance_ = std::make_unique<Instance>();
   auto& instance = *instance_;
   instance.jsThread = std::make_shared<MessageThread>("JavaScript");
-#ifdef RNGTK_DEV
-  instance.logBox =
-      std::make_shared<LogBoxSurface>(config_.showLogBox, config_.hideLogBox);
-#endif
   auto timerRegistry = std::make_unique<TimerRegistry>();
   auto* timers = timerRegistry.get();
   auto timerManager = std::make_shared<TimerManager>(std::move(timerRegistry));
   timers->setTimerManager(timerManager);
-  jsinspector_modern::HostTarget* inspectorTarget = nullptr;
-#ifdef RNGTK_DEV
-  if (inspectorTarget_) {
-    inspectorTarget = inspectorTarget_->target();
-  }
-#endif
   instance.reactInstance = std::make_unique<ReactInstance>(
       HermesInstance::createJSRuntime(
           nullptr, instance.jsThread, /*allocInOldGenBeforeTTI=*/false),
       instance.jsThread,
       timerManager,
-      onJsError(),
-      inspectorTarget);
+      jsErrorHandler(),
+      config_.devSupport->inspectorTarget());
   auto& reactInstance = *instance.reactInstance;
   timerManager->setRuntimeExecutor(reactInstance.getBufferedRuntimeExecutor());
   // The host's, with the instance's runtime scheduler, which its scheduler
@@ -379,11 +294,10 @@ void ReactHost::createInstance() {
 std::unique_ptr<ReactHost::Instance> ReactHost::detachInstance() {
   // Unregistering queues the debugger's cleanup on the JavaScript thread,
   // which quitting drops there, as Android unregisters before it quits.
-#ifdef RNGTK_DEV
-  if (inspectorTarget_) {
+  if (config_.devSupport->inspectorTarget() != nullptr) {
     instance_->reactInstance->unregisterFromInspector();
   }
-#endif
+  config_.devSupport->onInstanceDetached();
   instance_->jsThread->quit();
   instance_->surfaceManager->stopAllSurfaces();
   config_.mountingManager->setSchedulerTaskExecutor(nullptr);
@@ -398,54 +312,21 @@ std::unique_ptr<ReactHost::Instance> ReactHost::detachInstance() {
 
 TurboModuleManager::InstanceModules ReactHost::createInstanceModules(
     const Instance& instance) {
-  // What only development builds have: reloading and the debugger while the
-  // app runs from Metro, the loading banner and LogBox.
-  TurboModuleManager::InstanceModules devModules;
-#ifdef RNGTK_DEV
-  devModules =
-      [weakThis = weak_from_this(),
-       hasDevServer = devServerHelper_ != nullptr,
-       devUI = config_.devUI,
-       logBox = instance.logBox](
-          const std::string& name,
-          const ReactContext& context) -> std::shared_ptr<TurboModule> {
-    const auto& jsInvoker = context.jsInvoker();
-    if (name == DevSettingsModule::kModuleName && hasDevServer) {
-      return std::make_shared<DevSettingsModule>(
-          jsInvoker,
-          [weakThis] { ReactHost::reload(weakThis); },
-          [weakThis] {
-            runOnMainThread([weakThis] {
-              if (auto strongThis = weakThis.lock()) {
-                strongThis->devServerHelper_->openDebugger();
-              }
-            });
-          });
-    }
-    if (name == DevLoadingViewModule::kModuleName && devUI) {
-      return std::make_shared<DevLoadingViewModule>(jsInvoker, devUI);
-    }
-    if (name == LogBoxModule::kModuleName) {
-      return std::make_shared<LogBoxModule>(jsInvoker, logBox);
-    }
-    return nullptr;
-  };
-#endif
   // The instance outlives its runtime, which asks for these.
-  return [instance = &instance, devModules = std::move(devModules)](
+  return [instance = &instance,
+          devModules = config_.devSupport->onInstanceCreated(),
+          onJsError = jsErrorHandler()](
              const std::string& name,
              const ReactContext& context) -> std::shared_ptr<TurboModule> {
-    if (devModules) {
-      if (auto module = devModules(name, context)) {
-        return module;
-      }
+    if (auto module = devModules(name, context)) {
+      return module;
     }
     const auto& jsInvoker = context.jsInvoker();
     if (name == SourceCodeModule::kModuleName) {
       return std::make_shared<SourceCodeModule>(jsInvoker, instance->sourceUrl);
     }
     if (name == ExceptionsManagerModule::kModuleName) {
-      return std::make_shared<ExceptionsManagerModule>(jsInvoker, onJsError());
+      return std::make_shared<ExceptionsManagerModule>(jsInvoker, onJsError);
     }
     // Without Metro, as in release builds, DevSettings does nothing, but
     // JavaScript still requires it.
@@ -453,6 +334,14 @@ TurboModuleManager::InstanceModules ReactHost::createInstanceModules(
       return std::make_shared<DevSettingsModule>(jsInvoker);
     }
     return nullptr;
+  };
+}
+
+JsErrorHandler::OnJsError ReactHost::jsErrorHandler() const {
+  return [devSupport = config_.devSupport](
+             facebook::jsi::Runtime& /*runtime*/,
+             const JsErrorHandler::ProcessedError& error) {
+    devSupport->handleJsError(error);
   };
 }
 

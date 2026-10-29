@@ -132,6 +132,7 @@ add_library(rngtk::host ALIAS rngtk_host)
 target_sources(rngtk_host
   PRIVATE
     $<$<CONFIG:Debug>:src/devsupport/AccessibilityTree.cpp>
+    $<$<CONFIG:Debug>:src/devsupport/DebugDevSupportManager.cpp>
     $<$<CONFIG:Debug>:src/devsupport/DevelopmentAids.cpp>
     $<$<CONFIG:Debug>:src/devsupport/DevServerHelper.cpp>
     $<$<CONFIG:Debug>:src/devsupport/DevServerWebSocket.cpp>
@@ -139,7 +140,9 @@ target_sources(rngtk_host
     $<$<CONFIG:Debug>:src/devsupport/InspectorPackagerConnectionDelegate.cpp>
     $<$<CONFIG:Debug>:src/devsupport/LogBoxSurface.cpp>
     $<$<CONFIG:Debug>:src/devsupport/PackagerConnection.cpp>
-    $<$<CONFIG:Debug>:src/devsupport/ReactHostInspectorTarget.cpp>)
+    $<$<CONFIG:Debug>:src/devsupport/ReactHostInspectorTarget.cpp>
+    # What release builds have in its place, which does nothing.
+    $<$<NOT:$<CONFIG:Debug>>:src/devsupport/ReleaseDevSupportManager.cpp>)
 target_compile_definitions(rngtk_host PRIVATE $<$<CONFIG:Debug>:RNGTK_DEV>)
 target_include_directories(rngtk_host
   PUBLIC include

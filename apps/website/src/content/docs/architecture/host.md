@@ -250,8 +250,14 @@ instance's WebSocket module.
 
 ## Development builds
 
-What only helps while developing is in development (Debug) builds only, under `RNGTK_DEV`, as
-iOS keeps it to `RCT_DEV` and Android to debug builds:
+What only helps while developing is in development (Debug) builds only, as iOS keeps it to
+`RCT_DEV` and Android to debug builds. The React host does it through one interface, its
+`DevSupportManager`, as Android's does: development builds compile the one that does it
+(`DebugDevSupportManager.cpp`), and release builds one that does nothing
+(`ReleaseDevSupportManager.cpp`), as Android's `ReleaseDevSupportManager`, so the rest of the
+host has no code for either. It gives the React host Metro's script, each React instance its
+development modules, such as LogBox's, and DevTools its target, and reloads the host as Metro,
+DevTools and `DevSettings.reload` ask. What it does:
 
 - Metro's connections, as Android's `DevServerHelper` makes them: loading from Metro, Metro's
   messages, which reload the app (`PackagerConnection`, as Android's `JSPackagerClient`), and
@@ -267,4 +273,5 @@ iOS keeps it to `RCT_DEV` and Android to debug builds:
 
 Release builds run the app's bundle. As on Android and iOS, they still have the `DevSettings`
 module, which does nothing, and an uncaught JavaScript error ends the app, which a development
-build shows in LogBox.
+build shows in LogBox. The command line is the only other place the builds differ
+(`Options.cpp`): a release build takes no options of its own.

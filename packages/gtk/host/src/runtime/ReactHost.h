@@ -1,12 +1,9 @@
 #pragma once
 
 #include "app/Options.h"
-#include "app/WindowState.h"
+#include "devsupport/DevSupportManager.h"
 #include "mounting/GtkMountingManager.h"
 #include "runtime/TurboModuleManager.h"
-#ifdef RNGTK_DEV
-#include "devsupport/DevUI.h"
-#endif
 
 #include <react/renderer/core/LayoutConstraints.h>
 #include <react/renderer/core/LayoutContext.h>
@@ -21,19 +18,14 @@
 
 namespace rngtk {
 
-#ifdef RNGTK_DEV
-class DevServerHelper;
-class ReactHostInspectorTarget;
-#endif
-
 // Sets the feature flags the host needs. Call before anything reads a flag.
 void overrideFeatureFlags();
 
 // Runs React Native for the app, as Android's ReactHostImpl and iOS's RCTHost
 // do: the React instance, with its JavaScript thread, scheduler and native
-// modules, and the app's surfaces; in development builds, while the app runs
-// from Metro, also reloading, Fast Refresh and the debugger. Main thread
-// only, unless said otherwise.
+// modules, and the app's surfaces. What it does differently while
+// developing, such as loading from Metro, is its DevSupportManager's. Main
+// thread only, unless said otherwise.
 class ReactHost : public std::enable_shared_from_this<ReactHost> {
  public:
   struct Config {
@@ -43,16 +35,7 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
     // The app's packages, which provide each React instance's native
     // modules, and outlive the host.
     std::span<const std::unique_ptr<Package>> packages;
-#ifdef RNGTK_DEV
-    // The window's title, which names the app in React Native DevTools.
-    std::string title;
-    // What React Native shows while developing: the dev UI, and LogBox's
-    // surface, which `showLogBox` starts and shows over the app's, and
-    // `hideLogBox` hides and stops.
-    std::shared_ptr<DevUI> devUI;
-    std::function<void()> showLogBox;
-    std::function<void()> hideLogBox;
-#endif
+    std::shared_ptr<DevSupportManager> devSupport;
   };
 
   explicit ReactHost(Config config);
@@ -65,12 +48,10 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
   // could.
   void load(std::function<void(bool loaded)> onLoaded);
 
-#ifdef RNGTK_DEV
-  // Loads the app from Metro again, with its running surfaces, as Metro, React
-  // Native DevTools and DevSettings.reload ask, on the main thread if `host`
-  // still runs then. Any thread: only the main thread holds the host.
-  static void reload(const std::weak_ptr<ReactHost>& host);
-#endif
+  // Loads the app again, in a new React instance, which runs the surfaces
+  // that were running, as Android's ReactHostImpl.reload: the dev support
+  // manager does, as Metro, React Native DevTools and DevSettings.reload ask.
+  void reload();
 
   // The surfaces React Native runs, once load has started the React
   // instance: none runs before.
@@ -91,14 +72,10 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
   // which go together.
   struct Instance;
 
-#ifdef RNGTK_DEV
-  // While the app runs from Metro, creates the app's target for React Native
-  // DevTools, and connects to Metro's messages and inspector proxy, once.
-  void startDevSupport();
-  // Downloads the bundle from Metro and runs it, with the bundle file as the
-  // fallback, in place of any download in progress, then calls `onLoaded_`.
-  void loadFromDevServer();
-#endif
+  // Runs the app's script in the instance: Metro's, with the bundle file as
+  // the fallback, in place of any download in progress, then calls
+  // `onLoaded_`.
+  void loadScript();
   void createInstance();
   // Detaches the instance from the host and its views: quits its JavaScript
   // thread, without waiting for it, and destroys its scheduler. Returns what
@@ -108,20 +85,18 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
   bool loadBundleFile();
 
   // The native modules the host provides for `instance` itself, as
-  // Android's CoreReactPackage does: the script it runs, its errors and, in
-  // development builds, reloading and LogBox. They run on the instance's
-  // JavaScript thread, and never hold the host there.
+  // Android's CoreReactPackage does: the script it runs, its errors, and
+  // those of the dev support manager. They run on the instance's JavaScript
+  // thread, and never hold the host there.
   TurboModuleManager::InstanceModules createInstanceModules(
       const Instance& instance);
+  // Reports the JavaScript errors of the instance, which runs it on its
+  // thread.
+  facebook::react::JsErrorHandler::OnJsError jsErrorHandler() const;
 
   const Config config_;
-#ifdef RNGTK_DEV
-  // While the app runs from Metro.
-  std::unique_ptr<DevServerHelper> devServerHelper_;
-  std::unique_ptr<ReactHostInspectorTarget> inspectorTarget_;
-  // What the load from Metro in progress calls once it ends.
+  // What the load in progress calls once it ends.
   std::function<void(bool loaded)> onLoaded_;
-#endif
 
   std::unique_ptr<Instance> instance_;
 };

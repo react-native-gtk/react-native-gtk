@@ -1,16 +1,13 @@
 #include <rngtk/Host.h>
 
-#include "app/AppWindow.h"
-#ifdef RNGTK_DEV
-#include "devsupport/DevUI.h"
-#include "devsupport/DevelopmentAids.h"
-#endif
 #include "CorePackage.h"
+#include "app/AppWindow.h"
 #include "app/Options.h"
 #include "app/Packages.h"
 #include "app/ScreenReaderStatus.h"
 #include "app/WindowState.h"
 #include "blob/BlobStore.h"
+#include "devsupport/DevSupportManager.h"
 #include "images/ImageLoader.h"
 #include "modules/AnimatedModule.h"
 #include "modules/AppearanceModule.h"
@@ -33,12 +30,9 @@ namespace {
 
 using namespace facebook::react;
 
-// The app's surface, and LogBox's in development builds. React Native's root
-// tags end in 1, apart from its views' tags.
+// The app's surface. React Native's root tags end in 1, apart from its views'
+// tags.
 constexpr SurfaceId kSurfaceId = 1;
-#ifdef RNGTK_DEV
-constexpr SurfaceId kLogBoxSurfaceId = 11;
-#endif
 
 struct Host {
   // The app's name and bundle file, which the command line can replace in
@@ -68,58 +62,22 @@ struct Host {
   std::shared_ptr<rngtk::ReactHost> reactHost;
   // The app's surface, which the window shows.
   std::shared_ptr<rngtk::ReactSurface> surface;
-#ifdef RNGTK_DEV
-  // LogBox's surface, over the app's, and what React Native shows while
-  // developing.
-  std::shared_ptr<rngtk::ReactSurface> logBox;
-  std::shared_ptr<rngtk::DevUI> devUI;
-#endif
+  // What the React host does differently while developing.
+  std::shared_ptr<rngtk::DevSupportManager> devSupport;
 };
 
-void printLoadError(const rngtk::Options& options) {
-#ifdef RNGTK_DEV
-  if (options.devServer) {
-    std::cerr << "Could not load the app from Metro at "
-              << options.devServer->host << ':' << options.devServer->port;
-    if (!options.bundlePath.empty()) {
-      std::cerr << ", or from " << options.bundlePath;
+void printLoadError(const Host& host) {
+  const auto& bundlePath = host.options.bundlePath;
+  if (auto devServer = host.devSupport->devServerAddress()) {
+    std::cerr << "Could not load the app from Metro at " << *devServer;
+    if (!bundlePath.empty()) {
+      std::cerr << ", or from " << bundlePath;
     }
     std::cerr << ". Start Metro with `react-native start`.\n";
     return;
   }
-#endif
-  std::cerr << "Could not load " << options.bundlePath << '\n';
+  std::cerr << "Could not load " << bundlePath << '\n';
 }
-
-#ifdef RNGTK_DEV
-// Starts LogBox's surface, and shows it over the app's.
-void showLogBox(Host& host) {
-  host.logBox->start();
-  gtk_widget_set_visible(host.logBox->view(), TRUE);
-}
-
-// Hides LogBox's surface, and stops it.
-void hideLogBox(Host& host) {
-  gtk_widget_set_visible(host.logBox->view(), FALSE);
-  host.logBox->stop();
-}
-
-// Shows what React Native shows while developing, over the app's surface:
-// LogBox, in a surface of its own, then the dev UI's banners. Call before
-// React Native starts, which LogBox's surface runs on.
-void startDevSupport(Host& host) {
-  host.logBox = rngtk::ReactSurface::create(
-      kLogBoxSurfaceId, "LogBox", host.mountingManager, host.windowState);
-  gtk_widget_set_visible(host.logBox->view(), FALSE);
-  host.window->addOverlay(host.logBox->view());
-
-  const auto& devServer = host.options.devServer;
-  host.devUI = rngtk::DevUI::create(
-      *host.window,
-      devServer ? devServer->host + ":" + std::to_string(devServer->port)
-                : "Metro");
-}
-#endif
 
 // Reads what the command line asks for, in every instance, before
 // GApplication registers it: a second instance of an app with an application
@@ -223,25 +181,20 @@ void onActivate(GtkApplication* application, gpointer data) {
   contextContainer->insert(
       rngtk::GtkMountingManager::kContextContainerKey,
       std::weak_ptr(host->mountingManager));
-#ifdef RNGTK_DEV
-  startDevSupport(*host);
-#endif
-  rngtk::ReactHost::Config reactHostConfig{
+  host->devSupport = rngtk::createDevSupportManager({
+      .options = options,
+      .title = host->title,
+      .window = *host->window,
+      .mountingManager = host->mountingManager,
+      .windowState = host->windowState,
+  });
+  host->reactHost = std::make_shared<rngtk::ReactHost>(rngtk::ReactHost::Config{
       .options = options,
       .contextContainer = contextContainer,
       .mountingManager = host->mountingManager,
-      .packages = host->packages};
-#ifdef RNGTK_DEV
-  reactHostConfig.title = host->title;
-  reactHostConfig.devUI = host->devUI;
-  reactHostConfig.showLogBox = [host] { showLogBox(*host); };
-  reactHostConfig.hideLogBox = [host] { hideLogBox(*host); };
-#endif
-  host->reactHost =
-      std::make_shared<rngtk::ReactHost>(std::move(reactHostConfig));
-#ifdef RNGTK_DEV
-  host->logBox->attach(host->reactHost);
-#endif
+      .packages = host->packages,
+      .devSupport = host->devSupport});
+  host->devSupport->attach(host->reactHost);
 
   // The window's metrics follow its size.
   host->surface = rngtk::ReactSurface::create(
@@ -257,19 +210,12 @@ void onActivate(GtkApplication* application, gpointer data) {
 
   host->reactHost->load([host, application](bool loaded) {
     if (!loaded) {
-      printLoadError(host->options);
+      printLoadError(*host);
       host->loadFailed = true;
       g_application_quit(G_APPLICATION(application));
       return;
     }
-#ifdef RNGTK_DEV
-    // Once the app runs, which input and screenshots are for.
-    rngtk::startDevelopmentAids(
-        host->window->window(),
-        host->surface->view(),
-        host->surface->touchHandler(),
-        host->surface->pointerHandler());
-#endif
+    host->devSupport->onAppLoaded(*host->surface);
   });
   if (host->loadFailed) {
     return;
@@ -286,10 +232,7 @@ void onShutdown(GApplication* /*application*/, gpointer data) {
   // more. LogBox hides as it goes.
   host->reactHost.reset();
   host->surface.reset();
-#ifdef RNGTK_DEV
-  host->logBox.reset();
-  host->devUI.reset();
-#endif
+  host->devSupport.reset();
   host->mountingManager.reset();
   host->window.reset();
 }
