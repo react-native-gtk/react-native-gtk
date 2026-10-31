@@ -1,3 +1,6 @@
+#include <glib-unix.h>
+
+#include <csignal>
 #include "devsupport/DevelopmentAids.h"
 
 #include "devsupport/AccessibilityTree.h"
@@ -455,7 +458,11 @@ void startDevelopmentAids(
   if (const char* moves = g_getenv("RNGTK_FOCUS")) {
     lastInput = scheduleFocusMoves(window, moves, nextInputTime());
   }
-  if (g_getenv("RNGTK_SCREENSHOT") != nullptr ||
+  // When what drives the app says it has settled, with the signal.
+  if (g_getenv("RNGTK_SCREENSHOT_ON_SIGNAL") != nullptr) {
+    g_unix_signal_add(SIGUSR1, finish, surfaceView);
+  } else if (
+      g_getenv("RNGTK_SCREENSHOT") != nullptr ||
       g_getenv("RNGTK_ACCESSIBILITY_TREE") != nullptr) {
     const char* delay = g_getenv("RNGTK_SCREENSHOT_DELAY");
     g_timeout_add(

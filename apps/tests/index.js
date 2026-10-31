@@ -7,6 +7,7 @@ import Appearance from './screens/Appearance';
 import Components from './screens/Components';
 import Controls from './screens/Controls';
 import DevSupport from './screens/DevSupport';
+import Drag from './screens/Drag';
 import Effects from './screens/Effects';
 import Focus from './screens/Focus';
 import Hover from './screens/Hover';
@@ -35,6 +36,7 @@ const screens = {
   Components,
   Controls,
   DevSupport,
+  Drag,
   Effects,
   Focus,
   Hover,

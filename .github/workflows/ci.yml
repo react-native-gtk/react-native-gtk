@@ -30,7 +30,7 @@ jobs:
           gtk4-devel libadwaita-devel libsoup3-devel glycin-devel glycin-gtk4-devel
           glycin-loaders bubblewrap libatomic libicu-devel
           readline-devel python3 nodejs npm weston adwaita-sans-fonts
-          mesa-vulkan-drivers dbus-daemon
+          mesa-vulkan-drivers dbus-daemon libweston-devel
 
       - uses: actions/checkout@v7
 

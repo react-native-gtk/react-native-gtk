@@ -41,12 +41,31 @@ errors. On Fedora, the tests
 need:
 
 ```sh
-sudo dnf install weston adwaita-sans-fonts mesa-vulkan-drivers dbus-daemon at-spi2-core
+sudo dnf install weston libweston-devel adwaita-sans-fonts mesa-vulkan-drivers dbus-daemon at-spi2-core
 ```
 
 A failed scenario leaves its screenshot, a diff image with the differing pixels in red, its
 accessibility tree, and the host's log in `apps/tests/build/results/`. Look at every new or changed reference before
 committing it: a reference that shows a bug makes the bug the expected result.
+
+## Real input
+
+A scenario's `input` sends a person's mouse and keyboard, so a test covers what GTK itself does
+with them: the wheel scrolling a `ScrollView`, Tab moving the focus, a drag selecting text. The
+development aids below call the host's handlers themselves, and do not.
+
+```ts
+{name: 'input-wheel', screen: 'ScrollView', input: wheel(200, 300, 3)},
+{name: 'input-drag', screen: 'Drag', input: drag([60, 60], [360, 260])},
+{name: 'input-typing', screen: 'TextInput', input: keys('h', 'i', 'Return')},
+```
+
+`click`, `drag`, `wheel` and `keys` make the commands, and `'wait <ms>'` waits between them, as for
+a dialog to take the keyboard. They go to a small Weston module, `apps/tests/weston-input`, which
+adds a mouse and a keyboard to a Weston of their own, and reach the app over Wayland. Its window
+has the keyboard focus there, unlike other scenarios', and the harness has the app save its
+screenshot once it has settled after the last command (`RNGTK_SCREENSHOT_ON_SIGNAL`). The module
+needs `libweston-devel`.
 
 ## Development aids
 

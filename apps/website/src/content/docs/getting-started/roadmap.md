@@ -14,6 +14,7 @@ This page collects what is planned.
   inside text (`GtkAccessibleHypertext`), as GTK's labels give them: today a `Text` is read
   whole, by its name.
 - Apps receiving URLs through `Linking`.
+- `PlatformColor` for the theme's colors, such as `Button`'s, which follows the accent color.
 - Key events (`onKeyDown`, `onKeyUp`) and `ref.focus()` on views, once React Native releases
   them (see [keyboard focus](/architecture/focus/)).
 

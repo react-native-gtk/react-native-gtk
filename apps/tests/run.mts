@@ -30,6 +30,7 @@ import childProcess from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import url from 'node:url';
@@ -64,6 +65,10 @@ type Scenario = {
   // Starts the app as the desktop does an app with DBusActivatable: as a
   // D-Bus service, which a session bus's Activate call opens.
   dbusActivated?: boolean;
+  // Real input, a person's mouse and keyboard over Wayland, as click, drag,
+  // wheel and keys make it, with `wait <ms>` between, sent once the app runs. The app is captured when it
+  // has settled after the last, so this needs no screenshotDelay.
+  input?: string[];
   // Errors the scenario causes, which the host's log may report: text in
   // each line.
   expectedErrors?: string[];
@@ -83,6 +88,10 @@ type Environment = {
   // The worker's Weston with the desktop shell, for windowed scenarios, if
   // it has one.
   windowedDisplay?: string;
+  // The worker's Weston with a mouse and a keyboard, for scenarios with input,
+  // and the socket that drives them, if it has one.
+  inputDisplay?: string;
+  inputSocket?: string;
   // The address of the worker's accessibility bus, if it has one.
   accessibilityBus?: string;
   // GTK's configuration directory for some desktop settings.
@@ -103,6 +112,70 @@ type HostResult = {
   log: string;
 };
 
+// Linux's codes for what scenarios press (linux/input-event-codes.h).
+const BUTTON_LEFT = 0x110;
+const KEY_CODES: Record<string, number> = {
+  Escape: 1,
+  Backspace: 14,
+  Tab: 15,
+  Return: 28,
+  Shift: 42,
+  Space: 57,
+  Up: 103,
+  Left: 105,
+  Right: 106,
+  Down: 108,
+  ...Object.fromEntries(
+    [
+      ['qwertyuiop', 16],
+      ['asdfghjkl', 30],
+      ['zxcvbnm', 44],
+    ].flatMap(([row, first]) =>
+      [...(row as string)].map((key, index) => [
+        key,
+        (first as number) + index,
+      ]),
+    ),
+  ),
+};
+
+// Moves the pointer to a point and clicks there.
+const click = (x: number, y: number) => [
+  `move ${x} ${y}`,
+  `button ${BUTTON_LEFT} 1`,
+  `button ${BUTTON_LEFT} 0`,
+];
+
+// Presses at one point, moves in `steps` to another, and releases.
+const drag = (
+  from: [number, number],
+  to: [number, number],
+  steps = 5,
+): string[] => [
+  `move ${from[0]} ${from[1]}`,
+  `button ${BUTTON_LEFT} 1`,
+  ...Array.from(
+    {length: steps},
+    (_, step) =>
+      `move ${from[0] + ((to[0] - from[0]) * (step + 1)) / steps} ` +
+      `${from[1] + ((to[1] - from[1]) * (step + 1)) / steps}`,
+  ),
+  `button ${BUTTON_LEFT} 0`,
+];
+
+// Turns the wheel over a point, down for positive steps.
+const wheel = (x: number, y: number, steps: number) => [
+  `move ${x} ${y}`,
+  ...Array.from({length: Math.abs(steps)}, () => `scroll ${Math.sign(steps)}`),
+];
+
+// Presses and releases each key, by its name in KEY_CODES.
+const keys = (...names: string[]) =>
+  names.flatMap(name => [
+    `key ${KEY_CODES[name]} 1`,
+    `key ${KEY_CODES[name]} 0`,
+  ]);
+
 const APP_DIR = import.meta.dirname;
 const REPOSITORY_ROOT = path.resolve(APP_DIR, '../..');
 // The Adwaita tests' app, in adwaita/.
@@ -112,6 +185,11 @@ const TESTS_APPLICATION_ID = 'io.github.react_native_gtk.Tests';
 const TESTS_APPLICATION_PATH = '/io/github/react_native_gtk/Tests';
 // Where Metro serves development scenarios, apart from the default port.
 const METRO_PORT = 48081;
+// Before a scenario's input, between its events and after them.
+const INPUT_DELAY_MS = 400;
+const TIME_BETWEEN_EVENTS_MS = 30;
+const INPUT_SETTLE_MS = 600;
+const INPUT_ANSWER_TIMEOUT_MS = 5000;
 const METRO_TIMEOUT_MS = 120_000;
 const REFERENCES_DIR = path.join(APP_DIR, 'references');
 const ASSETS_DIR = path.join(APP_DIR, 'assets');
@@ -288,6 +366,69 @@ const SCENARIOS: Scenario[] = [
     expectedErrors: TEXT_VIEW_ERRORS,
   },
   {name: 'touch', screen: 'Touch', click: '124,48;124,48;124,120'},
+  // Real clicks: the first button twice, through the overlay to the second,
+  // and the first nested Text.
+  {
+    name: 'input-click',
+    screen: 'Touch',
+    input: [
+      ...click(124, 48),
+      ...click(124, 48),
+      ...click(124, 120),
+      ...click(50, 182),
+    ],
+  },
+  // Pressing, dragging off and releasing there is no press.
+  {
+    name: 'input-press-drag-off',
+    screen: 'Touch',
+    input: drag([124, 48], [600, 400]),
+  },
+  // A press and release that moved in between, as pointer events report it.
+  {
+    name: 'input-pointer-drag',
+    screen: 'PointerEvents',
+    input: drag([80, 80], [100, 90], 2),
+  },
+  // A drag moves a box through the responder system.
+  {name: 'input-drag', screen: 'Drag', input: drag([60, 60], [360, 260])},
+  // In Alert.prompt's dialog, typing replaces the default, and Return is OK.
+  {
+    name: 'input-prompt-return',
+    screen: 'Alerts',
+    // The dialog takes the keyboard once the compositor shows it.
+    input: [...click(104, 100), 'wait 2000', ...keys('o', 'k', 'Return')],
+  },
+  // Escape is Cancel, which leaves what was chosen.
+  {
+    name: 'input-prompt-escape',
+    screen: 'Alerts',
+    input: [...click(104, 100), 'wait 2000', ...keys('o', 'k', 'Escape')],
+  },
+  // Tab to the focusable views in order, then Return presses the button.
+  {
+    name: 'input-keyboard-focus',
+    screen: 'Focus',
+    input: keys('Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Return'),
+  },
+  // Typing, a correction, and Return, which submits.
+  {
+    name: 'input-typing',
+    screen: 'TextInput',
+    input: keys('h', 'e', 'l', 'p', 'Backspace', 'l', 'o', 'Return'),
+    expectedErrors: TEXT_VIEW_ERRORS,
+  },
+  // Dragging over text selects it, and typing replaces it.
+  {
+    name: 'input-text-selection',
+    screen: 'TextInput',
+    input: [
+      ...keys('h', 'e', 'l', 'l', 'o'),
+      ...drag([40, 44], [300, 44]),
+      ...keys('o', 'k'),
+    ],
+    expectedErrors: TEXT_VIEW_ERRORS,
+  },
   // A nested Text gets its own presses, and the paragraph its text's.
   {name: 'touch-text', screen: 'Touch', click: '40,182;40,210;40,238'},
   {name: 'hover', screen: 'Hover', hover: '72,72;184,72;296,72'},
@@ -385,6 +526,15 @@ const SCENARIOS: Scenario[] = [
     screenshotDelay: 4000,
   },
   {name: 'scroll-view', screen: 'ScrollView'},
+  // The wheel scrolls the list, and onScroll says so.
+  {name: 'input-wheel', screen: 'ScrollView', input: wheel(200, 300, 3)},
+  // The wheel scrolls the first list from its offset, but not the second, with
+  // scrollEnabled false; scrollTo and contentOffset still place that.
+  {
+    name: 'input-wheel-disabled',
+    screen: 'ScrollViewOptions',
+    input: [...wheel(114, 140, 2), ...wheel(318, 140, 2)],
+  },
   {name: 'scroll-view-options', screen: 'ScrollViewOptions'},
   {name: 'scroll-view-scroll-to', screen: 'ScrollView', click: '124,44'},
   // Animations with the native driver: as the screen starts, after a press,
@@ -776,6 +926,9 @@ async function main() {
     Math.max(1, Math.min(jobs, queue.length)),
     scenarios.some(scenario => scenario.windowed === true),
     scenarios.some(scenario => scenario.accessibility === true),
+    scenarios.some(scenario => scenario.input != null)
+      ? path.join(buildDir, 'tests-input/rngtk-test-input.so')
+      : null,
   );
   const testServer = await startTestServer();
   const metro = devScenarios.length > 0 ? await startMetro() : null;
@@ -853,6 +1006,7 @@ async function createEnvironments(
   count: number,
   windowed: boolean,
   accessibility: boolean,
+  inputModule: string | null,
 ): Promise<Environments> {
   const lavapipe = fs.existsSync(VULKAN_DRIVERS_DIR)
     ? fs
@@ -867,6 +1021,12 @@ async function createEnvironments(
     fail(
       'The tests need Weston, the Adwaita Sans font and Mesa\'s Vulkan ' +
         'drivers: dnf install weston adwaita-sans-fonts mesa-vulkan-drivers',
+    );
+  }
+  if (inputModule != null && !fs.existsSync(inputModule)) {
+    fail(
+      'The scenarios with real input need libweston: dnf install ' +
+        'libweston-devel, and build the host again.',
     );
   }
   if (
@@ -928,9 +1088,14 @@ async function createEnvironments(
     const runtimeDir = path.join(home, 'runtime');
     fs.mkdirSync(runtimeDir, {recursive: true, mode: 0o700});
     // Resolves to the Wayland display of a Weston with `shell`.
-    const startWeston = async (shell: 'kiosk' | 'desktop') => {
-      const socket = `wayland-rngtk-tests-${shell}`;
-      const log = path.join(home, `weston-${shell}.log`);
+    const inputSocket = path.join(home, 'input.socket');
+    const startWeston = async (
+      shell: 'kiosk' | 'desktop',
+      module?: string,
+    ) => {
+      const name = module != null ? 'input' : shell;
+      const socket = `wayland-rngtk-tests-${name}`;
+      const log = path.join(home, `weston-${name}.log`);
       const weston = childProcess.spawn(
         'weston',
         [
@@ -942,8 +1107,16 @@ async function createEnvironments(
           `--socket=${socket}`,
           '--idle-time=0',
           `--log=${log}`,
+          ...(module != null ? [`--modules=${module}`] : []),
         ],
-        {env: {...process.env, XDG_RUNTIME_DIR: runtimeDir}, stdio: 'ignore'},
+        {
+          env: {
+            ...process.env,
+            XDG_RUNTIME_DIR: runtimeDir,
+            RNGTK_INPUT_SOCKET: inputSocket,
+          },
+          stdio: 'ignore',
+        },
       );
       daemons.push(weston);
       const socketPath = path.join(runtimeDir, socket);
@@ -960,12 +1133,16 @@ async function createEnvironments(
     };
     const socket = await startWeston('kiosk');
     const windowedDisplay = windowed ? await startWeston('desktop') : undefined;
+    const inputDisplay =
+      inputModule != null ? await startWeston('kiosk', inputModule) : undefined;
     const accessibilityBus = accessibility
       ? await startAccessibilityBus(home, daemons)
       : undefined;
     return {
       accessibilityBus,
       windowedDisplay,
+      inputDisplay,
+      inputSocket: inputModule != null ? inputSocket : undefined,
       env: {
         PATH: process.env.PATH ?? '',
         HOME: home,
@@ -1330,14 +1507,14 @@ function runApp(
   executable: string,
   args: string[],
   env: Record<string, string>,
-  onLog?: (log: string) => void,
+  onLog?: (log: string, child: childProcess.ChildProcess) => void,
 ): Promise<HostResult> {
   return new Promise(resolve => {
     const child = childProcess.spawn(executable, args, {env});
     let log = '';
     const append = (data: Buffer) => {
       log += data;
-      onLog?.(log);
+      onLog?.(log, child);
     };
     child.stdout.on('data', append);
     child.stderr.on('data', append);
@@ -1355,6 +1532,39 @@ function runApp(
   });
 }
 
+// Sends a scenario's input to Weston's module, after the app has had the time
+// that the host's development aids give it, and waits for the app to settle.
+async function sendInput(socketPath: string, commands: string[]) {
+  const pause = (ms: number) =>
+    new Promise(resolve => setTimeout(resolve, ms));
+  await pause(INPUT_DELAY_MS);
+  const socket = net.connect(socketPath);
+  await new Promise((resolve, reject) => {
+    socket.once('connect', resolve);
+    socket.once('error', reject);
+  });
+  for (const command of commands) {
+    if (command.startsWith('wait ')) {
+      await pause(Number(command.slice('wait '.length)));
+      continue;
+    }
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(
+        () => reject(new Error(`Weston did not answer ${command}`)),
+        INPUT_ANSWER_TIMEOUT_MS,
+      );
+      socket.once('data', () => {
+        clearTimeout(timer);
+        resolve();
+      });
+      socket.write(`${command}\n`);
+    });
+    await pause(TIME_BETWEEN_EVENTS_MS);
+  }
+  socket.destroy();
+  await pause(INPUT_SETTLE_MS);
+}
+
 // Returns why the scenario failed, or null.
 async function runScenario(
   scenario: Scenario,
@@ -1369,6 +1579,10 @@ async function runScenario(
   };
   if (scenario.windowed === true) {
     env.WAYLAND_DISPLAY = environment.windowedDisplay ?? '';
+  }
+  if (scenario.input != null) {
+    env.WAYLAND_DISPLAY = environment.inputDisplay ?? '';
+    env.RNGTK_SCREENSHOT_ON_SIGNAL = '1';
   }
   if (scenario.resize != null) {
     env.RNGTK_RESIZE = scenario.resize;
@@ -1408,6 +1622,8 @@ async function runScenario(
   const reloadAfter =
     scenario.metroReload === true ? starting : scenario.metroReload;
   let reloadSent = false;
+  let inputSent = false;
+  let inputError: Error | undefined;
   const appArguments = [
     scenario.dev === true
       ? `--dev-server=localhost:${METRO_PORT}`
@@ -1429,19 +1645,34 @@ async function runScenario(
         ]
       : appArguments,
     env,
-    reloadAfter !== undefined
-      ? log => {
-          if (!reloadSent && log.includes(reloadAfter)) {
-            reloadSent = true;
-            sendMetroReload();
-          }
-        }
-      : undefined,
+    (log, child) => {
+      if (
+        reloadAfter !== undefined &&
+        !reloadSent &&
+        log.includes(reloadAfter)
+      ) {
+        reloadSent = true;
+        sendMetroReload();
+      }
+      if (scenario.input != null && !inputSent && log.includes(starting)) {
+        inputSent = true;
+        void sendInput(environment.inputSocket ?? '', scenario.input).then(
+          () => child.kill('SIGUSR1'),
+          (error: Error) => {
+            inputError = error;
+            child.kill('SIGKILL');
+          },
+        );
+      }
+    },
   );
   const log = result.log;
   const logPath = path.join(RESULTS_DIR, `${scenario.name}.log`);
   fs.writeFileSync(logPath, log);
 
+  if (inputError != null) {
+    return `the input was not sent: ${inputError.message}`;
+  }
   if (result.error != null) {
     return `the host did not run: ${result.error.message}`;
   }
