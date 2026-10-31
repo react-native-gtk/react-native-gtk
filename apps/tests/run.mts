@@ -61,6 +61,9 @@ type Scenario = {
   // Sends Metro's reload, as its terminal does, once the app runs, or once
   // the host logs this text, and expects the app to start again. Needs dev.
   metroReload?: true | string;
+  // Starts the app as the desktop does an app with DBusActivatable: as a
+  // D-Bus service, which a session bus's Activate call opens.
+  dbusActivated?: boolean;
   // Errors the scenario causes, which the host's log may report: text in
   // each line.
   expectedErrors?: string[];
@@ -104,6 +107,9 @@ const APP_DIR = import.meta.dirname;
 const REPOSITORY_ROOT = path.resolve(APP_DIR, '../..');
 // The Adwaita tests' app, in adwaita/.
 const ADWAITA_APP_DIR = path.join(APP_DIR, 'adwaita');
+// What D-Bus knows the tests app by.
+const TESTS_APPLICATION_ID = 'io.github.react_native_gtk.Tests';
+const TESTS_APPLICATION_PATH = '/io/github/react_native_gtk/Tests';
 // Where Metro serves development scenarios, apart from the default port.
 const METRO_PORT = 48081;
 const METRO_TIMEOUT_MS = 120_000;
@@ -148,6 +154,13 @@ const SCENARIOS: Scenario[] = [
   // What XMLHttpRequest, fetch and WebSocket send and get, from run.mts's
   // server.
   {name: 'network', screen: 'Network', screenshotDelay: 3000},
+  // The session bus starts the desktop's portal, which has no seat here.
+  {
+    name: 'dbus-activation',
+    screen: 'Views',
+    dbusActivated: true,
+    expectedErrors: ['xdg-desktop-portal-gtk'],
+  },
   // The exports the screen finds throw, without native modules yet.
   {
     name: 'components',
@@ -1380,14 +1393,26 @@ async function runScenario(
   const reloadAfter =
     scenario.metroReload === true ? starting : scenario.metroReload;
   let reloadSent = false;
+  const appArguments = [
+    scenario.dev === true
+      ? `--dev-server=localhost:${METRO_PORT}`
+      : `--bundle=${path.join(appDirectory(scenario), 'build/index.gtk.bundle')}`,
+    scenario.screen,
+  ];
   const result = await runApp(
-    appExecutable(buildDir, scenario),
-    [
-      scenario.dev === true
-        ? `--dev-server=localhost:${METRO_PORT}`
-        : `--bundle=${path.join(appDirectory(scenario), 'build/index.gtk.bundle')}`,
-      scenario.screen,
-    ],
+    scenario.dbusActivated === true
+      ? 'dbus-run-session'
+      : appExecutable(buildDir, scenario),
+    scenario.dbusActivated === true
+      ? [
+          '--',
+          'sh',
+          '-c',
+          `"$0" --gapplication-service "$@" & until gdbus call --session --dest ${TESTS_APPLICATION_ID} --object-path ${TESTS_APPLICATION_PATH} --method org.freedesktop.Application.Activate '{}' >/dev/null 2>&1; do sleep 0.1; done; wait`,
+          appExecutable(buildDir, scenario),
+          ...appArguments,
+        ]
+      : appArguments,
     env,
     reloadAfter !== undefined
       ? log => {

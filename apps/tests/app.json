@@ -1,5 +1,6 @@
 {
   "gtk": {
+    "applicationId": "io.github.react_native_gtk.Tests",
     "window": {
       "width": 640,
       "height": 480,

@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=@RNGTK_APPLICATION_ID@
+Exec=@CMAKE_INSTALL_FULL_BINDIR@/host-tests --gapplication-service
