@@ -20,6 +20,7 @@ struct SurfaceLayer {
 struct ViewState {
   facebook::react::Tag tag{};
   facebook::react::PointerEventsMode pointerEvents{};
+  facebook::react::EdgeInsets hitSlop{};
   rngtk::ViewFocusHandlers focusHandlers;
   facebook::react::Rect frame;
   GskTransform* transform{nullptr};
@@ -526,6 +527,12 @@ facebook::react::Tag viewTag(RngtkView* view) {
   return view->state->tag;
 }
 
+void setViewHitSlop(
+    RngtkView* view,
+    const facebook::react::EdgeInsets& hitSlop) {
+  view->state->hitSlop = hitSlop;
+}
+
 void setViewPointerEvents(
     RngtkView* view,
     facebook::react::PointerEventsMode pointerEvents) {
@@ -742,7 +749,11 @@ std::optional<HitTestResult> hitTestView(
     }
   }
 
-  if (inside && state->pointerEvents != PointerEventsMode::BoxNone) {
+  const auto& slop = state->hitSlop;
+  const bool insideSlop = point.x >= -slop.left && point.y >= -slop.top &&
+      point.x < gtk_widget_get_width(widget) + slop.right &&
+      point.y < gtk_widget_get_height(widget) + slop.bottom;
+  if (insideSlop && state->pointerEvents != PointerEventsMode::BoxNone) {
     return HitTestResult{.tag = state->tag, .point = point};
   }
   return std::nullopt;

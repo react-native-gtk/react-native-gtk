@@ -4,6 +4,7 @@ import {
   Button,
   FlatList,
   KeyboardAvoidingView,
+  Pressable,
   SafeAreaView,
   SectionList,
   StatusBar,
@@ -32,8 +33,10 @@ function exportsThatThrow(): string[] {
 
 // What apps commonly use on every platform, whatever it does on GTK, with no
 // errors. Buttons at (24, 24), (24, 72) (disabled) and (24, 120) (colored);
-// the first counts its presses in the line at y 168. The list of exports
-// that throw is at y 192, and the other components are from y 240.
+// the first counts its presses in the line at y 168. A Pressable, 40 by 40
+// at (300, 24), takes presses 20 outside its frame too, also counted there.
+// The list of exports that throw is at y 192, and the other components are
+// from y 240.
 export default function Components() {
   const [presses, setPresses] = useState(0);
   const [throwing] = useState(exportsThatThrow);
@@ -55,6 +58,11 @@ export default function Components() {
       <View style={[styles.button, {top: 120}]}>
         <Button title="Colored" color="#e01b24" onPress={() => {}} />
       </View>
+      <Pressable
+        style={styles.pressable}
+        hitSlop={20}
+        onPress={() => setPresses(n => n + 1)}
+      />
       <Text style={[styles.line, {top: 168}]}>Presses: {presses}</Text>
       <Text style={[styles.line, {top: 192}]}>
         Throw when accessed: {throwing.join(', ')}
@@ -89,6 +97,14 @@ export default function Components() {
 const styles = StyleSheet.create({
   screen: {flex: 1, backgroundColor: '#ffffff'},
   button: {position: 'absolute', left: 24, width: 200},
+  pressable: {
+    position: 'absolute',
+    left: 300,
+    top: 24,
+    width: 40,
+    height: 40,
+    backgroundColor: '#99c1f1',
+  },
   line: {position: 'absolute', left: 24, right: 24, fontSize: 14},
   others: {
     position: 'absolute',

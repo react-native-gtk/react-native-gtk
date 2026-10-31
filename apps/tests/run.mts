@@ -172,11 +172,12 @@ const SCENARIOS: Scenario[] = [
       'ProcessedError {',
     ],
   },
-  // The disabled button ignores its press.
   {
     name: 'components-press',
     screen: 'Components',
-    click: '124,40;124,88',
+    // The first Button, the disabled one, and just outside the Pressable, in
+    // its hitSlop, and beyond that.
+    click: '124,40;124,88;290,44;270,44',
     expectedErrors: [
       "'Clipboard' could not be found",
       "'DevMenu' could not be found",

@@ -69,6 +69,7 @@ void GtkMountingManager::updateView(
     setViewTransform(view, resolveViewTransform(*props, layoutMetrics));
     if (propsChanged) {
       setViewPointerEvents(view, props->pointerEvents);
+      setViewHitSlop(view, props->hitSlop);
       gtk_widget_set_cursor_from_name(widget, cursorName(props->cursor));
       gtk_widget_set_opacity(widget, props->opacity);
     }

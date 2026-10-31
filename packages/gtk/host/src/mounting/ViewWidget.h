@@ -72,6 +72,11 @@ void setViewContentSnapshot(
     RngtkView* view,
     ViewContentSnapshot snapshotContent);
 
+// How far outside its frame the view still takes presses.
+void setViewHitSlop(
+    RngtkView* view,
+    const facebook::react::EdgeInsets& hitSlop);
+
 void setViewPointerEvents(
     RngtkView* view,
     facebook::react::PointerEventsMode pointerEvents);
