@@ -65,7 +65,8 @@ It runs headless, so its frame times are not a GPU's. Use it to compare builds.
 
 A scenario's `input` sends a person's mouse and keyboard, so a test covers what GTK itself does
 with them: the wheel scrolling a `ScrollView`, Tab moving the focus, a drag selecting text. The
-development aids below call the host's handlers themselves, and do not.
+development aids below call the host's handlers themselves, and do not: a widget that consumes a
+press on its way to them passes a simulated click and fails a person's.
 
 ```ts
 {name: 'input-wheel', screen: 'ScrollView', input: wheel(200, 300, 3)},

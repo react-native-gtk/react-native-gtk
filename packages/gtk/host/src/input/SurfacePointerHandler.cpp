@@ -207,6 +207,9 @@ SurfacePointerHandler::SurfacePointerHandler(
   g_signal_connect(gesture_, "drag-update", G_CALLBACK(onDragUpdate), this);
   g_signal_connect(gesture_, "drag-end", G_CALLBACK(onDragEnd), this);
   g_signal_connect(gesture_, "cancel", G_CALLBACK(onCancel), this);
+  // In the same phase as the touch handler's gesture, for the same reason.
+  gtk_event_controller_set_propagation_phase(
+      GTK_EVENT_CONTROLLER(gesture_), GTK_PHASE_CAPTURE);
 
   // The widget owns the controllers; this only keeps pointers to disconnect.
   g_object_add_weak_pointer(

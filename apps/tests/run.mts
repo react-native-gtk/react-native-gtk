@@ -326,6 +326,8 @@ const SCENARIOS: Scenario[] = [
   },
   // Toggles the controlled switch on, then off, then on.
   {name: 'controls-toggle', screen: 'Controls', click: '44,44;44,44;44,44'},
+  // A person's click on a GTK widget, which takes the press from the surface.
+  {name: 'controls-input', screen: 'Controls', input: click(44, 44)},
   // Inside each button's transformed shape, then inside its untransformed
   // frame but outside the shape.
   {
@@ -876,6 +878,46 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'router-start',
     screen: 'RouterStart',
+    app: 'adwaita',
+  },
+  // A person's click on a Link, through Wayland.
+  {
+    name: 'router-input',
+    screen: 'Router',
+    input: click(104, 90),
+    app: 'adwaita',
+  },
+  // A person's clicks in each navigator, whose widgets a press goes through
+  // on its way to the surface: a view in a navigation view, then its back
+  // button; a tab; a sidebar's row, then a view beside it.
+  {
+    name: 'adwaita-stack-input',
+    screen: 'Stack',
+    input: click(104, 90),
+    app: 'adwaita',
+  },
+  {
+    name: 'adwaita-stack-input-back',
+    screen: 'Stack',
+    input: [...click(104, 90), 'wait 1000', ...click(23, 23)],
+    app: 'adwaita',
+  },
+  {
+    name: 'router-tabs-input',
+    screen: 'RouterTabs',
+    input: click(462, 23),
+    app: 'adwaita',
+  },
+  {
+    name: 'router-sidebar-input',
+    screen: 'RouterSidebar',
+    input: click(100, 116),
+    app: 'adwaita',
+  },
+  {
+    name: 'router-sidebar-input-view',
+    screen: 'RouterSidebar',
+    input: click(304, 90),
     app: 'adwaita',
   },
   // Tabs as the root layout: its pages, not the router's +not-found, which shows once navigated to.

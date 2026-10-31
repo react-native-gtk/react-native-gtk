@@ -70,6 +70,11 @@ SurfaceTouchHandler::SurfaceTouchHandler(
   g_signal_connect(gesture_, "drag-update", G_CALLBACK(onDragUpdate), this);
   g_signal_connect(gesture_, "drag-end", G_CALLBACK(onDragEnd), this);
   g_signal_connect(gesture_, "cancel", G_CALLBACK(onCancel), this);
+  // Before the widgets under the press, as a root view sees touches first on
+  // Android and iOS: some, such as AdwNavigationView, consume a press none of
+  // their gestures take. One that takes it cancels this gesture.
+  gtk_event_controller_set_propagation_phase(
+      GTK_EVENT_CONTROLLER(gesture_), GTK_PHASE_CAPTURE);
   // The widget owns the gesture; this only keeps a pointer to disconnect.
   g_object_add_weak_pointer(
       G_OBJECT(gesture_), reinterpret_cast<gpointer*>(&gesture_));
