@@ -11,6 +11,9 @@
  * --scroll    How long to scroll the long list, in milliseconds (default 5000).
  * --renderer  GSK_RENDERER (default: vulkan, on Mesa's software driver, as the
  *             screenshot tests). Headless, so frame times are not a GPU's.
+ * --session   Opens the windows on your desktop, with its GPU and GTK's own
+ *             choice of renderer, rather than in a headless Weston. Keep them
+ *             visible: a compositor doesn't draw hidden windows.
  */
 
 import childProcess from 'node:child_process';
@@ -217,8 +220,9 @@ async function main() {
     .filter(arg => arg.startsWith('--bundle=') || arg === 'Benchmarks')
     .map(arg => arg);
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'rngtk-bench-'));
+  const session = process.argv.includes('--session');
   const weston = childProcess.spawn(
-    'weston',
+    session ? 'true' : 'weston',
     [
       '--backend=headless',
       '--renderer=pixman',
@@ -235,10 +239,10 @@ async function main() {
     PATH: process.env.PATH,
     HOME: home,
     LANG: 'C.UTF-8',
-    XDG_RUNTIME_DIR: home,
-    WAYLAND_DISPLAY: 'wayland-bench',
+    XDG_RUNTIME_DIR: session ? process.env.XDG_RUNTIME_DIR : home,
+    WAYLAND_DISPLAY: session ? process.env.WAYLAND_DISPLAY : 'wayland-bench',
     GDK_BACKEND: 'wayland',
-    GSK_RENDERER: renderer,
+    ...(session ? {} : {GSK_RENDERER: renderer}),
     GSETTINGS_BACKEND: 'memory',
     GTK_A11Y: 'none',
     BENCHMARK_FRAMES: path.join(home, 'frames'),
