@@ -282,11 +282,9 @@ void ReactHost::createInstance() {
             [turboModuleManager](
                 facebook::jsi::Runtime& /*runtime*/,
                 const std::string& name) -> std::shared_ptr<TurboModule> {
-              auto module = turboModuleManager->getTurboModule(name);
-              if (!module) {
-                LOG(WARNING) << "No native module " << name;
-              }
-              return module;
+              // Null is an answer: JavaScript asks for optional modules too,
+              // and says when one it needs is missing.
+              return turboModuleManager->getTurboModule(name);
             });
       });
 }

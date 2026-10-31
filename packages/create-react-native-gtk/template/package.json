@@ -1,0 +1,31 @@
+{
+  "name": "helloworld",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "gtk": "react-native run-gtk",
+    "gtk:release": "react-native run-gtk --release",
+    "doctor": "react-native doctor-gtk",
+    "start": "react-native start",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@react-native-gtk/adwaita": "0.0.0-react-native-gtk",
+    "@react-native-gtk/adwaita-navigation": "0.0.0-react-native-gtk",
+    "@react-native-gtk/gtk": "0.0.0-react-native-gtk",
+    "@react-navigation/native": "^7.5.1",
+    "react": "19.3.0",
+    "react-native": "0.88.1"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.25.2",
+    "@babel/preset-env": "^7.25.3",
+    "@babel/runtime": "^7.25.0",
+    "@react-native-community/cli": "20.2.0",
+    "@react-native/babel-preset": "0.88.1",
+    "@react-native/metro-config": "0.88.1",
+    "@react-native/typescript-config": "0.88.1",
+    "@types/react": "^19.2.0",
+    "typescript": "^6.0.3"
+  }
+}

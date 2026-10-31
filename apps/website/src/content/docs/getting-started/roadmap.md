@@ -2,7 +2,7 @@
 title: Roadmap
 description: The milestones that take React Native GTK to its first release, and what follows.
 sidebar:
-  order: 4
+  order: 5
 ---
 
 What works today is listed in the [components and APIs](/reference/components/) reference. This
@@ -12,10 +12,8 @@ page collects what comes next, as outcomes, in order.
 
 Creating and running an app should take one command and very little waiting.
 
-- **A CLI** that creates a project with libadwaita, navigation and file-based routing, runs it, and
-  checks the system with `doctor`.
-- **Publishing the prebuilt host** for x86_64, so that apps compile only their own code, then for
-  ARM.
+- **Publishing** the packages and the prebuilt host for x86_64, so that apps compile only their own
+  code, then for ARM.
 - **Performance numbers**, for long lists, memory and startup, measured and published.
 
 ## Apps that feel at home

@@ -1,8 +1,8 @@
 ---
-title: Set up
+title: Work on this repository
 description: Build the native host and run the playground app.
 sidebar:
-  order: 2
+  order: 3
 ---
 
 ## Requirements

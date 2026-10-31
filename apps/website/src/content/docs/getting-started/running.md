@@ -2,7 +2,7 @@
 title: Run an app
 description: Run an app from Metro, with Fast Refresh, or from a bundle file.
 sidebar:
-  order: 3
+  order: 4
 ---
 
 ## From Metro

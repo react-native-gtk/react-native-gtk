@@ -20,5 +20,10 @@ module.exports = {
       dependencyConfig,
     },
   },
-  commands: [require('./cli/autolink'), require('./cli/init')],
+  commands: [
+    require('./cli/autolink'),
+    require('./cli/init'),
+    require('./cli/run'),
+    require('./cli/doctor').command,
+  ],
 };

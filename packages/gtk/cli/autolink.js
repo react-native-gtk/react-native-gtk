@@ -19,6 +19,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const {generateSpecs, writeIfChanged} = require('./codegen');
+const {usablePrebuiltHostDir} = require('./prebuilt');
 
 const HOST_DIR = path.join(__dirname, '..', 'host');
 
@@ -77,24 +78,6 @@ function packageInputs({dependency, gtk}) {
   ];
 }
 
-// The prebuilt host the app has installed for this system, if any. It has
-// nothing in it in this repository, where it's only made to publish.
-function prebuiltHostDir(root) {
-  try {
-    const dir = path.dirname(
-      require.resolve(
-        `@react-native-gtk/host-${process.platform}-${process.arch}/package.json`,
-        {paths: [root]},
-      ),
-    );
-    return fs.existsSync(path.join(dir, 'react-native-version.txt'))
-      ? dir
-      : null;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * @param {string[]} _argv
  * @param {import('@react-native-community/cli-types').Config} ctx
@@ -110,7 +93,7 @@ function autolink(_argv, ctx, args) {
     .map(dependency => ({dependency, gtk: dependency.platforms.gtk}))
     .filter(({gtk}) => gtk != null)
     .sort((a, b) => a.dependency.name.localeCompare(b.dependency.name));
-  const prebuiltDir = prebuiltHostDir(ctx.root);
+  const prebuiltDir = usablePrebuiltHostDir(ctx.root);
 
   const cmake = [
     `# ${HEADER}`,

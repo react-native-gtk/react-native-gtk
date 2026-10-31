@@ -13,6 +13,7 @@ builds the host, [run an app](/getting-started/running/) runs the playground, an
 | --- | --- |
 | `packages/gtk` | The npm package: the `gtk` JavaScript, the CLI's `gtk` platform (`cli/`), the app template (`template/`), and the native host (`host/`) |
 | `packages/adwaita` | The [Adwaita package](/guides/adwaita/) |
+| `packages/create-react-native-gtk` | What creates a new app, and its template |
 | `apps/playground` | A demo app, for trying features by hand |
 | `apps/tests` | The screenshot tests: a screen per feature, the runner, and a native package for them (`test-package/`) |
 | `apps/website` | This website (Astro and Starlight) |
@@ -72,7 +73,7 @@ Each branch targets one React Native minor version, set in two places that must 
 `package.json` refers to. The host builds React Native's C++ from the `react-native` package
 that is installed.
 
-1. Bump the versions.
+1. Bump the versions, in `packages/create-react-native-gtk/template/package.json` too.
 2. Run `pnpm install`. The sync fails or warns about modules without a `gtk` variant,
    removed base files, changed bases of hand-written files, and new exports of the
    `react-native` package.
@@ -97,7 +98,10 @@ cmake --build build/release --target rngtk
 node packages/gtk/scripts/package-prebuilt.mts build/release packages/host-linux-x64
 ```
 
-To test it, configure the repository's build with `-DRNGTK_PREBUILT_DIR=<the package>`, which
+To test the whole path, pack the packages, with `pnpm pack`, and create an app from them:
+`node packages/create-react-native-gtk/index.js MyApp --packages=<their directory>`.
+
+To test the package alone, configure the repository's build with `-DRNGTK_PREBUILT_DIR=<the package>`, which
 builds the apps against it, then run the tests with `--build=<that build, as an absolute path>`
 and `--no-bundle`. The package is only filled to publish, so it stays empty in this repository.
 
