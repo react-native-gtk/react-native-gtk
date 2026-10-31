@@ -1,6 +1,7 @@
 {
   "name": "Playground",
   "displayName": "Playground",
+  "version": "0.1.0",
   "gtk": {
     "applicationId": "io.github.react_native_gtk.Playground",
     "window": {"minimumWidth": 360, "minimumHeight": 294}

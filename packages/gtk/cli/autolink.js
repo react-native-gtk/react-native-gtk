@@ -6,7 +6,7 @@
  * - autolinking.cmake: the host, each package's codegen library and CMake
  *   project, RNGTK_LINKED_LIBRARIES and RNGTK_LINKED_SOURCES for the app's
  *   executable, and RNGTK_APPLICATION_ID and RNGTK_APP_TITLE for its
- *   launcher;
+ *   launcher, and RNGTK_APP_VERSION for its metainfo;
  * - LinkedApp.h and LinkedApp.cpp: linkedApp(), the app as its app.json
  *   describes it, with its packages' rngtk::Package objects;
  * - codegen/<library>: each package's codegen output, generated as on
@@ -21,6 +21,9 @@ const path = require('node:path');
 const {generateSpecs, writeIfChanged} = require('./codegen');
 
 const HOST_DIR = path.join(__dirname, '..', 'host');
+
+// An app's version until its app.json gives one.
+const DEFAULT_VERSION = '0.1.0';
 
 const HEADER = 'Written by `react-native autolink-gtk`. Do not edit.';
 
@@ -142,6 +145,8 @@ function autolink(_argv, ctx, args) {
     `set(RNGTK_APP_TITLE ${JSON.stringify(
       project.displayName ?? project.name ?? '',
     )})`,
+    "# The app's version, which its metainfo gives.",
+    `set(RNGTK_APP_VERSION ${JSON.stringify(project.version ?? DEFAULT_VERSION)})`,
     '',
   );
   writeIfChanged(path.join(outputDir, 'autolinking.cmake'), cmake.join('\n'));
@@ -181,6 +186,7 @@ function autolink(_argv, ctx, args) {
       `  app.name = ${JSON.stringify(project.name ?? '')};`,
       `  app.title = ${JSON.stringify(project.displayName ?? '')};`,
       `  app.applicationId = ${JSON.stringify(project.applicationId ?? '')};`,
+      `  app.version = ${JSON.stringify(project.version ?? DEFAULT_VERSION)};`,
       ...windowSizeLines(project.window ?? {}),
       ...packages.map(
         ({gtk}) => `  app.packages.push_back(${gtk.packageFactory}());`,

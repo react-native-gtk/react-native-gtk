@@ -295,6 +295,9 @@ int runHost(int argc, char** argv, App app) {
       "flags",
       G_APPLICATION_DEFAULT_FLAGS,
       nullptr));
+  if (!app.version.empty()) {
+    g_application_set_version(G_APPLICATION(application), app.version.c_str());
+  }
   // GApplication parses the whole command line, with its own options, such
   // as D-Bus activation's, and the host's.
   addOptions(

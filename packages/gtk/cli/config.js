@@ -65,6 +65,7 @@ function projectConfig(projectRoot, params) {
     name: appJson.name ?? null,
     displayName: appJson.displayName ?? null,
     applicationId,
+    version: appJson.version ?? null,
     window,
   };
 }

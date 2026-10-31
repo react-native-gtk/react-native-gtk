@@ -44,16 +44,21 @@ install(TARGETS Playground)
 # With an application ID, what the desktop knows the app by, as GNOME's apps
 # install it: its launcher, which starts it through D-Bus activation, and
 # its icon, gtk/icons/hicolor/scalable/apps/<application ID>.svg, which the
-# launcher and the window show. They name the executable where the build's
+# launcher and the window show, and its metainfo, which software stores list
+# it by. They name the executable where the build's
 # prefix (CMAKE_INSTALL_PREFIX) installs it.
 if(RNGTK_APPLICATION_ID)
-  foreach(file desktop service)
+  # The day it is built, or SOURCE_DATE_EPOCH's.
+  string(TIMESTAMP RNGTK_APP_RELEASE_DATE "%Y-%m-%d" UTC)
+  foreach(file desktop service metainfo.xml)
     configure_file("app.${file}.in" "${RNGTK_APPLICATION_ID}.${file}" @ONLY)
   endforeach()
   install(FILES "${CMAKE_CURRENT_BINARY_DIR}/${RNGTK_APPLICATION_ID}.desktop"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
   install(FILES "${CMAKE_CURRENT_BINARY_DIR}/${RNGTK_APPLICATION_ID}.service"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/dbus-1/services")
+  install(FILES "${CMAKE_CURRENT_BINARY_DIR}/${RNGTK_APPLICATION_ID}.metainfo.xml"
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/metainfo")
   install(DIRECTORY icons/ DESTINATION "${CMAKE_INSTALL_DATADIR}/icons"
     OPTIONAL)
 endif()

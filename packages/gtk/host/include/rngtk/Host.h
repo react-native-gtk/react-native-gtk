@@ -32,6 +32,8 @@ struct App {
   // org.example.MyApp, or empty for none. The desktop knows the app by it,
   // and a second launch shows the running app's window.
   std::string applicationId;
+  // The app's version (app.json's `version`), which `--version` prints.
+  std::string version;
   // The window's size as it opens (app.json's `gtk.window`: `width` and
   // `height`).
   WindowSize windowSize{.width = 800, .height = 600};

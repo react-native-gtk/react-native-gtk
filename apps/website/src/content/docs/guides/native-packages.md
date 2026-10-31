@@ -32,6 +32,7 @@ desktop knows it by its application ID, a reverse domain name that GTK apps have
 {
   "name": "MyApp",
   "displayName": "My App",
+  "version": "1.0.0",
   "gtk": {
     "applicationId": "org.example.MyApp",
     "window": {"width": 800, "height": 600, "minimumWidth": 360, "minimumHeight": 294}
@@ -55,7 +56,9 @@ application ID, what the desktop knows the app by, as GNOME's apps install it: i
 `gtk/app.desktop.in`, which starts it through D-Bus activation (`gtk/app.service.in`), and its
 icon, `gtk/icons/hicolor/scalable/apps/<application ID>.svg`, if it has one. The launcher
 and the D-Bus service name the installed executable, so configure the build with the prefix
-it installs to. `app.desktop.in` is the app's to change, as its categories.
+it installs to. `app.desktop.in` is the app's to change, as its categories. So is `gtk/app.metainfo.xml.in`,
+which software stores such as GNOME Software and Flathub list the app by: its `summary` needs
+writing, and the app's `version` from `app.json`, which `--version` prints too, is its release.
 
 The app is a `GtkApplication`, which parses the command line, with GApplication's own options,
 such as D-Bus activation's. A release build takes no others, as Android's and iOS's apps take
