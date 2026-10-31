@@ -763,8 +763,8 @@ std::optional<HitTestResult> hitTestView(
   return std::nullopt;
 }
 
-bool runAfterNestedAllocation(std::function<void()> task) {
-  if (allocationDepth < 2) {
+bool runAfterAllocation(std::function<void()> task) {
+  if (allocationDepth == 0) {
     return false;
   }
   struct Deferred {
@@ -773,8 +773,9 @@ bool runAfterNestedAllocation(std::function<void()> task) {
   };
   auto* deferred = new Deferred{.task = std::move(task), .handler = 0};
   // After GTK's own handler, which allocates the window.
+  GdkFrameClock* clock = gtk_widget_get_frame_clock(outermostAllocation);
   deferred->handler = g_signal_connect_data(
-      gtk_widget_get_frame_clock(outermostAllocation),
+      clock,
       "layout",
       G_CALLBACK(+[](GdkFrameClock* clock, gpointer data) {
         auto* deferred = static_cast<Deferred*>(data);
@@ -787,6 +788,9 @@ bool runAfterNestedAllocation(std::function<void()> task) {
         delete static_cast<Deferred*>(data);
       },
       G_CONNECT_AFTER);
+  // The clock is in its layout phase, which doesn't run what connects during
+  // it: this runs the phase again, in the same frame.
+  gdk_frame_clock_request_phase(clock, GDK_FRAME_CLOCK_PHASE_LAYOUT);
   return true;
 }
 

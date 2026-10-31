@@ -72,9 +72,9 @@ void setViewContentSnapshot(
     RngtkView* view,
     ViewContentSnapshot snapshotContent);
 
-// Runs `task` once GTK has allocated the view it is allocating inside another,
-// in the same frame, or returns false if it is allocating none.
-bool runAfterNestedAllocation(std::function<void()> task);
+// Runs `task` once GTK has allocated the views it is allocating, in the same
+// frame, or returns false if it is allocating none.
+bool runAfterAllocation(std::function<void()> task);
 
 // How far outside its frame the view still takes presses.
 void setViewHitSlop(
