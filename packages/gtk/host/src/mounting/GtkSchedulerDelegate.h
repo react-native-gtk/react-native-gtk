@@ -4,6 +4,7 @@
 
 #include <react/renderer/scheduler/SchedulerDelegate.h>
 
+#include <atomic>
 #include <memory>
 
 namespace rngtk {
@@ -16,6 +17,13 @@ class GtkSchedulerDelegate : public facebook::react::SchedulerDelegate {
  public:
   explicit GtkSchedulerDelegate(
       std::shared_ptr<GtkMountingManager> mountingManager);
+
+  // Ignores what the scheduler still sends. Its instance's JavaScript thread,
+  // which runs on until it quits, can call this after the scheduler has gone,
+  // with a rendering update it queued, so this object outlives that thread.
+  void detach() {
+    detached_ = true;
+  }
 
   void schedulerDidFinishTransaction(
       const std::shared_ptr<const facebook::react::MountingCoordinator>&
@@ -58,6 +66,7 @@ class GtkSchedulerDelegate : public facebook::react::SchedulerDelegate {
 
  private:
   std::shared_ptr<GtkMountingManager> mountingManager_;
+  std::atomic<bool> detached_{false};
 };
 
 } // namespace rngtk

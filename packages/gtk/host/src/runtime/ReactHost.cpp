@@ -305,8 +305,8 @@ std::unique_ptr<ReactHost::Instance> ReactHost::detachInstance() {
   // presenter destroys its scheduler. Its surfaces stopped, the JavaScript
   // still running can no longer reach it.
   instance_->surfaceManager.reset();
+  instance_->schedulerDelegate->detach();
   instance_->scheduler.reset();
-  instance_->schedulerDelegate.reset();
   return std::move(instance_);
 }
 
