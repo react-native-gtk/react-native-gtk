@@ -254,9 +254,9 @@ struct ApplicationConfig {
 };
 ```
 
-Hooks are added as packages need them. Those planned: `onStartup`, which runs before any
-window, for `gst_init` say; `onWindowCreated`, with each window; and `onShutdown`, after React
-Native has stopped.
+Hooks are added as packages need them. The one planned hands a package the `GtkApplication*`,
+so it connects to GTK's own `startup`, `window-added` and `shutdown` signals: at `startup`, it
+calls `gst_init`, say.
 
 Two packages setting the same exclusive hook is a startup error that names both. React
 Native's root view fills the window's content. An Adwaita app's

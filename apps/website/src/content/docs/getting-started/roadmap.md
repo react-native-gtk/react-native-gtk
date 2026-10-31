@@ -53,9 +53,9 @@ directory to React Navigation's static configuration. Expo Router takes custom n
 
 ## Native packages
 
-The [extension API](/architecture/native-extensions/) grows as packages need it: application
-hooks to run at startup, with each window and at shutdown, and public helpers such as
-`runOnMainThread`. These packages show how others map to
+The [extension API](/architecture/native-extensions/) grows as packages need it: a hook that
+hands a package the `GtkApplication*`, for GTK's own `startup`, `window-added` and `shutdown`
+signals, and public helpers such as `runOnMainThread`. These packages show how others map to
 it:
 
 | Package | Components | Modules and hooks |
