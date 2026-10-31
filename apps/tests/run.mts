@@ -383,6 +383,7 @@ const SCENARIOS: Scenario[] = [
     screenshotDelay: 4000,
   },
   {name: 'scroll-view', screen: 'ScrollView'},
+  {name: 'scroll-view-options', screen: 'ScrollViewOptions'},
   {name: 'scroll-view-scroll-to', screen: 'ScrollView', click: '124,44'},
   // Animations with the native driver: as the screen starts, after a press,
   // and as a list scrolls.

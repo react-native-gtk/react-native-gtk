@@ -41,6 +41,7 @@ ScrollViewComponentView::ScrollViewComponentView(RngtkView* view)
 
 ScrollViewComponentView::~ScrollViewComponentView() {
   stopScrollAnimation();
+  setScrollEnabled(true);
   g_signal_handlers_disconnect_by_data(
       gtk_scrolled_window_get_hadjustment(scrolledWindow_), this);
   g_signal_handlers_disconnect_by_data(
@@ -50,8 +51,16 @@ ScrollViewComponentView::~ScrollViewComponentView() {
 
 void ScrollViewComponentView::updateProps(
     const Props::Shared& props,
-    const Props::Shared& /*oldProps*/) {
+    const Props::Shared& oldProps) {
   const auto& newProps = static_cast<const ScrollViewProps&>(*props);
+  const auto* previousProps =
+      static_cast<const ScrollViewProps*>(oldProps.get());
+  setScrollEnabled(newProps.scrollEnabled);
+  if (previousProps == nullptr
+          ? newProps.contentOffset != Point{}
+          : newProps.contentOffset != previousProps->contentOffset) {
+    pendingContentOffset_ = newProps.contentOffset;
+  }
   horizontal_ = newProps.horizontal;
   // EXTERNAL hides the scrollbar without making the view as large as its
   // content, unlike NEVER.
@@ -71,6 +80,10 @@ void ScrollViewComponentView::updateState(
     const State::Shared& /*oldState*/) {
   state_ = std::static_pointer_cast<const ScrollViewShadowNode::ConcreteState>(
       state);
+}
+
+void ScrollViewComponentView::finalizeUpdates(UpdateMask /*updateMask*/) {
+  applyPendingContentOffset();
 }
 
 void ScrollViewComponentView::handleCommand(
@@ -151,6 +164,66 @@ void ScrollViewComponentView::stopScrollAnimation() {
     gtk_widget_remove_tick_callback(
         GTK_WIDGET(scrolledWindow_), animationTickId_);
     animationTickId_ = 0;
+  }
+}
+
+void ScrollViewComponentView::setScrollEnabled(bool enabled) {
+  if (enabled == scrollEnabled_) {
+    return;
+  }
+  scrollEnabled_ = enabled;
+  if (enabled) {
+    for (const auto& [controller, phase] : disabledControllers_) {
+      gtk_event_controller_set_propagation_phase(controller, phase);
+      g_object_unref(controller);
+    }
+    disabledControllers_.clear();
+    return;
+  }
+  GListModel* controllers =
+      gtk_widget_observe_controllers(GTK_WIDGET(scrolledWindow_));
+  const guint count = g_list_model_get_n_items(controllers);
+  for (guint index = 0; index < count; ++index) {
+    auto* controller =
+        GTK_EVENT_CONTROLLER(g_list_model_get_item(controllers, index));
+    disabledControllers_.emplace_back(
+        controller, gtk_event_controller_get_propagation_phase(controller));
+    gtk_event_controller_set_propagation_phase(controller, GTK_PHASE_NONE);
+  }
+  g_object_unref(controllers);
+}
+
+void ScrollViewComponentView::applyPendingContentOffset() {
+  if (!pendingContentOffset_ || !state_) {
+    return;
+  }
+  const auto offset = *pendingContentOffset_;
+  const auto& content = state_->getData().contentBoundingRect.size;
+  const auto& frame = layoutMetrics_.frame.size;
+  const auto configure =
+      [](GtkAdjustment* adjustment, Float value, Float upper, Float page) {
+        gtk_adjustment_configure(
+            adjustment,
+            value,
+            0,
+            std::max(upper, page),
+            gtk_adjustment_get_step_increment(adjustment),
+            gtk_adjustment_get_page_increment(adjustment),
+            page);
+      };
+  configure(
+      gtk_scrolled_window_get_hadjustment(scrolledWindow_),
+      offset.x,
+      content.width,
+      frame.width);
+  configure(
+      gtk_scrolled_window_get_vadjustment(scrolledWindow_),
+      offset.y,
+      content.height,
+      frame.height);
+  const auto current = contentOffset();
+  if (current.x == offset.x && current.y == offset.y) {
+    pendingContentOffset_.reset();
   }
 }
 

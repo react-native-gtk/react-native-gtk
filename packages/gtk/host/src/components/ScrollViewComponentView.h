@@ -8,6 +8,8 @@
 
 #include <memory>
 #include <optional>
+#include <utility>
+#include <vector>
 
 namespace rngtk {
 
@@ -33,6 +35,7 @@ class ScrollViewComponentView : public ComponentView {
   void updateState(
       const facebook::react::State::Shared& state,
       const facebook::react::State::Shared& oldState) override;
+  void finalizeUpdates(UpdateMask updateMask) override;
 
  private:
   facebook::react::Point contentOffset() const;
@@ -42,6 +45,11 @@ class ScrollViewComponentView : public ComponentView {
   void scrollTo(facebook::react::Point offset, bool animated);
   void scrollToEnd(bool animated);
   void stopScrollAnimation();
+  // Lets the user scroll the view, or leaves their scrolling to its parents.
+  void setScrollEnabled(bool enabled);
+  // Scrolls to the contentOffset prop, with the content's size from the shadow
+  // tree, before GTK allocates the viewport, once the content is that large.
+  void applyPendingContentOffset();
 
   static void onAdjustmentValueChanged(
       GtkAdjustment* adjustment,
@@ -55,6 +63,13 @@ class ScrollViewComponentView : public ComponentView {
   GtkScrolledWindow* scrolledWindow_;
   GtkViewport* viewport_;
   bool horizontal_{false};
+  bool scrollEnabled_{true};
+  // The input controllers of the scrolled window while scrolling is disabled,
+  // with their phases to go back to.
+  std::vector<std::pair<GtkEventController*, GtkPropagationPhase>>
+      disabledControllers_;
+  // The contentOffset prop until the content is large enough for it.
+  std::optional<facebook::react::Point> pendingContentOffset_;
 
   // An animated scroll in progress.
   guint animationTickId_{0};
