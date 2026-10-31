@@ -70,7 +70,7 @@ void snapshotBackground(
     const ViewStyle& style,
     const GskRoundedRect& outline,
     GtkSnapshot* snapshot) {
-  if (style.backgroundColor.alpha <= 0) {
+  if (style.backgroundColor.alpha <= 0 && style.gradients.empty()) {
     return;
   }
   const bool rounded = !gsk_rounded_rect_is_rectilinear(&outline);
@@ -78,23 +78,198 @@ void snapshotBackground(
     gtk_snapshot_push_rounded_clip(snapshot, &outline);
   }
   gtk_snapshot_append_color(snapshot, &style.backgroundColor, &outline.bounds);
+  for (auto gradient = style.gradients.rbegin();
+       gradient != style.gradients.rend();
+       ++gradient) {
+    if (gradient->radial) {
+      gtk_snapshot_append_radial_gradient(
+          snapshot,
+          &outline.bounds,
+          &gradient->from,
+          gradient->radii.width,
+          gradient->radii.height,
+          0,
+          1,
+          gradient->stops.data(),
+          gradient->stops.size());
+    } else {
+      gtk_snapshot_append_linear_gradient(
+          snapshot,
+          &outline.bounds,
+          &gradient->from,
+          &gradient->to,
+          gradient->stops.data(),
+          gradient->stops.size());
+    }
+  }
   if (rounded) {
     gtk_snapshot_pop(snapshot);
   }
 }
 
+namespace {
+
+// Strokes `path` in `lineStyle`, with CSS's usual dots and dashes.
+void strokePath(
+    GskPath* path,
+    float width,
+    const GdkRGBA& color,
+    LineStyle lineStyle,
+    GtkSnapshot* snapshot) {
+  GskStroke* stroke = gsk_stroke_new(width);
+  if (lineStyle == LineStyle::Dotted) {
+    const std::array<float, 2> dash{0, 2 * width};
+    gsk_stroke_set_dash(stroke, dash.data(), dash.size());
+    gsk_stroke_set_line_cap(stroke, GSK_LINE_CAP_ROUND);
+  } else if (lineStyle == LineStyle::Dashed) {
+    const std::array<float, 2> dash{2 * width, width};
+    gsk_stroke_set_dash(stroke, dash.data(), dash.size());
+  }
+  gtk_snapshot_append_stroke(snapshot, path, stroke, &color);
+  gsk_stroke_free(stroke);
+}
+
+// Strokes a rounded rectangle whose line's outer edge is `box`.
+void strokeBox(
+    const GskRoundedRect& box,
+    float width,
+    const GdkRGBA& color,
+    LineStyle lineStyle,
+    GtkSnapshot* snapshot) {
+  GskRoundedRect center = box;
+  gsk_rounded_rect_shrink(&center, width / 2, width / 2, width / 2, width / 2);
+  GskPathBuilder* builder = gsk_path_builder_new();
+  gsk_path_builder_add_rounded_rect(builder, &center);
+  GskPath* path = gsk_path_builder_free_to_path(builder);
+  strokePath(path, width, color, lineStyle, snapshot);
+  gsk_path_unref(path);
+}
+
+bool sameColor(const GdkRGBA& a, const GdkRGBA& b) {
+  return gdk_rgba_equal(&a, &b);
+}
+
+// Draws each side with a border of its own as a straight line: sides that
+// differ have no one line round the corners.
+void strokeBorderSides(
+    const ViewStyle& style,
+    const graphene_rect_t& bounds,
+    GtkSnapshot* snapshot) {
+  const float left = bounds.origin.x;
+  const float top = bounds.origin.y;
+  const float right = left + bounds.size.width;
+  const float bottom = top + bounds.size.height;
+  const std::array<std::array<float, 4>, 4> sides{{
+      {left,
+       top + style.borderWidths[0] / 2,
+       right,
+       top + style.borderWidths[0] / 2},
+      {right - style.borderWidths[1] / 2,
+       top,
+       right - style.borderWidths[1] / 2,
+       bottom},
+      {right,
+       bottom - style.borderWidths[2] / 2,
+       left,
+       bottom - style.borderWidths[2] / 2},
+      {left + style.borderWidths[3] / 2,
+       bottom,
+       left + style.borderWidths[3] / 2,
+       top},
+  }};
+  for (size_t side = 0; side < sides.size(); ++side) {
+    if (style.borderWidths[side] <= 0) {
+      continue;
+    }
+    GskPathBuilder* builder = gsk_path_builder_new();
+    gsk_path_builder_move_to(builder, sides[side][0], sides[side][1]);
+    gsk_path_builder_line_to(builder, sides[side][2], sides[side][3]);
+    GskPath* path = gsk_path_builder_free_to_path(builder);
+    strokePath(
+        path,
+        style.borderWidths[side],
+        style.borderColors[side],
+        style.borderStyles[side],
+        snapshot);
+    gsk_path_unref(path);
+  }
+}
+
+} // namespace
+
 void snapshotBorder(
     const ViewStyle& style,
     const GskRoundedRect& outline,
     GtkSnapshot* snapshot) {
-  if (std::ranges::any_of(
+  if (std::ranges::none_of(
           style.borderWidths, [](float width) { return width > 0; })) {
+    return;
+  }
+  if (std::ranges::all_of(style.borderStyles, [](LineStyle lineStyle) {
+        return lineStyle == LineStyle::Solid;
+      })) {
     gtk_snapshot_append_border(
         snapshot,
         &outline,
         style.borderWidths.data(),
         style.borderColors.data());
+    return;
   }
+  const bool uniform = std::ranges::all_of(
+      std::array<size_t, 3>{1, 2, 3}, [&style](size_t side) {
+        return style.borderWidths[side] == style.borderWidths[0] &&
+            style.borderStyles[side] == style.borderStyles[0] &&
+            sameColor(style.borderColors[side], style.borderColors[0]);
+      });
+  if (uniform) {
+    strokeBox(
+        outline,
+        style.borderWidths[0],
+        style.borderColors[0],
+        style.borderStyles[0],
+        snapshot);
+  } else {
+    strokeBorderSides(style, outline.bounds, snapshot);
+  }
+}
+
+void pushFilters(const ViewStyle& style, GtkSnapshot* snapshot) {
+  // The last pushed applies first.
+  for (auto filter = style.filters.rbegin(); filter != style.filters.rend();
+       ++filter) {
+    switch (filter->kind) {
+      case ViewFilter::Kind::Blur:
+        gtk_snapshot_push_blur(snapshot, filter->blurRadius);
+        break;
+      case ViewFilter::Kind::ColorMatrix:
+        gtk_snapshot_push_color_matrix(
+            snapshot, &filter->colorMatrix, &filter->colorOffset);
+        break;
+      case ViewFilter::Kind::DropShadow:
+        gtk_snapshot_push_shadow(snapshot, &filter->shadow, 1);
+        break;
+    }
+  }
+}
+
+void popFilters(const ViewStyle& style, GtkSnapshot* snapshot) {
+  for (size_t count = 0; count < style.filters.size(); ++count) {
+    gtk_snapshot_pop(snapshot);
+  }
+}
+
+void snapshotOutline(
+    const ViewStyle& style,
+    const GskRoundedRect& outline,
+    GtkSnapshot* snapshot) {
+  const auto& line = style.outline;
+  if (line.width <= 0) {
+    return;
+  }
+  GskRoundedRect box = outline;
+  const float grow = -(line.offset + line.width);
+  gsk_rounded_rect_shrink(&box, grow, grow, grow, grow);
+  strokeBox(box, line.width, line.color, line.style, snapshot);
 }
 
 } // namespace rngtk

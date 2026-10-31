@@ -41,6 +41,8 @@ class ParagraphComponentView : public ComponentView {
   facebook::react::PangoLayoutPtr layout_;
   graphene_point_t origin_{};
   std::optional<graphene_rect_t> clip_;
+  // The text's shadow: the first its fragments set, for the whole paragraph.
+  std::optional<GskShadow> shadow_;
 };
 
 } // namespace rngtk

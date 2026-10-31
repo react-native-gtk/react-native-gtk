@@ -2,13 +2,13 @@
   {
     "name": "View",
     "status": "supported",
-    "notes": "Backgrounds, borders, rounded corners, box shadows, clipping, opacity, transforms",
+    "notes": "Backgrounds, linear and radial gradients filling the view, solid, dashed and dotted borders, outlines, rounded corners, box shadows, filters, clipping, opacity, transforms; mixBlendMode is not drawn",
     "screenshot": "views"
   },
   {
     "name": "Text",
     "status": "supported",
-    "notes": "Measured and drawn with Pango: styles, alignment, truncation, inline views, presses on nested Text",
+    "notes": "Measured and drawn with Pango: styles, alignment, truncation, shadows, inline views, presses on nested Text",
     "screenshot": "text"
   },
   {

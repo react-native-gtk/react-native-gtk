@@ -1,5 +1,9 @@
 #include "components/ParagraphComponentView.h"
 
+#include "mounting/ViewPropsConversions.h"
+
+#include <cmath>
+
 namespace rngtk {
 
 using namespace facebook::react;
@@ -43,6 +47,21 @@ void ParagraphComponentView::finalizeUpdates(UpdateMask updateMask) {
     clip_ = contentBox;
   }
   origin_ = contentBox.origin;
+  shadow_.reset();
+  for (const auto& fragment : data.attributedString.getFragments()) {
+    const auto& attributes = fragment.textAttributes;
+    if (!attributes.textShadowColor || !attributes.textShadowOffset) {
+      continue;
+    }
+    shadow_ = GskShadow{
+        .color = toGdkRGBA(attributes.textShadowColor, GdkRGBA{}),
+        .dx = static_cast<float>(attributes.textShadowOffset->width),
+        .dy = static_cast<float>(attributes.textShadowOffset->height),
+        .radius = std::isnan(attributes.textShadowRadius)
+            ? 0
+            : static_cast<float>(attributes.textShadowRadius)};
+    break;
+  }
   layout_ = textLayoutManager->createLayout(
       data.attributedString, paragraphAttributes, contentBox.size.width);
   gtk_widget_queue_draw(GTK_WIDGET(view_));
@@ -97,7 +116,13 @@ void ParagraphComponentView::snapshotContent(
   // Runs that set no color take the theme's text color.
   GdkRGBA themeColor;
   gtk_widget_get_color(GTK_WIDGET(view_), &themeColor);
+  if (shadow_) {
+    gtk_snapshot_push_shadow(snapshot, &*shadow_, 1);
+  }
   gtk_snapshot_append_layout(snapshot, layout_.get(), &themeColor);
+  if (shadow_) {
+    gtk_snapshot_pop(snapshot);
+  }
   gtk_snapshot_restore(snapshot);
   if (clip_) {
     gtk_snapshot_pop(snapshot);

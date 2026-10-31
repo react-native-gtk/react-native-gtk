@@ -148,6 +148,7 @@ const TEXT_VIEW_ERRORS = ['during size_allocate()'];
 const SCENARIOS: Scenario[] = [
   {name: 'views', screen: 'Views'},
   {name: 'shadows', screen: 'Shadows'},
+  {name: 'effects', screen: 'Effects'},
   {name: 'transforms', screen: 'Transforms'},
   // Late enough for every image to have loaded.
   {name: 'images', screen: 'Images', screenshotDelay: 3000},

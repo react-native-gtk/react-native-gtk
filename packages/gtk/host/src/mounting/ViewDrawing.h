@@ -22,17 +22,55 @@ struct ViewShadow {
   bool inset{false};
 };
 
+// How a border or outline draws its line.
+enum class LineStyle { Solid, Dotted, Dashed };
+
+// The line CSS's outline draws outside a view's box.
+struct ViewOutline {
+  float width{0};
+  float offset{0};
+  GdkRGBA color{};
+  LineStyle style{LineStyle::Solid};
+};
+
+// A gradient over a view's box: linear, from `from` to `to`, or radial, about
+// `from` with radii `radii`.
+struct ViewGradient {
+  bool radial{false};
+  graphene_point_t from{};
+  graphene_point_t to{};
+  graphene_size_t radii{};
+  std::vector<GskColorStop> stops;
+};
+
+// A filter over all a view draws, children included, as CSS's filter: one of
+// these, by `kind`.
+struct ViewFilter {
+  enum class Kind { Blur, ColorMatrix, DropShadow };
+  Kind kind{Kind::Blur};
+  float blurRadius{0};
+  graphene_matrix_t colorMatrix{};
+  graphene_vec4_t colorOffset{};
+  GskShadow shadow{};
+};
+
 // How a view draws itself, resolved from its props and layout.
 struct ViewStyle {
   GdkRGBA backgroundColor{};
+  // Over the background color. The first is drawn on top, as in CSS.
+  std::vector<ViewGradient> gradients;
   // In GSK order: top left, top right, bottom right, bottom left.
   std::array<graphene_size_t, 4> cornerRadii{};
   // In GSK order: top, right, bottom, left.
   std::array<float, 4> borderWidths{};
   std::array<GdkRGBA, 4> borderColors{};
+  std::array<LineStyle, 4> borderStyles{};
+  ViewOutline outline;
   // The first is drawn on top, as in CSS.
   std::vector<ViewShadow> shadows;
   bool clipsChildren{false};
+  // Applied first to last.
+  std::vector<ViewFilter> filters;
 };
 
 // The view's outline: its bounds with the style's rounded corners, scaled
@@ -61,6 +99,15 @@ void snapshotBackground(
     GtkSnapshot* snapshot);
 
 void snapshotBorder(
+    const ViewStyle& style,
+    const GskRoundedRect& outline,
+    GtkSnapshot* snapshot);
+
+// Starts drawing through the style's filters, which popFilters ends.
+void pushFilters(const ViewStyle& style, GtkSnapshot* snapshot);
+void popFilters(const ViewStyle& style, GtkSnapshot* snapshot);
+
+void snapshotOutline(
     const ViewStyle& style,
     const GskRoundedRect& outline,
     GtkSnapshot* snapshot);

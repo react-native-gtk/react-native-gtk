@@ -348,6 +348,7 @@ void rngtk_view_snapshot(GtkWidget* widget, GtkSnapshot* snapshot) {
       static_cast<float>(gtk_widget_get_height(widget)));
   const GskRoundedRect outline = rngtk::viewOutline(style, bounds);
 
+  rngtk::pushFilters(style, snapshot);
   // As CSS draws them: outer shadows below the background, and inset ones
   // above it, below the content.
   rngtk::snapshotBoxShadows(style, outline, /*inset=*/false, snapshot);
@@ -370,6 +371,8 @@ void rngtk_view_snapshot(GtkWidget* widget, GtkSnapshot* snapshot) {
 
   // Drawn over the children, as on iOS.
   rngtk::snapshotBorder(style, outline, snapshot);
+  rngtk::snapshotOutline(style, outline, snapshot);
+  rngtk::popFilters(style, snapshot);
 }
 
 // GTK shows a widget to assistive technologies once it has mapped, after its
