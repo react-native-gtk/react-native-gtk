@@ -83,3 +83,15 @@ React Native has not released key events (`onKeyDown`, `onKeyUp`) or `ref.focus(
 yet, so neither works.
 
 <Screenshot name="focus" alt="Focusable views reached with Tab by their position, with their focus and blur events" />
+
+## Known limitations
+
+**Resizing the window during a heavy update can leave a stale layout.** If the window's size
+changes while React commits, the root view can take the new size while the views in it keep
+the previous one. It lasts until a later commit lays the views out again, so it stays if none
+follows. It takes a large update and a resize at the same moment, as when many views re-render
+during a drag, and the window's first size is not affected.
+
+React Native tries a commit again when another one lands during it, here the new size. The
+children it tries again with were already laid out at the old size by the failed attempt, and
+are no longer dirty, so layout is skipped.

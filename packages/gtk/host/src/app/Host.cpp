@@ -220,9 +220,15 @@ void onActivate(GtkApplication* application, gpointer data) {
   if (host->loadFailed) {
     return;
   }
-  // At the default window size; the window reports its real size once it is
-  // shown.
-  host->surface->start();
+  // Once the window shows, whose real size then reaches the surface before
+  // React's first commit, rather than during it.
+  g_signal_connect(
+      host->window->window(),
+      "map",
+      G_CALLBACK(+[](GtkWidget* /*window*/, gpointer data) {
+        static_cast<Host*>(data)->surface->start();
+      }),
+      host);
   gtk_window_present(host->window->window());
 }
 
