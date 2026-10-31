@@ -254,6 +254,23 @@ void GtkMountingManager::mountPendingTransactions() {
   if (isMounting_) {
     return;
   }
+  // A size GTK gives a view inside another commits as GTK allocates it, which
+  // mounts at once, so its children are placed at the frames of that size. A
+  // transaction from JavaScript ahead of it may replace widgets, maybe those
+  // GTK is allocating, so they wait until it has.
+  bool fromJavaScriptAhead = false;
+  {
+    std::scoped_lock lock(pendingTransactionsMutex_);
+    fromJavaScriptAhead = pendingTransactions_.size() > 1;
+  }
+  if (fromJavaScriptAhead &&
+      runAfterNestedAllocation([weakThis = weak_from_this()] {
+        if (auto strongThis = weakThis.lock()) {
+          strongThis->mountPendingTransactions();
+        }
+      })) {
+    return;
+  }
   isMounting_ = true;
   while (true) {
     std::optional<PendingTransaction> next;

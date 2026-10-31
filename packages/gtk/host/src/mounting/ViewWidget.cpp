@@ -115,6 +115,8 @@ void rngtk_view_finalize(GObject* object) {
 
 // How many views GTK is allocating, one inside another. Main thread only.
 int allocationDepth = 0;
+// The outermost of them.
+GtkWidget* outermostAllocation = nullptr;
 
 void runDeferredResize(GdkFrameClock* clock, gpointer widget) {
   gtk_widget_queue_resize(GTK_WIDGET(widget));
@@ -271,7 +273,9 @@ void rngtk_view_size_allocate(
     int width,
     int height,
     int /*baseline*/) {
-  ++allocationDepth;
+  if (allocationDepth++ == 0) {
+    outermostAllocation = widget;
+  }
   auto* state = RNGTK_VIEW(widget)->state;
   // Before the children are placed: a new size commits on the main thread,
   // which mounts at once, so they are placed at the frames of that size.
@@ -757,6 +761,33 @@ std::optional<HitTestResult> hitTestView(
     return HitTestResult{.tag = state->tag, .point = point};
   }
   return std::nullopt;
+}
+
+bool runAfterNestedAllocation(std::function<void()> task) {
+  if (allocationDepth < 2) {
+    return false;
+  }
+  struct Deferred {
+    std::function<void()> task;
+    gulong handler;
+  };
+  auto* deferred = new Deferred{.task = std::move(task), .handler = 0};
+  // After GTK's own handler, which allocates the window.
+  deferred->handler = g_signal_connect_data(
+      gtk_widget_get_frame_clock(outermostAllocation),
+      "layout",
+      G_CALLBACK(+[](GdkFrameClock* clock, gpointer data) {
+        auto* deferred = static_cast<Deferred*>(data);
+        auto task = std::move(deferred->task);
+        g_signal_handler_disconnect(clock, deferred->handler);
+        task();
+      }),
+      deferred,
+      [](gpointer data, GClosure* /*closure*/) {
+        delete static_cast<Deferred*>(data);
+      },
+      G_CONNECT_AFTER);
+  return true;
 }
 
 void setViewFrame(RngtkView* view, const facebook::react::Rect& frame) {
