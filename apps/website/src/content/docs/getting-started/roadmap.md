@@ -1,63 +1,51 @@
 ---
 title: Roadmap
-description: What is planned next, from components and the ecosystem's packages to prebuilt hosts and Flatpak.
+description: The milestones that take React Native GTK to its first release, and what follows.
 sidebar:
   order: 4
 ---
 
-What works today is listed in the [components and APIs](/reference/components/) reference.
-This page collects what is planned.
+What works today is listed in the [components and APIs](/reference/components/) reference. This
+page collects what comes next, as outcomes, in order.
 
-## Components and APIs
+## A first app in minutes
 
-- **Text to assistive technologies by character and word** (`GtkAccessibleText`), and links
-  inside text (`GtkAccessibleHypertext`), as GTK's labels give them: today a `Text` is read
-  whole, by its name.
-- Apps receiving URLs through `Linking`.
-- `PlatformColor` for the theme's colors, such as `Button`'s, which follows the accent color.
-- Key events (`onKeyDown`, `onKeyUp`) and `ref.focus()` on views, once React Native releases
+Creating and running an app should take one command and very little waiting.
+
+- **A CLI** that creates a project with libadwaita, navigation and file-based routing, runs it, and
+  checks the system with `doctor`.
+- **A prebuilt host.** Today every app compiles the host and React Native's C++ core, which takes
+  about 35 minutes of CPU time the first time. Apps should compile only their own code.
+- **Performance numbers**, for long lists, memory and startup, measured and published.
+
+## Apps that feel at home
+
+What a real GNOME app needs.
+
+- **File-based routing**, following Expo Router's conventions: an `app/` directory, `_layout`,
+  `Link` and `useRouter`, on [the Adwaita navigators](/guides/navigation/).
+- **`PlatformColor`** for the theme's colors, which custom views need to follow the accent color
+  and dark mode. `Button` follows the accent color with it.
+- **Icons:** GNOME's icons, imported like any icon library's, such as `<EditFindIcon size={16} />`.
+- **Selectable text**, and text read by character and word to assistive technologies, with links
+  inside it (`GtkAccessibleText`, `GtkAccessibleHypertext`).
+- **Adwaita's components** that apps need: a clamp, preference rows and banners, toasts, and its
+  dialogs for `Alert` and `Modal`.
+- **Navigation transition events**, `transitionStart` and `transitionEnd`.
+- **Key events** (`onKeyDown`, `onKeyUp`) and `ref.focus()` on views, once React Native releases
   them (see [keyboard focus](/architecture/focus/)).
 
-## The ecosystem
+## Packages for the platform
 
-The packages grow to serve each kind of app:
+Each feature is a package of its own, with a JavaScript API like Expo's where that makes sense.
 
-- **GTK's own components**, in `@react-native-gtk/gtk`, next to React Native's, as React Native
-  for Windows ships Windows' own: menus and popovers, header bars, file dialogs. They work on
-  any desktop, so GTK apps and GNOME apps both use them.
-- **Desktop integration**, in a package of its own, such as `@react-native-gtk/portals`:
-  freedesktop's portals for opening files, notifications and opening URIs, which every
-  desktop implements, so cross-platform apps fit in on Linux too.
-- **A CLI**, `@react-native-gtk/cli`, with a template for each kind of app: Linux added to an
-  existing app, a new GTK app, and a new GNOME app.
-
-## Adwaita
-
-The [Adwaita package](/guides/adwaita/) gains Adwaita's components, a few at a time, after
-the toolbar view, the header bar, the navigation view, the view stack with its switchers and
-the navigation split view with its sidebar: a clamp, preference rows and banners.
-
-The package lives in this repository while the extension API changes, so one change updates
-both, and the tests cover both.
-
-## Navigation
-
-GNOME apps [navigate](/guides/navigation/) with libadwaita's own widgets, driven by React
-Navigation, as its `native-stack` is by `react-native-screens`. After the stack on the
-navigation view, the tabs on the view stack and the sidebar on the navigation split view,
-`@react-native-gtk/adwaita-navigation` gains **transition events**, `transitionStart` and
-`transitionEnd`, from the pages' showing and hiding.
-
-File-based routes, as Expo Router's, follow on top: Metro's `require.context` maps an `app/`
-directory to React Navigation's static configuration. Expo Router takes custom navigators
-(`withLayoutContext`), so these navigators fit its layouts once Expo's modules run on GTK.
-
-## Native packages
-
-The [extension API](/architecture/native-extensions/) grows as packages need it: a hook that
-hands a package the `GtkApplication*`, for GTK's own `startup`, `window-added` and `shutdown`
-signals, and public helpers such as `runOnMainThread`. These packages show how others map to
-it:
+- **Portals:** opening files, notifications, opening URIs and running in the background, then the
+  rest of freedesktop's portals.
+- **Secure storage**, through the system's secret service.
+- **Apps receiving URLs** through `Linking`.
+- **Native libraries:** [the extension API](/architecture/native-extensions/) grows as packages need
+  it, with a hook that hands a package the `GtkApplication*` for GTK's own `startup`,
+  `window-added` and `shutdown` signals. These packages show how others map to it:
 
 | Package | Components | Modules and hooks |
 | --- | --- | --- |
@@ -65,19 +53,29 @@ it:
 | GtkSourceView | `<CodeEditor>`: a `GtkSourceView` in a `GtkScrolledWindow`; text changes as events, as TextInput's | Languages and themes through a module |
 | Any GTK widget library (WebKitGTK, VTE, libshumate) | Leaf widgets as native children | Flatpak modules for libraries the runtime lacks |
 
-## Building and distributing
+## Shipping apps
 
-Today every app compiles the host and React Native's C++ core, from the `react-native` package
-it installs, which takes about 35 minutes of CPU time the first time.
+- **Flatpak**, the recommended way to ship, against the GNOME runtime. A package declares what it
+  needs in its `react-native.config.js`: Flatpak modules to build, such as GStreamer's GTK 4 video
+  sink, and permissions (`finish-args`), such as audio or the GPU. The app's manifest is generated
+  from those and its `app.json`, with its JavaScript and C++ sources for an offline build.
+- **Native distro packages** work too, for anyone with the required GTK and libadwaita.
 
-- **A `run-gtk` command**, which builds the app's native project and runs it, as `run-android`
-  and `run-ios` do.
-- **Flatpak.** Apps ship as Flatpaks, built against the GNOME and Freedesktop runtimes. A
-  package finds the system libraries it uses in its own `gtk/CMakeLists.txt`; the runtime
-  has GTK, libadwaita, GtkSourceView and GStreamer's base plugins, and a package declares the
-  rest in its `react-native.config.js`: Flatpak modules to build, such as GStreamer's GTK 4
-  video sink, and permissions (`finish-args`), such as audio or the GPU. The app's manifest is
-  generated from those and its `app.json`.
-- **A prebuilt host.** The core and the host are prebuilt against those runtimes, which give
-  them a stable ABI, and apps compile only their own packages.
-- **Publishing** the packages on npm, under the `@react-native-gtk` scope.
+## Docs for everyone
+
+- **A start guide and tutorial**, for people new to GTK, React or both.
+- **React Native for GTK developers:** what it is, what runs where, and why it isn't a webview.
+- **Component reference** with screenshots, and **copyable screens** for common layouts.
+- **Docs for agents:** each page as Markdown, an `llms.txt` index, the docs in the npm packages at
+  their version, and an `AGENTS.md` in new projects.
+
+## The first release
+
+Published on npm under the `@react-native-gtk` scope, as `0.88.0-beta.1`.
+
+## After it
+
+- **Compatibility:** React Native's RNTester running on GTK, as a public report of what works.
+- **More of React Native,** by what apps ask for, such as right-to-left layout and `LayoutAnimation`.
+- **What companies need,** from talking to them with something to show.
+- **ARM.**

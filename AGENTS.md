@@ -1,12 +1,15 @@
 # React Native GTK
 
-React Native for Linux, rendered with GTK 4, for three kinds of apps: cross-platform apps that
-add Linux, GTK apps, and GNOME apps. Its packages, under the `@react-native-gtk` scope:
-`@react-native-gtk/gtk`, the out-of-tree platform (`Platform.OS === 'gtk'`), which every app
-uses, `@react-native-gtk/adwaita`, which makes an app a GNOME app, and
-`@react-native-gtk/adwaita-navigation`, React Navigation's navigators on its widgets. What
-works on any GTK desktop, such as GTK's own components, belongs in `gtk`; what is GNOME's, in
-`adwaita`.
+Build native Linux apps with React Native, rendered with GTK 4. `DIRECTION.md` says who it's for
+and how to decide: read it before choosing what to build or how far to take it. What comes next is
+in `getting-started/roadmap.md`, in the docs. New apps default to libadwaita, its navigation and
+file-based routing.
+
+Its packages, under the `@react-native-gtk` scope: `@react-native-gtk/gtk`, the out-of-tree
+platform (`Platform.OS === 'gtk'`), which every app uses, `@react-native-gtk/adwaita`, libadwaita's
+components, and `@react-native-gtk/adwaita-navigation`, React Navigation's navigators on its
+widgets. What works on any GTK desktop, such as GTK's own components, belongs in `gtk`; what is
+GNOME's, in `adwaita`.
 
 How it works is documented in `apps/website/src/content/docs`: read
 `architecture/overview.md` and `architecture/host.md` before changing the host
@@ -25,7 +28,7 @@ scenarios and the development aids.
 | `packages/gtk/host` | The native host: `include/rngtk` (public API), `src` (private), `platform` (GTK versions of ReactCommon's platform code), `cmake` |
 | `packages/adwaita` | The Adwaita package |
 | `packages/adwaita-navigation` | The navigators on the Adwaita package's components, in JavaScript only |
-| `apps/playground`, `apps/tests` | The demo app, an Adwaita app, and the screenshot tests: their app, with the tests' native package, and their Adwaita app (`apps/tests/adwaita`) |
+| `apps/playground`, `apps/tests` | The demo app, an Adwaita app, and the screenshot tests: their app, with the tests' native package, their Adwaita app (`apps/tests/adwaita`), and the Weston module for real input (`apps/tests/weston-input`) |
 | `CMakeLists.txt` | The repository's build: the host, and each app's `gtk/` project, built as any app's is |
 | `apps/website` | The website and docs |
 
