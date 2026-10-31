@@ -5,7 +5,6 @@
   "scripts": {
     "gtk": "react-native run-gtk",
     "gtk:release": "react-native run-gtk --release",
-    "doctor": "react-native doctor-gtk",
     "start": "react-native start",
     "typecheck": "tsc"
   },

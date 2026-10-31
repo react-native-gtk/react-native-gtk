@@ -70,7 +70,7 @@ enough to start, and the result is a real GTK app, not a webview.
 | Router (planned) | File-based routing, with Expo Router's conventions |
 | Icons (planned) | GNOME's icons, imported like Lucide's and generated from its icon kit (CC0) |
 | Portals (planned) | Freedesktop's portals: files, notifications, opening URIs, background |
-| CLI (planned) | Creates a project, runs it, and checks the system with `doctor` |
+| CLI | Creates a project and runs it, first checking the system |
 
 The packages are MIT, so apps of any license can use them.
 
@@ -81,8 +81,8 @@ packages are released together with the same version.
 
 ## Requirements
 
-GTK 4.24, libadwaita 1.10, and x86_64 to start. `doctor` checks them and says what's missing.
-Flatpak apps get them from the GNOME runtime.
+GTK 4.24, libadwaita 1.10, and x86_64 to start. Running an app checks them and says what's
+missing. Flatpak apps get them from the GNOME runtime.
 
 ## Contributing
 

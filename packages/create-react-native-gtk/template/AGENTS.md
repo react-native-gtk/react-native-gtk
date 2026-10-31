@@ -6,9 +6,8 @@ A native Linux app built with React Native GTK: real GTK and libadwaita widgets,
 
 | Command | Purpose |
 | --- | --- |
-| `npm run gtk` | Build the app and run it, with Metro |
+| `npm run gtk` | Build the app and run it, with Metro. If this system lacks something, it says what, and stops |
 | `npm run gtk:release` | Build for release and run it |
-| `npm run doctor` | Check this system can build it. `npx react-native doctor-gtk --json` for JSON |
 | `npm run typecheck` | Type-check the app |
 | `npx react-native autolink-gtk --output <dir>` | Runs when the app is configured, to link native packages |
 

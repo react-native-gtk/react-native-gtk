@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
 
-const {checks} = require('./doctor');
+const {checks} = require('./checks');
 
 const METRO_PORT = 8081;
 
@@ -45,11 +45,15 @@ function fail(message) {
   process.exitCode = 1;
 }
 
-// What stops the build, explained, rather than CMake's or a compiler's errors.
+// What stops the build, explained, rather than CMake's or a compiler's errors,
+// and what won't stop it but will surprise, such as compiling the host.
 function canBuild(root) {
-  const failed = checks(root).filter(check => !check.ok);
-  for (const {name, detail, fix} of failed) {
-    console.error(`✗ ${name}: ${detail}\n    ${fix}`);
+  const results = checks(root);
+  const failed = results.filter(check => !check.ok);
+  for (const {name, ok, warning, detail, fix} of results) {
+    if (!ok || warning) {
+      console.error(`${ok ? '!' : '✗'} ${name}: ${detail}\n    ${fix}`);
+    }
   }
   if (failed.length > 0) {
     fail("\nThis system can't build the app yet.");

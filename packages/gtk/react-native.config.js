@@ -24,6 +24,5 @@ module.exports = {
     require('./cli/autolink'),
     require('./cli/init'),
     require('./cli/run'),
-    require('./cli/doctor').command,
   ],
 };

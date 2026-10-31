@@ -136,9 +136,7 @@ function main() {
 Created ${options.name}. To run it:
 
   cd ${options.name}${options.install ? '' : `\n  ${manager} install\n  npx react-native init-gtk`}
-  npm run gtk
-
-If anything is missing, \`npm run doctor\` says what.`);
+  npm run gtk`);
 }
 
 main();

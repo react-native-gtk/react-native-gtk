@@ -24,7 +24,7 @@ scenarios and the development aids.
 | Path | Contents |
 | --- | --- |
 | `packages/gtk/overrides.json`, `src-gtk/` | The `.gtk.js` variants the sync adds to react-native's JavaScript |
-| `packages/gtk/cli`, `template/` | The CLI's `gtk` platform: `run-gtk`, `doctor-gtk`, `init-gtk` and `autolink-gtk`, and the app's `gtk/` template |
+| `packages/gtk/cli`, `template/` | The CLI's `gtk` platform: `run-gtk`, `init-gtk` and `autolink-gtk`, and the app's `gtk/` template |
 | `packages/gtk/host` | The native host: `include/rngtk` (public API), `src` (private), `platform` (GTK versions of ReactCommon's platform code), `cmake` |
 | `packages/create-react-native-gtk` | `npm create react-native-gtk`, and the new app's template |
 | `packages/host-linux-x64`, `packages/gtk/scripts/package-prebuilt.mts` | The prebuilt host apps use rather than compiling it (`guides/contributing.md`) |

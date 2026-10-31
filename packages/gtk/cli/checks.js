@@ -1,6 +1,6 @@
 /**
- * `react-native doctor-gtk`: checks that this system can build and run the app,
- * and says what to do about what it can't. `--json` is for tools and agents.
+ * Checks that this system can build and run the app, and says what to do about
+ * what it can't.
  */
 
 'use strict';
@@ -197,37 +197,4 @@ function checks(root) {
   ];
 }
 
-/**
- * @param {string[]} _argv
- * @param {import('@react-native-community/cli-types').Config} ctx
- * @param {{json?: boolean}} args
- */
-function doctor(_argv, ctx, args) {
-  const results = checks(ctx.root);
-  const ok = results.every(result => result.ok);
-  if (args.json) {
-    console.log(JSON.stringify({ok, checks: results}, null, 2));
-  } else {
-    for (const {name, ok: passed, warning, detail, fix} of results) {
-      const mark = !passed ? '✗' : warning ? '!' : '✓';
-      console.log(`${mark} ${name}: ${detail}`);
-      if (!passed || warning) {
-        console.log(`    ${fix}`);
-      }
-    }
-    console.log(
-      ok ? '\nThis system can build the app.' : "\nThis system can't build the app yet.",
-    );
-  }
-  process.exitCode = ok ? 0 : 1;
-}
-
-module.exports = {
-  checks,
-  command: {
-    name: 'doctor-gtk',
-    description: 'Checks that this system can build and run the app.',
-    func: doctor,
-    options: [{name: '--json', description: 'Prints the results as JSON'}],
-  },
-};
+module.exports = {checks};

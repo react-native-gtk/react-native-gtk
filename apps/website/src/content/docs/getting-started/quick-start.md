@@ -18,16 +18,10 @@ takes seconds, as a prebuilt host means it compiles only your app's own code.
 ## What you need
 
 Node.js, Clang, CMake, Ninja, and GTK 4.24, libadwaita 1.10, libsoup 3 and glycin 2 with their
-development files. To check your system:
+development files. `npm run gtk` checks for them first, and if any is missing, it lists what to
+install and stops.
 
-```sh
-npm run doctor
-```
-
-It lists what's missing, and how to install it where it knows how. `npm run gtk` checks too, and
-stops with the same explanation.
-
-If the prebuilt host can't run on your system, `doctor` says so, and the first build compiles it
+If the prebuilt host can't run on your system, it says so, and the first build compiles the host
 from source, which takes several minutes.
 
 ## Commands
@@ -36,7 +30,6 @@ from source, which takes several minutes.
 | --- | --- |
 | `npm run gtk` | Build the app and run it, with Metro |
 | `npm run gtk:release` | Build for release and run it |
-| `npm run doctor` | Check this system can build it |
 | `npm run typecheck` | Type-check the app |
 
 A new app's `AGENTS.md` tells AI agents these commands, and how to see what the app shows.
