@@ -15,6 +15,7 @@
 
 'use strict';
 
+const fs = require('node:fs');
 const path = require('node:path');
 
 const {generateSpecs, writeIfChanged} = require('./codegen');
@@ -43,6 +44,34 @@ function windowSizeLines(window) {
   return Object.entries(fields)
     .filter(([key]) => window[key] != null)
     .map(([key, field]) => `  app.${field} = ${window[key]};`);
+}
+
+// The files under `dir` that codegen reads.
+function sourceFiles(dir) {
+  return fs.readdirSync(dir, {withFileTypes: true}).flatMap(entry => {
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      return entry.name === 'node_modules' ? [] : sourceFiles(file);
+    }
+    return /\.(js|jsx|ts|tsx)$/.test(entry.name) ? [file] : [];
+  });
+}
+
+/**
+ * The files of a package that decide what autolinking writes, so that it runs
+ * again when they change, as Android's autolinking declares its inputs.
+ */
+function packageInputs({dependency, gtk}) {
+  const config = path.join(dependency.root, 'react-native.config.js');
+  return [
+    path.join(dependency.root, 'package.json'),
+    ...(fs.existsSync(config) ? [config] : []),
+    ...(gtk.codegenConfig != null
+      ? sourceFiles(
+          path.join(dependency.root, gtk.codegenConfig.jsSrcsDir ?? '.'),
+        )
+      : []),
+  ];
 }
 
 /**
@@ -90,7 +119,16 @@ function autolink(_argv, ctx, args) {
       'endif()',
     );
   }
+  const appConfig = path.join(ctx.root, 'react-native.config.js');
   cmake.push(
+    '',
+    '# What this file depends on: autolinking runs again when it changes.',
+    'set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS',
+    ...[
+      ...(fs.existsSync(appConfig) ? [appConfig] : []),
+      ...packages.flatMap(packageInputs),
+    ].map(file => `  ${cmakePath(file)}`),
+    ')',
     '',
     'set(RNGTK_LINKED_LIBRARIES',
     ...packages.map(({gtk}) => `  ${gtk.cmakeTarget}`),
