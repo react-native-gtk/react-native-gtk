@@ -6,7 +6,7 @@
     "gtk": "react-native run-gtk",
     "gtk:release": "react-native run-gtk --release",
     "start": "react-native start",
-    "typecheck": "tsc"
+    "typecheck": "generate-route-types && tsc"
   },
   "dependencies": {
     "@react-native-gtk/adwaita": "0.0.0-react-native-gtk",

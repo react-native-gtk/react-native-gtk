@@ -8,8 +8,8 @@ import {
 } from 'react';
 import {type GestureResponderEvent, Text, type TextProps} from 'react-native';
 
-import type {Href} from './href';
 import {router} from './router';
+import type {Href} from './typedRoutes';
 
 type LinkProps = Omit<TextProps, 'children' | 'onPress'> & {
   href: Href;

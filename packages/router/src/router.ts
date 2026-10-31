@@ -5,7 +5,6 @@ import {
 } from '@react-navigation/native';
 
 import {
-  type Href,
   matchHref,
   type MatchedRoute,
   parseHref,
@@ -13,6 +12,7 @@ import {
   sameNameParams,
 } from './href';
 import {containerRef, relativeBase, store} from './store';
+import type {Href, UntypedHref} from './typedRoutes';
 
 // React Navigation's params that show the rest of the routes, from a route.
 export function nestedParams(routes: MatchedRoute[]): object {
@@ -63,7 +63,7 @@ function dispatchTo(
 
 // Acts in the deepest navigator that already shows the routes' start, where they
 // part from what's in focus.
-function go(href: Href, kind: Kind) {
+function go(href: UntypedHref, kind: Kind) {
   const {path, query} = parseHref(href, relativeBase());
   const routes = matchHref(store.root!, path, query);
   let state = containerRef.getRootState() as NavigationState;

@@ -30,4 +30,6 @@ Look at the screenshot to check what you changed.
 - Each file in `app/` is a route, with Expo Router's conventions (`_layout`, `index`, `[id]`,
   `[...rest]`, `(group)`, `+not-found`). `@react-native-gtk/router` has `Stack`, `Tabs`, `Sidebar`,
   `Slot`, `Link`, `Redirect`, `router`, `useRouter`, `useLocalSearchParams` and `usePathname`.
+- Routes are typed: `npm run typecheck` fails on an href with no route. Read a route's params with
+  `useLocalSearchParams<'/notes/[id]'>()`.
 - Set a text color, following `useColorScheme()`: text is black unless you do.

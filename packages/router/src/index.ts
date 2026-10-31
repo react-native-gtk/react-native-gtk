@@ -13,7 +13,8 @@ export {
   useRouter,
   useSegments,
 } from './hooks';
-export type {Href, Params} from './href';
+export type {Params} from './href';
+export type {Href} from './typedRoutes';
 export {withLayoutContext} from './layout';
 export {Link, Redirect} from './Link';
 export {Sidebar, Stack, Tabs} from './navigators';

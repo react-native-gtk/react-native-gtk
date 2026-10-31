@@ -3,6 +3,6 @@
   "compilerOptions": {
     "types": []
   },
-  "include": ["**/*.ts", "**/*.tsx"],
+  "include": ["**/*.ts", "**/*.tsx", ".react-native-gtk/*.d.ts"],
   "exclude": ["**/node_modules", "build"]
 }

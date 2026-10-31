@@ -114,6 +114,30 @@ its one child. `Redirect` replaces its page as soon as it's focused.
 
 `useFocusEffect`, `useIsFocused`, `useNavigation` and `usePreventRemove` are React Navigation's.
 
+## Typed routes
+
+A wrong href is a type error:
+
+```tsx
+<Link href="/settings" />                         // A route.
+router.push('/notes/1?tag=work');                 // A route, with a query.
+router.push({pathname: '/notes/[id]', params: {id: 1}});
+
+router.push('/setting');                          // Error: no such route.
+router.push({pathname: '/notes/[id]'});           // Error: it needs its id.
+
+const {id} = useLocalSearchParams<'/notes/[id]'>();    // id: string
+const {path} = useLocalSearchParams<'/docs/[...path]'>(); // path: string[]
+```
+
+The router generates the types from `app/`, in `.react-native-gtk/routes.d.ts`, which isn't
+committed: while Metro runs, as `withRouter` watches the directory, and on `npm run typecheck`,
+which runs `generate-route-types` first. Without that file, any href type-checks.
+
+A dynamic segment is any text to the type checker, so `/notes/1/2` type-checks though it's no route,
+and so does a relative href, as those depend on the page they're used from. Both lead to the
+`+not-found` page if they match nothing.
+
 ## Adding it to an app
 
 Add `@react-native-gtk/router`, with `@react-native-gtk/adwaita-navigation`, its peers, and
@@ -122,12 +146,14 @@ the entry point:
 
 ```js
 // metro.config.js
-const {getDefaultConfig, mergeConfig} = require('@react-native/metro-config');
+const {getDefaultConfig} = require('@react-native/metro-config');
+const {withRouter} = require('@react-native-gtk/router/metro');
 
-module.exports = mergeConfig(getDefaultConfig(__dirname), {
-  transformer: {unstable_allowRequireContext: true},
-});
+module.exports = withRouter(getDefaultConfig(__dirname));
 ```
+
+Add `.react-native-gtk/*.d.ts` to `include` in `tsconfig.json`, and `.react-native-gtk/` to
+`.gitignore`, and run `generate-route-types` before type-checking.
 
 ```js
 // index.js

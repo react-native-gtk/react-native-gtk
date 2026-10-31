@@ -131,6 +131,8 @@ function main() {
   if (options.install) {
     run(manager, ['install'], directory);
     run('npx', ['--no-install', 'react-native', 'init-gtk'], directory);
+    // So that an editor knows the routes before the app first runs.
+    run('npx', ['--no-install', 'generate-route-types'], directory);
   }
   console.log(`
 Created ${options.name}. To run it:

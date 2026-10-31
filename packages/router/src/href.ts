@@ -5,15 +5,9 @@ import {
   NOT_FOUND,
   type RouteNode,
 } from './routes';
+import type {SearchParams, UntypedHref} from './typedRoutes';
 
-export type Params = Record<string, string | string[]>;
-
-export type Href =
-  | string
-  | {
-      pathname: string;
-      params?: Record<string, string | number | (string | number)[]>;
-    };
+export type Params = SearchParams;
 
 // A route of the chain, from the root layout's screen to the page, that an
 // href leads to. Each has all its params, as a layout may use them too.
@@ -39,7 +33,7 @@ function addQuery(params: Params, name: string, value: string) {
 // An href's path, resolved against the directory it's relative to, and its
 // query.
 export function parseHref(
-  href: Href,
+  href: UntypedHref,
   base: string[],
 ): {path: string[]; query: Params} {
   const query: Params = {};
