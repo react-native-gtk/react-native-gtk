@@ -749,6 +749,17 @@ async function main() {
   if (bundle) {
     for (const appDir of new Set(scenarios.map(appDirectory))) {
       run('pnpm', ['-s', 'bundle:gtk'], {cwd: appDir, stdio: 'inherit'});
+      // As a release build runs it, as bytecode.
+      const script = path.join(appDir, 'build/index.gtk.bundle');
+      run(path.join(buildDir, 'hermes/bin/hermesc'), [
+        '-emit-binary',
+        '-O',
+        '-w',
+        '-out',
+        `${script}.hbc`,
+        script,
+      ], {});
+      fs.renameSync(`${script}.hbc`, script);
     }
   }
   fs.rmSync(RESULTS_DIR, {recursive: true, force: true});

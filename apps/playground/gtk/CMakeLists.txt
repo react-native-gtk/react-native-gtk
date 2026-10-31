@@ -72,12 +72,18 @@ option(RNGTK_BUNDLE "Bundle the app's JavaScript, rather than load it from Metro
   ${bundle_default})
 if(RNGTK_BUNDLE)
   set(bundle_dir "${CMAKE_CURRENT_BINARY_DIR}/${data_dir}")
-  # Every build, as Metro knows what the bundle depends on.
+  # Every build, as Metro knows what the bundle depends on. As Android and
+  # iOS, the app runs it as bytecode, which starts without parsing it.
   add_custom_target(Playground-bundle ALL
     COMMAND npx --no-install react-native bundle --platform gtk --dev false
-      --entry-file index.js --bundle-output "${bundle_dir}/index.gtk.bundle"
+      --entry-file index.js --bundle-output "${CMAKE_CURRENT_BINARY_DIR}/index.gtk.js"
       --assets-dest "${bundle_dir}"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${bundle_dir}"
+    COMMAND hermes-engine::hermesc -emit-binary -O -w
+      -out "${bundle_dir}/index.gtk.bundle"
+      "${CMAKE_CURRENT_BINARY_DIR}/index.gtk.js"
     WORKING_DIRECTORY "${app_dir}"
     VERBATIM)
+  add_dependencies(Playground-bundle hermes-engine::hermesc)
   install(DIRECTORY "${bundle_dir}/" DESTINATION "${data_dir}")
 endif()

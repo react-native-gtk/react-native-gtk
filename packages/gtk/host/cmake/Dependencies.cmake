@@ -250,8 +250,8 @@ ExternalProject_Add(hermes_build
     -DJSI_DIR=${REACT_COMMON_DIR}/jsi
     -DHERMES_ENABLE_DEBUGGER=${hermes_enable_debugger}
     -DHERMESVM_HEAP_HV_MODE=HEAP_HV_PREFER32
-  BUILD_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target hermesvm
-  BUILD_BYPRODUCTS "${hermes_library}"
+  BUILD_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target hermesvm hermesc
+  BUILD_BYPRODUCTS "${hermes_library}" "${hermes_binary_dir}/bin/hermesc"
   INSTALL_COMMAND ""
   USES_TERMINAL_BUILD ON)
 
@@ -260,6 +260,12 @@ set_target_properties(hermes-engine::hermesvm PROPERTIES
   IMPORTED_LOCATION "${hermes_library}"
   INTERFACE_INCLUDE_DIRECTORIES "${hermes_headers_dir}")
 add_dependencies(hermes-engine::hermesvm hermes_build)
+# What compiles an app's bundle to bytecode, built from the same source, so
+# it gives the bytecode that this Hermes runs.
+add_executable(hermes-engine::hermesc IMPORTED GLOBAL)
+set_target_properties(hermes-engine::hermesc PROPERTIES
+  IMPORTED_LOCATION "${hermes_binary_dir}/bin/hermesc")
+add_dependencies(hermes-engine::hermesc hermes_build)
 
 # --- Codegen ------------------------------------------------------------------
 

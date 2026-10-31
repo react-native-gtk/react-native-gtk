@@ -48,7 +48,9 @@ Unlike GTK's widgets, React Native's layout gives the window no minimum size, so
 least size the app's screens fit in: GNOME's apps fit 360 by 294, and an Adwaita app's
 window is at least 360 by 200 without one. A development build, the default (`-DCMAKE_BUILD_TYPE=Debug`), loads the app from
 Metro; others, such as `-DCMAKE_BUILD_TYPE=Release`, bundle its JavaScript and assets into
-`share/MyApp`, next to `bin/`, and run the bundle (`-DRNGTK_BUNDLE` overrides it).
+`share/MyApp`, next to `bin/`, compile the bundle to Hermes bytecode, as Android and iOS do, with
+a `hermesc` built from the same source as the app's Hermes, and run that (`-DRNGTK_BUNDLE`
+overrides it).
 
 `cmake --install build/gtk` installs the executable, the bundle and the host's shared
 libraries in the prefix the build is configured with (`-DCMAKE_INSTALL_PREFIX`), and, with an
