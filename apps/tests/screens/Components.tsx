@@ -2,6 +2,7 @@ import {useEffect, useState} from 'react';
 import * as ReactNative from 'react-native';
 import {
   Button,
+  Clipboard,
   FlatList,
   KeyboardAvoidingView,
   Pressable,
@@ -35,16 +36,19 @@ function exportsThatThrow(): string[] {
 // errors. Buttons at (24, 24), (24, 72) (disabled) and (24, 120) (colored);
 // the first counts its presses in the line at y 168. A Pressable, 40 by 40
 // at (300, 24), takes presses 20 outside its frame too, also counted there.
-// The list of exports that throw is at y 192, and the other components are
-// from y 240.
+// The list of exports that throw is at y 192, what Clipboard gives back at
+// y 216, and the other components are from y 240.
 export default function Components() {
   const [presses, setPresses] = useState(0);
   const [throwing] = useState(exportsThatThrow);
+  const [clipboard, setClipboard] = useState('');
   useEffect(() => {
     StatusBar.setBarStyle('dark-content');
     StatusBar.setHidden(false);
     Vibration.vibrate(1);
     Vibration.cancel();
+    Clipboard.setString('Copied text');
+    Clipboard.getString().then(setClipboard);
   }, []);
   return (
     <View style={styles.screen}>
@@ -67,6 +71,7 @@ export default function Components() {
       <Text style={[styles.line, {top: 192}]}>
         Throw when accessed: {throwing.join(', ')}
       </Text>
+      <Text style={[styles.line, {top: 216}]}>Clipboard: {clipboard}</Text>
       <View style={styles.others}>
         <SafeAreaView style={styles.box} />
         <KeyboardAvoidingView style={styles.box} behavior="padding" />

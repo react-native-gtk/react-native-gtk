@@ -95,6 +95,7 @@ add_library(rngtk_host STATIC
   src/modules/AnimatedModule.cpp
   src/modules/AppStateModule.cpp
   src/modules/AppearanceModule.cpp
+  src/modules/ClipboardModule.cpp
   src/modules/DeviceInfoModule.cpp
   src/modules/ExceptionsManagerModule.cpp
   src/modules/LinkingModule.cpp

@@ -58,6 +58,11 @@
     "notes": "Do nothing, as a desktop has no status bar and nothing to vibrate, so apps that use them run unchanged"
   },
   {
+    "name": "Clipboard",
+    "status": "supported",
+    "notes": "Text, on the display's clipboard"
+  },
+  {
     "name": "Keyboard focus",
     "status": "supported",
     "notes": "focusable and tabIndex views, Tab by position as in GTK, onFocus and onBlur, Enter and Space to press",
