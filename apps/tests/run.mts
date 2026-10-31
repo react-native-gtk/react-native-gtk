@@ -184,6 +184,9 @@ const SCENARIOS: Scenario[] = [
   },
   {name: 'controls', screen: 'Controls', accessibility: true},
   {name: 'alert', screen: 'Alerts', click: '104,44'},
+  {name: 'alert-prompt', screen: 'Alerts', click: '104,100'},
+  // OK, in the dialog.
+  {name: 'alert-prompt-ok', screen: 'Alerts', click: '104,100;170,170'},
   {name: 'alert-choice', screen: 'Alerts', click: '104,44;200,110'},
   // A full-screen modal that slides up, and its events once it closes.
   {name: 'modal', screen: 'Modal', click: '104,44'},

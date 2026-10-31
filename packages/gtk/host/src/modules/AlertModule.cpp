@@ -1,6 +1,7 @@
 #include "modules/AlertModule.h"
 
 #include "app/AppWindow.h"
+#include "modules/AlertPrompt.h"
 #include "runtime/MainThread.h"
 
 #include <glog/logging.h>
@@ -54,9 +55,10 @@ void AlertModule::alertWithArgs(
     jsi::Runtime& rt,
     jsi::Object args,
     AsyncCallback<int, std::string> callback) {
-  if (const auto type = stringProperty(rt, args, "type");
-      type && *type != "default") {
-    LOG(WARNING) << "Alert.prompt's text fields are not supported on GTK yet";
+  const auto type = stringProperty(rt, args, "type").value_or("default");
+  // iOS's two fields for a login and a password are all it has of that kind.
+  if (type == "login-password") {
+    LOG(WARNING) << "Alert.prompt's login-password is not supported on GTK";
     return;
   }
   const auto title = stringProperty(rt, args, "title").value_or("");
@@ -79,6 +81,15 @@ void AlertModule::alertWithArgs(
                   button.getProperty(rt, key.c_str()).getString(rt).utf8(rt)});
     }
   }
+  // As iOS: a prompt without buttons has Cancel and OK. OK is key 0, which
+  // Alert.prompt's callback takes.
+  bool defaultPromptButtons = false;
+  if (type != "default" && buttons.empty()) {
+    buttons = {
+        AlertButton{.key = 1, .label = "Cancel"},
+        AlertButton{.key = 0, .label = "OK"}};
+    defaultPromptButtons = true;
+  }
   const auto indexOfKey = [&buttons](const std::optional<std::string>& key) {
     for (size_t i = 0; key && i < buttons.size(); ++i) {
       if (buttons[i].key == std::atoi(key->c_str())) {
@@ -87,11 +98,41 @@ void AlertModule::alertWithArgs(
     }
     return -1;
   };
-  const int cancelButton =
-      indexOfKey(stringProperty(rt, args, "cancelButtonKey"));
-  const int defaultButton =
-      indexOfKey(stringProperty(rt, args, "preferredButtonKey"));
+  const int cancelButton = defaultPromptButtons
+      ? 0
+      : indexOfKey(stringProperty(rt, args, "cancelButtonKey"));
+  const int defaultButton = defaultPromptButtons
+      ? 1
+      : indexOfKey(stringProperty(rt, args, "preferredButtonKey"));
   // GtkAlertDialog has no style for destructiveButtonKey's button.
+
+  if (type != "default") {
+    AlertPrompt prompt{
+        .title = title,
+        .message = message,
+        .defaultValue = stringProperty(rt, args, "defaultValue").value_or(""),
+        .secure = type == "secure-text",
+        .cancelButton = cancelButton,
+        .defaultButton = defaultButton};
+    std::vector<int> keys;
+    for (const auto& button : buttons) {
+      prompt.buttons.push_back(button.label);
+      keys.push_back(button.key);
+    }
+    runOnMainThread([prompt = std::move(prompt),
+                     keys = std::move(keys),
+                     callback = std::move(callback)]() mutable {
+      showAlertPrompt(
+          prompt,
+          [keys = std::move(keys), callback = std::move(callback)](
+              int button, const std::string& text) mutable {
+            if (button >= 0 && button < static_cast<int>(keys.size())) {
+              callback.call(keys[button], text);
+            }
+          });
+    });
+    return;
+  }
 
   runOnMainThread([title,
                    message,

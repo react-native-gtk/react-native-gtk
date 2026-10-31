@@ -13,7 +13,7 @@ This page collects what is planned.
 - **Text to assistive technologies by character and word** (`GtkAccessibleText`), and links
   inside text (`GtkAccessibleHypertext`), as GTK's labels give them: today a `Text` is read
   whole, by its name.
-- `Alert.prompt`'s text fields, and apps receiving URLs through `Linking`.
+- Apps receiving URLs through `Linking`.
 - Key events (`onKeyDown`, `onKeyUp`) and `ref.focus()` on views, once React Native releases
   them (see [keyboard focus](/architecture/focus/)).
 

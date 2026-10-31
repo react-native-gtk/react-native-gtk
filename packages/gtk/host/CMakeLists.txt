@@ -92,6 +92,7 @@ add_library(rngtk_host STATIC
   src/input/SurfaceTouchHandler.cpp
   src/modules/AccessibilityManagerModule.cpp
   src/modules/AlertModule.cpp
+  src/modules/AlertPrompt.cpp
   src/modules/AnimatedModule.cpp
   src/modules/AppStateModule.cpp
   src/modules/AppearanceModule.cpp
