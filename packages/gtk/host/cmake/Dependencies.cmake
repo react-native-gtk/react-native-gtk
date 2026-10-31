@@ -17,7 +17,7 @@ set(RNGTK_DOWNLOADS_DIR "${CMAKE_BINARY_DIR}/downloads" CACHE PATH
 set(RNGTK_THIRD_PARTY_DIR "${CMAKE_BINARY_DIR}/third-party")
 
 # Hermes must match the version React Native was released with.
-set(RNGTK_HERMES_VERSION "hermes-v260318099.0.2")
+set(RNGTK_HERMES_VERSION "hermes-v260318099.0.5")
 
 # Downloads an archive and extracts its single top-level directory to
 # `destination`. Skips both steps when `destination` already holds that
@@ -217,7 +217,7 @@ set(hermes_binary_dir "${CMAKE_BINARY_DIR}/hermes")
 set(hermes_headers_dir "${RNGTK_THIRD_PARTY_DIR}/hermes-headers")
 rngtk_fetch_archive(hermes
   https://github.com/facebook/hermes/archive/refs/tags/${RNGTK_HERMES_VERSION}.tar.gz
-  67eeca37ed86ed7593523977a495a41b5ec2271fdd0db006b86f79c06cc6a27b
+  3b40de638bb564005618d2fdadb8c0772358fc132fbf506060275fb3cb8891e3
   "${hermes_source_dir}")
 
 # Hermes' public headers, without its copy of JSI: React Native's is used.

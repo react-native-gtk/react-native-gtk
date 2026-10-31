@@ -1,5 +1,5 @@
 {
-  "baseVersion": "0.88.0",
+  "baseVersion": "0.88.1",
   "copies": {
     "Libraries/Alert/RCTAlertManager.gtk.js": "Libraries/Alert/RCTAlertManager.ios.js",
     "Libraries/Components/AccessibilityInfo/legacySendAccessibilityEvent.gtk.js": "Libraries/Components/AccessibilityInfo/legacySendAccessibilityEvent.ios.js",
