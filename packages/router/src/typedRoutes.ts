@@ -17,7 +17,10 @@ type HrefParams<Params> = {
     ? HrefValue[]
     : HrefValue;
 };
-export type HrefQuery = Record<string, HrefValue | HrefValue[]>;
+export type HrefQuery = Record<
+  string,
+  HrefValue | HrefValue[] | null | undefined
+>;
 
 type Path = {
   [Route in keyof RouteTable]: RouteTable[Route] extends GeneratedRoute
@@ -26,11 +29,15 @@ type Path = {
 }[keyof RouteTable];
 type Relative = `./${string}` | `../${string}`;
 
+// What leaves the app, for the desktop to open.
+type External = `${string}://${string}` | `mailto:${string}` | `tel:${string}`;
+
 type TypedStringHref =
   | Path
   | `${Path}?${string}`
   | `${Path}#${string}`
-  | Relative;
+  | Relative
+  | External;
 
 type TypedObjectHref =
   | {

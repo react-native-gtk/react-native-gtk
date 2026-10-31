@@ -20,6 +20,16 @@ router.push('/notes/1?tag=a');
 router.push('/(tabs)/settings');
 router.navigate('./other');
 router.replace('../other');
+// To other apps.
+router.push('https://example.org/x');
+router.push('mailto:a@example.org');
+router.dismissTo('/settings');
+// A shared group's routes, by either group, and a layout without an index.
+router.push('/shared');
+router.push('/(left)/shared');
+router.push('/(right)/shared');
+router.push('/account');
+router.push('/account/profile');
 // As objects, with params in the path and the query.
 router.push({pathname: '/settings'});
 router.push({pathname: '/settings', params: {tag: 'a'}});
@@ -44,6 +54,12 @@ export const links = (
 
 // @ts-expect-error No such route.
 router.push('/setting');
+// @ts-expect-error No such group.
+router.push('/(middle)/shared');
+// @ts-expect-error Another platform's file.
+router.push('/phone');
+// @ts-expect-error No such route.
+router.dismissTo('/nope');
 // @ts-expect-error No such route, though one starts the same.
 router.push('/settings/more');
 // @ts-expect-error No such route.

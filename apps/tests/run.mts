@@ -880,6 +880,14 @@ const SCENARIOS: Scenario[] = [
     screen: 'RouterStart',
     app: 'adwaita',
   },
+  // How the router navigates, case by case, which takes a while: the screen
+  // says how many passed, and each that failed.
+  {
+    name: 'router-conformance',
+    screen: 'RouterConformance',
+    app: 'adwaita',
+    screenshotDelay: 45000,
+  },
   // A person's click on a Link, through Wayland.
   {
     name: 'router-input',

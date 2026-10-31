@@ -2,6 +2,7 @@ import {
   catchAllParam,
   dynamicParam,
   isGroup,
+  isNotFound,
   NOT_FOUND,
   type RouteNode,
 } from './routes';
@@ -11,7 +12,15 @@ export type Params = SearchParams;
 
 // A route of the chain, from the root layout's screen to the page, that an
 // href leads to. Each has all its params, as a layout may use them too.
-export type MatchedRoute = {name: string; params: Params};
+export type MatchedRoute = {
+  name: string;
+  params: Params;
+  // The screen the route's layout has below the others, if any.
+  anchor?: string;
+};
+
+// The param with what matches no route, in a +not-found's.
+const NOT_FOUND_PARAM = 'not-found';
 
 const decode = (value: string) => {
   try {
@@ -30,6 +39,12 @@ function addQuery(params: Params, name: string, value: string) {
   }
 }
 
+// What leaves the app, for the desktop to open.
+export function isExternalHref(href: UntypedHref) {
+  const text = typeof href === 'string' ? href : href.pathname;
+  return /^([\w+.-]+:\/\/|mailto:|tel:)/.test(text);
+}
+
 // An href's path, resolved against the directory it's relative to, and its
 // query.
 export function parseHref(
@@ -38,7 +53,7 @@ export function parseHref(
 ): {path: string[]; query: Params} {
   const query: Params = {};
   let pathname: string;
-  let substitutions: Params = {};
+  const substitutions: Params = {};
   if (typeof href === 'string') {
     const [withoutHash] = href.split('#');
     const [path, search] = withoutHash.split('?');
@@ -50,9 +65,11 @@ export function parseHref(
   } else {
     pathname = href.pathname;
     for (const [name, value] of Object.entries(href.params ?? {})) {
-      substitutions[name] = Array.isArray(value)
-        ? value.map(String)
-        : String(value);
+      if (value != null) {
+        substitutions[name] = Array.isArray(value)
+          ? value.map(String)
+          : String(value);
+      }
     }
   }
   const path = pathname.startsWith('/') ? [] : [...base];
@@ -77,7 +94,7 @@ export function parseHref(
 }
 
 type Candidate = {
-  routes: {name: string}[];
+  nodes: RouteNode[];
   params: Params;
   // How specific each part of the path's match is, for choosing between them.
   scores: number[];
@@ -86,6 +103,7 @@ type Candidate = {
 const STATIC = 3;
 const DYNAMIC = 2;
 const CATCH_ALL = 1;
+const FIRST_SCREEN = 1;
 const FALLBACK = 0;
 
 // How a screen's name matches the start of the path, if it does.
@@ -97,7 +115,7 @@ function matchName(node: RouteNode, path: string[]) {
     const catchAll = catchAllParam(segment);
     const dynamic = dynamicParam(segment);
     if (segment === NOT_FOUND) {
-      params.notFound = path.slice(index);
+      params[NOT_FOUND_PARAM] = path.slice(index);
       scores.push(...path.slice(index).map(() => FALLBACK), FALLBACK);
       index = path.length;
     } else if (isGroup(segment)) {
@@ -131,6 +149,9 @@ function matchName(node: RouteNode, path: string[]) {
   return {params, scores, rest: path.slice(index)};
 }
 
+const hasPages = (node: RouteNode) =>
+  node.children?.some(child => !isNotFound(child.name)) ?? false;
+
 function candidates(node: RouteNode, path: string[]): Candidate[] {
   const found: Candidate[] = [];
   for (const child of node.children ?? []) {
@@ -140,51 +161,99 @@ function candidates(node: RouteNode, path: string[]): Candidate[] {
     }
     if (child.children == null) {
       if (match.rest.length === 0) {
-        found.push({
-          routes: [{name: child.name}],
-          params: match.params,
-          scores: match.scores,
-        });
+        found.push({nodes: [child], params: match.params, scores: match.scores});
       }
       continue;
     }
     for (const inner of candidates(child, match.rest)) {
       found.push({
-        routes: [{name: child.name}, ...inner.routes],
+        nodes: [child, ...inner.nodes],
         params: {...match.params, ...inner.params},
         scores: [...match.scores, ...inner.scores],
+      });
+    }
+    // A layout without an index shows its navigator's first screen.
+    if (match.rest.length === 0 && hasPages(child)) {
+      found.push({
+        nodes: [child],
+        params: match.params,
+        scores: [...match.scores, FIRST_SCREEN],
       });
     }
   }
   return found;
 }
 
-function isMoreSpecific(a: number[], b: number[]) {
+// How one match's scores compare to another's: above zero if it's more specific.
+function compareScores(a: number[], b: number[]) {
   for (let i = 0; i < Math.max(a.length, b.length); i++) {
     const difference = (a[i] ?? -1) - (b[i] ?? -1);
     if (difference !== 0) {
-      return difference > 0;
+      return difference;
     }
   }
-  return false;
+  return 0;
+}
+
+// How many of a match's segments are where the app is now.
+function sharedSegments(candidate: Candidate, focused: string[]) {
+  const segments = candidate.nodes.flatMap(node => node.segments);
+  let shared = 0;
+  while (
+    shared < segments.length &&
+    shared < focused.length &&
+    segments[shared] === focused[shared]
+  ) {
+    shared++;
+  }
+  return shared;
 }
 
 // The routes an href leads to: the most specific match, as static parts win
-// over dynamic ones, and those over catch-alls. The nearest +not-found has what
-// matches nothing, and the root always has one.
+// over dynamic ones, and those over catch-alls; among equals, the one nearest
+// where the app is, so that a shared route stays in its group. The nearest
+// +not-found has what matches nothing, and the root always has one.
+//
+// No routes means the root's navigator's first screen, for a root without an
+// index.
 export function matchHref(
   root: RouteNode,
   path: string[],
   query: Params,
+  focused: string[] = [],
 ): MatchedRoute[] {
+  const all = candidates(root, path);
+  if (path.length === 0 && hasPages(root)) {
+    all.push({nodes: [], params: {}, scores: [FIRST_SCREEN]});
+  }
   let best: Candidate | null = null;
-  for (const candidate of candidates(root, path)) {
-    if (best == null || isMoreSpecific(candidate.scores, best.scores)) {
+  for (const candidate of all) {
+    const difference = best == null ? 1 : compareScores(candidate.scores, best.scores);
+    if (
+      difference > 0 ||
+      (difference === 0 &&
+        sharedSegments(candidate, focused) > sharedSegments(best!, focused))
+    ) {
       best = candidate;
     }
   }
-  const {routes, params} = best!;
-  return routes.map(({name}) => ({name, params: {...query, ...params}}));
+  const {nodes, params} = best!;
+  for (const name of Object.keys(params)) {
+    if (name in query) {
+      console.warn(
+        `The href to /${path.join('/')} gives the param "${name}" in its ` +
+          'path and its query: the path wins.',
+      );
+    }
+  }
+  return nodes.map(node => {
+    const anchor = node.anchor();
+    return {
+      name: node.name,
+      params: {...query, ...params},
+      ...(anchor != null ? {anchor} : {}),
+    };
+  });
 }
 
 // The path a route's name stands for, with its params.
@@ -194,7 +263,7 @@ export function pathOfRoute(name: string, params: Params | undefined): string[] 
     const catchAll = catchAllParam(segment);
     const dynamic = dynamicParam(segment);
     if (segment === NOT_FOUND) {
-      path.push(...[params?.notFound ?? []].flat());
+      path.push(...[params?.[NOT_FOUND_PARAM] ?? []].flat());
     } else if (catchAll != null) {
       path.push(...[params?.[catchAll] ?? []].flat());
     } else if (dynamic != null) {

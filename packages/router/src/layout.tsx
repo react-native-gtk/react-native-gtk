@@ -10,7 +10,7 @@ import {
   useMemo,
 } from 'react';
 
-import type {RouteNode} from './routes';
+import {isNotFound, type RouteNode} from './routes';
 
 // The route whose file is rendered: a layout's navigator takes its screens from
 // it.
@@ -80,6 +80,13 @@ export function withLayoutContext<
       throw new Error('A navigator of the router must be in a _layout file.');
     }
     const routes = node.children;
+    const anchor = node.anchor();
+    if (anchor != null && !routes.some(route => route.name === anchor)) {
+      throw new Error(
+        `The layout's anchor is "${anchor}", which has no file. Its screens: ` +
+          routes.map(route => route.name).join(', '),
+      );
+    }
     const screens = useMemo(() => {
       const configured = new Map<string, ScreenProps<Options>>();
       Children.forEach(children, child => {
@@ -106,7 +113,7 @@ export function withLayoutContext<
             name={route.name}
             component={routeComponent(route)}
             options={
-              route.name.startsWith('+') && options == null
+              isNotFound(route.name) && options == null
                 ? optionsOfInternalScreen
                 : options
             }
@@ -114,7 +121,11 @@ export function withLayoutContext<
         );
       });
     }, [children, routes]);
-    return <Navigator {...props}>{screens}</Navigator>;
+    return (
+      <Navigator {...(anchor != null ? {initialRouteName: anchor} : {})} {...props}>
+        {screens}
+      </Navigator>
+    );
   }
 
   Layout.Screen = Screen as <Name extends string>(

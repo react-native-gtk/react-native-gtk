@@ -47,6 +47,9 @@ jobs:
       - name: Type-check
         run: pnpm typecheck
 
+      - name: Test the router's matching
+        run: pnpm test:router
+
       - name: Restore downloads
         uses: actions/cache@v6
         with:

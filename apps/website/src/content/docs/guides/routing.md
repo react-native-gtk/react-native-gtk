@@ -28,11 +28,15 @@ app/
 | `index` | The directory's own path. |
 | `[id]` | One segment of the path, as a param. |
 | `[...path]` | One or more segments, as an array. |
-| `(group)` | A directory that adds nothing to the path, to give pages a layout. |
+| `(group)` | A directory that adds nothing to the path, to give pages a layout. `(a,b)` is both groups, with the same files. |
+| `page.gtk.tsx` | The file for this platform, over `page.tsx`. `.ios`, `.android`, `.web` and `.native` files are left out, for an app shared with other platforms. |
 | `_layout` | The directory's layout: a navigator, whose screens are the files around it. A directory without one adds to its files' names in the layout above, such as `notes/[id]`. |
-| `+not-found` | What matches nothing below this directory. Without one, the router shows its own page. |
+| `+not-found` | What matches nothing below this directory, with it in the `not-found` param. Without one, the router shows its own page. |
 
-Static segments win over dynamic ones, and those over catch-alls. Each file exports its component
+Static segments win over dynamic ones, and those over catch-alls. Among routes that match equally,
+as the same page in two groups, an href stays in the group the app is in, unless it names one, as
+`/(two)/post`. A directory with a layout but no index shows its navigator's first screen, and so does
+a root without one. Two files of one route are an error. Each file exports its component
 as its default. Don't name a segment `screen` or `params` in a directory with a layout: React
 Navigation uses those names to show nested screens.
 
@@ -76,6 +80,13 @@ export default function Note() {
 
 To use another navigator in a layout, pass React Navigation's to `withLayoutContext`.
 
+A layout's anchor is the screen a stack keeps below any other, so that going back from a page opened
+directly leads to it:
+
+```tsx
+export const unstable_settings = {anchor: 'index'};
+```
+
 ## Navigating
 
 ```tsx
@@ -87,8 +98,9 @@ import {Link, Redirect, router, useRouter} from '@react-native-gtk/router';
 <Redirect href="/login" />
 ```
 
-An href is absolute or relative to the page in focus (`./other`, `../other`), and what isn't in the
-path becomes query params. `Link` shows its children as text, or with `asChild` gives its press to
+An href is absolute or relative to the directory of the file in focus (`./other`, `../other`), and
+what isn't in the path becomes query params. An href to another app (`https://`, `mailto:`) opens it,
+through [`Linking`](https://reactnative.dev/docs/linking). `Link` shows its children as text, or with `asChild` gives its press to
 its one child. `Redirect` replaces its page as soon as it's focused.
 
 `router`, which `useRouter` also returns, works from anywhere:
@@ -97,9 +109,10 @@ its one child. `Redirect` replaces its page as soon as it's focused.
 | --- | --- |
 | `navigate(href)` | To that page: back to it if the stack has it, or a new one if not, as `Link` does. |
 | `push(href)` | A new page, even if the stack has it. |
-| `replace(href)` | That page instead of the one shown. |
+| `replace(href)` | That page instead of the one shown, which leaves the history. |
+| `dismissTo(href)` | Back to that page if the stack has it, or `replace`: never a new page on top. |
 | `back()`, `canGoBack()` | Back, by the navigators' own rules, and whether there's anywhere to go. |
-| `dismiss(count)`, `dismissAll()` | Pops pages from the stack in focus. |
+| `dismiss(count)`, `dismissAll()`, `canDismiss()` | Pops pages from the stack in focus, and whether it has any to pop. |
 | `setParams(params)` | Changes the page's params. |
 
 ## Hooks
@@ -137,6 +150,21 @@ which runs `generate-route-types` first. Without that file, any href type-checks
 A dynamic segment is any text to the type checker, so `/notes/1/2` type-checks though it's no route,
 and so does a relative href, as those depend on the page they're used from. Both lead to the
 `+not-found` page if they match nothing.
+
+## Coming from Expo Router
+
+The conventions and the API are Expo Router's, tested against its cases, with these differences:
+
+- `./other` in an `index` file is the file beside it, as in any other file, so there's no
+  `relativeToDirectory`.
+- A layout's anchor always applies, so there's no `withAnchor`.
+- Navigating before the first render waits for it, rather than throwing.
+- A layout or root without an index shows its first screen, rather than `+not-found`.
+- `navigate` goes back to a page the stack has, and `tabBarHidden` or `sidebarHidden` hides a screen,
+  rather than `href: null`.
+- An array in an href's params stays an array.
+- There are no server features, and nothing specific to the web. `Stack.Protected`, typed `name`s in
+  `Stack.Screen`, and `dangerouslySingular` aren't there yet: use `Redirect` for a login.
 
 ## Adding it to an app
 

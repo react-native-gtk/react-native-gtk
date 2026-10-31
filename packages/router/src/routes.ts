@@ -3,7 +3,10 @@ import type {ComponentType} from 'react';
 // What Metro's require.context gives for the app's directory.
 export type RouteContext = {
   keys(): string[];
-  (id: string): {default?: ComponentType<any>};
+  (id: string): {
+    default?: ComponentType<any>;
+    unstable_settings?: {anchor?: string};
+  };
 };
 
 // A screen of a layout: a file, or a directory with a _layout, whose screens
@@ -13,11 +16,15 @@ export type RouteNode = {
   name: string;
   segments: string[];
   load: () => ComponentType<any>;
+  // The screen a layout's stack has below any other it shows.
+  anchor: () => string | undefined;
   children: RouteNode[] | null;
 };
 
+type RouteFile = {key: string; forThisPlatform: boolean};
+
 type Directory = {
-  files: Map<string, string>;
+  files: Map<string, RouteFile>;
   directories: Map<string, Directory>;
 };
 
@@ -31,6 +38,54 @@ export const dynamicParam = (segment: string) =>
 
 export const NOT_FOUND = '+not-found';
 
+export const isNotFound = (name: string) =>
+  name.split('/').at(-1) === NOT_FOUND;
+
+const PLATFORM_SUFFIX = /\.(gtk|ios|android|web|native)$/;
+
+// A shared group, `(a,b)`, is each of its groups, with the same files.
+function expandSharedGroups(parts: string[]): string[][] {
+  return parts.reduce<string[][]>(
+    (paths, part) =>
+      paths.flatMap(path =>
+        isGroup(part)
+          ? part
+              .slice(1, -1)
+              .split(',')
+              .map(group => [...path, `(${group.trim()})`])
+          : [[...path, part]],
+      ),
+    [[]],
+  );
+}
+
+function addFile(
+  root: Directory,
+  parts: string[],
+  name: string,
+  file: RouteFile,
+) {
+  let directory = root;
+  for (const part of parts) {
+    let next = directory.directories.get(part);
+    if (next == null) {
+      next = {files: new Map(), directories: new Map()};
+      directory.directories.set(part, next);
+    }
+    directory = next;
+  }
+  const other = directory.files.get(name);
+  if (other?.forThisPlatform === file.forThisPlatform) {
+    throw new Error(
+      `The route files "${other.key}" and "${file.key}" conflict on the route ` +
+        `"/${[...parts, name].join('/')}". Remove or rename one of them.`,
+    );
+  }
+  if (other == null || file.forThisPlatform) {
+    directory.files.set(name, file);
+  }
+}
+
 function directoryTree(context: RouteContext): Directory {
   const root: Directory = {files: new Map(), directories: new Map()};
   for (const key of context.keys()) {
@@ -38,18 +93,25 @@ function directoryTree(context: RouteContext): Directory {
       continue;
     }
     const parts = key.replace(/^\.\//, '').split('/');
-    const file = parts.pop()!.replace(/\.[jt]sx?$/, '');
-    let directory = root;
-    for (const part of parts) {
-      let next = directory.directories.get(part);
-      if (next == null) {
-        next = {files: new Map(), directories: new Map()};
-        directory.directories.set(part, next);
-      }
-      directory = next;
+    const base = parts.pop()!.replace(/\.[jt]sx?$/, '');
+    const platform = base.match(PLATFORM_SUFFIX)?.[1];
+    const file = base.replace(PLATFORM_SUFFIX, '');
+    if (platform != null && platform !== 'gtk') {
+      continue;
     }
-    if (!file.startsWith('+') || file === NOT_FOUND) {
-      directory.files.set(file, key);
+    if (isGroup(file)) {
+      throw new Error(
+        `Invalid route ${key}: a route can't end with a (group).`,
+      );
+    }
+    const isSpecial =
+      (file.startsWith('+') && file !== NOT_FOUND) ||
+      parts.some(part => part.startsWith('+'));
+    if (isSpecial) {
+      continue;
+    }
+    for (const path of expandSharedGroups(parts)) {
+      addFile(root, path, file, {key, forThisPlatform: platform === 'gtk'});
     }
   }
   return root;
@@ -90,13 +152,14 @@ function screens(
   prefix: string,
 ): RouteNode[] {
   const nodes: RouteNode[] = [];
-  for (const [file, key] of directory.files) {
+  for (const [file, {key}] of directory.files) {
     if (file !== '_layout') {
       const name = prefix + file;
       nodes.push({
         name,
         segments: name.split('/'),
         load: loader(context, key),
+        anchor: () => undefined,
         children: null,
       });
     }
@@ -110,7 +173,8 @@ function screens(
       nodes.push({
         name,
         segments: name.split('/'),
-        load: loader(context, layout),
+        load: loader(context, layout.key),
+        anchor: () => context(layout.key).unstable_settings?.anchor,
         children: sorted(screens(context, child, '')),
       });
     }
@@ -138,13 +202,16 @@ export function routeTree(
       name: NOT_FOUND,
       segments: [NOT_FOUND],
       load: () => defaults.notFound,
+      anchor: () => undefined,
       children: null,
     });
   }
   return {
     name: '',
     segments: [],
-    load: layout == null ? () => defaults.layout : loader(context, layout),
+    load: layout == null ? () => defaults.layout : loader(context, layout.key),
+    anchor: () =>
+      layout == null ? undefined : context(layout.key).unstable_settings?.anchor,
     children,
   };
 }

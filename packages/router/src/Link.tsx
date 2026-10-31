@@ -16,6 +16,8 @@ type LinkProps = Omit<TextProps, 'children' | 'onPress'> & {
   // Pushes a new page, or replaces the one shown, rather than navigating.
   push?: boolean;
   replace?: boolean;
+  // Goes back to the page if the stack has it, or replaces the one shown.
+  dismissTo?: boolean;
   // Gives what the link does to its one child, such as a Pressable or a
   // Button, rather than showing it as text.
   asChild?: boolean;
@@ -27,6 +29,7 @@ export function Link({
   href,
   push,
   replace,
+  dismissTo,
   asChild,
   onPress,
   children,
@@ -39,6 +42,8 @@ export function Link({
     }
     if (replace) {
       router.replace(href);
+    } else if (dismissTo) {
+      router.dismissTo(href);
     } else if (push) {
       router.push(href);
     } else {

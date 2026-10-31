@@ -41,10 +41,7 @@ export function useGlobalSearchParams<
 
 // The path in focus, without groups or the query.
 export function usePathname(): string {
-  return useSyncExternalStore(
-    subscribe,
-    () => `/${currentPath().map(encodeURIComponent).join('/')}`,
-  );
+  return useSyncExternalStore(subscribe, () => `/${currentPath().join('/')}`);
 }
 
 // The files' path in focus, with groups and dynamic segments as they're named.

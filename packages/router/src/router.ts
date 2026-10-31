@@ -3,26 +3,78 @@ import {
   type NavigationState,
   StackActions,
 } from '@react-navigation/native';
+import {Linking} from 'react-native';
 
 import {
+  isExternalHref,
   matchHref,
   type MatchedRoute,
   parseHref,
   type Params,
   sameNameParams,
 } from './href';
-import {containerRef, relativeBase, store} from './store';
+import {containerRef, focusedSegments, relativeBase, store} from './store';
 import type {Href, UntypedHref} from './typedRoutes';
 
-// React Navigation's params that show the rest of the routes, from a route.
+// React Navigation's params that show the rest of the routes, from a route. A
+// layout with an anchor keeps it below the screen: `initial: false`.
 export function nestedParams(routes: MatchedRoute[]): object {
   const [route, ...rest] = routes;
-  return rest.length === 0
-    ? route.params
-    : {...route.params, screen: rest[0].name, params: nestedParams(rest)};
+  if (rest.length === 0) {
+    return route.params;
+  }
+  return {
+    ...route.params,
+    screen: rest[0].name,
+    params: nestedParams(rest),
+    ...(route.anchor != null ? {initial: false} : {}),
+  };
 }
 
-type Kind = 'navigate' | 'push' | 'replace';
+type Kind = 'navigate' | 'push' | 'replace' | 'dismissTo';
+
+// The tab instead of the one shown, which leaves the tabs' history: the action
+// is one, as a later one would act on the state before it.
+function replaceTab(
+  state: NavigationState,
+  name: string,
+  params: object,
+  dispatch: (action: object) => void,
+) {
+  const index = state.routes.findIndex(route => route.name === name);
+  if (index < 0) {
+    return;
+  }
+  const focused = state.routes[state.index].key;
+  const target = state.routes[index].key;
+  const history = (state.history as {type: string; key?: string}[]).filter(
+    entry => entry.key !== focused && entry.key !== target,
+  );
+  dispatch(
+    CommonActions.reset({
+      ...state,
+      index,
+      routes: state.routes.map((route, i) =>
+        i === index ? {...route, params} : route,
+      ),
+      history: [...history, {type: 'route', key: target}],
+    } as never),
+  );
+}
+
+// The page's index in a stack: the last with that route and its params.
+function indexInStack(state: NavigationState, route: MatchedRoute) {
+  for (let index = state.routes.length - 1; index >= 0; index--) {
+    const other = state.routes[index];
+    if (
+      other.name === route.name &&
+      sameNameParams(route.name, other.params, route.params)
+    ) {
+      return index;
+    }
+  }
+  return -1;
+}
 
 function dispatchTo(
   state: NavigationState,
@@ -34,39 +86,46 @@ function dispatchTo(
   const dispatch = (action: object) =>
     containerRef.dispatch({...action, target: state.key} as never);
   if (state.type !== 'stack') {
-    dispatch(CommonActions.navigate(name, params));
-  } else if (kind === 'push') {
-    dispatch(StackActions.push(name, params));
-  } else if (kind === 'replace') {
-    dispatch(StackActions.replace(name, params));
-  } else {
-    // Back to that page if the stack has it, or a new one: another note isn't
-    // the note shown.
-    let found = state.routes.length - 1;
-    while (
-      found >= 0 &&
-      (state.routes[found].name !== name ||
-        !sameNameParams(name, state.routes[found].params, routes[0].params))
-    ) {
-      found--;
-    }
-    if (found < 0) {
-      dispatch(StackActions.push(name, params));
+    if (kind === 'replace') {
+      replaceTab(state, name, params, dispatch);
     } else {
-      if (found < state.index) {
-        dispatch(StackActions.pop(state.index - found));
-      }
       dispatch(CommonActions.navigate(name, params));
     }
+    return;
   }
+  if (kind === 'push') {
+    dispatch(StackActions.push(name, params));
+    return;
+  }
+  if (kind === 'replace') {
+    dispatch(StackActions.replace(name, params));
+    return;
+  }
+  // Back to that page if the stack has it: another note isn't the note shown.
+  const found = indexInStack(state, routes[0]);
+  if (found < 0) {
+    dispatch(
+      kind === 'dismissTo'
+        ? StackActions.replace(name, params)
+        : StackActions.push(name, params),
+    );
+    return;
+  }
+  if (found < state.index) {
+    dispatch(StackActions.pop(state.index - found));
+  }
+  dispatch(CommonActions.navigate(name, params));
 }
 
 // Acts in the deepest navigator that already shows the routes' start, where they
 // part from what's in focus.
 function go(href: UntypedHref, kind: Kind) {
   const {path, query} = parseHref(href, relativeBase());
-  const routes = matchHref(store.root!, path, query);
+  let routes = matchHref(store.root!, path, query, focusedSegments());
   let state = containerRef.getRootState() as NavigationState;
+  if (routes.length === 0) {
+    routes = [{name: state.routeNames[0], params: {}}];
+  }
   let depth = 0;
   while (depth < routes.length - 1) {
     const focused = state.routes[state.index];
@@ -104,13 +163,39 @@ function whenReady(action: () => void) {
   }
 }
 
+function open(href: Href, kind: Kind) {
+  if (isExternalHref(href as UntypedHref)) {
+    const url = typeof href === 'string' ? href : (href as {pathname: string}).pathname;
+    Linking.openURL(url);
+  } else {
+    whenReady(() => go(href as UntypedHref, kind));
+  }
+}
+
+// The deepest stack in focus, if any.
+function focusedStack() {
+  let state = containerRef.getRootState() as NavigationState | undefined;
+  let stack: NavigationState | null = null;
+  while (state != null) {
+    if (state.type === 'stack') {
+      stack = state;
+    }
+    state = state.routes[state.index].state as NavigationState | undefined;
+  }
+  return stack;
+}
+
 export const router = {
-  // To that page: back to it if the stack has it, or pushed if not.
-  navigate: (href: Href) => whenReady(() => go(href, 'navigate')),
+  // To that page: back to it if the stack has it, or pushed if not. An href to
+  // another app, such as `https://`, opens it.
+  navigate: (href: Href) => open(href, 'navigate'),
   // A new page, even if the stack has it.
-  push: (href: Href) => whenReady(() => go(href, 'push')),
+  push: (href: Href) => open(href, 'push'),
   // That page instead of the one shown.
-  replace: (href: Href) => whenReady(() => go(href, 'replace')),
+  replace: (href: Href) => open(href, 'replace'),
+  // Back to that page if the stack has it, or that page instead of the one
+  // shown: never a new page on top.
+  dismissTo: (href: Href) => open(href, 'dismissTo'),
   back: () => whenReady(() => containerRef.goBack()),
   canGoBack: () => containerRef.isReady() && containerRef.canGoBack(),
   // Pops pages from the stack in focus.
@@ -118,6 +203,8 @@ export const router = {
     whenReady(() => containerRef.dispatch(StackActions.pop(count))),
   dismissAll: () =>
     whenReady(() => containerRef.dispatch(StackActions.popToTop())),
+  canDismiss: () =>
+    containerRef.isReady() && (focusedStack()?.index ?? 0) > 0,
   setParams: (params: Params) =>
     whenReady(() => containerRef.setParams(params as never)),
 };

@@ -13,17 +13,20 @@ import {routeTree, type RouteContext} from './routes';
 import {Slot} from './Slot';
 import {containerRef, notifyStateChange, store} from './store';
 
-function initialState(routes: MatchedRoute[]): PartialState<NavigationState> {
+// The state that shows the routes, with the anchor of a layout below its screen.
+function initialState(
+  routes: MatchedRoute[],
+  anchor: string | undefined,
+): PartialState<NavigationState> {
   const [route, ...rest] = routes;
-  return {
-    routes: [
-      {
-        name: route.name,
-        params: route.params,
-        state: rest.length > 0 ? initialState(rest) : undefined,
-      },
-    ],
+  const shown = {
+    name: route.name,
+    params: route.params,
+    state: rest.length > 0 ? initialState(rest, route.anchor) : undefined,
   };
+  return anchor != null && anchor !== route.name
+    ? {index: 1, routes: [{name: anchor}, shown]}
+    : {routes: [shown]};
 }
 
 type Props = {
@@ -41,7 +44,11 @@ export function RouterRoot({context, initialHref = '/'}: Props) {
     const initial = matchHref(tree, path, query);
     store.root = tree;
     store.initial = initial;
-    return {Root: routeComponent(tree), state: initialState(initial)};
+    return {
+      Root: routeComponent(tree),
+      state:
+        initial.length > 0 ? initialState(initial, tree.anchor()) : undefined,
+    };
   }, [context, initialHref]);
   return (
     <NavigationContainer

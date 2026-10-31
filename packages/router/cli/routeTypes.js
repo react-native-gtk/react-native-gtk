@@ -15,24 +15,55 @@ const catchAll = segment => segment.match(/^\[\.\.\.(.+)\]$/)?.[1] ?? null;
 const dynamic = segment =>
   catchAll(segment) == null ? (segment.match(/^\[(.+)\]$/)?.[1] ?? null) : null;
 
-// Each page's segments, relative to the directory: no layouts, nor the
-// router's special files.
+// A file's route name, or null for another platform's file.
+function routeFileName(file) {
+  const base = file.replace(/\.[jt]sx?$/, '');
+  const platform = base.match(/\.(gtk|ios|android|web|native)$/)?.[1];
+  return platform != null && platform !== 'gtk'
+    ? null
+    : base.replace(/\.gtk$/, '');
+}
+
+// A shared group, `(a,b)`, is each of its groups.
+const expand = part =>
+  isGroup(part)
+    ? part
+        .slice(1, -1)
+        .split(',')
+        .map(group => `(${group.trim()})`)
+    : [part];
+
+// Each page's segments, relative to the directory: no layouts, nor the router's
+// special files, but a layout without an index, which shows its first screen.
 function pages(directory, segments = []) {
   const found = [];
   const entries = fs
     .readdirSync(directory, {withFileTypes: true})
     .sort((a, b) => a.name.localeCompare(b.name));
+  const names = new Set();
   for (const entry of entries) {
     if (entry.isDirectory()) {
-      found.push(
-        ...pages(path.join(directory, entry.name), [...segments, entry.name]),
-      );
+      if (!entry.name.startsWith('+')) {
+        for (const part of expand(entry.name)) {
+          found.push(
+            ...pages(path.join(directory, entry.name), [...segments, part]),
+          );
+        }
+      }
     } else if (/\.[jt]sx?$/.test(entry.name) && !entry.name.endsWith('.d.ts')) {
-      const name = entry.name.replace(/\.[jt]sx?$/, '');
-      if (name !== '_layout' && !name.startsWith('+')) {
-        found.push(name === 'index' ? segments : [...segments, name]);
+      const name = routeFileName(entry.name);
+      if (name != null) {
+        names.add(name);
       }
     }
+  }
+  for (const name of names) {
+    if (name !== '_layout' && !name.startsWith('+')) {
+      found.push(name === 'index' ? segments : [...segments, name]);
+    }
+  }
+  if (names.has('_layout') && !names.has('index')) {
+    found.push(segments);
   }
   return found;
 }
