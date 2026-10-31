@@ -129,10 +129,14 @@ Point ScrollViewComponentView::contentOffset() const {
 void ScrollViewComponentView::scrollTo(Point offset, bool animated) {
   stopScrollAnimation();
   if (!animated) {
-    gtk_adjustment_set_value(
-        gtk_scrolled_window_get_hadjustment(scrolledWindow_), offset.x);
-    gtk_adjustment_set_value(
-        gtk_scrolled_window_get_vadjustment(scrolledWindow_), offset.y);
+    if (state_) {
+      scrollWithinContent(offset);
+    } else {
+      gtk_adjustment_set_value(
+          gtk_scrolled_window_get_hadjustment(scrolledWindow_), offset.x);
+      gtk_adjustment_set_value(
+          gtk_scrolled_window_get_vadjustment(scrolledWindow_), offset.y);
+    }
     return;
   }
   const auto current = contentOffset();
@@ -193,11 +197,7 @@ void ScrollViewComponentView::setScrollEnabled(bool enabled) {
   g_object_unref(controllers);
 }
 
-void ScrollViewComponentView::applyPendingContentOffset() {
-  if (!pendingContentOffset_ || !state_) {
-    return;
-  }
-  const auto offset = *pendingContentOffset_;
+void ScrollViewComponentView::scrollWithinContent(Point offset) {
   const auto& content = state_->getData().contentBoundingRect.size;
   const auto& frame = layoutMetrics_.frame.size;
   const auto configure =
@@ -221,6 +221,14 @@ void ScrollViewComponentView::applyPendingContentOffset() {
       offset.y,
       content.height,
       frame.height);
+}
+
+void ScrollViewComponentView::applyPendingContentOffset() {
+  if (!pendingContentOffset_ || !state_) {
+    return;
+  }
+  const auto offset = *pendingContentOffset_;
+  scrollWithinContent(offset);
   const auto current = contentOffset();
   if (current.x == offset.x && current.y == offset.y) {
     pendingContentOffset_.reset();

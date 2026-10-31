@@ -40,6 +40,10 @@ class ScrollViewComponentView : public ComponentView {
  private:
   facebook::react::Point contentOffset() const;
 
+  // Sets the scrolled window's bounds to the content's size in the shadow tree,
+  // which it only knows once GTK has allocated the viewport, and scrolls to
+  // `offset`, or as close as that size allows.
+  void scrollWithinContent(facebook::react::Point offset);
   // Scrolls so `offset` of the content is at the top left, or as close as the
   // content allows.
   void scrollTo(facebook::react::Point offset, bool animated);
