@@ -1,0 +1,282 @@
+/**
+ * Measures a release build: startup, memory, the time to mount many views, idle
+ * CPU and scrolling a long list, each in a new process, in a headless Weston.
+ *
+ * Usage: node apps/benchmarks/run.mts [--build=DIR] [--runs=N] [--only=TEXT]
+ *        [--scroll=MS] [--renderer=NAME]
+ *
+ * --build     The release build (default: build/release at the repository root).
+ * --runs      How many times to run each scenario; the median is shown (default 3).
+ * --only      Runs the scenarios whose names have this in them.
+ * --scroll    How long to scroll the long list, in milliseconds (default 5000).
+ * --renderer  GSK_RENDERER (default: vulkan, on Mesa's software driver, as the
+ *             screenshot tests). Headless, so frame times are not a GPU's.
+ */
+
+import childProcess from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+
+const option = (name: string, fallback: string) =>
+  process.argv.find(arg => arg.startsWith(`--${name}=`))?.split('=')[1] ??
+  fallback;
+
+type Scenario = {
+  name: string;
+  kind: 'empty' | 'views' | 'text' | 'list';
+  count: number;
+  scrollMs?: number;
+};
+
+const LONG_SCROLL_MS = Number(option('scroll', '5000'));
+
+const ALL_SCENARIOS: Scenario[] = [
+  {name: 'empty', kind: 'empty', count: 0},
+  {name: '1,000 views', kind: 'views', count: 1000},
+  {name: '5,000 views', kind: 'views', count: 5000},
+  {name: '1,000 texts', kind: 'text', count: 1000},
+  {name: '5,000 texts', kind: 'text', count: 5000},
+  {name: 'list of 10,000 rows', kind: 'list', count: 10000, scrollMs: LONG_SCROLL_MS},
+];
+
+const only = option('only', '');
+const SCENARIOS = ALL_SCENARIOS.filter(
+  scenario => only === '' || scenario.name.includes(only),
+);
+
+const PORT = 48090;
+const IDLE_MS = 5000;
+const SETTLE_MS = 1000;
+const QUIET_MS = 100;
+const ROOT = path.resolve(import.meta.dirname, '../..');
+const TICK_MS = 1000 / 100; // USER_HZ.
+
+const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+const median = (values: number[]) =>
+  [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+
+function memoryMb(pid: number) {
+  const read = (file: string, key: string) =>
+    Number(
+      fs.readFileSync(`/proc/${pid}/${file}`, 'utf8').match(
+        new RegExp(`^${key}:\\s+(\\d+)`, 'm'),
+      )?.[1],
+    ) / 1024;
+  return read('smaps_rollup', 'Pss');
+}
+
+// CPU time so far, in milliseconds, by thread name.
+function threadCpu(pid: number) {
+  const threads: Record<string, number> = {};
+  for (const task of fs.readdirSync(`/proc/${pid}/task`)) {
+    try {
+      const stat = fs.readFileSync(`/proc/${pid}/task/${task}/stat`, 'utf8');
+      const name = stat.slice(stat.indexOf('(') + 1, stat.lastIndexOf(')'));
+      const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+      const cpu = (Number(fields[11]) + Number(fields[12])) * TICK_MS;
+      threads[name] = (threads[name] ?? 0) + cpu;
+    } catch {
+      // The thread has ended.
+    }
+  }
+  return threads;
+}
+
+const total = (threads: Record<string, number>) =>
+  Object.values(threads).reduce((sum, cpu) => sum + cpu, 0);
+
+type Result = Record<string, number>;
+
+// How long since `since` the process took to stop using CPU, for 100 ms.
+async function quietAfter(pid: number, since: number) {
+  let last = total(threadCpu(pid));
+  let lastBusy = performance.now();
+  while (performance.now() - lastBusy < QUIET_MS) {
+    await pause(5);
+    const cpu = total(threadCpu(pid));
+    if (cpu !== last) {
+      last = cpu;
+      lastBusy = performance.now();
+    }
+  }
+  return lastBusy - since;
+}
+
+function runScenario(
+  executable: string,
+  scenario: Scenario,
+  env: NodeJS.ProcessEnv,
+  framesFile: string,
+  appArguments: string[],
+): Promise<Result> {
+  return new Promise((resolve, reject) => {
+    const result: Result = {};
+    const started = performance.now();
+    const app = childProcess.spawn(executable, appArguments, {
+      env,
+      stdio: 'ignore',
+    });
+    const pid = app.pid as number;
+    const timeout = setTimeout(() => {
+      app.kill('SIGKILL');
+      reject(new Error(`${scenario.name} did not finish`));
+    }, 120_000 + (scenario.scrollMs ?? 0));
+    const server = http.createServer((request, response) => {
+      let body = '';
+      request.on('data', chunk => (body += chunk));
+      request.on('end', async () => {
+        const reply = (value: unknown) => {
+          response.setHeader('Content-Type', 'application/json');
+          response.end(JSON.stringify(value));
+        };
+        if (request.url === '/ready') {
+          result.startMs = performance.now() - started;
+          renderedAt = performance.now();
+          reply({kind: scenario.kind, count: scenario.count});
+        } else if (request.url === '/mounted') {
+          // JavaScript's frames don't wait for the main thread, so what it
+          // has to mount is done when the process goes quiet.
+          result.mountMs = await quietAfter(pid, renderedAt);
+          result.firstScreenMs = result.startMs + result.mountMs;
+          await pause(SETTLE_MS);
+          result.memoryMb = memoryMb(pid);
+          const before = total(threadCpu(pid));
+          await pause(IDLE_MS);
+          result.idleCpuPercent =
+            ((total(threadCpu(pid)) - before) / IDLE_MS) * 100;
+          if (scenario.scrollMs != null) {
+            scrollBefore = threadCpu(pid);
+            app.kill('SIGUSR1');
+          }
+          reply({scrollMs: scenario.scrollMs ?? 0});
+        } else if (request.url === '/done') {
+          if (scenario.scrollMs != null) {
+            app.kill('SIGUSR2');
+            const after = threadCpu(pid);
+            for (const [name, cpu] of Object.entries(after)) {
+              if ((cpu - (scrollBefore[name] ?? 0)) / scenario.scrollMs > 0.02) {
+                result[`scrollCpu ${name}`] =
+                  ((cpu - (scrollBefore[name] ?? 0)) / scenario.scrollMs) * 100;
+              }
+            }
+            await pause(300);
+            const times = fs
+              .readFileSync(framesFile, 'utf8')
+              .trim()
+              .split('\n')
+              .map(Number);
+            const gaps = times
+              .slice(1)
+              .map((time, index) => (time - times[index]) / 1000)
+              .sort((a, b) => a - b);
+            const at = (share: number) =>
+              gaps[Math.min(gaps.length - 1, Math.floor(gaps.length * share))];
+            result.frames = times.length;
+            result.frameP50 = at(0.5);
+            result.frameP95 = at(0.95);
+            result.frameP99 = at(0.99);
+            result.frameMax = gaps[gaps.length - 1];
+            result.memoryAfterScrollMb = memoryMb(pid);
+          }
+          const reported = JSON.parse(body);
+          if (reported.scrolledTo != null) {
+            result.scrolledTo = reported.scrolledTo;
+            result.blankTicks = reported.blankTicks;
+            result.scrollTicks = reported.scrollTicks;
+          }
+          reply({});
+          clearTimeout(timeout);
+          app.kill();
+          server.close();
+          server.closeAllConnections();
+          resolve(result);
+        } else {
+          reply({});
+        }
+      });
+    });
+    let scrollBefore: Record<string, number> = {};
+    let renderedAt = 0;
+    server.listen(PORT, '127.0.0.1');
+    app.on('exit', code => {
+      if (code != null && code !== 0) {
+        reject(new Error(`${scenario.name} exited with ${code}`));
+      }
+    });
+  });
+}
+
+async function main() {
+  const build = path.resolve(ROOT, option('build', 'build/release'));
+  const runs = Number(option('runs', '3'));
+  const renderer = option('renderer', 'vulkan');
+  const executable = path.join(build, 'benchmarks/bin/benchmarks');
+  const executableArguments = process.argv
+    .filter(arg => arg.startsWith('--bundle=') || arg === 'Benchmarks')
+    .map(arg => arg);
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'rngtk-bench-'));
+  const weston = childProcess.spawn(
+    'weston',
+    [
+      '--backend=headless',
+      '--renderer=pixman',
+      '--shell=kiosk',
+      '--width=800',
+      '--height=600',
+      '--socket=wayland-bench',
+      '--idle-time=0',
+    ],
+    {env: {...process.env, XDG_RUNTIME_DIR: home}, stdio: 'ignore'},
+  );
+  await pause(1500);
+  const env = {
+    PATH: process.env.PATH,
+    HOME: home,
+    LANG: 'C.UTF-8',
+    XDG_RUNTIME_DIR: home,
+    WAYLAND_DISPLAY: 'wayland-bench',
+    GDK_BACKEND: 'wayland',
+    GSK_RENDERER: renderer,
+    GSETTINGS_BACKEND: 'memory',
+    GTK_A11Y: 'none',
+    BENCHMARK_FRAMES: path.join(home, 'frames'),
+    ...Object.fromEntries(
+      Object.entries(process.env).filter(([key]) => key.startsWith('RNGTK_')),
+    ),
+  };
+  const report: Record<string, Result> = {};
+  try {
+    for (const scenario of SCENARIOS) {
+      const results: Result[] = [];
+      for (let run = 0; run < runs; run++) {
+        results.push(
+          await runScenario(
+            executable,
+            scenario,
+            env,
+            env.BENCHMARK_FRAMES,
+            executableArguments,
+          ),
+        );
+        await pause(300);
+      }
+      const keys = new Set(results.flatMap(result => Object.keys(result)));
+      report[scenario.name] = Object.fromEntries(
+        [...keys].map(key => [
+          key,
+          Math.round(
+            median(results.map(result => result[key] ?? 0)) * 10,
+          ) / 10,
+        ]),
+      );
+      console.log(scenario.name, JSON.stringify(report[scenario.name]));
+    }
+  } finally {
+    weston.kill();
+    fs.rmSync(home, {recursive: true, force: true});
+  }
+}
+
+await main();

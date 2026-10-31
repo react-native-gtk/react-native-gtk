@@ -48,6 +48,19 @@ A failed scenario leaves its screenshot, a diff image with the differing pixels 
 accessibility tree, and the host's log in `apps/tests/build/results/`. Look at every new or changed reference before
 committing it: a reference that shows a bug makes the bug the expected result.
 
+## Benchmarks
+
+`apps/benchmarks` is an app that measures a release build: startup, memory, mounting many views,
+idle CPU, and scrolling a long list, with the time of every frame. It needs a release build:
+
+```sh
+cmake -S . -B build/release -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release
+cmake --build build/release
+node apps/benchmarks/run.mts --renderer=cairo
+```
+
+It runs headless, so its frame times are not a GPU's. Use it to compare builds.
+
 ## Real input
 
 A scenario's `input` sends a person's mouse and keyboard, so a test covers what GTK itself does

@@ -1,0 +1,5 @@
+{
+  "name": "Benchmarks",
+  "displayName": "Benchmarks",
+  "gtk": {"window": {"width": 800, "height": 600}}
+}
