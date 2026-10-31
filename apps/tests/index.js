@@ -4,6 +4,7 @@ import Accessibility from './screens/Accessibility';
 import Alerts from './screens/Alerts';
 import Animations from './screens/Animations';
 import Appearance from './screens/Appearance';
+import Components from './screens/Components';
 import Controls from './screens/Controls';
 import DevSupport from './screens/DevSupport';
 import Focus from './screens/Focus';
@@ -29,6 +30,7 @@ const screens = {
   Alerts,
   Animations,
   Appearance,
+  Components,
   Controls,
   DevSupport,
   Focus,

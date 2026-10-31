@@ -47,6 +47,17 @@
     "screenshot": "touch"
   },
   {
+    "name": "Button",
+    "status": "supported",
+    "notes": "Filled in GNOME's blue, or its color prop, with white text",
+    "screenshot": "components"
+  },
+  {
+    "name": "StatusBar and Vibration",
+    "status": "supported",
+    "notes": "Do nothing, as a desktop has no status bar and nothing to vibrate, so apps that use them run unchanged"
+  },
+  {
     "name": "Keyboard focus",
     "status": "supported",
     "notes": "focusable and tabIndex views, Tab by position as in GTK, onFocus and onBlur, Enter and Space to press",

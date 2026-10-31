@@ -22,6 +22,8 @@
 #include "modules/DeviceInfoModule.h"
 #include "modules/LinkingModule.h"
 #include "modules/PlatformConstantsModule.h"
+#include "modules/StatusBarManagerModule.h"
+#include "modules/VibrationModule.h"
 #include "mounting/GtkMountingManager.h"
 #include "network/NetworkingModule.h"
 #include "network/WebSocketModule.h"
@@ -83,7 +85,8 @@ using CreateModule = std::shared_ptr<TurboModule> (*)(const ReactContext&);
 // The host's native modules, by name, as iOS's RCTCoreModulesClassProvider
 // lists its core modules: the modules that report the platform, the window,
 // the app state, the color scheme and accessibility, Alert's and Linking's,
-// the image loader, networking, WebSocket, Blob and FileReader modules, C++
+// those that do nothing on a desktop (StatusBar's and Vibration's), the image
+// loader, networking, WebSocket, Blob and FileReader modules, C++
 // Animated, and React Native's observers, which its defaults only provide
 // behind feature flags.
 const std::unordered_map<std::string_view, CreateModule>& coreModules() {
@@ -121,6 +124,14 @@ const std::unordered_map<std::string_view, CreateModule>& coreModules() {
       {LinkingModule::kModuleName,
        [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
          return std::make_shared<LinkingModule>(context.jsInvoker());
+       }},
+      {StatusBarManagerModule::kModuleName,
+       [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
+         return std::make_shared<StatusBarManagerModule>(context.jsInvoker());
+       }},
+      {VibrationModule::kModuleName,
+       [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
+         return std::make_shared<VibrationModule>(context.jsInvoker());
        }},
       {ImageLoaderModule::kModuleName,
        [](const ReactContext& context) -> std::shared_ptr<TurboModule> {

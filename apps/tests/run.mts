@@ -148,6 +148,27 @@ const SCENARIOS: Scenario[] = [
   // What XMLHttpRequest, fetch and WebSocket send and get, from run.mts's
   // server.
   {name: 'network', screen: 'Network', screenshotDelay: 3000},
+  // The exports the screen finds throw, without native modules yet.
+  {
+    name: 'components',
+    screen: 'Components',
+    expectedErrors: [
+      "'Clipboard' could not be found",
+      "'DevMenu' could not be found",
+      'ProcessedError {',
+    ],
+  },
+  // The disabled button ignores its press.
+  {
+    name: 'components-press',
+    screen: 'Components',
+    click: '124,40;124,88',
+    expectedErrors: [
+      "'Clipboard' could not be found",
+      "'DevMenu' could not be found",
+      'ProcessedError {',
+    ],
+  },
   {name: 'controls', screen: 'Controls', accessibility: true},
   {name: 'alert', screen: 'Alerts', click: '104,44'},
   {name: 'alert-choice', screen: 'Alerts', click: '104,44;200,110'},
