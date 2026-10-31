@@ -50,6 +50,13 @@ void SingleLineTextInputEditor::setEditable(bool editable) {
   gtk_editable_set_editable(GTK_EDITABLE(gtkText()), editable);
 }
 
+void SingleLineTextInputEditor::setInputPurpose(
+    GtkInputPurpose purpose,
+    GtkInputHints hints) {
+  gtk_text_set_input_purpose(gtkText(), purpose);
+  gtk_text_set_input_hints(gtkText(), hints);
+}
+
 void SingleLineTextInputEditor::setSecureTextEntry(bool secureTextEntry) {
   gtk_text_set_visibility(gtkText(), !secureTextEntry);
   gtk_text_set_input_purpose(

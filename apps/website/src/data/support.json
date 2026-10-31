@@ -14,7 +14,7 @@
   {
     "name": "TextInput",
     "status": "supported",
-    "notes": "Single-line and multiline, with GTK's editors",
+    "notes": "Single-line and multiline, with GTK's editors: selection and cursor colors, and input purposes and hints from keyboardType, autoCapitalize and spellCheck",
     "screenshot": "text-input-typing"
   },
   {

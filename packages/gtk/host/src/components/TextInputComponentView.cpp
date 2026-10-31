@@ -1,5 +1,8 @@
 #include "components/TextInputComponentView.h"
 
+#include "mounting/ViewPropsConversions.h"
+#include "mounting/WidgetStyle.h"
+
 #include <glog/logging.h>
 
 #include <algorithm>
@@ -62,6 +65,61 @@ int characterOffset(const std::string& text, int utf16Offset) {
 
 } // namespace
 
+namespace {
+
+GtkInputPurpose inputPurpose(const TextInputTraits& traits) {
+  if (traits.secureTextEntry) {
+    return GTK_INPUT_PURPOSE_PASSWORD;
+  }
+  switch (traits.keyboardType) {
+    case KeyboardType::EmailAddress:
+      return GTK_INPUT_PURPOSE_EMAIL;
+    case KeyboardType::Numeric:
+    case KeyboardType::DecimalPad:
+    case KeyboardType::NumbersAndPunctuation:
+      return GTK_INPUT_PURPOSE_NUMBER;
+    case KeyboardType::NumberPad:
+    case KeyboardType::ASCIICapableNumberPad:
+      return GTK_INPUT_PURPOSE_DIGITS;
+    case KeyboardType::PhonePad:
+    case KeyboardType::NamePhonePad:
+      return GTK_INPUT_PURPOSE_PHONE;
+    case KeyboardType::URL:
+    case KeyboardType::WebSearch:
+      return GTK_INPUT_PURPOSE_URL;
+    case KeyboardType::Default:
+    case KeyboardType::ASCIICapable:
+    case KeyboardType::Twitter:
+    case KeyboardType::VisiblePassword:
+      return GTK_INPUT_PURPOSE_FREE_FORM;
+  }
+  return GTK_INPUT_PURPOSE_FREE_FORM;
+}
+
+GtkInputHints inputHints(const TextInputTraits& traits) {
+  int hints = GTK_INPUT_HINT_NONE;
+  switch (traits.autocapitalizationType) {
+    case AutocapitalizationType::None:
+      break;
+    case AutocapitalizationType::Words:
+      hints |= GTK_INPUT_HINT_UPPERCASE_WORDS;
+      break;
+    case AutocapitalizationType::Sentences:
+      hints |= GTK_INPUT_HINT_UPPERCASE_SENTENCES;
+      break;
+    case AutocapitalizationType::Characters:
+      hints |= GTK_INPUT_HINT_UPPERCASE_CHARS;
+      break;
+  }
+  if (traits.spellCheck) {
+    hints |= *traits.spellCheck ? GTK_INPUT_HINT_SPELLCHECK
+                                : GTK_INPUT_HINT_NO_SPELLCHECK;
+  }
+  return static_cast<GtkInputHints>(hints);
+}
+
+} // namespace
+
 TextInputComponentView::TextInputComponentView(
     RngtkView* view,
     std::shared_ptr<const TextLayoutManager> textLayoutManager,
@@ -117,6 +175,20 @@ void TextInputComponentView::updateProps(
   gtk_widget_set_focusable(editor_->widget(), newProps.focusable);
   editor_->setEditable(newProps.traits.editable && !newProps.readOnly);
   editor_->setSecureTextEntry(newProps.traits.secureTextEntry);
+  editor_->setInputPurpose(
+      inputPurpose(newProps.traits), inputHints(newProps.traits));
+  // A caret and selection of their own, or the theme's.
+  std::string css;
+  if (newProps.cursorColor) {
+    css += std::string(kWidgetStyleSelector) + " { caret-color: " +
+        cssColor(toGdkRGBA(newProps.cursorColor, GdkRGBA{})) + "; }";
+  }
+  if (newProps.selectionColor) {
+    css += std::string(kWidgetStyleSelector) +
+        " selection { background-color: " +
+        cssColor(toGdkRGBA(newProps.selectionColor, GdkRGBA{})) + "; }";
+  }
+  setWidgetStyle(editor_->widget(), css);
   editor_->setMaxLength(
       newProps.maxLength == std::numeric_limits<int>::max()
           ? 0

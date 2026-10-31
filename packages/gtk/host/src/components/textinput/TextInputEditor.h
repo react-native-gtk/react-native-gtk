@@ -60,6 +60,10 @@ class TextInputEditor {
   virtual void setSecureTextEntry(bool secureTextEntry) {}
   // In characters; 0 is no limit. Single-line editors only, for now.
   virtual void setMaxLength(int maxLength) {}
+  // What the text is, for input methods and on-screen keyboards.
+  virtual void setInputPurpose(
+      GtkInputPurpose purpose,
+      GtkInputHints hints) = 0;
   // Styles the whole text. Takes no ownership of `attributes`.
   virtual void setTextAttributes(
       PangoAttrList* attributes,

@@ -1,7 +1,8 @@
-import {StyleSheet, Text, View} from 'react-native';
+import {StyleSheet, Text, TextInput, View} from 'react-native';
 
 // Boxes 100 by 60 in rows from (24, 24): dashed and dotted borders, outlines,
-// gradients, filters on a box with a child, and shadowed text.
+// gradients, filters on a box with a child, shadowed text, and an
+// input with a selection color.
 export default function Effects() {
   return (
     <View style={styles.screen}>
@@ -34,6 +35,17 @@ export default function Effects() {
         <Text style={styles.shadowed}>Sharp shadow</Text>
         <Text style={[styles.shadowed, styles.blurred]}>Blurred shadow</Text>
       </View>
+      <TextInput
+        style={styles.input}
+        autoFocus
+        defaultValue="Selected text"
+        selection={{start: 0, end: 8}}
+        selectionColor="#f6d32d"
+        cursorColor="#e01b24"
+        keyboardType="email-address"
+        autoCapitalize="none"
+        spellCheck={false}
+      />
     </View>
   );
 }
@@ -92,6 +104,7 @@ const styles = StyleSheet.create({
     experimental_backgroundImage:
       'radial-gradient(circle closest-side at 20% 50%, #e01b24, #ffffff)',
   },
+  input: {width: 200, height: 32, fontSize: 16},
   shadowed: {
     fontSize: 24,
     color: '#1c71d8',

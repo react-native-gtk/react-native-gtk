@@ -114,6 +114,13 @@ void MultilineTextInputEditor::setSelection(int start, int end) {
   gtk_text_buffer_select_range(buffer(), &endIter, &startIter);
 }
 
+void MultilineTextInputEditor::setInputPurpose(
+    GtkInputPurpose purpose,
+    GtkInputHints hints) {
+  gtk_text_view_set_input_purpose(textView(), purpose);
+  gtk_text_view_set_input_hints(textView(), hints);
+}
+
 void MultilineTextInputEditor::setEditable(bool editable) {
   gtk_text_view_set_editable(textView(), editable);
   gtk_text_view_set_cursor_visible(textView(), editable);

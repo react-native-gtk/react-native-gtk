@@ -19,6 +19,7 @@ class SingleLineTextInputEditor : public TextInputEditor {
   void setSelection(int start, int end) override;
 
   void setEditable(bool editable) override;
+  void setInputPurpose(GtkInputPurpose purpose, GtkInputHints hints) override;
   void setSecureTextEntry(bool secureTextEntry) override;
   void setMaxLength(int maxLength) override;
   void setTextAttributes(
