@@ -45,8 +45,8 @@ The packages are not published yet. Once they are, an app will:
 3. build it with CMake, which links the app's native packages, and run it.
 
 The [native packages guide](apps/website/src/content/docs/guides/native-packages.md) describes
-`gtk/` and how to write packages. Until the host is prebuilt, an app's build compiles React
-Native's C++ from its sources, as this repository's does.
+`gtk/` and how to write packages. An app's build uses a prebuilt host, and compiles only the app's
+own code. This repository's build compiles the host from its sources.
 
 ## Working on it
 

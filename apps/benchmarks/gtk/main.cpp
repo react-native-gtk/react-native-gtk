@@ -16,7 +16,8 @@ std::vector<gint64> frameTimes;
 GtkWidget* window = nullptr;
 guint tickId = 0;
 
-gboolean onTick(GtkWidget* /*widget*/, GdkFrameClock* clock, gpointer /*data*/) {
+gboolean
+onTick(GtkWidget* /*widget*/, GdkFrameClock* clock, gpointer /*data*/) {
   frameTimes.push_back(gdk_frame_clock_get_frame_time(clock));
   return G_SOURCE_CONTINUE;
 }

@@ -1,0 +1,14 @@
+{
+  "name": "@react-native-gtk/host-linux-x64",
+  "version": "0.88.0-alpha.0",
+  "description": "React Native GTK's host, prebuilt for x86_64 Linux, so apps compile only their own code",
+  "license": "MIT",
+  "os": ["linux"],
+  "cpu": ["x64"],
+  "files": [
+    "debug",
+    "release",
+    "include",
+    "react-native-version.txt"
+  ]
+}

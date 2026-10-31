@@ -83,6 +83,24 @@ third-party libraries are pinned in `host/cmake/Dependencies.cmake`, with their 
 built with the CMake files in `host/cmake/third-party` where ReactAndroid has none that build
 on Linux.
 
+## The prebuilt host
+
+Apps use `@react-native-gtk/host-linux-x64` rather than compiling the host: one shared library,
+`librngtk`, with the host, React Native's C++ and its libraries, in a debug and a release build,
+with what packages need to compile against them. To make the package, build each with
+`-DRNGTK_BUILD_PREBUILT=ON`, then add it:
+
+```sh
+cmake --build build/host --target rngtk
+node packages/gtk/scripts/package-prebuilt.mts build/host packages/host-linux-x64
+cmake --build build/release --target rngtk
+node packages/gtk/scripts/package-prebuilt.mts build/release packages/host-linux-x64
+```
+
+To test it, configure the repository's build with `-DRNGTK_PREBUILT_DIR=<the package>`, which
+builds the apps against it, then run the tests with `--build=<that build, as an absolute path>`
+and `--no-bundle`. The package is only filled to publish, so it stays empty in this repository.
+
 ## Conventions
 
 - **TypeScript.** The apps and the workspace's scripts are TypeScript; the package's

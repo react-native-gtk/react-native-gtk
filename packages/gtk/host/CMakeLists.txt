@@ -175,6 +175,11 @@ target_compile_features(rngtk_host PUBLIC cxx_std_20)
 target_compile_definitions(rngtk_host PRIVATE ${RNGTK_LIBRARY_VERSION_DEFINITIONS})
 target_compile_options(rngtk_host PRIVATE -Wall -Werror)
 
+option(RNGTK_BUILD_PREBUILT "Also build what apps can use without compiling the host" OFF)
+if(RNGTK_BUILD_PREBUILT)
+  include(PrebuiltOutput)
+endif()
+
 # The shared libraries apps run with, which they install with their
 # executables.
 include(GNUInstallDirs)

@@ -77,6 +77,24 @@ function packageInputs({dependency, gtk}) {
   ];
 }
 
+// The prebuilt host the app has installed for this system, if any. It has
+// nothing in it in this repository, where it's only made to publish.
+function prebuiltHostDir(root) {
+  try {
+    const dir = path.dirname(
+      require.resolve(
+        `@react-native-gtk/host-${process.platform}-${process.arch}/package.json`,
+        {paths: [root]},
+      ),
+    );
+    return fs.existsSync(path.join(dir, 'react-native-version.txt'))
+      ? dir
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * @param {string[]} _argv
  * @param {import('@react-native-community/cli-types').Config} ctx
@@ -92,13 +110,25 @@ function autolink(_argv, ctx, args) {
     .map(dependency => ({dependency, gtk: dependency.platforms.gtk}))
     .filter(({gtk}) => gtk != null)
     .sort((a, b) => a.dependency.name.localeCompare(b.dependency.name));
+  const prebuiltDir = prebuiltHostDir(ctx.root);
 
   const cmake = [
     `# ${HEADER}`,
     '',
-    '# The host, unless the build already has it.',
+    '# The host, unless the build already has it: prebuilt, if the app has it for',
+    '# this system, or compiled, which RNGTK_BUILD_HOST asks for too.',
     'if(NOT TARGET rngtk::host)',
-    `  add_subdirectory(${cmakePath(HOST_DIR)} rngtk-host)`,
+    ...(prebuiltDir != null
+      ? [
+          '  option(RNGTK_BUILD_HOST "Compile the host, rather than use the prebuilt one" OFF)',
+          '  if(RNGTK_BUILD_HOST)',
+          `    add_subdirectory(${cmakePath(HOST_DIR)} rngtk-host)`,
+          '  else()',
+          `    set(RNGTK_PREBUILT_DIR ${cmakePath(prebuiltDir)})`,
+          `    include(${cmakePath(path.join(HOST_DIR, 'cmake/PrebuiltHost.cmake'))})`,
+          '  endif()',
+        ]
+      : [`  add_subdirectory(${cmakePath(HOST_DIR)} rngtk-host)`]),
     'endif()',
   ];
   for (const [index, {dependency, gtk}] of packages.entries()) {

@@ -26,6 +26,7 @@ scenarios and the development aids.
 | `packages/gtk/overrides.json`, `src-gtk/` | The `.gtk.js` variants the sync adds to react-native's JavaScript |
 | `packages/gtk/cli`, `template/` | The CLI's `gtk` platform: `init-gtk` and `autolink-gtk`, and the app template |
 | `packages/gtk/host` | The native host: `include/rngtk` (public API), `src` (private), `platform` (GTK versions of ReactCommon's platform code), `cmake` |
+| `packages/host-linux-x64`, `packages/gtk/scripts/package-prebuilt.mts` | The prebuilt host apps use rather than compiling it (`guides/contributing.md`) |
 | `packages/adwaita` | The Adwaita package |
 | `packages/adwaita-navigation` | The navigators on the Adwaita package's components, in JavaScript only |
 | `apps/playground`, `apps/tests` | The demo app, an Adwaita app, and the screenshot tests: their app, with the tests' native package, their Adwaita app (`apps/tests/adwaita`), and the Weston module for real input (`apps/tests/weston-input`) |

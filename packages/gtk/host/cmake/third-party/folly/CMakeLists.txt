@@ -16,6 +16,8 @@ set(folly_flags
 
 add_library(folly_runtime STATIC
   folly/Conv.cpp
+  folly/detail/StaticSingletonManager.cpp
+  folly/memory/ReentrantAllocator.cpp
   folly/Demangle.cpp
   folly/FileUtil.cpp
   folly/Format.cpp

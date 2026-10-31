@@ -14,8 +14,8 @@ Creating and running an app should take one command and very little waiting.
 
 - **A CLI** that creates a project with libadwaita, navigation and file-based routing, runs it, and
   checks the system with `doctor`.
-- **A prebuilt host.** Today every app compiles the host and React Native's C++ core, which takes
-  about 35 minutes of CPU time the first time. Apps should compile only their own code.
+- **Publishing the prebuilt host** for x86_64, so that apps compile only their own code, then for
+  ARM.
 - **Performance numbers**, for long lists, memory and startup, measured and published.
 
 ## Apps that feel at home
