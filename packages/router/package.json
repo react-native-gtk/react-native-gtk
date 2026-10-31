@@ -1,0 +1,16 @@
+{
+  "name": "@react-native-gtk/router",
+  "version": "0.88.0-alpha.0",
+  "description": "File-based routing for React Native GTK apps, with Expo Router's conventions, on libadwaita's navigators",
+  "license": "MIT",
+  "main": "src/index.ts",
+  "files": [
+    "src"
+  ],
+  "peerDependencies": {
+    "@react-native-gtk/adwaita-navigation": "workspace:*",
+    "@react-navigation/native": "^7.5.1",
+    "react": "*",
+    "react-native": "*"
+  }
+}

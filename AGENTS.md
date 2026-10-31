@@ -7,8 +7,8 @@ file-based routing.
 
 Its packages, under the `@react-native-gtk` scope: `@react-native-gtk/gtk`, the out-of-tree
 platform (`Platform.OS === 'gtk'`), which every app uses, `@react-native-gtk/adwaita`, libadwaita's
-components, and `@react-native-gtk/adwaita-navigation`, React Navigation's navigators on its
-widgets. What works on any GTK desktop, such as GTK's own components, belongs in `gtk`; what is
+components, `@react-native-gtk/adwaita-navigation`, React Navigation's navigators on its widgets,
+and `@react-native-gtk/router`, file-based routing on them. What works on any GTK desktop, such as GTK's own components, belongs in `gtk`; what is
 GNOME's, in `adwaita`.
 
 How it works is documented in `apps/website/src/content/docs`: read
@@ -30,6 +30,7 @@ scenarios and the development aids.
 | `packages/host-linux-x64`, `packages/gtk/scripts/package-prebuilt.mts` | The prebuilt host apps use rather than compiling it (`guides/contributing.md`) |
 | `packages/adwaita` | The Adwaita package |
 | `packages/adwaita-navigation` | The navigators on the Adwaita package's components, in JavaScript only |
+| `packages/router` | File-based routing on those navigators, with Expo Router's conventions |
 | `apps/playground`, `apps/tests` | The demo app, an Adwaita app, and the screenshot tests: their app, with the tests' native package, their Adwaita app (`apps/tests/adwaita`), and the Weston module for real input (`apps/tests/weston-input`) |
 | `CMakeLists.txt` | The repository's build: the host, and each app's `gtk/` project, built as any app's is |
 | `apps/website` | The website and docs |

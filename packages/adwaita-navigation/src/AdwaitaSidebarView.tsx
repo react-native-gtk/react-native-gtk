@@ -130,7 +130,11 @@ export default function AdwaitaSidebarView({
                 sidebarBadge,
                 sidebarStartsSection,
                 sidebarSectionTitle,
+                sidebarHidden,
               } = descriptor.options;
+              if (sidebarHidden && route.key !== focusedRoute.key) {
+                return null;
+              }
               return (
                 <ViewStackPage
                   key={route.key}

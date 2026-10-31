@@ -8,6 +8,11 @@ import TextInput from '../screens/TextInput';
 import HeaderBarScreen from './screens/HeaderBarScreen';
 import HeaderBarSwitchScreen from './screens/HeaderBarSwitchScreen';
 import NavigationScreen from './screens/NavigationScreen';
+import RouterPlainScreen from './screens/RouterPlainScreen';
+import RouterScreen from './screens/RouterScreen';
+import RouterSidebarScreen from './screens/RouterSidebarScreen';
+import RouterStartScreen from './screens/RouterStartScreen';
+import RouterTabsScreen from './screens/RouterTabsScreen';
 import SidebarScreen from './screens/SidebarScreen';
 import StackScreen from './screens/StackScreen';
 import TabsScreen from './screens/TabsScreen';
@@ -19,6 +24,11 @@ const screens = {
   HeaderBar: HeaderBarScreen,
   HeaderBarSwitch: HeaderBarSwitchScreen,
   Navigation: NavigationScreen,
+  Router: RouterScreen,
+  RouterPlain: RouterPlainScreen,
+  RouterSidebar: RouterSidebarScreen,
+  RouterStart: RouterStartScreen,
+  RouterTabs: RouterTabsScreen,
   Sidebar: SidebarScreen,
   Stack: StackScreen,
   Tabs: TabsScreen,

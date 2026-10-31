@@ -12,7 +12,8 @@ npm run gtk
 ```
 
 That creates an app with libadwaita and its navigation, builds it, and opens it with
-[Metro](https://metrobundler.dev/), so what you change in `App.tsx` shows at once. The first build
+[Metro](https://metrobundler.dev/), so what you change in `app/` shows at once, as each file there is a
+[route](/guides/routing/). The first build
 takes seconds, as a prebuilt host means it compiles only your app's own code.
 
 ## What you need

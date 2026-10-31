@@ -26,6 +26,9 @@ export type AdwaitaTabNavigationOptions = {
   tabBarLabel?: string;
   tabBarIconName?: string;
   tabBarBadge?: number;
+  // Whether the screen has no tab while it isn't focused, for a screen only
+  // navigating leads to.
+  tabBarHidden?: boolean;
   // Whether the screens are shown below a header bar, in a toolbar view,
   // with the tabs in it on wide windows, as the focused screen says. True
   // by default; without one, the tabs are below the screens.

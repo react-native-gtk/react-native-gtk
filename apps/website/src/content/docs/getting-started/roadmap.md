@@ -20,8 +20,6 @@ Creating and running an app should take one command and very little waiting.
 
 What a real GNOME app needs.
 
-- **File-based routing**, following Expo Router's conventions: an `app/` directory, `_layout`,
-  `Link` and `useRouter`, on [the Adwaita navigators](/guides/navigation/).
 - **`PlatformColor`** for the theme's colors, which custom views need to follow the accent color
   and dark mode. `Button` follows the accent color with it.
 - **Icons:** GNOME's icons, imported like any icon library's, such as `<EditFindIcon size={16} />`.

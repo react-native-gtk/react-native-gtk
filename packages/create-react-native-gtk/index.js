@@ -64,7 +64,7 @@ function copyTemplate(from, to, replacements) {
   for (const entry of fs.readdirSync(from, {withFileTypes: true})) {
     const source = path.join(from, entry.name);
     // npm would leave a .gitignore out of this package.
-    const target = path.join(to, entry.name.replace(/^_/, '.'));
+    const target = path.join(to, entry.name.replace(/^_gitignore$/, '.gitignore'));
     if (entry.isDirectory()) {
       copyTemplate(source, target, replacements);
     } else {

@@ -27,5 +27,7 @@ Look at the screenshot to check what you changed.
 - It's React Native: `View`, `Text`, `StyleSheet` and the rest work as usual.
 - `Platform.OS` is `'gtk'`.
 - `@react-native-gtk/adwaita` has libadwaita's components, named as libadwaita names them.
-- `@react-native-gtk/adwaita-navigation` has React Navigation's navigators on them.
+- Each file in `app/` is a route, with Expo Router's conventions (`_layout`, `index`, `[id]`,
+  `[...rest]`, `(group)`, `+not-found`). `@react-native-gtk/router` has `Stack`, `Tabs`, `Sidebar`,
+  `Slot`, `Link`, `Redirect`, `router`, `useRouter`, `useLocalSearchParams` and `usePathname`.
 - Set a text color, following `useColorScheme()`: text is black unless you do.

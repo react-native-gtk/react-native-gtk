@@ -27,6 +27,9 @@ export type AdwaitaSidebarNavigationOptions = {
   sidebarLabel?: string;
   sidebarIconName?: string;
   sidebarBadge?: number;
+  // Whether the screen has no row while it isn't focused, for a screen only
+  // navigating leads to.
+  sidebarHidden?: boolean;
   // Whether the screen's row starts a section of the sidebar, and the
   // section's title, if any.
   sidebarStartsSection?: boolean;

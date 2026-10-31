@@ -145,6 +145,12 @@
     "screenshot": "adwaita-stack-push"
   },
   {
+    "name": "File-based routing",
+    "status": "supported",
+    "notes": "@react-native-gtk/router: an app/ directory with Expo Router's conventions and API, on the Adwaita navigators",
+    "screenshot": "router"
+  },
+  {
     "name": "Modal",
     "status": "supported",
     "notes": "Over the app, in its window: full-screen and transparent, with slide and fade animations, onShow and onDismiss, Escape for onRequestClose, and the keyboard focus kept in it",

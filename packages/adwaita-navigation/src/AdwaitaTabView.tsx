@@ -92,7 +92,11 @@ export default function AdwaitaTabView({
             tabBarLabel,
             tabBarIconName,
             tabBarBadge,
+            tabBarHidden,
           } = descriptor.options;
+          if (tabBarHidden && route.key !== focusedRoute.key) {
+            return null;
+          }
           return (
             <ViewStackPage
               key={route.key}

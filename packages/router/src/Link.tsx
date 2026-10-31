@@ -1,0 +1,69 @@
+import {useFocusEffect} from '@react-navigation/native';
+import {
+  Children,
+  cloneElement,
+  type ReactElement,
+  type ReactNode,
+  useCallback,
+} from 'react';
+import {type GestureResponderEvent, Text, type TextProps} from 'react-native';
+
+import type {Href} from './href';
+import {router} from './router';
+
+type LinkProps = Omit<TextProps, 'children' | 'onPress'> & {
+  href: Href;
+  // Pushes a new page, or replaces the one shown, rather than navigating.
+  push?: boolean;
+  replace?: boolean;
+  // Gives what the link does to its one child, such as a Pressable or a
+  // Button, rather than showing it as text.
+  asChild?: boolean;
+  onPress?: (event: GestureResponderEvent) => void;
+  children?: ReactNode;
+};
+
+export function Link({
+  href,
+  push,
+  replace,
+  asChild,
+  onPress,
+  children,
+  ...props
+}: LinkProps) {
+  const press = (event: GestureResponderEvent) => {
+    onPress?.(event);
+    if (event?.defaultPrevented) {
+      return;
+    }
+    if (replace) {
+      router.replace(href);
+    } else if (push) {
+      router.push(href);
+    } else {
+      router.navigate(href);
+    }
+  };
+  if (asChild) {
+    return cloneElement(Children.only(children) as ReactElement<any>, {
+      ...props,
+      onPress: press,
+    });
+  }
+  return (
+    <Text role="link" {...props} onPress={press}>
+      {children}
+    </Text>
+  );
+}
+
+// Goes to another page instead of the one that renders this, when it's focused.
+export function Redirect({href}: {href: Href}) {
+  useFocusEffect(
+    useCallback(() => {
+      router.replace(href);
+    }, [href]),
+  );
+  return null;
+}

@@ -5,7 +5,8 @@ description: Navigate between screens with React Navigation, on libadwaita's nav
 
 import Screenshot from '../../../components/Screenshot.astro';
 
-GNOME apps navigate with [React Navigation](https://reactnavigation.org/), whose navigators
+New apps use these navigators through [file-based routing](/guides/routing/); this page is about
+the navigators themselves. GNOME apps navigate with [React Navigation](https://reactnavigation.org/), whose navigators
 `@react-native-gtk/adwaita-navigation` builds on libadwaita's widgets, as `native-stack` builds
 on iOS's and Android's through `react-native-screens`. React Navigation's core is unchanged:
 its navigation state, actions, linking, state persistence and typed routes work as on any
@@ -100,6 +101,7 @@ Its screens' options:
 | `tabBarLabel` | The tab's label, the title without it. |
 | `tabBarIconName` | The icon theme's icon the tab shows. |
 | `tabBarBadge` | A number the tab shows, such as unread messages. |
+| `tabBarHidden` | Whether the screen has a tab only while it's focused, for a screen only navigating leads to. |
 | `headerShown` | Whether the screens are shown below a header bar, as the focused screen says. True by default; without one, the tabs are below the screens. |
 | `headerLeft`, `headerRight` | What the header bar shows at its start and end while the screen is focused. |
 | `lazy` | Whether the screen renders only once it is first focused. True by default. |
@@ -150,6 +152,7 @@ main menu. Its screens' options:
 | `sidebarLabel` | The screen's row's label, the title without it. |
 | `sidebarIconName` | The icon theme's icon the row shows. |
 | `sidebarBadge` | A number the row shows, such as unread messages. |
+| `sidebarHidden` | Whether the screen has a row only while it's focused, for a screen only navigating leads to. |
 | `sidebarStartsSection`, `sidebarSectionTitle` | Whether the row starts a section of the sidebar, and the section's title, if any. |
 | `headerShown` | Whether the screen is shown below a header bar. True by default. |
 | `headerLeft`, `headerRight` | What the screen's header bar shows at its start and end. |
