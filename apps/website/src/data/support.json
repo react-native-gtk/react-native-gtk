@@ -63,6 +63,11 @@
     "notes": "Text, on the display's clipboard"
   },
   {
+    "name": "Intl",
+    "status": "planned",
+    "notes": "Hermes has no complete Intl on Linux yet: its ICU backend formats numbers wrongly. Apps that need it can use FormatJS's polyfills"
+  },
+  {
     "name": "Keyboard focus",
     "status": "supported",
     "notes": "focusable and tabIndex views, Tab by position as in GTK, onFocus and onBlur, Enter and Space to press",
