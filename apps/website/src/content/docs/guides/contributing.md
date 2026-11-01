@@ -39,8 +39,9 @@ C++ follows React Native's style, in `.clang-format`: check it with
 `clang-tools-extra`), or format with `-i`. `pnpm typecheck` checks the TypeScript.
 
 CI (`.github/workflows/ci.yml`) checks both, builds the host and runs the screenshot tests in a
-Fedora 45 container, on every push to `main` and every pull request. It also builds the host
-for release (`-DCMAKE_BUILD_TYPE=Release`), which has none of the development builds' code.
+Fedora 45 container, on every push to `main` and every pull request. It doesn't build for release
+(`-DCMAKE_BUILD_TYPE=Release`), which has none of the development builds' code, as
+`pnpm test:new-app` does.
 
 ## JavaScript variants
 
@@ -109,8 +110,9 @@ with what packages need to compile against them. It's built in Flatpak's GNOME S
 node packages/gtk/scripts/build-prebuilt.mts packages/host-linux-x64
 ```
 
-To test the whole path, pack the packages, with `pnpm pack`, and create an app from them:
-`node packages/create-react-native-gtk/index.js MyApp --packages=<their directory>`.
+CI doesn't build in the SDK, so before publishing, or after changing the CLI or the app's template,
+test the whole path with `pnpm test:new-app`, which packs the packages, creates an app from them,
+builds its Flatpak and runs it.
 
 The package is only filled to publish, or to test this path, and git ignores what's in it.
 

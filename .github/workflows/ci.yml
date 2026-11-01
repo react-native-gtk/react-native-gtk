@@ -12,25 +12,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  host:
-    name: Build and test the host
+  checks:
+    name: Check formatting, types and scripts
     runs-on: ubuntu-24.04
-    # The Fedora release the README targets, with GTK, Mesa, fonts and Weston
-    # at the versions the screenshot references were made with.
     container: registry.fedoraproject.org/fedora:45
-    timeout-minutes: 120
-    env:
-      CCACHE_DIR: ${{ github.workspace }}/.ccache
-      CCACHE_MAXSIZE: 2G
+    timeout-minutes: 20
     steps:
       - name: Install dependencies
         run: >
           dnf install -y --setopt=install_weak_deps=False
-          clang clang-tools-extra cmake ninja-build ccache git
-          gtk4-devel libadwaita-devel libsoup3-devel glycin-devel glycin-gtk4-devel
-          glycin-loaders bubblewrap libatomic libicu-devel
-          readline-devel python3 nodejs npm weston adwaita-sans-fonts
-          mesa-vulkan-drivers dbus-daemon libweston-devel
+          clang-tools-extra git nodejs npm
 
       - uses: actions/checkout@v7
 
@@ -55,6 +46,34 @@ jobs:
 
       - name: Test the icons' Babel plugin
         run: pnpm test:icons
+
+  host:
+    name: Build and test the host
+    runs-on: ubuntu-24.04
+    # The Fedora release the README targets, with GTK, Mesa, fonts and Weston
+    # at the versions the screenshot references were made with.
+    container: registry.fedoraproject.org/fedora:45
+    timeout-minutes: 120
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 2G
+    steps:
+      - name: Install dependencies
+        run: >
+          dnf install -y --setopt=install_weak_deps=False
+          clang cmake ninja-build ccache git
+          gtk4-devel libadwaita-devel libsoup3-devel glycin-devel glycin-gtk4-devel
+          glycin-loaders bubblewrap libatomic libicu-devel
+          readline-devel python3 nodejs npm weston adwaita-sans-fonts
+          mesa-vulkan-drivers dbus-daemon libweston-devel
+
+      - uses: actions/checkout@v7
+
+      - name: Install JavaScript dependencies
+        run: |
+          npm install --global corepack
+          corepack enable
+          COREPACK_ENABLE_DOWNLOAD_PROMPT=0 pnpm install --frozen-lockfile
 
       - name: Restore downloads
         uses: actions/cache@v6
@@ -93,91 +112,3 @@ jobs:
           path: apps/tests/build/results/
           if-no-files-found: ignore
           retention-days: 7
-
-  new-app:
-    name: Build and run a new app
-    # On the runner itself, as Flatpak's sandbox can't run in its containers.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 180
-    steps:
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y flatpak weston dbus
-          # Flatpak's sandbox needs the user namespaces Ubuntu restricts.
-          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-
-      - name: Install JavaScript dependencies
-        run: |
-          npm install --global corepack
-          corepack enable
-          COREPACK_ENABLE_DOWNLOAD_PROMPT=0 pnpm install --frozen-lockfile
-
-      - name: Build the prebuilt host
-        run: node packages/gtk/scripts/build-prebuilt.mts packages/host-linux-x64
-
-      - name: Build and run a new app
-        run: >
-          dbus-run-session -- sh -c '
-          weston --backend=headless-backend.so --socket=wayland-ci --idle-time=0 &
-          sleep 2;
-          WAYLAND_DISPLAY=wayland-ci pnpm test:new-app'
-
-  release:
-    name: Build the host for release
-    runs-on: ubuntu-24.04
-    container: registry.fedoraproject.org/fedora:45
-    timeout-minutes: 120
-    env:
-      CCACHE_DIR: ${{ github.workspace }}/.ccache
-      CCACHE_MAXSIZE: 2G
-    steps:
-      - name: Install dependencies
-        run: >
-          dnf install -y --setopt=install_weak_deps=False
-          clang cmake ninja-build ccache git
-          gtk4-devel libadwaita-devel libsoup3-devel glycin-devel glycin-gtk4-devel
-          libatomic libicu-devel readline-devel python3 nodejs npm
-
-      - uses: actions/checkout@v7
-
-      - name: Install JavaScript dependencies
-        run: |
-          npm install --global corepack
-          corepack enable
-          COREPACK_ENABLE_DOWNLOAD_PROMPT=0 pnpm install --frozen-lockfile
-
-      - name: Restore downloads
-        uses: actions/cache@v6
-        with:
-          path: build/host/downloads
-          key: downloads-${{ hashFiles('packages/gtk/host/cmake/third-party-archives.json') }}
-
-      - name: Restore compiler cache
-        uses: actions/cache@v6
-        with:
-          path: .ccache
-          key: ccache-release-${{ github.run_id }}
-          restore-keys: ccache-release-
-
-      # Without development builds' dev support, and with the apps' bundles.
-      - name: Configure
-        run: >
-          cmake -S . -B build/release -G Ninja
-          -DCMAKE_BUILD_TYPE=Release
-          -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
-          -DCMAKE_C_COMPILER_LAUNCHER=ccache
-          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
-          -DRNGTK_DOWNLOADS_DIR=${{ github.workspace }}/build/host/downloads
-
-      - name: Build
-        run: cmake --build build/release
-
-      - name: Show compiler cache statistics
-        run: ccache --show-stats
