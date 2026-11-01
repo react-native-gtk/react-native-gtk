@@ -19,11 +19,20 @@ set(RNGTK_THIRD_PARTY_DIR "${CMAKE_BINARY_DIR}/third-party")
 # Hermes must match the version React Native was released with.
 set(RNGTK_HERMES_VERSION "hermes-v260318099.0.5")
 
-# Downloads an archive and extracts its single top-level directory to
+# The archives this build downloads, with their hashes, which a Flatpak's
+# manifest lists too, for a build without network access.
+set(third_party_archives "${CMAKE_CURRENT_LIST_DIR}/third-party-archives.json")
+file(READ "${third_party_archives}" third_party_archives_json)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+  "${third_party_archives}")
+
+# Downloads the archive `name` and extracts its single top-level directory to
 # `destination`. Skips both steps when `destination` already holds that
-# archive's contents.
-function(rngtk_fetch_archive name url sha256 destination)
-  cmake_parse_arguments(PARSE_ARGV 4 arg "" "" "PATTERNS")
+# archive's contents, and the download when RNGTK_DOWNLOADS_DIR has it.
+function(rngtk_fetch_archive name destination)
+  cmake_parse_arguments(PARSE_ARGV 2 arg "" "" "PATTERNS")
+  string(JSON url GET "${third_party_archives_json}" "${name}" url)
+  string(JSON sha256 GET "${third_party_archives_json}" "${name}" sha256)
   set(stamp "${destination}/.rngtk-${sha256}")
   if(EXISTS "${stamp}")
     return()
@@ -93,8 +102,6 @@ set(host_third_party "${CMAKE_CURRENT_LIST_DIR}/third-party")
 # --- Boost (headers only) ---------------------------------------------------
 
 rngtk_fetch_archive(boost
-  https://archives.boost.io/release/1.83.0/source/boost_1_83_0.tar.gz
-  c0685b68dd44cc46574cce86c4e17c0f611b15e195be9848dfd0769a0a207628
   "${RNGTK_THIRD_PARTY_DIR}/boost/boost_1_83_0"
   PATTERNS boost_1_83_0/boost)
 rngtk_copy_if_different("${host_third_party}/boost/CMakeLists.txt"
@@ -103,8 +110,6 @@ rngtk_copy_if_different("${host_third_party}/boost/CMakeLists.txt"
 # --- double-conversion ------------------------------------------------------
 
 rngtk_fetch_archive(double-conversion
-  https://github.com/google/double-conversion/archive/v1.1.6.tar.gz
-  6b850acd8e88515764472c52973277744a945f9a769a93968efc42efef64d67a
   "${RNGTK_THIRD_PARTY_DIR}/double-conversion")
 # Sources are included as <double-conversion/...>.
 if(EXISTS "${RNGTK_THIRD_PARTY_DIR}/double-conversion/src")
@@ -117,8 +122,6 @@ rngtk_copy_if_different("${react_android_third_party}/double-conversion/CMakeLis
 # --- fast_float ---------------------------------------------------------------
 
 rngtk_fetch_archive(fast_float
-  https://github.com/fastfloat/fast_float/archive/v8.0.0.tar.gz
-  f312f2dc34c61e665f4b132c0307d6f70ad9420185fa831911bc24408acf625d
   "${RNGTK_THIRD_PARTY_DIR}/fast_float")
 rngtk_copy_if_different("${react_android_third_party}/fast_float/CMakeLists.txt"
   "${RNGTK_THIRD_PARTY_DIR}/fast_float/CMakeLists.txt")
@@ -126,8 +129,6 @@ rngtk_copy_if_different("${react_android_third_party}/fast_float/CMakeLists.txt"
 # --- fmt ----------------------------------------------------------------------
 
 rngtk_fetch_archive(fmt
-  https://github.com/fmtlib/fmt/archive/12.1.0.tar.gz
-  ea7de4299689e12b6dddd392f9896f08fb0777ac7168897a244a6d6085043fea
   "${RNGTK_THIRD_PARTY_DIR}/fmt")
 rngtk_copy_if_different("${react_android_third_party}/fmt/CMakeLists.txt"
   "${RNGTK_THIRD_PARTY_DIR}/fmt/CMakeLists.txt")
@@ -135,8 +136,6 @@ rngtk_copy_if_different("${react_android_third_party}/fmt/CMakeLists.txt"
 # --- folly --------------------------------------------------------------------
 
 rngtk_fetch_archive(folly
-  https://github.com/facebook/folly/archive/v2024.11.18.00.tar.gz
-  b2c6879ba8ba625218d1ab9eefcc1611a9003d05bc2cb1a38f3bae21892e5167
   "${RNGTK_THIRD_PARTY_DIR}/folly")
 rngtk_copy_if_different("${host_third_party}/folly/CMakeLists.txt"
   "${RNGTK_THIRD_PARTY_DIR}/folly/CMakeLists.txt")
@@ -145,8 +144,6 @@ rngtk_copy_if_different("${host_third_party}/folly/CMakeLists.txt"
 
 set(glog_dir "${RNGTK_THIRD_PARTY_DIR}/glog")
 rngtk_fetch_archive(glog
-  https://github.com/google/glog/archive/v0.3.5.tar.gz
-  7580e408a2c0b5a89ca214739978ce6ff480b5e7d8d7698a2aa92fadc484d1e0
   "${glog_dir}/glog-0.3.5")
 rngtk_copy_if_different("${react_android_third_party}/glog/CMakeLists.txt"
   "${glog_dir}/CMakeLists.txt")
@@ -208,16 +205,14 @@ string(STRIP "${react_native_hermes_version}" react_native_hermes_version)
 if(NOT react_native_hermes_version STREQUAL RNGTK_HERMES_VERSION)
   message(FATAL_ERROR
     "React Native uses Hermes ${react_native_hermes_version}, but this build "
-    "downloads ${RNGTK_HERMES_VERSION}. Update RNGTK_HERMES_VERSION and its "
-    "archive hash.")
+    "downloads ${RNGTK_HERMES_VERSION}. Update RNGTK_HERMES_VERSION, and its "
+    "archive in third-party-archives.json.")
 endif()
 
 set(hermes_source_dir "${RNGTK_THIRD_PARTY_DIR}/hermes")
 set(hermes_binary_dir "${CMAKE_BINARY_DIR}/hermes")
 set(hermes_headers_dir "${RNGTK_THIRD_PARTY_DIR}/hermes-headers")
 rngtk_fetch_archive(hermes
-  https://github.com/facebook/hermes/archive/refs/tags/${RNGTK_HERMES_VERSION}.tar.gz
-  3b40de638bb564005618d2fdadb8c0772358fc132fbf506060275fb3cb8891e3
   "${hermes_source_dir}")
 
 # Hermes' public headers, without its copy of JSI: React Native's is used.

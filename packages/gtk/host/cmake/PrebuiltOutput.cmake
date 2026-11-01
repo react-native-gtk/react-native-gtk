@@ -23,6 +23,10 @@ target_link_libraries(rngtk PRIVATE ${rngtk_whole_archives})
 # Each library in the archives repeats what others have once. Nothing may be
 # left for apps' links to find missing.
 target_link_options(rngtk PRIVATE -Wl,--allow-multiple-definition -Wl,--no-undefined)
+# It's packaged and used elsewhere, with the libraries it links next to it.
+set_target_properties(rngtk PROPERTIES
+  BUILD_WITH_INSTALL_RPATH ON
+  INSTALL_RPATH "$ORIGIN")
 
 # One line for each value, as flags hold quotes.
 function(rngtk_usage_lines property key output)

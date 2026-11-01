@@ -47,10 +47,9 @@ Each feature is a package of its own, with a JavaScript API like Expo's where th
 
 ## Shipping apps
 
-- **Flatpak**, the recommended way to ship, against the GNOME runtime. A package declares what it
-  needs in its `react-native.config.js`: Flatpak modules to build, such as GStreamer's GTK 4 video
-  sink, and permissions (`finish-args`), such as audio or the GPU. The app's manifest is generated
-  from those and its `app.json`, with its JavaScript and C++ sources for an offline build.
+- **Flatpak** is [how apps ship](/guides/flatpak/). Next: a package declaring what it needs in its
+  `react-native.config.js`, Flatpak modules to build, such as GStreamer's GTK 4 video sink, and
+  permissions (`finish-args`), such as audio, and a manifest ready to submit to Flathub.
 - **Native distro packages** work too, for anyone with the required GTK and libadwaita.
 
 ## Docs for everyone

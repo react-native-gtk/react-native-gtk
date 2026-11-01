@@ -57,7 +57,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: build/host/downloads
-          key: downloads-${{ hashFiles('packages/gtk/host/cmake/Dependencies.cmake') }}
+          key: downloads-${{ hashFiles('packages/gtk/host/cmake/third-party-archives.json') }}
 
       - name: Restore compiler cache
         uses: actions/cache@v6
@@ -119,7 +119,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: build/host/downloads
-          key: downloads-${{ hashFiles('packages/gtk/host/cmake/Dependencies.cmake') }}
+          key: downloads-${{ hashFiles('packages/gtk/host/cmake/third-party-archives.json') }}
 
       - name: Restore compiler cache
         uses: actions/cache@v6

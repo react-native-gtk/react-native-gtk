@@ -70,8 +70,7 @@ another bundle (`--bundle=<file>`) or app name, or load from Metro elsewhere
 
 Its build uses the prebuilt host, `@react-native-gtk/host-linux-x64`, so it compiles only the app's
 own code and its packages'. It needs the same version of React Native as the host was built with.
-On a system with no prebuilt host, or with `-DRNGTK_BUILD_HOST=ON`, which a Flatpak built from
-source needs, it compiles the host and React Native's C++ from the app's `react-native` package,
+On a system with no prebuilt host, or with `-DRNGTK_BUILD_HOST=ON`, it compiles the host and React Native's C++ from the app's `react-native` package,
 which takes a while the first time.
 
 When the project is configured, `npx react-native autolink-gtk` finds the native packages

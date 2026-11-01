@@ -80,7 +80,7 @@ that is installed.
 3. Review each file it reports, then run `pnpm sync --update-hashes`.
 
 Then build the host and run the tests: the host's C++ builds against the new release, and its
-third-party libraries are pinned in `host/cmake/Dependencies.cmake`, with their hashes, and
+third-party libraries are pinned in `host/cmake/third-party-archives.json`, with their hashes, and
 built with the CMake files in `host/cmake/third-party` where ReactAndroid has none that build
 on Linux.
 
@@ -108,9 +108,9 @@ with what packages need to compile against them. To make the package, build each
 
 ```sh
 cmake --build build/host --target rngtk
-node packages/gtk/scripts/package-prebuilt.mts build/host packages/host-linux-x64
+node packages/gtk/cli/package-prebuilt.js build/host packages/host-linux-x64
 cmake --build build/release --target rngtk
-node packages/gtk/scripts/package-prebuilt.mts build/release packages/host-linux-x64
+node packages/gtk/cli/package-prebuilt.js build/release packages/host-linux-x64
 ```
 
 To test the whole path, pack the packages, with `pnpm pack`, and create an app from them:

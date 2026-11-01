@@ -8,6 +8,7 @@ A native Linux app built with React Native GTK: real GTK and libadwaita widgets,
 | --- | --- |
 | `npm run gtk` | Build the app and run it, with Metro. If this system lacks something, it says what, and stops |
 | `npm run gtk:release` | Build for release and run it |
+| `npm run flatpak` | Build the app as a Flatpak, install it for this user and run it. The first build compiles the host. `npm run flatpak -- --bundle` writes `build/flatpak/HelloWorld.flatpak` instead |
 | `npm run typecheck` | Type-check the app |
 | `npx react-native autolink-gtk --output <dir>` | Runs when the app is configured, to link native packages |
 
@@ -21,6 +22,13 @@ RNGTK_CLICK=120,80 RNGTK_SCREENSHOT=out.png npm run gtk
 ```
 
 Look at the screenshot to check what you changed.
+
+## Flatpak
+
+The app ships as a Flatpak on the GNOME runtime, sandboxed, with a manifest generated from `app.json`
+and `package-lock.json` into `build/flatpak`. It can show a window and use the GPU. For anything else
+it needs, add a permission to `gtk.flatpak.finishArgs` in `app.json`, such as `--share=network`
+for `fetch`.
 
 ## Writing the app
 

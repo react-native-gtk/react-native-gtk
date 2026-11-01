@@ -32,7 +32,7 @@ The host's C++ is grouped by feature, as Android's `ReactAndroid` and iOS's `Rea
 
 ## Building React Native
 
-`cmake/Dependencies.cmake` does what upstream's Gradle tasks do: it downloads the pinned
+`cmake/Dependencies.cmake`, with `cmake/third-party-archives.json`, does what upstream's Gradle tasks do: it downloads the pinned
 third-party libraries and Hermes, prepares them, and runs codegen for React Native's own
 specs. The libraries build with the CMake files ReactAndroid ships, or with the host's own in
 `cmake/third-party`, for boost and folly, whose ReactAndroid files need the Android NDK.

@@ -313,4 +313,4 @@ package, and the tests' Adwaita app's the Adwaita package. A package finds the s
 with `pkg_check_modules`, as the host finds GTK.
 
 The [roadmap](/getting-started/roadmap/) describes what comes next for packages: more
-application hooks and Flatpak.
+application hooks and what a package asks of a [Flatpak](/guides/flatpak/).

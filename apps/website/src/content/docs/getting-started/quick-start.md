@@ -31,6 +31,7 @@ from source, which takes several minutes.
 | --- | --- |
 | `npm run gtk` | Build the app and run it, with Metro |
 | `npm run gtk:release` | Build for release and run it |
+| `npm run flatpak` | Build it as a [Flatpak](/guides/flatpak/), install it and run it |
 | `npm run typecheck` | Type-check the app |
 
 A new app's `AGENTS.md` tells AI agents these commands, and how to see what the app shows.

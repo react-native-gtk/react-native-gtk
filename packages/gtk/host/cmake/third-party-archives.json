@@ -1,0 +1,30 @@
+{
+  "boost": {
+    "url": "https://archives.boost.io/release/1.83.0/source/boost_1_83_0.tar.gz",
+    "sha256": "c0685b68dd44cc46574cce86c4e17c0f611b15e195be9848dfd0769a0a207628"
+  },
+  "double-conversion": {
+    "url": "https://github.com/google/double-conversion/archive/v1.1.6.tar.gz",
+    "sha256": "6b850acd8e88515764472c52973277744a945f9a769a93968efc42efef64d67a"
+  },
+  "fast_float": {
+    "url": "https://github.com/fastfloat/fast_float/archive/v8.0.0.tar.gz",
+    "sha256": "f312f2dc34c61e665f4b132c0307d6f70ad9420185fa831911bc24408acf625d"
+  },
+  "fmt": {
+    "url": "https://github.com/fmtlib/fmt/archive/12.1.0.tar.gz",
+    "sha256": "ea7de4299689e12b6dddd392f9896f08fb0777ac7168897a244a6d6085043fea"
+  },
+  "folly": {
+    "url": "https://github.com/facebook/folly/archive/v2024.11.18.00.tar.gz",
+    "sha256": "b2c6879ba8ba625218d1ab9eefcc1611a9003d05bc2cb1a38f3bae21892e5167"
+  },
+  "glog": {
+    "url": "https://github.com/google/glog/archive/v0.3.5.tar.gz",
+    "sha256": "7580e408a2c0b5a89ca214739978ce6ff480b5e7d8d7698a2aa92fadc484d1e0"
+  },
+  "hermes": {
+    "url": "https://github.com/facebook/hermes/archive/refs/tags/hermes-v260318099.0.5.tar.gz",
+    "sha256": "3b40de638bb564005618d2fdadb8c0772358fc132fbf506060275fb3cb8891e3"
+  }
+}

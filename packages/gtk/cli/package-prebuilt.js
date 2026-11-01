@@ -2,20 +2,24 @@
  * Adds one build of the host to a prebuilt package, as PrebuiltHost.cmake uses
  * it. The build has RNGTK_BUILD_PREBUILT on, and its `rngtk` target built.
  *
- * Usage: node package-prebuilt.mts <build directory> <package directory>
+ * Usage: node package-prebuilt.js <build directory> <package directory>
  *
  * A debug and a release build go side by side, in debug/ and release/, as their
  * C++ differs. Third-party headers are shared, with only the Boost headers the
  * build used. React Native's and the host's own come from their packages.
+ *
+ * It ships with the CLI, as a Flatpak's build runs it to compile the host.
  */
 
-import childProcess from 'node:child_process';
-import fs from 'node:fs';
-import path from 'node:path';
+'use strict';
+
+const childProcess = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const [buildDir, packageDir] = process.argv.slice(2).map(arg => path.resolve(arg));
 
-const values = new Map<string, string[]>();
+const values = new Map();
 for (const line of fs
   .readFileSync(path.join(buildDir, 'rngtk-prebuilt.txt'), 'utf8')
   .split('\n')) {
@@ -25,14 +29,14 @@ for (const line of fs
     values.set(key, [...(values.get(key) ?? []), line.slice(space + 1)]);
   }
 }
-const single = (key: string) => (values.get(key) as string[])[0];
+const single = key => values.get(key)[0];
 const reactNative = single('reactNative');
 const hostSource = single('hostSource');
 const binaryDir = single('binaryDir');
 const variant = single('config') === 'Debug' ? 'debug' : 'release';
 const headers = /\.(h|hh|hpp|ipp|inc|tcc)$/;
 
-function copyHeaders(from: string, to: string) {
+function copyHeaders(from, to) {
   for (const entry of fs.readdirSync(from, {withFileTypes: true})) {
     const source = path.join(from, entry.name);
     const target = path.join(to, entry.name);
@@ -46,13 +50,13 @@ function copyHeaders(from: string, to: string) {
 }
 
 // The headers under `include`'s directory that compiling the host read.
-function usedHeaders(include: string) {
+function usedHeaders(include) {
   const output = childProcess.execFileSync(
     'ninja',
     ['-C', buildDir, '-t', 'deps'],
     {maxBuffer: 1 << 30, encoding: 'utf8'},
   );
-  const used = new Set<string>();
+  const used = new Set();
   for (const line of output.split('\n')) {
     const file = path.resolve(buildDir, line.trim());
     if (file.startsWith(`${include}/`)) {
@@ -64,7 +68,7 @@ function usedHeaders(include: string) {
 
 // Where an include directory is once packaged, as PrebuiltHost.cmake reads it,
 // or null for a system directory, which pkg-config gives.
-function packagedInclude(include: string) {
+function packagedInclude(include) {
   const directory = path.normalize(include);
   if (directory.startsWith(`${reactNative}/`)) {
     return `\${REACT_NATIVE_DIR}/${path.relative(reactNative, directory)}`;
@@ -94,7 +98,7 @@ fs.rmSync(variantDir, {recursive: true, force: true});
 fs.mkdirSync(path.join(variantDir, 'lib'), {recursive: true});
 fs.mkdirSync(path.join(variantDir, 'bin'), {recursive: true});
 
-const strip = (file: string) =>
+const strip = file =>
   childProcess.execFileSync('strip', ['--strip-debug', file]);
 for (const key of ['library', 'jsi', 'hermes']) {
   const library = single(key);
@@ -106,7 +110,7 @@ const hermesc = path.join(variantDir, 'bin/hermesc');
 fs.copyFileSync(single('hermesc'), hermesc);
 strip(hermesc);
 
-const lines: string[] = [];
+const lines = [];
 for (const include of values.get('include') ?? []) {
   const packaged = packagedInclude(include);
   if (packaged != null) {

@@ -23,7 +23,8 @@ const WINDOW_SIZES = ['width', 'height', 'minimumWidth', 'minimumHeight'];
  *   {"name": "MyApp", "displayName": "My App",
  *    "gtk": {"applicationId": "org.example.MyApp",
  *            "window": {"width": 800, "height": 600,
- *                       "minimumWidth": 360, "minimumHeight": 294}}}
+ *                       "minimumWidth": 360, "minimumHeight": 294},
+ *            "flatpak": {"finishArgs": ["--share=network"]}}}
  *
  * @param {string} projectRoot
  * @param {{sourceDir?: string} | void} params The app's
@@ -44,6 +45,15 @@ function projectConfig(projectRoot, params) {
       `${appJsonPath}: ${applicationId} is no application ID, such as ` +
         'org.example.MyApp.',
     );
+  }
+  const flatpak = appJson.gtk?.flatpak ?? {};
+  for (const [key, value] of Object.entries(flatpak)) {
+    if (key !== 'finishArgs') {
+      throw new Error(`${appJsonPath}: gtk.flatpak has ${key}, which isn't finishArgs.`);
+    }
+    if (!Array.isArray(value) || value.some(arg => typeof arg !== 'string')) {
+      throw new Error(`${appJsonPath}: gtk.flatpak.finishArgs is no list of strings.`);
+    }
   }
   const window = appJson.gtk?.window ?? {};
   for (const [key, value] of Object.entries(window)) {
@@ -67,6 +77,7 @@ function projectConfig(projectRoot, params) {
     applicationId,
     version: appJson.version ?? null,
     window,
+    flatpak,
   };
 }
 
