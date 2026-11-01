@@ -94,6 +94,7 @@ function buildInSdk(root, project) {
         buildDir,
         ...CMAKE_ARGS,
         '-DCMAKE_BUILD_TYPE=Debug',
+        `-DRNGTK_APPLICATION_ID_SUFFIX=${DEVELOPMENT_SUFFIX}`,
         ...(prebuilt != null ? [`-DRNGTK_PREBUILT_DIR=${prebuilt}`] : []),
       ],
       root,

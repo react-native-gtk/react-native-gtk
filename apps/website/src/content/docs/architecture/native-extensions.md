@@ -282,7 +282,7 @@ template by `react-native init-gtk`:
 
 ```
 gtk/
-  CMakeLists.txt    the app's executable: rngtk::host, plus the linked packages
+  CMakeLists.txt    runs autolinking, and rngtk_add_app (host/cmake/App.cmake), the executable
   main.cpp          a few lines: runs the host with the linked packages
   app.desktop.in    the launcher installed with an application ID
   app.service.in    its D-Bus service, which starts the app as the launcher asks

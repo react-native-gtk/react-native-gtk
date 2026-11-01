@@ -3,8 +3,8 @@
  * native project, as React Native's autolinking does on Android. The app's
  * CMakeLists.txt runs it when it is configured, and includes what it writes:
  *
- * - autolinking.cmake: the host, each package's codegen library and CMake
- *   project, RNGTK_LINKED_LIBRARIES and RNGTK_LINKED_SOURCES for the app's
+ * - autolinking.cmake: the host, rngtk_add_app, each package's codegen library
+ *   and CMake project, RNGTK_LINKED_LIBRARIES and RNGTK_LINKED_SOURCES for the app's
  *   executable, and RNGTK_APPLICATION_ID and RNGTK_APP_TITLE for its
  *   launcher, and RNGTK_APP_VERSION for its metainfo;
  * - LinkedApp.h and LinkedApp.cpp: linkedApp(), the app as its app.json
@@ -106,6 +106,7 @@ function autolink(_argv, ctx, args) {
     `    add_subdirectory(${cmakePath(HOST_DIR)} rngtk-host)`,
     '  endif()',
     'endif()',
+    `include(${cmakePath(path.join(HOST_DIR, 'cmake/App.cmake'))})`,
   ];
   for (const [index, {dependency, gtk}] of packages.entries()) {
     cmake.push('', `# ${dependency.name}`);
