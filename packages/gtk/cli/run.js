@@ -117,12 +117,6 @@ function buildInSdk(root, project) {
     return null;
   }
   const finishArgs = project.flatpak?.finishArgs ?? [];
-  if (!finishArgs.includes('--share=network')) {
-    console.warn(
-      'This development build can reach the network, for Metro. A Flatpak of the ' +
-        "app can't, unless app.json's gtk.flatpak.finishArgs has --share=network.",
-    );
-  }
   const developerEnv = Object.entries(process.env)
     .filter(([name]) => name.startsWith('RNGTK_'))
     .map(([name, value]) => `--env=${name}=${value}`);
