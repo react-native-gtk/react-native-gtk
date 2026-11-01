@@ -29,7 +29,7 @@ one.
 
 It also has the network, to reach Metro, which a Flatpak has only if it asks. Check what uses the
 network with `--mode release`, which has the permissions people will get. Without Flatpak, `npm run
-gtk` stops and says how to get it, or to use `--native`, with your system's libraries.
+gtk` stops and says how to get it.
 
 ## Sharing it
 

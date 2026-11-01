@@ -71,7 +71,7 @@ another bundle (`--bundle=<file>`) or app name, or load from Metro elsewhere
 In Flatpak's SDK, where `npm run gtk` builds it, its build uses the prebuilt host,
 `@react-native-gtk/host-linux-x64` (`-DRNGTK_PREBUILT_DIR`), so it compiles only the app's own code
 and its packages'. It needs the same version of React Native as the host was built with.
-Without it, as with `--native`, it compiles the host and React Native's C++ from the app's `react-native` package,
+Without it, as when a distribution packages the app with CMake and its own libraries, it compiles the host and React Native's C++ from the app's `react-native` package,
 which takes a while the first time.
 
 When the project is configured, `npx react-native autolink-gtk` finds the native packages

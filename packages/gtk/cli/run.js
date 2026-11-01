@@ -2,8 +2,7 @@
  * `react-native run-gtk`: builds the app and runs it, as `run-android` and
  * `run-ios` do. A development build runs in Flatpak's GNOME SDK, with Metro, so
  * the app has the libraries it ships with, and the system needs only Flatpak. A
- * release build is the Flatpak itself, installed for this user. `--native` uses
- * the system's libraries instead.
+ * release build is the Flatpak itself, installed for this user.
  */
 
 'use strict';
@@ -13,7 +12,6 @@ const fs = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
 
-const {checks} = require('./checks');
 const {buildFlatpak} = require('./flatpak');
 const {
   BASE_FINISH_ARGS,
@@ -29,11 +27,6 @@ const {prebuiltHostDir} = require('./prebuilt');
 
 const METRO_PORT = 8081;
 const DEVELOPMENT_SUFFIX = '.Devel';
-
-function run(command, args, cwd) {
-  const result = childProcess.spawnSync(command, args, {cwd, stdio: 'inherit'});
-  return result.status === 0;
-}
 
 const isListening = port =>
   new Promise(resolve => {
@@ -61,61 +54,10 @@ function fail(message) {
   process.exitCode = 1;
 }
 
-// What stops the build, explained, rather than CMake's or a compiler's errors,
-// and what won't stop it but will surprise, such as compiling the host.
-function canBuild(root) {
-  const results = checks(root);
-  const failed = results.filter(check => !check.ok);
-  for (const {name, ok, warning, detail, fix} of results) {
-    if (!ok || warning) {
-      console.error(`${ok ? '!' : '✗'} ${name}: ${detail}\n    ${fix}`);
-    }
-  }
-  if (failed.length > 0) {
-    fail("\nThis system can't build the app yet.");
-  }
-  return failed.length === 0;
-}
-
 function appExecutable(buildDir) {
   const bin = path.join(buildDir, 'bin');
   const [executable] = fs.readdirSync(bin);
   return path.join(bin, executable);
-}
-
-// Builds with the system's libraries, in either mode: what to run, or null if it failed.
-function buildNative(root, release) {
-  if (!canBuild(root)) {
-    return null;
-  }
-  const buildDir = path.join(
-    root,
-    'build',
-    release ? 'gtk-native-release' : 'gtk-native',
-  );
-  if (!fs.existsSync(path.join(buildDir, 'build.ninja'))) {
-    const configured = run(
-      'cmake',
-      [
-        '-S',
-        'gtk',
-        '-B',
-        buildDir,
-        ...CMAKE_ARGS,
-        `-DCMAKE_BUILD_TYPE=${release ? 'Release' : 'Debug'}`,
-      ],
-      root,
-    );
-    if (!configured) {
-      fail('Configuring the app failed: see above.');
-      return null;
-    }
-  }
-  if (!run('cmake', ['--build', buildDir], root)) {
-    fail('Building the app failed: see above.');
-    return null;
-  }
-  return [appExecutable(buildDir)];
 }
 
 // A development build in the SDK: what to run, in the sandbox as the app ships
@@ -125,8 +67,7 @@ function buildInSdk(root, project) {
   if (flatpak == null) {
     fail(
       'The app builds and runs in Flatpak, which is not installed: see ' +
-        "https://flatpak.org/setup/ for your system.\nTo use this system's " +
-        'GTK and libadwaita instead, run it with --native.',
+        'https://flatpak.org/setup/ for your system.',
     );
     return null;
   }
@@ -205,7 +146,7 @@ function buildInSdk(root, project) {
 /**
  * @param {string[]} _argv
  * @param {import('@react-native-community/cli-types').Config} ctx
- * @param {{mode?: string, native?: boolean}} args
+ * @param {{mode?: string}} args
  */
 async function runGtk(_argv, ctx, args) {
   const root = ctx.root;
@@ -220,9 +161,7 @@ async function runGtk(_argv, ctx, args) {
   }
   const release = mode === 'release';
   let command;
-  if (args.native) {
-    command = buildNative(root, release);
-  } else if (release) {
+  if (release) {
     command = buildFlatpak(ctx, {output: 'install'})
       ? [...flatpakCommand(), 'run', ctx.project.gtk.applicationId]
       : null;
@@ -269,10 +208,6 @@ module.exports = {
       name: '--mode <mode>',
       description:
         'debug, by default, or release, which builds, installs and runs the Flatpak',
-    },
-    {
-      name: '--native',
-      description: "Builds with this system's libraries, rather than in Flatpak's SDK",
     },
   ],
 };

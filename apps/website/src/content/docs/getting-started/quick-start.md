@@ -22,10 +22,6 @@ then compiles only your app's own code, as the host is prebuilt.
 Node.js and [Flatpak](https://flatpak.org/setup/). `npm run gtk` gets the rest from Flathub, and says
 so if Flatpak is missing. Inside a container, such as a Toolbx one, it uses the system's Flatpak.
 
-To build with your system's own libraries instead, run `npm run gtk -- --native`, which also needs
-Clang, CMake, Ninja, and GTK 4.24, libadwaita 1.10, libsoup 3 and glycin 2 with their development
-files, and compiles the host. It checks for them first, lists what to install and stops.
-
 ## Commands
 
 | Command | Purpose |

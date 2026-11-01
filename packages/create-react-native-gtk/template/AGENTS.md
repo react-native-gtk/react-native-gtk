@@ -6,7 +6,7 @@ A native Linux app built with React Native GTK: real GTK and libadwaita widgets,
 
 | Command | Purpose |
 | --- | --- |
-| `npm run gtk` | Build the app in Flatpak's GNOME SDK and run it there, with Metro. It needs only Flatpak, and says so if it's missing. `--native` uses the system's libraries instead |
+| `npm run gtk` | Build the app in Flatpak's GNOME SDK and run it there, with Metro. It needs only Flatpak, and says so if it's missing. |
 | `npm run gtk -- --mode release` | Build the app's Flatpak, install it for this user and run it, with the permissions people will get |
 | `npm run build` | Build the app's Flatpak to share: `build/flatpak/HelloWorld.flatpak` |
 | `npm run typecheck` | Type-check the app |
