@@ -54,6 +54,12 @@ void removeViewChild(GtkWidget* child);
 // gives it that size.
 void setViewFrame(RngtkView* view, const facebook::react::Rect& frame);
 
+facebook::react::Rect viewFrame(RngtkView* view);
+
+// Makes a view in a GTK widget ask for no minimum size, only for its frame as
+// its natural size, as a scrolled window should not grow to its content.
+void setViewHasNoMinimumSize(RngtkView* view, bool hasNoMinimumSize);
+
 // Sets the view's transform, from its top left corner. Takes ownership of
 // `transform`, which is null for none. A view in a GTK widget ignores it, as
 // the GTK widget places it.

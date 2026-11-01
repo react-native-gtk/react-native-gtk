@@ -44,6 +44,8 @@ struct ViewState {
   // it said last.
   std::function<void(const rngtk::SizedByGtkState&)> onSizedByGtk;
   rngtk::SizedByGtkState sizedByGtk;
+  // Whether, in a GTK widget, it asks for no minimum size.
+  bool hasNoMinimumSize{false};
   // Whether it waits for the surface to settle, with its children unplaced.
   bool isSettling{false};
   // The layers shown over the surface, the topmost last.
@@ -183,7 +185,7 @@ void rngtk_view_measure(
   if (!isSizedByGtk(widget)) {
     const int size = static_cast<int>(std::ceil(
         horizontal ? state->frame.size.width : state->frame.size.height));
-    *minimum = size;
+    *minimum = state->hasNoMinimumSize ? 0 : size;
     *natural = size;
     return;
   }
@@ -871,6 +873,15 @@ void setViewFrame(RngtkView* view, const facebook::react::Rect& frame) {
   } else if (GtkWidget* parent = gtk_widget_get_parent(widget)) {
     gtk_widget_queue_allocate(parent);
   }
+}
+
+facebook::react::Rect viewFrame(RngtkView* view) {
+  return view->state->frame;
+}
+
+void setViewHasNoMinimumSize(RngtkView* view, bool hasNoMinimumSize) {
+  view->state->hasNoMinimumSize = hasNoMinimumSize;
+  gtk_widget_queue_resize(GTK_WIDGET(view));
 }
 
 void setViewTransform(RngtkView* view, GskTransform* transform) {

@@ -47,6 +47,9 @@ type Scenario = {
   screenshotDelay?: number;
   // The desktop's text scaling, as GNOME's Large Text sets it (1.25).
   textScale?: number;
+  // Runs with the desktop's animations on, which draw differently each run, so
+  // the screen must end the same.
+  animations?: true;
   // The desktop's color scheme.
   colorScheme?: 'light' | 'dark';
   // Runs the window at its own size, under Weston's desktop shell, rather
@@ -82,7 +85,11 @@ type Scenario = {
 };
 
 // The desktop settings a scenario runs with.
-type DesktopSettings = {textScale: number; colorScheme: 'light' | 'dark'};
+type DesktopSettings = {
+  textScale: number;
+  colorScheme: 'light' | 'dark';
+  animations?: true;
+};
 
 // What one worker's hosts run with: a Weston and a home of its own, as the
 // window's focus and the host's files are its own.
@@ -555,6 +562,38 @@ const SCENARIOS: Scenario[] = [
     input: [...wheel(114, 140, 2), ...wheel(318, 140, 2)],
   },
   {name: 'scroll-view-options', screen: 'ScrollViewOptions'},
+  {name: 'scroll-lists', screen: 'ScrollViewLists'},
+  // The wheel over a list that can't scroll that way, doesn't scroll, or has
+  // nothing to scroll scrolls the list around it; and a sticky row stays.
+  {
+    name: 'input-wheel-nested',
+    screen: 'ScrollViewLists',
+    input: [
+      ...wheel(112, 60, 2),
+      ...wheel(304, 60, 2),
+      ...wheel(496, 60, 2),
+      ...wheel(112, 400, 2),
+    ],
+  },
+  // With the desktop's animations off, an animated scroll is there at once.
+  {
+    name: 'input-scroll-without-animations',
+    screen: 'ScrollViewLists',
+    input: [...click(304, 360), ...wheel(112, 200, 4), 'wait 1200'],
+    expectedLog: ['Animated scroll reached its end'],
+  },
+  // The wheel stops an animated scroll, short of its end.
+  {
+    name: 'input-wheel-stops-animation',
+    screen: 'ScrollViewLists',
+    animations: true,
+    input: [...click(304, 360), ...wheel(112, 200, 4), 'wait 1200'],
+    expectedLog: ['Animated scroll stopped short'],
+  },
+  // Rows added above the fourth list leave it showing the same row.
+  {name: 'scroll-lists-add-above', screen: 'ScrollViewLists', click: '304,300'},
+  // Rows added to the sixth, then scrolling to its end at once, show the last.
+  {name: 'scroll-lists-to-end', screen: 'ScrollViewLists', click: '496,300'},
   {name: 'scroll-view-scroll-to', screen: 'ScrollView', click: '124,44'},
   // Animations with the native driver: as the screen starts, after a press,
   // and as a list scrolls.
@@ -1451,8 +1490,15 @@ async function createEnvironments(
     );
   }
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'rngtk-tests-'));
-  const configDir = ({textScale, colorScheme}: DesktopSettings): string => {
-    const dir = path.join(directory, `config-${textScale}-${colorScheme}`);
+  const configDir = ({
+    textScale,
+    colorScheme,
+    animations,
+  }: DesktopSettings): string => {
+    const dir = path.join(
+      directory,
+      `config-${textScale}-${colorScheme}-${animations === true}`,
+    );
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(path.join(dir, 'gtk-4.0'), {recursive: true});
       fs.writeFileSync(
@@ -1466,7 +1512,7 @@ async function createEnvironments(
           `gtk-interface-color-scheme=${colorScheme}`,
           // The caret is then always drawn, rather than only at some times.
           'gtk-cursor-blink=false',
-          'gtk-enable-animations=false',
+          `gtk-enable-animations=${animations === true}`,
           '',
         ].join('\n'),
       );
@@ -2022,6 +2068,7 @@ async function runScenario(
   env.XDG_CONFIG_HOME = environment.configDir({
     textScale: scenario.textScale ?? 1,
     colorScheme: scenario.colorScheme ?? 'light',
+    animations: scenario.animations,
   });
   // libadwaita takes the desktop's color scheme from its portal or its
   // GSettings, not from GTK's settings, unless this says it.

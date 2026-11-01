@@ -22,6 +22,7 @@ import ModalScreen from './screens/ModalScreen';
 import Network from './screens/Network';
 import PointerEvents from './screens/PointerEvents';
 import Reload from './screens/Reload';
+import ScrollViewLists from './screens/ScrollViewLists';
 import ScrollViewOptions from './screens/ScrollViewOptions';
 import ScrollViewScreen from './screens/ScrollViewScreen';
 import Shadows from './screens/Shadows';
@@ -56,6 +57,7 @@ const screens = {
   PointerEvents,
   Reload,
   ScrollView: ScrollViewScreen,
+  ScrollViewLists,
   ScrollViewOptions,
   Shadows,
   Text,

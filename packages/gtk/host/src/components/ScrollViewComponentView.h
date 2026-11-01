@@ -18,7 +18,8 @@ namespace rngtk {
 // viewport holds the content container, its one React child. Reports
 // scrolling with onScroll, keeps the offset in the shadow node's state, as
 // iOS does, and runs scrollTo and scrollToEnd.
-class ScrollViewComponentView : public ComponentView {
+class ScrollViewComponentView : public ComponentView,
+                                public MountingTransactionObserving {
  public:
   explicit ScrollViewComponentView(RngtkView* view);
   ~ScrollViewComponentView() override;
@@ -27,6 +28,10 @@ class ScrollViewComponentView : public ComponentView {
       override;
   void mountChild(RngtkView* child, int index) override;
   void unmountChild(RngtkView* child, int index) override;
+  void mountingTransactionWillMount(
+      const facebook::react::MountingTransaction& transaction) override;
+  void mountingTransactionDidMount(
+      const facebook::react::MountingTransaction& transaction) override;
 
  protected:
   void updateProps(
@@ -39,9 +44,13 @@ class ScrollViewComponentView : public ComponentView {
 
  private:
   facebook::react::Point contentOffset() const;
+  // The content's size, as the shadow tree mounted last has it: the scrolled
+  // window only knows it once GTK has allocated the viewport.
+  facebook::react::Size contentSize() const;
+  // The offset that shows the end of the content.
+  facebook::react::Point endOffset() const;
 
-  // Sets the scrolled window's bounds to the content's size in the shadow tree,
-  // which it only knows once GTK has allocated the viewport, and scrolls to
+  // Sets the scrolled window's bounds to the content's size, and scrolls to
   // `offset`, or as close as that size allows.
   void scrollWithinContent(facebook::react::Point offset);
   // Scrolls so `offset` of the content is at the top left, or as close as the
@@ -49,8 +58,7 @@ class ScrollViewComponentView : public ComponentView {
   void scrollTo(facebook::react::Point offset, bool animated);
   void scrollToEnd(bool animated);
   void stopScrollAnimation();
-  // Lets the user scroll the view, or leaves their scrolling to its parents.
-  void setScrollEnabled(bool enabled);
+  void clearFirstVisibleView();
   // Scrolls to the contentOffset prop, with the content's size from the shadow
   // tree, before GTK allocates the viewport, once the content is that large.
   void applyPendingContentOffset();
@@ -68,10 +76,12 @@ class ScrollViewComponentView : public ComponentView {
   GtkViewport* viewport_;
   bool horizontal_{false};
   bool scrollEnabled_{true};
-  // The input controllers of the scrolled window while scrolling is disabled,
-  // with their phases to go back to.
-  std::vector<std::pair<GtkEventController*, GtkPropagationPhase>>
-      disabledControllers_;
+  // The content container, the viewport's child.
+  GtkWidget* contentView_{nullptr};
+  // While a transaction mounts: what maintainVisibleContentPosition keeps in
+  // place, with a reference, and its frame before.
+  GtkWidget* firstVisibleView_{nullptr};
+  facebook::react::Rect firstVisibleFrame_;
   // The contentOffset prop until the content is large enough for it.
   std::optional<facebook::react::Point> pendingContentOffset_;
 
@@ -80,6 +90,8 @@ class ScrollViewComponentView : public ComponentView {
   gint64 animationStartTime_{0};
   graphene_point_t animationFrom_{};
   graphene_point_t animationTo_{};
+  // Whether the animation is what moves the scrolled window.
+  bool isAnimationStep_{false};
 
   // Where scrolling keeps the content offset.
   std::shared_ptr<const facebook::react::ScrollViewShadowNode::ConcreteState>

@@ -174,7 +174,12 @@ links first, as Android's apps list `MainReactPackage`:
   `Image.getSize` and `prefetch`. React Native finds a bundle's assets next to the script the
   host reports, in iOS's layout.
 - **ScrollView** is a `GtkScrolledWindow` in the view, with the content in its
-  `GtkViewport`, so it scrolls as the rest of GTK does.
+  `GtkViewport`, so it scrolls as the rest of GTK does. The shadow tree says how large the
+  content is: GTK knows only once it has allocated the viewport, so what scrolls in the frame a
+  transaction mounts in, as `scrollToEnd` and `maintainVisibleContentPosition` do, first gives
+  the scrolled window the content's size. `scrollEnabled={false}` is GTK's `GTK_POLICY_NEVER`,
+  which leaves the user's scrolling to the view's parents. The content asks for no minimum size,
+  so that policy doesn't grow the scrolled window to it.
 - **TextInput** uses upstream's iOS flavor, which is plain C++, and follows the iOS
   implementation's event counting (`RCTTextInputComponentView.mm`). Its editor is a `GtkText`
   or a `GtkTextView` behind one interface, as iOS's `RCTBackedTextInputViewProtocol`.

@@ -1,5 +1,7 @@
 #include "components/ScrollViewComponentView.h"
 
+#include "mounting/ViewWidget.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -27,6 +29,25 @@ ScrollViewComponentView::ScrollViewComponentView(RngtkView* view)
       scrolledWindow_(GTK_SCROLLED_WINDOW(gtk_scrolled_window_new())),
       viewport_(GTK_VIEWPORT(gtk_viewport_new(nullptr, nullptr))) {
   gtk_scrolled_window_set_child(scrolledWindow_, GTK_WIDGET(viewport_));
+  // At the content's size, its natural size: it asks for no minimum, so a
+  // scrolled window that does not scroll does not grow to it.
+  gtk_scrollable_set_hscroll_policy(
+      GTK_SCROLLABLE(viewport_), GTK_SCROLL_NATURAL);
+  gtk_scrollable_set_vscroll_policy(
+      GTK_SCROLLABLE(viewport_), GTK_SCROLL_NATURAL);
+  // Its keys, which no scrollbar policy stops, as it stops all else.
+  g_signal_connect(
+      scrolledWindow_,
+      "scroll-child",
+      G_CALLBACK(
+          +[](GtkScrolledWindow* /*scrolledWindow*/,
+              GtkScrollType /*scroll*/,
+              gboolean /*horizontal*/,
+              gpointer componentView) -> gboolean {
+            return !static_cast<ScrollViewComponentView*>(componentView)
+                        ->scrollEnabled_;
+          }),
+      this);
   setViewNativeChild(view_, GTK_WIDGET(scrolledWindow_));
   for (GtkAdjustment* adjustment :
        {gtk_scrolled_window_get_hadjustment(scrolledWindow_),
@@ -41,7 +62,8 @@ ScrollViewComponentView::ScrollViewComponentView(RngtkView* view)
 
 ScrollViewComponentView::~ScrollViewComponentView() {
   stopScrollAnimation();
-  setScrollEnabled(true);
+  clearFirstVisibleView();
+  g_signal_handlers_disconnect_by_data(scrolledWindow_, this);
   g_signal_handlers_disconnect_by_data(
       gtk_scrolled_window_get_hadjustment(scrolledWindow_), this);
   g_signal_handlers_disconnect_by_data(
@@ -55,16 +77,20 @@ void ScrollViewComponentView::updateProps(
   const auto& newProps = static_cast<const ScrollViewProps&>(*props);
   const auto* previousProps =
       static_cast<const ScrollViewProps*>(oldProps.get());
-  setScrollEnabled(newProps.scrollEnabled);
+  scrollEnabled_ = newProps.scrollEnabled;
   if (previousProps == nullptr
           ? newProps.contentOffset != Point{}
           : newProps.contentOffset != previousProps->contentOffset) {
     pendingContentOffset_ = newProps.contentOffset;
   }
   horizontal_ = newProps.horizontal;
-  // EXTERNAL hides the scrollbar without making the view as large as its
-  // content, unlike NEVER.
-  const auto policy = [](bool scrolls, bool showsIndicator) {
+  // EXTERNAL hides the scrollbar, and the user still scrolls. NEVER leaves
+  // their scrolling to the view's parents; scrollTo and contentOffset still
+  // place the content.
+  const auto policy = [this](bool scrolls, bool showsIndicator) {
+    if (!scrollEnabled_) {
+      return GTK_POLICY_NEVER;
+    }
     return scrolls && showsIndicator ? GTK_POLICY_AUTOMATIC
                                      : GTK_POLICY_EXTERNAL;
   };
@@ -109,11 +135,15 @@ void ScrollViewComponentView::mountChild(RngtkView* child, int /*index*/) {
   // out: the viewport would stretch it to its own size.
   gtk_widget_set_halign(GTK_WIDGET(child), GTK_ALIGN_START);
   gtk_widget_set_valign(GTK_WIDGET(child), GTK_ALIGN_START);
+  setViewHasNoMinimumSize(child, true);
   gtk_viewport_set_child(viewport_, GTK_WIDGET(child));
+  contentView_ = GTK_WIDGET(child);
 }
 
 void ScrollViewComponentView::unmountChild(RngtkView* child, int /*index*/) {
+  contentView_ = nullptr;
   gtk_viewport_set_child(viewport_, nullptr);
+  setViewHasNoMinimumSize(child, false);
   gtk_widget_set_halign(GTK_WIDGET(child), GTK_ALIGN_FILL);
   gtk_widget_set_valign(GTK_WIDGET(child), GTK_ALIGN_FILL);
 }
@@ -126,40 +156,55 @@ Point ScrollViewComponentView::contentOffset() const {
           gtk_scrolled_window_get_vadjustment(scrolledWindow_)))};
 }
 
+Size ScrollViewComponentView::contentSize() const {
+  if (state_) {
+    return state_->getData().contentBoundingRect.size;
+  }
+  return Size{
+      .width = static_cast<Float>(gtk_adjustment_get_upper(
+          gtk_scrolled_window_get_hadjustment(scrolledWindow_))),
+      .height = static_cast<Float>(gtk_adjustment_get_upper(
+          gtk_scrolled_window_get_vadjustment(scrolledWindow_)))};
+}
+
+Point ScrollViewComponentView::endOffset() const {
+  const auto content = contentSize();
+  const auto& frame = layoutMetrics_.frame.size;
+  return Point{
+      .x = std::max<Float>(0, content.width - frame.width),
+      .y = std::max<Float>(0, content.height - frame.height)};
+}
+
 void ScrollViewComponentView::scrollTo(Point offset, bool animated) {
   stopScrollAnimation();
-  if (!animated) {
-    if (state_) {
-      scrollWithinContent(offset);
-    } else {
-      gtk_adjustment_set_value(
-          gtk_scrolled_window_get_hadjustment(scrolledWindow_), offset.x);
-      gtk_adjustment_set_value(
-          gtk_scrolled_window_get_vadjustment(scrolledWindow_), offset.y);
-    }
+  gboolean animationsEnabled = TRUE;
+  g_object_get(
+      gtk_widget_get_settings(GTK_WIDGET(scrolledWindow_)),
+      "gtk-enable-animations",
+      &animationsEnabled,
+      nullptr);
+  GdkFrameClock* frameClock =
+      gtk_widget_get_frame_clock(GTK_WIDGET(scrolledWindow_));
+  if (!animated || !animationsEnabled || frameClock == nullptr) {
+    scrollWithinContent(offset);
     return;
   }
   const auto current = contentOffset();
+  scrollWithinContent(current);
+  const auto end = endOffset();
   animationFrom_ = {current.x, current.y};
-  animationTo_ = {offset.x, offset.y};
-  GdkFrameClock* frameClock =
-      gtk_widget_get_frame_clock(GTK_WIDGET(scrolledWindow_));
-  animationStartTime_ = frameClock != nullptr
-      ? gdk_frame_clock_get_frame_time(frameClock)
-      : g_get_monotonic_time();
+  animationTo_ = {
+      std::clamp<Float>(offset.x, 0, end.x),
+      std::clamp<Float>(offset.y, 0, end.y)};
+  animationStartTime_ = gdk_frame_clock_get_frame_time(frameClock);
   animationTickId_ = gtk_widget_add_tick_callback(
       GTK_WIDGET(scrolledWindow_), onScrollAnimationTick, this, nullptr);
 }
 
 void ScrollViewComponentView::scrollToEnd(bool animated) {
   auto offset = contentOffset();
-  GtkAdjustment* adjustment = horizontal_
-      ? gtk_scrolled_window_get_hadjustment(scrolledWindow_)
-      : gtk_scrolled_window_get_vadjustment(scrolledWindow_);
-  const auto end = static_cast<Float>(
-      gtk_adjustment_get_upper(adjustment) -
-      gtk_adjustment_get_page_size(adjustment));
-  (horizontal_ ? offset.x : offset.y) = end;
+  const auto end = endOffset();
+  (horizontal_ ? offset.x : offset.y) = horizontal_ ? end.x : end.y;
   scrollTo(offset, animated);
 }
 
@@ -171,34 +216,8 @@ void ScrollViewComponentView::stopScrollAnimation() {
   }
 }
 
-void ScrollViewComponentView::setScrollEnabled(bool enabled) {
-  if (enabled == scrollEnabled_) {
-    return;
-  }
-  scrollEnabled_ = enabled;
-  if (enabled) {
-    for (const auto& [controller, phase] : disabledControllers_) {
-      gtk_event_controller_set_propagation_phase(controller, phase);
-      g_object_unref(controller);
-    }
-    disabledControllers_.clear();
-    return;
-  }
-  GListModel* controllers =
-      gtk_widget_observe_controllers(GTK_WIDGET(scrolledWindow_));
-  const guint count = g_list_model_get_n_items(controllers);
-  for (guint index = 0; index < count; ++index) {
-    auto* controller =
-        GTK_EVENT_CONTROLLER(g_list_model_get_item(controllers, index));
-    disabledControllers_.emplace_back(
-        controller, gtk_event_controller_get_propagation_phase(controller));
-    gtk_event_controller_set_propagation_phase(controller, GTK_PHASE_NONE);
-  }
-  g_object_unref(controllers);
-}
-
 void ScrollViewComponentView::scrollWithinContent(Point offset) {
-  const auto& content = state_->getData().contentBoundingRect.size;
+  const auto content = contentSize();
   const auto& frame = layoutMetrics_.frame.size;
   const auto configure =
       [](GtkAdjustment* adjustment, Float value, Float upper, Float page) {
@@ -238,7 +257,13 @@ void ScrollViewComponentView::applyPendingContentOffset() {
 void ScrollViewComponentView::onAdjustmentValueChanged(
     GtkAdjustment* /*adjustment*/,
     gpointer componentView) {
-  static_cast<ScrollViewComponentView*>(componentView)->onScroll();
+  auto* self = static_cast<ScrollViewComponentView*>(componentView);
+  // What moved it was the user, or the content's end coming closer, unless the
+  // animation did: the animation ends there.
+  if (!self->isAnimationStep_) {
+    self->stopScrollAnimation();
+  }
+  self->onScroll();
 }
 
 gboolean ScrollViewComponentView::onScrollAnimationTick(
@@ -256,12 +281,14 @@ gboolean ScrollViewComponentView::onScrollAnimationTick(
   const double eased = 1 - std::pow(1 - progress, 3);
   const auto& from = self->animationFrom_;
   const auto& to = self->animationTo_;
+  self->isAnimationStep_ = true;
   gtk_adjustment_set_value(
       gtk_scrolled_window_get_hadjustment(self->scrolledWindow_),
       from.x + (to.x - from.x) * eased);
   gtk_adjustment_set_value(
       gtk_scrolled_window_get_vadjustment(self->scrolledWindow_),
       from.y + (to.y - from.y) * eased);
+  self->isAnimationStep_ = false;
   if (progress >= 1) {
     self->animationTickId_ = 0;
     return G_SOURCE_REMOVE;
@@ -300,15 +327,84 @@ void ScrollViewComponentView::onScroll() {
       gtk_scrolled_window_get_vadjustment(scrolledWindow_);
   ScrollEvent event;
   event.contentOffset = offset;
-  event.contentSize = {
-      .width = static_cast<Float>(gtk_adjustment_get_upper(horizontal)),
-      .height = static_cast<Float>(gtk_adjustment_get_upper(vertical))};
+  event.contentSize = contentSize();
   event.containerSize = {
       .width = static_cast<Float>(gtk_adjustment_get_page_size(horizontal)),
       .height = static_cast<Float>(gtk_adjustment_get_page_size(vertical))};
   event.zoomScale = 1;
   event.timestamp = static_cast<Float>(now.toDOMHighResTimeStamp() / 1000);
   emitter->onScroll(event);
+}
+
+void ScrollViewComponentView::clearFirstVisibleView() {
+  g_clear_object(&firstVisibleView_);
+}
+
+void ScrollViewComponentView::mountingTransactionWillMount(
+    const MountingTransaction& /*transaction*/) {
+  clearFirstVisibleView();
+  if (!props_ || contentView_ == nullptr) {
+    return;
+  }
+  const auto& position =
+      propsAs<ScrollViewProps>().maintainVisibleContentPosition;
+  if (!position) {
+    return;
+  }
+  // The first view at least partly visible, from the first that counts, or the
+  // last, as iOS finds it.
+  const auto offset = contentOffset();
+  int index = 0;
+  for (GtkWidget* child = gtk_widget_get_first_child(contentView_);
+       child != nullptr;
+       child = gtk_widget_get_next_sibling(child), ++index) {
+    if (index < position->minIndexForVisible) {
+      continue;
+    }
+    const auto frame = viewFrame(RNGTK_VIEW(child));
+    const bool isVisible = horizontal_
+        ? frame.origin.x + frame.size.width > offset.x
+        : frame.origin.y + frame.size.height > offset.y;
+    if (isVisible || gtk_widget_get_next_sibling(child) == nullptr) {
+      firstVisibleView_ = GTK_WIDGET(g_object_ref(child));
+      firstVisibleFrame_ = frame;
+      return;
+    }
+  }
+}
+
+void ScrollViewComponentView::mountingTransactionDidMount(
+    const MountingTransaction& /*transaction*/) {
+  // Unless React removed it.
+  if (firstVisibleView_ == nullptr ||
+      gtk_widget_get_parent(firstVisibleView_) != contentView_) {
+    clearFirstVisibleView();
+    return;
+  }
+  const auto frame = viewFrame(RNGTK_VIEW(firstVisibleView_));
+  clearFirstVisibleView();
+  const Float delta = horizontal_
+      ? frame.origin.x - firstVisibleFrame_.origin.x
+      : frame.origin.y - firstVisibleFrame_.origin.y;
+  if (std::abs(delta) <= 0.5F) {
+    return;
+  }
+  auto offset = contentOffset();
+  const Float start = horizontal_ ? offset.x : offset.y;
+  (horizontal_ ? offset.x : offset.y) = start + delta;
+  stopScrollAnimation();
+  // At once, so the frame this mounts in shows the same content, and JavaScript
+  // hears of it.
+  lastScrollEventTime_.reset();
+  scrollWithinContent(offset);
+  // Back to the start, if it was close, as new content there should show.
+  const auto threshold =
+      propsAs<ScrollViewProps>()
+          .maintainVisibleContentPosition->autoscrollToTopThreshold;
+  if (threshold && start <= *threshold) {
+    (horizontal_ ? offset.x : offset.y) = 0;
+    scrollTo(offset, /*animated=*/true);
+  }
 }
 
 } // namespace rngtk
