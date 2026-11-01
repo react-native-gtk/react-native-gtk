@@ -1,0 +1,43 @@
+application "adwaita-tests" description="Buttons" [insensitive]
+  window "Buttons" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+              generic
+                button "Press me" [focusable] actions=Click
+                  label "Press me" text="Press me" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+              generic
+                button "Disabled" [insensitive, focusable] actions=Click
+                  label "Disabled" text="Disabled"
+              generic
+                button "Colored" [focusable] actions=Click
+                  label "Colored" text="Colored" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+              generic
+                button "Plain" [focusable] actions=Click
+                  label "Plain" text="Plain" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+              generic
+                button "Suggested" [focusable] actions=Click
+                  label "Suggested" text="Suggested" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+              generic
+                button "Destructive" [focusable] actions=Click
+                  label "Destructive" text="Destructive" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+              generic
+                button "Flat" [focusable] actions=Click
+                  label "Flat" text="Flat" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+              generic
+                button "Pill" [focusable] actions=Click
+                  label "Pill" text="Pill" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+              generic
+                button "With an icon" [focusable] actions=Click
+                  generic
+                    image
+                    label "With an icon" text="With an icon" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+              generic
+                button "Favorite" [focusable] actions=Click
+              generic
+                button "Disabled" [insensitive, focusable] actions=Click
+                  label "Disabled" text="Disabled"
+              label "Pressed 0 and 0"

@@ -46,6 +46,28 @@ text color around it, which follows the theme. `state` is the index of its state
 states. With an `accessibilityLabel`, it's an image to assistive technologies; without one, it's
 decoration.
 
+## Button
+
+`Button` from `react-native` is a real `GtkButton`, rather than a touchable with a `Text`, so it looks
+and behaves as the theme has it: with libadwaita, as in GNOME's apps, gray unless it's told otherwise.
+`color` fills it, with white text. `style` isn't one of `Button`'s props, on any platform.
+
+`@react-native-gtk/gtk/button` has the same button with what GNOME's apps need too: `appearance`
+(`suggested`, `destructive`, `flat` or `pill`), and an `icon` from the
+[icons package](/guides/icons/), or an `iconName` from the icon theme. With an icon alone, give it an
+`accessibilityLabel`. Its `style` lays it out, and its look is the theme's. For a design of your own,
+use `Pressable`.
+
+```tsx
+import {Button} from '@react-native-gtk/gtk/button';
+import {HeartIcon} from '@react-native-gtk/icons';
+
+<Button title="Save" appearance="suggested" onPress={save} />
+<Button icon={HeartIcon} accessibilityLabel="Favorite" appearance="flat" onPress={favorite} />
+```
+
+<Screenshot name="buttons" alt="Buttons in libadwaita's styles: plain, suggested, destructive, flat, pill, and with an icon" />
+
 ## Transforms
 
 <Screenshot name="transforms" alt="Rotated, scaled, translated, skewed and perspective views" />
@@ -79,7 +101,7 @@ The names are
 [libadwaita's variables](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/css-variables.html).
 Without libadwaita, GTK's own theme has `window-bg-color`, `window-fg-color`, `view-bg-color`,
 `view-fg-color`, `accent-bg-color`, `accent-fg-color`, `accent-color`, `success-color`,
-`warning-color` and `error-color`. `Button` is in the accent color this way.
+`warning-color` and `error-color`.
 
 <Screenshot name="platform-colors" alt="Views, text, a switch, icons, a text input and a button in the theme's colors" />
 

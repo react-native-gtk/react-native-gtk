@@ -49,8 +49,8 @@
   {
     "name": "Button",
     "status": "supported",
-    "notes": "Filled in GNOME's blue, or its color prop, with white text",
-    "screenshot": "components"
+    "notes": "A real GtkButton, as the theme styles it, or filled with its color prop, with white text. `@react-native-gtk/gtk/button` adds the theme's styles and icons",
+    "screenshot": "buttons"
   },
   {
     "name": "StatusBar and Vibration",

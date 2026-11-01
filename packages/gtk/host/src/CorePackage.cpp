@@ -5,6 +5,7 @@
 #include "blob/BlobStore.h"
 #include "blob/FileReaderModule.h"
 #include "components/ActivityIndicatorComponentView.h"
+#include "components/ButtonComponentView.h"
 #include "components/ImageComponentView.h"
 #include "components/ModalHostViewComponentView.h"
 #include "components/ParagraphComponentView.h"
@@ -235,6 +236,11 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
       WindowState::kContextContainerKey);
   registry.add<ActivityIndicatorViewComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ActivityIndicatorComponentView>(view);
+  });
+  // What a Button measures as until GTK has measured its own.
+  ButtonShadowNode::setDefaultSize(ButtonComponentView::naturalSize());
+  registry.add<ButtonComponentDescriptor>([](RngtkView* view) {
+    return std::make_shared<ButtonComponentView>(view);
   });
   registry.add<ImageComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ImageComponentView>(view);

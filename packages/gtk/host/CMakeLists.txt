@@ -76,6 +76,7 @@ add_library(rngtk_host STATIC
   src/blob/BlobStore.cpp
   src/blob/FileReaderModule.cpp
   src/components/ActivityIndicatorComponentView.cpp
+  src/components/ButtonComponentView.cpp
   src/components/ImageComponentView.cpp
   src/components/ModalHostViewComponentView.cpp
   src/components/ParagraphComponentView.cpp

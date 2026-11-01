@@ -67,32 +67,6 @@
       ]
     },
     {
-      "file": "Libraries/Components/Button.gtk.js",
-      "baseFile": "Libraries/Components/Button.js",
-      "replacements": [
-        {
-          "find": "import StyleSheet, {type ColorValue} from '../StyleSheet/StyleSheet';\n",
-          "replace": "import {PlatformColor} from '../StyleSheet/PlatformColorValueTypes';\nimport StyleSheet, {type ColorValue} from '../StyleSheet/StyleSheet';\n"
-        },
-        {
-          "find": "  button: Platform.select({\n    ios: {},\n",
-          "replace": "  button: Platform.select({\n    ios: {},\n    gtk: {\n      backgroundColor: PlatformColor('accent-bg-color'),\n      borderRadius: 6,\n    },\n"
-        },
-        {
-          "find": "    ...Platform.select({\n      ios: {\n        // iOS blue",
-          "replace": "    ...Platform.select({\n      gtk: {\n        color: PlatformColor('accent-fg-color'),\n        fontWeight: '500',\n      },\n      ios: {\n        // iOS blue"
-        },
-        {
-          "find": "  buttonDisabled: Platform.select({\n    ios: {},\n",
-          "replace": "  buttonDisabled: Platform.select({\n    ios: {},\n    gtk: {\n      backgroundColor: '#dfdfdf',\n    },\n"
-        },
-        {
-          "find": "  textDisabled: Platform.select({\n    ios: {\n",
-          "replace": "  textDisabled: Platform.select({\n    gtk: {\n      color: '#a1a1a1',\n    },\n    ios: {\n"
-        }
-      ]
-    },
-    {
       "file": "Libraries/Modal/Modal.gtk.js",
       "baseFile": "Libraries/Modal/Modal.js",
       "replacements": [
@@ -128,5 +102,11 @@
       ]
     }
   ],
-  "derived": []
+  "derived": [
+    {
+      "file": "Libraries/Components/Button.gtk.js",
+      "baseFile": "Libraries/Components/Button.js",
+      "baseHash": "b2289e8357d590bc71aab6922df2f2d15d22efaee26eccc67026975ab6e1bca7"
+    }
+  ]
 }

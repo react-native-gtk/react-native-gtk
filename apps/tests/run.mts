@@ -333,6 +333,8 @@ const SCENARIOS: Scenario[] = [
     screen: 'PlatformColors',
     colorScheme: 'dark',
   },
+  // Real GtkButtons, as GTK's own theme styles them.
+  {name: 'buttons-gtk', screen: 'Buttons'},
   {name: 'controls-toggle', screen: 'Controls', click: '44,44;44,44;44,44'},
   // A person's click on a GTK widget, which takes the press from the surface.
   {name: 'controls-input', screen: 'Controls', input: click(44, 44)},
@@ -887,6 +889,22 @@ const SCENARIOS: Scenario[] = [
     name: 'router-start',
     screen: 'RouterStart',
     app: 'adwaita',
+  },
+  // Real GtkButtons, as libadwaita styles them, light and dark; a person's clicks
+  // on React Native's and the package's, and keys, which GTK handles.
+  {name: 'buttons', screen: 'Buttons', app: 'adwaita', accessibility: true},
+  {name: 'buttons-dark', screen: 'Buttons', app: 'adwaita', colorScheme: 'dark'},
+  {
+    name: 'buttons-input',
+    screen: 'Buttons',
+    app: 'adwaita',
+    input: [...click(50, 40), 'wait 200', ...click(50, 86)],
+  },
+  {
+    name: 'buttons-keyboard',
+    screen: 'Buttons',
+    app: 'adwaita',
+    input: keys('Tab', 'Return'),
   },
   // Theme colors, in libadwaita, light and dark; a change of color scheme while
   // running, which must look as starting in it does, and back.

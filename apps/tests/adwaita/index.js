@@ -3,6 +3,7 @@
 import {AppRegistry} from 'react-native';
 import Alerts from '../screens/Alerts';
 import Appearance from '../screens/Appearance';
+import Buttons from '../screens/Buttons';
 import Controls from '../screens/Controls';
 import PlatformColors from '../screens/PlatformColors';
 import TextInput from '../screens/TextInput';
@@ -42,6 +43,7 @@ const screens = {
   ViewStack: ViewStackScreen,
   Alerts,
   Appearance,
+  Buttons,
   Controls,
   PlatformColors,
   TextInput,

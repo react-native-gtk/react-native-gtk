@@ -1,8 +1,8 @@
 #pragma once
 
 // In place of ReactCommon's platform/cxx, which has no platform colors:
-// PlatformColor's names and fallback, as Android's JavaScript gives them, become
-// a theme color (HostPlatformColor.h).
+// PlatformColor's names and fallback, as Android's JavaScript gives them,
+// become a theme color (HostPlatformColor.h).
 
 #include <react/debug/react_native_expect.h>
 #include <react/renderer/core/RawValue.h>
@@ -27,23 +27,20 @@ struct ThemeColorRequest {
 // The theme colors, by their index. Parsing props adds to them, on any thread.
 class ThemeColorRegistry {
  public:
-  static ThemeColorRegistry &shared()
-  {
+  static ThemeColorRegistry& shared() {
     static ThemeColorRegistry registry;
     return registry;
   }
 
   // Told of each new theme color's index, which the main thread gives a value.
-  void setOnAdded(std::function<void(size_t)> onAdded)
-  {
+  void setOnAdded(std::function<void(size_t)> onAdded) {
     const std::lock_guard<std::mutex> lock(mutex_);
     onAdded_ = std::move(onAdded);
   }
 
-  Color colorFor(ThemeColorRequest request)
-  {
+  Color colorFor(ThemeColorRequest request) {
     std::string key;
-    for (const auto &name : request.names) {
+    for (const auto& name : request.names) {
       key += name + '\n';
     }
     key += '\n' + request.fallback;
@@ -69,8 +66,7 @@ class ThemeColorRegistry {
     return HostPlatformColor::kThemeColorMarker | static_cast<int32_t>(index);
   }
 
-  std::vector<ThemeColorRequest> requests()
-  {
+  std::vector<ThemeColorRequest> requests() {
     const std::lock_guard<std::mutex> lock(mutex_);
     return requests_;
   }
@@ -82,9 +78,10 @@ class ThemeColorRegistry {
   std::function<void(size_t)> onAdded_;
 };
 
-inline SharedColor
-parsePlatformColor(const ContextContainer & /*contextContainer*/, int32_t /*surfaceId*/, const RawValue &value)
-{
+inline SharedColor parsePlatformColor(
+    const ContextContainer& /*contextContainer*/,
+    int32_t /*surfaceId*/,
+    const RawValue& value) {
   if (!value.hasType<std::unordered_map<std::string, RawValue>>()) {
     return {};
   }
@@ -104,10 +101,13 @@ parsePlatformColor(const ContextContainer & /*contextContainer*/, int32_t /*surf
   return {ThemeColorRegistry::shared().colorFor(std::move(request))};
 }
 
-inline void
-fromRawValue(const ContextContainer &contextContainer, int32_t surfaceId, const RawValue &value, SharedColor &result)
-{
-  fromRawValueShared(contextContainer, surfaceId, value, result, parsePlatformColor);
+inline void fromRawValue(
+    const ContextContainer& contextContainer,
+    int32_t surfaceId,
+    const RawValue& value,
+    SharedColor& result) {
+  fromRawValueShared(
+      contextContainer, surfaceId, value, result, parsePlatformColor);
 }
 
 } // namespace facebook::react
