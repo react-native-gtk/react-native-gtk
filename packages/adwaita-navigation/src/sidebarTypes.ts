@@ -78,7 +78,7 @@ export type AdwaitaSidebarNavigationHelpers = NavigationHelpers<
 // What the navigator shows in the sidebar's header bar: its title, and
 // what it shows at its start and end, such as the app's main menu.
 export type AdwaitaSidebarHeaderProps = {
-  sidebarTitle?: string;
+  sidebarTitle: string;
   sidebarHeaderLeft?: () => ReactNode;
   sidebarHeaderRight?: () => ReactNode;
 };

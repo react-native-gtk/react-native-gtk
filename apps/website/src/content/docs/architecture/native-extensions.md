@@ -179,9 +179,7 @@ is sized by one of them:
   node's state what GTK says of its size:
   - where a GTK widget holds the view, as a toolbar view holds its content and its header bar,
     the view asks for its native child's size, or for none without one, and takes what the
-    widget allocates it. It reports that size at once, on the main thread
-    (`EventQueue::UpdateMode::unstable_Immediate`, as iOS's scroll view reports its content
-    offset), so the commit mounts before the view places its children, in the same frame. The
+    widget allocates it. The
     shadow node takes the size whatever its style says, and GTK, not Yoga, places it, as React
     Native lays a Modal out at the window's size. Until GTK has allocated it, Yoga lays it out
     as its style says, so the first frame comes close. A widget whose size depends on where it
@@ -190,19 +188,23 @@ is sized by one of them:
     place, and anew whenever its style or what it shows changes, as it does any widget;
   - where a view holds it, a leaf (`SizedByGtkLeafShadowNode`), as a Switch, measures as its
     native child, which GTK measures where it is, with the style it has there, as libadwaita
-    gives a switch in a header bar margins. The size comes as GTK allocates the view, once the
-    view's parent has placed its other children, so the view reports it as React Native's
-    components report theirs, and React Native lays it out again after the frame. Until then,
-    it measures as such a widget does out of any window, which the component sets as it
-    registers (`setDefaultSize`).
+    gives a switch in a header bar margins. Until GTK has measured it there, it measures as such
+    a widget does out of any window, which the component sets as it registers
+    (`setDefaultSize`).
 - A component that sizes itself from what it shows rather than from its widget, as a video
   from its natural size, has a shadow node (codegen's `interfaceOnly`) whose `measureContent`
   reads a size from its state, as React Native's own do.
 
-A size GTK gives a view commits at once, with any state updates waiting, while GTK allocates.
-The views that commit resizes in GTK widgets, whose size requests are their frames, ask GTK to
-measure them again once it has allocated, and GTK lays the window out again in the same frame,
-as nothing may ask for a size while GTK allocates.
+GTK and React Native agree on sizes as the surface settles, in the frame GTK gives one, before
+it paints. While GTK allocates, a view GTK sizes, or a surface's root, only keeps its new size,
+and leaves its children unplaced. Once GTK has allocated the surface (`GdkSurface::layout`), each
+such view reports its size at once, on the main thread
+(`EventQueue::UpdateMode::unstable_Immediate`, as iOS's scroll view reports its content offset),
+which commits and mounts, then places its children at the frames that gave them. That gives the
+views GTK sizes inside those their sizes, which settle in turn, however deep they nest. Nothing
+commits or mounts while GTK allocates, which a development build checks: GTK's allocation clears
+what is queued while it runs. A commit may change anything in the window, as one from JavaScript
+may have landed with it, so this is what lets it.
 
 Containers whose GTK widgets size their children themselves (AdwToolbarView,
 AdwNavigationView, AdwViewStack, GtkPaned) put each child view in a slot with `mountChild`,

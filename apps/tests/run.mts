@@ -238,7 +238,9 @@ const SCENARIOS: Scenario[] = [
     name: 'dbus-activation',
     screen: 'Views',
     dbusActivated: true,
-    expectedErrors: ['xdg-desktop-portal-gtk'],
+    // The portal service, which D-Bus starts with the app, and warns of what
+    // the test's desktop lacks.
+    expectedErrors: ['xdg-desktop-portal'],
   },
   // The exports the screen finds throw, without native modules yet.
   {
@@ -577,6 +579,16 @@ const SCENARIOS: Scenario[] = [
   // An Adwaita app: GTK's widgets in libadwaita's style, and the color
   // scheme set through its style manager.
   {name: 'adwaita-controls', screen: 'Controls', app: 'adwaita'},
+  // GTK sizing twelve views inside one another while the window resizes and
+  // JavaScript commits as fast as it can.
+  {
+    name: 'adwaita-layout-churn',
+    screen: 'LayoutChurn',
+    windowed: true,
+    resize:
+      '700,500;640,420;760,520;600,400;720,480;660,440;780,540;620,410;740,500;680,450;800,600',
+    app: 'adwaita',
+  },
   {
     name: 'adwaita-text-input',
     screen: 'TextInput',
@@ -2071,11 +2083,11 @@ async function runScenario(
       ? `the host did not finish in ${SCENARIO_TIMEOUT_MS / 1000} seconds`
       : `the host exited with status ${result.status ?? result.signal}`;
   }
-  // glog's errors and fatal errors, which include JavaScript errors, GLib's
-  // criticals, and GTK's warnings about sizes asked for while it allocates.
+  // glog's errors and fatal errors, which include JavaScript errors, and GLib's
+  // criticals and warnings, from GTK, libadwaita and the libraries under them.
   const errors = log
     .split('\n')
-    .filter(line => /^[EF]\d{4} |CRITICAL|during size_allocate\(\)/.test(line))
+    .filter(line => /^[EF]\d{4} |CRITICAL|-WARNING \*\*/.test(line))
     .filter(
       line =>
         !(scenario.expectedErrors ?? []).some(expected =>

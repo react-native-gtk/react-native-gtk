@@ -489,7 +489,7 @@ const CASES: Case[] = [
       _layout: StackLayout,
       index: Page,
       'settings/_layout': () => (
-        <Sidebar>
+        <Sidebar sidebarTitle="Settings">
           <Sidebar.Screen name="general" />
           <Sidebar.Screen name="about" />
         </Sidebar>

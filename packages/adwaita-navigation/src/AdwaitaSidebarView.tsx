@@ -68,7 +68,7 @@ export default function AdwaitaSidebarView({
       collapsed={collapsed}
       showContent={showContent}
       onShowContentChange={setShowContent}>
-      <NavigationPage title={sidebarTitle ?? ''}>
+      <NavigationPage title={sidebarTitle}>
         <ToolbarView
           topBar={
             <HeaderBar

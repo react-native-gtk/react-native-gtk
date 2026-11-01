@@ -35,9 +35,9 @@ request what the runner serves on port 47613: the files in `assets/`, and the Ne
 endpoints under `/network/`, with a WebSocket that echoes. Each worker has an
 accessibility bus of its own, with AT-SPI's registry on it, for the accessibility scenarios;
 the others run with GTK's accessibility turned off. A host's log fails a scenario when
-it reports an error, unless the scenario causes it (`expectedErrors`). GTK runs with
-`GTK_DEBUG=geometry`, and its warnings about sizes asked for while it allocates count as
-errors. On Fedora, the tests
+it reports an error, or GLib reports a critical or a warning, as GTK and libadwaita do,
+unless the scenario causes it (`expectedErrors`). GTK runs with `GTK_DEBUG=geometry`, which
+warns about sizes asked for while it allocates. On Fedora, the tests
 need:
 
 ```sh

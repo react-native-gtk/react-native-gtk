@@ -21,8 +21,9 @@ namespace rngtk {
 GtkWidget* createViewWidget(facebook::react::Tag tag);
 
 // Makes the view a surface's root: it takes its size from where it is put,
-// and calls `onResize` whenever GTK allocates it a new size, so the surface
-// can be laid out to fit.
+// and calls `onResize` with each new size GTK allocates it, so the surface can
+// be laid out to fit: once GTK has allocated the window, as the surface
+// settles, before the view places its children and the frame paints.
 void makeViewSurfaceRoot(
     RngtkView* view,
     std::function<void(int width, int height)> onResize);
@@ -31,9 +32,8 @@ void makeViewSurfaceRoot(
 // the view asks for its native child's size, or none without one, and takes
 // the size GTK allocates it, as a surface's root does; where a view holds
 // it, it takes its frame. `onSize` runs with what GTK says of its size
-// whenever that changes, as GTK allocates the view, before the view places
-// its children. Null makes it measure as its frame again, as other views in
-// GTK widgets do.
+// whenever that changes, as onResize does, so it can commit and mount. Null
+// makes it measure as its frame again, as other views in GTK widgets do.
 void setViewSizedByGtk(
     RngtkView* view,
     std::function<void(const SizedByGtkState& size)> onSize);
@@ -72,9 +72,11 @@ void setViewContentSnapshot(
     RngtkView* view,
     ViewContentSnapshot snapshotContent);
 
-// Runs `task` once GTK has allocated the views it is allocating, in the same
-// frame, or returns false if it is allocating none.
-bool runAfterAllocation(std::function<void()> task);
+#ifdef RNGTK_DEV
+// Whether a view is placing its children, which nothing may change the views
+// during, as GTK then allocates them.
+bool isPlacingViews();
+#endif
 
 // How far outside its frame the view still takes presses.
 void setViewHitSlop(

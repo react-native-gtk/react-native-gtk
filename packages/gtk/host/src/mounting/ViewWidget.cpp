@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -35,15 +36,16 @@ struct ViewState {
   // Whether assistive technologies skip the view and its descendants.
   bool isAccessibilityHidden{false};
   bool isSurfaceRoot{false};
-  // For a surface's root: what runs with each new size, and the size it ran
-  // with last.
+  // For a surface's root: what runs with each new size, and its last.
   std::function<void(int, int)> onResize;
   int width{-1};
   int height{-1};
   // For a view GTK sizes: what runs with what GTK says of its size, and what
-  // it ran with last.
+  // it said last.
   std::function<void(const rngtk::SizedByGtkState&)> onSizedByGtk;
   rngtk::SizedByGtkState sizedByGtk;
+  // Whether it waits for the surface to settle, with its children unplaced.
+  bool isSettling{false};
   // The layers shown over the surface, the topmost last.
   std::vector<SurfaceLayer> layers;
 };
@@ -113,48 +115,11 @@ void rngtk_view_finalize(GObject* object) {
   G_OBJECT_CLASS(rngtk_view_parent_class)->finalize(object);
 }
 
-// How many views GTK is allocating, one inside another. Main thread only.
+#ifdef RNGTK_DEV
+// How many views are placing their children, one inside another. Main thread
+// only.
 int allocationDepth = 0;
-// The outermost of them.
-GtkWidget* outermostAllocation = nullptr;
-
-void runDeferredResize(GdkFrameClock* clock, gpointer widget) {
-  gtk_widget_queue_resize(GTK_WIDGET(widget));
-  // Which drops the reference.
-  g_signal_handlers_disconnect_by_func(
-      clock, reinterpret_cast<gpointer>(runDeferredResize), widget);
-}
-
-// Asks GTK to measure the view again: at once, or while GTK allocates, which
-// nothing may ask then, as when a commit mounts as it does, once it has.
-// The frame clock then runs the layout again, in the same frame.
-void queueResize(GtkWidget* widget) {
-  GdkFrameClock* clock =
-      allocationDepth > 0 ? gtk_widget_get_frame_clock(widget) : nullptr;
-  if (clock == nullptr) {
-    gtk_widget_queue_resize(widget);
-    return;
-  }
-  if (g_signal_handler_find(
-          clock,
-          static_cast<GSignalMatchType>(
-              G_SIGNAL_MATCH_FUNC | G_SIGNAL_MATCH_DATA),
-          0,
-          0,
-          nullptr,
-          reinterpret_cast<gpointer>(runDeferredResize),
-          widget) != 0) {
-    return;
-  }
-  // After GTK's own handler, which allocates the window.
-  g_signal_connect_data(
-      clock,
-      "layout",
-      G_CALLBACK(runDeferredResize),
-      g_object_ref(widget),
-      [](gpointer data, GClosure* /*closure*/) { g_object_unref(data); },
-      G_CONNECT_AFTER);
-}
+#endif
 
 // Whether GTK sizes the view, as its component asks, where a GTK widget holds
 // it. React Native's layout sizes every other view.
@@ -268,41 +233,13 @@ void allocateChild(
   gtk_widget_allocate(child, width, height, baseline, transform);
 }
 
-void rngtk_view_size_allocate(
-    GtkWidget* widget,
-    int width,
-    int height,
-    int /*baseline*/) {
-  if (allocationDepth++ == 0) {
-    outermostAllocation = widget;
-  }
-  auto* state = RNGTK_VIEW(widget)->state;
-  // Before the children are placed: a new size commits on the main thread,
-  // which mounts at once, so they are placed at the frames of that size.
-  if (state->onResize && (width != state->width || height != state->height)) {
-    state->width = width;
-    state->height = height;
-    state->onResize(width, height);
-  }
-
-  // Before the children are placed too: an allocated size commits at once.
-  // A native child's natural size is measured anew only when it asks for
-  // another size, which allocates the view again.
-  if (state->onSizedByGtk) {
-    rngtk::SizedByGtkState size;
-    if (isInNativeWidget(widget)) {
-      size.allocated = facebook::react::Size{
-          .width = static_cast<facebook::react::Float>(width),
-          .height = static_cast<facebook::react::Float>(height)};
-    } else if (state->nativeChild != nullptr) {
-      size.natural = naturalSize(state->nativeChild);
-    }
-    if (size != state->sizedByGtk) {
-      state->sizedByGtk = size;
-      state->onSizedByGtk(size);
-    }
-  }
-
+// Places the view's children at their frames: as GTK allocates the view, or,
+// for a new size, once the surface has settled it.
+void placeChildren(GtkWidget* widget, int width, int height) {
+#ifdef RNGTK_DEV
+  ++allocationDepth;
+#endif
+  const auto* state = RNGTK_VIEW(widget)->state;
   if (state->nativeChild != nullptr) {
     const auto& insets = state->nativeChildInsets;
     graphene_point_t origin{
@@ -337,7 +274,155 @@ void rngtk_view_size_allocate(
   for (const auto& layer : state->layers) {
     allocateChild(layer.widget, width, height, -1, nullptr);
   }
+#ifdef RNGTK_DEV
   --allocationDepth;
+#endif
+}
+
+// The views of a surface GTK gave a size React Native has not heard of, which
+// wait for GTK to finish allocating the surface.
+struct SurfaceSettling {
+  // Each holds a reference.
+  std::vector<GtkWidget*> views;
+
+  ~SurfaceSettling() {
+    for (GtkWidget* view : views) {
+      g_object_unref(view);
+    }
+  }
+};
+
+constexpr const char* kSurfaceSettlingKey = "rngtk-surface-settling";
+
+// Far more than views nest: sizes that have not settled by then never will.
+constexpr int kMaxSettlingPasses = 64;
+
+// Whether GTK's size for the view reaches React Native.
+bool reportsItsSize(GtkWidget* widget) {
+  const auto* state = RNGTK_VIEW(widget)->state;
+  return static_cast<bool>(state->onResize) ||
+      static_cast<bool>(state->onSizedByGtk);
+}
+
+// Reports the size of a view GTK gave one, which may commit and mount.
+void reportSize(GtkWidget* widget) {
+  auto* state = RNGTK_VIEW(widget)->state;
+  state->isSettling = false;
+  if (state->onResize) {
+    state->onResize(state->width, state->height);
+  } else if (state->onSizedByGtk) {
+    state->onSizedByGtk(state->sizedByGtk);
+  }
+}
+
+// Runs after GTK has allocated the surface, with no widget being allocated, so
+// React Native can commit and mount, which adds, removes and queues widgets as
+// any change does: GTK's allocation clears what is queued while it runs.
+// Reports the new sizes, then has their views place their children at the
+// frames those sizes gave them, which gives views inside those their sizes,
+// until none is new: however many views nest, GTK's layout phase, which runs
+// only so many times a frame, has to run again once, and the frame paints only
+// what settled.
+void settleViews(
+    GdkSurface* surface,
+    int /*width*/,
+    int /*height*/,
+    gpointer data) {
+  auto& views = static_cast<SurfaceSettling*>(data)->views;
+  for (int pass = 0; !views.empty(); ++pass) {
+    if (pass == kMaxSettlingPasses) {
+      LOG(ERROR)
+          << "The sizes of GTK's widgets and React Native's views do not "
+             "settle";
+      gdk_surface_request_layout(surface);
+      return;
+    }
+    const auto settling = std::exchange(views, {});
+    for (GtkWidget* view : settling) {
+      reportSize(view);
+    }
+    for (GtkWidget* view : settling) {
+      // A commit may have removed it from the window.
+      if (gtk_widget_get_root(view) != nullptr) {
+        placeChildren(
+            view, gtk_widget_get_width(view), gtk_widget_get_height(view));
+      }
+      g_object_unref(view);
+    }
+  }
+}
+
+// What holds the views of the surface `widget` is in, which runs settleViews
+// from now on: the next layout, as what connects during a layout does not run
+// in it.
+SurfaceSettling& settlingOf(GtkWidget* widget) {
+  GdkSurface* surface = gtk_native_get_surface(gtk_widget_get_native(widget));
+  auto* settling = static_cast<SurfaceSettling*>(
+      g_object_get_data(G_OBJECT(surface), kSurfaceSettlingKey));
+  if (settling == nullptr) {
+    settling = new SurfaceSettling();
+    g_object_set_data_full(
+        G_OBJECT(surface), kSurfaceSettlingKey, settling, [](gpointer data) {
+          delete static_cast<SurfaceSettling*>(data);
+        });
+    // After GTK's own handler, which allocates the surface.
+    g_signal_connect_after(
+        surface, "layout", G_CALLBACK(settleViews), settling);
+    gdk_surface_request_layout(surface);
+  }
+  return *settling;
+}
+
+// So the surface already settles when GTK first allocates the view.
+void rngtk_view_realize(GtkWidget* widget) {
+  GTK_WIDGET_CLASS(rngtk_view_parent_class)->realize(widget);
+  if (reportsItsSize(widget)) {
+    settlingOf(widget);
+  }
+}
+
+// Keeps what GTK says of the view's size, and returns whether it is new.
+bool updateSize(GtkWidget* widget, int width, int height) {
+  auto* state = RNGTK_VIEW(widget)->state;
+  if (state->onResize) {
+    const bool changed = width != state->width || height != state->height;
+    state->width = width;
+    state->height = height;
+    return changed;
+  }
+  if (!state->onSizedByGtk) {
+    return false;
+  }
+  rngtk::SizedByGtkState size;
+  if (isInNativeWidget(widget)) {
+    size.allocated = facebook::react::Size{
+        .width = static_cast<facebook::react::Float>(width),
+        .height = static_cast<facebook::react::Float>(height)};
+  } else if (state->nativeChild != nullptr) {
+    // Measured anew only when it asks for another size, which allocates the
+    // view again.
+    size.natural = naturalSize(state->nativeChild);
+  }
+  const bool changed = size != state->sizedByGtk;
+  state->sizedByGtk = size;
+  return changed;
+}
+
+void rngtk_view_size_allocate(
+    GtkWidget* widget,
+    int width,
+    int height,
+    int /*baseline*/) {
+  auto* state = RNGTK_VIEW(widget)->state;
+  // A new size places the children once the frames it gives them are known, as
+  // the surface settles, in the same frame.
+  if (updateSize(widget, width, height) && !state->isSettling) {
+    state->isSettling = true;
+    settlingOf(widget).views.push_back(GTK_WIDGET(g_object_ref(widget)));
+  }
+  if (!state->isSettling) {
+    placeChildren(widget, width, height);
+  }
 }
 
 void rngtk_view_snapshot(GtkWidget* widget, GtkSnapshot* snapshot) {
@@ -440,6 +525,7 @@ static void rngtk_view_class_init(RngtkViewClass* klass) {
   auto* widgetClass = GTK_WIDGET_CLASS(klass);
   widgetClass->get_request_mode = rngtk_view_get_request_mode;
   widgetClass->measure = rngtk_view_measure;
+  widgetClass->realize = rngtk_view_realize;
   widgetClass->size_allocate = rngtk_view_size_allocate;
   widgetClass->snapshot = rngtk_view_snapshot;
   widgetClass->map = rngtk_view_map;
@@ -503,7 +589,7 @@ void setViewSizedByGtk(
   state->onSizedByGtk = std::move(onSize);
   // So the next allocation reports what GTK says.
   state->sizedByGtk = {};
-  queueResize(GTK_WIDGET(view));
+  gtk_widget_queue_resize(GTK_WIDGET(view));
 }
 
 void insertViewChild(RngtkView* parent, GtkWidget* child, int index) {
@@ -763,36 +849,11 @@ std::optional<HitTestResult> hitTestView(
   return std::nullopt;
 }
 
-bool runAfterAllocation(std::function<void()> task) {
-  if (allocationDepth == 0) {
-    return false;
-  }
-  struct Deferred {
-    std::function<void()> task;
-    gulong handler;
-  };
-  auto* deferred = new Deferred{.task = std::move(task), .handler = 0};
-  // After GTK's own handler, which allocates the window.
-  GdkFrameClock* clock = gtk_widget_get_frame_clock(outermostAllocation);
-  deferred->handler = g_signal_connect_data(
-      clock,
-      "layout",
-      G_CALLBACK(+[](GdkFrameClock* clock, gpointer data) {
-        auto* deferred = static_cast<Deferred*>(data);
-        auto task = std::move(deferred->task);
-        g_signal_handler_disconnect(clock, deferred->handler);
-        task();
-      }),
-      deferred,
-      [](gpointer data, GClosure* /*closure*/) {
-        delete static_cast<Deferred*>(data);
-      },
-      G_CONNECT_AFTER);
-  // The clock is in its layout phase, which doesn't run what connects during
-  // it: this runs the phase again, in the same frame.
-  gdk_frame_clock_request_phase(clock, GDK_FRAME_CLOCK_PHASE_LAYOUT);
-  return true;
+#ifdef RNGTK_DEV
+bool isPlacingViews() {
+  return allocationDepth > 0;
 }
+#endif
 
 void setViewFrame(RngtkView* view, const facebook::react::Rect& frame) {
   auto* state = view->state;
@@ -805,7 +866,7 @@ void setViewFrame(RngtkView* view, const facebook::react::Rect& frame) {
   if (isInNativeWidget(widget)) {
     // Its size is what it measures as, unless GTK sizes it.
     if (!isSizedByGtk(widget) && frame.size != previousSize) {
-      queueResize(widget);
+      gtk_widget_queue_resize(widget);
     }
   } else if (GtkWidget* parent = gtk_widget_get_parent(widget)) {
     gtk_widget_queue_allocate(parent);
@@ -863,7 +924,7 @@ void setViewNativeChildLayout(
   state->nativeChildBaseline = baseline;
   // The insets are part of its size where it measures as its native child.
   if (insetsChanged && measuresAsNativeChild(GTK_WIDGET(view))) {
-    queueResize(GTK_WIDGET(view));
+    gtk_widget_queue_resize(GTK_WIDGET(view));
   } else {
     gtk_widget_queue_allocate(GTK_WIDGET(view));
   }

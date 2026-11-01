@@ -11,6 +11,7 @@ import TextInput from '../screens/TextInput';
 import HeaderBarScreen from './screens/HeaderBarScreen';
 import HeaderBarSwitchScreen from './screens/HeaderBarSwitchScreen';
 import IconsScreen from './screens/IconsScreen';
+import LayoutChurnScreen from './screens/LayoutChurnScreen';
 import NavigationScreen from './screens/NavigationScreen';
 import RouterConformanceScreen from './screens/RouterConformanceScreen';
 import RouterPlainScreen from './screens/RouterPlainScreen';
@@ -29,6 +30,7 @@ const screens = {
   HeaderBar: HeaderBarScreen,
   HeaderBarSwitch: HeaderBarSwitchScreen,
   Icons: IconsScreen,
+  LayoutChurn: LayoutChurnScreen,
   Navigation: NavigationScreen,
   Router: RouterScreen,
   RouterConformance: RouterConformanceScreen,

@@ -271,22 +271,11 @@ void GtkMountingManager::mountPendingTransactions() {
   if (isMounting_) {
     return;
   }
-  // A size GTK gives a view commits as GTK allocates it, which mounts at once,
-  // so its children are placed at the frames of that size. A transaction from
-  // JavaScript ahead of it may add or replace widgets, maybe under those GTK is
-  // allocating, so they wait until it has.
-  bool fromJavaScriptAhead = false;
-  {
-    std::scoped_lock lock(pendingTransactionsMutex_);
-    fromJavaScriptAhead = pendingTransactions_.size() > 1;
-  }
-  if (fromJavaScriptAhead && runAfterAllocation([weakThis = weak_from_this()] {
-        if (auto strongThis = weakThis.lock()) {
-          strongThis->mountPendingTransactions();
-        }
-      })) {
-    return;
-  }
+#ifdef RNGTK_DEV
+  // A view's new size commits once GTK has allocated the window, never while it
+  // does: what changes widgets then loses what it queues.
+  CHECK(!isPlacingViews()) << "A transaction mounted while GTK allocates";
+#endif
   isMounting_ = true;
   while (true) {
     std::optional<PendingTransaction> next;

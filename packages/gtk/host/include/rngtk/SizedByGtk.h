@@ -119,10 +119,10 @@ class SizedByGtkComponentDescriptor final
 // The component view's part: lets GTK size the view, and gives its shadow
 // node, one of the above, what GTK says of its size. Where a GTK widget holds
 // the view, it asks for its native child's size, or for none without one, and
-// takes what the widget allocates it, which it reports at once, as GTK then
-// places its children, in the same frame. Where a view holds it, it takes its
-// frame, and reports its native child's size as GTK measures it there anew,
-// for React Native to lay it out again. Main thread only.
+// takes what the widget allocates it. Where a view holds it, it takes its
+// frame, and reports its native child's size as GTK measures it there anew.
+// It reports either as the surface settles, in the frame GTK gives it, so
+// what React Native lays out then shows in that frame. Main thread only.
 class SizedByGtk {
  public:
   explicit SizedByGtk(RngtkView* view);

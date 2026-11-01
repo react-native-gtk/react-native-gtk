@@ -26,17 +26,12 @@ void SizedByGtk::report() {
       (!size_.allocated && !size_.natural)) {
     return;
   }
-  // An allocated size at once, on the main thread, as iOS's scroll view
-  // reports its content offset: GTK reports it as it allocates the view,
-  // which then places its children at the frames of that size, in the same
-  // frame. A natural size as React Native's components report theirs, which
-  // lays the view out again after the frame, as the view's parent has placed
-  // its other children already.
+  // At once, on the main thread, as iOS's scroll view reports its content
+  // offset: GTK's widgets wait for it as the surface settles, so what it lays
+  // out shows in the same frame.
   state_->updateState(
       SizedByGtkState{size_},
-      size_.allocated
-          ? facebook::react::EventQueue::UpdateMode::unstable_Immediate
-          : facebook::react::EventQueue::UpdateMode::Asynchronous);
+      facebook::react::EventQueue::UpdateMode::unstable_Immediate);
 }
 
 } // namespace rngtk
