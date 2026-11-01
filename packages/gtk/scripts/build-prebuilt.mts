@@ -18,7 +18,7 @@ const {
   installRefs,
   runFlatpak,
   sdkArgs,
-} = require('../cli/flatpak-tools.js');
+} = require('../cli/flatpak/sdk.js');
 
 const packageDir = path.resolve(process.argv[2]);
 const root = path.resolve(import.meta.dirname, '../../..');

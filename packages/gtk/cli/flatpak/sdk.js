@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const {fail} = require('./fail');
+const {fail} = require('../fail');
 
 const FLATHUB = 'https://dl.flathub.org/repo/flathub.flatpakrepo';
 

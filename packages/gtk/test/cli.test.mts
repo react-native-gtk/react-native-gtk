@@ -9,7 +9,7 @@ import {after, describe, it} from 'node:test';
 
 const require = createRequire(import.meta.url);
 const {appName, flatpakProject, projectConfig} = require('../cli/config.js');
-const {flatpakManifest} = require('../cli/flatpak-manifest.js');
+const {flatpakManifest} = require('../cli/flatpak/manifest.js');
 
 const HOST_PACKAGE = `node_modules/@react-native-gtk/host-${process.platform}-${process.arch}`;
 

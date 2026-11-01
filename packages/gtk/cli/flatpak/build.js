@@ -8,9 +8,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const {flatpakProject} = require('./config');
-const {fail} = require('./fail');
-const {flatpakManifest} = require('./flatpak-manifest');
+const {flatpakProject} = require('../config');
+const {fail} = require('../fail');
+const {flatpakManifest} = require('./manifest');
 const {
   BUILDER,
   FLATHUB,
@@ -19,7 +19,7 @@ const {
   flatpakCommand,
   installRefs,
   runFlatpak,
-} = require('./flatpak-tools');
+} = require('./sdk');
 
 /**
  * @param {import('@react-native-community/cli-types').Config} ctx

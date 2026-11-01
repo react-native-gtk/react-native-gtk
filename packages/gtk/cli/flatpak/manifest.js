@@ -12,7 +12,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const {fail} = require('./fail');
+const {fail} = require('../fail');
 const {
   CMAKE_ARGS,
   COMPILER_LIBRARY_PATH,
@@ -20,10 +20,10 @@ const {
   RUNTIME_VERSION,
   SDK_EXTENSIONS,
   finishArgs,
-} = require('./flatpak-tools');
-const {PREBUILT_HOST_PACKAGE} = require('./prebuilt');
+} = require('./sdk');
+const {PREBUILT_HOST_PACKAGE} = require('../prebuilt');
 
-const ARCHIVES = path.join(__dirname, '../host/cmake/third-party-archives.json');
+const ARCHIVES = path.join(__dirname, '../../host/cmake/third-party-archives.json');
 
 // Where the build keeps the app's sources and packages, which it leaves out of
 // the Flatpak.

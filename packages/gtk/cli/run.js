@@ -13,7 +13,7 @@ const path = require('node:path');
 
 const {flatpakProject} = require('./config');
 const {fail} = require('./fail');
-const {buildFlatpak} = require('./flatpak');
+const {buildFlatpak} = require('./flatpak/build');
 const {
   CMAKE_ARGS,
   RUNTIME_VERSION,
@@ -24,7 +24,7 @@ const {
   installRefs,
   runFlatpak,
   sdkArgs,
-} = require('./flatpak-tools');
+} = require('./flatpak/sdk');
 const {prebuiltHostDir} = require('./prebuilt');
 
 const METRO_PORT = 8081;

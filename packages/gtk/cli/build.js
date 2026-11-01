@@ -5,7 +5,7 @@
 
 'use strict';
 
-const {buildFlatpak} = require('./flatpak');
+const {buildFlatpak} = require('./flatpak/build');
 
 /**
  * @param {string[]} _argv
