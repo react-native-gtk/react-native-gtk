@@ -184,14 +184,7 @@ class Reader {
       return std::ranges::find(interfaces, name) != interfaces.end();
     };
     if (has("org.a11y.atspi.Text")) {
-      writeQuoted(
-          "text=",
-          stringReply(
-              object,
-              "org.a11y.atspi.Text",
-              "GetText",
-              g_variant_new("(ii)", 0, -1)),
-          out);
+      writeText(object, out);
     }
     if (has("org.a11y.atspi.Value")) {
       writeValue(object, out);
@@ -273,6 +266,53 @@ class Reader {
       out << (i > 0 ? ", " : "") << names[i];
     }
     out << ']';
+  }
+
+  // The text, unless it is the object's name, as a label's is, with what is
+  // selected, or the word the caret is at once it has moved.
+  void writeText(const Object& object, std::ostream& out) const {
+    constexpr const char* kText = "org.a11y.atspi.Text";
+    const auto text =
+        stringReply(object, kText, "GetText", g_variant_new("(ii)", 0, -1));
+    if (text != stringProperty(object, kAccessibleInterface, "Name")) {
+      writeQuoted("text=", text, out);
+    }
+    if (GVariant* reply = call(
+            object, kText, "GetSelection", g_variant_new("(i)", 0), "(ii)")) {
+      int start = 0;
+      int end = 0;
+      g_variant_get(reply, "(ii)", &start, &end);
+      g_variant_unref(reply);
+      if (end > start) {
+        writeQuoted(
+            "selected=",
+            stringReply(
+                object, kText, "GetText", g_variant_new("(ii)", start, end)),
+            out);
+      }
+    }
+    GVariant* caret = property(object, kText, "CaretOffset");
+    if (caret == nullptr) {
+      return;
+    }
+    const int offset = g_variant_get_int32(caret);
+    g_variant_unref(caret);
+    // AT-SPI's granularities: char, word, sentence, line, paragraph.
+    constexpr guint32 kGranularityWord = 1;
+    if (offset <= 0) {
+      return;
+    }
+    if (GVariant* reply = call(
+            object,
+            kText,
+            "GetStringAtOffset",
+            g_variant_new("(iu)", offset, kGranularityWord),
+            "(sii)")) {
+      const char* word = nullptr;
+      g_variant_get(reply, "(&sii)", &word, nullptr, nullptr);
+      writeQuoted("word-at-caret=", word, out);
+      g_variant_unref(reply);
+    }
   }
 
   void writeValue(const Object& object, std::ostream& out) const {

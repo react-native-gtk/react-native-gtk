@@ -10,9 +10,15 @@
 G_BEGIN_DECLS
 
 // The widget for every React Native view: it draws the view, and places its
-// children at the frames React Native computed.
+// children at the frames React Native computed. A component derives from it
+// when its views must implement one of GTK's interfaces, which GTK asks of a
+// widget's type, as a paragraph's implements GtkAccessibleText.
 #define RNGTK_TYPE_VIEW (rngtk_view_get_type())
-G_DECLARE_FINAL_TYPE(RngtkView, rngtk_view, RNGTK, VIEW, GtkWidget)
+G_DECLARE_DERIVABLE_TYPE(RngtkView, rngtk_view, RNGTK, VIEW, GtkWidget)
+
+struct _RngtkViewClass {
+  GtkWidgetClass parent_class;
+};
 
 G_END_DECLS
 
@@ -37,6 +43,11 @@ void setViewNativeChildLayout(
     RngtkView* view,
     const facebook::react::EdgeInsets& insets,
     int baseline);
+
+// Whether the component draws the native child itself, with
+// gtk_widget_snapshot_child in snapshotContent, as a paragraph clips its
+// selection's to the selected text. Otherwise the view draws it, whole.
+void setViewNativeChildDrawnByComponent(RngtkView* view, bool drawnByComponent);
 
 // Shows `layer`, a GTK widget, over the surface `view` is in, as a modal shows
 // its content: it fills the surface, above its views and the layers shown

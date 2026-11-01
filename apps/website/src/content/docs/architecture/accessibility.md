@@ -60,6 +60,12 @@ That widget, rather than the view, takes the keyboard focus. Component views cho
 `accessibilityElement`, and their role and text in `accessibleRole` and
 `accessibilityText` ([component views](/architecture/native-extensions/#component-views)).
 
+A `Text`'s view is a widget of a type of its own, which implements `GtkAccessibleText` and
+`GtkAccessibleHypertext`, so assistive technologies read its text by character, word, sentence and
+line, with where each is on the screen, and follow its caret and selection. A nested `Text` with
+the link role, which `Text` gives those that can be pressed, is a link in it, which the keyboard
+reaches. React Native's links have no address, so a link's URI is empty.
+
 While a `Modal` shows, its layer is a modal dialog, and the views it covers are hidden from
 assistive technologies, as from the keyboard.
 
@@ -89,5 +95,5 @@ Upstream's JavaScript takes its iOS path on `gtk`, so the host implements iOS's
 `RNGTK_ACCESSIBILITY_TREE`, a [development aid](/guides/testing/#development-aids), saves
 the tree as assistive technologies read it over AT-SPI, with what the app announced. The
 `Accessibility` screen covers roles, names from content, labels, states, values, actions,
-hidden views, live regions, announcements and `AccessibilityInfo`; the Controls, `TextInput`
-and `Modal` scenarios check their components' trees too.
+hidden views, live regions, announcements and `AccessibilityInfo`; the Controls, `TextInput`,
+`TextSelection` and `Modal` scenarios check their components' trees too.

@@ -516,6 +516,17 @@ SharedEventEmitter TextLayoutManager::getEventEmitterAtPoint(
   return nullptr;
 }
 
+std::vector<size_t> TextLayoutManager::fragmentEnds(
+    const AttributedString& attributedString) const {
+  std::vector<size_t> ends;
+  size_t end = 0;
+  for (const auto& fragment : attributedString.getFragments()) {
+    end += layoutText(fragment).size();
+    ends.push_back(end);
+  }
+  return ends;
+}
+
 PangoAttrList* TextLayoutManager::createTextAttributes(
     const TextAttributes& textAttributes) const {
   PangoAttrList* attributes = pango_attr_list_new();

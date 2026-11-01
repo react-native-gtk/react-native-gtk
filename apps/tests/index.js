@@ -30,6 +30,7 @@ import ScrollViewScreen from './screens/ScrollViewScreen';
 import Shadows from './screens/Shadows';
 import Text from './screens/Text';
 import TextInput from './screens/TextInput';
+import TextSelection from './screens/TextSelection';
 import Touch from './screens/Touch';
 import Transforms from './screens/Transforms';
 import Views from './screens/Views';
@@ -66,6 +67,7 @@ const screens = {
   Shadows,
   Text,
   TextInput,
+  TextSelection,
   Touch,
   Transforms,
   Views,

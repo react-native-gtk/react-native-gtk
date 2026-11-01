@@ -64,6 +64,10 @@ SharedTouchEventEmitter ComponentView::touchEventEmitterAtPoint(
   return std::dynamic_pointer_cast<const TouchEventEmitter>(eventEmitter_);
 }
 
+EventEmitter::Shared ComponentView::activationEventEmitter() const {
+  return eventEmitter_;
+}
+
 GtkAccessible* ComponentView::accessibilityElement() const {
   return GTK_ACCESSIBLE(view_);
 }

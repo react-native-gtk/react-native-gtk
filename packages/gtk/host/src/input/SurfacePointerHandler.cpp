@@ -172,7 +172,16 @@ void onDragEnd(
     double offsetX,
     double offsetY,
     gpointer handler) {
-  static_cast<SurfacePointerHandler*>(handler)->pointerReleased(
+  auto* pointerHandler = static_cast<SurfacePointerHandler*>(handler);
+  // Denied, as a widget under the press claimed it: see the touch handler.
+  if (gtk_gesture_get_sequence_state(
+          GTK_GESTURE(gesture),
+          gtk_gesture_single_get_current_sequence(
+              GTK_GESTURE_SINGLE(gesture))) == GTK_EVENT_SEQUENCE_DENIED) {
+    pointerHandler->pointerCancelled();
+    return;
+  }
+  pointerHandler->pointerReleased(
       currentDragPoint(gesture, offsetX, offsetY),
       gtk_event_controller_get_current_event_state(
           GTK_EVENT_CONTROLLER(gesture)));

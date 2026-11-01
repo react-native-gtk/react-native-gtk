@@ -17,8 +17,11 @@
 
 namespace rngtk {
 
-// Returns a new floating reference to a widget for the view with `tag`.
-GtkWidget* createViewWidget(facebook::react::Tag tag);
+// Returns a new floating reference to a widget for the view with `tag`, of
+// `type`: RngtkView, or what a component derives from it.
+GtkWidget* createViewWidget(
+    facebook::react::Tag tag,
+    GType type = RNGTK_TYPE_VIEW);
 
 // Makes the view a surface's root: it takes its size from where it is put,
 // and calls `onResize` with each new size GTK allocates it, so the surface can

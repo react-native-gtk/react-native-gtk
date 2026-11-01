@@ -13,7 +13,8 @@ ComponentViewFactory::ComponentViewFactory(
 
 void ComponentViewFactory::add(
     ComponentDescriptorProvider provider,
-    CreateView createView) {
+    CreateView createView,
+    GType viewType) {
   const std::string name = provider.name;
   if (!names_.insert(name).second) {
     LOG(ERROR) << "The component " << name
@@ -24,6 +25,14 @@ void ComponentViewFactory::add(
   if (createView) {
     createViews_[name] = std::move(createView);
   }
+  if (viewType != RNGTK_TYPE_VIEW) {
+    viewTypes_[name] = viewType;
+  }
+}
+
+GType ComponentViewFactory::viewType(std::string_view componentName) const {
+  auto viewType = viewTypes_.find(std::string(componentName));
+  return viewType != viewTypes_.end() ? viewType->second : RNGTK_TYPE_VIEW;
 }
 
 const std::shared_ptr<const ContextContainer>&

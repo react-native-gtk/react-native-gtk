@@ -9,6 +9,7 @@
 #include "components/ImageComponentView.h"
 #include "components/ModalHostViewComponentView.h"
 #include "components/ParagraphComponentView.h"
+#include "components/ParagraphView.h"
 #include "components/ScrollViewComponentView.h"
 #include "components/SvgComponentView.h"
 #include "components/SwitchComponentView.h"
@@ -255,9 +256,11 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
         windowState->addObserver(componentView);
         return componentView;
       });
-  registry.add<ParagraphComponentDescriptor>([](RngtkView* view) {
-    return std::make_shared<ParagraphComponentView>(view);
-  });
+  registry.add<ParagraphComponentDescriptor>(
+      [](RngtkView* view) {
+        return std::make_shared<ParagraphComponentView>(view);
+      },
+      RNGTK_TYPE_PARAGRAPH_VIEW);
   registry.add<RawTextComponentDescriptor>();
   registry.add<ScrollViewComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ScrollViewComponentView>(view);

@@ -14,7 +14,7 @@ application "adwaita-tests" description="Entries" [insensitive]
                 text box [focusable, read-only] text="Not editable" actions=Activate
               generic
                 button "Clear" [focusable] actions=Click
-                  label "Clear" text="Clear" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                  label "Clear" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
               label "Text: , submitted: "
               generic
                 search box [focusable, editable] placeholder="Search" actions=Activate

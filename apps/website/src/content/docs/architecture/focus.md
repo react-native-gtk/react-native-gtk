@@ -48,13 +48,22 @@ Presses do not focus views, as on Android, where views are not focusable in touc
 focusable view takes the focus from the keyboard only. GTK's own widgets keep their behavior: a
 `Switch` takes the focus from the keyboard, as a `GtkSwitch` does.
 
+## Text
+
+A `Text` that can be selected takes the focus whatever its `focusable` prop, as on Android, from a
+press too, as a selectable `GtkLabel` does. So does a `Text` with links in it, from the keyboard.
+Tab stops on the `Text`, selecting all of it if it can be selected, as GTK's
+`gtk-label-select-on-focus` setting says, then on each link in turn, with Shift+Tab going back
+through them. The theme's focus ring goes around the `Text`, and an outline around the link.
+
 ## Activation
 
 A focused view activates with Enter or Space, as GTK's buttons do: its event emitter sends
 `click` with no pointer fields, as Android's click listener on a focusable view does.
 `Pressable`, which is focusable by default, turns such a click into `onPress`, and ignores the
 clicks pointer events bring, which its presses already handle. So a keyboard user reaches a
-button with Tab and presses it with Space.
+button with Tab and presses it with Space. On a link in a `Text`, the click goes to that nested
+`Text` (`activationEventEmitter`).
 
 ## Order
 

@@ -24,7 +24,7 @@ application "adwaita-tests" description="Navigation" [insensitive]
                                       generic
                                         generic
                                         generic
-                                          label "Page 1" text="Page 1" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                          label "Page 1" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
                                         generic
                                           generic
                                             group

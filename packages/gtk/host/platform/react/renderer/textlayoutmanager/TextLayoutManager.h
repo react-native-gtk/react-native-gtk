@@ -15,6 +15,7 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace facebook::react {
 
@@ -69,6 +70,11 @@ class TextLayoutManager {
       PangoLayout* layout,
       const AttributedString& attributedString,
       Point point) const;
+
+  // Where each of `attributedString`'s fragments ends in the text of a layout
+  // createLayout makes from it, in bytes, in the fragments' order.
+  std::vector<size_t> fragmentEnds(
+      const AttributedString& attributedString) const;
 
   // Styles text as `textAttributes` say, whatever its length. Editable text
   // uses it, so it looks like measured text. Returns a new reference.

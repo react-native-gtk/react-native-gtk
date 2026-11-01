@@ -33,6 +33,8 @@ struct ViewState {
   int nativeChildBaseline{-1};
   // The component view that shows the view, if any.
   rngtk::ComponentView* componentView{nullptr};
+  // Whether the component draws the native child, rather than the view.
+  bool isNativeChildDrawnByComponent{false};
   // Whether assistive technologies skip the view and its descendants.
   bool isAccessibilityHidden{false};
   // Whether assistive technologies skip its native child.
@@ -56,23 +58,28 @@ struct ViewState {
 
 } // namespace
 
-struct _RngtkView {
-  GtkWidget parent_instance;
+struct RngtkViewPrivate {
   // GObject does not run C++ constructors, so the C++ state is allocated in
   // init and freed in finalize.
   ViewState* state;
 };
 
-G_DEFINE_FINAL_TYPE(RngtkView, rngtk_view, GTK_TYPE_WIDGET)
+G_DEFINE_TYPE_WITH_PRIVATE(RngtkView, rngtk_view, GTK_TYPE_WIDGET)
 
 namespace {
+
+ViewState* stateOf(gpointer view) {
+  return static_cast<RngtkViewPrivate*>(
+             rngtk_view_get_instance_private(RNGTK_VIEW(view)))
+      ->state;
+}
 
 // Whether a component put the view in a GTK widget, rather than in its
 // parent view.
 bool isInNativeWidget(GtkWidget* widget) {
   GtkWidget* parent = gtk_widget_get_parent(widget);
   return parent != nullptr && !RNGTK_IS_VIEW(parent) &&
-      !RNGTK_VIEW(widget)->state->isSurfaceRoot;
+      !stateOf(widget)->isSurfaceRoot;
 }
 
 // Shows `child` to assistive technologies, or hides it from them, with its
@@ -83,12 +90,11 @@ void updateAccessibilityHidden(GtkWidget* child) {
     // GTK hides it until it maps.
     return;
   }
-  bool hidden =
-      RNGTK_IS_VIEW(child) && RNGTK_VIEW(child)->state->isAccessibilityHidden;
+  bool hidden = RNGTK_IS_VIEW(child) && stateOf(child)->isAccessibilityHidden;
   // Only the topmost layer over a surface shows, as in a modal dialog.
   if (GtkWidget* parent = gtk_widget_get_parent(child);
       parent != nullptr && RNGTK_IS_VIEW(parent)) {
-    const auto* parentState = RNGTK_VIEW(parent)->state;
+    const auto* parentState = stateOf(parent);
     const auto& layers = parentState->layers;
     hidden = hidden || (!layers.empty() && layers.back().widget != child) ||
         (child == parentState->nativeChild &&
@@ -113,7 +119,7 @@ void rngtk_view_dispose(GObject* object) {
 }
 
 void rngtk_view_finalize(GObject* object) {
-  auto* state = RNGTK_VIEW(object)->state;
+  auto* state = stateOf(object);
   for (auto& layer : state->layers) {
     g_clear_object(&layer.previousFocus);
   }
@@ -131,13 +137,12 @@ int allocationDepth = 0;
 // Whether GTK sizes the view, as its component asks, where a GTK widget holds
 // it. React Native's layout sizes every other view.
 bool isSizedByGtk(GtkWidget* widget) {
-  return RNGTK_VIEW(widget)->state->onSizedByGtk && isInNativeWidget(widget);
+  return stateOf(widget)->onSizedByGtk && isInNativeWidget(widget);
 }
 
 // Whether the view measures as its native child, as rngtk_view_measure says.
 bool measuresAsNativeChild(GtkWidget* widget) {
-  return RNGTK_VIEW(widget)->state->nativeChild != nullptr &&
-      isSizedByGtk(widget);
+  return stateOf(widget)->nativeChild != nullptr && isSizedByGtk(widget);
 }
 
 // The native child's natural size, its height for its natural width.
@@ -162,7 +167,7 @@ facebook::react::Size naturalSize(GtkWidget* child) {
 // As its native child trades width for height, while it measures as it.
 GtkSizeRequestMode rngtk_view_get_request_mode(GtkWidget* widget) {
   if (measuresAsNativeChild(widget)) {
-    return gtk_widget_get_request_mode(RNGTK_VIEW(widget)->state->nativeChild);
+    return gtk_widget_get_request_mode(stateOf(widget)->nativeChild);
   }
   return GTK_SIZE_REQUEST_CONSTANT_SIZE;
 }
@@ -180,7 +185,7 @@ void rngtk_view_measure(
     int* natural,
     int* /*minimumBaseline*/,
     int* /*naturalBaseline*/) {
-  const auto* state = RNGTK_VIEW(widget)->state;
+  const auto* state = stateOf(widget);
   const bool horizontal = orientation == GTK_ORIENTATION_HORIZONTAL;
   *minimum = 0;
   *natural = 0;
@@ -246,7 +251,7 @@ void placeChildren(GtkWidget* widget, int width, int height) {
 #ifdef RNGTK_DEV
   ++allocationDepth;
 #endif
-  const auto* state = RNGTK_VIEW(widget)->state;
+  const auto* state = stateOf(widget);
   if (state->nativeChild != nullptr) {
     const auto& insets = state->nativeChildInsets;
     graphene_point_t origin{
@@ -264,7 +269,7 @@ void placeChildren(GtkWidget* widget, int width, int height) {
     if (!RNGTK_IS_VIEW(child)) {
       continue;
     }
-    const auto* childState = RNGTK_VIEW(child)->state;
+    const auto* childState = stateOf(child);
     const auto& frame = childState->frame;
     // A transform keeps fractional positions, which an allocation rounds.
     const graphene_point_t origin{
@@ -306,14 +311,14 @@ constexpr int kMaxSettlingPasses = 64;
 
 // Whether GTK's size for the view reaches React Native.
 bool reportsItsSize(GtkWidget* widget) {
-  const auto* state = RNGTK_VIEW(widget)->state;
+  const auto* state = stateOf(widget);
   return static_cast<bool>(state->onResize) ||
       static_cast<bool>(state->onSizedByGtk);
 }
 
 // Reports the size of a view GTK gave one, which may commit and mount.
 void reportSize(GtkWidget* widget) {
-  auto* state = RNGTK_VIEW(widget)->state;
+  auto* state = stateOf(widget);
   state->isSettling = false;
   if (state->onResize) {
     state->onResize(state->width, state->height);
@@ -390,7 +395,7 @@ void rngtk_view_realize(GtkWidget* widget) {
 
 // Keeps what GTK says of the view's size, and returns whether it is new.
 bool updateSize(GtkWidget* widget, int width, int height) {
-  auto* state = RNGTK_VIEW(widget)->state;
+  auto* state = stateOf(widget);
   if (state->onResize) {
     const bool changed = width != state->width || height != state->height;
     state->width = width;
@@ -420,7 +425,7 @@ void rngtk_view_size_allocate(
     int width,
     int height,
     int /*baseline*/) {
-  auto* state = RNGTK_VIEW(widget)->state;
+  auto* state = stateOf(widget);
   // A new size places the children once the frames it gives them are known, as
   // the surface settles, in the same frame.
   if (updateSize(widget, width, height) && !state->isSettling) {
@@ -433,7 +438,7 @@ void rngtk_view_size_allocate(
 }
 
 void rngtk_view_snapshot(GtkWidget* widget, GtkSnapshot* snapshot) {
-  const auto& state = *RNGTK_VIEW(widget)->state;
+  const auto& state = *stateOf(widget);
   const auto& style = state.style;
 
   graphene_rect_t bounds;
@@ -460,7 +465,9 @@ void rngtk_view_snapshot(GtkWidget* widget, GtkSnapshot* snapshot) {
   }
   for (GtkWidget* child = gtk_widget_get_first_child(widget); child != nullptr;
        child = gtk_widget_get_next_sibling(child)) {
-    gtk_widget_snapshot_child(widget, child, snapshot);
+    if (child != state.nativeChild || !state.isNativeChildDrawnByComponent) {
+      gtk_widget_snapshot_child(widget, child, snapshot);
+    }
   }
   if (style.clipsChildren) {
     gtk_snapshot_pop(snapshot);
@@ -487,7 +494,7 @@ void rngtk_view_state_flags_changed(
   const bool wasFocused = (previousFlags & GTK_STATE_FLAG_FOCUSED) != 0;
   const bool focused =
       (gtk_widget_get_state_flags(widget) & GTK_STATE_FLAG_FOCUSED) != 0;
-  const auto& handlers = RNGTK_VIEW(widget)->state->focusHandlers;
+  const auto& handlers = stateOf(widget)->focusHandlers;
   if (focused && !wasFocused && handlers.onFocus) {
     handlers.onFocus();
   } else if (!focused && wasFocused && handlers.onBlur) {
@@ -498,7 +505,7 @@ void rngtk_view_state_flags_changed(
 // Tab and Shift+Tab move the focus only through a surface's topmost layer,
 // while it has one.
 gboolean rngtk_view_focus(GtkWidget* widget, GtkDirectionType direction) {
-  const auto& layers = RNGTK_VIEW(widget)->state->layers;
+  const auto& layers = stateOf(widget)->layers;
   if (!layers.empty()) {
     return gtk_widget_child_focus(layers.back().widget, direction);
   }
@@ -508,7 +515,7 @@ gboolean rngtk_view_focus(GtkWidget* widget, GtkDirectionType direction) {
 // The class handler of the view's activate signal, which
 // gtk_widget_activate emits.
 void rngtk_view_activate(RngtkView* view) {
-  if (const auto& onActivate = view->state->focusHandlers.onActivate) {
+  if (const auto& onActivate = stateOf(view)->focusHandlers.onActivate) {
     onActivate();
   }
 }
@@ -563,36 +570,37 @@ static void rngtk_view_class_init(RngtkViewClass* klass) {
 }
 
 static void rngtk_view_init(RngtkView* view) {
-  view->state = new ViewState();
+  static_cast<RngtkViewPrivate*>(rngtk_view_get_instance_private(view))->state =
+      new ViewState();
 }
 
 namespace rngtk {
 
-GtkWidget* createViewWidget(facebook::react::Tag tag) {
-  auto* view = RNGTK_VIEW(g_object_new(RNGTK_TYPE_VIEW, nullptr));
-  view->state->tag = tag;
+GtkWidget* createViewWidget(facebook::react::Tag tag, GType type) {
+  auto* view = RNGTK_VIEW(g_object_new(type, nullptr));
+  stateOf(view)->tag = tag;
   return GTK_WIDGET(view);
 }
 
 void makeViewSurfaceRoot(
     RngtkView* view,
     std::function<void(int width, int height)> onResize) {
-  view->state->isSurfaceRoot = true;
-  view->state->onResize = std::move(onResize);
+  stateOf(view)->isSurfaceRoot = true;
+  stateOf(view)->onResize = std::move(onResize);
 }
 
 void setViewComponentView(RngtkView* view, ComponentView* componentView) {
-  view->state->componentView = componentView;
+  stateOf(view)->componentView = componentView;
 }
 
 ComponentView* componentViewOf(RngtkView* view) {
-  return view->state->componentView;
+  return stateOf(view)->componentView;
 }
 
 void setViewSizedByGtk(
     RngtkView* view,
     std::function<void(const SizedByGtkState& size)> onSize) {
-  auto* state = view->state;
+  auto* state = stateOf(view);
   state->onSizedByGtk = std::move(onSize);
   // So the next allocation reports what GTK says.
   state->sizedByGtk = {};
@@ -601,7 +609,7 @@ void setViewSizedByGtk(
 
 void insertViewChild(RngtkView* parent, GtkWidget* child, int index) {
   // React children come after the native child, if any.
-  GtkWidget* previousSibling = parent->state->nativeChild;
+  GtkWidget* previousSibling = stateOf(parent)->nativeChild;
   for (int i = 0; i < index; ++i) {
     GtkWidget* next = previousSibling != nullptr
         ? gtk_widget_get_next_sibling(previousSibling)
@@ -621,19 +629,19 @@ void removeViewChild(GtkWidget* child) {
 }
 
 facebook::react::Tag viewTag(RngtkView* view) {
-  return view->state->tag;
+  return stateOf(view)->tag;
 }
 
 void setViewHitSlop(
     RngtkView* view,
     const facebook::react::EdgeInsets& hitSlop) {
-  view->state->hitSlop = hitSlop;
+  stateOf(view)->hitSlop = hitSlop;
 }
 
 void setViewPointerEvents(
     RngtkView* view,
     facebook::react::PointerEventsMode pointerEvents) {
-  view->state->pointerEvents = pointerEvents;
+  stateOf(view)->pointerEvents = pointerEvents;
 }
 
 namespace {
@@ -695,7 +703,7 @@ bool focusForAccessibility(GtkWidget* widget) {
 }
 
 void setViewFocusHandlers(RngtkView* view, ViewFocusHandlers handlers) {
-  view->state->focusHandlers = std::move(handlers);
+  stateOf(view)->focusHandlers = std::move(handlers);
 }
 
 void setViewAccessibleRole(RngtkView* view, GtkAccessibleRole role) {
@@ -710,7 +718,7 @@ void setViewAccessibleRole(RngtkView* view, GtkAccessibleRole role) {
   }
   // GTK sets the role of a widget only while it is out of a window.
   if (!RNGTK_IS_VIEW(parent)) {
-    LOG(WARNING) << "The role of view " << view->state->tag
+    LOG(WARNING) << "The role of view " << stateOf(view)->tag
                  << " cannot change while a GTK widget holds it";
     return;
   }
@@ -738,14 +746,14 @@ void setViewAccessibleRole(RngtkView* view, GtkAccessibleRole role) {
 }
 
 void setViewAccessibilityHidden(RngtkView* view, bool hidden) {
-  view->state->isAccessibilityHidden = hidden;
+  stateOf(view)->isAccessibilityHidden = hidden;
   updateAccessibilityHidden(GTK_WIDGET(view));
 }
 
 void setViewNativeChildAccessibilityHidden(RngtkView* view, bool hidden) {
-  view->state->isNativeChildAccessibilityHidden = hidden;
-  if (view->state->nativeChild != nullptr) {
-    updateAccessibilityHidden(view->state->nativeChild);
+  stateOf(view)->isNativeChildAccessibilityHidden = hidden;
+  if (stateOf(view)->nativeChild != nullptr) {
+    updateAccessibilityHidden(stateOf(view)->nativeChild);
   }
 }
 
@@ -811,7 +819,7 @@ hitTestChildren(RngtkView* view, GtkWidget* widget, graphene_point_t point) {
       if (gtk_widget_compute_point(
               child, GTK_WIDGET(view), &childPoint, &viewPoint)) {
         return HitTestResult{
-            .tag = view->state->tag,
+            .tag = stateOf(view)->tag,
             .point = {.x = viewPoint.x, .y = viewPoint.y}};
       }
     }
@@ -837,7 +845,7 @@ std::optional<HitTestResult> hitTestView(
     facebook::react::Point point) {
   using facebook::react::PointerEventsMode;
 
-  const auto* state = view->state;
+  const auto* state = stateOf(view);
   if (state->pointerEvents == PointerEventsMode::None) {
     return std::nullopt;
   }
@@ -882,7 +890,7 @@ bool isPlacingViews() {
 #endif
 
 void setViewFrame(RngtkView* view, const facebook::react::Rect& frame) {
-  auto* state = view->state;
+  auto* state = stateOf(view);
   if (state->frame == frame) {
     return;
   }
@@ -900,16 +908,16 @@ void setViewFrame(RngtkView* view, const facebook::react::Rect& frame) {
 }
 
 facebook::react::Rect viewFrame(RngtkView* view) {
-  return view->state->frame;
+  return stateOf(view)->frame;
 }
 
 void setViewHasNoMinimumSize(RngtkView* view, bool hasNoMinimumSize) {
-  view->state->hasNoMinimumSize = hasNoMinimumSize;
+  stateOf(view)->hasNoMinimumSize = hasNoMinimumSize;
   gtk_widget_queue_resize(GTK_WIDGET(view));
 }
 
 void setViewTransform(RngtkView* view, GskTransform* transform) {
-  auto* state = view->state;
+  auto* state = stateOf(view);
   if (gsk_transform_equal(state->transform, transform)) {
     gsk_transform_unref(transform);
     return;
@@ -922,19 +930,19 @@ void setViewTransform(RngtkView* view, GskTransform* transform) {
 }
 
 void setViewStyle(RngtkView* view, const ViewStyle& style) {
-  view->state->style = style;
+  stateOf(view)->style = style;
   gtk_widget_queue_draw(GTK_WIDGET(view));
 }
 
 void setViewContentSnapshot(
     RngtkView* view,
     ViewContentSnapshot snapshotContent) {
-  view->state->snapshotContent = std::move(snapshotContent);
+  stateOf(view)->snapshotContent = std::move(snapshotContent);
   gtk_widget_queue_draw(GTK_WIDGET(view));
 }
 
 void setViewNativeChild(RngtkView* view, GtkWidget* child) {
-  auto* state = view->state;
+  auto* state = stateOf(view);
   if (state->nativeChild != nullptr) {
     gtk_widget_unparent(state->nativeChild);
   }
@@ -945,11 +953,18 @@ void setViewNativeChild(RngtkView* view, GtkWidget* child) {
   }
 }
 
+void setViewNativeChildDrawnByComponent(
+    RngtkView* view,
+    bool drawnByComponent) {
+  stateOf(view)->isNativeChildDrawnByComponent = drawnByComponent;
+  gtk_widget_queue_draw(GTK_WIDGET(view));
+}
+
 void setViewNativeChildLayout(
     RngtkView* view,
     const facebook::react::EdgeInsets& insets,
     int baseline) {
-  auto* state = view->state;
+  auto* state = stateOf(view);
   if (state->nativeChildInsets == insets &&
       state->nativeChildBaseline == baseline) {
     return;
@@ -970,7 +985,7 @@ namespace {
 // The root view of the surface `widget` is in, or null.
 RngtkView* surfaceRootOf(GtkWidget* widget) {
   for (; widget != nullptr; widget = gtk_widget_get_parent(widget)) {
-    if (RNGTK_IS_VIEW(widget) && RNGTK_VIEW(widget)->state->isSurfaceRoot) {
+    if (RNGTK_IS_VIEW(widget) && stateOf(widget)->isSurfaceRoot) {
       return RNGTK_VIEW(widget);
     }
   }
@@ -986,7 +1001,7 @@ bool showSurfaceLayer(RngtkView* view, GtkWidget* layer) {
   }
   GtkRoot* window = gtk_widget_get_root(GTK_WIDGET(root));
   GtkWidget* focus = window != nullptr ? gtk_root_get_focus(window) : nullptr;
-  root->state->layers.push_back(
+  stateOf(root)->layers.push_back(
       SurfaceLayer{
           .widget = layer,
           .previousFocus =
@@ -1010,7 +1025,7 @@ void hideSurfaceLayer(GtkWidget* layer) {
   if (root == nullptr || !RNGTK_IS_VIEW(root)) {
     return;
   }
-  auto& layers = RNGTK_VIEW(root)->state->layers;
+  auto& layers = stateOf(root)->layers;
   auto shown = std::ranges::find(layers, layer, &SurfaceLayer::widget);
   if (shown == layers.end()) {
     return;

@@ -25,9 +25,13 @@ class ComponentViewFactory final : public ComponentRegistry {
 
   void add(
       facebook::react::ComponentDescriptorProvider provider,
-      CreateView createView) override;
+      CreateView createView,
+      GType viewType) override;
   const std::shared_ptr<const facebook::react::ContextContainer>&
   contextContainer() const override;
+
+  // The type of the widget of an instance of `componentName`.
+  GType viewType(std::string_view componentName) const;
 
   // The view for an instance of `componentName`, or null for a plain view.
   std::shared_ptr<ComponentView> createView(
@@ -47,6 +51,7 @@ class ComponentViewFactory final : public ComponentRegistry {
           facebook::react::ComponentDescriptorProviderRegistry>()};
   std::unordered_set<std::string> names_;
   std::unordered_map<std::string, CreateView> createViews_;
+  std::unordered_map<std::string, GType> viewTypes_;
 };
 
 } // namespace rngtk

@@ -97,6 +97,13 @@ class ComponentView {
   virtual void mountChild(RngtkView* child, int index);
   virtual void unmountChild(RngtkView* child, int index);
 
+  // What a focused view's activation, as Enter's, sends its click to, as a
+  // paragraph sends it to the link the keyboard is on.
+  virtual EventEmitter::Shared activationEventEmitter() const;
+  // Whether the view takes the keyboard focus whatever its focusable prop, as
+  // text that can be selected does.
+  virtual bool takesKeyboardFocus() const;
+
   // What describes the view to assistive technologies, as iOS's
   // accessibilityElement: the view, or a GTK widget the component shows, such
   // as a GtkSwitch, which describes its own role and state.
@@ -130,9 +137,13 @@ class ComponentView {
 class ComponentRegistry {
  public:
   // Adds a component: its descriptor, and the view each instance gets, as
-  // iOS's RCTComponentViewFactory registers component view classes.
+  // iOS's RCTComponentViewFactory registers component view classes. Its views'
+  // widgets are of `viewType`: RngtkView, or a type derived from it, for an
+  // interface GTK asks of a widget's type, as GtkAccessibleText.
   template <typename Descriptor>
-  void add(std::function<std::shared_ptr<ComponentView>(RngtkView* view)> createView);
+  void add(
+      std::function<std::shared_ptr<ComponentView>(RngtkView* view)> createView,
+      GType viewType = RNGTK_TYPE_VIEW);
   // What the host shares with component views, as React Native's C++ shares
   // it with component descriptors.
   const std::shared_ptr<const ContextContainer>& contextContainer() const;
@@ -147,7 +158,8 @@ backgrounds, borders, transforms, hit testing and pointer events work for all co
 A component view adds its content to it: a native GTK widget through `setViewNativeChild`
 (Switch, TextInput, Adwaita's widgets), or its own drawing in `snapshotContent` (Image,
 Text, TextInput's placeholder), which the view draws in CSS's order with its background,
-shadows and border. A component that shows its content over everything, as Modal does, shows
+shadows and border. It can draw its native child itself there
+(`setViewNativeChildDrawnByComponent`), as Text clips its selection's. A component that shows its content over everything, as Modal does, shows
 a layer over the view's surface (`showSurfaceLayer`), which then alone takes input and the
 keyboard focus. `ComponentView`, `ComponentRegistry` and what component views do with the
 view widget (`<rngtk/View.h>`: the native child, its layout, surface layers, the view's tag

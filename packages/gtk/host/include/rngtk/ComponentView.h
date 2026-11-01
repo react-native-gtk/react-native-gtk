@@ -63,6 +63,17 @@ class ComponentView {
   virtual facebook::react::SharedTouchEventEmitter touchEventEmitterAtPoint(
       facebook::react::Point point) const;
 
+  // What a focused view's activation, as Enter's, sends its click to: the
+  // view's own event emitter, unless a part of the component has the keyboard,
+  // as a nested Text in a paragraph may.
+  virtual facebook::react::EventEmitter::Shared activationEventEmitter() const;
+
+  // Whether the view takes the keyboard focus whatever its focusable prop, as
+  // text that can be selected does, as on Android. False by default.
+  virtual bool takesKeyboardFocus() const {
+    return false;
+  }
+
   // What describes the view to assistive technologies, as iOS's
   // accessibilityElement: the view, which takes its role, state and value
   // from its props, or a GTK widget showing the component, such as a

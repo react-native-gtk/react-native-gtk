@@ -8,6 +8,7 @@ import Controls from '../screens/Controls';
 import Entries from '../screens/Entries';
 import PlatformColors from '../screens/PlatformColors';
 import TextInput from '../screens/TextInput';
+import TextSelection from '../screens/TextSelection';
 import HeaderBarScreen from './screens/HeaderBarScreen';
 import HeaderBarSwitchScreen from './screens/HeaderBarSwitchScreen';
 import IconsScreen from './screens/IconsScreen';
@@ -51,6 +52,7 @@ const screens = {
   Entries,
   PlatformColors,
   TextInput,
+  TextSelection,
 };
 
 for (const [name, Screen] of Object.entries(screens)) {

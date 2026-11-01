@@ -46,8 +46,17 @@ void onDragEnd(
     double offsetX,
     double offsetY,
     gpointer handler) {
-  static_cast<SurfaceTouchHandler*>(handler)->touchEnded(
-      currentDragPoint(gesture, offsetX, offsetY));
+  auto* touchHandler = static_cast<SurfaceTouchHandler*>(handler);
+  // A widget under the press claimed it. GTK denies this gesture then, which
+  // ends it, rather than cancelling it, as it ran before that widget's.
+  if (gtk_gesture_get_sequence_state(
+          GTK_GESTURE(gesture),
+          gtk_gesture_single_get_current_sequence(
+              GTK_GESTURE_SINGLE(gesture))) == GTK_EVENT_SEQUENCE_DENIED) {
+    touchHandler->touchCancelled();
+    return;
+  }
+  touchHandler->touchEnded(currentDragPoint(gesture, offsetX, offsetY));
 }
 
 void onCancel(

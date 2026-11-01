@@ -100,9 +100,10 @@ void GtkMountingManager::updateView(
     const ComponentView* componentView = componentViewOf(view);
     setViewFocusable(
         view,
-        props->focusable &&
-            (componentView == nullptr ||
-             componentView->accessibilityElement() == GTK_ACCESSIBLE(view)));
+        componentView != nullptr ? componentView->takesKeyboardFocus() ||
+                (props->focusable &&
+                 componentView->accessibilityElement() == GTK_ACCESSIBLE(view))
+                                 : props->focusable);
     accessibility_.updateView(
         view,
         *props,
@@ -162,9 +163,23 @@ ViewFocusHandlers GtkMountingManager::focusHandlers(Tag tag) {
           send([](const BaseViewEventEmitter& emitter) { emitter.onBlur(); }),
       // A click with no pointer, as Android sends when a focused view is
       // activated, which Pressable turns into onPress.
-      .onActivate = send([](const BaseViewEventEmitter& emitter) {
-        emitter.dispatchEvent("click");
-      }),
+      .onActivate =
+          [weakThis = weak_from_this(), tag] {
+            auto strongThis = weakThis.lock();
+            const auto* descriptor =
+                strongThis ? strongThis->registry_.find(tag) : nullptr;
+            if (descriptor == nullptr) {
+              return;
+            }
+            // Its component may activate a part of it, as a paragraph does
+            // the nested Text the keyboard is on.
+            auto eventEmitter = descriptor->componentView
+                ? descriptor->componentView->activationEventEmitter()
+                : descriptor->shadowView.eventEmitter;
+            if (eventEmitter) {
+              eventEmitter->dispatchEvent("click");
+            }
+          },
   };
 }
 
@@ -334,7 +349,9 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
   switch (mutation.type) {
     case ShadowViewMutation::Create: {
       const auto& shadowView = mutation.newChildShadowView;
-      GtkWidget* widget = createViewWidget(shadowView.tag);
+      GtkWidget* widget = createViewWidget(
+          shadowView.tag,
+          componentViewFactory_.viewType(shadowView.componentName));
       setViewFocusHandlers(RNGTK_VIEW(widget), focusHandlers(shadowView.tag));
       registry_.add(
           shadowView.tag,

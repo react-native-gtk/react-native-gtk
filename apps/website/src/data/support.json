@@ -8,7 +8,7 @@
   {
     "name": "Text",
     "status": "supported",
-    "notes": "Measured and drawn with Pango: styles, alignment, truncation, shadows, inline views, presses on nested Text",
+    "notes": "Measured and drawn with Pango: styles, alignment, truncation, shadows, inline views, presses on nested Text, selectable as a GtkLabel is, and links the keyboard reaches. selectionColor is not supported: the theme colors the selection",
     "screenshot": "text"
   },
   {
@@ -183,7 +183,7 @@
   {
     "name": "Accessibility",
     "status": "supported",
-    "notes": "Roles, names from labels and content, labelledBy, hints, states, values, actions, hidden views, live regions and announcements, through GTK's accessibility API; AccessibilityInfo's screen reader, reduced motion and contrast; text is read whole, not yet by character",
+    "notes": "Roles, names from labels and content, labelledBy, hints, states, values, actions, hidden views, live regions and announcements, through GTK's accessibility API; AccessibilityInfo's screen reader, reduced motion and contrast; text read by character, word and line, with its selection and links",
     "screenshot": "accessibility"
   }
 ]

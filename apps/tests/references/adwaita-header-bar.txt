@@ -25,7 +25,7 @@ application "adwaita-tests" description="HeaderBar" [insensitive]
                                 generic
                                   generic
                                     generic
-                                      label "Header bar" text="Header bar" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                      label "Header bar" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
                                 generic
                                   generic
                                     generic

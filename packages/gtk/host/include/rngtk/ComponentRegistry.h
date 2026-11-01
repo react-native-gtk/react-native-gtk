@@ -23,18 +23,21 @@ class ComponentRegistry {
 
   // Adds the component `Descriptor` describes, such as a codegen
   // component's descriptor, with `createView` making the view of each
-  // instance, or a plain view without it.
+  // instance, or a plain view without it. Its views' widgets are of
+  // `viewType`, RngtkView or a type derived from it.
   template <typename Descriptor>
-  void add(CreateView createView = nullptr) {
+  void add(CreateView createView = nullptr, GType viewType = RNGTK_TYPE_VIEW) {
     add(facebook::react::concreteComponentDescriptorProvider<Descriptor>(),
-        std::move(createView));
+        std::move(createView),
+        viewType);
   }
 
   // Adds the component `provider` describes. A name registered already stays
   // as it is, with an error.
   virtual void add(
       facebook::react::ComponentDescriptorProvider provider,
-      CreateView createView) = 0;
+      CreateView createView,
+      GType viewType) = 0;
 
   // What the host shares with component views, as React Native's C++ shares
   // it with component descriptors, such as the default font family.

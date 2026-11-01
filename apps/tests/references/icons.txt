@@ -46,7 +46,7 @@ application "adwaita-tests" description="Icons" [insensitive]
                                               generic
                                                 generic
                                                 generic
-                                              label "Copy" text="Copy" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Copy"
+                                              label "Copy" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Copy"
                                           tab panel
                                       tab "Search" description="Has a badge: 3." [focusable] actions=Click labelled-by="Search"
                                         group
@@ -55,8 +55,8 @@ application "adwaita-tests" description="Icons" [insensitive]
                                               generic
                                                 generic
                                                 generic
-                                                  label "3" text="3" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                                              label "Search" text="Search" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Search"
+                                                  label "3" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                              label "Search" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Search"
                                           tab panel
                                 generic
                                   generic

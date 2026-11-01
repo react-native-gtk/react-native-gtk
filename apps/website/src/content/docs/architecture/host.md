@@ -166,7 +166,16 @@ React Native's core components are a package of their own (`CorePackage.cpp`), w
 links first, as Android's apps list `MainReactPackage`:
 
 - **Text** is measured and drawn with the same Pango layout
-  (`TextLayoutManager::createLayout`), so measurement and drawing cannot disagree.
+  (`TextLayoutManager::createLayout`), so measurement and drawing cannot disagree. Its view is a
+  widget of its own type (`RngtkParagraphView`), which is what GTK's accessible text interfaces and
+  key bindings ask of a widget, and whose CSS node is a `label`, which themes style selections in.
+  With `selectable` (or `userSelect`), its text selects as a selectable `GtkLabel`'s does: by
+  dragging, a double click for a word and a triple click for all of it, Shift and the arrow keys,
+  and the secondary button or Menu key for a menu. What is selected goes to the primary clipboard,
+  and Ctrl+C copies it. A press stays React Native's until it selects something, so a link in the
+  text still takes a click. A finger scrolls what is around the text, and a double tap selects. The
+  selection is a child widget with the `selection` CSS node, drawn clipped to the selected text, in
+  the theme's style, which also shows whether the text has the focus.
 - **Image** follows Fabric's design, as on iOS: the shadow node picks a source and asks the
   image manager, which loads it with the host's image loader (`ImageLoader.cpp`), over
   libsoup, and decodes it with glycin, in a sandbox. `ImageComponentView` follows the request
@@ -213,7 +222,8 @@ press gestures are grouped, so both see every press, as iOS's recognizers do, an
 capture phase, so the surface sees a press before the widgets under it, as a root view does on
 Android and iOS. They leave each press to GTK's widgets in the surface, which take it by claiming it, as a header bar does to
 drag the window and a scrolled window to scroll by touch: React Native's touch is then
-cancelled, as a native view intercepting a touch cancels it on Android. React Native
+cancelled, as a native view intercepting a touch cancels it on Android. GTK denies the surface's
+gestures then, as they ran first, which ends them, so their end handlers check for it. React Native
 derives enter, leave, over and out from these, and `Pressable` hovers with pointer events (the
 `shouldPressibilityUseW3CPointerEventsForHover` feature flag). Keyboard focus is described in
 [its own page](/architecture/focus/).
