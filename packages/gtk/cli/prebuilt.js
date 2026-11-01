@@ -15,10 +15,8 @@ const PREBUILT_HOST_PACKAGE = `@react-native-gtk/host-${process.platform}-${proc
 function prebuiltHostDir(root) {
   try {
     const dir = path.dirname(
-      require.resolve(`${PREBUILT_HOST_PACKAGE}/package.json`, {
-        // A package manager may keep it inside this package.
-        paths: [root, __dirname],
-      }),
+      // From the app alone, as the SDK's sandbox sees only the app's directory.
+      require.resolve(`${PREBUILT_HOST_PACKAGE}/package.json`, {paths: [root]}),
     );
     return fs.existsSync(path.join(dir, 'react-native-version.txt'))
       ? dir
