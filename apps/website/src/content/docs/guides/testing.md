@@ -74,7 +74,8 @@ a variable refresh rate may report no refresh interval, which then is the median
 ## The CLI
 
 `pnpm test:cli` tests what the CLI makes of an app's files, in Node: its configuration and its Flatpak
-manifest, from a lockfile. `pnpm test:new-app` tests the whole path a new app takes, in Flatpak, from
+manifest, from a lockfile, and what `npm create react-native-gtk` asks, in a real terminal, through
+Python's `pty` module. `pnpm test:new-app` tests the whole path a new app takes, in Flatpak, from
 the packages as they'd be published: it creates an app, builds its Flatpak to share, and runs it.
 
 ## The router

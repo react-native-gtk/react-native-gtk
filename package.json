@@ -8,7 +8,7 @@
     "start": "pnpm --filter playground start",
     "bundle:gtk": "pnpm --filter playground bundle:gtk",
     "test:host": "pnpm --filter host-tests test",
-    "test:cli": "node --test packages/gtk/test/cli.test.mts",
+    "test:cli": "node --test packages/gtk/test/cli.test.mts packages/create-react-native-gtk/test/create.test.mts",
     "test:new-app": "node packages/gtk/scripts/test-new-app.mts",
     "test:router": "node --import ./packages/router/test/resolve-ts.mts --test packages/router/test/matching.test.mts",
     "test:icons": "node --test packages/icons/test/babel.test.mts",

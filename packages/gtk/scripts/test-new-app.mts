@@ -47,6 +47,7 @@ try {
       path.join(repository, 'packages/create-react-native-gtk/index.js'),
       'NewApp',
       `--packages=${tarballs}`,
+      '--yes',
     ],
     directory,
   );
