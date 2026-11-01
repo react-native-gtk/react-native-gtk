@@ -121,6 +121,9 @@ class TextInputComponentView : public ComponentView,
   // reported back.
   bool comingFromJS_{false};
   std::pair<int, int> lastReportedSelection_{-1, -1};
+  // What styles the editor's widget, which has one style at a time.
+  std::string caretAndSelectionStyle_;
+  std::string textColorStyle_;
   // autoFocus applies once, when the editor first shows.
   bool didAutoFocus_{false};
 };

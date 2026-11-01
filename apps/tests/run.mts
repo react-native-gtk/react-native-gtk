@@ -84,6 +84,9 @@ type Scenario = {
   // over AT-SPI, with what the app announced, and compares it with its
   // reference, references/<name>.txt.
   accessibility?: boolean;
+  // With `accessibility`, adds the cursor under the pointer to the tree, which
+  // needs `input` that puts the pointer somewhere.
+  pointerCursor?: boolean;
 };
 
 // The desktop settings a scenario runs with.
@@ -469,6 +472,67 @@ const SCENARIOS: Scenario[] = [
     name: 'text-selection-link-drag',
     screen: 'TextSelection',
     input: drag([120, 92], [200, 92]),
+  },
+  // The cursor over a link, over selectable text, and over a link in it, and
+  // none over the rest, in the tree, as screenshots leave it out.
+  {
+    name: 'text-cursor-link',
+    screen: 'TextSelection',
+    input: ['move 90 138', 'wait 100'],
+    accessibility: true,
+    pointerCursor: true,
+  },
+  {
+    name: 'text-cursor-off-link',
+    screen: 'TextSelection',
+    input: ['move 90 138', 'wait 100', 'move 34 138', 'wait 100'],
+    accessibility: true,
+    pointerCursor: true,
+  },
+  {
+    name: 'text-cursor-selectable',
+    screen: 'TextSelection',
+    input: ['move 90 32', 'wait 100'],
+    accessibility: true,
+    pointerCursor: true,
+  },
+  {
+    name: 'text-cursor-selectable-link',
+    screen: 'TextSelection',
+    input: ['move 120 94', 'wait 100'],
+    accessibility: true,
+    pointerCursor: true,
+  },
+  // Text selected in a text input shows as in selectable text, in GTK's own
+  // theme and libadwaita's.
+  {
+    name: 'text-input-selected',
+    screen: 'TextSelection',
+    input: [
+      ...click(200, 272),
+      ...keys('h', 'e', 'l', 'l', 'o'),
+      ...chord('Control', 'a'),
+    ],
+  },
+  {
+    name: 'text-input-multiline-selected',
+    screen: 'TextInput',
+    input: [
+      ...click(200, 150),
+      ...keys('h', 'e', 'l', 'l', 'o'),
+      ...chord('Control', 'a'),
+    ],
+    expectedErrors: TEXT_VIEW_ERRORS,
+  },
+  {
+    name: 'adwaita-text-input-selected',
+    screen: 'TextSelection',
+    app: 'adwaita',
+    input: [
+      ...click(200, 272),
+      ...keys('h', 'e', 'l', 'l', 'o'),
+      ...chord('Control', 'a'),
+    ],
   },
   // Tab selects all of selectable text, then reaches its link, which Return
   // activates; then the text that can't be selected, and each of its links.
@@ -2377,6 +2441,9 @@ async function runScenario(
     env.GTK_A11Y = 'atspi';
     env.AT_SPI_BUS_ADDRESS = environment.accessibilityBus ?? '';
     env.RNGTK_ACCESSIBILITY_TREE = tree;
+    if (scenario.pointerCursor === true) {
+      env.RNGTK_POINTER_CURSOR = '1';
+    }
   }
   env.XDG_CONFIG_HOME = environment.configDir({
     textScale: scenario.textScale ?? 1,

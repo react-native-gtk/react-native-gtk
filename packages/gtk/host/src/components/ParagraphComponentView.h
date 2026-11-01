@@ -74,6 +74,10 @@ class ParagraphComponentView : public ComponentView {
   bool moveFocus(GtkDirectionType direction);
   void focusChanged();
 
+  // The pointer moved to a point in the view, or left it.
+  void pointerMoved(double x, double y);
+  void pointerLeft();
+
   // The gestures' handlers.
   void pressed(GtkGestureClick* gesture, int pressCount, double x, double y);
   void dragBegan(GtkGestureDrag* gesture, double x, double y);
@@ -114,6 +118,10 @@ class ParagraphComponentView : public ComponentView {
 
   void updateSelectable(bool selectable);
   void updateLinks();
+  // Follows the pointer over the links, while there are any.
+  void updateLinkTracking();
+  // The cursor, unless the cursor prop sets one.
+  void updateCursor();
   // Selects from `anchor` to `end`, in bytes, which is a caret where they are
   // the same.
   void select(int anchor, int end);
@@ -137,6 +145,11 @@ class ParagraphComponentView : public ComponentView {
   std::vector<Link> links_;
   // The link Tab reached, which Enter activates.
   std::optional<size_t> focusedLink_;
+  // Whether all of the paragraph is a link.
+  bool isLinkItself_{false};
+  bool isPointerOverLink_{false};
+  // Owned by the view. Null without links.
+  GtkEventController* linkMotion_{nullptr};
 
   bool selectable_{false};
   // The ends of the selection, in bytes, the same for a caret.

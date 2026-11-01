@@ -182,17 +182,22 @@ void TextInputComponentView::updateProps(
   editor_->setInputPurpose(
       inputPurpose(newProps.traits), inputHints(newProps.traits));
   // A caret and selection of their own, or the theme's.
-  std::string css;
+  caretAndSelectionStyle_.clear();
   if (newProps.cursorColor) {
-    css += std::string(kWidgetStyleSelector) + " { caret-color: " +
+    caretAndSelectionStyle_ += std::string(kWidgetStyleSelector) +
+        " { caret-color: " +
         cssColor(toGdkRGBA(newProps.cursorColor, GdkRGBA{})) + "; }";
   }
   if (newProps.selectionColor) {
-    css += std::string(kWidgetStyleSelector) +
-        " selection { background-color: " +
-        cssColor(toGdkRGBA(newProps.selectionColor, GdkRGBA{})) + "; }";
+    const GdkRGBA selectionColor =
+        toGdkRGBA(newProps.selectionColor, GdkRGBA{});
+    // GTK draws the selection over the text, so an opaque one draws the text
+    // again, which the themes make transparent, or it would hide it.
+    caretAndSelectionStyle_ += std::string(kWidgetStyleSelector) +
+        " selection { background-color: " + cssColor(selectionColor) + ";" +
+        (selectionColor.alpha >= 1 ? " color: inherit;" : "") + " }";
   }
-  setWidgetStyle(editor_->widget(), css);
+  setWidgetStyle(editor_->widget(), caretAndSelectionStyle_ + textColorStyle_);
   editor_->setMaxLength(
       newProps.maxLength == std::numeric_limits<int>::max()
           ? 0
@@ -265,6 +270,29 @@ void TextInputComponentView::applyTextAttributes(
     const TextAttributes& textAttributes) {
   PangoAttrList* attributes =
       textLayoutManager_->createTextAttributes(textAttributes);
+  // The text's color is the widget's rather than the layout's: a color in the
+  // layout also colors the selected text GTK draws again over the selection,
+  // which the themes make transparent, so it would look heavier.
+  PangoAttrList* colors = pango_attr_list_filter(
+      attributes,
+      [](PangoAttribute* attribute, gpointer /*data*/) -> gboolean {
+        return attribute->klass->type == PANGO_ATTR_FOREGROUND ||
+            attribute->klass->type == PANGO_ATTR_FOREGROUND_ALPHA;
+      },
+      nullptr);
+  if (colors != nullptr) {
+    pango_attr_list_unref(colors);
+  }
+  textColorStyle_.clear();
+  if (editor_->takesTextColor()) {
+    // Black without one, as for measured text.
+    const std::string color = cssColor(
+        toGdkRGBA(textAttributes.foregroundColor, GdkRGBA{0, 0, 0, 1}));
+    const std::string selector = kWidgetStyleSelector;
+    textColorStyle_ =
+        selector + ", " + selector + " > text { color: " + color + "; }";
+  }
+  setWidgetStyle(editor_->widget(), caretAndSelectionStyle_ + textColorStyle_);
   editor_->setTextAttributes(
       attributes, textAttributes.alignment.value_or(TextAlignment::Natural));
   pango_attr_list_unref(attributes);

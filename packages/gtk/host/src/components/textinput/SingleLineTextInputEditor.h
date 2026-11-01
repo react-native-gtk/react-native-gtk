@@ -33,6 +33,9 @@ class SingleLineTextInputEditor : public TextInputEditor {
   void setSecureTextEntry(bool secureTextEntry) override;
   void setPlaceholder(const std::string& placeholder) override;
   void setMaxLength(int maxLength) override;
+  bool takesTextColor() const override {
+    return !isEntry();
+  }
   void setTextAttributes(
       PangoAttrList* attributes,
       facebook::react::TextAlignment alignment) override;

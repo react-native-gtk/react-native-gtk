@@ -24,9 +24,12 @@ class AccessibilityTree {
 
   // Writes the tree to `path`, one line for each object, indented below its
   // parent, with its role, name, description, states, text, value, actions
-  // and labels, then the announcements. Reads from a thread of its own, as
-  // GTK answers on the main thread, then calls `done` on the main thread.
-  void save(std::string path, std::function<void()> done);
+  // and labels, then the announcements, then `pointerCursor`, the name of the
+  // cursor under the pointer, or empty for the default. Reads from a thread of
+  // its own, as GTK answers on the main thread, then calls `done` on the main
+  // thread.
+  void
+  save(std::string path, std::string pointerCursor, std::function<void()> done);
 
  private:
   static void onAnnouncement(

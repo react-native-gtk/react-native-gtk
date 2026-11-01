@@ -26,6 +26,30 @@ GtkWidget* createWidget(EntryKind entryKind) {
       GTK_TYPE_TEXT, "accessible-role", GTK_ACCESSIBLE_ROLE_TEXT_BOX, nullptr));
 }
 
+// GTK's own theme styles a GtkText's selection only in a GtkEntry, so it would
+// have no background, and its text would draw twice, heavier. Below every
+// theme, so one that styles it keeps its own. Once for the display.
+void addSelectionFallbackStyle(GdkDisplay* display) {
+  static bool added = false;
+  if (added) {
+    return;
+  }
+  added = true;
+  GtkCssProvider* provider = gtk_css_provider_new();
+  gtk_css_provider_load_from_string(
+      provider,
+      "text > selection {"
+      " background-color: alpha(@theme_fg_color, 0.1);"
+      " color: transparent; }\n"
+      "text > selection:focus-within {"
+      " background-color: alpha(@theme_selected_bg_color, 0.3); }");
+  gtk_style_context_add_provider_for_display(
+      display,
+      GTK_STYLE_PROVIDER(provider),
+      GTK_STYLE_PROVIDER_PRIORITY_FALLBACK);
+  g_object_unref(provider);
+}
+
 } // namespace
 
 Size entryNaturalSize(EntryKind entryKind) {
@@ -58,6 +82,7 @@ SingleLineTextInputEditor::SingleLineTextInputEditor(
     Delegate& delegate)
     : TextInputEditor(createWidget(entryKind), delegate),
       entryKind_(entryKind) {
+  addSelectionFallbackStyle(gtk_widget_get_display(widget()));
   // An entry edits through the GtkText it delegates to.
   GtkEditable* inner = gtk_editable_get_delegate(GTK_EDITABLE(widget()));
   text_ = GTK_TEXT(inner != nullptr ? inner : GTK_EDITABLE(widget()));

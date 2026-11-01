@@ -175,7 +175,8 @@ links first, as Android's apps list `MainReactPackage`:
   and Ctrl+C copies it. A press stays React Native's until it selects something, so a link in the
   text still takes a click. A finger scrolls what is around the text, and a double tap selects. The
   selection is a child widget with the `selection` CSS node, drawn clipped to the selected text, in
-  the theme's style, which also shows whether the text has the focus.
+  the theme's style, which also shows whether the text has the focus. The cursor is a pointer over
+  a link, and a text cursor over text that can be selected, unless the `cursor` prop sets one.
 - **Image** follows Fabric's design, as on iOS: the shadow node picks a source and asks the
   image manager, which loads it with the host's image loader (`ImageLoader.cpp`), over
   libsoup, and decodes it with glycin, in a sandbox. `ImageComponentView` follows the request
@@ -196,7 +197,10 @@ links first, as Android's apps list `MainReactPackage`:
   newest, as React Native's do, the other way from the scrolled window's.
 - **TextInput** uses upstream's iOS flavor, which is plain C++, and follows the iOS
   implementation's event counting (`RCTTextInputComponentView.mm`). Its editor is a `GtkText`
-  or a `GtkTextView` behind one interface, as iOS's `RCTBackedTextInputViewProtocol`.
+  or a `GtkTextView` behind one interface, as iOS's `RCTBackedTextInputViewProtocol`. Its text's
+  color is the widget's, through CSS, so the theme's style for selected text applies. GTK's own
+  theme styles a `GtkText`'s selection only in a `GtkEntry`, so the host adds a rule for it below
+  every theme.
 - **Switch** has a shadow node of its own, as Android's and iOS's do, which GTK sizes
   (`SizedByGtkLeafShadowNode`): it measures as its `GtkSwitch`, as GTK measures it where it is.
   **ActivityIndicator** uses the codegen one;

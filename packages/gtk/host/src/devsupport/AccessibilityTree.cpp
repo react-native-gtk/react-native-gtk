@@ -524,6 +524,7 @@ struct SaveData {
   GDBusConnection* connection;
   std::string path;
   std::vector<std::string> announcements;
+  std::string pointerCursor;
 };
 
 void writeTree(
@@ -538,6 +539,9 @@ void writeTree(
   } else {
     std::cerr << "RNGTK_ACCESSIBILITY_TREE: the app is not on the "
               << "accessibility bus\n";
+  }
+  if (!save->pointerCursor.empty()) {
+    out << "\npointer cursor: " << save->pointerCursor << '\n';
   }
   if (!save->announcements.empty()) {
     out << "\nannouncements:\n";
@@ -608,7 +612,10 @@ void AccessibilityTree::onAnnouncement(
   g_variant_unref(message);
 }
 
-void AccessibilityTree::save(std::string path, std::function<void()> done) {
+void AccessibilityTree::save(
+    std::string path,
+    std::string pointerCursor,
+    std::function<void()> done) {
   if (connection_ == nullptr) {
     done();
     return;
@@ -628,7 +635,8 @@ void AccessibilityTree::save(std::string path, std::function<void()> done) {
       new SaveData{
           .connection = G_DBUS_CONNECTION(g_object_ref(connection_)),
           .path = std::move(path),
-          .announcements = announcements_},
+          .announcements = announcements_,
+          .pointerCursor = std::move(pointerCursor)},
       [](gpointer data) {
         auto* save = static_cast<SaveData*>(data);
         g_object_unref(save->connection);

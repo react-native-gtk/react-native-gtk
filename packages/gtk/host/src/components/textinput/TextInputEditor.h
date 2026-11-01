@@ -74,6 +74,10 @@ class TextInputEditor {
   virtual void setInputPurpose(
       GtkInputPurpose purpose,
       GtkInputHints hints) = 0;
+  // Whether its text takes the text input's color, rather than the theme's.
+  virtual bool takesTextColor() const {
+    return true;
+  }
   // Styles the whole text. Takes no ownership of `attributes`.
   virtual void setTextAttributes(
       PangoAttrList* attributes,

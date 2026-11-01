@@ -2,6 +2,9 @@
 
 #include "mounting/ViewPropsConversions.h"
 
+#include <react/renderer/graphics/PlatformColorParser.h>
+#include <rngtk/WidgetStyle.h>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -17,7 +20,10 @@ namespace {
 constexpr char kGtkTranslations[] = "gtk40";
 
 constexpr int kCaretWidth = 1;
-constexpr float kLinkFocusWidth = 1;
+// As the themes draw a focus ring: 2 wide, in half the accent color.
+constexpr float kLinkFocusWidth = 2;
+constexpr float kLinkFocusAlpha = 0.5F;
+constexpr float kLinkFocusRadius = 4;
 
 } // namespace
 
@@ -81,6 +87,27 @@ void onDragUpdate(
       gesture, offsetX, offsetY);
 }
 
+void onPointerMotion(
+    GtkEventControllerMotion* /*controller*/,
+    double x,
+    double y,
+    gpointer paragraph) {
+  static_cast<ParagraphComponentView*>(paragraph)->pointerMoved(x, y);
+}
+
+void onPointerLeave(GtkEventControllerMotion* /*controller*/, gpointer data) {
+  static_cast<ParagraphComponentView*>(data)->pointerLeft();
+}
+
+// The accent color, which follows the theme, as its focus rings do.
+GdkRGBA focusRingColor() {
+  static const Color accent = ThemeColorRegistry::shared().colorFor(
+      {.names = {"accent-color"}, .fallback = ""});
+  GdkRGBA color = toGdkRGBA(SharedColor{accent}, GdkRGBA{});
+  color.alpha *= kLinkFocusAlpha;
+  return color;
+}
+
 bool hasLinkRole(const TextAttributes& attributes) {
   return attributes.accessibilityRole == AccessibilityRole::Link ||
       attributes.role == Role::Link;
@@ -94,6 +121,7 @@ ParagraphComponentView::ParagraphComponentView(RngtkView* view)
 ParagraphComponentView::~ParagraphComponentView() {
   updateSelectable(false);
   clearLinks();
+  updateLinkTracking();
 }
 
 void ParagraphComponentView::updateState(
@@ -107,9 +135,7 @@ void ParagraphComponentView::finalizeUpdates(UpdateMask updateMask) {
   if ((updateMask & kUpdateMaskProps) != 0) {
     const auto& props = propsAs<ParagraphProps>();
     updateSelectable(props.isSelectable);
-    if (selectable_ && props.cursor == Cursor::Auto) {
-      gtk_widget_set_cursor_from_name(GTK_WIDGET(view_), "text");
-    }
+    updateCursor();
   }
   if ((updateMask & (kUpdateMaskState | kUpdateMaskLayoutMetrics)) == 0 ||
       !state_) {
@@ -169,7 +195,66 @@ void ParagraphComponentView::finalizeUpdates(UpdateMask updateMask) {
     gtk_accessible_text_update_selection_bound(GTK_ACCESSIBLE_TEXT(view_));
   }
   updateLinks();
+  updateLinkTracking();
+  updateCursor();
   gtk_widget_queue_draw(GTK_WIDGET(view_));
+}
+
+void ParagraphComponentView::updateLinkTracking() {
+  auto* widget = GTK_WIDGET(view_);
+  if (links_.empty() && linkMotion_ != nullptr) {
+    gtk_widget_remove_controller(widget, linkMotion_);
+    linkMotion_ = nullptr;
+    isPointerOverLink_ = false;
+  } else if (!links_.empty() && linkMotion_ == nullptr) {
+    linkMotion_ = gtk_event_controller_motion_new();
+    g_signal_connect(linkMotion_, "enter", G_CALLBACK(onPointerMotion), this);
+    g_signal_connect(linkMotion_, "motion", G_CALLBACK(onPointerMotion), this);
+    g_signal_connect(linkMotion_, "leave", G_CALLBACK(onPointerLeave), this);
+    gtk_widget_add_controller(widget, linkMotion_);
+  }
+}
+
+void ParagraphComponentView::updateCursor() {
+  if (!props_ || propsAs<ParagraphProps>().cursor != Cursor::Auto) {
+    return;
+  }
+  const char* name = nullptr;
+  if (isLinkItself_ || isPointerOverLink_) {
+    name = "pointer";
+  } else if (selectable_) {
+    name = "text";
+  }
+  gtk_widget_set_cursor_from_name(GTK_WIDGET(view_), name);
+}
+
+void ParagraphComponentView::pointerMoved(double x, double y) {
+  bool overLink = false;
+  int index = 0;
+  int trailing = 0;
+  // Only over the text itself: nearest text is not under the pointer.
+  if (layout_ &&
+      pango_layout_xy_to_index(
+          layout_.get(),
+          static_cast<int>(std::lround((x - origin_.x) * PANGO_SCALE)),
+          static_cast<int>(std::lround((y - origin_.y) * PANGO_SCALE)),
+          &index,
+          &trailing)) {
+    overLink = std::ranges::any_of(links_, [index](const Link& link) {
+      return index >= link.start && index < link.end;
+    });
+  }
+  if (overLink != isPointerOverLink_) {
+    isPointerOverLink_ = overLink;
+    updateCursor();
+  }
+}
+
+void ParagraphComponentView::pointerLeft() {
+  if (isPointerOverLink_) {
+    isPointerOverLink_ = false;
+    updateCursor();
+  }
 }
 
 SharedTouchEventEmitter ParagraphComponentView::touchEventEmitterAtPoint(
@@ -402,14 +487,13 @@ void ParagraphComponentView::updateLinks() {
   const auto ends = textLayoutManager->fragmentEnds(attributedString);
   // A fragment's attributes take what the Texts around it set, so all of a
   // paragraph that is a link itself has the role, and has no links in it.
-  const bool isLinkItself =
-      hasLinkRole(attributedString.getBaseTextAttributes());
+  isLinkItself_ = hasLinkRole(attributedString.getBaseTextAttributes());
   std::vector<Link> links;
   int start = 0;
   size_t index = 0;
   for (const auto& fragment : attributedString.getFragments()) {
     const int end = static_cast<int>(ends[index++]);
-    if (!isLinkItself && !fragment.isAttachment() &&
+    if (!isLinkItself_ && !fragment.isAttachment() &&
         hasLinkRole(fragment.textAttributes)) {
       // Text nested in a link is part of it: its first text says what it does.
       if (!links.empty() && links.back().end == start) {
@@ -769,6 +853,12 @@ void ParagraphComponentView::setFocusedLink(std::optional<size_t> link) {
     setFocused(*focusedLink_, false);
   }
   focusedLink_ = link;
+  // One ring at a time: the link's, in place of the theme's around the text.
+  setWidgetStyle(
+      GTK_WIDGET(view_),
+      link ? std::string(kWidgetStyleSelector) +
+              " { outline-color: transparent; }"
+           : "");
   if (link) {
     setFocused(*link, true);
     // The caret goes with it, as in a GtkLabel, which leaves no selection.
@@ -937,7 +1027,8 @@ void ParagraphComponentView::snapshotSelection(GtkSnapshot* snapshot) {
 void ParagraphComponentView::snapshotCaret(
     GtkSnapshot* snapshot,
     const GdkRGBA& color) {
-  if (!selectable_ || selectionAnchor_ != selectionEnd_ ||
+  // A focused link's ring says where the keyboard is.
+  if (!selectable_ || selectionAnchor_ != selectionEnd_ || focusedLink_ ||
       !gtk_widget_has_focus(GTK_WIDGET(view_))) {
     return;
   }
@@ -973,13 +1064,14 @@ void ParagraphComponentView::snapshotFocusedLink(
     cairo_region_get_rectangle(region, i, &rectangle);
     GskRoundedRect outline;
     graphene_rect_t bounds;
+    // Around the text, not over it.
     graphene_rect_init(
         &bounds,
-        static_cast<float>(rectangle.x),
-        static_cast<float>(rectangle.y),
-        static_cast<float>(rectangle.width),
-        static_cast<float>(rectangle.height));
-    gsk_rounded_rect_init_from_rect(&outline, &bounds, 0);
+        static_cast<float>(rectangle.x) - kLinkFocusWidth,
+        static_cast<float>(rectangle.y) - kLinkFocusWidth,
+        static_cast<float>(rectangle.width) + 2 * kLinkFocusWidth,
+        static_cast<float>(rectangle.height) + 2 * kLinkFocusWidth);
+    gsk_rounded_rect_init_from_rect(&outline, &bounds, kLinkFocusRadius);
     gtk_snapshot_append_border(
         snapshot, &outline, widths.data(), colors.data());
   }
@@ -1008,7 +1100,7 @@ void ParagraphComponentView::snapshotContent(
     gtk_snapshot_pop(snapshot);
   }
   snapshotCaret(snapshot, themeColor);
-  snapshotFocusedLink(snapshot, themeColor);
+  snapshotFocusedLink(snapshot, focusRingColor());
   gtk_snapshot_restore(snapshot);
   // Over the text, as the theme's is translucent.
   snapshotSelection(snapshot);

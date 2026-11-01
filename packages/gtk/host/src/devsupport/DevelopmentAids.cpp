@@ -404,6 +404,38 @@ void closeWindows(GtkWidget* surfaceView) {
   gtk_window_close(window);
 }
 
+// The name of the cursor the window shows under the pointer, which screenshots
+// leave out. Empty for the default, or with the pointer elsewhere.
+std::string cursorUnderPointer(GtkWidget* surfaceView) {
+  GtkNative* native = gtk_widget_get_native(surfaceView);
+  if (native == nullptr) {
+    return "";
+  }
+  GdkSurface* surface = gtk_native_get_surface(native);
+  GdkSeat* seat =
+      gdk_display_get_default_seat(gdk_surface_get_display(surface));
+  GdkDevice* pointer = seat != nullptr ? gdk_seat_get_pointer(seat) : nullptr;
+  double x = 0;
+  double y = 0;
+  if (pointer == nullptr ||
+      !gdk_surface_get_device_position(surface, pointer, &x, &y, nullptr)) {
+    return "";
+  }
+  double offsetX = 0;
+  double offsetY = 0;
+  gtk_native_get_surface_transform(native, &offsetX, &offsetY);
+  for (GtkWidget* widget = gtk_widget_pick(
+           GTK_WIDGET(native), x - offsetX, y - offsetY, GTK_PICK_DEFAULT);
+       widget != nullptr;
+       widget = gtk_widget_get_parent(widget)) {
+    if (GdkCursor* cursor = gtk_widget_get_cursor(widget)) {
+      const char* name = gdk_cursor_get_name(cursor);
+      return name != nullptr ? name : "";
+    }
+  }
+  return "";
+}
+
 // Once the app has settled: saves what RNGTK_SCREENSHOT and
 // RNGTK_ACCESSIBILITY_TREE ask for, then closes the window.
 gboolean finish(gpointer data) {
@@ -415,7 +447,11 @@ gboolean finish(gpointer data) {
   if (accessibilityTree) {
     g_object_ref(surfaceView);
     accessibilityTree->save(
-        g_getenv("RNGTK_ACCESSIBILITY_TREE"), [surfaceView] {
+        g_getenv("RNGTK_ACCESSIBILITY_TREE"),
+        g_getenv("RNGTK_POINTER_CURSOR") != nullptr
+            ? cursorUnderPointer(surfaceView)
+            : "",
+        [surfaceView] {
           closeWindows(surfaceView);
           g_object_unref(surfaceView);
         });

@@ -115,6 +115,8 @@ app opens, they resize the window, then type, then hover, then click, then move 
   Shift+Tab do, activates the focused view or widget as Return does, or presses Escape, which
   runs the Escape shortcut of the focused widget or its nearest ancestor that has one, such as
   a modal's.
+- `RNGTK_POINTER_CURSOR=1` adds the cursor under the pointer to what `RNGTK_ACCESSIBILITY_TREE`
+  saves, as screenshots leave it out.
 - `RNGTK_SCREENSHOT=<file.png>` saves the window's content on its background, as it shows,
   without its title bar, or the open dialog, then quits.
   `RNGTK_SCREENSHOT_DELAY=<milliseconds>` sets when.

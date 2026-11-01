@@ -54,7 +54,8 @@ A `Text` that can be selected takes the focus whatever its `focusable` prop, as 
 press too, as a selectable `GtkLabel` does. So does a `Text` with links in it, from the keyboard.
 Tab stops on the `Text`, selecting all of it if it can be selected, as GTK's
 `gtk-label-select-on-focus` setting says, then on each link in turn, with Shift+Tab going back
-through them. The theme's focus ring goes around the `Text`, and an outline around the link.
+through them. The theme's focus ring goes around the `Text`, or, while the keyboard is on a link,
+one like it around the link alone, in the theme's accent color.
 
 ## Activation
 
