@@ -38,7 +38,7 @@ async function metroProject() {
     return (await response.text()) === 'packager-status:running'
       ? (response.headers.get('X-React-Native-Project-Root') ?? '')
       : '';
-  } catch (error) {
+  } catch (/** @type {any} */ error) {
     return error.cause?.code === 'ECONNREFUSED' ? null : '';
   }
 }

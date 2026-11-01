@@ -1,0 +1,12 @@
+{
+  // The CLI, in plain CommonJS, as Node doesn't strip types in node_modules.
+  // Without annotating every parameter, this finds what's misspelled, missing
+  // or called wrongly.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noImplicitAny": false
+  },
+  "include": ["cli/**/*.js"]
+}

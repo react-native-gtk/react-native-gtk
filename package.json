@@ -11,7 +11,7 @@
     "test:cli": "node --test packages/gtk/test/cli.test.mts",
     "test:router": "node --import ./packages/router/test/resolve-ts.mts --test packages/router/test/matching.test.mts",
     "test:icons": "node --test packages/icons/test/babel.test.mts",
-    "typecheck": "tsc -p . && pnpm --recursive typecheck",
+    "typecheck": "tsc -p . && tsc -p packages/gtk/tsconfig.cli.json && pnpm --recursive typecheck",
     "docs:dev": "pnpm --filter website dev",
     "docs:build": "pnpm --filter website build"
   },
