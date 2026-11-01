@@ -16,11 +16,12 @@ const {flatpakProject} = require('./config');
 const {createDevScreen} = require('./devScreen');
 const {fail} = require('./fail');
 const {buildFlatpak, developmentDir, runLocked} = require('./flatpak/build');
+const {finishArgs} = require('./flatpak/manifest');
 const {
+  BUILDER,
   CMAKE_ARGS,
   RUNTIME_VERSION,
   SDK_REFS,
-  finishArgs,
   flatpakCommand,
   installRefs,
   sdkArgs,
@@ -70,14 +71,11 @@ function isThisProject(project, root) {
 async function buildInSdk(ctx, project) {
   const root = ctx.root;
   const flatpak = flatpakCommand();
-  if (!installRefs(flatpak, SDK_REFS)) {
+  if (!installRefs(flatpak, [...SDK_REFS, BUILDER])) {
     fail('Installing them failed: see above.');
   }
   const id = `${project.applicationId}${DEVELOPMENT_SUFFIX}`;
   const {dir: sdkDir, changed} = await developmentDir(ctx, id);
-  if (sdkDir == null) {
-    fail("Setting up Flatpak's SDK failed: see above.");
-  }
   const inSdk = sdkArgs(sdkDir, root);
   // By runtime, as what it compiled was for that runtime's libraries.
   const buildDir = path.join(root, `build/gnome-${RUNTIME_VERSION}`);

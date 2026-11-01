@@ -333,8 +333,13 @@ describe('developmentManifest', () => {
     );
   });
 
-  it('is none without any', () => {
-    assert.equal(developmentManifest(PROJECT, 'id', {other: {platforms: {}}}), null);
+  it("has only the app's module without any", () => {
+    assert.deepEqual(
+      developmentManifest(PROJECT, 'id', {other: {platforms: {}}}).modules.map(
+        (module: any) => module.name,
+      ),
+      ['MyApp'],
+    );
   });
 });
 
@@ -372,14 +377,10 @@ describe('dependencyConfig', () => {
       /must be pinned, with a sha256 or sha512/,
     ],
     [
-      'an unpinned source in a nested module',
-      {modules: [{name: 'm', modules: [{name: 'n', sources: [{type: 'git', url: 'u'}]}]}]},
-      /must be pinned/,
+      'a nested module',
+      {modules: [{name: 'm', modules: [{name: 'n'}]}]},
+      /modules next to it/,
     ],
-    ['a module without a name', {modules: [{}]}, /has no name/],
-    ['modules that are no list', {modules: 'all'}, /no list/],
-    ['permissions that are no list', {finishArgs: 'all'}, /no list of strings/],
-    ['another setting', {sdk: 'x'}, /flatpak has sdk/],
   ] as const) {
     it(`rejects ${title}`, () => {
       assert.throws(() => flatpakOf(flatpak), message);

@@ -18,7 +18,6 @@ const {
   SDK_REFS,
   cacheDir,
   flatpakCommand,
-  initBuildDir,
   installRefs,
   runFlatpak,
 } = require('./sdk');
@@ -164,39 +163,27 @@ async function buildFlatpak(ctx, options) {
  *
  * @param {import('@react-native-community/cli-types').Config} ctx
  * @param {string} id The development build's application ID.
- * @returns {Promise<{dir: string | null, changed: boolean}>} `changed` if the app
- *   must be configured again, to find its libraries.
+ * @returns {Promise<{dir: string, changed: boolean}>} `changed` if the app must be
+ *   configured again, to find its libraries.
  */
 async function developmentDir(ctx, id) {
   const project = flatpakProject(ctx);
-  const flatpak = flatpakCommand();
   const manifest = developmentManifest(project, id, ctx.dependencies);
   const manifestPath = path.join(ctx.root, 'build/flatpak', `${id}.json`);
   const builtPath = path.join(ctx.root, 'build/flatpak', `${id}.built.json`);
   const built = fs.existsSync(builtPath) ? fs.readFileSync(builtPath, 'utf8') : null;
   const dir = cacheDir(`${id}-run`);
 
-  if (manifest == null) {
-    if (built != null) {
-      fs.rmSync(dir, {recursive: true, force: true});
-      fs.rmSync(builtPath);
-    }
-    return {dir: initBuildDir(flatpak, `${id}-run`, id), changed: built != null};
-  }
-
   const text = `${JSON.stringify(manifest, null, 2)}\n`;
   if (text === built && fs.existsSync(dir)) {
     return {dir, changed: false};
-  }
-  if (!installRefs(flatpak, [BUILDER])) {
-    fail('Installing it failed: see above.');
   }
   fs.mkdirSync(path.dirname(manifestPath), {recursive: true});
   fs.writeFileSync(manifestPath, text);
   // A build that stops leaves the directory incomplete.
   fs.rmSync(builtPath, {force: true});
   const succeeded = await runBuilder(
-    flatpak,
+    flatpakCommand(),
     project,
     [
       '--force-clean',
@@ -209,7 +196,7 @@ async function developmentDir(ctx, id) {
     ctx.root,
   );
   if (!succeeded) {
-    fail("Building what the app's native packages need failed: see above.");
+    fail("Setting up the app's build failed: see above.");
   }
   fs.writeFileSync(builtPath, text);
   return {dir, changed: true};

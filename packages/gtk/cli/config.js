@@ -95,58 +95,42 @@ function projectConfig(projectRoot) {
 // A Flatpak module's source, which must build the same each time, with its local
 // files found from the package, as the manifest is elsewhere.
 function flatpakSource(root, source) {
-  const where = `${root}/react-native.config.js`;
-  if (source?.url != null) {
-    if (source.type === 'git' ? source.commit == null : source.sha256 == null && source.sha512 == null) {
-      fail(
-        `${where}: the Flatpak source ${source.url} must be pinned, with ` +
-          `${source.type === 'git' ? 'a commit' : 'a sha256 or sha512'}.`,
-      );
-    }
-  }
-  const resolved = {...source};
-  if (source?.path != null) {
-    resolved.path = path.resolve(root, source.path);
-  }
-  if (source?.paths != null) {
-    resolved.paths = source.paths.map(file => path.resolve(root, file));
-  }
-  return resolved;
-}
-
-function flatpakModule(root, module) {
-  if (typeof module?.name !== 'string') {
-    fail(`${root}/react-native.config.js: a Flatpak module has no name.`);
+  const pinned = source.type === 'git' ? source.commit : (source.sha256 ?? source.sha512);
+  if (source.url != null && pinned == null) {
+    fail(
+      `${root}/react-native.config.js: the Flatpak source ${source.url} must be pinned, ` +
+        `with ${source.type === 'git' ? 'a commit' : 'a sha256 or sha512'}.`,
+    );
   }
   return {
-    ...module,
-    sources: (module.sources ?? []).map(source => flatpakSource(root, source)),
-    ...(module.modules != null && {
-      modules: module.modules.map(nested => flatpakModule(root, nested)),
+    ...source,
+    ...(source.path != null && {path: path.resolve(root, source.path)}),
+    ...(source.paths != null && {
+      paths: source.paths.map(file => path.resolve(root, file)),
     }),
   };
 }
 
 /**
- * What a native package needs of the app's Flatpak.
+ * What a native package needs of the app's Flatpak. flatpak-builder says what's
+ * wrong with a module, other than a source that isn't pinned.
  *
  * @param {string} root
- * @param {any} flatpak
+ * @param {{modules?: any[], finishArgs?: string[]}} flatpak
  */
-function packageFlatpak(root, flatpak) {
-  const {modules = [], finishArgs = [], ...others} = flatpak;
-  const where = `${root}/react-native.config.js`;
-  const [other] = Object.keys(others);
-  if (other != null) {
-    fail(`${where}: flatpak has ${other}, which is neither modules nor finishArgs.`);
-  }
-  if (!Array.isArray(modules)) {
-    fail(`${where}: flatpak.modules is no list.`);
-  }
-  if (!Array.isArray(finishArgs) || finishArgs.some(arg => typeof arg !== 'string')) {
-    fail(`${where}: flatpak.finishArgs is no list of strings.`);
-  }
-  return {modules: modules.map(module => flatpakModule(root, module)), finishArgs};
+function packageFlatpak(root, {modules = [], finishArgs = []}) {
+  return {
+    modules: modules.map(module => {
+      if (module.modules != null) {
+        fail(`${root}/react-native.config.js: list the Flatpak module ${module.name}'s modules next to it.`);
+      }
+      return {
+        ...module,
+        sources: (module.sources ?? []).map(source => flatpakSource(root, source)),
+      };
+    }),
+    finishArgs,
+  };
 }
 
 /**

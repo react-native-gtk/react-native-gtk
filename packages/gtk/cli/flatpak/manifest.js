@@ -16,14 +16,78 @@ const path = require('node:path');
 const {fail} = require('../fail');
 const {
   CMAKE_ARGS,
-  finishArgs,
-  manifestBase,
-  packageModules,
+  COMPILER_LIBRARY_PATH,
+  COMPILER_PATH,
+  RUNTIME_VERSION,
+  SDK_EXTENSIONS,
   shellQuote,
 } = require('./sdk');
 const {PREBUILT_HOST_PACKAGE} = require('../prebuilt');
 
 const ARCHIVES = path.join(__dirname, '../../host/cmake/third-party-archives.json');
+
+// What any GTK app needs to show a window.
+const BASE_FINISH_ARGS = [
+  '--share=ipc',
+  '--socket=wayland',
+  '--socket=fallback-x11',
+  '--device=dri',
+];
+
+// What the app's native packages ask of its Flatpak, in a stable order.
+const packageRequests = dependencies =>
+  Object.keys(dependencies)
+    .sort()
+    .flatMap(name => {
+      const flatpak = dependencies[name].platforms?.gtk?.flatpak;
+      return flatpak != null ? [{name, flatpak}] : [];
+    });
+
+// The app's permissions: those, what else it uses, in app.json's
+// `gtk.flatpak.finishArgs`, and what its native packages use.
+const finishArgs = (project, dependencies) => [
+  ...new Set([
+    ...BASE_FINISH_ARGS,
+    ...(project.flatpak?.finishArgs ?? []),
+    ...packageRequests(dependencies).flatMap(({flatpak}) => flatpak.finishArgs),
+  ]),
+];
+
+// The modules the app's native packages need, once each, as packages may share
+// one. `reserved` are the names of the manifest's own.
+function packageModules(dependencies, reserved) {
+  const modules = new Map();
+  for (const {name, flatpak} of packageRequests(dependencies)) {
+    for (const module of flatpak.modules) {
+      if (reserved.includes(module.name)) {
+        fail(`${name} has the Flatpak module ${module.name}, a name the app's build uses.`);
+      }
+      const other = modules.get(module.name);
+      if (other != null && JSON.stringify(other.module) !== JSON.stringify(module)) {
+        fail(`${other.name} and ${name} define the Flatpak module ${module.name} differently.`);
+      }
+      modules.set(module.name, other ?? {name, module});
+    }
+  }
+  return [...modules.values()].map(({module}) => module);
+}
+
+// What a manifest for `id` says of how to build: the same for all, as a change
+// rebuilds every module.
+const manifestBase = id => ({
+  id,
+  runtime: 'org.gnome.Platform',
+  'runtime-version': RUNTIME_VERSION,
+  sdk: 'org.gnome.Sdk',
+  'sdk-extensions': SDK_EXTENSIONS,
+  'build-options': {
+    'append-path': COMPILER_PATH,
+    'prepend-ld-library-path': COMPILER_LIBRARY_PATH,
+    // The SDK's hardening marks what libc returns as not to ignore, as old
+    // third-party code does, which React Native builds with -Werror.
+    cxxflags: '-Wno-error=unused-result',
+  },
+});
 
 // Where the build keeps the app's sources and packages, which it leaves out of
 // the Flatpak.
@@ -290,21 +354,21 @@ const reservedModules = project => [
 
 /**
  * What a development build needs built for it, which builds the app itself:
- * what its native packages need, up to the app's module, which flatpak-builder
- * stops at. Null if they need nothing.
+ * what its native packages need, if anything, up to the app's module, which
+ * flatpak-builder stops at.
  *
  * @param {{name: string}} project
  * @param {string} id The development build's application ID.
  * @param {Record<string, any>} dependencies
  */
 function developmentManifest(project, id, dependencies) {
-  const modules = packageModules(dependencies, reservedModules(project));
-  return modules.length === 0
-    ? null
-    : {
-        ...manifestBase(id),
-        modules: [...modules, {name: project.name, buildsystem: 'simple', 'build-commands': []}],
-      };
+  return {
+    ...manifestBase(id),
+    modules: [
+      ...packageModules(dependencies, reservedModules(project)),
+      {name: project.name, buildsystem: 'simple', 'build-commands': []},
+    ],
+  };
 }
 
-module.exports = {developmentManifest, flatpakManifest};
+module.exports = {developmentManifest, finishArgs, flatpakManifest};
