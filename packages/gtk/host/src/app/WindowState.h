@@ -41,7 +41,7 @@ class WindowState {
 
   // What AccessibilityInfo reports, from the desktop's settings.
   struct Accessibility {
-    // Animations are turned off (gtk-enable-animations).
+    // Animations are reduced or turned off (prefersReducedMotion).
     bool reduceMotion{false};
     // More contrast is preferred (gtk-interface-contrast).
     bool highContrast{false};

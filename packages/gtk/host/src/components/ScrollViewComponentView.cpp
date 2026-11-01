@@ -1,5 +1,6 @@
 #include "components/ScrollViewComponentView.h"
 
+#include "app/ReducedMotion.h"
 #include "mounting/ViewWidget.h"
 
 #include <algorithm>
@@ -303,15 +304,12 @@ Point ScrollViewComponentView::endOffset() const {
 
 void ScrollViewComponentView::scrollTo(Point offset, bool animated) {
   stopScrollAnimation();
-  gboolean animationsEnabled = TRUE;
-  g_object_get(
-      gtk_widget_get_settings(GTK_WIDGET(scrolledWindow_)),
-      "gtk-enable-animations",
-      &animationsEnabled,
-      nullptr);
   GdkFrameClock* frameClock =
       gtk_widget_get_frame_clock(GTK_WIDGET(scrolledWindow_));
-  if (!animated || !animationsEnabled || frameClock == nullptr) {
+  if (!animated ||
+      prefersReducedMotion(
+          gtk_widget_get_settings(GTK_WIDGET(scrolledWindow_))) ||
+      frameClock == nullptr) {
     scrollWithinContent(offset);
     return;
   }

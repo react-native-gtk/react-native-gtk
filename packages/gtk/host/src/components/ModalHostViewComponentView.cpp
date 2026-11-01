@@ -1,5 +1,7 @@
 #include "components/ModalHostViewComponentView.h"
 
+#include "app/ReducedMotion.h"
+
 #include <react/renderer/components/FBReactNativeSpec/EventEmitters.h>
 #include <react/renderer/components/FBReactNativeSpec/Props.h>
 
@@ -124,15 +126,9 @@ void ModalHostViewComponentView::updatePresentation() {
 
 void ModalHostViewComponentView::transition(bool show) {
   showing_ = show;
-  gboolean animationsEnabled = TRUE;
-  g_object_get(
-      gtk_widget_get_settings(layer_),
-      "gtk-enable-animations",
-      &animationsEnabled,
-      nullptr);
   if (propsAs<ModalHostViewProps>().animationType ==
           ModalHostViewAnimationType::None ||
-      !animationsEnabled) {
+      prefersReducedMotion(gtk_widget_get_settings(layer_))) {
     if (transitionTickId_ != 0) {
       gtk_widget_remove_tick_callback(layer_, transitionTickId_);
       transitionTickId_ = 0;

@@ -78,7 +78,7 @@ Upstream's JavaScript takes its iOS path on `gtk`, so the host implements iOS's
 | API | On GTK |
 | --- | --- |
 | `isScreenReaderEnabled`, `screenReaderChanged` | AT-SPI's status (`org.a11y.Status`), which the desktop sets while Orca runs |
-| `isReduceMotionEnabled`, `reduceMotionChanged` | GTK's animations turned off |
+| `isReduceMotionEnabled`, `reduceMotionChanged` | GTK's reduced motion preference, or its animations turned off |
 | `isDarkerSystemColorsEnabled`, `darkerSystemColorsChanged` | GTK's contrast preference, more contrast |
 | `announceForAccessibility`, `announceForAccessibilityWithOptions` | An announcement, with its priority |
 | `setAccessibilityFocus`, `sendAccessibilityEvent` with focus | The keyboard focus, which assistive technologies follow. A view that does not take it, such as a heading, takes it until it loses it, without a Tab stop |

@@ -195,8 +195,8 @@ links first, as Android's apps list `MainReactPackage`:
 - **Modal** follows iOS's component view, in the window: its children go in a layer over the
   surface (`showSurfaceLayer`), laid out at the window's size, which the shadow node takes
   from its state. While the layer shows, only it takes touches, the pointer and the keyboard
-  focus. It slides or fades in and out on the frame clock, unless the desktop turns
-  animations off, then sends `onShow`, or `onDismiss`, which `Modal.js` waits for to unmount
+  focus. It slides or fades in and out on the frame clock, unless the desktop reduces motion
+  or turns animations off, then sends `onShow`, or `onDismiss`, which `Modal.js` waits for to unmount
   it, as it does on iOS (a patch). Escape sends `onRequestClose`, as Android's back button
   does.
 

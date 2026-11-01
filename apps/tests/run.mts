@@ -50,6 +50,8 @@ type Scenario = {
   // Runs with the desktop's animations on, which draw differently each run, so
   // the screen must end the same.
   animations?: true;
+  // The desktop asks for reduced motion.
+  reducedMotion?: true;
   // The desktop's color scheme.
   colorScheme?: 'light' | 'dark';
   // Runs the window at its own size, under Weston's desktop shell, rather
@@ -89,6 +91,7 @@ type DesktopSettings = {
   textScale: number;
   colorScheme: 'light' | 'dark';
   animations?: true;
+  reducedMotion?: true;
 };
 
 // What one worker's hosts run with: a Weston and a home of its own, as the
@@ -709,6 +712,15 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'input-scroll-without-animations',
     screen: 'ScrollViewLists',
+    input: [...click(304, 360), ...wheel(112, 200, 4), 'wait 1200'],
+    expectedLog: ['Animated scroll reached its end'],
+  },
+  // As when the desktop asks for reduced motion instead.
+  {
+    name: 'input-scroll-reduced-motion',
+    screen: 'ScrollViewLists',
+    animations: true,
+    reducedMotion: true,
     input: [...click(304, 360), ...wheel(112, 200, 4), 'wait 1200'],
     expectedLog: ['Animated scroll reached its end'],
   },
@@ -1628,10 +1640,11 @@ async function createEnvironments(
     textScale,
     colorScheme,
     animations,
+    reducedMotion,
   }: DesktopSettings): string => {
     const dir = path.join(
       directory,
-      `config-${textScale}-${colorScheme}-${animations === true}`,
+      `config-${textScale}-${colorScheme}-${animations === true}-${reducedMotion === true}`,
     );
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(path.join(dir, 'gtk-4.0'), {recursive: true});
@@ -1647,6 +1660,7 @@ async function createEnvironments(
           // The caret is then always drawn, rather than only at some times.
           'gtk-cursor-blink=false',
           `gtk-enable-animations=${animations === true}`,
+          `gtk-interface-reduced-motion=${reducedMotion === true ? 'reduce' : 'no-preference'}`,
           '',
         ].join('\n'),
       );
@@ -2203,6 +2217,7 @@ async function runScenario(
     textScale: scenario.textScale ?? 1,
     colorScheme: scenario.colorScheme ?? 'light',
     animations: scenario.animations,
+    reducedMotion: scenario.reducedMotion,
   });
   // libadwaita takes the desktop's color scheme from its portal or its
   // GSettings, not from GTK's settings, unless this says it.

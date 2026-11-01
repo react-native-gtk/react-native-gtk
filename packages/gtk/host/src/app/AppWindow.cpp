@@ -1,5 +1,7 @@
 #include "app/AppWindow.h"
 
+#include "app/ReducedMotion.h"
+
 namespace rngtk {
 
 AppWindow::AppWindow(
@@ -33,7 +35,9 @@ AppWindow::AppWindow(
       G_CALLBACK(onColorSchemeChanged),
       this);
   for (const char* signal :
-       {"notify::gtk-enable-animations", "notify::gtk-interface-contrast"}) {
+       {"notify::gtk-enable-animations",
+        "notify::gtk-interface-reduced-motion",
+        "notify::gtk-interface-contrast"}) {
     g_signal_connect(
         gtk_settings_get_default(),
         signal,
@@ -143,17 +147,11 @@ void AppWindow::updateColorScheme() {
 }
 
 void AppWindow::updateAccessibility() {
-  gboolean enableAnimations = TRUE;
   GtkInterfaceContrast contrast = GTK_INTERFACE_CONTRAST_NO_PREFERENCE;
   g_object_get(
-      gtk_settings_get_default(),
-      "gtk-enable-animations",
-      &enableAnimations,
-      "gtk-interface-contrast",
-      &contrast,
-      nullptr);
+      gtk_settings_get_default(), "gtk-interface-contrast", &contrast, nullptr);
   auto accessibility = windowState_->accessibility();
-  accessibility.reduceMotion = enableAnimations == FALSE;
+  accessibility.reduceMotion = prefersReducedMotion(gtk_settings_get_default());
   accessibility.highContrast = contrast == GTK_INTERFACE_CONTRAST_MORE;
   windowState_->setAccessibility(accessibility);
 }
