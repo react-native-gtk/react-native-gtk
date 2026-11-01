@@ -5,9 +5,10 @@ import {Image} from 'astro:assets';
 interface Props {
   name: string;
   alt: string;
+  class?: string;
 }
 
-const {name, alt} = Astro.props;
+const {name, alt, class: className} = Astro.props;
 const screenshots = import.meta.glob<{default: ImageMetadata}>(
   '../assets/screenshots/*.png',
   {eager: true},
@@ -18,4 +19,4 @@ if (screenshot == null) {
 }
 ---
 
-<Image class="screenshot" src={screenshot.default} alt={alt} />
+<Image class:list={['screenshot', className]} src={screenshot.default} alt={alt} />

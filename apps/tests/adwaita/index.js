@@ -15,6 +15,7 @@ import IconsScreen from './screens/IconsScreen';
 import LayoutChurnScreen from './screens/LayoutChurnScreen';
 import NavigationScreen from './screens/NavigationScreen';
 import RouterConformanceScreen from './screens/RouterConformanceScreen';
+import RouterHomeScreen from './screens/RouterHomeScreen';
 import RouterPlainScreen from './screens/RouterPlainScreen';
 import RouterScreen from './screens/RouterScreen';
 import RouterSidebarScreen from './screens/RouterSidebarScreen';
@@ -35,6 +36,7 @@ const screens = {
   Navigation: NavigationScreen,
   Router: RouterScreen,
   RouterConformance: RouterConformanceScreen,
+  RouterHome: RouterHomeScreen,
   RouterPlain: RouterPlainScreen,
   RouterSidebar: RouterSidebarScreen,
   RouterStart: RouterStartScreen,

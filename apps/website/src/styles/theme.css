@@ -77,3 +77,43 @@
   border-radius: var(--rngtk-radius);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.15), 0 0 0 1px rgb(0 0 0 / 0.05);
 }
+
+/* The home page's example: code beside the app, stacked on narrow screens. */
+.code-and-app {
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.code-and-app > * {
+  min-width: 0;
+  margin-top: 0;
+}
+
+.code-and-app-window {
+  order: -1;
+}
+
+.code-and-app-window .screenshot {
+  width: 100%;
+  height: auto;
+  margin: 0;
+}
+
+@media (min-width: 60rem) {
+  .code-and-app {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .code-and-app-window {
+    order: 0;
+    position: sticky;
+    top: calc(var(--sl-nav-height) + 1rem);
+  }
+}
+
+/* Follows the site's theme, which Starlight sets as data-theme. */
+:root[data-theme='light'] .dark-only,
+:root:not([data-theme='light']) .light-only {
+  display: none;
+}

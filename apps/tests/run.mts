@@ -1294,6 +1294,16 @@ const SCENARIOS: Scenario[] = [
     click: '656,154;104,130',
     app: 'adwaita',
   },
+  // The app the website's home page shows, light and dark, and a person
+  // searching its notes.
+  {name: 'home', screen: 'RouterHome', app: 'adwaita'},
+  {name: 'home-dark', screen: 'RouterHome', colorScheme: 'dark', app: 'adwaita'},
+  {
+    name: 'home-search',
+    screen: 'RouterHome',
+    input: [...click(500, 87), ...keys('i', 'd')],
+    app: 'adwaita',
+  },
   // A sidebar as the root layout, with rows only for its pages, not a message.
   {
     name: 'router-sidebar',

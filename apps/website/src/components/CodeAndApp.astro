@@ -1,0 +1,29 @@
+---
+// The home page's example: an app's real code next to what it renders, both
+// from the screenshot tests' `RouterHome` screen.
+import {Code, TabItem, Tabs} from '@astrojs/starlight/components';
+import index from '../../../tests/adwaita/routes-home/index.tsx?raw';
+import layout from '../../../tests/adwaita/routes-home/_layout.tsx?raw';
+import Screenshot from './Screenshot.astro';
+---
+
+<div class="code-and-app">
+  <div class="code-and-app-code">
+    <Tabs>
+      <TabItem label="app/index.tsx"><Code code={index} lang="tsx" wrap /></TabItem>
+      <TabItem label="app/_layout.tsx"><Code code={layout} lang="tsx" wrap /></TabItem>
+    </Tabs>
+  </div>
+  <div class="code-and-app-window">
+    <Screenshot
+      class="light-only"
+      name="home"
+      alt="A notes app in light colors: a sidebar with All Notes and Starred, a search entry and a list of four notes"
+    />
+    <Screenshot
+      class="dark-only"
+      name="home-dark"
+      alt="The same notes app in dark colors"
+    />
+  </div>
+</div>
