@@ -12,56 +12,29 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+const {
+  BASE_FINISH_ARGS,
+  CMAKE_ARGS,
+  COMPILER_LIBRARY_PATH,
+  COMPILER_PATH,
+  RUNTIME_VERSION,
+  SDK_EXTENSIONS,
+} = require('./flatpak-tools');
+const {PREBUILT_HOST_PACKAGE} = require('./prebuilt');
+
 const ARCHIVES = path.join(__dirname, '../host/cmake/third-party-archives.json');
-
-// The GNOME release with the GTK and libadwaita the host requires, and the
-// extensions of the Freedesktop SDK it is built on.
-const RUNTIME_VERSION = '51';
-const SDK_EXTENSIONS = {
-  llvm: 'org.freedesktop.Sdk.Extension.llvm22',
-  node: 'org.freedesktop.Sdk.Extension.node24',
-};
-const FREEDESKTOP_VERSION = '26.08';
-
-// What any GTK app needs to show a window. An app adds what else it uses in
-// app.json's `gtk.flatpak.finishArgs`.
-const BASE_FINISH_ARGS = [
-  '--share=ipc',
-  '--socket=wayland',
-  '--socket=fallback-x11',
-  '--device=dri',
-];
 
 // Where the build keeps the app's sources and packages, which it leaves out of
 // the Flatpak.
 const BUILD_ROOT = '/app/react-native-gtk-build';
-const HOST_PACKAGE = `@react-native-gtk/host-${process.platform}-${process.arch}`;
 // React Native's packages, which the host's build needs.
+// Where a build that compiles the host lays it out.
+const BUILD_PREBUILT = `${BUILD_ROOT}/host`;
 const HOST_ROOTS = ['node_modules/react-native', 'node_modules/@react-native-gtk/gtk'];
 
-const CONFIGURE = [
-  'cmake',
-  '-G Ninja',
-  '-DCMAKE_BUILD_TYPE=Release',
-  '-DCMAKE_C_COMPILER=clang',
-  '-DCMAKE_CXX_COMPILER=clang++',
-  // flatpak-builder's compiler cache wraps only GCC's names.
-  '-DCMAKE_C_COMPILER_LAUNCHER=ccache',
-  '-DCMAKE_CXX_COMPILER_LAUNCHER=ccache',
-].join(' ');
+const CONFIGURE = ['cmake', ...CMAKE_ARGS, '-DCMAKE_BUILD_TYPE=Release'].join(' ');
 
 const shellQuote = text => `'${text.replaceAll("'", `'\\''`)}'`;
-
-// The refs the build needs, which the system may have to install.
-function buildRefs() {
-  return [
-    `org.gnome.Sdk//${RUNTIME_VERSION}`,
-    `org.gnome.Platform//${RUNTIME_VERSION}`,
-    ...Object.values(SDK_EXTENSIONS).map(
-      extension => `${extension}//${FREEDESKTOP_VERSION}`,
-    ),
-  ];
-}
 
 function readLockfile(root) {
   const file = path.join(root, 'package-lock.json');
@@ -93,15 +66,15 @@ function installsHere(entry) {
 }
 
 // The installed packages, by where they go in node_modules: all but those a
-// tarball brings, and the prebuilt host, which the build makes itself.
-function installedPackages(root, packages) {
+// tarball brings, and the prebuilt host for a build that compiles it.
+function installedPackages(root, packages, fromSource) {
   const installed = new Map();
   for (const [location, entry] of Object.entries(packages)) {
     if (
       location === '' ||
       entry.inBundle ||
       entry.extraneous ||
-      location.endsWith(`node_modules/${HOST_PACKAGE}`) ||
+      (fromSource && location.endsWith(`node_modules/${PREBUILT_HOST_PACKAGE}`)) ||
       !installsHere(entry)
     ) {
       continue;
@@ -223,11 +196,10 @@ function nodeModulesModule(root, name, installed, locations) {
   };
 }
 
-// The host, compiled and laid out as its prebuilt package is, where autolinking
-// looks for that package, so the app builds against it as any app does.
+// The host, compiled and laid out as its prebuilt package, for a build of the
+// app against it, as against that package.
 function hostModule() {
   const gtkPackage = `${BUILD_ROOT}/node_modules/@react-native-gtk/gtk`;
-  const prebuilt = `${BUILD_ROOT}/node_modules/${HOST_PACKAGE}`;
   const archives = JSON.parse(fs.readFileSync(ARCHIVES, 'utf8'));
   return {
     name: 'react-native-gtk-host',
@@ -240,16 +212,14 @@ function hostModule() {
       'dest-filename': `${name}.tar.gz`,
     })),
     'build-commands': [
-      `${CONFIGURE} -S ${gtkPackage}/host -B build -DRNGTK_BUILD_PREBUILT=ON -DRNGTK_DOWNLOADS_DIR="$PWD/downloads"`,
+      `${CONFIGURE} -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -S ${gtkPackage}/host -B build -DRNGTK_BUILD_PREBUILT=ON -DRNGTK_DOWNLOADS_DIR="$PWD/downloads"`,
       'cmake --build build --target rngtk',
-      `mkdir -p ${prebuilt}`,
-      `echo '${JSON.stringify({name: HOST_PACKAGE, version: '0.0.0'})}' > ${prebuilt}/package.json`,
-      `node ${gtkPackage}/cli/package-prebuilt.js build ${prebuilt}`,
+      `node ${gtkPackage}/cli/package-prebuilt.js build ${BUILD_PREBUILT}`,
     ],
   };
 }
 
-function appModule(name) {
+function appModule(name, prebuiltDir) {
   return {
     name,
     buildsystem: 'simple',
@@ -263,7 +233,7 @@ function appModule(name) {
     ],
     'build-commands': [
       `cp -a . ${BUILD_ROOT}/`,
-      `${CONFIGURE} -S ${BUILD_ROOT}/gtk -B ${BUILD_ROOT}/build/gtk -DCMAKE_INSTALL_PREFIX=/app -DCMAKE_INSTALL_LIBDIR=lib`,
+      `${CONFIGURE} -S ${BUILD_ROOT}/gtk -B ${BUILD_ROOT}/build/gtk -DCMAKE_INSTALL_PREFIX=/app -DCMAKE_INSTALL_LIBDIR=lib -DRNGTK_PREBUILT_DIR=${prebuiltDir}`,
       `cmake --build ${BUILD_ROOT}/build/gtk`,
       `cmake --install ${BUILD_ROOT}/build/gtk`,
     ],
@@ -273,35 +243,36 @@ function appModule(name) {
 /**
  * @param {string} root The app's directory.
  * @param {{name: string, applicationId: string, flatpak?: {finishArgs?: string[]}}} project
+ * @param {{fromSource?: boolean}} options `fromSource` compiles the host, as
+ *   Flathub requires, even with a prebuilt one in the lockfile.
  */
-function flatpakManifest(root, project) {
-  const installed = installedPackages(root, readLockfile(root));
-  const hostPackages = withDependencies(
-    installed,
-    HOST_ROOTS.filter(location => {
-      if (!installed.has(location)) {
-        throw new Error(`${root}/package-lock.json doesn't list ${location}.`);
-      }
-      return true;
-    }),
-  );
+function flatpakManifest(root, project, {fromSource = false} = {}) {
+  const installed = installedPackages(root, readLockfile(root), fromSource);
+  const prebuiltLocation = `node_modules/${PREBUILT_HOST_PACKAGE}`;
+  const usesPrebuilt = installed.has(prebuiltLocation);
+  const roots = [...HOST_ROOTS, ...(usesPrebuilt ? [prebuiltLocation] : [])];
+  for (const location of roots) {
+    if (!installed.has(location)) {
+      throw new Error(`${root}/package-lock.json doesn't list ${location}.`);
+    }
+  }
+  const hostPackages = withDependencies(installed, roots);
   const otherPackages = [...installed.keys()].filter(
     location => !hostPackages.has(location),
   );
-  const llvm = '/usr/lib/sdk/llvm22';
   return {
     id: project.applicationId,
     runtime: 'org.gnome.Platform',
     'runtime-version': RUNTIME_VERSION,
     sdk: 'org.gnome.Sdk',
-    'sdk-extensions': Object.values(SDK_EXTENSIONS),
+    'sdk-extensions': SDK_EXTENSIONS,
     command: project.name,
     'finish-args': [
       ...new Set([...BASE_FINISH_ARGS, ...(project.flatpak?.finishArgs ?? [])]),
     ],
     'build-options': {
-      'append-path': `${llvm}/bin:/usr/lib/sdk/node24/bin`,
-      'prepend-ld-library-path': `${llvm}/lib`,
+      'append-path': COMPILER_PATH,
+      'prepend-ld-library-path': COMPILER_LIBRARY_PATH,
       // The SDK's hardening marks what libc returns as not to ignore, as old
       // third-party code does, which React Native builds with -Werror.
       cxxflags: '-Wno-error=unused-result',
@@ -309,11 +280,14 @@ function flatpakManifest(root, project) {
     cleanup: [BUILD_ROOT.slice('/app'.length)],
     modules: [
       nodeModulesModule(root, 'react-native-packages', installed, hostPackages),
-      hostModule(),
+      ...(usesPrebuilt ? [] : [hostModule()]),
       nodeModulesModule(root, 'app-packages', installed, otherPackages),
-      appModule(project.name),
+      appModule(
+        project.name,
+        usesPrebuilt ? `${BUILD_ROOT}/${prebuiltLocation}` : BUILD_PREBUILT,
+      ),
     ],
   };
 }
 
-module.exports = {buildRefs, flatpakManifest};
+module.exports = {flatpakManifest};

@@ -39,8 +39,8 @@ file(STRINGS "${RNGTK_PREBUILT_DIR}/react-native-version.txt" prebuilt_version)
 if(NOT react_native_version STREQUAL prebuilt_version)
   message(FATAL_ERROR
     "The prebuilt host is for React Native ${prebuilt_version}, but the app "
-    "has ${react_native_version}. Install the same version, or configure with "
-    "-DRNGTK_BUILD_HOST=ON to compile the host.")
+    "has ${react_native_version}. Install the same version, or configure "
+    "without RNGTK_PREBUILT_DIR to compile the host.")
 endif()
 
 find_package(PkgConfig REQUIRED)

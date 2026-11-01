@@ -4,8 +4,7 @@
   "private": true,
   "scripts": {
     "gtk": "react-native run-gtk",
-    "gtk:release": "react-native run-gtk --release",
-    "flatpak": "react-native flatpak-gtk",
+    "build": "react-native build-gtk",
     "start": "react-native start",
     "typecheck": "generate-route-types && tsc"
   },

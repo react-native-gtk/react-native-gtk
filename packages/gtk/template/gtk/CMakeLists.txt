@@ -28,6 +28,10 @@ include("${autolinking_dir}/autolinking.cmake")
 add_executable(HelloWorld main.cpp ${RNGTK_LINKED_SOURCES})
 target_include_directories(HelloWorld PRIVATE "${RNGTK_LINKED_INCLUDE_DIR}")
 target_link_libraries(HelloWorld PRIVATE rngtk::host ${RNGTK_LINKED_LIBRARIES})
+# A development build is an app of its own to the desktop, as GNOME's are, so
+# it runs next to the installed one.
+target_compile_definitions(HelloWorld
+  PRIVATE $<$<CONFIG:Debug>:RNGTK_APPLICATION_ID_SUFFIX=".Devel">)
 # Laid out as installed, so the executable finds its bundle in either place.
 # Installed, it finds the host's shared libraries next to it, as the host
 # installs them.

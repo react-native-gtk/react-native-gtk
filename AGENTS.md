@@ -25,10 +25,10 @@ scenarios and the development aids.
 | Path | Contents |
 | --- | --- |
 | `packages/gtk/overrides.json`, `src-gtk/` | The `.gtk.js` variants the sync adds to react-native's JavaScript |
-| `packages/gtk/cli`, `template/` | The CLI's `gtk` platform: `run-gtk`, `flatpak-gtk`, `init-gtk` and `autolink-gtk`, and the app's `gtk/` template |
+| `packages/gtk/cli`, `template/` | The CLI's `gtk` platform: `run-gtk`, `build-gtk`, `init-gtk` and `autolink-gtk`, and the app's `gtk/` template |
 | `packages/gtk/host` | The native host: `include/rngtk` (public API), `src` (private), `platform` (GTK versions of ReactCommon's platform code), `cmake` |
 | `packages/create-react-native-gtk` | `npm create react-native-gtk`, and the new app's template |
-| `packages/host-linux-x64`, `packages/gtk/cli/package-prebuilt.js` | The prebuilt host apps use rather than compiling it (`guides/contributing.md`) |
+| `packages/host-linux-x64`, `packages/gtk/scripts/build-prebuilt.mts` | The prebuilt host apps use rather than compiling it (`guides/contributing.md`) |
 | `packages/adwaita` | The Adwaita package |
 | `packages/adwaita-navigation` | The navigators on the Adwaita package's components, in JavaScript only |
 | `packages/gtk/svg` | `Svg`, GTK's own component, and what gives the host icons, which `@react-native-gtk/gtk/svg` exports |

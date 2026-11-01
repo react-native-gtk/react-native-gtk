@@ -103,22 +103,16 @@ animations. Look at what `git diff` shows, as a removed icon breaks apps that us
 
 Apps use `@react-native-gtk/host-linux-x64` rather than compiling the host: one shared library,
 `librngtk`, with the host, React Native's C++ and its libraries, in a debug and a release build,
-with what packages need to compile against them. To make the package, build each with
-`-DRNGTK_BUILD_PREBUILT=ON`, then add it:
+with what packages need to compile against them. It's built in Flatpak's GNOME SDK, where apps build:
 
 ```sh
-cmake --build build/host --target rngtk
-node packages/gtk/cli/package-prebuilt.js build/host packages/host-linux-x64
-cmake --build build/release --target rngtk
-node packages/gtk/cli/package-prebuilt.js build/release packages/host-linux-x64
+node packages/gtk/scripts/build-prebuilt.mts packages/host-linux-x64
 ```
 
 To test the whole path, pack the packages, with `pnpm pack`, and create an app from them:
 `node packages/create-react-native-gtk/index.js MyApp --packages=<their directory>`.
 
-To test the package alone, configure the repository's build with `-DRNGTK_PREBUILT_DIR=<the package>`, which
-builds the apps against it, then run the tests with `--build=<that build, as an absolute path>`
-and `--no-bundle`. The package is only filled to publish, so it stays empty in this repository.
+The package is only filled to publish, or to test this path, and git ignores what's in it.
 
 ## Conventions
 

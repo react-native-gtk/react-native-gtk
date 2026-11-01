@@ -19,7 +19,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const {generateSpecs, writeIfChanged} = require('./codegen');
-const {usablePrebuiltHostDir} = require('./prebuilt');
 
 const HOST_DIR = path.join(__dirname, '..', 'host');
 
@@ -93,25 +92,18 @@ function autolink(_argv, ctx, args) {
     .map(dependency => ({dependency, gtk: dependency.platforms.gtk}))
     .filter(({gtk}) => gtk != null)
     .sort((a, b) => a.dependency.name.localeCompare(b.dependency.name));
-  const prebuiltDir = usablePrebuiltHostDir(ctx.root);
 
   const cmake = [
     `# ${HEADER}`,
     '',
-    '# The host, unless the build already has it: prebuilt, if the app has it for',
-    '# this system, or compiled, which RNGTK_BUILD_HOST asks for too.',
+    '# The host, unless the build already has it: prebuilt, as a build in the SDK',
+    '# asks with RNGTK_PREBUILT_DIR, or compiled.',
     'if(NOT TARGET rngtk::host)',
-    ...(prebuiltDir != null
-      ? [
-          '  option(RNGTK_BUILD_HOST "Compile the host, rather than use the prebuilt one" OFF)',
-          '  if(RNGTK_BUILD_HOST)',
-          `    add_subdirectory(${cmakePath(HOST_DIR)} rngtk-host)`,
-          '  else()',
-          `    set(RNGTK_PREBUILT_DIR ${cmakePath(prebuiltDir)})`,
-          `    include(${cmakePath(path.join(HOST_DIR, 'cmake/PrebuiltHost.cmake'))})`,
-          '  endif()',
-        ]
-      : [`  add_subdirectory(${cmakePath(HOST_DIR)} rngtk-host)`]),
+    '  if(RNGTK_PREBUILT_DIR)',
+    `    include(${cmakePath(path.join(HOST_DIR, 'cmake/PrebuiltHost.cmake'))})`,
+    '  else()',
+    `    add_subdirectory(${cmakePath(HOST_DIR)} rngtk-host)`,
+    '  endif()',
     'endif()',
   ];
   for (const [index, {dependency, gtk}] of packages.entries()) {
@@ -199,6 +191,9 @@ function autolink(_argv, ctx, args) {
       `  app.name = ${JSON.stringify(project.name ?? '')};`,
       `  app.title = ${JSON.stringify(project.displayName ?? '')};`,
       `  app.applicationId = ${JSON.stringify(project.applicationId ?? '')};`,
+      '#ifdef RNGTK_APPLICATION_ID_SUFFIX',
+      '  app.applicationId += RNGTK_APPLICATION_ID_SUFFIX;',
+      '#endif',
       `  app.version = ${JSON.stringify(project.version ?? DEFAULT_VERSION)};`,
       ...windowSizeLines(project.window ?? {}),
       ...packages.map(

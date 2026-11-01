@@ -9,12 +9,7 @@
 cmake_minimum_required(VERSION 3.25)
 project(react_native_gtk LANGUAGES C CXX)
 
-# A prebuilt host, to test one, rather than compiling it.
-if(RNGTK_PREBUILT_DIR)
-  include(packages/gtk/host/cmake/PrebuiltHost.cmake)
-else()
-  add_subdirectory(packages/gtk/host host)
-endif()
+add_subdirectory(packages/gtk/host host)
 add_subdirectory(apps/playground/gtk playground)
 add_subdirectory(apps/tests/gtk tests)
 add_subdirectory(apps/tests/adwaita/gtk tests-adwaita)

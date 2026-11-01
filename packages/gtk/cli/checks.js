@@ -1,6 +1,6 @@
 /**
- * Checks that this system can build and run the app, and says what to do about
- * what it can't.
+ * Checks that this system can build and run the app without Flatpak (`run-gtk
+ * --native`), and says what to do about what it can't.
  */
 
 'use strict';
@@ -8,8 +8,6 @@
 const childProcess = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
-
-const {missingForPrebuiltHost, prebuiltHostDir} = require('./prebuilt');
 
 const REQUIRED_LIBRARIES = [
   {module: 'gtk4', name: 'GTK', version: '4.24', dnf: 'gtk4-devel'},
@@ -117,45 +115,12 @@ function checkLibrary({module, name, version, dnf}) {
   };
 }
 
-// Whether this system's loader can run the prebuilt host: built elsewhere, it
-// needs system libraries at least as new as those it was built with.
-function checkPrebuiltHost(root) {
-  const name = 'Prebuilt host';
-  const fromSource =
-    'The first build will compile the host from source, which takes several minutes.';
-  const dir = prebuiltHostDir(root);
-  if (dir == null) {
-    return {
-      name,
-      ok: true,
-      warning: true,
-      detail: `none for ${process.platform} ${process.arch}`,
-      fix: fromSource,
-    };
-  }
-  const built = fs
-    .readFileSync(path.join(dir, 'react-native-version.txt'), 'utf8')
-    .trim();
-  const installed = reactNativePackage(root)?.version;
-  if (built !== installed) {
-    return {
-      name,
-      ok: false,
-      detail: `for React Native ${built}, and the app has ${installed}`,
-      fix: `Install react-native@${built}.`,
-    };
-  }
-  const missing = missingForPrebuiltHost(dir);
-  return {
-    name,
-    ok: true,
-    warning: missing.length > 0,
-    detail:
-      missing.length > 0
-        ? `can't run on this system: ${missing[0]}`
-        : `React Native ${built}`,
-    fix: `${fromSource} That also needs libatomic, ICU's and readline's development files, and Python.`,
-  };
+// What compiling the host needs, which GTK's own development files don't bring.
+function checkHostLibraries() {
+  return [
+    {module: 'icu-uc', name: 'ICU', version: '0', dnf: 'libicu-devel'},
+    {module: 'readline', name: 'readline', version: '0', dnf: 'readline-devel'},
+  ].map(checkLibrary);
 }
 
 function checkDisplay() {
@@ -191,7 +156,7 @@ function checks(root) {
     checkTool('pkg-config', 'pkg-config', 'pkgconf'),
     ...REQUIRED_LIBRARIES.map(checkLibrary),
     ...(usesAdwaita ? [checkLibrary(ADWAITA)] : []),
-    checkPrebuiltHost(root),
+    ...checkHostLibraries(),
     checkImageLoaders(),
     checkDisplay(),
   ];

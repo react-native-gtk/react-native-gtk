@@ -393,8 +393,36 @@ GDBusConnection* connectToAccessibilityBus(GError** error) {
       error);
 }
 
+// Whether the connection `name` is GTK's in this app, by the name it gives its
+// root: the bus's process IDs aren't this sandbox's.
+bool hasThisProgramsRoot(GDBusConnection* connection, const char* name) {
+  GVariant* reply = g_dbus_connection_call_sync(
+      connection,
+      name,
+      kRootPath,
+      "org.freedesktop.DBus.Properties",
+      "Get",
+      g_variant_new("(ss)", kAccessibleInterface, "Name"),
+      G_VARIANT_TYPE("(v)"),
+      G_DBUS_CALL_FLAGS_NONE,
+      kCallTimeoutMs,
+      nullptr,
+      nullptr);
+  if (reply == nullptr) {
+    return false;
+  }
+  GVariant* value = nullptr;
+  g_variant_get(reply, "(v)", &value);
+  const bool matches = g_variant_is_of_type(value, G_VARIANT_TYPE_STRING) &&
+      g_strcmp0(g_variant_get_string(value, nullptr), g_get_prgname()) == 0;
+  g_variant_unref(value);
+  g_variant_unref(reply);
+  return matches;
+}
+
 // GTK's connection to the bus: the other one this process has.
 std::optional<std::string> findApplication(GDBusConnection* connection) {
+  const bool sandboxed = g_file_test("/.flatpak-info", G_FILE_TEST_EXISTS);
   GVariant* names = g_dbus_connection_call_sync(
       connection,
       "org.freedesktop.DBus",
@@ -417,6 +445,12 @@ std::optional<std::string> findApplication(GDBusConnection* connection) {
   const char* name = nullptr;
   while (g_variant_iter_loop(iter, "&s", &name)) {
     if (name[0] != ':' || name == ownName) {
+      continue;
+    }
+    if (sandboxed) {
+      if (hasThisProgramsRoot(connection, name)) {
+        result = name;
+      }
       continue;
     }
     GVariant* pid = g_dbus_connection_call_sync(

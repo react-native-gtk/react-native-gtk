@@ -13,25 +13,26 @@ npm run gtk
 
 That creates an app with libadwaita and its navigation, builds it, and opens it with
 [Metro](https://metrobundler.dev/), so what you change in `app/` shows at once, as each file there is a
-[route](/guides/routing/). The first build
-takes seconds, as a prebuilt host means it compiles only your app's own code.
+[route](/guides/routing/). It builds and runs in
+Flatpak's GNOME SDK, whatever your distribution ships. The first run downloads the SDK, once, and
+then compiles only your app's own code, as the host is prebuilt.
 
 ## What you need
 
-Node.js, Clang, CMake, Ninja, and GTK 4.24, libadwaita 1.10, libsoup 3 and glycin 2 with their
-development files. `npm run gtk` checks for them first, and if any is missing, it lists what to
-install and stops.
+Node.js and [Flatpak](https://flatpak.org/setup/). `npm run gtk` gets the rest from Flathub, and says
+so if Flatpak is missing. Inside a container, such as a Toolbx one, it uses the system's Flatpak.
 
-If the prebuilt host can't run on your system, it says so, and the first build compiles the host
-from source, which takes several minutes.
+To build with your system's own libraries instead, run `npm run gtk -- --native`, which also needs
+Clang, CMake, Ninja, and GTK 4.24, libadwaita 1.10, libsoup 3 and glycin 2 with their development
+files, and compiles the host. It checks for them first, lists what to install and stops.
 
 ## Commands
 
 | Command | Purpose |
 | --- | --- |
-| `npm run gtk` | Build the app and run it, with Metro |
-| `npm run gtk:release` | Build for release and run it |
-| `npm run flatpak` | Build it as a [Flatpak](/guides/flatpak/), install it and run it |
+| `npm run gtk` | Build the app and run it in the SDK, with Metro |
+| `npm run gtk -- --mode release` | Build its [Flatpak](/guides/flatpak/), install it and run it |
+| `npm run build` | Build its Flatpak to share |
 | `npm run typecheck` | Type-check the app |
 
 A new app's `AGENTS.md` tells AI agents these commands, and how to see what the app shows.

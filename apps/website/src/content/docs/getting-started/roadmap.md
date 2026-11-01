@@ -47,7 +47,7 @@ Each feature is a package of its own, with a JavaScript API like Expo's where th
 
 ## Shipping apps
 
-- **Flatpak** is [how apps ship](/guides/flatpak/). Next: a package declaring what it needs in its
+- **Flatpak** is [how apps are developed and ship](/guides/flatpak/). Next: a package declaring what it needs in its
   `react-native.config.js`, Flatpak modules to build, such as GStreamer's GTK 4 video sink, and
   permissions (`finish-args`), such as audio, and a manifest ready to submit to Flathub.
 - **Native distro packages** work too, for anyone with the required GTK and libadwaita.

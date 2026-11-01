@@ -22,7 +22,7 @@ module.exports = {
   },
   commands: [
     require('./cli/autolink'),
-    require('./cli/flatpak'),
+    require('./cli/build'),
     require('./cli/init'),
     require('./cli/run'),
   ],
