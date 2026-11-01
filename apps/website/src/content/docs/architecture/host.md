@@ -180,6 +180,11 @@ links first, as Android's apps list `MainReactPackage`:
   the scrolled window the content's size. `scrollEnabled={false}` is GTK's `GTK_POLICY_NEVER`,
   which leaves the user's scrolling to the view's parents. The content asks for no minimum size,
   so that policy doesn't grow the scrolled window to it.
+  An inverted list flips its ScrollView, then each row back, as on every platform. GTK would
+  take its input the wrong way round in a flipped widget, so the flip goes on the content, in a
+  `GtkFixed` in the viewport (`showsTransformItself`): to GTK, it is a plain list, with its
+  scrollbar, wheel, keys and touch going the way they look. Its offsets still count from the
+  newest, as React Native's do, the other way from the scrolled window's.
 - **TextInput** uses upstream's iOS flavor, which is plain C++, and follows the iOS
   implementation's event counting (`RCTTextInputComponentView.mm`). Its editor is a `GtkText`
   or a `GtkTextView` behind one interface, as iOS's `RCTBackedTextInputViewProtocol`.

@@ -7,6 +7,7 @@
 #include <folly/dynamic.h>
 #include <gtk/gtk.h>
 #include <react/renderer/components/view/TouchEventEmitter.h>
+#include <react/renderer/components/view/ViewProps.h>
 #include <react/renderer/core/EventEmitter.h>
 #include <react/renderer/core/LayoutMetrics.h>
 #include <react/renderer/core/Props.h>
@@ -72,6 +73,13 @@ class ComponentView {
   // A theme color changed (PlatformColor): the component shows the new values
   // of what it uses. What the view itself draws, its manager applies.
   virtual void themeColorsChanged() {}
+
+  // Whether the component shows the view's transform itself, so the view takes
+  // none. False by default.
+  virtual bool showsTransformItself(
+      const facebook::react::ViewProps& /*props*/) const {
+    return false;
+  }
 
   // The view's role without a role prop: GTK_ACCESSIBLE_ROLE_GENERIC, a plain
   // container, by default, as a paragraph's is a label.

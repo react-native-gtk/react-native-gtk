@@ -773,10 +773,10 @@ namespace {
 // added, at `point` in its coordinates. The last child is drawn on top. GTK
 // knows where each child is, with its transform and any scrolling; a child
 // that cannot be located, such as one scaled to nothing, is not hit, nor is
-// one that GTK does not target either.
-std::optional<HitTestResult> hitTestChildren(
-    GtkWidget* widget,
-    graphene_point_t point) {
+// one that GTK does not target either. A scrollbar GTK shows there takes the
+// press, for `view`, the view around it: what is below it is not pressed.
+std::optional<HitTestResult>
+hitTestChildren(RngtkView* view, GtkWidget* widget, graphene_point_t point) {
   for (GtkWidget* child = gtk_widget_get_last_child(widget); child != nullptr;
        child = gtk_widget_get_prev_sibling(child)) {
     graphene_point_t childPoint;
@@ -791,6 +791,18 @@ std::optional<HitTestResult> hitTestChildren(
       }
       continue;
     }
+    if (GTK_IS_SCROLLBAR(child) &&
+        gtk_widget_contains(child, childPoint.x, childPoint.y) &&
+        gtk_widget_pick(child, childPoint.x, childPoint.y, GTK_PICK_DEFAULT) !=
+            nullptr) {
+      graphene_point_t viewPoint;
+      if (gtk_widget_compute_point(
+              child, GTK_WIDGET(view), &childPoint, &viewPoint)) {
+        return HitTestResult{
+            .tag = view->state->tag,
+            .point = {.x = viewPoint.x, .y = viewPoint.y}};
+      }
+    }
     // A GTK widget that clips its children, such as a viewport, hides the
     // views in it outside its bounds.
     const bool inside = childPoint.x >= 0 && childPoint.y >= 0 &&
@@ -799,7 +811,7 @@ std::optional<HitTestResult> hitTestChildren(
     if (!inside && gtk_widget_get_overflow(child) == GTK_OVERFLOW_HIDDEN) {
       continue;
     }
-    if (auto hit = hitTestChildren(child, childPoint)) {
+    if (auto hit = hitTestChildren(view, child, childPoint)) {
       return hit;
     }
   }
@@ -826,7 +838,7 @@ std::optional<HitTestResult> hitTestView(
     if (!gtk_widget_compute_point(widget, layer, &surfacePoint, &layerPoint)) {
       return std::nullopt;
     }
-    return hitTestChildren(layer, layerPoint);
+    return hitTestChildren(view, layer, layerPoint);
   }
   const bool inside = point.x >= 0 && point.y >= 0 &&
       point.x < gtk_widget_get_width(widget) &&
@@ -836,7 +848,7 @@ std::optional<HitTestResult> hitTestView(
   }
 
   if (state->pointerEvents != PointerEventsMode::BoxOnly) {
-    if (auto hit = hitTestChildren(widget, {point.x, point.y})) {
+    if (auto hit = hitTestChildren(view, widget, {point.x, point.y})) {
       return hit;
     }
   }

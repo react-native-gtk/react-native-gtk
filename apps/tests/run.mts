@@ -132,6 +132,7 @@ const KEY_CODES: Record<string, number> = {
   Shift: 42,
   Space: 57,
   Up: 103,
+  Page_Up: 104,
   Left: 105,
   Right: 106,
   Down: 108,
@@ -172,6 +173,11 @@ const drag = (
   ),
   `button ${BUTTON_LEFT} 0`,
 ];
+
+// How long the chat screen's normal list takes to reach its end.
+const CHAT_SETTLED_MS = 3000;
+// How long GTK's overlay scrollbars take to fade once scrolling stops.
+const SCROLLBAR_FADED_MS = 4000;
 
 // Turns the wheel over a point, down for positive steps.
 const wheel = (x: number, y: number, steps: number) => [
@@ -562,6 +568,130 @@ const SCENARIOS: Scenario[] = [
     input: [...wheel(114, 140, 2), ...wheel(318, 140, 2)],
   },
   {name: 'scroll-view-options', screen: 'ScrollViewOptions'},
+  // A chat's two lists, once the normal one has reached its end, which it does
+  // a batch at a time, from its start. Each list is told when it nears its
+  // older end. The inverted list shows the newest at once.
+  {name: 'chat-open', screen: 'ChatLists', screenshotDelay: CHAT_SETTLED_MS},
+  // The wheel up, over each list, shows older messages.
+  {
+    name: 'chat-wheel-up',
+    screen: 'ChatLists',
+    input: [
+      `wait ${CHAT_SETTLED_MS}`,
+      ...wheel(200, 300, -4),
+      ...wheel(600, 300, -4),
+      `wait ${SCROLLBAR_FADED_MS}`,
+    ],
+  },
+  // Up, then back down, to the newest again.
+  {
+    name: 'chat-wheel-up-down',
+    screen: 'ChatLists',
+    input: [
+      `wait ${CHAT_SETTLED_MS}`,
+      ...wheel(200, 300, -6),
+      ...wheel(200, 300, 6),
+      `wait ${SCROLLBAR_FADED_MS}`,
+    ],
+  },
+  // The inverted list's scrollbar, on its right, goes the way it looks: dragged
+  // up, it shows older messages, which the log says, however far it got over
+  // heights the list estimates. The button then takes it back to the same
+  // picture, which says nothing below the scrollbar was pressed.
+  {
+    name: 'chat-scrollbar-drag',
+    screen: 'ChatLists',
+    input: [
+      `wait ${CHAT_SETTLED_MS}`,
+      'move 381 500',
+      'wait 300',
+      ...drag([381, 545], [381, 300]),
+      'wait 500',
+      ...click(210, 38),
+      `wait ${SCROLLBAR_FADED_MS}`,
+    ],
+    expectedLog: ['Back to the newest from older messages'],
+  },
+  // Page Up with the focus in the inverted list shows older messages too.
+  {
+    name: 'chat-keys',
+    screen: 'ChatLists',
+    input: [
+      `wait ${CHAT_SETTLED_MS}`,
+      ...keys('Tab', 'Tab', 'Tab'),
+      'wait 300',
+      ...keys('Page_Up'),
+      `wait ${SCROLLBAR_FADED_MS}`,
+    ],
+  },
+  // A press on a message of each list, after scrolling it.
+  {
+    name: 'chat-press',
+    screen: 'ChatLists',
+    input: [
+      `wait ${CHAT_SETTLED_MS}`,
+      ...wheel(200, 300, -2),
+      'wait 300',
+      ...click(200, 420),
+      `wait ${SCROLLBAR_FADED_MS}`,
+    ],
+  },
+  {
+    name: 'chat-press-normal',
+    screen: 'ChatLists',
+    input: [
+      `wait ${CHAT_SETTLED_MS}`,
+      ...wheel(600, 300, -2),
+      'wait 300',
+      ...click(600, 420),
+      `wait ${SCROLLBAR_FADED_MS}`,
+    ],
+  },
+  // scrollToOffset(0) goes back to the newest, not the oldest.
+  {
+    name: 'chat-to-newest',
+    screen: 'ChatLists',
+    input: [
+      `wait ${CHAT_SETTLED_MS}`,
+      ...wheel(200, 300, -6),
+      'wait 300',
+      ...click(210, 38),
+      `wait ${SCROLLBAR_FADED_MS}`,
+    ],
+  },
+  // A new message at the bottom of each list.
+  {
+    name: 'chat-new-message',
+    screen: 'ChatLists',
+    input: [
+      `wait ${CHAT_SETTLED_MS}`,
+      ...click(80, 38),
+      `wait ${SCROLLBAR_FADED_MS}`,
+    ],
+  },
+  // Three new messages, reading older ones in the inverted list: what shows
+  // stays where it is.
+  {
+    name: 'chat-new-message-reading-older',
+    screen: 'ChatLists',
+    input: [
+      `wait ${CHAT_SETTLED_MS}`,
+      ...wheel(200, 300, -6),
+      'wait 300',
+      ...click(80, 38),
+      'wait 300',
+      ...click(80, 38),
+      'wait 300',
+      ...click(80, 38),
+      `wait ${SCROLLBAR_FADED_MS}`,
+    ],
+  },
+  // Older messages load as the wheel goes far up the inverted list.
+  {
+    name: 'chat-load-older',
+    screen: 'ChatLists',
+    input: [`wait ${CHAT_SETTLED_MS}`, ...wheel(200, 300, -400), `wait ${SCROLLBAR_FADED_MS}`],
+  },
   {name: 'scroll-lists', screen: 'ScrollViewLists'},
   // The wheel over a list that can't scroll that way, doesn't scroll, or has
   // nothing to scroll scrolls the list around it; and a sticky row stays.
@@ -587,7 +717,11 @@ const SCENARIOS: Scenario[] = [
     name: 'input-wheel-stops-animation',
     screen: 'ScrollViewLists',
     animations: true,
-    input: [...click(304, 360), ...wheel(112, 200, 4), 'wait 1200'],
+    input: [
+      ...click(304, 360),
+      ...wheel(112, 200, 4),
+      `wait ${1000 + SCROLLBAR_FADED_MS}`,
+    ],
     expectedLog: ['Animated scroll stopped short'],
   },
   // Rows added above the fourth list leave it showing the same row.

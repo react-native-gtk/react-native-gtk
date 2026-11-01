@@ -13,6 +13,30 @@ namespace {
 
 constexpr gint64 kScrollAnimationDurationUs = 250'000;
 
+// What axes a transform flips, if it does nothing else, as an inverted list's
+// does.
+struct Flip {
+  bool x{false};
+  bool y{false};
+
+  bool operator==(const Flip& other) const = default;
+};
+
+Flip flipOf(const ViewProps& props) {
+  const auto& operations = props.transform.operations;
+  if (props.transformOrigin.isSet() || operations.size() != 1 ||
+      operations[0].type != TransformOperationType::Scale) {
+    return {};
+  }
+  // Scales are plain numbers, whatever the size they resolve against.
+  const auto x = operations[0].x.resolve(0);
+  const auto y = operations[0].y.resolve(0);
+  if (std::abs(x) != 1 || std::abs(y) != 1) {
+    return {};
+  }
+  return {.x = x < 0, .y = y < 0};
+}
+
 // React Native sends onScroll at most once per this time, at most once a
 // frame by default, as on iOS.
 HighResDuration scrollEventThrottle(const ScrollViewProps& props) {
@@ -78,6 +102,8 @@ void ScrollViewComponentView::updateProps(
   const auto* previousProps =
       static_cast<const ScrollViewProps*>(oldProps.get());
   scrollEnabled_ = newProps.scrollEnabled;
+  const auto flip = flipOf(newProps);
+  setFlip(flip.x, flip.y);
   if (previousProps == nullptr
           ? newProps.contentOffset != Point{}
           : newProps.contentOffset != previousProps->contentOffset) {
@@ -109,7 +135,101 @@ void ScrollViewComponentView::updateState(
 }
 
 void ScrollViewComponentView::finalizeUpdates(UpdateMask /*updateMask*/) {
+  if (isFlipped()) {
+    // New content goes at the far end of the offsets, which the scrolled
+    // window counts from the other: the same offset stays where it is, as in a
+    // view that is flipped whole.
+    const auto offset = contentOffset();
+    isAnimationStep_ = true;
+    scrollWithinContent(offset);
+    isAnimationStep_ = false;
+    updateFlipTransform();
+  }
   applyPendingContentOffset();
+}
+
+bool ScrollViewComponentView::showsTransformItself(
+    const ViewProps& props) const {
+  return flipOf(props) != Flip{};
+}
+
+void ScrollViewComponentView::setFlip(bool flipX, bool flipY) {
+  if (flipX == flipX_ && flipY == flipY_) {
+    return;
+  }
+  GtkWidget* content = contentView_;
+  if (content != nullptr) {
+    g_object_ref(content);
+    detachContent();
+  }
+  flipX_ = flipX;
+  flipY_ = flipY;
+  if (content != nullptr) {
+    attachContent(content);
+    g_object_unref(content);
+  }
+}
+
+void ScrollViewComponentView::attachContent(GtkWidget* content) {
+  contentView_ = content;
+  if (!isFlipped()) {
+    gtk_viewport_set_child(viewport_, content);
+    return;
+  }
+  flipContainer_ = gtk_fixed_new();
+  gtk_widget_set_halign(flipContainer_, GTK_ALIGN_START);
+  gtk_widget_set_valign(flipContainer_, GTK_ALIGN_START);
+  gtk_viewport_set_child(viewport_, flipContainer_);
+  gtk_fixed_put(GTK_FIXED(flipContainer_), content, 0, 0);
+  flipSize_ = {};
+  updateFlipTransform();
+}
+
+void ScrollViewComponentView::detachContent() {
+  if (flipContainer_ != nullptr) {
+    gtk_fixed_remove(GTK_FIXED(flipContainer_), contentView_);
+    flipContainer_ = nullptr;
+  }
+  gtk_viewport_set_child(viewport_, nullptr);
+  contentView_ = nullptr;
+}
+
+void ScrollViewComponentView::updateFlipTransform() {
+  if (flipContainer_ == nullptr) {
+    return;
+  }
+  // Around the larger of the content and the view, so short content ends up at
+  // the view's far end, as in a view that is flipped whole.
+  const auto content = contentSize();
+  const auto& frame = layoutMetrics_.frame.size;
+  const Size size{
+      .width = std::ceil(std::max(content.width, frame.width)),
+      .height = std::ceil(std::max(content.height, frame.height))};
+  if (size == flipSize_) {
+    return;
+  }
+  flipSize_ = size;
+  const graphene_point_t origin{
+      flipX_ ? static_cast<float>(size.width) : 0,
+      flipY_ ? static_cast<float>(size.height) : 0};
+  GskTransform* transform = gsk_transform_scale(
+      gsk_transform_translate(nullptr, &origin),
+      flipX_ ? -1.0F : 1.0F,
+      flipY_ ? -1.0F : 1.0F);
+  gtk_fixed_set_child_transform(
+      GTK_FIXED(flipContainer_), contentView_, transform);
+  gsk_transform_unref(transform);
+}
+
+double ScrollViewComponentView::mirrored(
+    GtkAdjustment* adjustment,
+    double value,
+    bool flipped) {
+  if (!flipped) {
+    return value;
+  }
+  const double page = gtk_adjustment_get_page_size(adjustment);
+  return std::max(gtk_adjustment_get_upper(adjustment), page) - page - value;
 }
 
 void ScrollViewComponentView::handleCommand(
@@ -136,29 +256,35 @@ void ScrollViewComponentView::mountChild(RngtkView* child, int /*index*/) {
   gtk_widget_set_halign(GTK_WIDGET(child), GTK_ALIGN_START);
   gtk_widget_set_valign(GTK_WIDGET(child), GTK_ALIGN_START);
   setViewHasNoMinimumSize(child, true);
-  gtk_viewport_set_child(viewport_, GTK_WIDGET(child));
-  contentView_ = GTK_WIDGET(child);
+  attachContent(GTK_WIDGET(child));
 }
 
 void ScrollViewComponentView::unmountChild(RngtkView* child, int /*index*/) {
-  contentView_ = nullptr;
-  gtk_viewport_set_child(viewport_, nullptr);
+  detachContent();
   setViewHasNoMinimumSize(child, false);
   gtk_widget_set_halign(GTK_WIDGET(child), GTK_ALIGN_FILL);
   gtk_widget_set_valign(GTK_WIDGET(child), GTK_ALIGN_FILL);
 }
 
 Point ScrollViewComponentView::contentOffset() const {
+  GtkAdjustment* horizontal =
+      gtk_scrolled_window_get_hadjustment(scrolledWindow_);
+  GtkAdjustment* vertical =
+      gtk_scrolled_window_get_vadjustment(scrolledWindow_);
   return Point{
-      .x = static_cast<Float>(gtk_adjustment_get_value(
-          gtk_scrolled_window_get_hadjustment(scrolledWindow_))),
-      .y = static_cast<Float>(gtk_adjustment_get_value(
-          gtk_scrolled_window_get_vadjustment(scrolledWindow_)))};
+      .x = static_cast<Float>(
+          mirrored(horizontal, gtk_adjustment_get_value(horizontal), flipX_)),
+      .y = static_cast<Float>(
+          mirrored(vertical, gtk_adjustment_get_value(vertical), flipY_))};
 }
 
 Size ScrollViewComponentView::contentSize() const {
   if (state_) {
-    return state_->getData().contentBoundingRect.size;
+    // As the viewport rounds it, which a flipped view counts offsets from.
+    const auto size = state_->getData().contentBoundingRect.size;
+    return isFlipped()
+        ? Size{.width = std::ceil(size.width), .height = std::ceil(size.height)}
+        : size;
   }
   return Size{
       .width = static_cast<Float>(gtk_adjustment_get_upper(
@@ -169,7 +295,7 @@ Size ScrollViewComponentView::contentSize() const {
 
 Point ScrollViewComponentView::endOffset() const {
   const auto content = contentSize();
-  const auto& frame = layoutMetrics_.frame.size;
+  const auto frame = pageSize();
   return Point{
       .x = std::max<Float>(0, content.width - frame.width),
       .y = std::max<Float>(0, content.height - frame.height)};
@@ -216,9 +342,20 @@ void ScrollViewComponentView::stopScrollAnimation() {
   }
 }
 
+Size ScrollViewComponentView::pageSize() const {
+  const auto& frame = layoutMetrics_.frame.size;
+  return isFlipped()
+      ? Size{.width = std::ceil(frame.width), .height = std::ceil(frame.height)}
+      : frame;
+}
+
 void ScrollViewComponentView::scrollWithinContent(Point offset) {
   const auto content = contentSize();
-  const auto& frame = layoutMetrics_.frame.size;
+  const auto frame = pageSize();
+  const auto end = endOffset();
+  const auto value = [](Float offset, Float end, bool flipped) {
+    return flipped ? end - std::clamp<Float>(offset, 0, end) : offset;
+  };
   const auto configure =
       [](GtkAdjustment* adjustment, Float value, Float upper, Float page) {
         gtk_adjustment_configure(
@@ -232,12 +369,12 @@ void ScrollViewComponentView::scrollWithinContent(Point offset) {
       };
   configure(
       gtk_scrolled_window_get_hadjustment(scrolledWindow_),
-      offset.x,
+      value(offset.x, end.x, flipX_),
       content.width,
       frame.width);
   configure(
       gtk_scrolled_window_get_vadjustment(scrolledWindow_),
-      offset.y,
+      value(offset.y, end.y, flipY_),
       content.height,
       frame.height);
 }
@@ -281,13 +418,17 @@ gboolean ScrollViewComponentView::onScrollAnimationTick(
   const double eased = 1 - std::pow(1 - progress, 3);
   const auto& from = self->animationFrom_;
   const auto& to = self->animationTo_;
+  GtkAdjustment* horizontal =
+      gtk_scrolled_window_get_hadjustment(self->scrolledWindow_);
+  GtkAdjustment* vertical =
+      gtk_scrolled_window_get_vadjustment(self->scrolledWindow_);
   self->isAnimationStep_ = true;
   gtk_adjustment_set_value(
-      gtk_scrolled_window_get_hadjustment(self->scrolledWindow_),
-      from.x + (to.x - from.x) * eased);
+      horizontal,
+      mirrored(horizontal, from.x + (to.x - from.x) * eased, self->flipX_));
   gtk_adjustment_set_value(
-      gtk_scrolled_window_get_vadjustment(self->scrolledWindow_),
-      from.y + (to.y - from.y) * eased);
+      vertical,
+      mirrored(vertical, from.y + (to.y - from.y) * eased, self->flipY_));
   self->isAnimationStep_ = false;
   if (progress >= 1) {
     self->animationTickId_ = 0;
@@ -298,6 +439,11 @@ gboolean ScrollViewComponentView::onScrollAnimationTick(
 
 void ScrollViewComponentView::onScroll() {
   const auto offset = contentOffset();
+  // As a flipped view's new content moves the scrolled window, not the offset.
+  if (offset == lastOffset_) {
+    return;
+  }
+  lastOffset_ = offset;
   // Keeps the shadow tree's offset current, as iOS does, for layout
   // measurements of the content.
   if (state_) {

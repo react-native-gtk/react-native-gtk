@@ -4,6 +4,7 @@ import Accessibility from './screens/Accessibility';
 import Alerts from './screens/Alerts';
 import Animations from './screens/Animations';
 import Appearance from './screens/Appearance';
+import ChatLists from './screens/ChatLists';
 import Components from './screens/Components';
 import Buttons from './screens/Buttons';
 import Controls from './screens/Controls';
@@ -38,6 +39,7 @@ const screens = {
   Alerts,
   Animations,
   Appearance,
+  ChatLists,
   Components,
   Buttons,
   Controls,

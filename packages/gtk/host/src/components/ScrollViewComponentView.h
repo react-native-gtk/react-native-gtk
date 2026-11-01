@@ -27,6 +27,13 @@ class ScrollViewComponentView : public ComponentView,
   void handleCommand(const std::string& commandName, const folly::dynamic& args)
       override;
   void mountChild(RngtkView* child, int index) override;
+  // A flip, as an inverted list has, goes on the content, inside the scrolled
+  // window: to GTK, it scrolls as any list does, with its scrollbar where it
+  // belongs, and the wheel, the keys and touch going the way they look. Offsets
+  // still count as React Native's do, from the far end of the scrolled
+  // window's.
+  bool showsTransformItself(
+      const facebook::react::ViewProps& props) const override;
   void unmountChild(RngtkView* child, int index) override;
   void mountingTransactionWillMount(
       const facebook::react::MountingTransaction& transaction) override;
@@ -47,6 +54,8 @@ class ScrollViewComponentView : public ComponentView,
   // The content's size, as the shadow tree mounted last has it: the scrolled
   // window only knows it once GTK has allocated the viewport.
   facebook::react::Size contentSize() const;
+  // The view's size, as the scrolled window's page.
+  facebook::react::Size pageSize() const;
   // The offset that shows the end of the content.
   facebook::react::Point endOffset() const;
 
@@ -58,6 +67,16 @@ class ScrollViewComponentView : public ComponentView,
   void scrollTo(facebook::react::Point offset, bool animated);
   void scrollToEnd(bool animated);
   void stopScrollAnimation();
+  bool isFlipped() const {
+    return flipX_ || flipY_;
+  }
+  void setFlip(bool flipX, bool flipY);
+  void attachContent(GtkWidget* content);
+  void detachContent();
+  void updateFlipTransform();
+  // An offset as the scrolled window counts it from one as React Native does,
+  // and the reverse.
+  static double mirrored(GtkAdjustment* adjustment, double value, bool flipped);
   void clearFirstVisibleView();
   // Scrolls to the contentOffset prop, with the content's size from the shadow
   // tree, before GTK allocates the viewport, once the content is that large.
@@ -76,8 +95,15 @@ class ScrollViewComponentView : public ComponentView,
   GtkViewport* viewport_;
   bool horizontal_{false};
   bool scrollEnabled_{true};
-  // The content container, the viewport's child.
+  // The content container, the viewport's child, or in a flip the child of what
+  // shows it flipped, the viewport's.
   GtkWidget* contentView_{nullptr};
+  bool flipX_{false};
+  bool flipY_{false};
+  GtkWidget* flipContainer_{nullptr};
+  facebook::react::Size flipSize_;
+  // The offset onScroll last saw.
+  std::optional<facebook::react::Point> lastOffset_;
   // While a transaction mounts: what maintainVisibleContentPosition keeps in
   // place, with a reference, and its frame before.
   GtkWidget* firstVisibleView_{nullptr};

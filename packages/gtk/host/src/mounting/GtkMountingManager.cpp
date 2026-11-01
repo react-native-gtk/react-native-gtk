@@ -68,7 +68,12 @@ void GtkMountingManager::updateView(
     // Both depend on the layout: the borders resolve against its direction
     // and size, and the transform against its size.
     setViewStyle(view, resolveViewStyle(*props, layoutMetrics));
-    setViewTransform(view, resolveViewTransform(*props, layoutMetrics));
+    setViewTransform(
+        view,
+        descriptor.componentView &&
+                descriptor.componentView->showsTransformItself(*props)
+            ? nullptr
+            : resolveViewTransform(*props, layoutMetrics));
     if (propsChanged) {
       setViewPointerEvents(view, props->pointerEvents);
       setViewHitSlop(view, props->hitSlop);
