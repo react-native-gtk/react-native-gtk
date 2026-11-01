@@ -1,6 +1,6 @@
 import {HeartIcon} from '@react-native-gtk/icons';
 import {useEffect, useRef, useState} from 'react';
-import {FlatList, StyleSheet, Text, View} from 'react-native';
+import {FlatList, Image, StyleSheet, Text, View} from 'react-native';
 
 // What run.mts measures. The app asks its server what to render, reports when
 // it has shown it, and scrolls when the server says so. Times are the server's
@@ -8,7 +8,7 @@ import {FlatList, StyleSheet, Text, View} from 'react-native';
 const SERVER = 'http://127.0.0.1:48090';
 
 type Scenario = {
-  kind: 'empty' | 'views' | 'text' | 'icons' | 'list';
+  kind: 'empty' | 'views' | 'text' | 'icons' | 'list' | 'imageList';
   count: number;
 };
 
@@ -31,6 +31,7 @@ export default function App() {
   const scrolled = useRef(0);
   const rendered = useRef({first: 0, last: 0});
   const report = useRef({});
+  const imagesLoaded = useRef(0);
 
   useEffect(() => {
     post('ready', {jsNow: Date.now()}).then(next => {
@@ -53,7 +54,7 @@ export default function App() {
         let blankTicks = 0;
         await new Promise<void>(resolve => {
           const timer = setInterval(() => {
-            offset += 40;
+            offset += 20;
             list.current?.scrollToOffset({offset, animated: false});
             // Whether the rows on screen had been rendered yet.
             ticks++;
@@ -67,10 +68,13 @@ export default function App() {
                 scrolledTo: scrolled.current,
                 scrollTicks: ticks,
                 blankTicks,
+                imagesLoaded: imagesLoaded.current,
               };
               resolve();
             }
-          }, 16);
+            // Faster than any display refreshes, so every refresh has something
+            // new to show, and one that shows nothing was missed.
+          }, 8);
         });
       }
       await post('done', report.current);
@@ -111,6 +115,7 @@ export default function App() {
         </View>
       );
     case 'list':
+    case 'imageList':
       return (
         <FlatList
           ref={list}
@@ -134,7 +139,18 @@ export default function App() {
               };
             }
           }}
-          renderItem={({item}) => <Row item={item} />}
+          renderItem={({item}) => (
+            <Row
+              item={item}
+              onImageLoad={
+                scenario.kind === 'imageList'
+                  ? () => {
+                      imagesLoaded.current++;
+                    }
+                  : undefined
+              }
+            />
+          )}
         />
       );
   }
@@ -142,11 +158,20 @@ export default function App() {
 
 const ROW_HEIGHT = 72;
 
-// A row of a chat list: an avatar, a name and the last message.
-function Row({item}: {item: number}) {
+// A row of a chat list: an avatar, a name and the last message. The avatar is an
+// image of its own, from its own address, with `onImageLoad`.
+function Row({item, onImageLoad}: {item: number; onImageLoad?: () => void}) {
   return (
     <View style={styles.row}>
-      <View style={styles.avatar} />
+      {onImageLoad != null ? (
+        <Image
+          style={styles.avatar}
+          source={{uri: `${SERVER}/avatar?${item}`}}
+          onLoad={onImageLoad}
+        />
+      ) : (
+        <View style={styles.avatar} />
+      )}
       <View style={styles.rowText}>
         <Text style={styles.name} numberOfLines={1}>
           Contact {item}

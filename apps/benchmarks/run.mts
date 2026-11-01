@@ -10,7 +10,8 @@
  * --only      Runs the scenarios whose names have this in them.
  * --scroll    How long to scroll the long list, in milliseconds (default 5000).
  * --renderer  GSK_RENDERER (default: vulkan, on Mesa's software driver, as the
- *             screenshot tests). Headless, so frame times are not a GPU's.
+ *             screenshot tests). Headless, so frame times are not a GPU's or a
+ *             real display's: only --session's say what a person sees.
  * --session   Opens the windows on your desktop, with its GPU and GTK's own
  *             choice of renderer, rather than in a headless Weston. Keep them
  *             visible: a compositor doesn't draw hidden windows.
@@ -28,7 +29,7 @@ const option = (name: string, fallback: string) =>
 
 type Scenario = {
   name: string;
-  kind: 'empty' | 'views' | 'text' | 'icons' | 'list';
+  kind: 'empty' | 'views' | 'text' | 'icons' | 'list' | 'imageList';
   count: number;
   scrollMs?: number;
 };
@@ -44,6 +45,12 @@ const ALL_SCENARIOS: Scenario[] = [
   {name: '1,000 icons', kind: 'icons', count: 1000},
   {name: '5,000 icons', kind: 'icons', count: 5000},
   {name: 'list of 10,000 rows', kind: 'list', count: 10000, scrollMs: LONG_SCROLL_MS},
+  {
+    name: 'list of 10,000 rows with images',
+    kind: 'imageList',
+    count: 10000,
+    scrollMs: LONG_SCROLL_MS,
+  },
 ];
 
 const only = option('only', '');
@@ -57,6 +64,7 @@ const SETTLE_MS = 1000;
 const QUIET_MS = 100;
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const TICK_MS = 1000 / 100; // USER_HZ.
+const AVATAR = fs.readFileSync(path.join(ROOT, 'apps/tests/assets/photo.jpg'));
 
 const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const median = (values: number[]) =>
@@ -109,6 +117,75 @@ async function quietAfter(pid: number, since: number) {
   return lastBusy - since;
 }
 
+// A value at a share of its way through `sorted`.
+const percentile = (sorted: number[], share: number) =>
+  sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))] ?? 0;
+
+const ascending = (a: number, b: number) => a - b;
+
+// What the compositor reported of the frames the app painted, from what the app
+// saved: how many were presented, and the time between them. The display's
+// refresh interval is the compositor's word for it, which on a variable refresh
+// rate is what it can do at most. A frame's own time says nothing of how long it
+// took to reach the screen, as GDK predicts it from the frames before.
+function frameResults(framesFile: string): Result {
+  const [first, ...lines] = fs
+    .readFileSync(framesFile, 'utf8')
+    .trim()
+    .split('\n');
+  const frames = lines.map(line => {
+    const [counter, frameTime, presentationTime, refreshInterval] = line
+      .split(' ')
+      .map(Number);
+    return {counter, frameTime, presentationTime, refreshInterval};
+  });
+  const presented = frames.filter(frame => frame.presentationTime > 0);
+  const gapsInOrder = presented
+    .slice(1)
+    .map(
+      (frame, index) =>
+        (frame.presentationTime - presented[index].presentationTime) / 1000,
+    );
+  const gaps = [...gapsInOrder].sort(ascending);
+  const worst = gapsInOrder.indexOf(gaps[gaps.length - 1]);
+  // A compositor with a variable refresh rate, as Mutter, may not say.
+  const refreshMs =
+    percentile(
+      presented.map(frame => frame.refreshInterval).sort(ascending),
+      0.5,
+    ) / 1000 || percentile(gaps, 0.5);
+  const span =
+    presented.length > 1
+      ? presented[presented.length - 1].presentationTime -
+        presented[0].presentationTime
+      : 0;
+  return {
+    framesPainted: frames.length,
+    framesPresented: presented.length,
+    framesLost: Number(first.split(' ')[1]),
+    framesPerSecond: span > 0 ? ((presented.length - 1) * 1e6) / span : 0,
+    refreshMs,
+    presentGapP50: percentile(gaps, 0.5),
+    presentGapP95: percentile(gaps, 0.95),
+    presentGapP99: percentile(gaps, 0.99),
+    presentGapMax: gaps[gaps.length - 1] ?? 0,
+    // How far into the frames it came.
+    presentGapMaxAtMs:
+      worst >= 0
+        ? (presented[worst].presentationTime - presented[0].presentationTime) /
+          1000
+        : 0,
+    // Gaps of more than one refresh, which a person may see as a stutter.
+    stutters: gaps.filter(gap => gap > refreshMs * 1.5).length,
+    // Refreshes that showed nothing new, as every one had something to show.
+    refreshesMissed: gaps.reduce(
+      (missed, gap) =>
+        missed + (refreshMs > 0 ? Math.max(0, Math.round(gap / refreshMs) - 1) : 0),
+      0,
+    ),
+  };
+}
+
 function runScenario(
   executable: string,
   scenario: Scenario,
@@ -136,7 +213,11 @@ function runScenario(
           response.setHeader('Content-Type', 'application/json');
           response.end(JSON.stringify(value));
         };
-        if (request.url === '/ready') {
+        if (request.url?.startsWith('/avatar')) {
+          // Each row's own address, so each loads and decodes.
+          response.setHeader('Content-Type', 'image/jpeg');
+          response.end(AVATAR);
+        } else if (request.url === '/ready') {
           result.startMs = performance.now() - started;
           renderedAt = performance.now();
           reply({kind: scenario.kind, count: scenario.count});
@@ -166,23 +247,9 @@ function runScenario(
                   ((cpu - (scrollBefore[name] ?? 0)) / scenario.scrollMs) * 100;
               }
             }
+            // The app waits for the compositor's last reports before it saves.
             await pause(300);
-            const times = fs
-              .readFileSync(framesFile, 'utf8')
-              .trim()
-              .split('\n')
-              .map(Number);
-            const gaps = times
-              .slice(1)
-              .map((time, index) => (time - times[index]) / 1000)
-              .sort((a, b) => a - b);
-            const at = (share: number) =>
-              gaps[Math.min(gaps.length - 1, Math.floor(gaps.length * share))];
-            result.frames = times.length;
-            result.frameP50 = at(0.5);
-            result.frameP95 = at(0.95);
-            result.frameP99 = at(0.99);
-            result.frameMax = gaps[gaps.length - 1];
+            Object.assign(result, frameResults(framesFile));
             result.memoryAfterScrollMb = memoryMb(pid);
           }
           const reported = JSON.parse(body);
@@ -190,6 +257,7 @@ function runScenario(
             result.scrolledTo = reported.scrolledTo;
             result.blankTicks = reported.blankTicks;
             result.scrollTicks = reported.scrollTicks;
+            result.imagesLoaded = reported.imagesLoaded;
           }
           reply({});
           clearTimeout(timeout);
@@ -269,13 +337,21 @@ async function main() {
         await pause(300);
       }
       const keys = new Set(results.flatMap(result => Object.keys(result)));
+      // The median, but for what a single bad run must not hide.
+      const WORST_OF_RUNS = new Set([
+        'presentGapMax',
+        'presentGapP99',
+        'stutters',
+        'refreshesMissed',
+      ]);
       report[scenario.name] = Object.fromEntries(
-        [...keys].map(key => [
-          key,
-          Math.round(
-            median(results.map(result => result[key] ?? 0)) * 10,
-          ) / 10,
-        ]),
+        [...keys].map(key => {
+          const values = results.map(result => result[key] ?? 0);
+          const value = WORST_OF_RUNS.has(key)
+            ? Math.max(...values)
+            : median(values);
+          return [key, Math.round(value * 10) / 10];
+        }),
       );
       console.log(scenario.name, JSON.stringify(report[scenario.name]));
     }

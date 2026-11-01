@@ -51,7 +51,7 @@ committing it: a reference that shows a bug makes the bug the expected result.
 ## Benchmarks
 
 `apps/benchmarks` is an app that measures a release build: startup, memory, mounting many views,
-idle CPU, and scrolling a long list, with the time of every frame. It needs a release build:
+idle CPU, and scrolling a long list, with and without images. It needs a release build:
 
 ```sh
 cmake -S . -B build/release -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release
@@ -59,7 +59,17 @@ cmake --build build/release
 node apps/benchmarks/run.mts --renderer=cairo
 ```
 
-It runs headless, so its frame times are not a GPU's. Use it to compare builds.
+It runs headless, so its frame times are not a GPU's or a real display's. Use it to compare builds.
+With `--session`, it opens its windows on your desktop instead, which must stay visible, and says
+what a person sees.
+
+While the list scrolls, it records what the compositor reports for each frame the app paints, from
+GDK's frame timings, so it adds no frames of its own. The list always has something new to show, as
+it scrolls more often than any display refreshes, so a refresh that shows nothing was missed:
+`framesPerSecond`, the gaps between presented frames (`presentGapP50` to `presentGapMax`), `stutters`,
+the gaps longer than a refresh, and `refreshesMissed`. Over several runs, each is the median, but for
+the gaps' worst values, `stutters` and `refreshesMissed`, which are the worst run's. A compositor with
+a variable refresh rate may report no refresh interval, which then is the median gap.
 
 ## The CLI
 
