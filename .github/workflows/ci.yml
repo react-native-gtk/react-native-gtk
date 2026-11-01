@@ -47,6 +47,9 @@ jobs:
       - name: Type-check
         run: pnpm typecheck
 
+      - name: Test the CLI
+        run: pnpm test:cli
+
       - name: Test the router's matching
         run: pnpm test:router
 

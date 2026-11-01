@@ -128,6 +128,7 @@ To upgrade React Native, follow `guides/contributing.md`.
 | `pnpm typecheck` | Type-check the apps and the scripts |
 | `pnpm build:host` | Configure the repository's build the first time, then build the host and the apps (`cmake --build build/host -- -k 0` shows every failure) |
 | `pnpm test:host [SCENARIO…]` | Run the screenshot tests in a headless Weston; `--update` regenerates references; failures leave screenshots, diffs and logs in `apps/tests/build/results/` |
+| `pnpm test:cli` | Test what the CLI makes of an app's files: its configuration and its Flatpak manifest |
 | `pnpm test:icons` | Test the Babel plugin that keeps only the icons an app uses |
 | `pnpm test:router` | Test how the router makes routes of files and matches hrefs; how it navigates is the `router-conformance` scenario |
 | `pnpm start` | Start Metro for the playground (`pnpm --filter playground exec react-native start --no-interactive` without a terminal) |

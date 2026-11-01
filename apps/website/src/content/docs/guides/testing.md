@@ -61,6 +61,11 @@ node apps/benchmarks/run.mts --renderer=cairo
 
 It runs headless, so its frame times are not a GPU's. Use it to compare builds.
 
+## The CLI
+
+`pnpm test:cli` tests what the CLI makes of an app's files, in Node: its configuration and its Flatpak
+manifest, from a lockfile.
+
 ## The router
 
 `pnpm test:router` tests how the router makes routes of files and matches hrefs, in Node. The

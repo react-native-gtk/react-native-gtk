@@ -13,6 +13,7 @@
   },
   "include": [
     "packages/gtk/scripts/*.mts",
+    "packages/gtk/test/*.mts",
     "apps/tests/*.mts",
     "apps/website/scripts/*.ts"
   ]
