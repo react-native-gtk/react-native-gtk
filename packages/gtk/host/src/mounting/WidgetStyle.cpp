@@ -1,4 +1,4 @@
-#include "mounting/WidgetStyle.h"
+#include <rngtk/WidgetStyle.h>
 
 #include <unordered_map>
 

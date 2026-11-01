@@ -12,6 +12,7 @@ const config = {
     path.join(workspaceRoot, 'packages/gtk'),
     path.join(workspaceRoot, 'packages/adwaita'),
     path.join(workspaceRoot, 'packages/adwaita-navigation'),
+    path.join(workspaceRoot, 'packages/icons'),
   ],
 };
 

@@ -11,6 +11,7 @@
     "@react-native-gtk/adwaita": "workspace:*",
     "@react-native-gtk/adwaita-navigation": "workspace:*",
     "@react-native-gtk/gtk": "workspace:*",
+    "@react-native-gtk/icons": "workspace:*",
     "@react-native-gtk/router": "workspace:*",
     "@react-navigation/native": "catalog:",
     "react": "catalog:",

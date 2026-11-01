@@ -1,7 +1,7 @@
 #include "components/TextInputComponentView.h"
 
+#include <rngtk/WidgetStyle.h>
 #include "mounting/ViewPropsConversions.h"
-#include "mounting/WidgetStyle.h"
 
 #include <glog/logging.h>
 

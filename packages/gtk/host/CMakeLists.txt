@@ -80,6 +80,7 @@ add_library(rngtk_host STATIC
   src/components/ModalHostViewComponentView.cpp
   src/components/ParagraphComponentView.cpp
   src/components/ScrollViewComponentView.cpp
+  src/components/SvgComponentView.cpp
   src/components/SwitchComponentView.cpp
   src/components/SwitchShadowNode.cpp
   src/components/TextInputComponentView.cpp
@@ -97,6 +98,7 @@ add_library(rngtk_host STATIC
   src/modules/AppStateModule.cpp
   src/modules/AppearanceModule.cpp
   src/modules/ClipboardModule.cpp
+  src/modules/GtkIconsModule.cpp
   src/modules/DeviceInfoModule.cpp
   src/modules/ExceptionsManagerModule.cpp
   src/modules/LinkingModule.cpp

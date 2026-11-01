@@ -1,5 +1,6 @@
 module.exports = {
   presets: ['module:@react-native/babel-preset'],
+  plugins: ['@react-native-gtk/icons/babel'],
   overrides: [
     {
       // The platform package is a copy of react-native's JavaScript. In an

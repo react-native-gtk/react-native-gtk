@@ -9,6 +9,7 @@
 #include "components/ModalHostViewComponentView.h"
 #include "components/ParagraphComponentView.h"
 #include "components/ScrollViewComponentView.h"
+#include "components/SvgComponentView.h"
 #include "components/SwitchComponentView.h"
 #include "components/SwitchShadowNode.h"
 #include "components/TextInputComponentView.h"
@@ -21,6 +22,7 @@
 #include "modules/AppearanceModule.h"
 #include "modules/ClipboardModule.h"
 #include "modules/DeviceInfoModule.h"
+#include "modules/GtkIconsModule.h"
 #include "modules/LinkingModule.h"
 #include "modules/PlatformConstantsModule.h"
 #include "modules/StatusBarManagerModule.h"
@@ -125,6 +127,10 @@ const std::unordered_map<std::string_view, CreateModule>& coreModules() {
       {LinkingModule::kModuleName,
        [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
          return std::make_shared<LinkingModule>(context.jsInvoker());
+       }},
+      {GtkIconsModule::kModuleName,
+       [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
+         return std::make_shared<GtkIconsModule>(context.jsInvoker());
        }},
       {ClipboardModule::kModuleName,
        [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
@@ -250,6 +256,8 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
   });
   // What a Switch measures as until GTK has measured its own.
   SwitchShadowNode::setDefaultSize(SwitchComponentView::naturalSize());
+  registry.add<SvgComponentDescriptor>(
+      [](RngtkView* view) { return std::make_shared<SvgComponentView>(view); });
   registry.add<SwitchComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<SwitchComponentView>(view);
   });

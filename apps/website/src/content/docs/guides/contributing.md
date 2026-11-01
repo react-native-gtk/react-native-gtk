@@ -84,6 +84,21 @@ third-party libraries are pinned in `host/cmake/Dependencies.cmake`, with their 
 built with the CMake files in `host/cmake/third-party` where ReactAndroid has none that build
 on Linux.
 
+## Updating the icons
+
+`packages/icons` is generated from GNOME's Icon Development Kit, whose commit is at the top of
+`src/icons.ts`, and its generated files are committed:
+
+```sh
+git clone https://gitlab.gnome.org/Teams/Design/icon-development-kit.git
+node packages/icons/scripts/generate.mts icon-development-kit
+```
+
+It needs `glib-compile-resources`, as each icon is compiled to a GResource, which the app gives GTK
+from memory. It stops if two icons would have one component's name. It strips only what GTK has no use for, with
+SVGO's plugins named in the script: its others would drop what gives an icon its states and
+animations. Look at what `git diff` shows, as a removed icon breaks apps that use it.
+
 ## The prebuilt host
 
 Apps use `@react-native-gtk/host-linux-x64` rather than compiling the host: one shared library,

@@ -25,6 +25,8 @@ export type AdwaitaTabNavigationOptions = {
   // theme's icon with this name, and a number, such as unread messages.
   tabBarLabel?: string;
   tabBarIconName?: string;
+  // An icon of the icons package, rather than one the icon theme has.
+  tabBarIcon?: {iconName: string; addToTheme: () => void};
   tabBarBadge?: number;
   // Whether the screen has no tab while it isn't focused, for a screen only
   // navigating leads to.

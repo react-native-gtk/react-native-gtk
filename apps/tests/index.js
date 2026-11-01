@@ -6,6 +6,7 @@ import Animations from './screens/Animations';
 import Appearance from './screens/Appearance';
 import Components from './screens/Components';
 import Controls from './screens/Controls';
+import IconsGtk from './screens/IconsGtk';
 import DevSupport from './screens/DevSupport';
 import Drag from './screens/Drag';
 import Effects from './screens/Effects';
@@ -35,6 +36,7 @@ const screens = {
   Appearance,
   Components,
   Controls,
+  IconsGtk,
   DevSupport,
   Drag,
   Effects,

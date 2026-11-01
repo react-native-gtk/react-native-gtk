@@ -32,4 +32,7 @@ Look at the screenshot to check what you changed.
   `Slot`, `Link`, `Redirect`, `router`, `useRouter`, `useLocalSearchParams` and `usePathname`.
 - Routes are typed: `npm run typecheck` fails on an href with no route. Read a route's params with
   `useLocalSearchParams<'/notes/[id]'>()`.
+- `@react-native-gtk/icons` has GNOME's icons, under its names: `<LoupeIcon size={16} />`. They
+  follow the theme's text color. To find one, search `node_modules/@react-native-gtk/icons/icons.json`,
+  which has each icon's keywords. For a tab's or a sidebar row's, pass it as `tabBarIcon: LoupeIcon` or `sidebarIcon: LoupeIcon`.
 - Set a text color, following `useColorScheme()`: text is black unless you do.

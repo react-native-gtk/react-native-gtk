@@ -8,6 +8,7 @@ file-based routing.
 Its packages, under the `@react-native-gtk` scope: `@react-native-gtk/gtk`, the out-of-tree
 platform (`Platform.OS === 'gtk'`), which every app uses, `@react-native-gtk/adwaita`, libadwaita's
 components, `@react-native-gtk/adwaita-navigation`, React Navigation's navigators on its widgets,
+`@react-native-gtk/icons`, GNOME's symbolic icons,
 and `@react-native-gtk/router`, file-based routing on them. What works on any GTK desktop, such as GTK's own components, belongs in `gtk`; what is
 GNOME's, in `adwaita`.
 
@@ -30,6 +31,8 @@ scenarios and the development aids.
 | `packages/host-linux-x64`, `packages/gtk/scripts/package-prebuilt.mts` | The prebuilt host apps use rather than compiling it (`guides/contributing.md`) |
 | `packages/adwaita` | The Adwaita package |
 | `packages/adwaita-navigation` | The navigators on the Adwaita package's components, in JavaScript only |
+| `packages/gtk/svg` | `Svg`, GTK's own component, and what gives the host icons, which `@react-native-gtk/gtk/svg` exports |
+| `packages/icons` | GNOME's symbolic icons, in JavaScript only: compiled GResources `scripts/generate.mts` generates from its Icon Development Kit, and the Babel plugin that keeps only those an app uses |
 | `packages/router` | File-based routing on those navigators, with Expo Router's conventions |
 | `apps/playground`, `apps/tests` | The demo app, an Adwaita app, and the screenshot tests: their app, with the tests' native package, their Adwaita app (`apps/tests/adwaita`), and the Weston module for real input (`apps/tests/weston-input`) |
 | `CMakeLists.txt` | The repository's build: the host, and each app's `gtk/` project, built as any app's is |
@@ -87,7 +90,7 @@ The host:
 - Measure and draw text with the same Pango layout (`TextLayoutManager::createLayout`).
 - Decode images with glycin. Never use gdk-pixbuf, or GTK's loaders built on it.
 - Never send pointer enter, leave, over or out: React Native derives them.
-- Style GTK widgets through `WidgetStyle.h`, never with per-widget style providers.
+- Style GTK widgets through `rngtk/WidgetStyle.h`, never with per-widget style providers.
 - Never set `gtk-interface-color-scheme` in an Adwaita app: libadwaita's style manager does.
   The Adwaita package's API is capped at libadwaita 1.10.
 - Where upstream's JavaScript takes its iOS path on `gtk` (`Linking`, `Alert`), implement iOS's
@@ -125,6 +128,7 @@ To upgrade React Native, follow `guides/contributing.md`.
 | `pnpm typecheck` | Type-check the apps and the scripts |
 | `pnpm build:host` | Configure the repository's build the first time, then build the host and the apps (`cmake --build build/host -- -k 0` shows every failure) |
 | `pnpm test:host [SCENARIO…]` | Run the screenshot tests in a headless Weston; `--update` regenerates references; failures leave screenshots, diffs and logs in `apps/tests/build/results/` |
+| `pnpm test:icons` | Test the Babel plugin that keeps only the icons an app uses |
 | `pnpm test:router` | Test how the router makes routes of files and matches hrefs; how it navigates is the `router-conformance` scenario |
 | `pnpm start` | Start Metro for the playground (`pnpm --filter playground exec react-native start --no-interactive` without a terminal) |
 | `pnpm bundle:gtk` | Bundle the playground into `apps/playground/build/` |

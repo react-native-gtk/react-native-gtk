@@ -13,6 +13,7 @@
     "./setup-env": "./src/setup-env.js",
     "./unstable-internals-do-not-use": "./src/unstable-internals-do-not-use.js",
     "./src/fb_internal/*": "./src/fb_internal/*",
+    "./svg": "./svg/index.tsx",
     "./package.json": "./package.json"
   },
   "files": [
@@ -20,6 +21,7 @@
     "index.js.flow",
     "Libraries",
     "src",
+    "svg",
     "host",
     "cli",
     "template",

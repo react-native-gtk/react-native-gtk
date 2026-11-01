@@ -127,6 +127,7 @@ export default function AdwaitaSidebarView({
                 title,
                 sidebarLabel,
                 sidebarIconName,
+                sidebarIcon,
                 sidebarBadge,
                 sidebarStartsSection,
                 sidebarSectionTitle,
@@ -135,12 +136,13 @@ export default function AdwaitaSidebarView({
               if (sidebarHidden && route.key !== focusedRoute.key) {
                 return null;
               }
+              sidebarIcon?.addToTheme();
               return (
                 <ViewStackPage
                   key={route.key}
                   name={route.key}
                   title={sidebarLabel ?? title ?? route.name}
-                  iconName={sidebarIconName}
+                  iconName={sidebarIcon?.iconName ?? sidebarIconName}
                   badgeNumber={sidebarBadge}
                   startsSection={sidebarStartsSection}
                   sectionTitle={sidebarSectionTitle}>

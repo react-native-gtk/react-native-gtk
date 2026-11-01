@@ -26,6 +26,8 @@ export type AdwaitaSidebarNavigationOptions = {
   // unread messages.
   sidebarLabel?: string;
   sidebarIconName?: string;
+  // An icon of the icons package, rather than one the icon theme has.
+  sidebarIcon?: {iconName: string; addToTheme: () => void};
   sidebarBadge?: number;
   // Whether the screen has no row while it isn't focused, for a screen only
   // navigating leads to.

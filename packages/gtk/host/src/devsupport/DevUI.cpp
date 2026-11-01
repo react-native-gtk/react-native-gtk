@@ -1,7 +1,7 @@
 #include "devsupport/DevUI.h"
 
+#include <rngtk/WidgetStyle.h>
 #include "mounting/ViewPropsConversions.h"
-#include "mounting/WidgetStyle.h"
 #include "runtime/MainThread.h"
 
 namespace rngtk {

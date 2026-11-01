@@ -68,7 +68,7 @@ enough to start, and the result is a real GTK app, not a webview.
 | `@react-native-gtk/adwaita` | libadwaita's components |
 | `@react-native-gtk/adwaita-navigation` | React Navigation's navigators on them |
 | `@react-native-gtk/router` | File-based routing, with Expo Router's conventions |
-| Icons (planned) | GNOME's icons, imported like Lucide's and generated from its icon kit (CC0) |
+| `@react-native-gtk/icons` | GNOME's icons, imported like Lucide's and generated from its icon kit (CC0) |
 | Portals (planned) | Freedesktop's portals: files, notifications, opening URIs, background |
 | CLI | Creates a project and runs it, first checking the system |
 

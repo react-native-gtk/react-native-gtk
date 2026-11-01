@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@react-native-gtk/gtk": "workspace:*",
+    "@react-native-gtk/icons": "workspace:*",
     "react": "catalog:",
     "react-native": "catalog:"
   },

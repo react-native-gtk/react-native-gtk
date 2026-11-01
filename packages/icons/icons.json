@@ -1,0 +1,9761 @@
+[
+ {
+  "name": "3d-box",
+  "component": "ThreeDBoxIcon",
+  "keywords": "graphics box 3d inkscape",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "a-button",
+  "component": "AButtonIcon",
+  "keywords": "controller xbox button a",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "ac",
+  "component": "AcIcon",
+  "keywords": "alternating current power socket wall power",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "accessibility",
+  "component": "AccessibilityIcon",
+  "keywords": "wheelchair accessibility disabled a11y",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "adaptive",
+  "component": "AdaptiveIcon",
+  "keywords": "adw-adaptive-preview mobile cell tablet libadwaita",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "addressbook-new",
+  "component": "AddressbookNewIcon",
+  "keywords": "contacts new addressbook addressbook-new create ampersand email",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "addressbook",
+  "component": "AddressbookIcon",
+  "keywords": "ampersand at email addressbook contacts goa-panel x-office-address-book",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "adjust-exposure",
+  "component": "AdjustExposureIcon",
+  "keywords": "image adjust exposure lightness luminosity",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "ai-slop",
+  "component": "AiSlopIcon",
+  "keywords": "ai slop generative bullshit caught stealing",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "ai",
+  "component": "AiIcon",
+  "keywords": "ai artificial intelligence llm generate hallucinate",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "airplane-no",
+  "component": "AirplaneNoIcon",
+  "keywords": "airplane-mode-disabled",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "airplane",
+  "component": "AirplaneIcon",
+  "keywords": "airplane-mode",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "alarm-clock",
+  "component": "AlarmClockIcon",
+  "keywords": "clock alarm clock-alarm adw libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "align-fill-horizontal",
+  "component": "AlignFillHorizontalIcon",
+  "keywords": "gtk expand horizontal align fill align-fill-horizontal",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "align-fill-vertical",
+  "component": "AlignFillVerticalIcon",
+  "keywords": "gtk expand vertical align fill align-fill-vertical",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "analog-stick-down",
+  "component": "AnalogStickDownIcon",
+  "keywords": "controller input analog stick down",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "analog-stick-left",
+  "component": "AnalogStickLeftIcon",
+  "keywords": "controller input analog stick left",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "analog-stick-right",
+  "component": "AnalogStickRightIcon",
+  "keywords": "controller input analog stick right",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "analog-stick-up",
+  "component": "AnalogStickUpIcon",
+  "keywords": "controller input analog stick up",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "analog-stick",
+  "component": "AnalogStickIcon",
+  "keywords": "",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "analysis",
+  "component": "AnalysisIcon",
+  "keywords": "data analysis engineering dataset graph loupe",
+  "states": [
+   "outline",
+   "state5",
+   "empty"
+  ]
+ },
+ {
+  "name": "analyze",
+  "component": "AnalyzeIcon",
+  "keywords": "analyze graph linear",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "anchor",
+  "component": "AnchorIcon",
+  "keywords": "anchor link",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "api",
+  "component": "ApiIcon",
+  "keywords": "api code interoperability library program",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "app-grid-large",
+  "component": "AppGridLargeIcon",
+  "keywords": "view-app-grid dots apps launcher large four-by-four",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "app-grid",
+  "component": "AppGridIcon",
+  "keywords": "view-app-grid dots apps launcher input-dialpad",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "appearance",
+  "component": "AppearanceIcon",
+  "keywords": "brush display monitor preferences-desktop-appearance",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "applause",
+  "component": "ApplauseIcon",
+  "keywords": "applause hands clap bravo praise ovation",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "approximate",
+  "component": "ApproximateIcon",
+  "keywords": "fuzzy nearly almost translation approximate",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "apps",
+  "component": "AppsIcon",
+  "keywords": "apps flathub preferences-desktop-apps",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "archive-extract",
+  "component": "ArchiveExtractIcon",
+  "keywords": "box package package-x-generic archive extract arrow",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "armchair",
+  "component": "ArmchairIcon",
+  "keywords": "furniture comfy armchair tv entertainment",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "arrow-big-down",
+  "component": "ArrowBigDownIcon",
+  "keywords": "pan-down arrow disclose-arrow-down go-down",
+  "states": []
+ },
+ {
+  "name": "arrow-big-left",
+  "component": "ArrowBigLeftIcon",
+  "keywords": "pan-left arrow left start pan-start disclose-arrow-left go-previous",
+  "states": []
+ },
+ {
+  "name": "arrow-big-right",
+  "component": "ArrowBigRightIcon",
+  "keywords": "pan-right pan-end arrow disclose-arrow-right disclose-arrow-end go-next",
+  "states": []
+ },
+ {
+  "name": "arrow-big-up",
+  "component": "ArrowBigUpIcon",
+  "keywords": "pan-up arrow disclose-arrow-up go-up",
+  "states": []
+ },
+ {
+  "name": "arrow-clockwise",
+  "component": "ArrowClockwiseIcon",
+  "keywords": "view-refresh reload round arrow clockwise",
+  "states": []
+ },
+ {
+  "name": "arrow-counterclockwise",
+  "component": "ArrowCounterclockwiseIcon",
+  "keywords": "view-refresh reload round arrow counter clockwise counterclockwise",
+  "states": []
+ },
+ {
+  "name": "arrow-left-10",
+  "component": "ArrowLeft10Icon",
+  "keywords": "arrow right 10 skip media skip-forward-10",
+  "states": []
+ },
+ {
+  "name": "arrow-medium-down",
+  "component": "ArrowMediumDownIcon",
+  "keywords": "pan-down arrow disclose-arrow-down go-down",
+  "states": []
+ },
+ {
+  "name": "arrow-medium-left",
+  "component": "ArrowMediumLeftIcon",
+  "keywords": "pan-left arrow left start pan-start disclose-arrow-left go-previous",
+  "states": []
+ },
+ {
+  "name": "arrow-medium-right",
+  "component": "ArrowMediumRightIcon",
+  "keywords": "pan-right pan-end arrow disclose-arrow-right disclose-arrow-end go-next",
+  "states": []
+ },
+ {
+  "name": "arrow-medium-up",
+  "component": "ArrowMediumUpIcon",
+  "keywords": "pan-up arrow disclose-arrow-up go-up",
+  "states": []
+ },
+ {
+  "name": "arrow-right-10",
+  "component": "ArrowRight10Icon",
+  "keywords": "arrow right 10 skip media skip-forward-10",
+  "states": []
+ },
+ {
+  "name": "arrow-small-down",
+  "component": "ArrowSmallDownIcon",
+  "keywords": "pan-down arrow disclose-arrow-down go-down",
+  "states": []
+ },
+ {
+  "name": "arrow-small-left",
+  "component": "ArrowSmallLeftIcon",
+  "keywords": "pan-left arrow left start pan-start disclose-arrow-left go-previous",
+  "states": []
+ },
+ {
+  "name": "arrow-small-right",
+  "component": "ArrowSmallRightIcon",
+  "keywords": "pan-right pan-end arrow disclose-arrow-right disclose-arrow-end go-next",
+  "states": []
+ },
+ {
+  "name": "arrow-small-up",
+  "component": "ArrowSmallUpIcon",
+  "keywords": "pan-up arrow disclose-arrow-up go-up",
+  "states": []
+ },
+ {
+  "name": "arrow-stack",
+  "component": "ArrowStackIcon",
+  "keywords": "arrow stack focus-legacy-systray",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "arrow-tiny-down",
+  "component": "ArrowTinyDownIcon",
+  "keywords": "pan-down arrow disclose-arrow-down go-down",
+  "states": []
+ },
+ {
+  "name": "arrow-tiny-left",
+  "component": "ArrowTinyLeftIcon",
+  "keywords": "pan-left arrow left start pan-start disclose-arrow-left go-previous",
+  "states": []
+ },
+ {
+  "name": "arrow-tiny-right",
+  "component": "ArrowTinyRightIcon",
+  "keywords": "pan-right pan-end arrow disclose-arrow-right disclose-arrow-end go-next",
+  "states": []
+ },
+ {
+  "name": "arrow-tiny-up",
+  "component": "ArrowTinyUpIcon",
+  "keywords": "pan-up arrow disclose-arrow-up go-up",
+  "states": []
+ },
+ {
+  "name": "arrows-bidirectional",
+  "component": "ArrowsBidirectionalIcon",
+  "keywords": "network-transmit-receive arrow direction",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "arrows-circle-rotated",
+  "component": "ArrowsCircleRotatedIcon",
+  "keywords": "view-refresh refresh reload round arrow clockwise update",
+  "states": []
+ },
+ {
+  "name": "arrows-circle",
+  "component": "ArrowsCircleIcon",
+  "keywords": "view-refresh refresh reload round arrow clockwise update",
+  "states": []
+ },
+ {
+  "name": "arrows-horizontal",
+  "component": "ArrowsHorizontalIcon",
+  "keywords": "object-flip-horizontal arrow mirror",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "arrows-left",
+  "component": "ArrowsLeftIcon",
+  "keywords": "network-receive arrow direction",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "arrows-none",
+  "component": "ArrowsNoneIcon",
+  "keywords": "network-idle arrow direction",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "arrows-oneway",
+  "component": "ArrowsOnewayIcon",
+  "keywords": "network-error arrow direction sync network-error",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "arrows-pipe",
+  "component": "ArrowsPipeIcon",
+  "keywords": "proxy arrow wall firewall settings-proxy",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "arrows-question",
+  "component": "ArrowsQuestionIcon",
+  "keywords": "network-no-route arrow",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "arrows-right",
+  "component": "ArrowsRightIcon",
+  "keywords": "network-transmit arrow direction",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "arrows-vertical",
+  "component": "ArrowsVerticalIcon",
+  "keywords": "object-flip-vertical arrow mirror",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "arrows-x",
+  "component": "ArrowsXIcon",
+  "keywords": "network-offline arrow",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "atom",
+  "component": "AtomIcon",
+  "keywords": "atom macro microscopic",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "attachment",
+  "component": "AttachmentIcon",
+  "keywords": "office paperclip mail-attachment",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "award",
+  "component": "AwardIcon",
+  "keywords": "award price medal certificate",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "axes-four-quadrants",
+  "component": "AxesFourQuadrantsIcon",
+  "keywords": "graph quadrants four axis axes",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "axes-one-quadrant",
+  "component": "AxesOneQuadrantIcon",
+  "keywords": "graph axis axes one quadrant",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "axis-four-quadrants",
+  "component": "AxisFourQuadrantsIcon",
+  "keywords": "graph function coordinates axis axis-four-quadrants",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "axis-log-horizontal",
+  "component": "AxisLogHorizontalIcon",
+  "keywords": "graph function coordinates dataviz science logarithm axis-log-horizontal",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "axis-log-vertical",
+  "component": "AxisLogVerticalIcon",
+  "keywords": "graph function coordinates dataviz science logarithm axis-log-vertical",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "axis-one-quadrant",
+  "component": "AxisOneQuadrantIcon",
+  "keywords": "graph function coordinates axis axis-one-quadrant",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "b-button",
+  "component": "BButtonIcon",
+  "keywords": "controller button B xbox",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "bank",
+  "component": "BankIcon",
+  "keywords": "bank finance building central money currency gnome-maps",
+  "states": []
+ },
+ {
+  "name": "banner",
+  "component": "BannerIcon",
+  "keywords": "adw banner widget-banner",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "bar",
+  "component": "BarIcon",
+  "keywords": "alcohol  glass olive digestive aperitive bar gnome-maps",
+  "states": []
+ },
+ {
+  "name": "barbecue",
+  "component": "BarbecueIcon",
+  "keywords": "grill barbecue gnome-maps burger chicken hotdog gnome-maps",
+  "states": []
+ },
+ {
+  "name": "barber",
+  "component": "BarberIcon",
+  "keywords": "hair cut hairdresser barber gnome-maps",
+  "states": []
+ },
+ {
+  "name": "base-down-arrow",
+  "component": "BaseDownArrowIcon",
+  "keywords": "branch version control git pull fetch",
+  "states": []
+ },
+ {
+  "name": "base-up-arrow",
+  "component": "BaseUpArrowIcon",
+  "keywords": "branch version control git push",
+  "states": []
+ },
+ {
+  "name": "baseline-middle",
+  "component": "BaselineMiddleIcon",
+  "keywords": "gtk align baseline middle center baseline-middle",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "baseline-on",
+  "component": "BaselineOnIcon",
+  "keywords": "gtk align baseline baseline-on",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-0-ch",
+  "component": "Battery0ChIcon",
+  "keywords": "battery battery-0-charging battery-empty-charging empty",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-0-plugged",
+  "component": "Battery0PluggedIcon",
+  "keywords": "battery battery-level-0-plugged-in battery-empty-plugged-in",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-10-ch",
+  "component": "Battery10ChIcon",
+  "keywords": "battery battery-level-10-charging battery-caution-charging",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-10-plugged",
+  "component": "Battery10PluggedIcon",
+  "keywords": "battery battery-level-10-plugged-in",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-10",
+  "component": "Battery10Icon",
+  "keywords": "battery battery-level-10 exclamation mark",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-100-ch",
+  "component": "Battery100ChIcon",
+  "keywords": "battery battery-level-100-charging battery-full-charging",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-100-plugged",
+  "component": "Battery100PluggedIcon",
+  "keywords": "battery battery-level-100-plugged-in battery-full-plugged-in",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-100",
+  "component": "Battery100Icon",
+  "keywords": "battery battery-level-100 battery-full",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-20-ch",
+  "component": "Battery20ChIcon",
+  "keywords": "battery battery-level-20-charging battery-low-charging",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-20-plugged",
+  "component": "Battery20PluggedIcon",
+  "keywords": "battery battery-level-20-plugged-in",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-20",
+  "component": "Battery20Icon",
+  "keywords": "battery battery-level-20 battery-low",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-30-ch",
+  "component": "Battery30ChIcon",
+  "keywords": "battery battery-level-30-charging",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-30-plugged",
+  "component": "Battery30PluggedIcon",
+  "keywords": "battery battery-level-30-plugged-in",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-30",
+  "component": "Battery30Icon",
+  "keywords": "battery battery-level-30",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-40-ch",
+  "component": "Battery40ChIcon",
+  "keywords": "battery battery-level-40-charging",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-40-plugged",
+  "component": "Battery40PluggedIcon",
+  "keywords": "battery battery-level-40-plugged-in",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-40",
+  "component": "Battery40Icon",
+  "keywords": "battery battery-level-40",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-50-ch",
+  "component": "Battery50ChIcon",
+  "keywords": "battery battery-level-50-charging",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-50-plugged",
+  "component": "Battery50PluggedIcon",
+  "keywords": "battery battery-level-50-plugged-in",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-50",
+  "component": "Battery50Icon",
+  "keywords": "battery battery-level-50",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-60-ch",
+  "component": "Battery60ChIcon",
+  "keywords": "battery battery-level-60-charging battery-good-charging",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-60-plugged",
+  "component": "Battery60PluggedIcon",
+  "keywords": "battery battery-level-60-plugged-in",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-60",
+  "component": "Battery60Icon",
+  "keywords": "battery battery-level-60 battery-good",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-70-ch",
+  "component": "Battery70ChIcon",
+  "keywords": "battery battery-level-70-charging",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-70-plugged",
+  "component": "Battery70PluggedIcon",
+  "keywords": "battery battery-level-70-plugged-in",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-70",
+  "component": "Battery70Icon",
+  "keywords": "battery battery-level-70",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-80-ch",
+  "component": "Battery80ChIcon",
+  "keywords": "battery battery-level-80-charging",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-80-plugged",
+  "component": "Battery80PluggedIcon",
+  "keywords": "battery battery-level-80-plugged-in",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-80",
+  "component": "Battery80Icon",
+  "keywords": "battery battery-level-50",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-90-ch",
+  "component": "Battery90ChIcon",
+  "keywords": "battery battery-level-90-charging",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-90-plugged",
+  "component": "Battery90PluggedIcon",
+  "keywords": "battery battery-level-90-plugged-in",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-90",
+  "component": "Battery90Icon",
+  "keywords": "battery battery-level-90",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-bolt",
+  "component": "BatteryBoltIcon",
+  "keywords": "ac-adapter battery bolt battery-full-charged",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-empty",
+  "component": "BatteryEmptyIcon",
+  "keywords": "battery battery-empty exclamation mark battery-level-0",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-exclamation",
+  "component": "BatteryExclamationIcon",
+  "keywords": "battery battery-caution exclamation mark",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-flat-charging",
+  "component": "BatteryFlatChargingIcon",
+  "keywords": "battery laying flat horizontal lipo liion charging bolt electricity ac mains charging",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-flat",
+  "component": "BatteryFlatIcon",
+  "keywords": "battery laying flat horizontal lipo liion",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-question",
+  "component": "BatteryQuestionIcon",
+  "keywords": "battery battery-missing battery-question-mark",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery-x",
+  "component": "BatteryXIcon",
+  "keywords": "battery battery-action error problem",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "battery",
+  "component": "BatteryIcon",
+  "keywords": "battery battery-full",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "beaker",
+  "component": "BeakerIcon",
+  "keywords": "applications-science chemistry glass beaker",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "bed",
+  "component": "BedIcon",
+  "keywords": "bed sleep health accommodation gnome-maps",
+  "states": []
+ },
+ {
+  "name": "beehive",
+  "component": "BeehiveIcon",
+  "keywords": "bee beehive hive swarm",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "bell-no",
+  "component": "BellNoIcon",
+  "keywords": "bell sound alarm notifications-disabled do-not-disturb dnd",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "bell",
+  "component": "BellIcon",
+  "keywords": "bell sound alarm noise ring preferences-system-notifications adw widget-toast libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "bench",
+  "component": "BenchIcon",
+  "keywords": "bench park sit gnome-maps",
+  "states": []
+ },
+ {
+  "name": "bicycle-parking",
+  "component": "BicycleParkingIcon",
+  "keywords": "transport bike bicycle parking bicycle-parking gnome-maps",
+  "states": []
+ },
+ {
+  "name": "bicycle",
+  "component": "BicycleIcon",
+  "keywords": "bicycle bike twowheeler",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "big-square",
+  "component": "BigSquareIcon",
+  "keywords": "window-maximize square inkscape",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "blind",
+  "component": "BlindIcon",
+  "keywords": "vision impairment blind",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "blocks",
+  "component": "BlocksIcon",
+  "keywords": "preferences-desktop-multitasking switching window multitasking preferences-window-layout adw libadwaita",
+  "states": [
+   "outline",
+   "state5",
+   "empty"
+  ]
+ },
+ {
+  "name": "bluetooth-bar",
+  "component": "BluetoothBarIcon",
+  "keywords": "bluetooth-hardware-disabled",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "bluetooth-dots",
+  "component": "BluetoothDotsIcon",
+  "keywords": "bluetooth-acquiring device radio wireless",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "bluetooth-no",
+  "component": "BluetoothNoIcon",
+  "keywords": "bluetooth-disabled device radio wireless bluetooth-active",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "bluetooth-x",
+  "component": "BluetoothXIcon",
+  "keywords": "bluetooth-disaconnected unavailable x",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "bluetooth",
+  "component": "BluetoothIcon",
+  "keywords": "bluetooth device radio wireless bluetooth-active",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "book",
+  "component": "BookIcon",
+  "keywords": "book manual closed help",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "bookmark-new",
+  "component": "BookmarkNewIcon",
+  "keywords": "",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "bookmark",
+  "component": "BookmarkIcon",
+  "keywords": "user-bookmarks libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "boolean",
+  "component": "BooleanIcon",
+  "keywords": "graphics boolean union difference cut division exclusion difference union combine inkscape",
+  "states": [
+   "outline",
+   "state6",
+   "empty"
+  ]
+ },
+ {
+  "name": "bottom-sheet",
+  "component": "BottomSheetIcon",
+  "keywords": "adw widget-bottom-sheet libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "bounce",
+  "component": "BounceIcon",
+  "keywords": "accessibility a11y bounce keys animations adw libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "box-arrow",
+  "component": "BoxArrowIcon",
+  "keywords": "git gitte stash box arrow apply",
+  "states": []
+ },
+ {
+  "name": "box",
+  "component": "BoxIcon",
+  "keywords": "atom macro microscopic box stash git",
+  "states": []
+ },
+ {
+  "name": "boxing-glove",
+  "component": "BoxingGloveIcon",
+  "keywords": "box boxing glove knockout",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "brain-augmented",
+  "component": "BrainAugmentedIcon",
+  "keywords": "body brain head iq think thinking mind augmented ai brain-augmented",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "brain",
+  "component": "BrainIcon",
+  "keywords": "body head iq think thinking mind brain",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "branch-arrow",
+  "component": "BranchArrowIcon",
+  "keywords": "branch version control git svn branch-arrow",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "branch-compare-arrows",
+  "component": "BranchCompareArrowsIcon",
+  "keywords": "branch comparison version control git svn branch-compare-arrows",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "branch-compare",
+  "component": "BranchCompareIcon",
+  "keywords": "branch comparison version control git svn branch-compare",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "branch-deleted",
+  "component": "BranchDeletedIcon",
+  "keywords": "branch removed deleted version control git svn branch-deleted",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "branch-fork",
+  "component": "BranchForkIcon",
+  "keywords": "fork forked version control git svn branch-fork",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "branch",
+  "component": "BranchIcon",
+  "keywords": "version control git svn branch",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "bread",
+  "component": "BreadIcon",
+  "keywords": "bread loaf bakery baked gnome-maps",
+  "states": []
+ },
+ {
+  "name": "bricks",
+  "component": "BricksIcon",
+  "keywords": "build bricks CI build infra",
+  "states": []
+ },
+ {
+  "name": "briefcase",
+  "component": "BriefcaseIcon",
+  "keywords": "travel case briefcase gnome-maps",
+  "states": []
+ },
+ {
+  "name": "brush",
+  "component": "BrushIcon",
+  "keywords": "brush graphics path paintbrush",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "bucket-fill",
+  "component": "BucketFillIcon",
+  "keywords": "bucket fill area graphics paint inkscape",
+  "states": [
+   "outline",
+   "state2",
+   "empty"
+  ]
+ },
+ {
+  "name": "bug",
+  "component": "BugIcon",
+  "keywords": "issue bug bugzilla gitlab file error crash insect workitem git gitlab github",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "building",
+  "component": "BuildingIcon",
+  "keywords": "building house block flats gnome-maps",
+  "states": []
+ },
+ {
+  "name": "burger",
+  "component": "BurgerIcon",
+  "keywords": "food meat ground beef burger",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "bus",
+  "component": "BusIcon",
+  "keywords": "vehicle public transport bus gnome-maps",
+  "states": []
+ },
+ {
+  "name": "butt-no",
+  "component": "ButtNoIcon",
+  "keywords": "butt naked rating nudity",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "butt",
+  "component": "ButtIcon",
+  "keywords": "butt naked rating nudity",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "button",
+  "component": "ButtonIcon",
+  "keywords": "clothing button",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "buttons",
+  "component": "ButtonsIcon",
+  "keywords": "shirt buttons",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cable-car",
+  "component": "CableCarIcon",
+  "keywords": "cable car gondola gnome-maps",
+  "states": []
+ },
+ {
+  "name": "cablecar-ground",
+  "component": "CablecarGroundIcon",
+  "keywords": "cable car rail gnome-maps",
+  "states": []
+ },
+ {
+  "name": "cactus",
+  "component": "CactusIcon",
+  "keywords": "cactus desert",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "cake-candles",
+  "component": "CakeCandlesIcon",
+  "keywords": "cake sweet candles anniversary gnome-maps",
+  "states": []
+ },
+ {
+  "name": "cake",
+  "component": "CakeIcon",
+  "keywords": "sugar sweet cake cakeisalie yum",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "calculator",
+  "component": "CalculatorIcon",
+  "keywords": "accessories-calculator",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "calendar",
+  "component": "CalendarIcon",
+  "keywords": "calendar x-office-calendar",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "call-missed",
+  "component": "CallMissedIcon",
+  "keywords": "call phone unreachable busy call-missed",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "call",
+  "component": "CallIcon",
+  "keywords": "call phone call-start initiate free phonecall",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "camera-bar",
+  "component": "CameraBarIcon",
+  "keywords": "camera-photo dslr",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "camera-exposure",
+  "component": "CameraExposureIcon",
+  "keywords": "camera-photo exposure exp",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "camera-flash-auto",
+  "component": "CameraFlashAutoIcon",
+  "keywords": "camera-photo dslr flsh strobe strobist auto automatic light",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "camera-flash-no",
+  "component": "CameraFlashNoIcon",
+  "keywords": "camera-photo dslr flash disabled strobe",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "camera-flash",
+  "component": "CameraFlashIcon",
+  "keywords": "camera-photo dslr flsh strobe strobist",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "camera-focus",
+  "component": "CameraFocusIcon",
+  "keywords": "photography camera-focus",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "camera-grid",
+  "component": "CameraGridIcon",
+  "keywords": "photography camera-grid",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "camera-iso-alt",
+  "component": "CameraIsoAltIcon",
+  "keywords": "photography camera-iso-alt",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "camera-no",
+  "component": "CameraNoIcon",
+  "keywords": "camera-photo camera-disabled dslr",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "camera-shutter",
+  "component": "CameraShutterIcon",
+  "keywords": "camera-photo dslr shutter aperture lens",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "camera",
+  "component": "CameraIcon",
+  "keywords": "camera-photo dslr libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cameras-switch",
+  "component": "CamerasSwitchIcon",
+  "keywords": "camera multicam switch camera-switch video",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cameras",
+  "component": "CamerasIcon",
+  "keywords": "camera multicam switch camera-switch video",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "candle",
+  "component": "CandleIcon",
+  "keywords": "light candle fire",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "caps-lock",
+  "component": "CapsLockIcon",
+  "keywords": "caps lock allcaps",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "car-electric",
+  "component": "CarElectricIcon",
+  "keywords": "car travel transport route category emoji-travel ev electric charge",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "car-side",
+  "component": "CarSideIcon",
+  "keywords": "car vehicle ice combustion engine internal",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "car",
+  "component": "CarIcon",
+  "keywords": "car travel transport route category emoji-travel",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "carousel",
+  "component": "CarouselIcon",
+  "keywords": "adw widget-carousel image libadwaita",
+  "states": [
+   "outline",
+   "state9",
+   "empty"
+  ]
+ },
+ {
+  "name": "carrot",
+  "component": "CarrotIcon",
+  "keywords": "vegetable food carrot",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "cat",
+  "component": "CatIcon",
+  "keywords": "cat sleeping cat-sleeping",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "catlog",
+  "component": "CatlogIcon",
+  "keywords": "book open pages catalog",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cc",
+  "component": "CcIcon",
+  "keywords": "creative commons cc",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cd",
+  "component": "CdIcon",
+  "keywords": "media-optical-cd media-optical-cd-audio media-optical-dvd media-optical-bd drive-optical media-optical laser disc dvd bluray cd",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cellular-bar-rtl",
+  "component": "CellularBarRtlIcon",
+  "keywords": "cellular-bar-rtl network-cellular-hardware-disabled-rtl",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cellular-bar",
+  "component": "CellularBarIcon",
+  "keywords": "cellular-bar network-cellular-hardware-disabled",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cellular-disabled-rtl",
+  "component": "CellularDisabledRtlIcon",
+  "keywords": "network-cellular-disabled-rtl",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "cellular-disabled",
+  "component": "CellularDisabledIcon",
+  "keywords": "network-cellular-disabled",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "cellular-no-rtl",
+  "component": "CellularNoRtlIcon",
+  "keywords": "cellylar-no-rtl network-cellular-offline-rtl",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "cellular-no",
+  "component": "CellularNoIcon",
+  "keywords": "cellylar-no network-cellular-offline",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "cellular-question-rtl",
+  "component": "CellularQuestionRtlIcon",
+  "keywords": "network-cellular-no-route-rtl",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cellular-question",
+  "component": "CellularQuestionIcon",
+  "keywords": "network-cellular-no-route",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "center-on-page-horizontal",
+  "component": "CenterOnPageHorizontalIcon",
+  "keywords": "page print orientation center page horizontal center-on-page-horizontal",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "center-on-page-vertical",
+  "component": "CenterOnPageVerticalIcon",
+  "keywords": "page print orientation portrait center page vertical center-on-page-vertical",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "center",
+  "component": "CenterIcon",
+  "keywords": "graph function center",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "certificate-seal",
+  "component": "CertificateSealIcon",
+  "keywords": "certificate seal authenticity medal",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "certificate",
+  "component": "CertificateIcon",
+  "keywords": "application-certificate gpg sign signature pgp authority tamper valid medal",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "chain-link",
+  "component": "ChainLinkIcon",
+  "keywords": "chain chain-link",
+  "states": []
+ },
+ {
+  "name": "character-map",
+  "component": "CharacterMapIcon",
+  "keywords": "key accent accessories-character-map",
+  "states": [
+   "outline",
+   "state2",
+   "empty"
+  ]
+ },
+ {
+  "name": "charge",
+  "component": "ChargeIcon",
+  "keywords": "electricity ac power status on charge",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "chat-bubble-arrow",
+  "component": "ChatBubbleArrowIcon",
+  "keywords": "chat bubble user-away",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "chat-bubble-clock",
+  "component": "ChatBubbleClockIcon",
+  "keywords": "chat bubble user-idle",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "chat-bubble-dots",
+  "component": "ChatBubbleDotsIcon",
+  "keywords": "chat bubble talk instan messenger talk user-status-pending",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "chat-bubble-faint",
+  "component": "ChatBubbleFaintIcon",
+  "keywords": "chat bubble talk instan messenger talk user-invisible",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "chat-bubble-minus",
+  "component": "ChatBubbleMinusIcon",
+  "keywords": "chat bubble user-busy",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "chat-bubble-x",
+  "component": "ChatBubbleXIcon",
+  "keywords": "chat bubble talk instan messenger talk user-offline",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "chat-bubble",
+  "component": "ChatBubbleIcon",
+  "keywords": "chat bubble talk instan messenger talk user-available",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "chat-new",
+  "component": "ChatNewIcon",
+  "keywords": "chat bubble talk instan messenger talk chat-message-new",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "checkbox",
+  "component": "CheckboxIcon",
+  "keywords": "checkbox checkbox-checked checkbox-mixed",
+  "states": [
+   "outline",
+   "state1",
+   "state2",
+   "state3",
+   "empty"
+  ]
+ },
+ {
+  "name": "checkerboard",
+  "component": "CheckerboardIcon",
+  "keywords": "transparent transparency grid checkerboard",
+  "states": [
+   "outline",
+   "filled",
+   "empty"
+  ]
+ },
+ {
+  "name": "cheese-grater",
+  "component": "CheeseGraterIcon",
+  "keywords": "cheese-grater",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "chip",
+  "component": "ChipIcon",
+  "keywords": "computer chip silicon transistor pcb",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cigarette-no",
+  "component": "CigaretteNoIcon",
+  "keywords": "substance drug addiction smoke abuse rating cigarette cig fag cigarette-none cigarette-no",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "cigarette",
+  "component": "CigaretteIcon",
+  "keywords": "substance drug addiction smoke abuse rating cigarette cig fag",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "circle-arrow-rtl",
+  "component": "CircleArrowRtlIcon",
+  "keywords": "system-log-out-rtl arrow circle",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "circle-arrow",
+  "component": "CircleArrowIcon",
+  "keywords": "system-log-out arrow circle",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "circle-center-anchor",
+  "component": "CircleCenterAnchorIcon",
+  "keywords": "shape object ellipse oval circle circle-center-anchor",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "circle-check-cross",
+  "component": "CircleCheckCrossIcon",
+  "keywords": "selection-mode checkmark round circle check libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "circle-check",
+  "component": "CircleCheckIcon",
+  "keywords": "selection-mode checkmark round circle",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "circle",
+  "component": "CircleIcon",
+  "keywords": "graphics circle ellipse inkscape",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "circuit",
+  "component": "CircuitIcon",
+  "keywords": "pcb circuit",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "city",
+  "component": "CityIcon",
+  "keywords": "building city skyline gnome-maps",
+  "states": []
+ },
+ {
+  "name": "clamp",
+  "component": "ClampIcon",
+  "keywords": "adw widget-clamp libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "clapper",
+  "component": "ClapperIcon",
+  "keywords": "clapper video clip movie cinema",
+  "states": [
+   "outline",
+   "state5",
+   "empty"
+  ]
+ },
+ {
+  "name": "cleaning-brush",
+  "component": "CleaningBrushIcon",
+  "keywords": "clean cleaning brush sweep style-classes adw libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "click",
+  "component": "ClickIcon",
+  "keywords": "mouse cursor click",
+  "states": [
+   "outline",
+   "state6",
+   "empty"
+  ]
+ },
+ {
+  "name": "clock-exclamation",
+  "component": "ClockExclamationIcon",
+  "keywords": "clock appointment-soon exclamation mark",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "clock-plus",
+  "component": "ClockPlusIcon",
+  "keywords": "clock document history recent emoji-recent documaclock time hour minute appointment-new addents-recent",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "clock-x",
+  "component": "ClockXIcon",
+  "keywords": "clock x appointment-missed",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "clock",
+  "component": "ClockIcon",
+  "keywords": "clock document history recent emoji-recent document-open-recent documents-recent preferences-system-time gnome-maps",
+  "states": []
+ },
+ {
+  "name": "clone",
+  "component": "CloneIcon",
+  "keywords": "version control git svn clone",
+  "states": []
+ },
+ {
+  "name": "cloud-deploy",
+  "component": "CloudDeployIcon",
+  "keywords": "cloud deploy upload push",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cloud-exclamation",
+  "component": "CloudExclamationIcon",
+  "keywords": "cloud exclamation weather-severe-alert",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cloud-inspect",
+  "component": "CloudInspectIcon",
+  "keywords": "cloud deploy upload push",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cloud-native-dev",
+  "component": "CloudNativeDevIcon",
+  "keywords": "cloud native development",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cloud-private",
+  "component": "CloudPrivateIcon",
+  "keywords": "cloud private local",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cloud",
+  "component": "CloudIcon",
+  "keywords": "cloud weather",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cluster",
+  "component": "ClusterIcon",
+  "keywords": "cluster",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "code",
+  "component": "CodeIcon",
+  "keywords": "arrow pointer right next code tag",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "coffee-mug",
+  "component": "CoffeeMugIcon",
+  "keywords": "coffee mug cup hot beverage gnome-maps",
+  "states": []
+ },
+ {
+  "name": "cogged-wheel-big",
+  "component": "CoggedWheelBigIcon",
+  "keywords": "applications-system system-run emblem pegged cogged wheel circle settings-default row-preferences adw",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cogged-wheel-system",
+  "component": "CoggedWheelSystemIcon",
+  "keywords": "system-run cog peg wheel cogged pegged system run execute exec system-run emblem-system",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cogged-wheel",
+  "component": "CoggedWheelIcon",
+  "keywords": "system system-run emblem pegged cogged wheel circle row-preferences adw",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "color",
+  "component": "ColorIcon",
+  "keywords": "preferences-color camera photography pictures color colorimeter-colorhug",
+  "states": [
+   "outline",
+   "filled",
+   "empty"
+  ]
+ },
+ {
+  "name": "comment",
+  "component": "CommentIcon",
+  "keywords": "comment online public discourse",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "comments",
+  "component": "CommentsIcon",
+  "keywords": "comments public forum discourse",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "commit-horizontal",
+  "component": "CommitHorizontalIcon",
+  "keywords": "commit version control git svn commit-horizontal",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "commit",
+  "component": "CommitIcon",
+  "keywords": "version control git svn commit",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "compass",
+  "component": "CompassIcon",
+  "keywords": "compass navigation direction",
+  "states": []
+ },
+ {
+  "name": "compress",
+  "component": "CompressIcon",
+  "keywords": "compress arrows",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "computer-loupe",
+  "component": "ComputerLoupeIcon",
+  "keywords": "migrations find computer sharing loupe laptop search find index",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "computer",
+  "component": "ComputerIcon",
+  "keywords": "computer laptop notebook netbook thinkpad macbook migration source user data arrow",
+  "states": []
+ },
+ {
+  "name": "condition",
+  "component": "ConditionIcon",
+  "keywords": "programming eval condition breakpoint forke diverge",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "connected-dots",
+  "component": "ConnectedDotsIcon",
+  "keywords": "share link public folder folder-publicshare preferences-system-sharing",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "connector",
+  "component": "ConnectorIcon",
+  "keywords": "node connector tool inkscape graphics",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "contact",
+  "component": "ContactIcon",
+  "keywords": "addressbook contact person phone call meshy",
+  "states": []
+ },
+ {
+  "name": "container",
+  "component": "ContainerIcon",
+  "keywords": "container kubernetes flatpak sandbox hexagon",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "contrast",
+  "component": "ContrastIcon",
+  "keywords": "contrast dark-mode display",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "copyleft",
+  "component": "CopyleftIcon",
+  "keywords": "copyright copyleft",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "copyright",
+  "component": "CopyrightIcon",
+  "keywords": "copyright",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "corner-chamfer",
+  "component": "CornerChamferIcon",
+  "keywords": "graphics design cad corner bevel chamfer inkscape",
+  "states": []
+ },
+ {
+  "name": "corner-fillet",
+  "component": "CornerFilletIcon",
+  "keywords": "graphics design cad corner bevel fillet inkscape",
+  "states": []
+ },
+ {
+  "name": "credit-card",
+  "component": "CreditCardIcon",
+  "keywords": "payment paypal credit card plastic money credit-card",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "crop-rotate",
+  "component": "CropRotateIcon",
+  "keywords": "crop cut clip rotate crop-rotate",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "crop",
+  "component": "CropIcon",
+  "keywords": "cut clip crop",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cross-rectangle",
+  "component": "CrossRectangleIcon",
+  "keywords": "view-restore unmaximize unfullscreen-rectangular",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cross-square",
+  "component": "CrossSquareIcon",
+  "keywords": "view-restore unmaximize unfullscreen-square",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cross",
+  "component": "CrossIcon",
+  "keywords": "process-stop x cross",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "crosshair",
+  "component": "CrosshairIcon",
+  "keywords": "round crosshair target x settings-troubleshooting",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cubes",
+  "component": "CubesIcon",
+  "keywords": "objects cubes arrange",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cup",
+  "component": "CupIcon",
+  "keywords": "cup straw drink brew",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cursor-keys",
+  "component": "CursorKeysIcon",
+  "keywords": "cursor keys mouse accessibility a11y",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "curved-arrow-left",
+  "component": "CurvedArrowLeftIcon",
+  "keywords": "curved arrow edit-redo-rtl edit-undo libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "curved-arrow-right",
+  "component": "CurvedArrowRightIcon",
+  "keywords": "curved arrow edit-redo edit-undo-rtl libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cutlery-no",
+  "component": "CutleryNoIcon",
+  "keywords": "fork knife cutlery emoji-food cutlery-no",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cutlery",
+  "component": "CutleryIcon",
+  "keywords": "fork knife cutlery emoji-food",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "dark-mode",
+  "component": "DarkModeIcon",
+  "keywords": "dark-mode display prefer",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "dashed-rectanngle",
+  "component": "DashedRectanngleIcon",
+  "keywords": "view-fullscreen maximize enlarge large fullscreen-rectangular",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "dashed-square",
+  "component": "DashedSquareIcon",
+  "keywords": "view-fullscreen maximize enlarge large fullscreen-square",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "data-processor",
+  "component": "DataProcessorIcon",
+  "keywords": "data io i/o input output flow bitstream binary digital processor",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "data-sink",
+  "component": "DataSinkIcon",
+  "keywords": "data io i/o input output flow bitstream binary digital sink",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "data-source",
+  "component": "DataSourceIcon",
+  "keywords": "data io i/o input output flow bitstream binary digital",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "data",
+  "component": "DataIcon",
+  "keywords": "data io i/o input output flow bitstream binary digital",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "daytime-sunrise",
+  "component": "DaytimeSunriseIcon",
+  "keywords": "daytime-sunrise",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "daytime-sunset",
+  "component": "DaytimeSunsetIcon",
+  "keywords": "daytime-sunset",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "decrease",
+  "component": "DecreaseIcon",
+  "keywords": "data graph decrease chart progress",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "deploy",
+  "component": "DeployIcon",
+  "keywords": "CI deploy remote gitlab github continuous integration",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "derivative",
+  "component": "DerivativeIcon",
+  "keywords": "graph function derivative",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "derivative2",
+  "component": "Derivative2Icon",
+  "keywords": "graph function derivative derivative2",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "devices",
+  "component": "DevicesIcon",
+  "keywords": "devices printer monitor preferences-system-devices",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "diagnostics",
+  "component": "DiagnosticsIcon",
+  "keywords": "settings diagnostics",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "dialog-warning",
+  "component": "DialogWarningIcon",
+  "keywords": "dialog wanrning explamation mark",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "dialog",
+  "component": "DialogIcon",
+  "keywords": "adw widget-dialog libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "dialpad",
+  "component": "DialpadIcon",
+  "keywords": "keypad dialpad numeric",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "dice",
+  "component": "DiceIcon",
+  "keywords": "dice gambling roll",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "dictionary",
+  "component": "DictionaryIcon",
+  "keywords": "accessories-dictionary book-open",
+  "states": [
+   "outline",
+   "state5",
+   "empty"
+  ]
+ },
+ {
+  "name": "direction",
+  "component": "DirectionIcon",
+  "keywords": "path sign direction",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "dishwasher",
+  "component": "DishwasherIcon",
+  "keywords": "dishwasher dishes glass plate clean",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "display",
+  "component": "DisplayIcon",
+  "keywords": "computer preferences-desktop-display monitor video-display",
+  "states": []
+ },
+ {
+  "name": "diversity",
+  "component": "DiversityIcon",
+  "keywords": "diversity equity inclusion dei",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "document-config",
+  "component": "DocumentConfigIcon",
+  "keywords": "document object properties settings parameters inkscape config settings",
+  "states": []
+ },
+ {
+  "name": "document-open",
+  "component": "DocumentOpenIcon",
+  "keywords": "folder-open document document-open folder-drag-accept",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "document-save-as",
+  "component": "DocumentSaveAsIcon",
+  "keywords": "save file name document-save-as",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "document-save",
+  "component": "DocumentSaveIcon",
+  "keywords": "file save folder-download document-save adw avatar-save",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "document-send",
+  "component": "DocumentSendIcon",
+  "keywords": "document-send share network online airdrop",
+  "states": [
+   "outline",
+   "state8",
+   "empty"
+  ]
+ },
+ {
+  "name": "document-template",
+  "component": "DocumentTemplateIcon",
+  "keywords": "folder documents document template folder-templates",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "document-unknown",
+  "component": "DocumentUnknownIcon",
+  "keywords": "document object unknown unidentified mysterious",
+  "states": []
+ },
+ {
+  "name": "donut",
+  "component": "DonutIcon",
+  "keywords": "donut glazing",
+  "states": []
+ },
+ {
+  "name": "dot-large",
+  "component": "DotLargeIcon",
+  "keywords": "dot point vertex",
+  "states": []
+ },
+ {
+  "name": "dot-medium",
+  "component": "DotMediumIcon",
+  "keywords": "dot point vertex",
+  "states": []
+ },
+ {
+  "name": "dot-node-pointer-left",
+  "component": "DotNodePointerLeftIcon",
+  "keywords": "node mouse pointer cursor selected",
+  "states": [
+   "outline",
+   "state6",
+   "empty"
+  ]
+ },
+ {
+  "name": "dot-node-pointer-right",
+  "component": "DotNodePointerRightIcon",
+  "keywords": "node mouse pointer cursor selected right",
+  "states": [
+   "outline",
+   "state6",
+   "empty"
+  ]
+ },
+ {
+  "name": "dot-small",
+  "component": "DotSmallIcon",
+  "keywords": "dot point vertex",
+  "states": []
+ },
+ {
+  "name": "dots-horizontal",
+  "component": "DotsHorizontalIcon",
+  "keywords": "dots content-loading image-loading",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "dpad-down",
+  "component": "DpadDownIcon",
+  "keywords": "controller dpad input button pad down",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "dpad-left",
+  "component": "DpadLeftIcon",
+  "keywords": "controller dpad input button pad left",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "dpad-right",
+  "component": "DpadRightIcon",
+  "keywords": "controller dpad input button pad right",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "dpad-up",
+  "component": "DpadUpIcon",
+  "keywords": "controller dpad input button pad up",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "draggable",
+  "component": "DraggableIcon",
+  "keywords": "dots list-drag-handle draggable list",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "draw-arc",
+  "component": "DrawArcIcon",
+  "keywords": "draw shape object curve arc draw-arc",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "draw-circle",
+  "component": "DrawCircleIcon",
+  "keywords": "draw shape object ellipse oval circle draw-circle",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "draw-line",
+  "component": "DrawLineIcon",
+  "keywords": "draw shape object line path draw-line",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "draw-oval",
+  "component": "DrawOvalIcon",
+  "keywords": "draw shape object ellipse oval circle draw-oval",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "draw-oval2",
+  "component": "DrawOval2Icon",
+  "keywords": "draw shape object ellipse oval circle draw-oval2",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "draw-polyline",
+  "component": "DrawPolylineIcon",
+  "keywords": "draw shape object line path draw-polyline",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "draw-rectangle",
+  "component": "DrawRectangleIcon",
+  "keywords": "draw shape object polygon draw-rectangle",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "draw-rectangle2",
+  "component": "DrawRectangle2Icon",
+  "keywords": "draw shape object polygon draw-rectangle2",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "draw-square",
+  "component": "DrawSquareIcon",
+  "keywords": "draw shape object polygon draw-square",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "draw",
+  "component": "DrawIcon",
+  "keywords": "draw graphic illustration path tool gfx graphics pen ink",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "drawing",
+  "component": "DrawingIcon",
+  "keywords": "picture drawing x-office-drawing",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "drive-harddisk",
+  "component": "DriveHarddiskIcon",
+  "keywords": "drive-harddisk drive-harddisk-system drive-harddisk-ieee1394 hdd ssd nvme media harddisk",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "drive-multidisk",
+  "component": "DriveMultidiskIcon",
+  "keywords": "drive-multidisk drive-harddisk-system drive-harddisk-ieee1394 hdd ssd nvme media harddisk",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "drive-optical",
+  "component": "DriveOpticalIcon",
+  "keywords": "drive-optical drive-harddisk-system drive-harddisk-ieee1394 hdd ssd nvme media cd dvd bluray disc",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "drive-removable-media",
+  "component": "DriveRemovableMediaIcon",
+  "keywords": "drive-removable-media drive-harddisk-system drive-harddisk-ieee1394 hdd ssd nvme media cd dvd bluray disc",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "drive-ssd",
+  "component": "DriveSsdIcon",
+  "keywords": "drive-harddisk-solidstate ssd",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "drive-wrench",
+  "component": "DriveWrenchIcon",
+  "keywords": "drive-harddisk drive-harddisk-system drive-harddisk-ieee1394 hdd ssd nvme media harddisk wrench gnome-disk-utility disks",
+  "states": []
+ },
+ {
+  "name": "drop-into-horizontal",
+  "component": "DropIntoHorizontalIcon",
+  "keywords": "rectangle arrow-into-box-horizontal",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "drop-into",
+  "component": "DropIntoIcon",
+  "keywords": "rectangle arrow-into-box drop drag-and-drop dnd",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "dumbphone",
+  "component": "DumbphoneIcon",
+  "keywords": "phone phone-old dumb-phone keys",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "edge-computing",
+  "component": "EdgeComputingIcon",
+  "keywords": "cloud weather edge computing",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "edit-clear-all",
+  "component": "EditClearAllIcon",
+  "keywords": "edit-clear-all clean",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "edit-clear-rtl",
+  "component": "EditClearRtlIcon",
+  "keywords": "edit-clear-rtl input entry rright to left",
+  "states": []
+ },
+ {
+  "name": "edit-clear",
+  "component": "EditClearIcon",
+  "keywords": "edit-clear input entry backspace delete clear",
+  "states": []
+ },
+ {
+  "name": "edit-copy",
+  "component": "EditCopyIcon",
+  "keywords": "edit-copy clipboard",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "edit-delete",
+  "component": "EditDeleteIcon",
+  "keywords": "edit delete cross x adw avatar-delete",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "edit-paste",
+  "component": "EditPasteIcon",
+  "keywords": "edit-paste clipboard",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "edit-select-all",
+  "component": "EditSelectAllIcon",
+  "keywords": "edit-select-all marching ants object",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "edit-select",
+  "component": "EditSelectIcon",
+  "keywords": "edit-select object arrow selected",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "education",
+  "component": "EducationIcon",
+  "keywords": "education hat university college learn tuition",
+  "states": []
+ },
+ {
+  "name": "egg",
+  "component": "EggIcon",
+  "keywords": "food egg yolk chicken",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "emote-angel",
+  "component": "EmoteAngelIcon",
+  "keywords": "face emote smiley face-angel",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "emote-angry",
+  "component": "EmoteAngryIcon",
+  "keywords": "face emote smiley face-angry",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "emote-confused",
+  "component": "EmoteConfusedIcon",
+  "keywords": "face emote smiley face-confused",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "emote-cool",
+  "component": "EmoteCoolIcon",
+  "keywords": "face emote smiley face-cool",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "emote-devilish",
+  "component": "EmoteDevilishIcon",
+  "keywords": "face-devilish emoji smile people category",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "emote-embarrassed",
+  "component": "EmoteEmbarrassedIcon",
+  "keywords": "face-embarrassed person smile :)",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "emote-glasses",
+  "component": "EmoteGlassesIcon",
+  "keywords": "face-glasses person smile :)",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "emote-kiss",
+  "component": "EmoteKissIcon",
+  "keywords": "face-kiss person smile :)",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "emote-laugh",
+  "component": "EmoteLaughIcon",
+  "keywords": "face-laugh emoji smile",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "emote-monkey",
+  "component": "EmoteMonkeyIcon",
+  "keywords": "emoji smile face-monkey",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "emote-plain",
+  "component": "EmotePlainIcon",
+  "keywords": "emoji smile face-plain",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "emote-raspberry",
+  "component": "EmoteRaspberryIcon",
+  "keywords": "emoji-people face-raspberry",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "emote-sad",
+  "component": "EmoteSadIcon",
+  "keywords": "face-sad person smile :)",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "emote-shutmouth",
+  "component": "EmoteShutmouthIcon",
+  "keywords": "emoji smile face-shutmouth",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "emote-sick",
+  "component": "EmoteSickIcon",
+  "keywords": "emoji smile face-shutmouth",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "emote-smile-big",
+  "component": "EmoteSmileBigIcon",
+  "keywords": "emoji smile face-smile-big",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "emote-smile",
+  "component": "EmoteSmileIcon",
+  "keywords": "emoji-people face-smile person smile :)",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "emote-smirk",
+  "component": "EmoteSmirkIcon",
+  "keywords": "emoji smile face-smirk",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "emote-surprise",
+  "component": "EmoteSurpriseIcon",
+  "keywords": "emoji smile face-surprise",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "emote-tired",
+  "component": "EmoteTiredIcon",
+  "keywords": "emoji smile face-yawn face-tired",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "emote-uncertain",
+  "component": "EmoteUncertainIcon",
+  "keywords": "emoji smile face-uncertain",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "emote-unlock",
+  "component": "EmoteUnlockIcon",
+  "keywords": "face-unlock auth-face",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "emote-wink",
+  "component": "EmoteWinkIcon",
+  "keywords": "emoji smile face-wink",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "emote-worried",
+  "component": "EmoteWorriedIcon",
+  "keywords": "emoji smile face-worried",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "encoder",
+  "component": "EncoderIcon",
+  "keywords": "audio synth knob pot knob encoder potentiometer",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "eraser",
+  "component": "EraserIcon",
+  "keywords": "graphics erase eraser delete rubber inkscape",
+  "states": [
+   "outline",
+   "state2",
+   "empty"
+  ]
+ },
+ {
+  "name": "ev-charger",
+  "component": "EvChargerIcon",
+  "keywords": "power fillup ac dc ev charger",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "ev",
+  "component": "EvIcon",
+  "keywords": "car vehicle electric ev ac dc",
+  "states": []
+ },
+ {
+  "name": "exit-rtl",
+  "component": "ExitRtlIcon",
+  "keywords": "application-exit quit end stop terminate door arrow rtl libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "exit",
+  "component": "ExitIcon",
+  "keywords": "application-exit quit end stop terminate door arrow libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "expand-horizontal",
+  "component": "ExpandHorizontalIcon",
+  "keywords": "gtk expand horizontal expand-horizontal",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "expand-vertical",
+  "component": "ExpandVerticalIcon",
+  "keywords": "gtk expand vertical expand-vertical",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "experiment",
+  "component": "ExperimentIcon",
+  "keywords": "flower testtube green experiment settings-experimental chemistry glass green leaf lab",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "export",
+  "component": "ExportIcon",
+  "keywords": "export share document inkscape",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "external-display",
+  "component": "ExternalDisplayIcon",
+  "keywords": "display external",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "external-link",
+  "component": "ExternalLinkIcon",
+  "keywords": "arrow box link external web http diagonal external-link adw-external-link libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "eye-closed",
+  "component": "EyeClosedIcon",
+  "keywords": "eye layer visible disable hide eyelashes invisible hidden",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "eye-crossed",
+  "component": "EyeCrossedIcon",
+  "keywords": "eye hide view-conceal user-not-tracked private privacy",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "eye-open",
+  "component": "EyeOpenIcon",
+  "keywords": "eye layer visible enable show eyelashes",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "eye",
+  "component": "EyeIcon",
+  "keywords": "view-reveal visible toggle eye",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "face-scan",
+  "component": "FaceScanIcon",
+  "keywords": "ocr scan scanner face face-id unlock",
+  "states": []
+ },
+ {
+  "name": "faq",
+  "component": "FaqIcon",
+  "keywords": "chat question query forum faq frequently asked question help-faq",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "fast-fourier-transform",
+  "component": "FastFourierTransformIcon",
+  "keywords": "graph function fast fourier transform fast-fourier-transform",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "feet",
+  "component": "FeetIcon",
+  "keywords": "foot feet gnome",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "few-clouds",
+  "component": "FewCloudsIcon",
+  "keywords": "sun clouds weather-few-clouds",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "figure",
+  "component": "FigureIcon",
+  "keywords": "person human figure silhouette accessibility-menu",
+  "states": [
+   "outline",
+   "filled",
+   "empty"
+  ]
+ },
+ {
+  "name": "file-cabinet",
+  "component": "FileCabinetIcon",
+  "keywords": "file browser manager folders data personal file-cabinet system-file-manager",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "file-code",
+  "component": "FileCodeIcon",
+  "keywords": "file document code markup html",
+  "states": [
+   "outline",
+   "state4",
+   "empty"
+  ]
+ },
+ {
+  "name": "file-encrypted",
+  "component": "FileEncryptedIcon",
+  "keywords": "file document encrypted safe obfuscated",
+  "states": [
+   "outline",
+   "state4",
+   "empty"
+  ]
+ },
+ {
+  "name": "fill-and-stroke",
+  "component": "FillAndStrokeIcon",
+  "keywords": "inkscape fill and stroke dialog panel property",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "fill-hatch",
+  "component": "FillHatchIcon",
+  "keywords": "gfx inkscape fill hatch pattern",
+  "states": []
+ },
+ {
+  "name": "filter",
+  "component": "FilterIcon",
+  "keywords": "view filter",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "finger-auth",
+  "component": "FingerAuthIcon",
+  "keywords": "fingerprint authentication",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "fingerprint-natural",
+  "component": "FingerprintNaturalIcon",
+  "keywords": "sonar sensor detect",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "fingerprint-no",
+  "component": "FingerprintNoIcon",
+  "keywords": "auth-fingerprint touch auth fingerprint2 fingerprint-no",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "fingerprint",
+  "component": "FingerprintIcon",
+  "keywords": "auth-fingerprint touch auth",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "fire",
+  "component": "FireIcon",
+  "keywords": "fire flame oxydize",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "firmware-update",
+  "component": "FirmwareUpdateIcon",
+  "keywords": "computer chip silicon transistor pcb firmware update refresh reflash",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "firmware",
+  "component": "FirmwareIcon",
+  "keywords": "chip application-x-firmware arrow",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "fish",
+  "component": "FishIcon",
+  "keywords": "food fish",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "flag",
+  "component": "FlagIcon",
+  "keywords": "preferences-desktop-locale flag category emoji-flags",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "flashlight-no",
+  "component": "FlashlightNoIcon",
+  "keywords": "no disabled turned offlight battery flashlight dark torch",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "flashlight",
+  "component": "FlashlightIcon",
+  "keywords": "light battery flashlight dark torch",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "flip-h",
+  "component": "FlipHIcon",
+  "keywords": "flip mirror horizontal graphics inkscape",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "flip-v",
+  "component": "FlipVIcon",
+  "keywords": "flip mirror vertical graphics inkscape",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "floppy",
+  "component": "FloppyIcon",
+  "keywords": "media-floppy diskette save threeinch",
+  "states": []
+ },
+ {
+  "name": "focus-ring-permanent",
+  "component": "FocusRingPermanentIcon",
+  "keywords": "focus ring sticky permanent",
+  "states": []
+ },
+ {
+  "name": "fog",
+  "component": "FogIcon",
+  "keywords": "waves weather-fog",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "folder-loupe",
+  "component": "FolderLoupeIcon",
+  "keywords": "find loupe folder search search-folder",
+  "states": []
+ },
+ {
+  "name": "folder-plus",
+  "component": "FolderPlusIcon",
+  "keywords": "folder-new add create mkdir",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "folder-remote",
+  "component": "FolderRemoteIcon",
+  "keywords": "remote folder network share resource LAN",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "folder-silhouette",
+  "component": "FolderSilhouetteIcon",
+  "keywords": "folder-visiting",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "folder",
+  "component": "FolderIcon",
+  "keywords": "folder user-desktop directory dir path inode-directory",
+  "states": []
+ },
+ {
+  "name": "font-select",
+  "component": "FontSelectIcon",
+  "keywords": "font-select object text type a",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "font",
+  "component": "FontIcon",
+  "keywords": "text type font typography preferences-desktop-font font-x-generic",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "forbidden",
+  "component": "ForbiddenIcon",
+  "keywords": "round ghost busters forbidden action-unavailable dnd drag drop nodrop crossed circle ghost-busters no disabled action-unavailable row-forbidden adw",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "fork-left",
+  "component": "ForkLeftIcon",
+  "keywords": "sign arrow left turn fork",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "fork-right",
+  "component": "ForkRightIcon",
+  "keywords": "sign arrow right turn fork",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "format-plaintext",
+  "component": "FormatPlaintextIcon",
+  "keywords": "format-text-plaintext email no-formatting ascii monospaced",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "format-rich",
+  "component": "FormatRichIcon",
+  "keywords": "format-text-rich email formatting",
+  "states": [
+   "outline",
+   "filled",
+   "empty"
+  ]
+ },
+ {
+  "name": "function-exponential",
+  "component": "FunctionExponentialIcon",
+  "keywords": "function graph math exponential",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "function-linear",
+  "component": "FunctionLinearIcon",
+  "keywords": "function linear line",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "function-parable-horizontal",
+  "component": "FunctionParableHorizontalIcon",
+  "keywords": "function graph parabolic parable",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "function-parable",
+  "component": "FunctionParableIcon",
+  "keywords": "function graph parabolic parable",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "function-third-order-horizontal",
+  "component": "FunctionThirdOrderHorizontalIcon",
+  "keywords": "function graph math third-order horizontal",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "function-third-order",
+  "component": "FunctionThirdOrderIcon",
+  "keywords": "function graph math third-order",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "game-buttons",
+  "component": "GameButtonsIcon",
+  "keywords": "game buttons playstation psn",
+  "states": [
+   "outline",
+   "state3",
+   "empty"
+  ]
+ },
+ {
+  "name": "gamepad-rumble",
+  "component": "GamepadRumbleIcon",
+  "keywords": "gamepad controller rumble vibration force feedback",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "games",
+  "component": "GamesIcon",
+  "keywords": "input-gaming applications-games controller gamepad",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "gate",
+  "component": "GateIcon",
+  "keywords": "traffic garage gate",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "git",
+  "component": "GitIcon",
+  "keywords": "version control svn git",
+  "states": [
+   "outline",
+   "filled",
+   "empty"
+  ]
+ },
+ {
+  "name": "glasses",
+  "component": "GlassesIcon",
+  "keywords": "read glasses sight see observe",
+  "states": []
+ },
+ {
+  "name": "globe-equator",
+  "component": "GlobeEquatorIcon",
+  "keywords": "globe clock-world timezones earth world adw",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "globe-no",
+  "component": "GlobeNoIcon",
+  "keywords": "globe clock-world timezones earth world adw offline network-offline",
+  "states": []
+ },
+ {
+  "name": "globe",
+  "component": "GlobeIcon",
+  "keywords": "globe clock-world timezones earth world adw libadwaita",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "go-bottom",
+  "component": "GoBottomIcon",
+  "keywords": "go-bottom arrow",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "go-first",
+  "component": "GoFirstIcon",
+  "keywords": "arrow point go-first",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "go-home",
+  "component": "GoHomeIcon",
+  "keywords": "go-home user-home home directory folder house",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "go-jump-rtl",
+  "component": "GoJumpRtlIcon",
+  "keywords": "go-jump-rtl arrow bent",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "go-jump",
+  "component": "GoJumpIcon",
+  "keywords": "arrow bent go-jump ltr",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "go-last",
+  "component": "GoLastIcon",
+  "keywords": "arrow point go-last",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "go-top",
+  "component": "GoTopIcon",
+  "keywords": "go-top arrow",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "golf-flag",
+  "component": "GolfFlagIcon",
+  "keywords": "golf flag green triangle",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "gondola",
+  "component": "GondolaIcon",
+  "keywords": "transport transit wirecar gondola",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "gradient",
+  "component": "GradientIcon",
+  "keywords": "gradient tool inkscape graphics",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "graph",
+  "component": "GraphIcon",
+  "keywords": "graph function coordinates axis growth up dataviz",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "graphics",
+  "component": "GraphicsIcon",
+  "keywords": "applications-graphics colors color-palette",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "graveyard",
+  "component": "GraveyardIcon",
+  "keywords": "grave graveyard cross tomb tombstone gnome-maps",
+  "states": []
+ },
+ {
+  "name": "grid-remove",
+  "component": "GridRemoveIcon",
+  "keywords": "app grid remove delete uninstall",
+  "states": [
+   "outline",
+   "state8",
+   "empty"
+  ]
+ },
+ {
+  "name": "group",
+  "component": "GroupIcon",
+  "keywords": "graphics objects group consolidate collect join",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "gun",
+  "component": "GunIcon",
+  "keywords": "violence rating gun revolver pistol shoot uzi handgun glock",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "halign-center",
+  "component": "HalignCenterIcon",
+  "keywords": "gtk align horizontal center halign-center",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "halign-end",
+  "component": "HalignEndIcon",
+  "keywords": "gtk align horizontal right end halign-end",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "halign-start",
+  "component": "HalignStartIcon",
+  "keywords": "gtk align horizontal left start halign-start inkscape align-and-distribute",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "hammer",
+  "component": "HammerIcon",
+  "keywords": "hammer hit build compile gnome-maps",
+  "states": []
+ },
+ {
+  "name": "hand-fist-no",
+  "component": "HandFistNoIcon",
+  "keywords": "hand fist resist fight",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "hand-fist",
+  "component": "HandFistIcon",
+  "keywords": "hand fist resist fight",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "hand-middlefinger-simplified",
+  "component": "HandMiddlefingerSimplifiedIcon",
+  "keywords": "hand gesture middle finger nvidia",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "hand-mitten",
+  "component": "HandMittenIcon",
+  "keywords": "hand mitten",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "hand-point-down",
+  "component": "HandPointDownIcon",
+  "keywords": "hand finger point down",
+  "states": []
+ },
+ {
+  "name": "hand-point-horizontal-left-simplified",
+  "component": "HandPointHorizontalLeftSimplifiedIcon",
+  "keywords": "horizontal left hand pointing hyperlink privacy",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "hand-point-horizontal-simplified",
+  "component": "HandPointHorizontalSimplifiedIcon",
+  "keywords": "horizontal right hand pointing hyperlink privacy",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "hand-point-left",
+  "component": "HandPointLeftIcon",
+  "keywords": "hand finger point left",
+  "states": []
+ },
+ {
+  "name": "hand-point-right-simplified",
+  "component": "HandPointRightSimplifiedIcon",
+  "keywords": "right hand pointing hyperlink privacy",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "hand-point-right",
+  "component": "HandPointRightIcon",
+  "keywords": "hand finger point right",
+  "states": []
+ },
+ {
+  "name": "hand-point-simplified",
+  "component": "HandPointSimplifiedIcon",
+  "keywords": "hand pointing hyperlink privacy",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "hand-point",
+  "component": "HandPointIcon",
+  "keywords": "hand open privacy",
+  "states": []
+ },
+ {
+  "name": "hand-simplified",
+  "component": "HandSimplifiedIcon",
+  "keywords": "hand open privacy",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "hand",
+  "component": "HandIcon",
+  "keywords": "hand open privacy",
+  "states": []
+ },
+ {
+  "name": "handshake",
+  "component": "HandshakeIcon",
+  "keywords": "hand handshake greet",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "hangup",
+  "component": "HangupIcon",
+  "keywords": "call phone call-stop hangup phonecall occupied unavailable unreachable busy",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "headings-allcap",
+  "component": "HeadingsAllcapIcon",
+  "keywords": "format text heading h1 h2 h3 title allcaps headings-allcap",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "headings",
+  "component": "HeadingsIcon",
+  "keywords": "format text heading h1 h2 h3 title headings",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "headphone-arrow-in",
+  "component": "HeadphoneArrowInIcon",
+  "keywords": "call phone call-start incoming headphone-arrow-in call-incoming",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "headphone-arrow-out",
+  "component": "HeadphoneArrowOutIcon",
+  "keywords": "call phone call-start incoming headphone-arrow-out call-outgoing",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "headphones-no",
+  "component": "HeadphonesNoIcon",
+  "keywords": "over-ear headphones audio sound muted no missing",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "headphones",
+  "component": "HeadphonesIcon",
+  "keywords": "over-ear headphones audio sound",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "headset",
+  "component": "HeadsetIcon",
+  "keywords": "microphone audio-headset over-ear headphones audio sound",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "heart-tall",
+  "component": "HeartTallIcon",
+  "keywords": "heart emote-love tall",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "heart",
+  "component": "HeartIcon",
+  "keywords": "heart emote-love",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "help",
+  "component": "HelpIcon",
+  "keywords": "system-help dialog-question ask prompt questionmark",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "highlights",
+  "component": "HighlightsIcon",
+  "keywords": "image adjust highlights luminosity",
+  "states": [
+   "outline",
+   "state8",
+   "empty"
+  ]
+ },
+ {
+  "name": "human",
+  "component": "HumanIcon",
+  "keywords": "preferences-desktop-accessibility person human figure silhouette accessibility-menu",
+  "states": [
+   "outline",
+   "filled",
+   "empty"
+  ]
+ },
+ {
+  "name": "hybrid-cloud",
+  "component": "HybridCloudIcon",
+  "keywords": "cloud weather hybrid server other-peoples-computer",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "image-missing",
+  "component": "ImageMissingIcon",
+  "keywords": "image-missing broken",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "image-print",
+  "component": "ImagePrintIcon",
+  "keywords": "image-print pdf rich text photo drawing",
+  "states": []
+ },
+ {
+  "name": "image",
+  "component": "ImageIcon",
+  "keywords": "image photo drawing picture",
+  "states": [
+   "outline",
+   "state3",
+   "empty"
+  ]
+ },
+ {
+  "name": "import",
+  "component": "ImportIcon",
+  "keywords": "rectangle arrow-into-box import data",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "inbox",
+  "component": "InboxIcon",
+  "keywords": "mail inbox office todo",
+  "states": []
+ },
+ {
+  "name": "increase",
+  "component": "IncreaseIcon",
+  "keywords": "data graph increase chart progress linegoesup",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "indent-less-rtl",
+  "component": "IndentLessRtlIcon",
+  "keywords": "format-indent-less-rtl text block",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "indent-less",
+  "component": "IndentLessIcon",
+  "keywords": "format-indent-less text block",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "indent-more-rtl",
+  "component": "IndentMoreRtlIcon",
+  "keywords": "format-indent-more-rtl text block",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "indent-more",
+  "component": "IndentMoreIcon",
+  "keywords": "format-indent-more text block",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "info-outline",
+  "component": "InfoOutlineIcon",
+  "keywords": "preferences-system-details info information info-outline help-about adw widget-about libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "insert-link",
+  "component": "InsertLinkIcon",
+  "keywords": "insert-link chain arrow",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "insert-object",
+  "component": "InsertObjectIcon",
+  "keywords": "insert object box arrow",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "insert-text",
+  "component": "InsertTextIcon",
+  "keywords": "insert-text font type arrow",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "integral",
+  "component": "IntegralIcon",
+  "keywords": "graph function integral",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "integral2",
+  "component": "Integral2Icon",
+  "keywords": "graph function integral integral2",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "integral3",
+  "component": "Integral3Icon",
+  "keywords": "graph function coordinates axis growth up dataviz integral integral3",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "interlinked-rectangles",
+  "component": "InterlinkedRectanglesIcon",
+  "keywords": "wifinetwork connection tethering hot spot network-wireless-hotspot interlinked-rectangles",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "issue",
+  "component": "IssueIcon",
+  "keywords": "version control git svn issue",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "joined-display",
+  "component": "JoinedDisplayIcon",
+  "keywords": "monitor video-display",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "joystick",
+  "component": "JoystickIcon",
+  "keywords": "game controller joystick joypad kempston button console arcade",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "key-modern",
+  "component": "KeyModernIcon",
+  "keywords": "key password unlock lock safe dialog-password modern",
+  "states": [
+   "outline",
+   "state6",
+   "empty"
+  ]
+ },
+ {
+  "name": "key-old",
+  "component": "KeyOldIcon",
+  "keywords": "key password unlock lock safe dialog-password settings-auth",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "key",
+  "component": "KeyIcon",
+  "keywords": "key password unlock lock safe dialog-password",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "keyboard-brightness-high",
+  "component": "KeyboardBrightnessHighIcon",
+  "keywords": "key keyboard-brightness-high",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "keyboard-brightness-low",
+  "component": "KeyboardBrightnessLowIcon",
+  "keywords": "key keyboard-brightness keyboard-brightness-low",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "keyboard-brightness-off",
+  "component": "KeyboardBrightnessOffIcon",
+  "keywords": "key keyboard-brightness keyboard-brightness-off",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "keyboard-brightness",
+  "component": "KeyboardBrightnessIcon",
+  "keywords": "key keyboard-brightness keyboard-brightness-medium",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "keyboard-cursor",
+  "component": "KeyboardCursorIcon",
+  "keywords": "cursor accessibility-mouse-keys a11y",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "keyboard-enter",
+  "component": "KeyboardEnterIcon",
+  "keywords": "keyboard input return keyboard-enter",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "keyboard-key",
+  "component": "KeyboardKeyIcon",
+  "keywords": "keyboard key modifier shortcut",
+  "states": [
+   "outline",
+   "state2",
+   "empty"
+  ]
+ },
+ {
+  "name": "keyboard-low-battery",
+  "component": "KeyboardLowBatteryIcon",
+  "keywords": "device input-keyboard bluetooth wireless low battery",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "keyboard",
+  "component": "KeyboardIcon",
+  "keywords": "preferences-desktop-keyboard keyboard kbd keys",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "keys",
+  "component": "KeysIcon",
+  "keywords": "preferences-desktop-keyboard-shortcuts key keyboard shortcut modifier accessibility-keyboard-keys a11y",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "kitchen-scales",
+  "component": "KitchenScalesIcon",
+  "keywords": "kitchen scales measure weight",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "knife-big-no",
+  "component": "KnifeBigNoIcon",
+  "keywords": "violence rating knife blood dripping disabled",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "knife-big",
+  "component": "KnifeBigIcon",
+  "keywords": "violence rating knife blood dripping",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "knife",
+  "component": "KnifeIcon",
+  "keywords": "applications-utilities knife",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "kubernetes",
+  "component": "KubernetesIcon",
+  "keywords": "terminal console term vte settings-cli cli",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "l-stick-down",
+  "component": "LStickDownIcon",
+  "keywords": "controller input analog stick left down",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "l-stick-left",
+  "component": "LStickLeftIcon",
+  "keywords": "controller input analog stick left",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "l-stick-right",
+  "component": "LStickRightIcon",
+  "keywords": "controller input analog stick left right",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "l-stick-up",
+  "component": "LStickUpIcon",
+  "keywords": "controller input analog stick left up",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "lamp",
+  "component": "LampIcon",
+  "keywords": "lamp light nightlight",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "lan-dots",
+  "component": "LanDotsIcon",
+  "keywords": "network-wired-acquiring lan dots",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "lan-question",
+  "component": "LanQuestionIcon",
+  "keywords": "question lan network-wired-no-route",
+  "states": []
+ },
+ {
+  "name": "lan-x",
+  "component": "LanXIcon",
+  "keywords": "lan network-wired-disconnected question lan-x",
+  "states": []
+ },
+ {
+  "name": "lan",
+  "component": "LanIcon",
+  "keywords": "network-wired lan ethernet  nic",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "landscape",
+  "component": "LandscapeIcon",
+  "keywords": "image photo aspect landscape",
+  "states": []
+ },
+ {
+  "name": "laptop",
+  "component": "LaptopIcon",
+  "keywords": "computer laptop notebook netbook thinkpad macbook",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "large-brush",
+  "component": "LargeBrushIcon",
+  "keywords": "brush paint gnome-maps",
+  "states": []
+ },
+ {
+  "name": "large-text",
+  "component": "LargeTextIcon",
+  "keywords": "accessibility-large-text font type a",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "lasso-cursor",
+  "component": "LassoCursorIcon",
+  "keywords": "graphics lasso select",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "lasso",
+  "component": "LassoIcon",
+  "keywords": "graphics lasso select",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "layers-and-objects",
+  "component": "LayersAndObjectsIcon",
+  "keywords": "layers onion rectangle inkscape layers and objects panel",
+  "states": [
+   "outline",
+   "state8",
+   "empty"
+  ]
+ },
+ {
+  "name": "layers",
+  "component": "LayersIcon",
+  "keywords": "layers onion rectangle",
+  "states": [
+   "outline",
+   "state8",
+   "empty"
+  ]
+ },
+ {
+  "name": "leaf-fall",
+  "component": "LeafFallIcon",
+  "keywords": "leaf category nature emoji-nature power-profile-power-saver fall autumn",
+  "states": []
+ },
+ {
+  "name": "leaf",
+  "component": "LeafIcon",
+  "keywords": "leaf category nature emoji-nature power-profile-power-saver",
+  "states": []
+ },
+ {
+  "name": "leaves",
+  "component": "LeavesIcon",
+  "keywords": "leaf category nature emoji-nature power-profile-power-saver",
+  "states": []
+ },
+ {
+  "name": "left-stick",
+  "component": "LeftStickIcon",
+  "keywords": "controller analog stick left",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "libadwaita-outlines",
+  "component": "LibadwaitaOutlinesIcon",
+  "keywords": "libadwaita triangles",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "libadwaita",
+  "component": "LibadwaitaIcon",
+  "keywords": "libadwaita triangles",
+  "states": []
+ },
+ {
+  "name": "library",
+  "component": "LibraryIcon",
+  "keywords": "books library stack",
+  "states": []
+ },
+ {
+  "name": "lifebuoy",
+  "component": "LifebuoyIcon",
+  "keywords": "help-contents help life buoy guard swim help-browser",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "lightbulb-modern",
+  "component": "LightbulbModernIcon",
+  "keywords": "object category bulb light emoji-objects dialog-info modern emoji-objects dialog-information",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "line-extend",
+  "component": "LineExtendIcon",
+  "keywords": "lines nodes shape join combine cut line-extend",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "line-intersect",
+  "component": "LineIntersectIcon",
+  "keywords": "lines nodes shape join combine cut line-intersect",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "line-join",
+  "component": "LineJoinIcon",
+  "keywords": "lines nodes shape join combine segment line-join",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "line-trim",
+  "component": "LineTrimIcon",
+  "keywords": "lines nodes shape join combine cut line-trim",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "line",
+  "component": "LineIcon",
+  "keywords": "window-minimize",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "list-remove-all",
+  "component": "ListRemoveAllIcon",
+  "keywords": "list-remove-all remove item list",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "list",
+  "component": "ListIcon",
+  "keywords": "adw widget-list libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "listen",
+  "component": "ListenIcon",
+  "keywords": "audio listen ear",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "loaf",
+  "component": "LoafIcon",
+  "keywords": "loaf bread slice sliced gnome-maps",
+  "states": []
+ },
+ {
+  "name": "location-no",
+  "component": "LocationNoIcon",
+  "keywords": "pin geolocation disabled location-services-active do-not-track location-services-disabled",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "loop-infinite",
+  "component": "LoopInfiniteIcon",
+  "keywords": "loop infinite cycle",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "loop-rtl",
+  "component": "LoopRtlIcon",
+  "keywords": "loop circle arrow view-wrapped-rtl",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "loop",
+  "component": "LoopIcon",
+  "keywords": "loop circle arrow view-wrapped",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "loupe-minus",
+  "component": "LoupeMinusIcon",
+  "keywords": "accessibility-zoom loupe zoom out",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "loupe-pencil",
+  "component": "LoupePencilIcon",
+  "keywords": "edit-find-replace search and replace",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "loupe-plus",
+  "component": "LoupePlusIcon",
+  "keywords": "loupe zoom in enlarge accessibility-zoom",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "loupe",
+  "component": "LoupeIcon",
+  "keywords": "system-search loupe edit-find system-search folder-saved-search preferences-system-search preferences-window-search adw graphics inkscape search replace libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "magic-wand",
+  "component": "MagicWandIcon",
+  "keywords": "magic wand select automatic",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "magnet-225",
+  "component": "Magnet225Icon",
+  "keywords": "snap snapping magnetism grid magnet angled 225 inkscape",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "magnet-45",
+  "component": "Magnet45Icon",
+  "keywords": "snap magnetism grid magnet angled 45",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "magnet",
+  "component": "MagnetIcon",
+  "keywords": "snap magnetism grid magnet",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "mail-forward",
+  "component": "MailForwardIcon",
+  "keywords": "mail-forward arrow bent right",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "mail-important",
+  "component": "MailImportantIcon",
+  "keywords": "mail-mark-important envelope exclamation",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "mail-notjunk",
+  "component": "MailNotjunkIcon",
+  "keywords": "mail-mark-notjunk spam non-spam legitimate",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "mail-plus",
+  "component": "MailPlusIcon",
+  "keywords": "mail-message-new email",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "mail-read",
+  "component": "MailReadIcon",
+  "keywords": "mail envelope open mail-read",
+  "states": []
+ },
+ {
+  "name": "mail-replied-rtl",
+  "component": "MailRepliedRtlIcon",
+  "keywords": "mail-replied-rtl envelope open mail-replied status arrow",
+  "states": []
+ },
+ {
+  "name": "mail-replied",
+  "component": "MailRepliedIcon",
+  "keywords": "mail envelope open mail-replied status arrow",
+  "states": []
+ },
+ {
+  "name": "mail-reply-all-rtl",
+  "component": "MailReplyAllRtlIcon",
+  "keywords": "mail-reply-all arrow bent left",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "mail-reply-all",
+  "component": "MailReplyAllIcon",
+  "keywords": "mail-reply-all arrow bent left",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "mail-reply-sender",
+  "component": "MailReplySenderIcon",
+  "keywords": "mail-reply-sender arrow bent left",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "mail-send",
+  "component": "MailSendIcon",
+  "keywords": "mail-send arrow up envelope online push adw-mail-send libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "mail-unread",
+  "component": "MailUnreadIcon",
+  "keywords": "mail-unread envelope",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "manage",
+  "component": "ManageIcon",
+  "keywords": "people manage management parents parental",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "map",
+  "component": "MapIcon",
+  "keywords": "map navigation paper gps location direction gnome-maps meshy",
+  "states": []
+ },
+ {
+  "name": "mark-junk",
+  "component": "MarkJunkIcon",
+  "keywords": "mail-mark-junk spam email",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "mark-location",
+  "component": "MarkLocationIcon",
+  "keywords": "mark-location pin geolocation location-services-active",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "mark-pin",
+  "component": "MarkPinIcon",
+  "keywords": "view-pin location point of interest mark geolocation gps cache",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "match-properties",
+  "component": "MatchPropertiesIcon",
+  "keywords": "objects design cad match properties copy duplicate transfer",
+  "states": []
+ },
+ {
+  "name": "medal",
+  "component": "MedalIcon",
+  "keywords": "certifiscate seal authenticity medal",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "media-eject",
+  "component": "MediaEjectIcon",
+  "keywords": "media-eject playback eject playback",
+  "states": [
+   "outline",
+   "filled",
+   "state2",
+   "empty"
+  ]
+ },
+ {
+  "name": "media-flash",
+  "component": "MediaFlashIcon",
+  "keywords": "memory media-flash module",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "media-playback-pause",
+  "component": "MediaPlaybackPauseIcon",
+  "keywords": "media-playback-pause",
+  "states": [
+   "outline",
+   "filled",
+   "empty"
+  ]
+ },
+ {
+  "name": "media-playback-start",
+  "component": "MediaPlaybackStartIcon",
+  "keywords": "media-playback-start play triangle",
+  "states": []
+ },
+ {
+  "name": "media-playback-stop",
+  "component": "MediaPlaybackStopIcon",
+  "keywords": "media-playback-stop square",
+  "states": [
+   "outline",
+   "filled",
+   "empty"
+  ]
+ },
+ {
+  "name": "media-playlist-no-repeat",
+  "component": "MediaPlaylistNoRepeatIcon",
+  "keywords": "media playback loop playlist repeat no-repeat no",
+  "states": []
+ },
+ {
+  "name": "media-playlist-repeat",
+  "component": "MediaPlaylistRepeatIcon",
+  "keywords": "media playback loop playlist repeat",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "media-playlist-shuffle",
+  "component": "MediaPlaylistShuffleIcon",
+  "keywords": "media-playlist-shuffle",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "media-record",
+  "component": "MediaRecordIcon",
+  "keywords": "media-record rec playback redmeansrecording",
+  "states": [
+   "outline",
+   "filled",
+   "color",
+   "empty"
+  ]
+ },
+ {
+  "name": "media-seek-backward",
+  "component": "MediaSeekBackwardIcon",
+  "keywords": "media-seek-backward rewind start",
+  "states": [
+   "outline",
+   "filled",
+   "empty"
+  ]
+ },
+ {
+  "name": "media-seek-forward",
+  "component": "MediaSeekForwardIcon",
+  "keywords": "media-seek-forward rewind end",
+  "states": [
+   "outline",
+   "filled",
+   "empty"
+  ]
+ },
+ {
+  "name": "media-skip-backward",
+  "component": "MediaSkipBackwardIcon",
+  "keywords": "media-skip-backward start libadwaita",
+  "states": [
+   "outline",
+   "filled",
+   "empty"
+  ]
+ },
+ {
+  "name": "media-skip-forward",
+  "component": "MediaSkipForwardIcon",
+  "keywords": "media-skip-forward end libadwaita",
+  "states": [
+   "outline",
+   "filled",
+   "empty"
+  ]
+ },
+ {
+  "name": "media-view-subtitles",
+  "component": "MediaViewSubtitlesIcon",
+  "keywords": "media-view-subtitles sub srt video screen",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "medium-square",
+  "component": "MediumSquareIcon",
+  "keywords": "window-maximize square inkscape",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "meeting-point",
+  "component": "MeetingPointIcon",
+  "keywords": "meeting-point point of interest arrows compress",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "megaphone",
+  "component": "MegaphoneIcon",
+  "keywords": "loud megaphone sound",
+  "states": [
+   "outline",
+   "state3",
+   "empty"
+  ]
+ },
+ {
+  "name": "memory",
+  "component": "MemoryIcon",
+  "keywords": "ram chip computer component silicon memory isa slot",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "merge",
+  "component": "MergeIcon",
+  "keywords": "codse merge branch",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "mesh-gradient",
+  "component": "MeshGradientIcon",
+  "keywords": "graphics mesh gradient graphics inkscape",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "message-encrypted",
+  "component": "MessageEncryptedIcon",
+  "keywords": "message send inbox encrypted protocol meshy",
+  "states": []
+ },
+ {
+  "name": "mic-2",
+  "component": "Mic2Icon",
+  "keywords": "audio-input-microphone microphone audio-headset over-ear headphones audio sound mic-1 microphone-sensitivity-medium mic-2",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "mic-3",
+  "component": "Mic3Icon",
+  "keywords": "audio-input-microphone microphone audio-headset over-ear headphones audio sound mic-1 microphone-sensitivity-low mic-3",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "mic-bar",
+  "component": "MicBarIcon",
+  "keywords": "audio-input-microphone microphone audio-headset over-ear headphones audio sound microphone-hardware-disabled",
+  "states": [
+   "outline",
+   "filled",
+   "empty"
+  ]
+ },
+ {
+  "name": "mic-muted",
+  "component": "MicMutedIcon",
+  "keywords": "audio-input-microphone mic-no microphone-muted",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "mic-no",
+  "component": "MicNoIcon",
+  "keywords": "audio-input-microphone microphone audio-headset over-ear headphones audio sound mic-1 microphone-sensitivity-high",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "mic",
+  "component": "MicIcon",
+  "keywords": "audio-input-microphone microphone audio-headset over-ear headphones audio sound mic-1 microphone-sensitivity-high",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "midi",
+  "component": "MidiIcon",
+  "keywords": "midi keyboard keys synth controller music production",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "migration-destination",
+  "component": "MigrationDestinationIcon",
+  "keywords": "computer laptop notebook netbook thinkpad macbook migration destination data user arrow",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "migration-source",
+  "component": "MigrationSourceIcon",
+  "keywords": "computer laptop notebook netbook thinkpad macbook migration source user data arrow",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "migration",
+  "component": "MigrationIcon",
+  "keywords": "computer laptop notebook netbook thinkpad macbook migration destination data user arrow source",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "minus-framed",
+  "component": "MinusFramedIcon",
+  "keywords": "zoom-out square rectangle minus out",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "minus",
+  "component": "MinusIcon",
+  "keywords": "list-remove minus",
+  "states": []
+ },
+ {
+  "name": "mixer-sliders-vertical",
+  "component": "MixerSlidersVerticalIcon",
+  "keywords": "mixer volume sliders preferences-other control panel preferences vertical",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "mixer-sliders",
+  "component": "MixerSlidersIcon",
+  "keywords": "mixer volume sliders preferences-other control panel preferences vertical",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "modem",
+  "component": "ModemIcon",
+  "keywords": "modem",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "modifier-key",
+  "component": "ModifierKeyIcon",
+  "keywords": "keyboard shortcut command modifier cmd",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "money-no",
+  "component": "MoneyNoIcon",
+  "keywords": "ad advertizing rating cash dollar bills usd money-none money-no",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "money",
+  "component": "MoneyIcon",
+  "keywords": "ad advertizing rating cash bills usd money",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "monitor",
+  "component": "MonitorIcon",
+  "keywords": "\n              ",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "monorail",
+  "component": "MonorailIcon",
+  "keywords": "transport transit train mono rail monorail",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "moon-cloud",
+  "component": "MoonCloudIcon",
+  "keywords": "moon weather-few-clouds-night",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "moon",
+  "component": "MoonIcon",
+  "keywords": "moon weather-clear-night",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "mouse-keys",
+  "component": "MouseKeysIcon",
+  "keywords": "accessibility mouse keys a11y keyboard",
+  "states": [
+   "outline",
+   "state7",
+   "empty"
+  ]
+ },
+ {
+  "name": "mouse-low-battery",
+  "component": "MouseLowBatteryIcon",
+  "keywords": "device input-mouse low battery",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "mouse-no",
+  "component": "MouseNoIcon",
+  "keywords": "device input-mouse disabled none",
+  "states": [
+   "outline",
+   "state7",
+   "empty"
+  ]
+ },
+ {
+  "name": "mouse-primary-click",
+  "component": "MousePrimaryClickIcon",
+  "keywords": "mouse pointer dwell click mouse-primary-click",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "mouse-scroll",
+  "component": "MouseScrollIcon",
+  "keywords": "mopuse wheel button scroll arrow",
+  "states": [
+   "outline",
+   "state6",
+   "empty"
+  ]
+ },
+ {
+  "name": "mouse-secondary-click",
+  "component": "MouseSecondaryClickIcon",
+  "keywords": "mouse pointer dwell click mouse-secondary-click",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "mouse-wheel-scroll",
+  "component": "MouseWheelScrollIcon",
+  "keywords": "mouse wheel clickwheel scrolling mouse-wheel-scroll",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "mouse-with-arrows",
+  "component": "MouseWithArrowsIcon",
+  "keywords": "mouse input device mouse-keys accessibility a11y",
+  "states": [
+   "outline",
+   "state7",
+   "empty"
+  ]
+ },
+ {
+  "name": "mouse",
+  "component": "MouseIcon",
+  "keywords": "device input-mouse",
+  "states": [
+   "outline",
+   "state7",
+   "empty"
+  ]
+ },
+ {
+  "name": "move-tool",
+  "component": "MoveToolIcon",
+  "keywords": "arrows move grab transform move-tool",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "mp3-player",
+  "component": "Mp3PlayerIcon",
+  "keywords": "mp3 multimedia-player multimedia-player-apple-ipod-touch",
+  "states": []
+ },
+ {
+  "name": "multi-layout",
+  "component": "MultiLayoutIcon",
+  "keywords": "adw widget-multi-layout libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "multimedia",
+  "component": "MultimediaIcon",
+  "keywords": "applications-graphics colors color-multimedia image film video media",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "multitasking",
+  "component": "MultitaskingIcon",
+  "keywords": "preferences-desktop-multitasking switching window",
+  "states": [
+   "outline",
+   "state5",
+   "empty"
+  ]
+ },
+ {
+  "name": "music-artist",
+  "component": "MusicArtistIcon",
+  "keywords": "audio music artist",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "music-note-single",
+  "component": "MusicNoteSingleIcon",
+  "keywords": "folder-music note folder sound tune audio-x-generic note single",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "music-note",
+  "component": "MusicNoteIcon",
+  "keywords": "folder-music note folder sound tune audio-x-generic",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "music-playlist",
+  "component": "MusicPlaylistIcon",
+  "keywords": "audio music playlist",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "music-queue",
+  "component": "MusicQueueIcon",
+  "keywords": "audio music queue playlist",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "navigation-view",
+  "component": "NavigationViewIcon",
+  "keywords": "arrow adw widget-navigation-view libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "network-cellular-2g",
+  "component": "NetworkCellular2gIcon",
+  "keywords": "cellular network mobile connection type 2g network-cellular-2g",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "network-cellular-3g",
+  "component": "NetworkCellular3gIcon",
+  "keywords": "cellular network mobile connection type 3g network-cellular-3g",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "network-cellular-4g",
+  "component": "NetworkCellular4gIcon",
+  "keywords": "cellular network mobile connection type 4g network-cellular-4g",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "network-cellular-5g",
+  "component": "NetworkCellular5gIcon",
+  "keywords": "cellular network mobile connection type 5g network-cellular-5g",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "network-cellular-6g",
+  "component": "NetworkCellular6gIcon",
+  "keywords": "cellular network mobile connection type 6g network-cellular-6g",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "network-cellular-edge",
+  "component": "NetworkCellularEdgeIcon",
+  "keywords": "cellular network mobile connection type edge network-cellular-edge",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "network-cellular-gprs",
+  "component": "NetworkCellularGprsIcon",
+  "keywords": "cellular network mobile connection type gprs network-cellular-gprs",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "network-cellular-hspa",
+  "component": "NetworkCellularHspaIcon",
+  "keywords": "cellular network mobile connection type hspa network-cellular-hspa",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "network-cellular",
+  "component": "NetworkCellularIcon",
+  "keywords": "network-cellular strength signal gsm network-cellular-connected",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "network-computer",
+  "component": "NetworkComputerIcon",
+  "keywords": "remote server network LAN NAS RAID storage computer",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "network-raid",
+  "component": "NetworkRaidIcon",
+  "keywords": "remote server network LAN NAS RAID storage",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "network-server",
+  "component": "NetworkServerIcon",
+  "keywords": "remote server network LAN",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "network-workgroup",
+  "component": "NetworkWorkgroupIcon",
+  "keywords": "LAN network workgroup nodes",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "network",
+  "component": "NetworkIcon",
+  "keywords": "lan workgroup lan computers connected preferences-system-network",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "no-internal",
+  "component": "NoInternalIcon",
+  "keywords": "no internal display",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "no-star",
+  "component": "NoStarIcon",
+  "keywords": "star non-starred",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "node-pointer-left",
+  "component": "NodePointerLeftIcon",
+  "keywords": "graphics node mouse pointer cursor leftptr inkscape",
+  "states": [
+   "outline",
+   "state6",
+   "empty"
+  ]
+ },
+ {
+  "name": "node-pointer-right",
+  "component": "NodePointerRightIcon",
+  "keywords": "node right mouse pointer cursor leftptr",
+  "states": [
+   "outline",
+   "state6",
+   "empty"
+  ]
+ },
+ {
+  "name": "note",
+  "component": "NoteIcon",
+  "keywords": "note text sticky",
+  "states": [
+   "outline",
+   "state4",
+   "empty"
+  ]
+ },
+ {
+  "name": "notebook",
+  "component": "NotebookIcon",
+  "keywords": "text-editor notebook edit pencil write text notes accessories-text-editor git working-copy",
+  "states": []
+ },
+ {
+  "name": "object-properties",
+  "component": "ObjectPropertiesIcon",
+  "keywords": "document object properties settings parameters inkscape",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "object-scale-1to1",
+  "component": "ObjectScale1to1Icon",
+  "keywords": "page object scale one to one",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "object-select",
+  "component": "ObjectSelectIcon",
+  "keywords": "object-select checkmark check select object adw-entry-apply libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "one-framed",
+  "component": "OneFramedIcon",
+  "keywords": "zoom-original square one 1",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "one-way",
+  "component": "OneWayIcon",
+  "keywords": "dialog-error one-way sign traffic",
+  "states": [
+   "outline",
+   "filled",
+   "empty"
+  ]
+ },
+ {
+  "name": "open-box",
+  "component": "OpenBoxIcon",
+  "keywords": "open box system-software-install package-x-generic",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "open-menu",
+  "component": "OpenMenuIcon",
+  "keywords": "open-menu hamburger open",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "orientation-landscape-inverse",
+  "component": "OrientationLandscapeInverseIcon",
+  "keywords": "page orientation print landscape inverse down",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "orientation-landscape",
+  "component": "OrientationLandscapeIcon",
+  "keywords": "page orientation print landscape up",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "orientation-portrait-inverse",
+  "component": "OrientationPortraitInverseIcon",
+  "keywords": "page orientation print portrait inverse",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "orientation-portrait",
+  "component": "OrientationPortraitIcon",
+  "keywords": "page orientation print portrait",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "outline-offset",
+  "component": "OutlineOffsetIcon",
+  "keywords": "lines nodes shape join combine cut line-extend",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "oval-center-anchor",
+  "component": "OvalCenterAnchorIcon",
+  "keywords": "shape object ellipse oval circle oval-center-anchor",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "oval-center-anchor2",
+  "component": "OvalCenterAnchor2Icon",
+  "keywords": "shape object ellipse oval circle oval-center-anchor2",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "package",
+  "component": "PackageIcon",
+  "keywords": "box package package-x-generic archive",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "padlock-closed",
+  "component": "PadlockClosedIcon",
+  "keywords": "lock locked changes-prevent channel-secure network-wireless-encrypted system-lock-screen",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "padlock-exclamation",
+  "component": "PadlockExclamationIcon",
+  "keywords": "unlocked padlock open channel-insecure",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "padlock-open",
+  "component": "PadlockOpenIcon",
+  "keywords": "unlocked changes-allow",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "panorama-vertical",
+  "component": "PanoramaVerticalIcon",
+  "keywords": "photo video graphics panorama vertical",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "panorama",
+  "component": "PanoramaIcon",
+  "keywords": "photo video graphics panorama horizontal",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "paper-dimensions",
+  "component": "PaperDimensionsIcon",
+  "keywords": "document paper sheet document dimensions document-page-setup",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "paper-plane",
+  "component": "PaperPlaneIcon",
+  "keywords": "mail send paper plane",
+  "states": []
+ },
+ {
+  "name": "paper-sheet-plus",
+  "component": "PaperSheetPlusIcon",
+  "keywords": "paper document sheet document-new",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "paper-sheet",
+  "component": "PaperSheetIcon",
+  "keywords": "folder-documents document blank empty text sheet text-x-generic pages inkscape graphics",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "paper-wrench",
+  "component": "PaperWrenchIcon",
+  "keywords": "print wrench paper sheet document-properties",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "parallel-arrows",
+  "component": "ParallelArrowsIcon",
+  "keywords": "media-playlist-consecutive arrow",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "parental-controls",
+  "component": "ParentalControlsIcon",
+  "keywords": "kid parent holding hands preferences-system-parental-controls",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "password-entry",
+  "component": "PasswordEntryIcon",
+  "keywords": "password secure protected key entry password-entry",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "patch",
+  "component": "PatchIcon",
+  "keywords": "patch bandage",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "path-delete",
+  "component": "PathDeleteIcon",
+  "keywords": "path erase delete",
+  "states": [
+   "outline",
+   "state11",
+   "empty"
+  ]
+ },
+ {
+  "name": "path-effects",
+  "component": "PathEffectsIcon",
+  "keywords": "inkscape path effects mirror",
+  "states": [
+   "outline",
+   "state3",
+   "empty"
+  ]
+ },
+ {
+  "name": "path-split",
+  "component": "PathSplitIcon",
+  "keywords": "path erase split",
+  "states": [
+   "outline",
+   "state13",
+   "empty"
+  ]
+ },
+ {
+  "name": "pci",
+  "component": "PciIcon",
+  "keywords": "card pci extension pcb component gpu soundcard",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "pda",
+  "component": "PdaIcon",
+  "keywords": "pda tablet stylus",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "pegged-wheel",
+  "component": "PeggedWheelIcon",
+  "keywords": "gear pegged wheel application-x-sharedlib",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "pegged-wheels",
+  "component": "PeggedWheelsIcon",
+  "keywords": "execute gears exe run cogged wheel system component service peg pegged application-x-executable",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "pencil-arrow",
+  "component": "PencilArrowIcon",
+  "keywords": "pencil error-correct",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "pencil-tip",
+  "component": "PencilTipIcon",
+  "keywords": "pencil edit document write document-edit inkscape",
+  "states": []
+ },
+ {
+  "name": "pencil",
+  "component": "PencilIcon",
+  "keywords": "pencil edit document write document-edit libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "pentagon",
+  "component": "PentagonIcon",
+  "keywords": "graphics pentagon star polygon ngon inkscape",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "people",
+  "component": "PeopleIcon",
+  "keywords": "people shuman person user account system-users",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "person-i",
+  "component": "PersonIIcon",
+  "keywords": "personal information user-info account username",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "person-new",
+  "component": "PersonNewIcon",
+  "keywords": "person contact being human contact-new",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "person",
+  "component": "PersonIcon",
+  "keywords": "avatar-default person contact being human libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "phone",
+  "component": "PhoneIcon",
+  "keywords": "smartphone phone phone-apple-iphone",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "picture-arrow",
+  "component": "PictureArrowIcon",
+  "keywords": "insert-image picture frame inject",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "pill",
+  "component": "PillIcon",
+  "keywords": "pill pharmacy medication doctor health dosage",
+  "states": [
+   "outline",
+   "state5",
+   "empty"
+  ]
+ },
+ {
+  "name": "pipette",
+  "component": "PipetteIcon",
+  "keywords": "pipette color picker color-select dropper inkscape graphics",
+  "states": []
+ },
+ {
+  "name": "play-wave",
+  "component": "PlayWaveIcon",
+  "keywords": "audio listen podcast audio-only novideo",
+  "states": [
+   "outline",
+   "state5",
+   "empty"
+  ]
+ },
+ {
+  "name": "plug",
+  "component": "PlugIcon",
+  "keywords": "power power ac 110V 220V plug",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "plus-framed",
+  "component": "PlusFramedIcon",
+  "keywords": "tab-new zoom-in square rectangle plus add adw libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "plus",
+  "component": "PlusIcon",
+  "keywords": "list-add add plus create",
+  "states": []
+ },
+ {
+  "name": "podcast",
+  "component": "PodcastIcon",
+  "keywords": "audio podcast radio stream",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "pointer-left",
+  "component": "PointerLeftIcon",
+  "keywords": "mouse pointer cursor leftptr inkscape graphics",
+  "states": [
+   "outline",
+   "state6",
+   "empty"
+  ]
+ },
+ {
+  "name": "pointer-right",
+  "component": "PointerRightIcon",
+  "keywords": "mouse pointer cursor leftptr right",
+  "states": [
+   "outline",
+   "state6",
+   "empty"
+  ]
+ },
+ {
+  "name": "pop-out",
+  "component": "PopOutIcon",
+  "keywords": "arrow link window pop out new window",
+  "states": []
+ },
+ {
+  "name": "portrait",
+  "component": "PortraitIcon",
+  "keywords": "image photo portrait aspect",
+  "states": []
+ },
+ {
+  "name": "power-management",
+  "component": "PowerManagementIcon",
+  "keywords": "battery gnome-power-manager",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "presentation",
+  "component": "PresentationIcon",
+  "keywords": "slildes podium talk x-office-presentation",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "preview-image",
+  "component": "PreviewImageIcon",
+  "keywords": "loupe image viewer document photo",
+  "states": []
+ },
+ {
+  "name": "print-preview",
+  "component": "PrintPreviewIcon",
+  "keywords": "printer print-preview pdf print proof document-print-preview",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "printer-error",
+  "component": "PrinterErrorIcon",
+  "keywords": "printer-error",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "printer-exclamation",
+  "component": "PrinterExclamationIcon",
+  "keywords": "printer-warning exclamation",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "printer-network",
+  "component": "PrinterNetworkIcon",
+  "keywords": "printer printing paper sheet lpt document-print printer-network remote",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "printer",
+  "component": "PrinterIcon",
+  "keywords": "printer printer-printing paper sheet lpt document-print",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "privacy",
+  "component": "PrivacyIcon",
+  "keywords": "preferences-system-privacy hand stop",
+  "states": []
+ },
+ {
+  "name": "private-no",
+  "component": "PrivateNoIcon",
+  "keywords": "privacy private window session browser hat glasses tracking",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "private",
+  "component": "PrivateIcon",
+  "keywords": "privacy private window session browser hat glasses tracking",
+  "states": []
+ },
+ {
+  "name": "process-working",
+  "component": "ProcessWorkingIcon",
+  "keywords": "animation overlap",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "processor",
+  "component": "ProcessorIcon",
+  "keywords": "cpu chip computer component silicon processor",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "profit",
+  "component": "ProfitIcon",
+  "keywords": "graph trending up growth profit",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "projector",
+  "component": "ProjectorIcon",
+  "keywords": "display-projector beamer",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "proxy-server",
+  "component": "ProxyServerIcon",
+  "keywords": "preferences-system-network-proxy network-proxy-server",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "proxy",
+  "component": "ProxyIcon",
+  "keywords": "node network-proxy",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "puffcloud",
+  "component": "PuffcloudIcon",
+  "keywords": "cloud weather",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "pull-request-closed",
+  "component": "PullRequestClosedIcon",
+  "keywords": "pull-request merge-request closed version control git svn pull-request-closed",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "pull-request-denied",
+  "component": "PullRequestDeniedIcon",
+  "keywords": "pull-request merge-request cancelled denied version control git svn pull-request-denied",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "pull-request-draft",
+  "component": "PullRequestDraftIcon",
+  "keywords": "pull-request merge-request version control git svn pull-request-draft",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "pull-request-merged",
+  "component": "PullRequestMergedIcon",
+  "keywords": "pull-request merge-request version control git svn pull-request-merged",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "pull-request-new",
+  "component": "PullRequestNewIcon",
+  "keywords": "pull-request merge-request create new version control git svn pull-request-new",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "pull-request",
+  "component": "PullRequestIcon",
+  "keywords": "merge-request version control git svn pull-request",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "pump",
+  "component": "PumpIcon",
+  "keywords": "pump gas station petrol fillup power",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "puzzle",
+  "component": "PuzzleIcon",
+  "keywords": "puzzle piece application-x-appliance",
+  "states": [
+   "outline",
+   "filled",
+   "empty"
+  ]
+ },
+ {
+  "name": "qr-code-scanner",
+  "component": "QrCodeScannerIcon",
+  "keywords": "qr code scanner qr-code-scanner",
+  "states": []
+ },
+ {
+  "name": "qr-code",
+  "component": "QrCodeIcon",
+  "keywords": "qr scan barcode qr-code",
+  "states": []
+ },
+ {
+  "name": "questionmark",
+  "component": "QuestionmarkIcon",
+  "keywords": "dialog-question ask prompt questionmark",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "quotation",
+  "component": "QuotationIcon",
+  "keywords": "speech marks quotes quotation",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "r-stick-down",
+  "component": "RStickDownIcon",
+  "keywords": "controller input analog stick right down",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "r-stick-left",
+  "component": "RStickLeftIcon",
+  "keywords": "controller input analog stick right left",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "r-stick-right",
+  "component": "RStickRightIcon",
+  "keywords": "controller input analog stick right",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "r-stick-up",
+  "component": "RStickUpIcon",
+  "keywords": "controller input analog stick right up",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "radio-wave",
+  "component": "RadioWaveIcon",
+  "keywords": "radio waves transmit receive",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "radio",
+  "component": "RadioIcon",
+  "keywords": "radio radio-checked radio-unchecked radio-mixed",
+  "states": [
+   "outline",
+   "state1",
+   "state2",
+   "state3",
+   "empty"
+  ]
+ },
+ {
+  "name": "radiowaves-1",
+  "component": "Radiowaves1Icon",
+  "keywords": "network-wireless wifi network connection signal excellent strong network-wireless-signal-excellent network-wireless-signal-good radiowaves-1",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "radiowaves-2",
+  "component": "Radiowaves2Icon",
+  "keywords": "wifi network connection signal ok network-wireless-signal-ok radiowaves-2",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "radiowaves-3",
+  "component": "Radiowaves3Icon",
+  "keywords": "wifi network connection signal weak poor network-wireless-signal-weak radiowaves-3",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "radiowaves-4",
+  "component": "Radiowaves4Icon",
+  "keywords": "wifi network connection signal none low network-wireless-signal-none radiowaves-4",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "radiowaves-6",
+  "component": "Radiowaves6Icon",
+  "keywords": "radiowaves-6 wifi network connection network-wireless-connected",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "radiowaves-bar",
+  "component": "RadiowavesBarIcon",
+  "keywords": "network-wireless-hardware-disabled bar",
+  "states": [
+   "outline",
+   "filled",
+   "empty"
+  ]
+ },
+ {
+  "name": "radiowaves-dots",
+  "component": "RadiowavesDotsIcon",
+  "keywords": "network-wireless-acquiring dots",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "radiowaves-no",
+  "component": "RadiowavesNoIcon",
+  "keywords": "network-wireless-disabled radiowaves-no unavailable",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "radiowaves-question",
+  "component": "RadiowavesQuestionIcon",
+  "keywords": "wifi network connection network-wireless-no-route",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "radiowaves-x",
+  "component": "RadiowavesXIcon",
+  "keywords": "wifi network network-wireless-offline",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "rain",
+  "component": "RainIcon",
+  "keywords": "cloud rain weather-showers",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "raindrop-half-horizontal",
+  "component": "RaindropHalfHorizontalIcon",
+  "keywords": "rain raindrop waterdrop filter opacity",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "raindrop-half",
+  "component": "RaindropHalfIcon",
+  "keywords": "raindrop waterdrop accessibility-high-contrast invert colors",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "raindrop",
+  "component": "RaindropIcon",
+  "keywords": "rain raindrop waterdrop filter",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "raindrops",
+  "component": "RaindropsIcon",
+  "keywords": "rain weather-showers-scattered raindrops",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "rdp",
+  "component": "RdpIcon",
+  "keywords": "rdp preferences-desktop-remote-desktop ssh vnc",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "reaction-add",
+  "component": "ReactionAddIcon",
+  "keywords": "emoji emote face smile reaction add plus",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "readonly",
+  "component": "ReadonlyIcon",
+  "keywords": "emblem inaccessible read only",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "reboot",
+  "component": "RebootIcon",
+  "keywords": "round arrow reboot power restart power-cycle",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "rectangle-center-anchor",
+  "component": "RectangleCenterAnchorIcon",
+  "keywords": "draw shape object polygon rectangle rectangle-center-anchor",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "rectangle-center-anchor2",
+  "component": "RectangleCenterAnchor2Icon",
+  "keywords": "draw shape object polygon rectangle rectangle-center-anchor2",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "refrigerator",
+  "component": "RefrigeratorIcon",
+  "keywords": "fridge freezer kitchen refrigerator",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "regex",
+  "component": "RegexIcon",
+  "keywords": "find filter search regular expression regex",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "registry",
+  "component": "RegistryIcon",
+  "keywords": "registry settings-registry documents stack paper sheet",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "reorder",
+  "component": "ReorderIcon",
+  "keywords": "list reorder arrow ascending descending",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "resize-mode",
+  "component": "ResizeModeIcon",
+  "keywords": "border ui resize margins size resize-mode",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "resource",
+  "component": "ResourceIcon",
+  "keywords": "resource podman settings-resource",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "resources",
+  "component": "ResourcesIcon",
+  "keywords": "resources graph top",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "revert-rtl",
+  "component": "RevertRtlIcon",
+  "keywords": "revert reload refresh state document-revert-rtl",
+  "states": [
+   "outline",
+   "state8",
+   "empty"
+  ]
+ },
+ {
+  "name": "revert",
+  "component": "RevertIcon",
+  "keywords": "revert reload refresh state document-revert",
+  "states": [
+   "outline",
+   "state8",
+   "empty"
+  ]
+ },
+ {
+  "name": "rich-text",
+  "component": "RichTextIcon",
+  "keywords": "document rich text x-office-document",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "right-stick",
+  "component": "RightStickIcon",
+  "keywords": "controller analog stick right",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "rings",
+  "component": "RingsIcon",
+  "keywords": "anniversary ring marriage heart gnome-maps",
+  "states": []
+ },
+ {
+  "name": "rocket",
+  "component": "RocketIcon",
+  "keywords": "rocket space launch execute",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "rotate-acw",
+  "component": "RotateAcwIcon",
+  "keywords": "object-rotate-left anti-clockwise anticlockwise libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "rotate-cw",
+  "component": "RotateCwIcon",
+  "keywords": "object-rotate-right clockwise libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "round-cloud",
+  "component": "RoundCloudIcon",
+  "keywords": "cloud weather-overcast cloudy",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "round-exclamation",
+  "component": "RoundExclamationIcon",
+  "keywords": "round important warning attention explamation mark dialog-warning emblem-important",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "rss",
+  "component": "RssIcon",
+  "keywords": "rss feed aaron swartz atom application-rss+xml",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "ruler-angled",
+  "component": "RulerAngledIcon",
+  "keywords": "measure scale ruler right straight angled graphics inkscape",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "ruler-end-horizontal-left",
+  "component": "RulerEndHorizontalLeftIcon",
+  "keywords": "measure scale ruler ruler-end-horizontal-left",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "ruler-end-horizontal-right",
+  "component": "RulerEndHorizontalRightIcon",
+  "keywords": "measure scale ruler ruler-end-horizontal-right",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "ruler-end-vertical-bottom",
+  "component": "RulerEndVerticalBottomIcon",
+  "keywords": "measure scale ruler ruler-end-vertical-bottom",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "ruler-end-vertical-top",
+  "component": "RulerEndVerticalTopIcon",
+  "keywords": "measure scale ruler ruler-end-vertical-top",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "ruler-pencil",
+  "component": "RulerPencilIcon",
+  "keywords": "projects xdg ruler pencil prototype work stuff",
+  "states": []
+ },
+ {
+  "name": "ruler-right",
+  "component": "RulerRightIcon",
+  "keywords": "measure scale ruler right-agle",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "ruler-vertical",
+  "component": "RulerVerticalIcon",
+  "keywords": "measure scale ruler right straight vertical",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "ruler",
+  "component": "RulerIcon",
+  "keywords": "measure scale ruler right straight horizontal",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "sad-computer",
+  "component": "SadComputerIcon",
+  "keywords": "sad-computer error computer-fail",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "salami",
+  "component": "SalamiIcon",
+  "keywords": "food meat salami",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "sand-watch",
+  "component": "SandWatchIcon",
+  "keywords": "adw clock sand watch clock-timer hourglass libadwaita",
+  "states": []
+ },
+ {
+  "name": "satnav",
+  "component": "SatnavIcon",
+  "keywords": "navigation satnav satellite gps glonass arrow directions",
+  "states": [
+   "outline",
+   "state6",
+   "empty"
+  ]
+ },
+ {
+  "name": "scale-gradients",
+  "component": "ScaleGradientsIcon",
+  "keywords": "inkscape scale toggle gradient",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "scale-patterns",
+  "component": "ScalePatternsIcon",
+  "keywords": "inkscape scale toggle pattern",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "scale-radius",
+  "component": "ScaleRadiusIcon",
+  "keywords": "inkscape scale toggle border corner radius radii",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "scale-stroke",
+  "component": "ScaleStrokeIcon",
+  "keywords": "inkscape stroke scale toggle",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "scales",
+  "component": "ScalesIcon",
+  "keywords": "scales power-profile-balanced",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "scanner",
+  "component": "ScannerIcon",
+  "keywords": "ocr scan scanner",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "scissors-line",
+  "component": "ScissorsLineIcon",
+  "keywords": "edit-cut clipboard scissors edit line dotted",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "scissors",
+  "component": "ScissorsIcon",
+  "keywords": "edit-cut clipboard scissors",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "screen-reader",
+  "component": "ScreenReaderIcon",
+  "keywords": "accessibility-screen-reader sound wave a11y",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "screen-rotation-locked",
+  "component": "ScreenRotationLockedIcon",
+  "keywords": "screen rotation lock angled-arrows rotation-locked",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "screen-rotation",
+  "component": "ScreenRotationIcon",
+  "keywords": "screen rotation lock angled-arrows",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "screensaver",
+  "component": "ScreensaverIcon",
+  "keywords": "time dim preferences-desktop-screensaver",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "screenshooter",
+  "component": "ScreenshooterIcon",
+  "keywords": "screenshot applet-screenshooter",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "selection-end",
+  "component": "SelectionEndIcon",
+  "keywords": "selection-end",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "selection-start",
+  "component": "SelectionStartIcon",
+  "keywords": "selection-start",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "sequence",
+  "component": "SequenceIcon",
+  "keywords": "sequence design animation transition frames blocks",
+  "states": []
+ },
+ {
+  "name": "shadows",
+  "component": "ShadowsIcon",
+  "keywords": "image adjust shadows luminosity",
+  "states": [
+   "outline",
+   "state11",
+   "empty"
+  ]
+ },
+ {
+  "name": "share",
+  "component": "ShareIcon",
+  "keywords": "arrow up share send-to",
+  "states": [
+   "outline",
+   "state3",
+   "empty"
+  ]
+ },
+ {
+  "name": "shield-check",
+  "component": "ShieldCheckIcon",
+  "keywords": "security shield ok secure",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "shield-full",
+  "component": "ShieldFullIcon",
+  "keywords": "shield full secure security-high",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "shield-half-rtl",
+  "component": "ShieldHalfRtlIcon",
+  "keywords": "shield full secure security-medium-rtl",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "shield-half",
+  "component": "ShieldHalfIcon",
+  "keywords": "shield full medium ecure security-medium",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "shield",
+  "component": "ShieldIcon",
+  "keywords": "shield full secure security-low",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "shopping-cart",
+  "component": "ShoppingCartIcon",
+  "keywords": "shopping commerce cart",
+  "states": [
+   "outline",
+   "state6",
+   "empty"
+  ]
+ },
+ {
+  "name": "shopping",
+  "component": "ShoppingIcon",
+  "keywords": "shopping commerce cart basket",
+  "states": [
+   "outline",
+   "state6",
+   "empty"
+  ]
+ },
+ {
+  "name": "shortcut",
+  "component": "ShortcutIcon",
+  "keywords": "shortcut settings-shortcut",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "shutdown",
+  "component": "ShutdownIcon",
+  "keywords": "power off system-shutdown turn-off row-shutdown adw",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "sidebar-left",
+  "component": "SidebarLeftIcon",
+  "keywords": "sidebar-show dock ui view-sidebar-end-symbolic-rtl view-sidebar-end-rtl adw view-sidebar-start widget-split-views libadwaita",
+  "states": []
+ },
+ {
+  "name": "sidebar-right",
+  "component": "SidebarRightIcon",
+  "keywords": "sidebar-show-right dock ui adw view-sidebar-end view-sidebar-start-symbolic-rtl view-sidebar-start-rtl widget-split-views-rtl widget-split-views-symbolic-rtl libadwaita",
+  "states": []
+ },
+ {
+  "name": "signal-dots-rtl",
+  "component": "SignalDotsRtlIcon",
+  "keywords": "network-cellular-acquiring-rtl",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "signal-dots",
+  "component": "SignalDotsIcon",
+  "keywords": "bluetooth-acquiring device radio wireless",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "signature-no",
+  "component": "SignatureNoIcon",
+  "keywords": "signature no missing unsigned",
+  "states": [
+   "outline",
+   "state10",
+   "empty"
+  ]
+ },
+ {
+  "name": "signature",
+  "component": "SignatureIcon",
+  "keywords": "signature color sign animation",
+  "states": [
+   "outline",
+   "half",
+   "full",
+   "empty"
+  ]
+ },
+ {
+  "name": "sim-card",
+  "component": "SimCardIcon",
+  "keywords": "auth-sim card gsm cellular e-sim",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "sim-locked",
+  "component": "SimLockedIcon",
+  "keywords": "auth-sim card gsm cellular e-sim auth-sim-locked",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "sim-missing",
+  "component": "SimMissingIcon",
+  "keywords": "auth-sim card gsm cellular e-sim auth-sim-missing",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "single-display",
+  "component": "SingleDisplayIcon",
+  "keywords": "monitor video-single-display",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "skull",
+  "component": "SkullIcon",
+  "keywords": "skull head skeleton teeth halloween",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "sleep",
+  "component": "SleepIcon",
+  "keywords": "bed sleep health accommodation gnome-maps",
+  "states": []
+ },
+ {
+  "name": "sliders-vertical",
+  "component": "SlidersVerticalIcon",
+  "keywords": "sliders preferences-other control panel preferences vertical",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "sliders",
+  "component": "SlidersIcon",
+  "keywords": "sliders preferences-other control panel preferences horizontal",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "slow-keys",
+  "component": "SlowKeysIcon",
+  "keywords": "accessibility slow keys a11y keyboard",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "small-square",
+  "component": "SmallSquareIcon",
+  "keywords": "window-maximize small square",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "smartcard",
+  "component": "SmartcardIcon",
+  "keywords": "auth-smartcard card nfc",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "snapshot",
+  "component": "SnapshotIcon",
+  "keywords": "snapshot boxes time save state",
+  "states": []
+ },
+ {
+  "name": "snow",
+  "component": "SnowIcon",
+  "keywords": "cloud snowflake weather-snow winter",
+  "states": []
+ },
+ {
+  "name": "snowflake",
+  "component": "SnowflakeIcon",
+  "keywords": "weather overcast clouds cold ice snow winter",
+  "states": []
+ },
+ {
+  "name": "sonar",
+  "component": "SonarIcon",
+  "keywords": "sonar sensor detect",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "song-repeat",
+  "component": "SongRepeatIcon",
+  "keywords": "media playback loop playlist repeat media-playlist-repeat-song",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "sound-animated",
+  "component": "SoundAnimatedIcon",
+  "keywords": "sound audio volume high loud",
+  "states": [
+   "outline",
+   "state10",
+   "state11",
+   "empty"
+  ]
+ },
+ {
+  "name": "sound-card",
+  "component": "SoundCardIcon",
+  "keywords": "sound-card audio-card note music isa slot pcb",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "sound-no",
+  "component": "SoundNoIcon",
+  "keywords": "audio sound clip no disabled",
+  "states": [
+   "outline",
+   "state5",
+   "empty"
+  ]
+ },
+ {
+  "name": "sound-wave",
+  "component": "SoundWaveIcon",
+  "keywords": "sound alert wave waveform buzz",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "sound",
+  "component": "SoundIcon",
+  "keywords": "audio sound clip",
+  "states": [
+   "outline",
+   "state5",
+   "empty"
+  ]
+ },
+ {
+  "name": "speaker-cross-rtl",
+  "component": "SpeakerCrossRtlIcon",
+  "keywords": "audio-volume-muted-rtl sound audio mute disabled libadwaita",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "speaker-cross",
+  "component": "SpeakerCrossIcon",
+  "keywords": "audio-volume-muted sound audio mute disabled libadwaita",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "speaker-front",
+  "component": "SpeakerFrontIcon",
+  "keywords": "audio speakers sound noise boom speaker",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "speaker-max-rtl",
+  "component": "SpeakerMaxRtlIcon",
+  "keywords": "audio-volume-high-rtl sound loud audio speaker volume",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "speaker-max",
+  "component": "SpeakerMaxIcon",
+  "keywords": "multimedia-volume-control audio-volume-high sound loud audio speaker volume",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "speaker-mid-rtl",
+  "component": "SpeakerMidRtlIcon",
+  "keywords": "audio-volume-medium-rtl sound audio volume high loud",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "speaker-mid",
+  "component": "SpeakerMidIcon",
+  "keywords": "audio-volume-medium sound audio volume high loud",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "speaker-min-rtl",
+  "component": "SpeakerMinRtlIcon",
+  "keywords": "audio-volume-low-rtl sound speaker",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "speaker-min",
+  "component": "SpeakerMinIcon",
+  "keywords": "audio-volume-low sound speaker",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "speaker-no-rtl",
+  "component": "SpeakerNoRtlIcon",
+  "keywords": "audio-speakers sound audio volume high loud speaker",
+  "states": []
+ },
+ {
+  "name": "speaker-no",
+  "component": "SpeakerNoIcon",
+  "keywords": "audio-speakers sound audio volume high none mute muted silence no",
+  "states": []
+ },
+ {
+  "name": "speaker-overamp-rtl",
+  "component": "SpeakerOverampRtlIcon",
+  "keywords": "audio-volume-overamplified-rtl speaker volume",
+  "states": [
+   "outline",
+   "filled",
+   "empty"
+  ]
+ },
+ {
+  "name": "speaker-overamp",
+  "component": "SpeakerOverampIcon",
+  "keywords": "audio-speakers audio-volume-overamplified sound audio volume high loud",
+  "states": [
+   "outline",
+   "filled",
+   "empty"
+  ]
+ },
+ {
+  "name": "speaker-rtl",
+  "component": "SpeakerRtlIcon",
+  "keywords": "audio-speakers sound audio volume high loud speaker libadwaita",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "speaker",
+  "component": "SpeakerIcon",
+  "keywords": "audio-speakers sound audio volume high loud speaker libadwaita",
+  "states": []
+ },
+ {
+  "name": "speedometer-high",
+  "component": "SpeedometerHighIcon",
+  "keywords": "power performance saving power-profile-performance speedometer-high",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "speedometer-low",
+  "component": "SpeedometerLowIcon",
+  "keywords": "power performance saving power-profile-power-saver speedometer-low",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "speedometer-medium-low",
+  "component": "SpeedometerMediumLowIcon",
+  "keywords": "power performance saving power-profile-power-saver speedometer-low playback speed media",
+  "states": []
+ },
+ {
+  "name": "speedometer-medium",
+  "component": "SpeedometerMediumIcon",
+  "keywords": "power performance saving power-profile-balanced speedometer-medium",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "speedometer",
+  "component": "SpeedometerIcon",
+  "keywords": "speedometer tacho power-profile-performance",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "spiral",
+  "component": "SpiralIcon",
+  "keywords": "graphics spiral inkscape",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "spray",
+  "component": "SprayIcon",
+  "keywords": "graphics spray paint spray graphics inkscape",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "spreadsheet",
+  "component": "SpreadsheetIcon",
+  "keywords": "sheet x-office-spreadsheet",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "spring-graph",
+  "component": "SpringGraphIcon",
+  "keywords": "spring graph elastic",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "square-center-anchor",
+  "component": "SquareCenterAnchorIcon",
+  "keywords": "draw shape object polygon rectangle square-center-anchor",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "star-arrow",
+  "component": "StarArrowIcon",
+  "keywords": "star arrow up software-update-available",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "star-exclamation",
+  "component": "StarExclamationIcon",
+  "keywords": "star arrow up software-update-urgent",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "star-half-rtl",
+  "component": "StarHalfRtlIcon",
+  "keywords": "semi-starred-rtl half",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "star-half",
+  "component": "StarHalfIcon",
+  "keywords": "semi-starred half",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "star-plus",
+  "component": "StarPlusIcon",
+  "keywords": "star plus star-new",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "star",
+  "component": "StarIcon",
+  "keywords": "starred libadwaita",
+  "states": [
+   "outline",
+   "filled",
+   "empty"
+  ]
+ },
+ {
+  "name": "steam-train",
+  "component": "SteamTrainIcon",
+  "keywords": "transport transit train steam tourist train-old steam-train",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "steps",
+  "component": "StepsIcon",
+  "keywords": "steps strais staircase",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "stereo-jack",
+  "component": "StereoJackIcon",
+  "keywords": "music analog 3.5mm jack three trs",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "stethoscope",
+  "component": "StethoscopeIcon",
+  "keywords": "medical health healthcare non-emergency doctor stethoscope checkup",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "sticky-keys",
+  "component": "StickyKeysIcon",
+  "keywords": "accessibility sticky keys a11y keyboard",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "stop-sign-one-way",
+  "component": "StopSignOneWayIcon",
+  "keywords": "stop sign process stop cancel",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "stop-sign",
+  "component": "StopSignIcon",
+  "keywords": "stop sign process stop cancel",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "stopwatch",
+  "component": "StopwatchIcon",
+  "keywords": "adw stopwatch clock-stopwatch libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "storm",
+  "component": "StormIcon",
+  "keywords": "cloud storm lightning thunder weather-storm",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "stream",
+  "component": "StreamIcon",
+  "keywords": "stream airplay radio audio cast",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "strength-bars-1-rtl",
+  "component": "StrengthBars1RtlIcon",
+  "keywords": "strength-bars-1 network-cellular-signal-excellent",
+  "states": [
+   "outline",
+   "filled",
+   "empty"
+  ]
+ },
+ {
+  "name": "strength-bars-1",
+  "component": "StrengthBars1Icon",
+  "keywords": "strength-bars-1 network-cellular-signal-excellent",
+  "states": [
+   "outline",
+   "filled",
+   "empty"
+  ]
+ },
+ {
+  "name": "strength-bars-2-rtl",
+  "component": "StrengthBars2RtlIcon",
+  "keywords": "strength-bars-2-rtl network-cellular-signal-good-rtl",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "strength-bars-2",
+  "component": "StrengthBars2Icon",
+  "keywords": "strength-bars-1 network-cellular-signal-good",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "strength-bars-3-rtl",
+  "component": "StrengthBars3RtlIcon",
+  "keywords": "strength-bars-3-rtl network-cellular-signal-ok-rtl",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "strength-bars-3",
+  "component": "StrengthBars3Icon",
+  "keywords": "strength-bars-3 network-cellular-signal-ok",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "strength-bars-4-rtl",
+  "component": "StrengthBars4RtlIcon",
+  "keywords": "strength-bars-3-rtl network-cellular-signal-weak-rtl",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "strength-bars-4",
+  "component": "StrengthBars4Icon",
+  "keywords": "strength-bars-4 network-cellular-signal-weak",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "strength-bars-5-rtl",
+  "component": "StrengthBars5RtlIcon",
+  "keywords": "strength-bars-5-rtl network-cellular-signal-none-rtl",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "strength-bars-5",
+  "component": "StrengthBars5Icon",
+  "keywords": "strength-bars-5 network-cellular-signal-none",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "strong-language-no",
+  "component": "StrongLanguageNoIcon",
+  "keywords": "language curse foul swear bad-language rating strong-language-no",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "strong-language",
+  "component": "StrongLanguageIcon",
+  "keywords": "language curse foul swear bad-language rating strong-language",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "stylesheet",
+  "component": "StylesheetIcon",
+  "keywords": "css stylesheet style form style-classes adw",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "stylus-firm",
+  "component": "StylusFirmIcon",
+  "keywords": "wacom table stylus hard firm firmness hardness",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "stylus-soft",
+  "component": "StylusSoftIcon",
+  "keywords": "wacom table stylus soft firmness hardness",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "sun-with-moon-no",
+  "component": "SunWithMoonNoIcon",
+  "keywords": "moon sun night-light-disabled",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "sun-with-moon",
+  "component": "SunWithMoonIcon",
+  "keywords": "moon sun night-light",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "sun",
+  "component": "SunIcon",
+  "keywords": "display-brightness lightness light sun weather-clear",
+  "states": []
+ },
+ {
+  "name": "switch-auto",
+  "component": "SwitchAutoIcon",
+  "keywords": "switch on toggle check on turn-on",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "switch-left",
+  "component": "SwitchLeftIcon",
+  "keywords": "switch off toggle check turn-off shutdown",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "switch-off",
+  "component": "SwitchOffIcon",
+  "keywords": "switch on O active",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "switch-on",
+  "component": "SwitchOnIcon",
+  "keywords": "switch I on turn",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "switch-right",
+  "component": "SwitchRightIcon",
+  "keywords": "switch on toggle check on turn-on",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "switch-user-rtl",
+  "component": "SwitchUserRtlIcon",
+  "keywords": "system-switch-user-rtl user switch person arrow",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "switch-user",
+  "component": "SwitchUserIcon",
+  "keywords": "system-switch-user user switch person arrow",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "symbolic-link",
+  "component": "SymbolicLinkIcon",
+  "keywords": "emblem link symbolic junction",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "symbols",
+  "component": "SymbolsIcon",
+  "keywords": "emoji-symbols circle triangle square",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "tab-counter",
+  "component": "TabCounterIcon",
+  "keywords": "adw-tab-counter libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "tab-icon-missing",
+  "component": "TabIconMissingIcon",
+  "keywords": "adw-tab-icon-missing image broken libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "tab-oldschool",
+  "component": "TabOldschoolIcon",
+  "keywords": "adw window tabs widget-tab-view libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "tab-overflow",
+  "component": "TabOverflowIcon",
+  "keywords": "adw widget-dialog libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "tablet",
+  "component": "TabletIcon",
+  "keywords": "table computer-apple-ipad",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "tabs-stack",
+  "component": "TabsStackIcon",
+  "keywords": "tabs stack rectangle",
+  "states": []
+ },
+ {
+  "name": "tag-add",
+  "component": "TagAddIcon",
+  "keywords": "tag category label add plus tag-add",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "tag",
+  "component": "TagIcon",
+  "keywords": "tag category label",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "talking",
+  "component": "TalkingIcon",
+  "keywords": "chat person talking typing",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "tape",
+  "component": "TapeIcon",
+  "keywords": "media-tape media-zip walkman sony cassette tape",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "target",
+  "component": "TargetIcon",
+  "keywords": "geolocation find-location gps glonass target",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "task-due",
+  "component": "TaskDueIcon",
+  "keywords": "clipboard task-due",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "task-past-due",
+  "component": "TaskPastDueIcon",
+  "keywords": "clipboard task-past-due overdue",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "tennis",
+  "component": "TennisIcon",
+  "keywords": "tennis ball circle category activities emoji-activities gnome-maps",
+  "states": []
+ },
+ {
+  "name": "terminal",
+  "component": "TerminalIcon",
+  "keywords": "utilities-terminal terminal console term vte settings-cli cli ssh",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "text-bold",
+  "component": "TextBoldIcon",
+  "keywords": "text font a bold weight type typeface",
+  "states": [
+   "outline",
+   "filled",
+   "empty"
+  ]
+ },
+ {
+  "name": "text-center",
+  "component": "TextCenterIcon",
+  "keywords": "text-justify-center centre layout block libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "text-fill",
+  "component": "TextFillIcon",
+  "keywords": "text-justify-fill block libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "text-insert",
+  "component": "TextInsertIcon",
+  "keywords": "text font I cursor type enter insert",
+  "states": []
+ },
+ {
+  "name": "text-italic",
+  "component": "TextItalicIcon",
+  "keywords": "font type text text-italic oblique slanted",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "text-left",
+  "component": "TextLeftIcon",
+  "keywords": "text-justify-left block layout adw widget-wrap-box libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "text-ltr",
+  "component": "TextLtrIcon",
+  "keywords": "format-text-direction format-text-direction-ltr text font a bold weight type typeface",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "text-right",
+  "component": "TextRightIcon",
+  "keywords": "text-justify-right block layout libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "text-rtl",
+  "component": "TextRtlIcon",
+  "keywords": "format-text-direction-rtl text font a bold weight type typeface",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "text-strikethrough",
+  "component": "TextStrikethroughIcon",
+  "keywords": "format-text-strikethrough crossed text out redacted",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "text-t",
+  "component": "TextTIcon",
+  "keywords": "text tool inkscape graphics",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "text-underline",
+  "component": "TextUnderlineIcon",
+  "keywords": "format-text-underline emphasized link",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "text-underlined",
+  "component": "TextUnderlinedIcon",
+  "keywords": "text ab underline squiggly line tools-check-spelling",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "text-uppercase",
+  "component": "TextUppercaseIcon",
+  "keywords": "text uppercase",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "text",
+  "component": "TextIcon",
+  "keywords": "text font a graphics inkscape",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "thumbs-down",
+  "component": "ThumbsDownIcon",
+  "keywords": "category hand thumbs thumbsdown down body finger like emoji-body social-network",
+  "states": []
+ },
+ {
+  "name": "thumbs-up-no",
+  "component": "ThumbsUpNoIcon",
+  "keywords": "category hand thumbs thumbsup body finger like emoji-body chat uncontrolled unmonitored uncesored rating social-network-none thumbs-up-no",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "thumbs-up",
+  "component": "ThumbsUpIcon",
+  "keywords": "category hand thumbs thumbsup body finger like emoji-body social-network",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "thunderbolt-acquiring",
+  "component": "ThunderboltAcquiringIcon",
+  "keywords": "thunderbolt-acquiring dots lightning",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "thunderbolt",
+  "component": "ThunderboltIcon",
+  "keywords": "thunderbolt lightning",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "tiny-square",
+  "component": "TinySquareIcon",
+  "keywords": "window-restore small square",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "toggle-group",
+  "component": "ToggleGroupIcon",
+  "keywords": "adw widget-toggle-group libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "tomb",
+  "component": "TombIcon",
+  "keywords": "grave graveyard cross tomb tombstone gnome-maps",
+  "states": []
+ },
+ {
+  "name": "tools",
+  "component": "ToolsIcon",
+  "keywords": "applications-engineering wrench angle measure",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "top-bar",
+  "component": "TopBarIcon",
+  "keywords": "focus-top-bar",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "top-left-arrow",
+  "component": "TopLeftArrowIcon",
+  "keywords": "arrow top left diagonal gnome-maps",
+  "states": []
+ },
+ {
+  "name": "top-right-arrow",
+  "component": "TopRightArrowIcon",
+  "keywords": "arrow top right diagonal gnome-maps",
+  "states": []
+ },
+ {
+  "name": "tornado",
+  "component": "TornadoIcon",
+  "keywords": "storm tornado weather-tornado",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "touch-no",
+  "component": "TouchNoIcon",
+  "keywords": "touch hand button touchpad no disabled",
+  "states": []
+ },
+ {
+  "name": "touch",
+  "component": "TouchIcon",
+  "keywords": "touch hand button touchpad",
+  "states": []
+ },
+ {
+  "name": "touchpad-no",
+  "component": "TouchpadNoIcon",
+  "keywords": "input-touchpad touchpad-disabled",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "touchpad-primary-click",
+  "component": "TouchpadPrimaryClickIcon",
+  "keywords": "input touchpad touch positioning touchpad-primary-click",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "touchpad-secondary-click",
+  "component": "TouchpadSecondaryClickIcon",
+  "keywords": "input touchpad touch positioning touchpad-secondary-click",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "touchpad",
+  "component": "TouchpadIcon",
+  "keywords": "input-touchpad positioning touchpad",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "trackpoint",
+  "component": "TrackpointIcon",
+  "keywords": "keyboard thinkpad trackpoint clit nub pointer",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "train",
+  "component": "TrainIcon",
+  "keywords": "transport transit train",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "transform-position-x",
+  "component": "TransformPositionXIcon",
+  "keywords": "transform position move horizontal x inkscape",
+  "states": []
+ },
+ {
+  "name": "transform-position-y",
+  "component": "TransformPositionYIcon",
+  "keywords": "transform position move vertical y inkscape",
+  "states": []
+ },
+ {
+  "name": "transform-scale",
+  "component": "TransformScaleIcon",
+  "keywords": "scale dialog transforms move rotate inkscape",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "transform",
+  "component": "TransformIcon",
+  "keywords": "graph function transform",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "translate",
+  "component": "TranslateIcon",
+  "keywords": "translate language",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "transparent-background",
+  "component": "TransparentBackgroundIcon",
+  "keywords": "transparent transparency grid checkerboard transparent-background",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "trash-arrow-back",
+  "component": "TrashArrowBackIcon",
+  "keywords": "trash bin deleted wastebasket user folder undelete restore arrow",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "trash-undelete",
+  "component": "TrashUndeleteIcon",
+  "keywords": "trash bin deleted wastebasket user folder undelete restore arrow",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "tree-circle",
+  "component": "TreeCircleIcon",
+  "keywords": "nature tree forest tree-circle",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "tree-rectangle",
+  "component": "TreeRectangleIcon",
+  "keywords": "nature tree forest tree-rectangle",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "tree-triangle",
+  "component": "TreeTriangleIcon",
+  "keywords": "nature tree forest tree-triangle",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "triangles",
+  "component": "TrianglesIcon",
+  "keywords": "triangles start-here",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "trophy",
+  "component": "TrophyIcon",
+  "keywords": "trophy win gamification effort bonus complete",
+  "states": []
+ },
+ {
+  "name": "tv",
+  "component": "TvIcon",
+  "keywords": "tv crt",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "u-turn",
+  "component": "UTurnIcon",
+  "keywords": "sign arrow u-turn",
+  "states": [
+   "outline",
+   "state7",
+   "empty"
+  ]
+ },
+ {
+  "name": "umbrella",
+  "component": "UmbrellaIcon",
+  "keywords": "rain umbrella",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "ungroup",
+  "component": "UngroupIcon",
+  "keywords": "graphics objects ungroup break-apart explode",
+  "states": []
+ },
+ {
+  "name": "unreadable",
+  "component": "UnreadableIcon",
+  "keywords": "emblem inaccessible unreadable locked root",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "upload",
+  "component": "UploadIcon",
+  "keywords": "file upload arrow document",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "ups",
+  "component": "UpsIcon",
+  "keywords": "ups uninterruptible-power-supply battery power",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "usb-disk",
+  "component": "UsbDiskIcon",
+  "keywords": "drive-harddisk-usb usb stick thumb-drive",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "usb-dock",
+  "component": "UsbDockIcon",
+  "keywords": "docking station usb dock thunderbolt",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "usb-stick",
+  "component": "UsbStickIcon",
+  "keywords": "usb-stick media-removable",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "user-trash-full",
+  "component": "UserTrashFullIcon",
+  "keywords": "trash bin deleted wastebasket user folder empty full user-trash-full",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "user-trash",
+  "component": "UserTrashIcon",
+  "keywords": "trash bin deleted wastebasket user folder",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "valign-center",
+  "component": "ValignCenterIcon",
+  "keywords": "gtk align vertical center middle valign-center",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "valign-end",
+  "component": "ValignEndIcon",
+  "keywords": "gtk align vertical bottom end valign-end",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "valign-start",
+  "component": "ValignStartIcon",
+  "keywords": "gtk align vertical top start valign-start",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "value-decrease",
+  "component": "ValueDecreaseIcon",
+  "keywords": "value-decrease minus",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "value-increase",
+  "component": "ValueIncreaseIcon",
+  "keywords": "value-increase plus",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "various-devices",
+  "component": "VariousDevicesIcon",
+  "keywords": "devices usb camera phone cellphone smartphone",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "verified",
+  "component": "VerifiedIcon",
+  "keywords": "verified developer flathub check",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "vertical-arrows",
+  "component": "VerticalArrowsIcon",
+  "keywords": "mail-send-receive arrow vertical up down traffic transfer online pull push",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "video-camera-no",
+  "component": "VideoCameraNoIcon",
+  "keywords": "camera-video camera-webfolder videos movie clip video-x-generic folder-videos disabled no missing",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "video-camera-small",
+  "component": "VideoCameraSmallIcon",
+  "keywords": "camera-video camera-webfolder videos movie clip video-x-generic folder-videos small",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "video-camera",
+  "component": "VideoCameraIcon",
+  "keywords": "camsera-video camera-webfolder videos movie clip video-x-generic folder-videos libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "video-encode",
+  "component": "VideoEncodeIcon",
+  "keywords": "video encode compress gstreamer ffmpeg film strip binary codec",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "video",
+  "component": "VideoIcon",
+  "keywords": "video film strip media play video-x-generic",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "view-continuous",
+  "component": "ViewContinuousIcon",
+  "keywords": "view-continuous line",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "view-dual",
+  "component": "ViewDualIcon",
+  "keywords": "view-continuous line libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "view-fullscreen",
+  "component": "ViewFullscreenIcon",
+  "keywords": "view-fullscreen window arrows",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "view-grid",
+  "component": "ViewGridIcon",
+  "keywords": "view-grid rectangle",
+  "states": []
+ },
+ {
+  "name": "view-list-bullet-rtl",
+  "component": "ViewListBulletRtlIcon",
+  "keywords": "view-list-bullet-rtl",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "view-list-bullet",
+  "component": "ViewListBulletIcon",
+  "keywords": "view-list-bullet",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "view-list-ordered-rtl",
+  "component": "ViewListOrderedRtlIcon",
+  "keywords": "view-list-ordered-rtl numbered",
+  "states": [
+   "outline",
+   "state8",
+   "empty"
+  ]
+ },
+ {
+  "name": "view-list-ordered",
+  "component": "ViewListOrderedIcon",
+  "keywords": "view-list-ordered numbered",
+  "states": [
+   "outline",
+   "state8",
+   "empty"
+  ]
+ },
+ {
+  "name": "view-list-rtl",
+  "component": "ViewListRtlIcon",
+  "keywords": "view-list-rtl item unordered rtl",
+  "states": []
+ },
+ {
+  "name": "view-list",
+  "component": "ViewListIcon",
+  "keywords": "view-list item unordered",
+  "states": []
+ },
+ {
+  "name": "view-mirror",
+  "component": "ViewMirrorIcon",
+  "keywords": "view-mirror display mirrored duplicate",
+  "states": []
+ },
+ {
+  "name": "view-more-horizontal",
+  "component": "ViewMoreHorizontalIcon",
+  "keywords": "view-more-horizontal shashlik more inline menu",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "view-more",
+  "component": "ViewMoreIcon",
+  "keywords": "view-more kebab more inline menu",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "view-paged-rtl",
+  "component": "ViewPagedRtlIcon",
+  "keywords": "view-paged-rtl pages non-continuous",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "view-paged",
+  "component": "ViewPagedIcon",
+  "keywords": "view-paged pages non-continuous",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "view-pin-angled",
+  "component": "ViewPinAngledIcon",
+  "keywords": "view-pin location point of interest libadwaita angled",
+  "states": []
+ },
+ {
+  "name": "view-pin",
+  "component": "ViewPinIcon",
+  "keywords": "view-pin location point of interest libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "view-restore",
+  "component": "ViewRestoreIcon",
+  "keywords": "view-restore unfullscreen window arrows",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "view-sort-ascending-rtl",
+  "component": "ViewSortAscendingRtlIcon",
+  "keywords": "view-sort-ascending-rtl arrow",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "view-sort-ascending",
+  "component": "ViewSortAscendingIcon",
+  "keywords": "view-sort-ascending arrow",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "view-sort-descending-rtl",
+  "component": "ViewSortDescendingRtlIcon",
+  "keywords": "view-sort-descending-rtl arrow",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "view-sort-descending",
+  "component": "ViewSortDescendingIcon",
+  "keywords": "view-sort-descending arrow",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "view-switch",
+  "component": "ViewSwitchIcon",
+  "keywords": "adw window tabs widget-tab-view widget-view-switcher libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "view-switcher",
+  "component": "ViewSwitcherIcon",
+  "keywords": "adw widget-view-switcher list grid",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "visual-alert",
+  "component": "VisualAlertIcon",
+  "keywords": "visual alert accessibility sound a11y",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "visual-bell",
+  "component": "VisualBellIcon",
+  "keywords": "accessibility-visual-alerts bell alarm sound blink",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "vpn-dots",
+  "component": "VpnDotsIcon",
+  "keywords": "network-vpn-acquiring dots",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "vpn-no",
+  "component": "VpnNoIcon",
+  "keywords": "network-vpn-disable shield tunnel",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "vpn-offline",
+  "component": "VpnOfflineIcon",
+  "keywords": "network-vpn-disconnected shield tunnel",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "vpn-question",
+  "component": "VpnQuestionIcon",
+  "keywords": "network-vpn-no-route shield tunnel",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "vpn",
+  "component": "VpnIcon",
+  "keywords": "network-vpn shield tunnel",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "wacom",
+  "component": "WacomIcon",
+  "keywords": "input-tablet wacom graphics pen stylus",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "wallet",
+  "component": "WalletIcon",
+  "keywords": "money wallet finance personal",
+  "states": []
+ },
+ {
+  "name": "waves-and-screen",
+  "component": "WavesAndScreenIcon",
+  "keywords": "display screen sharing remote desktop cast screen-shared waves-and-screen",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "web-browser",
+  "component": "WebBrowserIcon",
+  "keywords": "globe www web web-browser firefox epiphany",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "wellbeing",
+  "component": "WellbeingIcon",
+  "keywords": "wellbeing heart balance HCI",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "wheelchair-alt",
+  "component": "WheelchairAltIcon",
+  "keywords": "wheelchair access handicapped wheelchair-alt",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "widget-banner",
+  "component": "WidgetBannerIcon",
+  "keywords": "adw widget-banner libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "widget-buttons",
+  "component": "WidgetButtonsIcon",
+  "keywords": "adw widget-buttons libadwaita",
+  "states": [
+   "outline",
+   "state4",
+   "empty"
+  ]
+ },
+ {
+  "name": "wind",
+  "component": "WindIcon",
+  "keywords": "wind weather-windy",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "window-block",
+  "component": "WindowBlockIcon",
+  "keywords": "window-block window libadwaita popup ad blocker",
+  "states": []
+ },
+ {
+  "name": "window-new",
+  "component": "WindowNewIcon",
+  "keywords": "window-add window-new libadwaita",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "windows",
+  "component": "WindowsIcon",
+  "keywords": "focus-windows window mutter",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "wine-glasses",
+  "component": "WineGlassesIcon",
+  "keywords": "alcohol wine glass wine-glasses bar gnome-maps",
+  "states": []
+ },
+ {
+  "name": "wireless-speaker",
+  "component": "WirelessSpeakerIcon",
+  "keywords": "food egg yolk chicken",
+  "states": [
+   "outline",
+   "state1",
+   "empty"
+  ]
+ },
+ {
+  "name": "word-search",
+  "component": "WordSearchIcon",
+  "keywords": "word puzzle search whole",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "wrench",
+  "component": "WrenchIcon",
+  "keywords": "wrench preferences-system",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "x-button",
+  "component": "XButtonIcon",
+  "keywords": "controller button X xbox",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "x",
+  "component": "XIcon",
+  "keywords": "close x cross delete window-close",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "y-button",
+  "component": "YButtonIcon",
+  "keywords": "controller button Y xbox",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "zoom-fit",
+  "component": "ZoomFitIcon",
+  "keywords": "zoom-fit-best",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "square-button",
+  "component": "SquareButtonIcon",
+  "keywords": "controller button square □ playstation",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "triangle-button",
+  "component": "TriangleButtonIcon",
+  "keywords": "controller button △ triangle playstation",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "circle-button",
+  "component": "CircleButtonIcon",
+  "keywords": "controller button O ○ playstation",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ },
+ {
+  "name": "cross-button",
+  "component": "CrossButtonIcon",
+  "keywords": "controller button x ⨯ cross playstation",
+  "states": [
+   "outline",
+   "empty"
+  ]
+ }
+]

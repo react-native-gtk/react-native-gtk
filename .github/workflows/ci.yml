@@ -50,6 +50,9 @@ jobs:
       - name: Test the router's matching
         run: pnpm test:router
 
+      - name: Test the icons' Babel plugin
+        run: pnpm test:icons
+
       - name: Restore downloads
         uses: actions/cache@v6
         with:

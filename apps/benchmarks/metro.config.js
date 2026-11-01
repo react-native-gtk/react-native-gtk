@@ -9,6 +9,7 @@ const config = {
   watchFolders: [
     path.join(workspaceRoot, 'node_modules'),
     path.join(workspaceRoot, 'packages/gtk'),
+    path.join(workspaceRoot, 'packages/icons'),
   ],
 };
 

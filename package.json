@@ -9,6 +9,7 @@
     "bundle:gtk": "pnpm --filter playground bundle:gtk",
     "test:host": "pnpm --filter host-tests test",
     "test:router": "node --import ./packages/router/test/resolve-ts.mts --test packages/router/test/matching.test.mts",
+    "test:icons": "node --test packages/icons/test/babel.test.mts",
     "typecheck": "tsc -p . && pnpm --recursive typecheck",
     "docs:dev": "pnpm --filter website dev",
     "docs:build": "pnpm --filter website build"

@@ -325,6 +325,7 @@ const SCENARIOS: Scenario[] = [
     resize: '200,150',
   },
   // Toggles the controlled switch on, then off, then on.
+  {name: 'icons-gtk', screen: 'IconsGtk'},
   {name: 'controls-toggle', screen: 'Controls', click: '44,44;44,44;44,44'},
   // A person's click on a GTK widget, which takes the press from the surface.
   {name: 'controls-input', screen: 'Controls', input: click(44, 44)},
@@ -879,6 +880,25 @@ const SCENARIOS: Scenario[] = [
     name: 'router-start',
     screen: 'RouterStart',
     app: 'adwaita',
+  },
+  // Icons: at each size, in colors, and in tabs by the icon theme's names; in a
+  // dark theme, which they follow without a color; and a person's click, which
+  // moves the star to its filled state.
+  {name: 'icons', screen: 'Icons', app: 'adwaita', accessibility: true},
+  {name: 'icons-dark', screen: 'Icons', app: 'adwaita', colorScheme: 'dark'},
+  {
+    name: 'icons-state',
+    screen: 'Icons',
+    app: 'adwaita',
+    input: click(104, 346),
+    screenshotDelay: 1500,
+  },
+  // A tab with an icon added once the theme has been read.
+  {
+    name: 'icons-late-tab',
+    screen: 'Icons',
+    app: 'adwaita',
+    input: click(344, 346),
   },
   // How the router navigates, case by case, which takes a while: the screen
   // says how many passed, and each that failed.

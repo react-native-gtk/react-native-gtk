@@ -1,7 +1,7 @@
 #include "components/SwitchComponentView.h"
 
+#include <rngtk/WidgetStyle.h>
 #include "mounting/ViewPropsConversions.h"
-#include "mounting/WidgetStyle.h"
 
 #include <glog/logging.h>
 

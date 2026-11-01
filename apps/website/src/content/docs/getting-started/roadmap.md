@@ -22,7 +22,6 @@ What a real GNOME app needs.
 
 - **`PlatformColor`** for the theme's colors, which custom views need to follow the accent color
   and dark mode. `Button` follows the accent color with it.
-- **Icons:** GNOME's icons, imported like any icon library's, such as `<EditFindIcon size={16} />`.
 - **Selectable text**, and text read by character and word to assistive technologies, with links
   inside it (`GtkAccessibleText`, `GtkAccessibleHypertext`).
 - **Adwaita's components** that apps need: a clamp, preference rows and banners, toasts, and its

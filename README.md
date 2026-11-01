@@ -25,6 +25,7 @@ out with Pango, and inputs, switches and scroll views are GTK's own widgets.
 | [`@react-native-gtk/gtk`](packages/gtk) | The platform: React Native rendered with GTK 4 |
 | [`@react-native-gtk/adwaita`](packages/adwaita) | Makes the app a GNOME app, with libadwaita |
 | [`@react-native-gtk/adwaita-navigation`](packages/adwaita-navigation) | React Navigation's navigators on libadwaita's widgets |
+| [`@react-native-gtk/icons`](packages/icons) | GNOME's symbolic icons, as components that follow the theme |
 | [`@react-native-gtk/router`](packages/router) | File-based routing on those navigators, with Expo Router's conventions |
 
 ## Status

@@ -91,18 +91,20 @@ export default function AdwaitaTabView({
             title,
             tabBarLabel,
             tabBarIconName,
+            tabBarIcon,
             tabBarBadge,
             tabBarHidden,
           } = descriptor.options;
           if (tabBarHidden && route.key !== focusedRoute.key) {
             return null;
           }
+          tabBarIcon?.addToTheme();
           return (
             <ViewStackPage
               key={route.key}
               name={route.key}
               title={tabBarLabel ?? title ?? route.name}
-              iconName={tabBarIconName}
+              iconName={tabBarIcon?.iconName ?? tabBarIconName}
               badgeNumber={tabBarBadge}>
               {isRendered(route.key, lazy) ? descriptor.render() : null}
             </ViewStackPage>

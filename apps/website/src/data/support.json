@@ -145,6 +145,18 @@
     "screenshot": "adwaita-stack-push"
   },
   {
+    "name": "Svg",
+    "status": "supported",
+    "notes": "@react-native-gtk/gtk/svg: an SVG, drawn by GTK, with its symbolic colors, states and animations",
+    "screenshot": "icons-gtk"
+  },
+  {
+    "name": "Icons",
+    "status": "supported",
+    "notes": "@react-native-gtk/icons: GNOME's 1,112 symbolic icons, as components that follow the theme, and in tabs and sidebars, of which an app has only those it uses",
+    "screenshot": "icons"
+  },
+  {
     "name": "File-based routing",
     "status": "supported",
     "notes": "@react-native-gtk/router: an app/ directory with Expo Router's conventions and API, on the Adwaita navigators",

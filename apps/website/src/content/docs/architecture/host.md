@@ -173,7 +173,7 @@ links first, as Android's apps list `MainReactPackage`:
 - **Switch** has a shadow node of its own, as Android's and iOS's do, which GTK sizes
   (`SizedByGtkLeafShadowNode`): it measures as its `GtkSwitch`, as GTK measures it where it is.
   **ActivityIndicator** uses the codegen one;
-  their views drive a `GtkSwitch` and a `GtkSpinner`, styled through `WidgetStyle.h`.
+  their views drive a `GtkSwitch` and a `GtkSpinner`, styled through `WidgetStyle.h`. `Svg` is the host's one component beyond React Native's, with its props written by hand (`SvgComponentView`). `GtkIconsModule`, likewise, takes icons as compiled GResources, from memory, for `Svg` to show by name, and for the icon theme, for what takes only an icon's name.
 - **Modal** follows iOS's component view, in the window: its children go in a layer over the
   surface (`showSurfaceLayer`), laid out at the window's size, which the shadow node takes
   from its state. While the layer shows, only it takes touches, the pointer and the keyboard

@@ -29,6 +29,23 @@ show what the host renders today.
 
 <Screenshot name="controls-toggle" alt="Switches in several states and colors" />
 
+## Svg
+
+`Svg`, from `@react-native-gtk/gtk/svg`, shows an SVG, at the size its style gives it. GTK draws it,
+with its symbolic colors, states and animations, which GNOME's [icons](/guides/icons/) are built on.
+
+```tsx
+import {Svg} from '@react-native-gtk/gtk/svg';
+
+<Svg source={text} style={{width: 32, height: 32}} />
+```
+
+`source` is the SVG's text, or `icon` names one given as a compiled GResource to `registerIcon`, as
+the icons package does. `color` is what it draws in the foreground color with; without one, the
+text color around it, which follows the theme. `state` is the index of its state, for an SVG that has
+states. With an `accessibilityLabel`, it's an image to assistive technologies; without one, it's
+decoration.
+
 ## Transforms
 
 <Screenshot name="transforms" alt="Rotated, scaled, translated, skewed and perspective views" />

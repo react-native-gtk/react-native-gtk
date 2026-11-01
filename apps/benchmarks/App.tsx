@@ -1,3 +1,4 @@
+import {HeartIcon} from '@react-native-gtk/icons';
 import {useEffect, useRef, useState} from 'react';
 import {FlatList, StyleSheet, Text, View} from 'react-native';
 
@@ -7,7 +8,7 @@ import {FlatList, StyleSheet, Text, View} from 'react-native';
 const SERVER = 'http://127.0.0.1:48090';
 
 type Scenario = {
-  kind: 'empty' | 'views' | 'text' | 'list';
+  kind: 'empty' | 'views' | 'text' | 'icons' | 'list';
   count: number;
 };
 
@@ -88,6 +89,14 @@ export default function App() {
         <View style={styles.grid}>
           {items.map(item => (
             <View key={item} style={styles.cell} />
+          ))}
+        </View>
+      );
+    case 'icons':
+      return (
+        <View style={styles.grid}>
+          {items.map(item => (
+            <HeartIcon key={item} />
           ))}
         </View>
       );

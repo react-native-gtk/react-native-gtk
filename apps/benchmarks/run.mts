@@ -28,7 +28,7 @@ const option = (name: string, fallback: string) =>
 
 type Scenario = {
   name: string;
-  kind: 'empty' | 'views' | 'text' | 'list';
+  kind: 'empty' | 'views' | 'text' | 'icons' | 'list';
   count: number;
   scrollMs?: number;
 };
@@ -41,6 +41,8 @@ const ALL_SCENARIOS: Scenario[] = [
   {name: '5,000 views', kind: 'views', count: 5000},
   {name: '1,000 texts', kind: 'text', count: 1000},
   {name: '5,000 texts', kind: 'text', count: 5000},
+  {name: '1,000 icons', kind: 'icons', count: 1000},
+  {name: '5,000 icons', kind: 'icons', count: 5000},
   {name: 'list of 10,000 rows', kind: 'list', count: 10000, scrollMs: LONG_SCROLL_MS},
 ];
 
