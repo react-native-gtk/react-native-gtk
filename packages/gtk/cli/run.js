@@ -15,10 +15,10 @@ const {flatpakProject} = require('./config');
 const {fail} = require('./fail');
 const {buildFlatpak} = require('./flatpak');
 const {
-  BASE_FINISH_ARGS,
   CMAKE_ARGS,
   RUNTIME_VERSION,
   SDK_REFS,
+  finishArgs,
   flatpakCommand,
   initBuildDir,
   installRefs,
@@ -105,23 +105,21 @@ function buildInSdk(root, project) {
   if (!runFlatpak(flatpak, [...inSdk, 'cmake', '--build', buildDir], root)) {
     fail('Building the app failed: see above.');
   }
-  const finishArgs = project.flatpak?.finishArgs ?? [];
   const developerEnv = Object.entries(process.env)
     .filter(([name]) => name.startsWith('RNGTK_'))
     .map(([name, value]) => `--env=${name}=${value}`);
   return [
     ...flatpak,
-    ...inSdk.slice(0, 1),
-    ...BASE_FINISH_ARGS,
-    ...finishArgs,
-    '--share=network',
-    `--own-name=${id}`,
-    '--talk-name=org.freedesktop.portal.*',
-    // `flatpak build` has no filtered accessibility bus, as `flatpak run` has.
-    '--talk-name=org.a11y.Bus',
-    '--filesystem=xdg-run/at-spi',
-    ...developerEnv,
-    ...inSdk.slice(1),
+    ...sdkArgs(sdkDir, root, [
+      ...finishArgs(project),
+      '--share=network',
+      `--own-name=${id}`,
+      '--talk-name=org.freedesktop.portal.*',
+      // `flatpak build` has no filtered accessibility bus, as `flatpak run` has.
+      '--talk-name=org.a11y.Bus',
+      '--filesystem=xdg-run/at-spi',
+      ...developerEnv,
+    ]),
     path.join(buildDir, 'bin', project.name),
   ];
 }

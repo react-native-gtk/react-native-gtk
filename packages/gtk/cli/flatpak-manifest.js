@@ -14,12 +14,12 @@ const path = require('node:path');
 
 const {fail} = require('./fail');
 const {
-  BASE_FINISH_ARGS,
   CMAKE_ARGS,
   COMPILER_LIBRARY_PATH,
   COMPILER_PATH,
   RUNTIME_VERSION,
   SDK_EXTENSIONS,
+  finishArgs,
 } = require('./flatpak-tools');
 const {PREBUILT_HOST_PACKAGE} = require('./prebuilt');
 
@@ -266,9 +266,7 @@ function flatpakManifest(root, project) {
     sdk: 'org.gnome.Sdk',
     'sdk-extensions': SDK_EXTENSIONS,
     command: project.name,
-    'finish-args': [
-      ...new Set([...BASE_FINISH_ARGS, ...(project.flatpak?.finishArgs ?? [])]),
-    ],
+    'finish-args': finishArgs(project),
     'build-options': {
       'append-path': COMPILER_PATH,
       'prepend-ld-library-path': COMPILER_LIBRARY_PATH,

@@ -27,13 +27,18 @@ const COMPILER_PATH = `/usr/lib/sdk/${LLVM}/bin:/usr/lib/sdk/${NODE}/bin`;
 const COMPILER_LIBRARY_PATH = `/usr/lib/sdk/${LLVM}/lib`;
 const BUILDER = 'org.flatpak.Builder';
 
-// What any GTK app needs to show a window. An app adds what else it uses in
-// app.json's `gtk.flatpak.finishArgs`.
+// What any GTK app needs to show a window.
 const BASE_FINISH_ARGS = [
   '--share=ipc',
   '--socket=wayland',
   '--socket=fallback-x11',
   '--device=dri',
+];
+
+// The app's permissions: those, and what else it uses, in app.json's
+// `gtk.flatpak.finishArgs`.
+const finishArgs = project => [
+  ...new Set([...BASE_FINISH_ARGS, ...(project.flatpak?.finishArgs ?? [])]),
 ];
 
 // The CMake arguments of a build in the SDK.
@@ -152,20 +157,20 @@ function initBuildDir(flatpak, name, id) {
 }
 
 // The `flatpak build` arguments of a command in the SDK, in `directory`, which
-// it can write to.
-function sdkArgs(buildDir, directory) {
+// it can write to, with `options` of `flatpak build`'s own.
+function sdkArgs(buildDir, directory, options = []) {
   return [
     'build',
     `--filesystem=${directory}`,
     `--build-dir=${directory}`,
     `--env=PATH=/app/bin:/usr/bin:${COMPILER_PATH}`,
     `--env=LD_LIBRARY_PATH=${COMPILER_LIBRARY_PATH}`,
+    ...options,
     buildDir,
   ];
 }
 
 module.exports = {
-  BASE_FINISH_ARGS,
   BUILDER,
   CMAKE_ARGS,
   COMPILER_LIBRARY_PATH,
@@ -175,6 +180,7 @@ module.exports = {
   SDK_EXTENSIONS,
   SDK_REFS,
   cacheDir,
+  finishArgs,
   flatpakCommand,
   initBuildDir,
   installRefs,

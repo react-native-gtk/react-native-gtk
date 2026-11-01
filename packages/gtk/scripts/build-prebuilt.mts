@@ -29,8 +29,7 @@ if (!installRefs(flatpak, SDK_REFS)) {
   throw new Error('Building the prebuilt host needs Flatpak and its SDK.');
 }
 const sdkDir = initBuildDir(flatpak, 'prebuilt-host', 'org.reactnativegtk.PrebuiltHost');
-const inSdk = sdkArgs(sdkDir, root);
-inSdk.splice(1, 0, '--share=network');
+const inSdk = sdkArgs(sdkDir, root, ['--share=network']);
 
 for (const config of ['Debug', 'Release']) {
   const buildDir = path.join(root, 'build', `prebuilt-${config.toLowerCase()}`);
