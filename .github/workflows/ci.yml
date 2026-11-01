@@ -94,6 +94,41 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  new-app:
+    name: Build and run a new app
+    # On the runner itself, as Flatpak's sandbox can't run in its containers.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak weston dbus
+          # Flatpak's sandbox needs the user namespaces Ubuntu restricts.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Install JavaScript dependencies
+        run: |
+          npm install --global corepack
+          corepack enable
+          COREPACK_ENABLE_DOWNLOAD_PROMPT=0 pnpm install --frozen-lockfile
+
+      - name: Build the prebuilt host
+        run: node packages/gtk/scripts/build-prebuilt.mts packages/host-linux-x64
+
+      - name: Build and run a new app
+        run: >
+          dbus-run-session -- sh -c '
+          weston --backend=headless-backend.so --socket=wayland-ci --idle-time=0 &
+          sleep 2;
+          WAYLAND_DISPLAY=wayland-ci pnpm test:new-app'
+
   release:
     name: Build the host for release
     runs-on: ubuntu-24.04

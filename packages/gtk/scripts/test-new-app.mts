@@ -1,0 +1,71 @@
+/**
+ * Tests the whole path a new app takes, from the packages as they'd be
+ * published: creates an app, builds its Flatpak to share, then runs it in the
+ * SDK with Metro and has it save its window. It needs Flatpak and a display. The
+ * prebuilt host is used if it's filled (build-prebuilt.mts), and compiled if not.
+ *
+ * Usage: node test-new-app.mts
+ */
+
+import {spawnSync} from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const PACKAGES = ['gtk', 'adwaita', 'adwaita-navigation', 'icons', 'router', 'host-linux-x64'];
+
+const repository = path.resolve(import.meta.dirname, '../../..');
+
+function run(command: string, args: string[], cwd: string, env: object = {}) {
+  console.log(`\n$ ${command} ${args.join(' ')}`);
+  const {status} = spawnSync(command, args, {
+    cwd,
+    stdio: 'inherit',
+    env: {...process.env, ...env},
+  });
+  if (status !== 0) {
+    throw new Error(`${command} ${args.join(' ')} failed.`);
+  }
+}
+
+// In the home directory, as Flatpak Builder can't see the system's /tmp.
+const parent = path.join(os.homedir(), '.cache/react-native-gtk');
+fs.mkdirSync(parent, {recursive: true});
+const directory = fs.mkdtempSync(path.join(parent, 'new-app-'));
+try {
+  const tarballs = path.join(directory, 'tarballs');
+  for (const name of PACKAGES) {
+    run(
+      'pnpm',
+      ['pack', '--pack-destination', tarballs],
+      path.join(repository, 'packages', name),
+    );
+  }
+  run(
+    'node',
+    [
+      path.join(repository, 'packages/create-react-native-gtk/index.js'),
+      'NewApp',
+      `--packages=${tarballs}`,
+    ],
+    directory,
+  );
+  const app = path.join(directory, 'NewApp');
+
+  run('npx', ['--no-install', 'react-native', 'build-gtk'], app);
+  if (!fs.existsSync(path.join(app, 'build/flatpak/NewApp.flatpak'))) {
+    throw new Error("build-gtk didn't write the app's bundle.");
+  }
+
+  const screenshot = path.join(app, 'window.png');
+  run('npx', ['--no-install', 'react-native', 'run-gtk'], app, {
+    RNGTK_SCREENSHOT: screenshot,
+    RNGTK_SCREENSHOT_DELAY: '3000',
+  });
+  if (!fs.existsSync(screenshot) || fs.statSync(screenshot).size === 0) {
+    throw new Error("The app didn't save its window.");
+  }
+  console.log('\nThe new app builds, and runs.');
+} finally {
+  fs.rmSync(directory, {recursive: true, force: true});
+}

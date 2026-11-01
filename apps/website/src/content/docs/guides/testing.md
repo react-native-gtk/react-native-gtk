@@ -64,7 +64,8 @@ It runs headless, so its frame times are not a GPU's. Use it to compare builds.
 ## The CLI
 
 `pnpm test:cli` tests what the CLI makes of an app's files, in Node: its configuration and its Flatpak
-manifest, from a lockfile.
+manifest, from a lockfile. `pnpm test:new-app` tests the whole path a new app takes, in Flatpak, from
+the packages as they'd be published: it creates an app, builds its Flatpak to share, and runs it.
 
 ## The router
 
