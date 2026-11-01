@@ -53,9 +53,9 @@
     "screenshot": "buttons"
   },
   {
-    "name": "Entry",
+    "name": "Entry, SearchEntry and PasswordEntry",
     "status": "supported",
-    "notes": "`@react-native-gtk/gtk/entry`: a real GtkEntry, with TextInput's props, as the theme styles it",
+    "notes": "`@react-native-gtk/gtk/entry`: a real GtkEntry, GtkSearchEntry and GtkPasswordEntry, with TextInput's props, as the theme styles them",
     "screenshot": "entries"
   },
   {

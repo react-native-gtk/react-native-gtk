@@ -336,7 +336,7 @@ const SCENARIOS: Scenario[] = [
   // Real GtkButtons, as GTK's own theme styles them.
   {name: 'buttons-gtk', screen: 'Buttons'},
   // Real GtkEntries, as GTK's own theme styles them.
-  {name: 'entries-gtk', screen: 'Entries'},
+  {name: 'entries-gtk', screen: 'Entries', input: ['wait 100']},
   {name: 'controls-toggle', screen: 'Controls', click: '44,44;44,44;44,44'},
   // A person's click on a GTK widget, which takes the press from the surface.
   {name: 'controls-input', screen: 'Controls', input: click(44, 44)},
@@ -911,8 +911,22 @@ const SCENARIOS: Scenario[] = [
   // Real GtkEntries, as libadwaita styles them, light and dark; a person's typing
   // and submitting, which GTK handles, with JavaScript controlling the text; and
   // JavaScript clearing it, which shows the placeholder again.
-  {name: 'entries', screen: 'Entries', app: 'adwaita', accessibility: true},
-  {name: 'entries-dark', screen: 'Entries', app: 'adwaita', colorScheme: 'dark'},
+  // A person's desktop has a keyboard, which only a scenario with input has: without
+  // one, GTK leaves a password entry's Caps Lock warning showing.
+  {
+    name: 'entries',
+    screen: 'Entries',
+    app: 'adwaita',
+    accessibility: true,
+    input: ['wait 100'],
+  },
+  {
+    name: 'entries-dark',
+    screen: 'Entries',
+    app: 'adwaita',
+    colorScheme: 'dark',
+    input: ['wait 100'],
+  },
   {
     name: 'entries-input',
     screen: 'Entries',
@@ -929,6 +943,49 @@ const SCENARIOS: Scenario[] = [
       ...keys('h', 'i'),
       'wait 200',
       ...click(60, 180),
+    ],
+  },
+  // Typing in a search entry, then its clear icon, which JavaScript hears of.
+  {
+    name: 'entries-search',
+    screen: 'Entries',
+    app: 'adwaita',
+    input: [...click(100, 225), 'wait 200', ...keys('h', 'i')],
+  },
+  {
+    name: 'entries-search-clear',
+    screen: 'Entries',
+    app: 'adwaita',
+    input: [
+      ...click(100, 225),
+      'wait 200',
+      ...keys('h', 'i'),
+      'wait 200',
+      ...click(306, 225),
+    ],
+  },
+  // A controlled password stays hidden as it rerenders, and shows when asked to,
+  // and stays so as it rerenders with another key.
+  {
+    name: 'entries-password',
+    screen: 'Entries',
+    app: 'adwaita',
+    input: [...click(100, 271), 'wait 200', ...keys('h', 'i')],
+  },
+  {
+    name: 'entries-password-peek',
+    screen: 'Entries',
+    app: 'adwaita',
+    input: [
+      ...click(100, 271),
+      'wait 200',
+      ...keys('h', 'i'),
+      'wait 200',
+      ...click(306, 271),
+      'wait 200',
+      ...click(100, 271),
+      'wait 200',
+      ...keys('o'),
     ],
   },
   // Theme colors, in libadwaita, light and dark; a change of color scheme while

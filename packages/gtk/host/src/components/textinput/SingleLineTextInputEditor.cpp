@@ -10,6 +10,13 @@ GtkWidget* createWidget(EntryKind entryKind) {
   switch (entryKind) {
     case EntryKind::Entry:
       return gtk_entry_new();
+    case EntryKind::Search:
+      return gtk_search_entry_new();
+    case EntryKind::Password: {
+      GtkWidget* entry = gtk_password_entry_new();
+      gtk_password_entry_set_show_peek_icon(GTK_PASSWORD_ENTRY(entry), TRUE);
+      return entry;
+    }
     case EntryKind::None:
       break;
   }
@@ -108,6 +115,10 @@ void SingleLineTextInputEditor::setInputPurpose(
 }
 
 void SingleLineTextInputEditor::setSecureTextEntry(bool secureTextEntry) {
+  // Its peek icon decides what shows, whichever props come after.
+  if (entryKind_ == EntryKind::Password) {
+    return;
+  }
   gtk_text_set_visibility(gtkText(), !secureTextEntry);
   gtk_text_set_input_purpose(
       gtkText(),

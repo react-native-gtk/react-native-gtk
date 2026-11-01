@@ -12,7 +12,7 @@ namespace rngtk {
 
 // Which of GTK's entries holds a single-line editor, with the frame, height and
 // text of the theme, if any.
-enum class EntryKind { None, Entry };
+enum class EntryKind { None, Entry, Search, Password };
 
 // The GTK editor behind a TextInput, as iOS's RCTBackedTextInputViewProtocol
 // is behind its component view: a GtkText for a single line, a GtkTextView

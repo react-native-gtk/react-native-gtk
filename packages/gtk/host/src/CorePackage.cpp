@@ -275,13 +275,17 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
         return std::make_shared<TextInputComponentView>(
             view, textLayoutManager, windowState);
       });
-  EntryShadowNode<EntryComponentName>::setNaturalSize(
-      entryNaturalSize(EntryKind::Entry));
-  registry.add<EntryComponentDescriptor<EntryComponentName>>(
-      [textLayoutManager, windowState](RngtkView* view) {
-        return std::make_shared<TextInputComponentView>(
-            view, textLayoutManager, windowState, EntryKind::Entry);
-      });
+  const auto addEntry = [&]<const char* componentName>(EntryKind entryKind) {
+    EntryShadowNode<componentName>::setNaturalSize(entryNaturalSize(entryKind));
+    registry.add<EntryComponentDescriptor<componentName>>(
+        [textLayoutManager, windowState, entryKind](RngtkView* view) {
+          return std::make_shared<TextInputComponentView>(
+              view, textLayoutManager, windowState, entryKind);
+        });
+  };
+  addEntry.template operator()<EntryComponentName>(EntryKind::Entry);
+  addEntry.template operator()<SearchEntryComponentName>(EntryKind::Search);
+  addEntry.template operator()<PasswordEntryComponentName>(EntryKind::Password);
   registry.add<ViewComponentDescriptor>();
 }
 

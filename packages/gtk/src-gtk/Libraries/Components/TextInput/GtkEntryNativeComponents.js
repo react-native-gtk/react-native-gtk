@@ -18,4 +18,6 @@ function entry(name: string): any {
 // TextInputComponentView shows them all.
 export default {
   entry: entry('GtkEntry'),
+  search: entry('GtkSearchEntry'),
+  password: entry('GtkPasswordEntry'),
 };

@@ -37,8 +37,8 @@ Look at the screenshot to check what you changed.
   which has each icon's keywords. For a tab's or a sidebar row's, pass it as `tabBarIcon: LoupeIcon` or `sidebarIcon: LoupeIcon`.
 - `Button` from `react-native` is a real GtkButton. For the theme's styles and icons, use
   `Button` from `@react-native-gtk/gtk/button`: `<Button title="Save" appearance="suggested" />`.
-- For a text field, use `Entry` from `@react-native-gtk/gtk/entry`, a real GtkEntry with
-  `TextInput`'s props. `TextInput` has no frame, for a design of your own.
+- For a text field, use `Entry`, `SearchEntry` or `PasswordEntry` from
+  `@react-native-gtk/gtk/entry`, real GTK entries with `TextInput`'s props. `TextInput` has no frame, for a design of your own.
 - Set a text color, as text is black unless you do. Use the theme's colors, which follow dark mode
   and the accent color: `PlatformColor('window-fg-color')`, with libadwaita's
   [variable names](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/css-variables.html).

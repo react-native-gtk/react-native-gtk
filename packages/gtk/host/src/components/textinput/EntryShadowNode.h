@@ -77,5 +77,7 @@ class EntryComponentDescriptor final
 };
 
 inline constexpr char EntryComponentName[] = "GtkEntry";
+inline constexpr char SearchEntryComponentName[] = "GtkSearchEntry";
+inline constexpr char PasswordEntryComponentName[] = "GtkPasswordEntry";
 
 } // namespace rngtk

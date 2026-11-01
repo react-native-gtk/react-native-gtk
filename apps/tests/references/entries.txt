@@ -16,3 +16,9 @@ application "adwaita-tests" description="Entries" [insensitive]
                 button "Clear" [focusable] actions=Click
                   label "Clear" text="Clear" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
               label "Text: , submitted: "
+              generic
+                search box [focusable, editable] placeholder="Search" actions=Activate
+              generic
+                text box [focusable, editable] placeholder="Password" actions=Activate,Peek
+                  image "Show Text"
+              label "Search: , password: "
