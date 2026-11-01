@@ -14,6 +14,22 @@ const TEMPLATE_DIR = path.join(__dirname, '..', 'template', 'gtk');
 // The template's name for the app, which init-gtk replaces.
 const PLACEHOLDER = 'HelloWorld';
 
+// Gives an app that came without one the application ID its Flatpak needs.
+function ensureApplicationId(root, name) {
+  const file = path.join(root, 'app.json');
+  const appJson = fs.existsSync(file)
+    ? JSON.parse(fs.readFileSync(file, 'utf8'))
+    : {name};
+  if (appJson.gtk?.applicationId != null) {
+    return;
+  }
+  const element = name.replace(/[^A-Za-z0-9_-]/g, '_').replace(/^(?=\d)/, '_');
+  const applicationId = `org.example.${element}`;
+  appJson.gtk = {...appJson.gtk, applicationId};
+  fs.writeFileSync(file, `${JSON.stringify(appJson, null, 2)}\n`);
+  console.log(`Set gtk.applicationId in app.json to ${applicationId}: change it to your own.`);
+}
+
 /**
  * @param {string[]} _argv
  * @param {import('@react-native-community/cli-types').Config} ctx
@@ -35,9 +51,8 @@ function init(_argv, ctx) {
       content.replaceAll(PLACEHOLDER, name),
     );
   }
-  console.log(
-    `Added ${targetDir}. Build it with CMake, as its CMakeLists.txt says.`,
-  );
+  ensureApplicationId(ctx.root, name);
+  console.log(`Added ${targetDir}. Run the app with \`npx react-native run-gtk\`.`);
 }
 
 module.exports = {
