@@ -31,6 +31,12 @@ It also has the network, to reach Metro, which a Flatpak has only if it asks. Ch
 network with `--mode release`, which has the permissions people will get. Without Flatpak, `npm run
 gtk` stops and says how to get it.
 
+## Stopping a build
+
+Stopping the command, with Ctrl-C or a signal, stops its Flatpak build. Only one build of an app
+runs at a time, in development or for release: another stops and says so, including when a
+build outlives a command killed outright (`kill -9`).
+
 ## Sharing it
 
 ```sh

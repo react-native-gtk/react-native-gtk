@@ -19,6 +19,7 @@ const {
   finishArgs,
   manifestBase,
   packageModules,
+  shellQuote,
 } = require('./sdk');
 const {PREBUILT_HOST_PACKAGE} = require('../prebuilt');
 
@@ -38,8 +39,6 @@ const HOST_MODULE = 'react-native-gtk-host';
 const APP_PACKAGES_MODULE = 'app-packages';
 
 const CONFIGURE = ['cmake', ...CMAKE_ARGS, '-DCMAKE_BUILD_TYPE=Release'].join(' ');
-
-const shellQuote = text => `'${text.replaceAll("'", `'\\''`)}'`;
 
 function readLockfile(root) {
   const file = path.join(root, 'package-lock.json');

@@ -1,6 +1,7 @@
 // What the CLI makes of an app's files, without building it: its project's
 // configuration, and its Flatpak manifest.
 import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
 import fs from 'node:fs';
 import {createRequire} from 'node:module';
 import os from 'node:os';
@@ -243,6 +244,80 @@ describe('flatpakManifest', () => {
 
   it('asks for a lockfile', () => {
     assert.throws(() => flatpakManifest(appWith({}), PROJECT), /npm install/);
+  });
+});
+
+describe('runBuilder', () => {
+  // Flatpak that runs until it's stopped, and says so, as a long build.
+  const FAKE_FLATPAK = `#!/bin/sh
+trap 'kill $child; echo "$1" > "$MARK.stopped"; exit 130' INT
+touch "$MARK.started"
+sleep 60 &
+child=$!
+wait $child
+`;
+  const BUILD = path.join(import.meta.dirname, '../cli/flatpak/build.js');
+  const PROJECT_ID = {applicationId: 'org.example.Locked'};
+  const until = async (test: () => boolean) => {
+    for (let attempt = 0; attempt < 100 && !test(); attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    assert.ok(test());
+  };
+
+  async function startBuild() {
+    const root = appWith({'bin/flatpak': FAKE_FLATPAK});
+    fs.chmodSync(path.join(root, 'bin/flatpak'), 0o755);
+    const mark = path.join(root, 'mark');
+    const env = {
+      ...process.env,
+      PATH: `${path.join(root, 'bin')}:${process.env.PATH}`,
+      XDG_CACHE_HOME: path.join(root, 'cache'),
+      MARK: mark,
+    };
+    const script = `require(${JSON.stringify(BUILD)})
+      .runBuilder(['flatpak'], ${JSON.stringify(PROJECT_ID)}, [], process.cwd())
+      .catch(error => { console.log(error.message); process.exit(1); });`;
+    const start = () =>
+      spawn(process.execPath, ['-e', script], {cwd: root, env, stdio: 'pipe'});
+    const build = start();
+    await until(() => fs.existsSync(`${mark}.started`));
+    return {build, start, mark};
+  }
+
+  const finished = (child: ReturnType<typeof spawn>) =>
+    new Promise<{code: number | null; output: string}>(resolve => {
+      let output = '';
+      child.stdout?.on('data', data => (output += data));
+      child.once('close', code => resolve({code, output}));
+    });
+
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+    it(`stops the build with SIGINT on ${signal}`, async () => {
+      const {build, mark} = await startBuild();
+      const done = finished(build);
+      build.kill(signal);
+      assert.equal((await done).code, 130);
+      assert.equal(fs.readFileSync(`${mark}.stopped`, 'utf8').trim(), 'run');
+    });
+  }
+
+  it('refuses a second build, until the first has stopped', async () => {
+    const {build, start, mark} = await startBuild();
+    const second = await finished(start());
+    assert.equal(second.code, 1);
+    assert.match(second.output, /Another build of this app is running/);
+    assert.ok(!fs.existsSync(`${mark}.stopped`));
+
+    const done = finished(build);
+    build.kill('SIGTERM');
+    await done;
+    fs.rmSync(`${mark}.started`);
+    const third = start();
+    const thirdDone = finished(third);
+    await until(() => fs.existsSync(`${mark}.started`));
+    third.kill('SIGTERM');
+    assert.equal((await thirdDone).code, 130);
   });
 });
 

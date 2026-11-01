@@ -104,6 +104,8 @@ const SDK_REFS = [
   ...SDK_EXTENSIONS.map(extension => `${extension}//${FREEDESKTOP_VERSION}`),
 ];
 
+const shellQuote = text => `'${text.replaceAll("'", `'\\''`)}'`;
+
 const isOnPath = command =>
   childProcess.spawnSync('which', [command], {stdio: 'ignore'}).status === 0;
 
@@ -237,4 +239,5 @@ module.exports = {
   packageModules,
   runFlatpak,
   sdkArgs,
+  shellQuote,
 };

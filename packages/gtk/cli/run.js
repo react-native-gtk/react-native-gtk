@@ -15,7 +15,7 @@ const readline = require('node:readline');
 const {flatpakProject} = require('./config');
 const {createDevScreen} = require('./devScreen');
 const {fail} = require('./fail');
-const {buildFlatpak, developmentDir} = require('./flatpak/build');
+const {buildFlatpak, developmentDir, runLocked} = require('./flatpak/build');
 const {
   CMAKE_ARGS,
   RUNTIME_VERSION,
@@ -23,8 +23,8 @@ const {
   finishArgs,
   flatpakCommand,
   installRefs,
-  runFlatpak,
   sdkArgs,
+  shellQuote,
 } = require('./flatpak/sdk');
 const {prebuiltHostDir} = require('./prebuilt');
 
@@ -67,14 +67,14 @@ function isThisProject(project, root) {
 
 // A development build in the SDK: what to run, in the sandbox as the app ships
 // in, with the network too for Metro.
-function buildInSdk(ctx, project) {
+async function buildInSdk(ctx, project) {
   const root = ctx.root;
   const flatpak = flatpakCommand();
   if (!installRefs(flatpak, SDK_REFS)) {
     fail('Installing them failed: see above.');
   }
   const id = `${project.applicationId}${DEVELOPMENT_SUFFIX}`;
-  const {dir: sdkDir, changed} = developmentDir(ctx, id);
+  const {dir: sdkDir, changed} = await developmentDir(ctx, id);
   if (sdkDir == null) {
     fail("Setting up Flatpak's SDK failed: see above.");
   }
@@ -82,31 +82,32 @@ function buildInSdk(ctx, project) {
   // By runtime, as what it compiled was for that runtime's libraries.
   const buildDir = path.join(root, `build/gnome-${RUNTIME_VERSION}`);
   const prebuilt = prebuiltHostDir(root);
-  if (changed || !fs.existsSync(path.join(buildDir, 'build.ninja'))) {
+  const buildNinja = path.join(buildDir, 'build.ninja');
+  // So that a build stopped from here on still configures the app next time.
+  if (changed) {
+    fs.rmSync(buildNinja, {force: true});
+  }
+  const steps = [];
+  if (!fs.existsSync(buildNinja)) {
     if (prebuilt == null) {
       console.log('Compiling the host once, as there is no prebuilt one here.');
     }
-    const configured = runFlatpak(
-      flatpak,
-      [
-        ...inSdk,
-        'cmake',
-        '-S',
-        'gtk',
-        '-B',
-        buildDir,
-        ...CMAKE_ARGS,
-        '-DCMAKE_BUILD_TYPE=Debug',
-        `-DRNGTK_APPLICATION_ID_SUFFIX=${DEVELOPMENT_SUFFIX}`,
-        ...(prebuilt != null ? [`-DRNGTK_PREBUILT_DIR=${prebuilt}`] : []),
-      ],
-      root,
-    );
-    if (!configured) {
-      fail('Configuring the app failed: see above.');
-    }
+    steps.push([
+      'cmake',
+      '-S',
+      'gtk',
+      '-B',
+      buildDir,
+      ...CMAKE_ARGS,
+      '-DCMAKE_BUILD_TYPE=Debug',
+      `-DRNGTK_APPLICATION_ID_SUFFIX=${DEVELOPMENT_SUFFIX}`,
+      ...(prebuilt != null ? [`-DRNGTK_PREBUILT_DIR=${prebuilt}`] : []),
+    ]);
   }
-  if (!runFlatpak(flatpak, [...inSdk, 'cmake', '--build', buildDir], root)) {
+  steps.push(['cmake', '--build', buildDir]);
+  // As one command, so that one lock holds for them all.
+  const script = steps.map(step => step.map(shellQuote).join(' ')).join(' && ');
+  if (!(await runLocked(flatpak, project, [...inSdk, 'sh', '-c', script], root))) {
     fail('Building the app failed: see above.');
   }
   const developerEnv = Object.entries(process.env)
@@ -143,10 +144,10 @@ async function runGtk(_argv, ctx, args) {
   const release = mode === 'release';
   let command;
   if (release) {
-    buildFlatpak(ctx, {output: 'install'});
+    await buildFlatpak(ctx, {output: 'install'});
     command = [...flatpakCommand(), 'run', project.applicationId];
   } else {
-    command = buildInSdk(ctx, project);
+    command = await buildInSdk(ctx, project);
   }
 
   // A development build in a terminal shows its dev screen. A script, or an

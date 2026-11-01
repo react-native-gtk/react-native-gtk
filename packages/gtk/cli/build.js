@@ -12,8 +12,8 @@ const {buildFlatpak} = require('./flatpak/build');
  * @param {import('@react-native-community/cli-types').Config} ctx
  * @param {{manifestOnly?: boolean}} args
  */
-function buildGtk(_argv, ctx, args) {
-  buildFlatpak(ctx, {...args, output: 'bundle'});
+async function buildGtk(_argv, ctx, args) {
+  await buildFlatpak(ctx, {...args, output: 'bundle'});
 }
 
 module.exports = {
