@@ -27,12 +27,9 @@ const WINDOW_SIZES = ['width', 'height', 'minimumWidth', 'minimumHeight'];
  *            "flatpak": {"finishArgs": ["--share=network"]}}}
  *
  * @param {string} projectRoot
- * @param {{sourceDir?: string} | void} params The app's
- *   `project.platforms.gtk` in react-native.config.js.
  */
-function projectConfig(projectRoot, params) {
-  const sourceDir = path.join(projectRoot, params?.sourceDir ?? 'gtk');
-  if (!fs.existsSync(path.join(sourceDir, 'CMakeLists.txt'))) {
+function projectConfig(projectRoot) {
+  if (!fs.existsSync(path.join(projectRoot, 'gtk/CMakeLists.txt'))) {
     return null;
   }
   const appJsonPath = path.join(projectRoot, 'app.json');
@@ -71,7 +68,6 @@ function projectConfig(projectRoot, params) {
     }
   }
   return {
-    sourceDir,
     name: appJson.name ?? null,
     displayName: appJson.displayName ?? null,
     applicationId,
