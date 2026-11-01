@@ -1,4 +1,4 @@
-# What packages/gtk/scripts/package-prebuilt.mts makes, to publish.
+# What packages/gtk/scripts/build-prebuilt.mts makes, to publish.
 /debug
 /release
 /include

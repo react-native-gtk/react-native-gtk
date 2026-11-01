@@ -27,9 +27,9 @@ const ARCHIVES = path.join(__dirname, '../host/cmake/third-party-archives.json')
 // Where the build keeps the app's sources and packages, which it leaves out of
 // the Flatpak.
 const BUILD_ROOT = '/app/react-native-gtk-build';
-// React Native's packages, which the host's build needs.
 // Where a build that compiles the host lays it out.
 const BUILD_PREBUILT = `${BUILD_ROOT}/host`;
+// React Native's packages, which the host's build needs.
 const HOST_ROOTS = ['node_modules/react-native', 'node_modules/@react-native-gtk/gtk'];
 
 const CONFIGURE = ['cmake', ...CMAKE_ARGS, '-DCMAKE_BUILD_TYPE=Release'].join(' ');
@@ -211,6 +211,7 @@ function hostModule() {
       'dest-filename': `${name}.tar.gz`,
     })),
     'build-commands': [
+      // With launchers, as flatpak-builder's compiler cache wraps only GCC's names.
       `${CONFIGURE} -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -S ${gtkPackage}/host -B build -DRNGTK_BUILD_PREBUILT=ON -DRNGTK_DOWNLOADS_DIR="$PWD/downloads"`,
       'cmake --build build --target rngtk',
       `node ${gtkPackage}/cli/package-prebuilt.js build ${BUILD_PREBUILT}`,
