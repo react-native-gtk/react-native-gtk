@@ -347,6 +347,9 @@ const SCENARIOS: Scenario[] = [
   },
   // Toggles the controlled switch on, then off, then on.
   {name: 'icons-gtk', screen: 'IconsGtk'},
+  // More colors, one after the other, than a stylesheet should keep: it ends
+  // showing the last ones, with earlier ones still in use.
+  {name: 'icons-many-colors', screen: 'IconColors', screenshotDelay: 2500},
   // Theme colors in a GTK app without libadwaita, which has fewer.
   {name: 'platform-colors-gtk', screen: 'PlatformColors'},
   {

@@ -22,6 +22,7 @@ import LinkingScreen from './screens/LinkingScreen';
 import ModalScreen from './screens/ModalScreen';
 import Network from './screens/Network';
 import PointerEvents from './screens/PointerEvents';
+import IconColors from './screens/IconColors';
 import Reload from './screens/Reload';
 import ScrollViewLists from './screens/ScrollViewLists';
 import ScrollViewOptions from './screens/ScrollViewOptions';
@@ -57,6 +58,7 @@ const screens = {
   Modal: ModalScreen,
   Network,
   PointerEvents,
+  IconColors,
   Reload,
   ScrollView: ScrollViewScreen,
   ScrollViewLists,
