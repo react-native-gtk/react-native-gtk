@@ -156,6 +156,26 @@ describe('without a terminal', () => {
     assert.equal(applicationId(cwd, 'Notes'), 'org.example.Notes');
   });
 
+  it('leaves nothing of the template in what it names', () => {
+    const {cwd} = withoutTerminal(['PaperPlane']);
+    const manifest = fs.readFileSync(
+      path.join(cwd, 'PaperPlane/package.json'),
+      'utf8',
+    );
+    assert.equal(JSON.parse(manifest).name, 'paperplane');
+    const files = fs.readdirSync(path.join(cwd, 'PaperPlane'), {
+      recursive: true,
+      encoding: 'utf8',
+      withFileTypes: false,
+    });
+    for (const file of files) {
+      const full = path.join(cwd, 'PaperPlane', file);
+      if (fs.statSync(full).isFile()) {
+        assert.doesNotMatch(fs.readFileSync(full, 'utf8'), /helloworld/i, file);
+      }
+    }
+  });
+
   it('needs a name, without --yes', () => {
     const {cwd, status, stderr} = withoutTerminal([]);
     assert.equal(status, 1);

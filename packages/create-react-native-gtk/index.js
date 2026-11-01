@@ -244,6 +244,8 @@ async function main() {
   createdDirectory = directory;
   copyTemplate(TEMPLATE_DIR, directory, [
     ['HelloWorld', options.name],
+    // Its package's name, which npm wants in lower case.
+    ['helloworld', options.name.toLowerCase()],
     ['org.example.Name', options.applicationId],
     ['0.0.0-react-native-gtk', version],
   ]);

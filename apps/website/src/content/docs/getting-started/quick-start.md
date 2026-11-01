@@ -15,7 +15,8 @@ It asks for your app's name and application ID, then creates an app with libadwa
 [Metro](https://metrobundler.dev/), so what you change in `app/` shows at once, as each file there is a
 [route](/guides/routing/). It builds and runs in
 Flatpak's GNOME SDK, whatever your distribution ships. The first run downloads the SDK, once, and
-then compiles only your app's own code, as the host is prebuilt.
+then compiles only your app's own code and its native packages, such as the Adwaita package's few
+files, as the host is prebuilt.
 
 ## What you need
 
