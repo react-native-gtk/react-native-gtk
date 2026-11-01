@@ -1,6 +1,6 @@
 import {useNavigation} from '@react-navigation/native';
 import {useLayoutEffect} from 'react';
-import {StyleSheet, Text, useColorScheme, View} from 'react-native';
+import {PlatformColor, StyleSheet, Text, View} from 'react-native';
 
 import {usePathname} from './hooks';
 
@@ -13,16 +13,18 @@ export function NotFoundPage() {
     navigation.setOptions({title: TITLE});
   }, [navigation]);
   const pathname = usePathname();
-  const color = useColorScheme() === 'dark' ? '#ffffff' : '#000000';
   return (
     <View style={styles.page}>
-      <Text style={[styles.title, {color}]}>{TITLE}</Text>
-      <Text style={{color}}>{pathname}</Text>
+      <Text style={styles.title}>{TITLE}</Text>
+      <Text style={styles.path}>{pathname}</Text>
     </View>
   );
 }
 
+const color = PlatformColor('window-fg-color');
+
 const styles = StyleSheet.create({
   page: {flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8},
-  title: {fontSize: 20, fontWeight: 'bold'},
+  title: {color, fontSize: 20, fontWeight: 'bold'},
+  path: {color},
 });

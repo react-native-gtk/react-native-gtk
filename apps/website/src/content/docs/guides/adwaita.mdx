@@ -15,6 +15,9 @@ are. Without it, an app is a plain GTK app, and never loads libadwaita.
   desktop's accent color.
 - The color scheme comes from libadwaita's style manager: `useColorScheme` reports it, and
   `Appearance.setColorScheme` sets it, so libadwaita's widgets follow the app's choice.
+- `PlatformColor` takes the names of libadwaita's
+  [CSS variables](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/css-variables.html),
+  without their dashes in front: `PlatformColor('accent-bg-color')`.
 - The window is an `AdwApplicationWindow`, which has no title bar of its own, as in GNOME's
   apps: the app's `HeaderBar` is its title bar.
 

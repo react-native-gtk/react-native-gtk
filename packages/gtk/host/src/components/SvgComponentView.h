@@ -45,6 +45,10 @@ class SvgComponentView : public ComponentView {
   explicit SvgComponentView(RngtkView* view);
   ~SvgComponentView() override;
 
+  void themeColorsChanged() override {
+    updateProps(props_, props_);
+  }
+
   void updateProps(
       const facebook::react::Props::Shared& props,
       const facebook::react::Props::Shared& oldProps) override;

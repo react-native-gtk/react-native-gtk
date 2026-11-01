@@ -35,6 +35,7 @@ class TextInputComponentView : public ComponentView,
 
   // The editor, which describes its role and its text.
   GtkAccessible* accessibilityElement() const override;
+  void themeColorsChanged() override;
 
   void textInputDidChange() override;
   void textInputDidChangeSelection() override;

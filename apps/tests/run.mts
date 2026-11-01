@@ -326,6 +326,13 @@ const SCENARIOS: Scenario[] = [
   },
   // Toggles the controlled switch on, then off, then on.
   {name: 'icons-gtk', screen: 'IconsGtk'},
+  // Theme colors in a GTK app without libadwaita, which has fewer.
+  {name: 'platform-colors-gtk', screen: 'PlatformColors'},
+  {
+    name: 'platform-colors-gtk-dark',
+    screen: 'PlatformColors',
+    colorScheme: 'dark',
+  },
   {name: 'controls-toggle', screen: 'Controls', click: '44,44;44,44;44,44'},
   // A person's click on a GTK widget, which takes the press from the surface.
   {name: 'controls-input', screen: 'Controls', input: click(44, 44)},
@@ -880,6 +887,27 @@ const SCENARIOS: Scenario[] = [
     name: 'router-start',
     screen: 'RouterStart',
     app: 'adwaita',
+  },
+  // Theme colors, in libadwaita, light and dark; a change of color scheme while
+  // running, which must look as starting in it does, and back.
+  {name: 'platform-colors', screen: 'PlatformColors', app: 'adwaita'},
+  {
+    name: 'platform-colors-dark',
+    screen: 'PlatformColors',
+    app: 'adwaita',
+    colorScheme: 'dark',
+  },
+  {
+    name: 'platform-colors-live',
+    screen: 'PlatformColors',
+    app: 'adwaita',
+    input: click(104, 364),
+  },
+  {
+    name: 'platform-colors-live-back',
+    screen: 'PlatformColors',
+    app: 'adwaita',
+    input: [...click(104, 364), 'wait 500', ...click(104, 364)],
   },
   // Icons: at each size, in colors, and in tabs by the icon theme's names; in a
   // dark theme, which they follow without a color; and a person's click, which

@@ -4,6 +4,7 @@ import {AppRegistry} from 'react-native';
 import Alerts from '../screens/Alerts';
 import Appearance from '../screens/Appearance';
 import Controls from '../screens/Controls';
+import PlatformColors from '../screens/PlatformColors';
 import TextInput from '../screens/TextInput';
 import HeaderBarScreen from './screens/HeaderBarScreen';
 import HeaderBarSwitchScreen from './screens/HeaderBarSwitchScreen';
@@ -42,6 +43,7 @@ const screens = {
   Alerts,
   Appearance,
   Controls,
+  PlatformColors,
   TextInput,
 };
 

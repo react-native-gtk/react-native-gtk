@@ -29,6 +29,9 @@ class SwitchComponentView : public ComponentView {
 
   // The GtkSwitch, which describes its role and state.
   GtkAccessible* accessibilityElement() const override;
+  void themeColorsChanged() override {
+    updateProps(props_, props_);
+  }
 
   // From the GtkSwitch.
   void onToggled();

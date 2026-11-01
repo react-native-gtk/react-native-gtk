@@ -132,6 +132,14 @@ GTK's containers do, it measures each widget it allocates first, and never alloc
 than its minimum size: a GTK widget it shows, such as a header bar, takes at least the size
 it needs.
 
+A `PlatformColor` is a color like any other: a `Color` stays 32 bits, with one range that stands for
+a theme color, by its index, in `platform/`'s `HostPlatformColor.h`. Parsing props gives a new name
+its index, and reading a color's components gives its current value, on any thread.
+`ThemeColors.cpp` reads each value from the stylesheet on the main thread, through a widget of its
+own, and again when GTK's settings or a package say the theme changed. Then the mounting manager
+gives every view its style again, and calls each component view's `themeColorsChanged` for what it
+copied into a widget or a layout.
+
 ### Component views
 
 Packages register their components in a `ComponentRegistry`, which the component view factory

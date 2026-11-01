@@ -97,6 +97,12 @@ foreach(module IN LISTS react_common_modules)
   add_subdirectory("${REACT_COMMON_DIR}/${module}" "ReactCommon/${module}")
 endforeach()
 
+# Colors: the GTK platform's HostPlatformColor.h and PlatformColorParser.h, in
+# place of ReactCommon's platform/cxx, for PlatformColor. Before it, for every
+# library that reads them, as they must all agree.
+target_include_directories(react_renderer_graphics
+  BEFORE PUBLIC "${RNGTK_PLATFORM_DIR}")
+
 # Libraries that depend on Yoga through its JNI name.
 add_library(yoga ALIAS yogacore)
 

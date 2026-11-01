@@ -80,6 +80,7 @@ add_library(rngtk_host STATIC
   src/components/ModalHostViewComponentView.cpp
   src/components/ParagraphComponentView.cpp
   src/components/ScrollViewComponentView.cpp
+  src/components/ThemeColors.cpp
   src/components/SvgComponentView.cpp
   src/components/SwitchComponentView.cpp
   src/components/SwitchShadowNode.cpp

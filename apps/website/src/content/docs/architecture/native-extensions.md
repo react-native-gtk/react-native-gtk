@@ -98,6 +98,9 @@ class ComponentView {
   // accessibilityElement: the view, or a GTK widget the component shows, such
   // as a GtkSwitch, which describes its own role and state.
   virtual GtkAccessible* accessibilityElement() const;
+  // A theme color changed (PlatformColor): the component shows the new values of
+  // what it copied into a widget or a layout.
+  virtual void themeColorsChanged();
   // The view's role without a role prop, and its content as text, which
   // names it and the accessible views around it, as a paragraph's text does.
   virtual GtkAccessibleRole accessibleRole() const;
@@ -232,7 +235,8 @@ What packages build on, under `rngtk/` and versioned with the platform:
 - React Native's own C++ API: shadow nodes, props, event emitters, state, TurboModules.
 
 Anything else in the host is private, and becomes public as packages need it, such as
-`runOnMainThread`, and `setWidgetStyle` to color stock widgets. A package built for one version of the platform
+`runOnMainThread`, `setWidgetStyle` to color stock widgets, and `refreshThemeColors` for what else
+changes the stylesheet, as libadwaita's accent color does. A package built for one version of the platform
 rebuilds for the next; the API changes with React Native's own C++ API, which is not stable
 either.
 

@@ -69,6 +69,10 @@ class ComponentView {
   // from them.
   virtual GtkAccessible* accessibilityElement() const;
 
+  // A theme color changed (PlatformColor): the component shows the new values
+  // of what it uses. What the view itself draws, its manager applies.
+  virtual void themeColorsChanged() {}
+
   // The view's role without a role prop: GTK_ACCESSIBLE_ROLE_GENERIC, a plain
   // container, by default, as a paragraph's is a label.
   virtual GtkAccessibleRole accessibleRole() const;

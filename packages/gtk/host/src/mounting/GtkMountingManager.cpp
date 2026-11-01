@@ -12,6 +12,8 @@
 
 #include <algorithm>
 
+#include <rngtk/ThemeColors.h>
+
 namespace rngtk {
 
 using namespace facebook::react;
@@ -172,6 +174,21 @@ GtkMountingManager::GtkMountingManager(
   for (const auto& package : packages) {
     package->registerComponents(componentViewFactory_);
   }
+  startThemeColors([this] { applyThemeColors(); });
+}
+
+void GtkMountingManager::applyThemeColors() {
+  registry_.forEach([](ComponentViewDescriptor& descriptor) {
+    const auto& shadowView = descriptor.shadowView;
+    if (const auto* props =
+            dynamic_cast<const ViewProps*>(shadowView.props.get())) {
+      setViewStyle(
+          descriptor.view, resolveViewStyle(*props, shadowView.layoutMetrics));
+    }
+    if (descriptor.componentView) {
+      descriptor.componentView->themeColorsChanged();
+    }
+  });
 }
 
 GtkMountingManager::~GtkMountingManager() noexcept {

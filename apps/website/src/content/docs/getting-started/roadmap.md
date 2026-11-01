@@ -20,8 +20,6 @@ Creating and running an app should take one command and very little waiting.
 
 What a real GNOME app needs.
 
-- **`PlatformColor`** for the theme's colors, which custom views need to follow the accent color
-  and dark mode. `Button` follows the accent color with it.
 - **Selectable text**, and text read by character and word to assistive technologies, with links
   inside it (`GtkAccessibleText`, `GtkAccessibleHypertext`).
 - **Adwaita's components** that apps need: a clamp, preference rows and banners, toasts, and its

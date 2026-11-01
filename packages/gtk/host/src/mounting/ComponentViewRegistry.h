@@ -49,6 +49,14 @@ class ComponentViewRegistry {
   // Destroys the view's component view, then lets its widget go.
   void remove(facebook::react::Tag tag);
 
+  // Calls `visit` with every view.
+  template <typename Visit>
+  void forEach(Visit visit) {
+    for (auto& [tag, descriptor] : descriptors_) {
+      visit(descriptor);
+    }
+  }
+
   // The view `tag`, or null.
   ComponentViewDescriptor* find(facebook::react::Tag tag);
   const ComponentViewDescriptor* find(facebook::react::Tag tag) const;

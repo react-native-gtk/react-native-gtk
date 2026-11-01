@@ -228,6 +228,14 @@ void TextInputComponentView::finalizeUpdates(UpdateMask /*updateMask*/) {
   updatePlaceholder();
 }
 
+void TextInputComponentView::themeColorsChanged() {
+  updateProps(props_, props_);
+  auto textAttributes = baseTextAttributes();
+  applyTextAttributes(textAttributes);
+  appliedTextAttributes_ = std::move(textAttributes);
+  updatePlaceholder();
+}
+
 void TextInputComponentView::applyState(bool isFirstState) {
   const auto& data = state_->getData();
   if (isFirstState) {

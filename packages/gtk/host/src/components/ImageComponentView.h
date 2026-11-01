@@ -23,6 +23,9 @@ class ImageComponentView
   // An image, once it is accessible or labeled, as alt makes it. Otherwise
   // assistive technologies skip it, as decoration.
   GtkAccessibleRole accessibleRole() const override;
+  void themeColorsChanged() override {
+    gtk_widget_queue_draw(GTK_WIDGET(view_));
+  }
 
  protected:
   void updateState(

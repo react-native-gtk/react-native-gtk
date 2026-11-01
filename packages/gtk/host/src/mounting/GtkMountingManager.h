@@ -116,6 +116,9 @@ class GtkMountingManager
 
   void applyMutation(const facebook::react::ShadowViewMutation& mutation);
 
+  // Shows the theme's new colors in every view.
+  void applyThemeColors();
+
   // Applies what changed from `oldShadowView`, an empty shadow view for a
   // view being inserted: first what every view has from its props and
   // layout, then the changed parts to its component view, if any.

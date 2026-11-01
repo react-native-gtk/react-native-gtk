@@ -110,13 +110,13 @@ void insertColorAttributes(
           toPangoColorComponent(components.blue)),
       start,
       end);
-  if (components.alpha < 1) {
-    insertAttribute(
-        list,
-        alphaAttribute(toPangoColorComponent(components.alpha)),
-        start,
-        end);
-  }
+  // Opaque too, or it would take the alpha of the color the layout is drawn
+  // with, the theme's, which is translucent in libadwaita's light style.
+  insertAttribute(
+      list,
+      alphaAttribute(toPangoColorComponent(components.alpha)),
+      start,
+      end);
 }
 
 void insertTextAttributes(

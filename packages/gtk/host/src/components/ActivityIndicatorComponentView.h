@@ -14,6 +14,9 @@ class ActivityIndicatorComponentView : public ComponentView {
 
   // The GtkSpinner, which describes its role and state.
   GtkAccessible* accessibilityElement() const override;
+  void themeColorsChanged() override {
+    updateProps(props_, props_);
+  }
 
  protected:
   void updateProps(

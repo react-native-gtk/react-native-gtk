@@ -31,6 +31,9 @@ class ParagraphComponentView : public ComponentView {
       const facebook::react::State::Shared& oldState) override;
   // Lays the text out again when its state or the paragraph's layout changed.
   void finalizeUpdates(UpdateMask updateMask) override;
+  void themeColorsChanged() override {
+    finalizeUpdates(kUpdateMaskState);
+  }
   void snapshotContent(GtkSnapshot* snapshot, const GskRoundedRect& paddingBox)
       override;
 
