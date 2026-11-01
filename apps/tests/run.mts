@@ -698,7 +698,13 @@ const SCENARIOS: Scenario[] = [
     screen: 'ChatLists',
     input: [`wait ${CHAT_SETTLED_MS}`, ...wheel(200, 300, -400), `wait ${SCROLLBAR_FADED_MS}`],
   },
-  {name: 'scroll-lists', screen: 'ScrollViewLists'},
+  // Its lists that open scrolled show their scrollbars at first, so each of
+  // these waits for them to fade, which would otherwise race the screenshot.
+  {
+    name: 'scroll-lists',
+    screen: 'ScrollViewLists',
+    screenshotDelay: SCROLLBAR_FADED_MS,
+  },
   // The wheel over a list that can't scroll that way, doesn't scroll, or has
   // nothing to scroll scrolls the list around it; and a sticky row stays.
   {
@@ -709,6 +715,7 @@ const SCENARIOS: Scenario[] = [
       ...wheel(304, 60, 2),
       ...wheel(496, 60, 2),
       ...wheel(112, 400, 2),
+      `wait ${SCROLLBAR_FADED_MS}`,
     ],
   },
   // With the desktop's animations off, an animated scroll is there at once.
@@ -748,9 +755,19 @@ const SCENARIOS: Scenario[] = [
     expectedLog: ['Animated scroll stopped short'],
   },
   // Rows added above the fourth list leave it showing the same row.
-  {name: 'scroll-lists-add-above', screen: 'ScrollViewLists', click: '304,300'},
+  {
+    name: 'scroll-lists-add-above',
+    screen: 'ScrollViewLists',
+    click: '304,300',
+    screenshotDelay: SCROLLBAR_FADED_MS,
+  },
   // Rows added to the sixth, then scrolling to its end at once, show the last.
-  {name: 'scroll-lists-to-end', screen: 'ScrollViewLists', click: '496,300'},
+  {
+    name: 'scroll-lists-to-end',
+    screen: 'ScrollViewLists',
+    click: '496,300',
+    screenshotDelay: SCROLLBAR_FADED_MS,
+  },
   {name: 'scroll-view-scroll-to', screen: 'ScrollView', click: '124,44'},
   // Animations with the native driver: as the screen starts, after a press,
   // and as a list scrolls.
