@@ -304,6 +304,10 @@ Point ScrollViewComponentView::endOffset() const {
 
 void ScrollViewComponentView::scrollTo(Point offset, bool animated) {
   stopScrollAnimation();
+  // Ends any coasting from the user's scrolling, as setting the offset does on
+  // iOS: it would put the content back where it was headed, on its next frame.
+  gtk_scrolled_window_set_kinetic_scrolling(scrolledWindow_, FALSE);
+  gtk_scrolled_window_set_kinetic_scrolling(scrolledWindow_, TRUE);
   GdkFrameClock* frameClock =
       gtk_widget_get_frame_clock(GTK_WIDGET(scrolledWindow_));
   if (!animated ||

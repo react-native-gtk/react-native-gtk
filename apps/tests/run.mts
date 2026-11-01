@@ -715,7 +715,11 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'input-scroll-without-animations',
     screen: 'ScrollViewLists',
-    input: [...click(304, 360), ...wheel(112, 200, 4), 'wait 1200'],
+    input: [
+      ...click(304, 360),
+      ...wheel(112, 200, 4),
+      `wait ${1000 + SCROLLBAR_FADED_MS}`,
+    ],
     expectedLog: ['Animated scroll reached its end'],
   },
   // As when the desktop asks for reduced motion instead.
@@ -724,7 +728,11 @@ const SCENARIOS: Scenario[] = [
     screen: 'ScrollViewLists',
     animations: true,
     reducedMotion: true,
-    input: [...click(304, 360), ...wheel(112, 200, 4), 'wait 1200'],
+    input: [
+      ...click(304, 360),
+      ...wheel(112, 200, 4),
+      `wait ${1000 + SCROLLBAR_FADED_MS}`,
+    ],
     expectedLog: ['Animated scroll reached its end'],
   },
   // The wheel stops an animated scroll, short of its end.
