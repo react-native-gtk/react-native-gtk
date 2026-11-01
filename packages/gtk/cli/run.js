@@ -15,14 +15,13 @@ const readline = require('node:readline');
 const {flatpakProject} = require('./config');
 const {createDevScreen} = require('./devScreen');
 const {fail} = require('./fail');
-const {buildFlatpak} = require('./flatpak/build');
+const {buildFlatpak, developmentDir} = require('./flatpak/build');
 const {
   CMAKE_ARGS,
   RUNTIME_VERSION,
   SDK_REFS,
   finishArgs,
   flatpakCommand,
-  initBuildDir,
   installRefs,
   runFlatpak,
   sdkArgs,
@@ -68,13 +67,14 @@ function isThisProject(project, root) {
 
 // A development build in the SDK: what to run, in the sandbox as the app ships
 // in, with the network too for Metro.
-function buildInSdk(root, project) {
+function buildInSdk(ctx, project) {
+  const root = ctx.root;
   const flatpak = flatpakCommand();
   if (!installRefs(flatpak, SDK_REFS)) {
     fail('Installing them failed: see above.');
   }
   const id = `${project.applicationId}${DEVELOPMENT_SUFFIX}`;
-  const sdkDir = initBuildDir(flatpak, `${id}-run`, id);
+  const {dir: sdkDir, changed} = developmentDir(ctx, id);
   if (sdkDir == null) {
     fail("Setting up Flatpak's SDK failed: see above.");
   }
@@ -82,7 +82,7 @@ function buildInSdk(root, project) {
   // By runtime, as what it compiled was for that runtime's libraries.
   const buildDir = path.join(root, `build/gnome-${RUNTIME_VERSION}`);
   const prebuilt = prebuiltHostDir(root);
-  if (!fs.existsSync(path.join(buildDir, 'build.ninja'))) {
+  if (changed || !fs.existsSync(path.join(buildDir, 'build.ninja'))) {
     if (prebuilt == null) {
       console.log('Compiling the host once, as there is no prebuilt one here.');
     }
@@ -115,7 +115,7 @@ function buildInSdk(root, project) {
   return [
     ...flatpak,
     ...sdkArgs(sdkDir, root, [
-      ...finishArgs(project),
+      ...finishArgs(project, ctx.dependencies),
       '--share=network',
       `--own-name=${id}`,
       '--talk-name=org.freedesktop.portal.*',
@@ -146,7 +146,7 @@ async function runGtk(_argv, ctx, args) {
     buildFlatpak(ctx, {output: 'install'});
     command = [...flatpakCommand(), 'run', project.applicationId];
   } else {
-    command = buildInSdk(root, project);
+    command = buildInSdk(ctx, project);
   }
 
   // A development build in a terminal shows its dev screen. A script, or an

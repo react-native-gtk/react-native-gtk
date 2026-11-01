@@ -114,6 +114,40 @@ module.exports = {
 The tests' package, in `apps/tests/test-package`, is a small example: a module and a
 component, with specs in TypeScript, implemented in C++.
 
+### Libraries the runtime lacks
+
+A package whose library isn't in the GNOME runtime builds it as a [Flatpak
+module](https://docs.flatpak.org/en/latest/module-sources.html), and asks for the permissions it
+uses, in the same place:
+
+```js
+gtk: {
+  // ...
+  flatpak: {
+    modules: [
+      {
+        name: 'library',
+        buildsystem: 'cmake-ninja',
+        'config-opts': ['-DCMAKE_BUILD_TYPE=Release'],
+        cleanup: ['/include', '/lib/pkgconfig', '*.a'],
+        sources: [
+          {type: 'git', url: 'https://example.org/library.git', commit: '<commit>'},
+        ],
+      },
+    ],
+    finishArgs: ['--socket=pulseaudio'],
+  },
+},
+```
+
+Both `npm run gtk` and release builds build these modules first, and again only when they change.
+They install into `/app`, where `pkg_check_modules` finds them from the package's
+`gtk/CMakeLists.txt`.
+
+A build must be the same each time, so a `git` source needs a `commit`, and any other source with a
+`url` a `sha256` or `sha512`. Local files are found from the package. Packages may share a module if
+they define it the same way, and it builds once.
+
 ## Native modules
 
 A module's spec, written with `TurboModuleRegistry` as on Android and iOS, becomes a C++ spec

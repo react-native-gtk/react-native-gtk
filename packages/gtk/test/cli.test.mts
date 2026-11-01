@@ -8,9 +8,9 @@ import path from 'node:path';
 import {after, describe, it} from 'node:test';
 
 const require = createRequire(import.meta.url);
-const {appName, flatpakProject, projectConfig} = require('../cli/config.js');
+const {appName, dependencyConfig, flatpakProject, projectConfig} = require('../cli/config.js');
 const {classifyAppLine} = require('../cli/devScreen.js');
-const {flatpakManifest} = require('../cli/flatpak/manifest.js');
+const {developmentManifest, flatpakManifest} = require('../cli/flatpak/manifest.js');
 
 const HOST_PACKAGE = `node_modules/@react-native-gtk/host-${process.platform}-${process.arch}`;
 
@@ -184,9 +184,132 @@ describe('flatpakManifest', () => {
     });
   }
 
+  const LIBRARY = {name: 'library', buildsystem: 'cmake-ninja', sources: []};
+  const withFlatpak = (flatpak: object) => ({platforms: {gtk: {flatpak}}});
+  const ofPackages = (dependencies: object) =>
+    flatpakManifest(
+      appWith({'package-lock.json': {packages: PACKAGES}}),
+      PROJECT,
+      dependencies,
+    );
+
+  it("builds what native packages need first, in a stable order", () => {
+    const other = {...LIBRARY, name: 'another'};
+    const names = (dependencies: object) =>
+      ofPackages(dependencies).modules.map((module: any) => module.name).slice(0, 3);
+    const expected = ['library', 'another', 'react-native-packages'];
+    assert.deepEqual(
+      names({
+        b: withFlatpak({modules: [other], finishArgs: []}),
+        a: withFlatpak({modules: [LIBRARY], finishArgs: []}),
+      }),
+      expected,
+    );
+    assert.deepEqual(
+      names({
+        a: withFlatpak({modules: [LIBRARY], finishArgs: []}),
+        b: withFlatpak({modules: [other], finishArgs: []}),
+      }),
+      expected,
+    );
+  });
+
+  it('builds a module packages share once, and what they ask for', () => {
+    const manifest = ofPackages({
+      a: withFlatpak({modules: [LIBRARY], finishArgs: ['--socket=pulseaudio']}),
+      b: withFlatpak({modules: [LIBRARY], finishArgs: ['--socket=pulseaudio']}),
+    });
+    assert.equal(manifest.modules.filter((module: any) => module.name === 'library').length, 1);
+    assert.equal(
+      manifest['finish-args'].filter((arg: string) => arg === '--socket=pulseaudio').length,
+      1,
+    );
+  });
+
+  it('rejects modules that conflict', () => {
+    assert.throws(
+      () =>
+        ofPackages({
+          a: withFlatpak({modules: [LIBRARY], finishArgs: []}),
+          b: withFlatpak({modules: [{...LIBRARY, buildsystem: 'meson'}], finishArgs: []}),
+        }),
+      /a and b define the Flatpak module library differently/,
+    );
+    assert.throws(
+      () => ofPackages({a: withFlatpak({modules: [{...LIBRARY, name: 'MyApp'}], finishArgs: []})}),
+      /a name the app's build uses/,
+    );
+  });
+
   it('asks for a lockfile', () => {
     assert.throws(() => flatpakManifest(appWith({}), PROJECT), /npm install/);
   });
+});
+
+describe('developmentManifest', () => {
+  it("has what packages need, up to the app's module", () => {
+    const manifest = developmentManifest(PROJECT, 'org.example.MyApp.Devel', {
+      a: {platforms: {gtk: {flatpak: {modules: [{name: 'library'}], finishArgs: []}}}},
+    });
+    assert.equal(manifest.id, 'org.example.MyApp.Devel');
+    assert.deepEqual(
+      manifest.modules.map((module: any) => module.name),
+      ['library', 'MyApp'],
+    );
+  });
+
+  it('is none without any', () => {
+    assert.equal(developmentManifest(PROJECT, 'id', {other: {platforms: {}}}), null);
+  });
+});
+
+describe('dependencyConfig', () => {
+  const NATIVE = {cmakeTarget: 't', packageHeader: 'h', packageFactory: 'f'};
+  const flatpakOf = (flatpak: object) =>
+    dependencyConfig(appWith({'package.json': {name: 'p'}}), {...NATIVE, flatpak}).flatpak;
+
+  it('finds local sources from the package', () => {
+    const root = appWith({'package.json': {name: 'p'}});
+    const {flatpak} = dependencyConfig(root, {
+      ...NATIVE,
+      flatpak: {modules: [{name: 'm', sources: [{type: 'patch', path: 'fix.patch'}]}]},
+    });
+    assert.equal(flatpak.modules[0].sources[0].path, path.join(root, 'fix.patch'));
+  });
+
+  it('accepts pinned sources', () => {
+    const sources = [
+      {type: 'git', url: 'https://example.org/a.git', commit: 'abc'},
+      {type: 'archive', url: 'https://example.org/a.tgz', sha256: 'abc'},
+    ];
+    assert.deepEqual(flatpakOf({modules: [{name: 'm', sources}]}).modules[0].sources, sources);
+  });
+
+  for (const [title, flatpak, message] of [
+    [
+      'a git source without a commit',
+      {modules: [{name: 'm', sources: [{type: 'git', url: 'u', tag: 'v1'}]}]},
+      /must be pinned, with a commit/,
+    ],
+    [
+      'an archive without a hash',
+      {modules: [{name: 'm', sources: [{type: 'archive', url: 'u'}]}]},
+      /must be pinned, with a sha256 or sha512/,
+    ],
+    [
+      'an unpinned source in a nested module',
+      {modules: [{name: 'm', modules: [{name: 'n', sources: [{type: 'git', url: 'u'}]}]}]},
+      /must be pinned/,
+    ],
+    ['a module without a name', {modules: [{}]}, /has no name/],
+    ['modules that are no list', {modules: 'all'}, /no list/],
+    ['permissions that are no list', {finishArgs: 'all'}, /no list of strings/],
+    ['another setting', {sdk: 'x'}, /flatpak has sdk/],
+  ] as const) {
+    it(`rejects ${title}`, () => {
+      assert.throws(() => flatpakOf(flatpak), message);
+    });
+  }
 });
 
 describe('projectConfig', () => {

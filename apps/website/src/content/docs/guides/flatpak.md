@@ -56,7 +56,8 @@ permissions](https://docs.flatpak.org/en/latest/sandbox-permissions.html):
 ```
 
 An app that uses `fetch` or loads images from the network needs `--share=network`, as it can't
-reach the network otherwise.
+reach the network otherwise. The app also gets the permissions its [native
+packages](/guides/native-packages/#libraries-the-runtime-lacks) ask for.
 
 ## The manifest
 
@@ -70,6 +71,7 @@ and all those after it:
 
 | Module | Contents |
 | --- | --- |
+| What native packages declare | [Libraries the runtime lacks](/guides/native-packages/#libraries-the-runtime-lacks) |
 | `react-native-packages` | The npm packages React Native and the platform need, with the prebuilt host |
 | `react-native-gtk-host` | The host, compiled from source, on a system with no prebuilt one |
 | `app-packages` | The app's other npm packages |

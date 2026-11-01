@@ -92,6 +92,63 @@ function projectConfig(projectRoot) {
   };
 }
 
+// A Flatpak module's source, which must build the same each time, with its local
+// files found from the package, as the manifest is elsewhere.
+function flatpakSource(root, source) {
+  const where = `${root}/react-native.config.js`;
+  if (source?.url != null) {
+    if (source.type === 'git' ? source.commit == null : source.sha256 == null && source.sha512 == null) {
+      fail(
+        `${where}: the Flatpak source ${source.url} must be pinned, with ` +
+          `${source.type === 'git' ? 'a commit' : 'a sha256 or sha512'}.`,
+      );
+    }
+  }
+  const resolved = {...source};
+  if (source?.path != null) {
+    resolved.path = path.resolve(root, source.path);
+  }
+  if (source?.paths != null) {
+    resolved.paths = source.paths.map(file => path.resolve(root, file));
+  }
+  return resolved;
+}
+
+function flatpakModule(root, module) {
+  if (typeof module?.name !== 'string') {
+    fail(`${root}/react-native.config.js: a Flatpak module has no name.`);
+  }
+  return {
+    ...module,
+    sources: (module.sources ?? []).map(source => flatpakSource(root, source)),
+    ...(module.modules != null && {
+      modules: module.modules.map(nested => flatpakModule(root, nested)),
+    }),
+  };
+}
+
+/**
+ * What a native package needs of the app's Flatpak.
+ *
+ * @param {string} root
+ * @param {any} flatpak
+ */
+function packageFlatpak(root, flatpak) {
+  const {modules = [], finishArgs = [], ...others} = flatpak;
+  const where = `${root}/react-native.config.js`;
+  const [other] = Object.keys(others);
+  if (other != null) {
+    fail(`${where}: flatpak has ${other}, which is neither modules nor finishArgs.`);
+  }
+  if (!Array.isArray(modules)) {
+    fail(`${where}: flatpak.modules is no list.`);
+  }
+  if (!Array.isArray(finishArgs) || finishArgs.some(arg => typeof arg !== 'string')) {
+    fail(`${where}: flatpak.finishArgs is no list of strings.`);
+  }
+  return {modules: modules.map(module => flatpakModule(root, module)), finishArgs};
+}
+
 /**
  * What a native package links into apps, from its react-native.config.js:
  *
@@ -99,12 +156,17 @@ function projectConfig(projectRoot) {
  *     cmakeTarget: 'rngtk::adwaita',
  *     packageHeader: 'rngtk-adwaita/AdwaitaPackage.h',
  *     packageFactory: 'rngtk::adwaita::createPackage',
+ *     flatpak: {
+ *       modules: [{name: 'library', buildsystem: 'cmake-ninja', sources: [...]}],
+ *       finishArgs: ['--socket=pulseaudio'],
+ *     },
  *   }}}
  *
  * `sourceDir`, `gtk` by default, holds its CMakeLists.txt, which defines
  * `cmakeTarget`; `packageFactory`, declared in `packageHeader`, returns its
  * rngtk::Package. Its codegenConfig in package.json is generated, as on
- * Android. Dependencies without that configuration link nothing.
+ * Android. Dependencies without that configuration link nothing. `flatpak` is
+ * what the package needs of the app's Flatpak.
  *
  * @param {string} root
  * @param {{
@@ -112,6 +174,7 @@ function projectConfig(projectRoot) {
  *   cmakeTarget?: string,
  *   packageHeader?: string,
  *   packageFactory?: string,
+ *   flatpak?: {modules?: object[], finishArgs?: string[]},
  * } | void} params
  */
 function dependencyConfig(root, params) {
@@ -137,6 +200,7 @@ function dependencyConfig(root, params) {
     packageHeader: params.packageHeader,
     packageFactory: params.packageFactory,
     codegenConfig: packageJson.codegenConfig ?? null,
+    flatpak: packageFlatpak(root, params.flatpak ?? {}),
   };
 }
 

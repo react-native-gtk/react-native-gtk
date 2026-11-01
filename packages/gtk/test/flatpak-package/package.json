@@ -1,0 +1,5 @@
+{
+  "name": "flatpak-package",
+  "version": "1.0.0",
+  "description": "A native package with a library the runtime lacks, for test-new-app.mts."
+}

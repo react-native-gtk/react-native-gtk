@@ -305,8 +305,8 @@ The platform's `react-native.config.js` (`cli/`):
 - `projectConfig` finds `gtk/`, and reads the app's name, display name, application ID and
   window sizes from `app.json`.
 - `dependencyConfig` returns a dependency's `gtk/` directory, CMake target, and the header
-  and factory function of its package, from the dependency's `react-native.config.js`, and its
-  `codegenConfig`.
+  and factory function of its package, and what it needs of the app's Flatpak, from the
+  dependency's `react-native.config.js`, and its `codegenConfig`.
 
 `react-native autolink-gtk`, which the app's CMake project runs when it is configured, writes
 into the build directory:
@@ -325,4 +325,4 @@ package, and the tests' Adwaita app's the Adwaita package. A package finds the s
 with `pkg_check_modules`, as the host finds GTK.
 
 The [roadmap](/getting-started/roadmap/) describes what comes next for packages: more
-application hooks and what a package asks of a [Flatpak](/guides/flatpak/).
+application hooks.

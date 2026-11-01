@@ -41,13 +41,13 @@ Each feature is a package of its own, with a JavaScript API like Expo's where th
 | --- | --- | --- |
 | GStreamer video | `<Video>`: a `GtkPicture` showing GStreamer's paintable sink; natural size through state; playback events from the bus | Controls as commands or a module; `gst_init` on startup; the window for fullscreen; audio and GPU permissions |
 | GtkSourceView | `<CodeEditor>`: a `GtkSourceView` in a `GtkScrolledWindow`; text changes as events, as TextInput's | Languages and themes through a module |
-| Any GTK widget library (WebKitGTK, VTE, libshumate) | Leaf widgets as native children | Flatpak modules for libraries the runtime lacks |
+| Any GTK widget library (WebKitGTK, VTE, libshumate) | Leaf widgets as native children | Their libraries, as Flatpak modules where the runtime lacks them |
 
 ## Shipping apps
 
-- **Flatpak** is [how apps are developed and ship](/guides/flatpak/). Next: a package declaring what it needs in its
-  `react-native.config.js`, Flatpak modules to build, such as GStreamer's GTK 4 video sink, and
-  permissions (`finish-args`), such as audio, and a manifest ready to submit to Flathub.
+- **Flatpak** is [how apps are developed and ship](/guides/flatpak/), and a package
+  [declares the modules and permissions it needs](/guides/native-packages/#libraries-the-runtime-lacks).
+  Next: a manifest ready to submit to Flathub.
 - **Native distro packages** work too, for anyone with the required GTK and libadwaita.
 
 ## Docs for everyone

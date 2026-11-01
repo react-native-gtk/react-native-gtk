@@ -3,8 +3,9 @@
  * every source listed, so it builds without network access, as Flathub builds.
  *
  * Its modules go from what changes least to what changes most, as
- * flatpak-builder rebuilds a module and all those after it: React Native's
- * JavaScript packages, the host, the app's other packages, and the app.
+ * flatpak-builder rebuilds a module and all those after it: what native packages
+ * need, React Native's JavaScript packages, the host, the app's other packages,
+ * and the app.
  */
 
 'use strict';
@@ -15,11 +16,9 @@ const path = require('node:path');
 const {fail} = require('../fail');
 const {
   CMAKE_ARGS,
-  COMPILER_LIBRARY_PATH,
-  COMPILER_PATH,
-  RUNTIME_VERSION,
-  SDK_EXTENSIONS,
   finishArgs,
+  manifestBase,
+  packageModules,
 } = require('./sdk');
 const {PREBUILT_HOST_PACKAGE} = require('../prebuilt');
 
@@ -32,6 +31,11 @@ const BUILD_ROOT = '/app/react-native-gtk-build';
 const BUILD_PREBUILT = `${BUILD_ROOT}/host`;
 // React Native's packages, which the host's build needs.
 const HOST_ROOTS = ['node_modules/react-native', 'node_modules/@react-native-gtk/gtk'];
+
+// The names of the manifest's own modules, which a package's can't take.
+const PACKAGES_MODULE = 'react-native-packages';
+const HOST_MODULE = 'react-native-gtk-host';
+const APP_PACKAGES_MODULE = 'app-packages';
 
 const CONFIGURE = ['cmake', ...CMAKE_ARGS, '-DCMAKE_BUILD_TYPE=Release'].join(' ');
 
@@ -202,7 +206,7 @@ function hostModule() {
   const gtkPackage = `${BUILD_ROOT}/node_modules/@react-native-gtk/gtk`;
   const archives = JSON.parse(fs.readFileSync(ARCHIVES, 'utf8'));
   return {
-    name: 'react-native-gtk-host',
+    name: HOST_MODULE,
     buildsystem: 'simple',
     sources: Object.entries(archives).map(([name, {url, sha256}]) => ({
       type: 'file',
@@ -244,8 +248,9 @@ function appModule(name, prebuiltDir) {
 /**
  * @param {string} root The app's directory.
  * @param {{name: string, applicationId: string, flatpak?: {finishArgs?: string[]}}} project
+ * @param {Record<string, any>} dependencies The app's, as the CLI configures them.
  */
-function flatpakManifest(root, project) {
+function flatpakManifest(root, project, dependencies = {}) {
   const installed = installedPackages(root, readLockfile(root));
   const prebuiltLocation = `node_modules/${PREBUILT_HOST_PACKAGE}`;
   const usesPrebuilt = installed.has(prebuiltLocation);
@@ -260,25 +265,15 @@ function flatpakManifest(root, project) {
     location => !hostPackages.has(location),
   );
   return {
-    id: project.applicationId,
-    runtime: 'org.gnome.Platform',
-    'runtime-version': RUNTIME_VERSION,
-    sdk: 'org.gnome.Sdk',
-    'sdk-extensions': SDK_EXTENSIONS,
+    ...manifestBase(project.applicationId),
     command: project.name,
-    'finish-args': finishArgs(project),
-    'build-options': {
-      'append-path': COMPILER_PATH,
-      'prepend-ld-library-path': COMPILER_LIBRARY_PATH,
-      // The SDK's hardening marks what libc returns as not to ignore, as old
-      // third-party code does, which React Native builds with -Werror.
-      cxxflags: '-Wno-error=unused-result',
-    },
+    'finish-args': finishArgs(project, dependencies),
     cleanup: [BUILD_ROOT.slice('/app'.length)],
     modules: [
-      nodeModulesModule(root, 'react-native-packages', installed, hostPackages),
+      ...packageModules(dependencies, reservedModules(project)),
+      nodeModulesModule(root, PACKAGES_MODULE, installed, hostPackages),
       ...(usesPrebuilt ? [] : [hostModule()]),
-      nodeModulesModule(root, 'app-packages', installed, otherPackages),
+      nodeModulesModule(root, APP_PACKAGES_MODULE, installed, otherPackages),
       appModule(
         project.name,
         usesPrebuilt ? `${BUILD_ROOT}/${prebuiltLocation}` : BUILD_PREBUILT,
@@ -287,4 +282,30 @@ function flatpakManifest(root, project) {
   };
 }
 
-module.exports = {flatpakManifest};
+const reservedModules = project => [
+  PACKAGES_MODULE,
+  HOST_MODULE,
+  APP_PACKAGES_MODULE,
+  project.name,
+];
+
+/**
+ * What a development build needs built for it, which builds the app itself:
+ * what its native packages need, up to the app's module, which flatpak-builder
+ * stops at. Null if they need nothing.
+ *
+ * @param {{name: string}} project
+ * @param {string} id The development build's application ID.
+ * @param {Record<string, any>} dependencies
+ */
+function developmentManifest(project, id, dependencies) {
+  const modules = packageModules(dependencies, reservedModules(project));
+  return modules.length === 0
+    ? null
+    : {
+        ...manifestBase(id),
+        modules: [...modules, {name: project.name, buildsystem: 'simple', 'build-commands': []}],
+      };
+}
+
+module.exports = {developmentManifest, flatpakManifest};

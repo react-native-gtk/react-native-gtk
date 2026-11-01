@@ -1,7 +1,8 @@
 /**
  * Tests the whole path a new app takes, from the packages as they'd be
- * published: creates an app, builds its Flatpak to share, then runs it in the
- * SDK with Metro and has it save its window. It needs Flatpak and a display. The
+ * published: creates an app with a native package that needs a Flatpak module,
+ * builds its Flatpak to share, then runs it in the SDK with Metro and has it
+ * save its window. It needs Flatpak and a display. The
  * prebuilt host is used if it's filled (build-prebuilt.mts), and compiled if not.
  *
  * Usage: node test-new-app.mts
@@ -52,6 +53,15 @@ try {
     directory,
   );
   const app = path.join(directory, 'NewApp');
+
+  // A native package with a library the runtime lacks, which the app can't
+  // start without.
+  run(
+    'npm',
+    ['pack', '--pack-destination', tarballs],
+    path.join(repository, 'packages/gtk/test/flatpak-package'),
+  );
+  run('npm', ['install', path.join(tarballs, 'flatpak-package-1.0.0.tgz')], app);
 
   run('npx', ['--no-install', 'react-native', 'build-gtk'], app);
   if (!fs.existsSync(path.join(app, 'build/flatpak/NewApp.flatpak'))) {
