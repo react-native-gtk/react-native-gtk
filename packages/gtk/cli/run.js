@@ -67,12 +67,6 @@ function fail(message) {
   process.exitCode = 1;
 }
 
-function appExecutable(buildDir) {
-  const bin = path.join(buildDir, 'bin');
-  const [executable] = fs.readdirSync(bin);
-  return path.join(bin, executable);
-}
-
 // A development build in the SDK: what to run, in the sandbox as the app ships
 // in, with the network too for Metro, or null if it failed.
 function buildInSdk(root, project) {
@@ -147,7 +141,7 @@ function buildInSdk(root, project) {
     '--filesystem=xdg-run/at-spi',
     ...developerEnv,
     ...inSdk.slice(1),
-    appExecutable(buildDir),
+    path.join(buildDir, 'bin', project.name),
   ];
 }
 

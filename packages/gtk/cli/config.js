@@ -16,6 +16,19 @@ const APPLICATION_ID =
 // The sizes app.json's `gtk.window` may give, in logical pixels.
 const WINDOW_SIZES = ['width', 'height', 'minimumWidth', 'minimumHeight'];
 
+// The app's name, which its executable has: its app.json's, or its package's.
+function appName(projectRoot) {
+  const appJson = path.join(projectRoot, 'app.json');
+  if (fs.existsSync(appJson)) {
+    const {name} = JSON.parse(fs.readFileSync(appJson, 'utf8'));
+    if (typeof name === 'string') {
+      return name;
+    }
+  }
+  return JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'))
+    .name;
+}
+
 /**
  * An app's native project: its `gtk/` directory, as `android/` and `ios/`,
  * or none, and the app as its app.json describes it:
@@ -68,7 +81,7 @@ function projectConfig(projectRoot) {
     }
   }
   return {
-    name: appJson.name ?? null,
+    name: appName(projectRoot),
     displayName: appJson.displayName ?? null,
     applicationId,
     version: appJson.version ?? null,
@@ -125,4 +138,4 @@ function dependencyConfig(root, params) {
   };
 }
 
-module.exports = {projectConfig, dependencyConfig};
+module.exports = {appName, projectConfig, dependencyConfig};

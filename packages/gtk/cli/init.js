@@ -8,22 +8,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+const {appName} = require('./config');
+
 const TEMPLATE_DIR = path.join(__dirname, '..', 'template', 'gtk');
 // The template's name for the app, which init-gtk replaces.
 const PLACEHOLDER = 'HelloWorld';
-
-// The executable's name: the app's name in app.json, or its package's.
-function appName(root) {
-  const appJson = path.join(root, 'app.json');
-  if (fs.existsSync(appJson)) {
-    const {name} = JSON.parse(fs.readFileSync(appJson, 'utf8'));
-    if (typeof name === 'string') {
-      return name;
-    }
-  }
-  return JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
-    .name;
-}
 
 /**
  * @param {string[]} _argv
