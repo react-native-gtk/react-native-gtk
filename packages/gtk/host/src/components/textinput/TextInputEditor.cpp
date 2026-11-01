@@ -41,11 +41,12 @@ bool isReturnKey(guint keyval) {
 
 std::unique_ptr<TextInputEditor> TextInputEditor::create(
     bool multiline,
+    EntryKind entryKind,
     Delegate& delegate) {
   if (multiline) {
     return std::make_unique<MultilineTextInputEditor>(delegate);
   }
-  return std::make_unique<SingleLineTextInputEditor>(delegate);
+  return std::make_unique<SingleLineTextInputEditor>(entryKind, delegate);
 }
 
 TextInputEditor::TextInputEditor(GtkWidget* widget, Delegate& delegate)

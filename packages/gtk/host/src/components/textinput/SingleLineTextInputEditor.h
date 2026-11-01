@@ -2,15 +2,25 @@
 
 #include "components/textinput/TextInputEditor.h"
 
+#include <react/renderer/graphics/Size.h>
+
 namespace rngtk {
 
-// A single-line TextInput's editor, a GtkText, as iOS's is a UITextField.
+// The natural size of the entry, out of any window, which is every such
+// entry's. Call on the main thread.
+facebook::react::Size entryNaturalSize(EntryKind entryKind);
+
+// A single-line TextInput's editor, a GtkText, as iOS's is a UITextField, on
+// its own or inside one of GTK's entries, which all edit through a GtkText.
 class SingleLineTextInputEditor : public TextInputEditor {
  public:
-  explicit SingleLineTextInputEditor(Delegate& delegate);
+  SingleLineTextInputEditor(EntryKind entryKind, Delegate& delegate);
 
   bool isMultiline() const override {
     return false;
+  }
+  bool isEntry() const override {
+    return entryKind_ != EntryKind::None;
   }
 
   std::string text() const override;
@@ -21,6 +31,7 @@ class SingleLineTextInputEditor : public TextInputEditor {
   void setEditable(bool editable) override;
   void setInputPurpose(GtkInputPurpose purpose, GtkInputHints hints) override;
   void setSecureTextEntry(bool secureTextEntry) override;
+  void setPlaceholder(const std::string& placeholder) override;
   void setMaxLength(int maxLength) override;
   void setTextAttributes(
       PangoAttrList* attributes,
@@ -30,13 +41,16 @@ class SingleLineTextInputEditor : public TextInputEditor {
 
  private:
   GtkText* gtkText() const {
-    return GTK_TEXT(widget());
+    return text_;
   }
 
   static void onChanged(GtkEditable* editable, gpointer editor);
   static void
   onSelectionNotify(GObject* object, GParamSpec* property, gpointer editor);
   static void onActivate(GtkText* text, gpointer editor);
+
+  const EntryKind entryKind_;
+  GtkText* text_;
 };
 
 } // namespace rngtk

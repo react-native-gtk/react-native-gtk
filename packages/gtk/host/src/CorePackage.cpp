@@ -14,6 +14,8 @@
 #include "components/SwitchComponentView.h"
 #include "components/SwitchShadowNode.h"
 #include "components/TextInputComponentView.h"
+#include "components/textinput/EntryShadowNode.h"
+#include "components/textinput/SingleLineTextInputEditor.h"
 #include "images/ImageLoader.h"
 #include "images/ImageLoaderModule.h"
 #include "modules/AccessibilityManagerModule.h"
@@ -272,6 +274,13 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
       [textLayoutManager, windowState](RngtkView* view) {
         return std::make_shared<TextInputComponentView>(
             view, textLayoutManager, windowState);
+      });
+  EntryShadowNode<EntryComponentName>::setNaturalSize(
+      entryNaturalSize(EntryKind::Entry));
+  registry.add<EntryComponentDescriptor<EntryComponentName>>(
+      [textLayoutManager, windowState](RngtkView* view) {
+        return std::make_shared<TextInputComponentView>(
+            view, textLayoutManager, windowState, EntryKind::Entry);
       });
   registry.add<ViewComponentDescriptor>();
 }

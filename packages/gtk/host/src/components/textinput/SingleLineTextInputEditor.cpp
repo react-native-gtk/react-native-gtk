@@ -4,24 +4,66 @@ namespace rngtk {
 
 using namespace facebook::react;
 
-SingleLineTextInputEditor::SingleLineTextInputEditor(Delegate& delegate)
-    : TextInputEditor(
-          // A text box to assistive technologies, as a GtkEntry, which holds
-          // a GtkText, is: a GtkText alone has no role.
-          GTK_WIDGET(g_object_new(
-              GTK_TYPE_TEXT,
-              "accessible-role",
-              GTK_ACCESSIBLE_ROLE_TEXT_BOX,
-              nullptr)),
-          delegate) {
+namespace {
+
+GtkWidget* createWidget(EntryKind entryKind) {
+  switch (entryKind) {
+    case EntryKind::Entry:
+      return gtk_entry_new();
+    case EntryKind::None:
+      break;
+  }
+  // A text box to assistive technologies, as a GtkEntry, which holds a GtkText,
+  // is: a GtkText alone has no role.
+  return GTK_WIDGET(g_object_new(
+      GTK_TYPE_TEXT, "accessible-role", GTK_ACCESSIBLE_ROLE_TEXT_BOX, nullptr));
+}
+
+} // namespace
+
+Size entryNaturalSize(EntryKind entryKind) {
+  GtkWidget* widget = g_object_ref_sink(createWidget(entryKind));
+  int width = 0;
+  int height = 0;
+  gtk_widget_measure(
+      widget,
+      GTK_ORIENTATION_HORIZONTAL,
+      -1,
+      nullptr,
+      &width,
+      nullptr,
+      nullptr);
+  gtk_widget_measure(
+      widget,
+      GTK_ORIENTATION_VERTICAL,
+      width,
+      nullptr,
+      &height,
+      nullptr,
+      nullptr);
+  g_object_unref(widget);
+  return {
+      .width = static_cast<Float>(width), .height = static_cast<Float>(height)};
+}
+
+SingleLineTextInputEditor::SingleLineTextInputEditor(
+    EntryKind entryKind,
+    Delegate& delegate)
+    : TextInputEditor(createWidget(entryKind), delegate),
+      entryKind_(entryKind) {
+  // An entry edits through the GtkText it delegates to.
+  GtkEditable* inner = gtk_editable_get_delegate(GTK_EDITABLE(widget()));
+  text_ = GTK_TEXT(inner != nullptr ? inner : GTK_EDITABLE(widget()));
   // React Native sizes the editor, not a number of characters.
   gtk_editable_set_width_chars(GTK_EDITABLE(gtkText()), 0);
-  // Takes the baseline it is allocated with, which centers its line.
-  gtk_widget_set_valign(widget(), GTK_ALIGN_BASELINE_FILL);
-  connect(widget(), "changed", G_CALLBACK(onChanged));
-  connect(widget(), "notify::cursor-position", G_CALLBACK(onSelectionNotify));
-  connect(widget(), "notify::selection-bound", G_CALLBACK(onSelectionNotify));
-  connect(widget(), "activate", G_CALLBACK(onActivate));
+  if (!isEntry()) {
+    // Takes the baseline it is allocated with, which centers its line.
+    gtk_widget_set_valign(widget(), GTK_ALIGN_BASELINE_FILL);
+  }
+  connect(gtkText(), "changed", G_CALLBACK(onChanged));
+  connect(gtkText(), "notify::cursor-position", G_CALLBACK(onSelectionNotify));
+  connect(gtkText(), "notify::selection-bound", G_CALLBACK(onSelectionNotify));
+  connect(gtkText(), "activate", G_CALLBACK(onActivate));
 }
 
 std::string SingleLineTextInputEditor::text() const {
@@ -48,6 +90,14 @@ void SingleLineTextInputEditor::setSelection(int start, int end) {
 
 void SingleLineTextInputEditor::setEditable(bool editable) {
   gtk_editable_set_editable(GTK_EDITABLE(gtkText()), editable);
+  // What assistive technologies read, of an entry rather than its GtkText.
+  if (isEntry()) {
+    gtk_accessible_update_property(
+        GTK_ACCESSIBLE(widget()),
+        GTK_ACCESSIBLE_PROPERTY_READ_ONLY,
+        !editable,
+        -1);
+  }
 }
 
 void SingleLineTextInputEditor::setInputPurpose(
@@ -65,6 +115,11 @@ void SingleLineTextInputEditor::setSecureTextEntry(bool secureTextEntry) {
                       : GTK_INPUT_PURPOSE_FREE_FORM);
 }
 
+void SingleLineTextInputEditor::setPlaceholder(const std::string& placeholder) {
+  gtk_text_set_placeholder_text(
+      gtkText(), placeholder.empty() ? nullptr : placeholder.c_str());
+}
+
 void SingleLineTextInputEditor::setMaxLength(int maxLength) {
   gtk_text_set_max_length(gtkText(), maxLength);
 }
@@ -72,7 +127,10 @@ void SingleLineTextInputEditor::setMaxLength(int maxLength) {
 void SingleLineTextInputEditor::setTextAttributes(
     PangoAttrList* attributes,
     TextAlignment alignment) {
-  gtk_text_set_attributes(gtkText(), attributes);
+  // An entry's text is the theme's.
+  if (!isEntry()) {
+    gtk_text_set_attributes(gtkText(), attributes);
+  }
   gtk_editable_set_alignment(
       GTK_EDITABLE(gtkText()),
       alignment == TextAlignment::Center      ? 0.5F

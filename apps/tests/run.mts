@@ -335,6 +335,8 @@ const SCENARIOS: Scenario[] = [
   },
   // Real GtkButtons, as GTK's own theme styles them.
   {name: 'buttons-gtk', screen: 'Buttons'},
+  // Real GtkEntries, as GTK's own theme styles them.
+  {name: 'entries-gtk', screen: 'Entries'},
   {name: 'controls-toggle', screen: 'Controls', click: '44,44;44,44;44,44'},
   // A person's click on a GTK widget, which takes the press from the surface.
   {name: 'controls-input', screen: 'Controls', input: click(44, 44)},
@@ -905,6 +907,29 @@ const SCENARIOS: Scenario[] = [
     screen: 'Buttons',
     app: 'adwaita',
     input: keys('Tab', 'Return'),
+  },
+  // Real GtkEntries, as libadwaita styles them, light and dark; a person's typing
+  // and submitting, which GTK handles, with JavaScript controlling the text; and
+  // JavaScript clearing it, which shows the placeholder again.
+  {name: 'entries', screen: 'Entries', app: 'adwaita', accessibility: true},
+  {name: 'entries-dark', screen: 'Entries', app: 'adwaita', colorScheme: 'dark'},
+  {
+    name: 'entries-input',
+    screen: 'Entries',
+    app: 'adwaita',
+    input: [...click(100, 40), 'wait 200', ...keys('h', 'i', 'Return')],
+  },
+  {
+    name: 'entries-clear',
+    screen: 'Entries',
+    app: 'adwaita',
+    input: [
+      ...click(100, 40),
+      'wait 200',
+      ...keys('h', 'i'),
+      'wait 200',
+      ...click(60, 180),
+    ],
   },
   // Theme colors, in libadwaita, light and dark; a change of color scheme while
   // running, which must look as starting in it does, and back.

@@ -14,6 +14,7 @@
     "./unstable-internals-do-not-use": "./src/unstable-internals-do-not-use.js",
     "./src/fb_internal/*": "./src/fb_internal/*",
     "./button": "./button/index.tsx",
+    "./entry": "./entry/index.tsx",
     "./svg": "./svg/index.tsx",
     "./package.json": "./package.json"
   },
@@ -23,6 +24,7 @@
     "Libraries",
     "src",
     "button",
+    "entry",
     "svg",
     "host",
     "cli",

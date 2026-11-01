@@ -1,0 +1,18 @@
+application "adwaita-tests" description="Entries" [insensitive]
+  window "Entries" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+              generic
+                text box "Name" [focusable, editable] placeholder="Type here" actions=Activate
+              generic
+                text box [focusable, editable] text="Its own text" actions=Activate
+              generic
+                text box [focusable, read-only] text="Not editable" actions=Activate
+              generic
+                button "Clear" [focusable] actions=Click
+                  label "Clear" text="Clear" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+              label "Text: , submitted: "

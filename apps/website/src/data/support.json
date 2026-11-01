@@ -53,6 +53,12 @@
     "screenshot": "buttons"
   },
   {
+    "name": "Entry",
+    "status": "supported",
+    "notes": "`@react-native-gtk/gtk/entry`: a real GtkEntry, with TextInput's props, as the theme styles it",
+    "screenshot": "entries"
+  },
+  {
     "name": "StatusBar and Vibration",
     "status": "supported",
     "notes": "Do nothing, as a desktop has no status bar and nothing to vibrate, so apps that use them run unchanged"

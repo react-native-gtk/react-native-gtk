@@ -123,10 +123,12 @@ GtkInputHints inputHints(const TextInputTraits& traits) {
 TextInputComponentView::TextInputComponentView(
     RngtkView* view,
     std::shared_ptr<const TextLayoutManager> textLayoutManager,
-    std::shared_ptr<const WindowState> windowState)
+    std::shared_ptr<const WindowState> windowState,
+    EntryKind entryKind)
     : ComponentView(view),
       textLayoutManager_(std::move(textLayoutManager)),
-      windowState_(std::move(windowState)) {}
+      windowState_(std::move(windowState)),
+      entryKind_(entryKind) {}
 
 TextInputComponentView::~TextInputComponentView() {
   setEditor(nullptr);
@@ -149,14 +151,16 @@ void TextInputComponentView::updateProps(
   const auto& newProps = static_cast<const TextInputProps&>(*props);
   const auto* previousProps =
       static_cast<const TextInputProps*>(oldProps.get());
-  if (!editor_ || newProps.multiline != editor_->isMultiline()) {
-    setEditor(TextInputEditor::create(newProps.multiline, *this));
+  const bool multiline = entryKind_ == EntryKind::None && newProps.multiline;
+  if (!editor_ || multiline != editor_->isMultiline()) {
+    setEditor(TextInputEditor::create(multiline, entryKind_, *this));
     // A new editor needs its text and style applied again.
     appliedState_.reset();
     appliedTextAttributes_.reset();
     previousProps = nullptr;
   }
-  // The placeholder is drawn by the view, so the editor does not know it.
+  // The placeholder is drawn by the view, or an entry, so a bare editor does
+  // not know it.
   if (previousProps == nullptr ||
       newProps.placeholder != previousProps->placeholder) {
     if (newProps.placeholder.empty()) {
@@ -211,7 +215,7 @@ void TextInputComponentView::finalizeUpdates(UpdateMask /*updateMask*/) {
   setViewNativeChildLayout(
       view_,
       layoutMetrics_.contentInsets,
-      editor_->isMultiline()
+      editor_->isMultiline() || editor_->isEntry()
           ? -1
           : static_cast<int>(std::lround(singleLineBaseline())));
 
@@ -268,6 +272,10 @@ void TextInputComponentView::applyTextAttributes(
 
 void TextInputComponentView::updatePlaceholder() {
   const auto* props = textInputProps();
+  if (editor_->isEntry()) {
+    editor_->setPlaceholder(props != nullptr ? props->placeholder : "");
+    return;
+  }
   if (props == nullptr || props->placeholder.empty() || !text().empty()) {
     if (placeholderLayout_) {
       placeholderLayout_.reset();

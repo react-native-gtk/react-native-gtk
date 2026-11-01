@@ -10,6 +10,10 @@
 
 namespace rngtk {
 
+// Which of GTK's entries holds a single-line editor, with the frame, height and
+// text of the theme, if any.
+enum class EntryKind { None, Entry };
+
 // The GTK editor behind a TextInput, as iOS's RCTBackedTextInputViewProtocol
 // is behind its component view: a GtkText for a single line, a GtkTextView
 // for several, behind one interface. It reports to its delegate, as iOS's
@@ -33,10 +37,9 @@ class TextInputEditor {
     virtual bool textInputShouldReturn() = 0;
   };
 
-  // Creates a GtkTextView for `multiline`, a GtkText otherwise.
-  static std::unique_ptr<TextInputEditor> create(
-      bool multiline,
-      Delegate& delegate);
+  // Creates a GtkTextView for `multiline`, a GtkText or the entry otherwise.
+  static std::unique_ptr<TextInputEditor>
+  create(bool multiline, EntryKind entryKind, Delegate& delegate);
 
   virtual ~TextInputEditor();
   TextInputEditor(const TextInputEditor&) = delete;
@@ -47,6 +50,11 @@ class TextInputEditor {
   }
 
   virtual bool isMultiline() const = 0;
+  // Whether an entry holds it, which lays out and draws its line and its
+  // placeholder itself.
+  virtual bool isEntry() const {
+    return false;
+  }
 
   virtual std::string text() const = 0;
   virtual void setText(const std::string& text) = 0;
@@ -58,6 +66,8 @@ class TextInputEditor {
   virtual void setEditable(bool editable) = 0;
   // Single-line editors only, as on iOS and Android.
   virtual void setSecureTextEntry(bool secureTextEntry) {}
+  // For an entry to draw.
+  virtual void setPlaceholder(const std::string& placeholder) {}
   // In characters; 0 is no limit. Single-line editors only, for now.
   virtual void setMaxLength(int maxLength) {}
   // What the text is, for input methods and on-screen keyboards.

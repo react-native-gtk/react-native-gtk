@@ -68,6 +68,22 @@ import {HeartIcon} from '@react-native-gtk/icons';
 
 <Screenshot name="buttons" alt="Buttons in libadwaita's styles: plain, suggested, destructive, flat, pill, and with an icon" />
 
+## Entry
+
+`TextInput` is a real GTK editor without a frame, which draws what `StyleSheet` gives it, for a design
+of your own. `Entry`, from `@react-native-gtk/gtk/entry`, is a real `GtkEntry`, with the frame, height
+and text of the theme: with libadwaita, as in GNOME's apps. It takes `TextInput`'s props and methods,
+except `multiline`, and works the same, controlled or not. Its `style` lays it out, and `color` and the
+font props have no effect.
+
+```tsx
+import {Entry} from '@react-native-gtk/gtk/entry';
+
+<Entry value={name} onChangeText={setName} placeholder="Name" style={{width: 300}} />
+```
+
+<Screenshot name="entries" alt="Entries in libadwaita's style, with a placeholder and with text" />
+
 ## Transforms
 
 <Screenshot name="transforms" alt="Rotated, scaled, translated, skewed and perspective views" />

@@ -27,7 +27,8 @@ class TextInputComponentView : public ComponentView,
       RngtkView* view,
       std::shared_ptr<const facebook::react::TextLayoutManager>
           textLayoutManager,
-      std::shared_ptr<const WindowState> windowState);
+      std::shared_ptr<const WindowState> windowState,
+      EntryKind entryKind = EntryKind::None);
   ~TextInputComponentView() override;
 
   void handleCommand(const std::string& commandName, const folly::dynamic& args)
@@ -94,6 +95,9 @@ class TextInputComponentView : public ComponentView,
   std::shared_ptr<const facebook::react::TextLayoutManager> textLayoutManager_;
   // For the font scale.
   std::shared_ptr<const WindowState> windowState_;
+  // The entry its editor is in, which is the component's. An entry has one
+  // line.
+  const EntryKind entryKind_;
   // The view's native child.
   std::unique_ptr<TextInputEditor> editor_;
 

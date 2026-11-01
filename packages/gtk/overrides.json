@@ -52,6 +52,10 @@
         {
           "find": "        accessibilityElementsHidden={_accessibilityElementsHidden}\n",
           "replace": "        accessibilityElementsHidden={_accessibilityElementsHidden}\n        accessibilityLabelledBy={\n          props?.['aria-labelledby'] ?? props?.accessibilityLabelledBy\n        }\n"
+        },
+        {
+          "find": "      props.multiline === true\n        ? RCTMultilineTextInputView\n        : RCTSinglelineTextInputView;\n",
+          "replace": "      props.multiline === true\n        ? RCTMultilineTextInputView\n        : props.gtkEntryKind != null\n          ? require('./GtkEntryNativeComponents').default[props.gtkEntryKind]\n          : RCTSinglelineTextInputView;\n"
         }
       ]
     },

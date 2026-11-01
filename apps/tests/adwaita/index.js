@@ -5,6 +5,7 @@ import Alerts from '../screens/Alerts';
 import Appearance from '../screens/Appearance';
 import Buttons from '../screens/Buttons';
 import Controls from '../screens/Controls';
+import Entries from '../screens/Entries';
 import PlatformColors from '../screens/PlatformColors';
 import TextInput from '../screens/TextInput';
 import HeaderBarScreen from './screens/HeaderBarScreen';
@@ -45,6 +46,7 @@ const screens = {
   Appearance,
   Buttons,
   Controls,
+  Entries,
   PlatformColors,
   TextInput,
 };
