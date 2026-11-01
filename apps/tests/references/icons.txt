@@ -13,29 +13,18 @@ application "adwaita-tests" description="Icons" [insensitive]
                         tab panel "Copy"
                           generic
                             generic
-                              generic
                             generic
-                              generic
                             generic
-                              generic
                             generic
-                              generic
                             generic
-                              generic
                             generic
-                              generic
                             generic
-                              generic
                             generic
-                              generic
                             generic
-                              generic
                             image "Alarm"
-                              generic
                             group "Outline" [focusable] actions=view.activate
                               label "Outline"
                             generic
-                              generic
                             group "Add a tab" [focusable] actions=view.activate
                               label "Add a tab"
                         tab panel "Search"

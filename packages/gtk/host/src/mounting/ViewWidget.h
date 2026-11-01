@@ -124,6 +124,10 @@ void setViewAccessibleRole(RngtkView* view, GtkAccessibleRole role);
 // accessibilityElementsHidden do.
 void setViewAccessibilityHidden(RngtkView* view, bool hidden);
 
+// Hides the view's native child from assistive technologies, as what it shows
+// is the view's to describe, keeping the view itself.
+void setViewNativeChildAccessibilityHidden(RngtkView* view, bool hidden);
+
 // Hides the view from assistive technologies again if it is, after a GTK
 // widget mapped it, which shows it to them, as a component's container does
 // to the views it holds: now, and whenever that widget maps again.

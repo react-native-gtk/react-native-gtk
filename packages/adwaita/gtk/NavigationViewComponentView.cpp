@@ -166,15 +166,15 @@ void NavigationViewComponentView::freeze(const Page& page) {
   g_object_unref(image);
   gtk_picture_set_content_fit(GTK_PICTURE(picture), GTK_CONTENT_FIT_FILL);
   gtk_picture_set_can_shrink(GTK_PICTURE(picture), TRUE);
-  // It shows nothing to assistive technologies.
-  gtk_accessible_update_state(
-      GTK_ACCESSIBLE(picture), GTK_ACCESSIBLE_STATE_HIDDEN, TRUE, -1);
-
   GtkRoot* root = gtk_widget_get_root(view);
   GtkWidget* focus = root != nullptr ? gtk_root_get_focus(root) : nullptr;
   const bool hadFocus = focus != nullptr &&
       (focus == view || gtk_widget_is_ancestor(focus, view));
   adw_navigation_page_set_child(page.page, picture);
+  // It shows nothing to assistive technologies. Once mapped, in the page that
+  // shows, as GTK shows each widget it maps.
+  gtk_accessible_update_state(
+      GTK_ACCESSIBLE(picture), GTK_ACCESSIBLE_STATE_HIDDEN, TRUE, -1);
   if (hadFocus) {
     // So the navigation view gives the page it shows next the focus that
     // page had, as it does when the page it leaves has it.

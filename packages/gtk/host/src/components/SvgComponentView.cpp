@@ -1,6 +1,7 @@
 #include "components/SvgComponentView.h"
 
 #include "mounting/ViewPropsConversions.h"
+#include "mounting/ViewWidget.h"
 
 #include <glog/logging.h>
 #include <react/renderer/core/propsConversions.h>
@@ -49,9 +50,8 @@ SvgComponentView::SvgComponentView(RngtkView* view)
   // touches, focus and accessibility are the view's.
   gtk_widget_set_can_target(GTK_WIDGET(svg_), FALSE);
   gtk_widget_set_focusable(GTK_WIDGET(svg_), FALSE);
-  gtk_accessible_update_state(
-      GTK_ACCESSIBLE(svg_), GTK_ACCESSIBLE_STATE_HIDDEN, TRUE, -1);
   setViewNativeChild(view_, GTK_WIDGET(svg_));
+  setViewNativeChildAccessibilityHidden(view_, true);
 }
 
 SvgComponentView::~SvgComponentView() {

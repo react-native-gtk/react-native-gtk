@@ -35,6 +35,8 @@ struct ViewState {
   rngtk::ComponentView* componentView{nullptr};
   // Whether assistive technologies skip the view and its descendants.
   bool isAccessibilityHidden{false};
+  // Whether assistive technologies skip its native child.
+  bool isNativeChildAccessibilityHidden{false};
   bool isSurfaceRoot{false};
   // For a surface's root: what runs with each new size, and its last.
   std::function<void(int, int)> onResize;
@@ -86,8 +88,11 @@ void updateAccessibilityHidden(GtkWidget* child) {
   // Only the topmost layer over a surface shows, as in a modal dialog.
   if (GtkWidget* parent = gtk_widget_get_parent(child);
       parent != nullptr && RNGTK_IS_VIEW(parent)) {
-    const auto& layers = RNGTK_VIEW(parent)->state->layers;
-    hidden = hidden || (!layers.empty() && layers.back().widget != child);
+    const auto* parentState = RNGTK_VIEW(parent)->state;
+    const auto& layers = parentState->layers;
+    hidden = hidden || (!layers.empty() && layers.back().widget != child) ||
+        (child == parentState->nativeChild &&
+         parentState->isNativeChildAccessibilityHidden);
   }
   gtk_accessible_update_state(
       GTK_ACCESSIBLE(child), GTK_ACCESSIBLE_STATE_HIDDEN, hidden, -1);
@@ -735,6 +740,13 @@ void setViewAccessibleRole(RngtkView* view, GtkAccessibleRole role) {
 void setViewAccessibilityHidden(RngtkView* view, bool hidden) {
   view->state->isAccessibilityHidden = hidden;
   updateAccessibilityHidden(GTK_WIDGET(view));
+}
+
+void setViewNativeChildAccessibilityHidden(RngtkView* view, bool hidden) {
+  view->state->isNativeChildAccessibilityHidden = hidden;
+  if (view->state->nativeChild != nullptr) {
+    updateAccessibilityHidden(view->state->nativeChild);
+  }
 }
 
 namespace {
