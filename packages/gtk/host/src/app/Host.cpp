@@ -316,6 +316,11 @@ int runHost(int argc, char** argv, App app) {
   g_signal_connect(application, "startup", G_CALLBACK(onStartup), &host);
   g_signal_connect(application, "activate", G_CALLBACK(onActivate), &host);
   g_signal_connect(application, "shutdown", G_CALLBACK(onShutdown), &host);
+  // After the host's handlers, so a package's shutdown comes once React Native
+  // has stopped.
+  for (const auto& package : host.packages) {
+    package->applicationCreated(application);
+  }
   int status = g_application_run(G_APPLICATION(application), argc, argv);
   g_object_unref(application);
   return host.loadFailed ? 1 : status;

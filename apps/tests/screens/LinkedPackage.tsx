@@ -3,7 +3,8 @@ import {StyleSheet, Text, View} from 'react-native';
 import TestPackage, {TestButton} from 'rngtk-test-package';
 
 // What the tests' native package shows and answers: its TestButton, 160 by
-// 40 at (24, 24), which counts its clicks, then its module's answers.
+// 40 at (24, 24), which counts its clicks, then its module's answers, with
+// GTK's application signals it heard before the app's JavaScript ran.
 export default function LinkedPackage() {
   const [clicks, setClicks] = useState(0);
   return (
@@ -17,6 +18,9 @@ export default function LinkedPackage() {
       <Text style={styles.body}>{TestPackage.greet('GTK')}</Text>
       <Text style={styles.body}>
         GTK {TestPackage.getGtkVersion().split('.').slice(0, 2).join('.')}
+      </Text>
+      <Text style={styles.body}>
+        Heard {TestPackage.getApplicationEvents().join(', ')}
       </Text>
     </View>
   );

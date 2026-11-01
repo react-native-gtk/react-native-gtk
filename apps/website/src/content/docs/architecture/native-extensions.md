@@ -66,6 +66,9 @@ class Package {
 
   // Changes to the application: see "Application hooks".
   virtual void configureApplication(ApplicationConfig& config) {}
+
+  // Hands the package the application, for GTK's own signals: see the same.
+  virtual void applicationCreated(GtkApplication* application) {}
 };
 
 } // namespace rngtk
@@ -260,9 +263,12 @@ struct ApplicationConfig {
 };
 ```
 
-Hooks are added as packages need them. The one planned hands a package the `GtkApplication*`,
-so it connects to GTK's own `startup`, `window-added` and `shutdown` signals: at `startup`, it
-calls `gst_init`, say.
+Hooks are added as packages need them. `Package::applicationCreated` hands a package the
+`GtkApplication*` before it runs, so it connects to GTK's own signals: at `startup`, it calls
+`gst_init`, say, and at `shutdown` it saves what it holds. The host's handlers come first, so
+React Native has stopped by a package's `shutdown`, and GTK still runs. The app ends with its
+window, as GTK's apps do. One that keeps running sets the window's `hide-on-close` at
+`window-added` and holds the application, so a new launch shows the same window.
 
 Two packages setting the same exclusive hook is a startup error that names both. React
 Native's root view fills the window's content. An Adwaita app's

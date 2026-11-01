@@ -72,6 +72,9 @@ type Scenario = {
   // Errors the scenario causes, which the host's log may report: text in
   // each line.
   expectedErrors?: string[];
+  // What the host must log by its end, such as what a package does as the app
+  // ends: text in a line.
+  expectedLog?: string[];
   // Also saves the accessibility tree, as assistive technologies read it
   // over AT-SPI, with what the app announced, and compares it with its
   // reference, references/<name>.txt.
@@ -569,7 +572,13 @@ const SCENARIOS: Scenario[] = [
     screenshotDelay: 2000,
   },
   // The tests' native package, which the app links.
-  {name: 'linked-package', screen: 'LinkedPackage'},
+  // With the application's signals, and its shutdown, once React Native has
+  // stopped, with GTK still running.
+  {
+    name: 'linked-package',
+    screen: 'LinkedPackage',
+    expectedLog: ['TestPackage: shutdown, with GTK at work'],
+  },
   // The package's component, clicked twice.
   {
     name: 'linked-package-component',
@@ -2096,6 +2105,12 @@ async function runScenario(
     );
   if (errors.length > 0) {
     return `the host reported errors:\n      ${errors.join('\n      ')}`;
+  }
+  const missing = (scenario.expectedLog ?? []).filter(
+    text => !log.includes(text),
+  );
+  if (missing.length > 0) {
+    return `the host did not log: ${missing.join(', ')}`;
   }
   if (reloadAfter !== undefined && starts(log) < 2) {
     return "the app did not start again on Metro's reload";

@@ -45,17 +45,6 @@ class AdwaitaPackage : public Package {
   }
 
   void registerComponents(ComponentRegistry& registry) override {
-    // Its style manager changes the stylesheet, its accent color included.
-    AdwStyleManager* styleManager = adw_style_manager_get_default();
-    for (const char* signal :
-         {"notify::dark", "notify::accent-color", "notify::high-contrast"}) {
-      g_signal_connect(
-          styleManager,
-          signal,
-          G_CALLBACK(
-              +[](GObject*, GParamSpec*, gpointer) { refreshThemeColors(); }),
-          nullptr);
-    }
     registry.add<HeaderBarComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<HeaderBarComponentView>(view);
     });
@@ -97,6 +86,30 @@ class AdwaitaPackage : public Package {
         [](RngtkView* view) {
           return std::make_shared<ViewSwitcherSidebarComponentView>(view);
         });
+  }
+
+  void applicationCreated(GtkApplication* application) override {
+    // Once AdwApplication has initialized libadwaita.
+    g_signal_connect(
+        application,
+        "startup",
+        G_CALLBACK(+[](GApplication* /*application*/, gpointer /*data*/) {
+          // Its style manager changes the stylesheet, its accent color
+          // included.
+          for (const char* signal :
+               {"notify::dark",
+                "notify::accent-color",
+                "notify::high-contrast"}) {
+            g_signal_connect(
+                adw_style_manager_get_default(),
+                signal,
+                G_CALLBACK(+[](GObject*, GParamSpec*, gpointer) {
+                  refreshThemeColors();
+                }),
+                nullptr);
+          }
+        }),
+        nullptr);
   }
 
   void configureApplication(ApplicationConfig& config) override {

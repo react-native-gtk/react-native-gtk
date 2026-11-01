@@ -6,8 +6,10 @@
 #include <react/renderer/components/RNGtkTestPackageSpec/Props.h>
 #include <rngtk/ComponentView.h>
 
+#include <iostream>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace testpackage {
 
@@ -53,8 +55,11 @@ class TestButtonComponentView : public rngtk::ComponentView {
 // Implements the C++ spec codegen generates from src/NativeTestPackage.ts.
 class TestPackageModule : public NativeTestPackageCxxSpec<TestPackageModule> {
  public:
-  explicit TestPackageModule(std::shared_ptr<CallInvoker> jsInvoker)
-      : NativeTestPackageCxxSpec(std::move(jsInvoker)) {}
+  TestPackageModule(
+      std::shared_ptr<CallInvoker> jsInvoker,
+      std::vector<std::string> applicationEvents)
+      : NativeTestPackageCxxSpec(std::move(jsInvoker)),
+        applicationEvents_(std::move(applicationEvents)) {}
 
   std::string greet(facebook::jsi::Runtime& /*rt*/, const std::string& name) {
     return "Hello, " + name + ", from native code";
@@ -65,6 +70,14 @@ class TestPackageModule : public NativeTestPackageCxxSpec<TestPackageModule> {
         std::to_string(gtk_get_minor_version()) + "." +
         std::to_string(gtk_get_micro_version());
   }
+
+  std::vector<std::string> getApplicationEvents(
+      facebook::jsi::Runtime& /*rt*/) {
+    return applicationEvents_;
+  }
+
+ private:
+  const std::vector<std::string> applicationEvents_;
 };
 
 class TestPackage : public rngtk::Package {
@@ -83,10 +96,46 @@ class TestPackage : public rngtk::Package {
       const std::string& name,
       const rngtk::ReactContext& context) override {
     if (name == TestPackageModule::kModuleName) {
-      return std::make_shared<TestPackageModule>(context.jsInvoker());
+      return std::make_shared<TestPackageModule>(
+          context.jsInvoker(), applicationEvents_);
     }
     return nullptr;
   }
+
+  void applicationCreated(GtkApplication* application) override {
+    g_signal_connect(
+        application,
+        "startup",
+        G_CALLBACK(+[](GApplication* /*application*/, gpointer package) {
+          static_cast<TestPackage*>(package)->applicationEvents_.emplace_back(
+              "startup");
+        }),
+        this);
+    g_signal_connect(
+        application,
+        "window-added",
+        G_CALLBACK(+[](GtkApplication* /*application*/,
+                       GtkWindow* /*window*/,
+                       gpointer package) {
+          static_cast<TestPackage*>(package)->applicationEvents_.emplace_back(
+              "window-added");
+        }),
+        this);
+    // Which the test finds in the log, as nothing shows then.
+    g_signal_connect(
+        application,
+        "shutdown",
+        G_CALLBACK(+[](GApplication* /*application*/, gpointer /*package*/) {
+          std::cerr << "TestPackage: shutdown, with GTK at "
+                    << (gdk_display_get_default() != nullptr ? "work" : "rest")
+                    << '\n';
+        }),
+        nullptr);
+  }
+
+ private:
+  // Both come before the app's JavaScript, which reads them.
+  std::vector<std::string> applicationEvents_;
 };
 
 } // namespace
