@@ -91,12 +91,7 @@ function useTarballs(directory, packagesDir) {
   // All directly, as what's unpublished isn't found as a dependency's.
   Object.assign(manifest.dependencies, tarballs);
   manifest.overrides = tarballs;
-  manifest.pnpm = {overrides: tarballs};
   fs.writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);
-}
-
-function packageManager() {
-  return process.env.npm_config_user_agent?.startsWith('pnpm') ? 'pnpm' : 'npm';
 }
 
 function run(command, args, cwd) {
@@ -123,13 +118,10 @@ function main() {
   if (options.packages != null) {
     useTarballs(directory, options.packages);
   }
-  const manager = packageManager();
-  if (manager === 'pnpm') {
-    // React Native's tooling, Metro included, expects a flat node_modules.
-    fs.writeFileSync(path.join(directory, '.npmrc'), 'node-linker=hoisted\n');
-  }
   if (options.install) {
-    run(manager, ['install'], directory);
+    // With npm, whatever ran this, as an app's Flatpak builds from its
+    // package-lock.json.
+    run('npm', ['install'], directory);
     run('npx', ['--no-install', 'react-native', 'init-gtk'], directory);
     // So that an editor knows the routes before the app first runs.
     run('npx', ['--no-install', 'generate-route-types'], directory);
@@ -137,7 +129,7 @@ function main() {
   console.log(`
 Created ${options.name}. To run it:
 
-  cd ${options.name}${options.install ? '' : `\n  ${manager} install\n  npx react-native init-gtk`}
+  cd ${options.name}${options.install ? '' : '\n  npm install\n  npx react-native init-gtk'}
   npm run gtk`);
 }
 
