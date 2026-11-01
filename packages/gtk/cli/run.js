@@ -9,7 +9,6 @@
 
 const childProcess = require('node:child_process');
 const fs = require('node:fs');
-const net = require('node:net');
 const path = require('node:path');
 
 const {buildFlatpak} = require('./flatpak');
@@ -29,24 +28,37 @@ const {prebuiltHostDir} = require('./prebuilt');
 const METRO_PORT = 8081;
 const DEVELOPMENT_SUFFIX = '.Devel';
 
-const isListening = port =>
-  new Promise(resolve => {
-    const socket = net.connect(port, '127.0.0.1');
-    socket.once('connect', () => {
-      socket.destroy();
-      resolve(true);
-    });
-    socket.once('error', () => resolve(false));
-  });
+// What is serving Metro's port: nothing (null), or the directory of the project
+// Metro runs in, or an empty string for anything else.
+async function metroProject() {
+  try {
+    const response = await fetch(`http://localhost:${METRO_PORT}/status`);
+    return (await response.text()) === 'packager-status:running'
+      ? (response.headers.get('X-React-Native-Project-Root') ?? '')
+      : '';
+  } catch (error) {
+    return error.cause?.code === 'ECONNREFUSED' ? null : '';
+  }
+}
 
-async function waitForPort(port) {
+async function waitForMetro() {
   for (let attempt = 0; attempt < 120; attempt++) {
-    if (await isListening(port)) {
+    if ((await metroProject()) != null) {
       return true;
     }
     await new Promise(resolve => setTimeout(resolve, 500));
   }
   return false;
+}
+
+// Whether Metro on the port serves this app, as the app would otherwise show
+// another's.
+function isThisProject(project, root) {
+  try {
+    return fs.realpathSync(project) === fs.realpathSync(root);
+  } catch {
+    return false;
+  }
 }
 
 // Says why the app can't run, without a stack, which wouldn't help.
@@ -171,17 +183,24 @@ async function runGtk(_argv, ctx, args) {
 
   // A development build loads the app from Metro.
   let metro = null;
-  if (!release && !(await isListening(METRO_PORT))) {
+  const running = release ? root : await metroProject();
+  if (running == null) {
     metro = childProcess.spawn(
       'npx',
       ['--no-install', 'react-native', 'start', '--no-interactive'],
       {cwd: root, stdio: ['ignore', 'ignore', 'inherit']},
     );
-    if (!(await waitForPort(METRO_PORT))) {
+    if (!(await waitForMetro())) {
       metro.kill();
       fail(`Metro did not start on port ${METRO_PORT}.`);
       return;
     }
+  } else if (!isThisProject(running, root)) {
+    fail(
+      `Port ${METRO_PORT} is taken by ${running === '' ? 'something other than Metro' : `Metro for ${running}`}, ` +
+        'which this app would load from: stop it first.',
+    );
+    return;
   }
   const app = childProcess.spawn(command[0], command.slice(1), {
     cwd: root,
