@@ -66,15 +66,14 @@ function installsHere(entry) {
 }
 
 // The installed packages, by where they go in node_modules: all but those a
-// tarball brings, and the prebuilt host for a build that compiles it.
-function installedPackages(root, packages, fromSource) {
+// tarball brings.
+function installedPackages(root, packages) {
   const installed = new Map();
   for (const [location, entry] of Object.entries(packages)) {
     if (
       location === '' ||
       entry.inBundle ||
       entry.extraneous ||
-      (fromSource && location.endsWith(`node_modules/${PREBUILT_HOST_PACKAGE}`)) ||
       !installsHere(entry)
     ) {
       continue;
@@ -243,11 +242,9 @@ function appModule(name, prebuiltDir) {
 /**
  * @param {string} root The app's directory.
  * @param {{name: string, applicationId: string, flatpak?: {finishArgs?: string[]}}} project
- * @param {{fromSource?: boolean}} options `fromSource` compiles the host, as
- *   Flathub requires, even with a prebuilt one in the lockfile.
  */
-function flatpakManifest(root, project, {fromSource = false} = {}) {
-  const installed = installedPackages(root, readLockfile(root), fromSource);
+function flatpakManifest(root, project) {
+  const installed = installedPackages(root, readLockfile(root));
   const prebuiltLocation = `node_modules/${PREBUILT_HOST_PACKAGE}`;
   const usesPrebuilt = installed.has(prebuiltLocation);
   const roots = [...HOST_ROOTS, ...(usesPrebuilt ? [prebuiltLocation] : [])];

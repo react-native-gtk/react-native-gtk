@@ -23,7 +23,7 @@ const {
  * Says what went wrong, if anything: whether it succeeded.
  *
  * @param {import('@react-native-community/cli-types').Config} ctx
- * @param {{output: 'install' | 'bundle', fromSource?: boolean, manifestOnly?: boolean}} options
+ * @param {{output: 'install' | 'bundle', manifestOnly?: boolean}} options
  */
 function buildFlatpak(ctx, options) {
   const fail = message => {
@@ -41,9 +41,7 @@ function buildFlatpak(ctx, options) {
   const manifestPath = path.join(outputDir, `${project.applicationId}.json`);
   let manifest;
   try {
-    manifest = flatpakManifest(ctx.root, project, {
-      fromSource: options.fromSource,
-    });
+    manifest = flatpakManifest(ctx.root, project);
   } catch (error) {
     return fail(error.message);
   }

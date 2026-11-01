@@ -16,9 +16,9 @@ GNOME SDK and Flatpak Builder, comes from Flathub the first time, and GTK, libad
 with them, so your system needs no development packages. In a container, such as a Toolbx one, it
 uses the system's Flatpak.
 
-It builds against the prebuilt host, so it compiles only the app. Without a prebuilt host, or, with `npm run build`, with
-`--from-source`, it compiles the host too, once: a change to the app rebuilds the app, and the host
-is compiled again only with a new version of React Native or the platform.
+It builds against the prebuilt host, so it compiles only the app. On a system with no prebuilt host,
+it compiles the host too, once: a change to the app rebuilds the app, and the host is compiled again
+only with a new version of React Native or the platform.
 
 ## While developing
 
@@ -71,7 +71,7 @@ and all those after it:
 | Module | Contents |
 | --- | --- |
 | `react-native-packages` | The npm packages React Native and the platform need, with the prebuilt host |
-| `react-native-gtk-host` | The host, compiled from source, without a prebuilt one or with `--from-source`, as Flathub requires |
+| `react-native-gtk-host` | The host, compiled from source, on a system with no prebuilt one |
 | `app-packages` | The app's other npm packages |
 | The app's name | The app, with its native packages, as a release build |
 
