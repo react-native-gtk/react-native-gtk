@@ -8,6 +8,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+const {fail} = require('./fail');
+
 // What GApplication accepts as an application ID: two or more elements,
 // separated by dots, none starting with a digit.
 const APPLICATION_ID =
@@ -51,7 +53,7 @@ function projectConfig(projectRoot) {
     : {};
   const applicationId = appJson.gtk?.applicationId ?? null;
   if (applicationId != null && !APPLICATION_ID.test(applicationId)) {
-    throw new Error(
+    fail(
       `${appJsonPath}: ${applicationId} is no application ID, such as ` +
         'org.example.MyApp.',
     );
@@ -59,22 +61,22 @@ function projectConfig(projectRoot) {
   const flatpak = appJson.gtk?.flatpak ?? {};
   for (const [key, value] of Object.entries(flatpak)) {
     if (key !== 'finishArgs') {
-      throw new Error(`${appJsonPath}: gtk.flatpak has ${key}, which isn't finishArgs.`);
+      fail(`${appJsonPath}: gtk.flatpak has ${key}, which isn't finishArgs.`);
     }
     if (!Array.isArray(value) || value.some(arg => typeof arg !== 'string')) {
-      throw new Error(`${appJsonPath}: gtk.flatpak.finishArgs is no list of strings.`);
+      fail(`${appJsonPath}: gtk.flatpak.finishArgs is no list of strings.`);
     }
   }
   const window = appJson.gtk?.window ?? {};
   for (const [key, value] of Object.entries(window)) {
     if (!WINDOW_SIZES.includes(key)) {
-      throw new Error(
+      fail(
         `${appJsonPath}: gtk.window has ${key}, which is none of ` +
           `${WINDOW_SIZES.join(', ')}.`,
       );
     }
     if (!Number.isInteger(value) || value <= 0) {
-      throw new Error(
+      fail(
         `${appJsonPath}: gtk.window.${key} is ${JSON.stringify(value)}, ` +
           'not a number of pixels.',
       );
@@ -120,7 +122,7 @@ function dependencyConfig(root, params) {
     key => typeof params[key] !== 'string',
   );
   if (missing.length > 0) {
-    throw new Error(
+    fail(
       `${root}/react-native.config.js sets dependency.platforms.gtk ` +
         `without ${missing.join(', ')}.`,
     );
@@ -138,4 +140,21 @@ function dependencyConfig(root, params) {
   };
 }
 
-module.exports = {appName, projectConfig, dependencyConfig};
+/**
+ * The app's project, for a command that builds it in Flatpak, which needs its
+ * application ID.
+ *
+ * @param {import('@react-native-community/cli-types').Config} ctx
+ */
+function flatpakProject(ctx) {
+  const project = ctx.project.gtk;
+  if (project == null) {
+    fail('The app has no gtk/ project: add it with `npx react-native init-gtk`.');
+  }
+  if (project.applicationId == null) {
+    fail("A Flatpak needs an application ID: set app.json's gtk.applicationId.");
+  }
+  return project;
+}
+
+module.exports = {appName, projectConfig, dependencyConfig, flatpakProject};

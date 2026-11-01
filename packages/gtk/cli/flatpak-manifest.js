@@ -12,6 +12,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+const {fail} = require('./fail');
 const {
   BASE_FINISH_ARGS,
   CMAKE_ARGS,
@@ -39,14 +40,14 @@ const shellQuote = text => `'${text.replaceAll("'", `'\\''`)}'`;
 function readLockfile(root) {
   const file = path.join(root, 'package-lock.json');
   if (!fs.existsSync(file)) {
-    throw new Error(
+    fail(
       `A Flatpak builds offline from the sources package-lock.json lists, and ${root} ` +
         'has none. Run `npm install` to make it.',
     );
   }
   const {packages} = JSON.parse(fs.readFileSync(file, 'utf8'));
   if (packages == null) {
-    throw new Error(`${file} is too old: run \`npm install\` to update it.`);
+    fail(`${file} is too old: run \`npm install\` to update it.`);
   }
   return packages;
 }
@@ -79,7 +80,7 @@ function installedPackages(root, packages) {
       continue;
     }
     if (entry.link || entry.resolved == null) {
-      throw new Error(
+      fail(
         `${location} in ${root}/package-lock.json isn't installed from a tarball, ` +
           'which a Flatpak needs to list it.',
       );
@@ -143,7 +144,7 @@ function tarballSource(root, location, entry, destFilename) {
   }
   const sha512 = /^sha512-(.+)$/.exec(entry.integrity ?? '')?.[1];
   if (sha512 == null) {
-    throw new Error(
+    fail(
       `${location} in ${root}/package-lock.json has no sha512 integrity, which a ` +
         'Flatpak needs to verify it.',
     );
@@ -251,7 +252,7 @@ function flatpakManifest(root, project) {
   const roots = [...HOST_ROOTS, ...(usesPrebuilt ? [prebuiltLocation] : [])];
   for (const location of roots) {
     if (!installed.has(location)) {
-      throw new Error(`${root}/package-lock.json doesn't list ${location}.`);
+      fail(`${root}/package-lock.json doesn't list ${location}.`);
     }
   }
   const hostPackages = withDependencies(installed, roots);

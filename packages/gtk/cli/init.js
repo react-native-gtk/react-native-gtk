@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const {appName} = require('./config');
+const {fail} = require('./fail');
 
 const TEMPLATE_DIR = path.join(__dirname, '..', 'template', 'gtk');
 // The template's name for the app, which init-gtk replaces.
@@ -37,11 +38,11 @@ function ensureApplicationId(root, name) {
 function init(_argv, ctx) {
   const targetDir = path.join(ctx.root, 'gtk');
   if (fs.existsSync(targetDir)) {
-    throw new Error(`${targetDir} exists already.`);
+    fail(`${targetDir} exists already.`);
   }
   const name = appName(ctx.root);
   if (!/^[A-Za-z0-9_.+-]+$/.test(name)) {
-    throw new Error(`${name} cannot name an executable.`);
+    fail(`${name} cannot name an executable.`);
   }
   fs.mkdirSync(targetDir);
   for (const file of fs.readdirSync(TEMPLATE_DIR)) {

@@ -25,7 +25,7 @@ const root = path.resolve(import.meta.dirname, '../../..');
 const script = path.join(root, 'packages/gtk/cli/package-prebuilt.js');
 
 const flatpak = flatpakCommand();
-if (flatpak == null || !installRefs(flatpak, SDK_REFS)) {
+if (!installRefs(flatpak, SDK_REFS)) {
   throw new Error('Building the prebuilt host needs Flatpak and its SDK.');
 }
 const sdkDir = initBuildDir(flatpak, 'prebuilt-host', 'org.reactnativegtk.PrebuiltHost');

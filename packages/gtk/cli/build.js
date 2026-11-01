@@ -13,9 +13,7 @@ const {buildFlatpak} = require('./flatpak');
  * @param {{manifestOnly?: boolean}} args
  */
 function buildGtk(_argv, ctx, args) {
-  if (!buildFlatpak(ctx, {...args, output: 'bundle'})) {
-    process.exitCode = 1;
-  }
+  buildFlatpak(ctx, {...args, output: 'bundle'});
 }
 
 module.exports = {

@@ -19,6 +19,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const {generateSpecs, writeIfChanged} = require('./codegen');
+const {fail} = require('./fail');
 
 const HOST_DIR = path.join(__dirname, '..', 'host');
 
@@ -84,7 +85,7 @@ function packageInputs({dependency, gtk}) {
  */
 function autolink(_argv, ctx, args) {
   if (args.output == null) {
-    throw new Error('autolink-gtk needs --output, where to write.');
+    fail('autolink-gtk needs --output, where to write.');
   }
   const outputDir = path.resolve(args.output);
   const project = ctx.project.gtk ?? {};

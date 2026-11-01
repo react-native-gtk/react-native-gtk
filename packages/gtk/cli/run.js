@@ -11,6 +11,8 @@ const childProcess = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
+const {flatpakProject} = require('./config');
+const {fail} = require('./fail');
 const {buildFlatpak} = require('./flatpak');
 const {
   BASE_FINISH_ARGS,
@@ -61,36 +63,17 @@ function isThisProject(project, root) {
   }
 }
 
-// Says why the app can't run, without a stack, which wouldn't help.
-function fail(message) {
-  console.error(message);
-  process.exitCode = 1;
-}
-
 // A development build in the SDK: what to run, in the sandbox as the app ships
-// in, with the network too for Metro, or null if it failed.
+// in, with the network too for Metro.
 function buildInSdk(root, project) {
   const flatpak = flatpakCommand();
-  if (flatpak == null) {
-    fail(
-      'The app builds and runs in Flatpak, which is not installed: see ' +
-        'https://flatpak.org/setup/ for your system.',
-    );
-    return null;
-  }
-  if (project?.applicationId == null) {
-    fail("Running in Flatpak needs an application ID: set app.json's gtk.applicationId.");
-    return null;
-  }
   if (!installRefs(flatpak, SDK_REFS)) {
     fail('Installing them failed: see above.');
-    return null;
   }
   const id = `${project.applicationId}${DEVELOPMENT_SUFFIX}`;
   const sdkDir = initBuildDir(flatpak, `${id}-run`, id);
   if (sdkDir == null) {
     fail("Setting up Flatpak's SDK failed: see above.");
-    return null;
   }
   const inSdk = sdkArgs(sdkDir, root);
   // By runtime, as what it compiled was for that runtime's libraries.
@@ -117,12 +100,10 @@ function buildInSdk(root, project) {
     );
     if (!configured) {
       fail('Configuring the app failed: see above.');
-      return null;
     }
   }
   if (!runFlatpak(flatpak, [...inSdk, 'cmake', '--build', buildDir], root)) {
     fail('Building the app failed: see above.');
-    return null;
   }
   const finishArgs = project.flatpak?.finishArgs ?? [];
   const developerEnv = Object.entries(process.env)
@@ -152,27 +133,18 @@ function buildInSdk(root, project) {
  */
 async function runGtk(_argv, ctx, args) {
   const root = ctx.root;
-  if (!fs.existsSync(path.join(root, 'gtk/CMakeLists.txt'))) {
-    fail('The app has no gtk/ project: add it with `npx react-native init-gtk`.');
-    return;
-  }
+  const project = flatpakProject(ctx);
   const mode = args.mode ?? 'debug';
   if (mode !== 'debug' && mode !== 'release') {
     fail(`--mode is debug or release, not ${mode}.`);
-    return;
   }
   const release = mode === 'release';
   let command;
   if (release) {
-    command = buildFlatpak(ctx, {output: 'install'})
-      ? [...flatpakCommand(), 'run', ctx.project.gtk.applicationId]
-      : null;
-    process.exitCode = command == null ? 1 : process.exitCode;
+    buildFlatpak(ctx, {output: 'install'});
+    command = [...flatpakCommand(), 'run', project.applicationId];
   } else {
-    command = buildInSdk(root, ctx.project.gtk);
-  }
-  if (command == null) {
-    return;
+    command = buildInSdk(root, project);
   }
 
   // A development build loads the app from Metro.
@@ -187,14 +159,12 @@ async function runGtk(_argv, ctx, args) {
     if (!(await waitForMetro())) {
       metro.kill();
       fail(`Metro did not start on port ${METRO_PORT}.`);
-      return;
     }
   } else if (!isThisProject(running, root)) {
     fail(
       `Port ${METRO_PORT} is taken by ${running === '' ? 'something other than Metro' : `Metro for ${running}`}, ` +
         'which this app would load from: stop it first.',
     );
-    return;
   }
   const app = childProcess.spawn(command[0], command.slice(1), {
     cwd: root,
@@ -203,8 +173,10 @@ async function runGtk(_argv, ctx, args) {
   const stop = () => app.kill();
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
-  await new Promise(resolve => app.once('exit', resolve));
+  const exitCode = await new Promise(resolve => app.once('exit', resolve));
   metro?.kill();
+  // A signal, as stopping it with Ctrl-C is, is no failure.
+  process.exitCode = exitCode ?? 0;
 }
 
 module.exports = {

@@ -10,6 +10,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
+const {fail} = require('./fail');
+
 const FLATHUB = 'https://dl.flathub.org/repo/flathub.flatpakrepo';
 
 // The GNOME release with the GTK and libadwaita the host requires, and the
@@ -51,8 +53,8 @@ const SDK_REFS = [
 const isOnPath = command =>
   childProcess.spawnSync('which', [command], {stdio: 'ignore'}).status === 0;
 
-// How to run Flatpak here, or null without it: inside a container, such as a
-// Toolbx one, it's the system's, which flatpak-spawn reaches.
+// How to run Flatpak here: inside a container, such as a Toolbx one, it's the
+// system's, which flatpak-spawn reaches.
 function flatpakCommand() {
   if (isOnPath('flatpak')) {
     return ['flatpak'];
@@ -60,7 +62,10 @@ function flatpakCommand() {
   if (isOnPath('flatpak-spawn')) {
     return ['flatpak-spawn', '--host', 'flatpak'];
   }
-  return null;
+  return fail(
+    'The app builds and runs in Flatpak, which is not installed: see ' +
+      'https://flatpak.org/setup/ for your system.',
+  );
 }
 
 // Runs Flatpak, in the foreground: whether it succeeded.
