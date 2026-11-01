@@ -215,7 +215,7 @@ function hostModule() {
       // With launchers, as flatpak-builder's compiler cache wraps only GCC's names.
       `${CONFIGURE} -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -S ${gtkPackage}/host -B build -DRNGTK_BUILD_PREBUILT=ON -DRNGTK_DOWNLOADS_DIR="$PWD/downloads"`,
       'cmake --build build --target rngtk',
-      `node ${gtkPackage}/cli/package-prebuilt.js build ${BUILD_PREBUILT}`,
+      `node ${gtkPackage}/host/cmake/package-prebuilt.js build ${BUILD_PREBUILT}`,
     ],
   };
 }

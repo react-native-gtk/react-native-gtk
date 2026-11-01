@@ -1,6 +1,6 @@
 # Makes what apps can build against without compiling the host: everything in
 # one shared library, librngtk, and what packages need to compile against it,
-# written to rngtk-prebuilt.txt. packages/gtk/cli/package-prebuilt.js
+# written to rngtk-prebuilt.txt. package-prebuilt.js
 # makes a package of them. PrebuiltHost.cmake is what uses it.
 
 file(GENERATE

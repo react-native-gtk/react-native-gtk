@@ -8,5 +8,5 @@
     "checkJs": true,
     "noImplicitAny": false
   },
-  "include": ["cli/**/*.js"]
+  "include": ["cli/**/*.js", "host/cmake/*.js"]
 }

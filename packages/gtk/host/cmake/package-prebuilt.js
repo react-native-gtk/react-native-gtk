@@ -8,7 +8,7 @@
  * C++ differs. Third-party headers are shared, with only the Boost headers the
  * build used. React Native's and the host's own come from their packages.
  *
- * It ships with the CLI, as a Flatpak's build runs it to compile the host.
+ * It ships with the host, as a Flatpak's build runs it to compile the host.
  */
 
 'use strict';

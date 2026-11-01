@@ -22,7 +22,7 @@ const {
 
 const packageDir = path.resolve(process.argv[2]);
 const root = path.resolve(import.meta.dirname, '../../..');
-const script = path.join(root, 'packages/gtk/cli/package-prebuilt.js');
+const script = path.join(root, 'packages/gtk/host/cmake/package-prebuilt.js');
 
 const flatpak = flatpakCommand();
 if (!installRefs(flatpak, SDK_REFS)) {
