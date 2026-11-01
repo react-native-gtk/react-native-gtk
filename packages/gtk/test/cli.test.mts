@@ -9,6 +9,7 @@ import {after, describe, it} from 'node:test';
 
 const require = createRequire(import.meta.url);
 const {appName, flatpakProject, projectConfig} = require('../cli/config.js');
+const {classifyAppLine} = require('../cli/devScreen.js');
 const {flatpakManifest} = require('../cli/flatpak/manifest.js');
 
 const HOST_PACKAGE = `node_modules/@react-native-gtk/host-${process.platform}-${process.arch}`;
@@ -221,5 +222,44 @@ describe('flatpakProject', () => {
     assert.throws(() => flatpakProject({project: {}}), /init-gtk/);
     assert.throws(() => flatpakProject({project: {gtk: {}}}), /application ID/);
     assert.equal(flatpakProject({project: {gtk: PROJECT}}), PROJECT);
+  });
+});
+
+describe('the dev screen', () => {
+  const glog = (level: string, message: string) =>
+    `${level}1101 22:22:06.589468 2034927296 ReactHost.cpp:71] ${message}`;
+
+  it('shows what JavaScript logs, at its level', () => {
+    assert.deepEqual(classifyAppLine(glog('I', '[JavaScript]: hello')), {
+      kind: 'log',
+      text: 'hello',
+    });
+    assert.equal(classifyAppLine(glog('W', '[JavaScript]: careful')).kind, 'warn');
+    assert.equal(classifyAppLine(glog('E', '[JavaScript]: broken')).kind, 'error');
+  });
+
+  it("shows the host's errors, and hides the rest of its log", () => {
+    assert.equal(classifyAppLine(glog('E', 'Could not reload the app')).kind, 'error');
+    assert.equal(classifyAppLine(glog('F', 'Check failed')).kind, 'error');
+    assert.equal(classifyAppLine(glog('W', 'evaluateJavaScript()')).kind, null);
+    assert.equal(classifyAppLine(glog('I', 'Connected')).kind, null);
+  });
+
+  it("shows GLib's criticals, and hides its warnings", () => {
+    assert.deepEqual(
+      classifyAppLine('(App:12): Gtk-CRITICAL **: 22:22:06.100: gtk_widget_show: failed'),
+      {kind: 'error', text: 'gtk_widget_show: failed'},
+    );
+    assert.equal(
+      classifyAppLine('(App:12): Gdk-WARNING **: 22:22:06.100: frame timings').kind,
+      null,
+    );
+  });
+
+  it("shows what the app's own code prints, not the drivers'", () => {
+    assert.equal(classifyAppLine('MyPackage: started').kind, 'output');
+    assert.equal(classifyAppLine('  second line of a log').kind, 'output');
+    assert.equal(classifyAppLine('MESA: error: ZINK: failed').kind, null);
+    assert.equal(classifyAppLine('').kind, null);
   });
 });

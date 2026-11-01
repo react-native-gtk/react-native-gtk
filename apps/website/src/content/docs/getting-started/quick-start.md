@@ -18,6 +18,16 @@ Flatpak's GNOME SDK, whatever your distribution ships. The first run downloads t
 then compiles only your app's own code and its native packages, such as the Adwaita package's few
 files, as the host is prebuilt.
 
+While it runs, the terminal shows how bundling goes and what the app logs, and takes these keys:
+
+| Key | What it does |
+| --- | --- |
+| <kbd>r</kbd> | Reload the app |
+| <kbd>j</kbd> | Open React Native DevTools |
+| <kbd>q</kbd> | Quit the app and Metro |
+
+It hides the host's own log, unless something goes wrong. `npm run gtk -- --verbose` shows all of it.
+
 ## What you need
 
 Node.js and [Flatpak](https://flatpak.org/setup/). `npm run gtk` gets the rest from Flathub, and says

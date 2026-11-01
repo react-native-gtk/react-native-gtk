@@ -10,8 +10,10 @@
 const childProcess = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
+const readline = require('node:readline');
 
 const {flatpakProject} = require('./config');
+const {createDevScreen} = require('./devScreen');
 const {fail} = require('./fail');
 const {buildFlatpak} = require('./flatpak/build');
 const {
@@ -29,6 +31,7 @@ const {prebuiltHostDir} = require('./prebuilt');
 
 const METRO_PORT = 8081;
 const DEVELOPMENT_SUFFIX = '.Devel';
+const STOP_TIMEOUT_MS = 3000;
 
 // What is serving Metro's port: nothing (null), or the directory of the project
 // Metro runs in, or an empty string for anything else.
@@ -128,7 +131,7 @@ function buildInSdk(root, project) {
 /**
  * @param {string[]} _argv
  * @param {import('@react-native-community/cli-types').Config} ctx
- * @param {{mode?: string}} args
+ * @param {{mode?: string, verbose?: boolean}} args
  */
 async function runGtk(_argv, ctx, args) {
   const root = ctx.root;
@@ -146,14 +149,27 @@ async function runGtk(_argv, ctx, args) {
     command = buildInSdk(root, project);
   }
 
+  // A development build in a terminal shows its dev screen. A script, or an
+  // agent, gets what the app writes as it is.
+  const showsDevScreen =
+    !release && process.stdin.isTTY === true && process.stdout.isTTY === true;
+
   // A development build loads the app from Metro.
   let metro = null;
   const running = release ? root : await metroProject();
   if (running == null) {
     metro = childProcess.spawn(
       'npx',
-      ['--no-install', 'react-native', 'start', '--no-interactive'],
-      {cwd: root, stdio: ['ignore', 'ignore', 'inherit']},
+      [
+        '--no-install',
+        'react-native',
+        'start',
+        '--no-interactive',
+        ...(showsDevScreen
+          ? ['--custom-log-reporter-path', require.resolve('./metroReporter')]
+          : []),
+      ],
+      {cwd: root, stdio: ['ignore', showsDevScreen ? 'pipe' : 'ignore', 'inherit']},
     );
     if (!(await waitForMetro())) {
       metro.kill();
@@ -167,21 +183,46 @@ async function runGtk(_argv, ctx, args) {
   }
   const app = childProcess.spawn(command[0], command.slice(1), {
     cwd: root,
-    stdio: 'inherit',
+    stdio: showsDevScreen ? ['ignore', 'pipe', 'pipe'] : 'inherit',
   });
-  const stop = () => app.kill();
+  // As Ctrl-C does, which Flatpak's commands pass on to the app, and they don't
+  // pass on SIGTERM. In case it doesn't end, the app can't keep the terminal.
+  let stopped = false;
+  const stop = () => {
+    stopped = true;
+    app.kill('SIGINT');
+    setTimeout(() => app.kill('SIGKILL'), STOP_TIMEOUT_MS).unref();
+  };
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
+  let screen = null;
+  if (showsDevScreen) {
+    screen = createDevScreen({
+      name: project.name,
+      port: METRO_PORT,
+      verbose: args.verbose === true,
+      onQuit: stop,
+    });
+    for (const stream of [app.stdout, app.stderr]) {
+      if (stream != null) {
+        readline.createInterface({input: stream}).on('line', screen.appLine);
+      }
+    }
+    if (metro?.stdout != null) {
+      readline.createInterface({input: metro.stdout}).on('line', screen.metroLine);
+    }
+  }
   const exitCode = await new Promise(resolve => app.once('exit', resolve));
+  screen?.close();
   metro?.kill();
-  // A signal, as stopping it with Ctrl-C is, is no failure.
-  process.exitCode = exitCode ?? 0;
+  // Stopping it, with a key or Ctrl-C, is no failure, whatever it exits with then.
+  process.exitCode = stopped ? 0 : (exitCode ?? 0);
 }
 
 module.exports = {
   name: 'run-gtk',
   description:
-    "Builds the app and runs it in Flatpak's GNOME SDK, with Metro for a development build.",
+    "Builds the app and runs it in Flatpak's GNOME SDK, with Metro for a development build, which in a terminal shows its keys and what the app logs.",
   func: runGtk,
   options: [
     {
