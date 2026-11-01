@@ -16,6 +16,7 @@ const {buildFlatpak} = require('./flatpak');
 const {
   BASE_FINISH_ARGS,
   CMAKE_ARGS,
+  RUNTIME_VERSION,
   SDK_REFS,
   flatpakCommand,
   initBuildDir,
@@ -86,7 +87,8 @@ function buildInSdk(root, project) {
     return null;
   }
   const inSdk = sdkArgs(sdkDir, root);
-  const buildDir = path.join(root, 'build/gtk');
+  // By runtime, as what it compiled was for that runtime's libraries.
+  const buildDir = path.join(root, `build/gnome-${RUNTIME_VERSION}`);
   const prebuilt = prebuiltHostDir(root);
   if (!fs.existsSync(path.join(buildDir, 'build.ninja'))) {
     if (prebuilt == null) {

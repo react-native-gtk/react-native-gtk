@@ -108,11 +108,13 @@ function installRefs(flatpak, refs) {
 
 // Where Flatpak's working files for `name` go: outside the app, as React
 // Native's CLI searches all of its directories each time it runs, and can't
-// read all that a build makes.
+// read all that a build makes. By runtime, as a directory stays on the runtime
+// it was made for.
 function cacheDir(name) {
   return path.join(
     process.env.XDG_CACHE_HOME ?? path.join(os.homedir(), '.cache'),
     'react-native-gtk/flatpak',
+    RUNTIME_VERSION,
     name,
   );
 }
