@@ -264,6 +264,9 @@ const SCENARIOS: Scenario[] = [
   {name: 'transforms', screen: 'Transforms'},
   // Late enough for every image to have loaded.
   {name: 'images', screen: 'Images', screenshotDelay: 3000},
+  // More images from a server than it has connections to it, and a request
+  // after them, which wait for nothing once the images are done.
+  {name: 'many-images', screen: 'ManyImages', screenshotDelay: 3000},
   // What XMLHttpRequest, fetch and WebSocket send and get, from run.mts's
   // server.
   {name: 'network', screen: 'Network', screenshotDelay: 3000},

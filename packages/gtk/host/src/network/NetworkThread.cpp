@@ -14,6 +14,8 @@ struct State {
   SoupSession* session{nullptr};
 };
 
+constexpr int kMaxConnectionsPerHost = 6;
+
 // Started on first use, and lives as long as the process.
 State& state() {
   static State* state = [] {
@@ -22,7 +24,11 @@ State& state() {
     std::thread([state, &started] {
       g_main_context_push_thread_default(state->context);
       // libsoup binds the session to the thread's default context.
-      state->session = soup_session_new();
+      // More connections to a host than libsoup's 2, which one slow request
+      // and a few images would use up, holding back every other request: as
+      // many as browsers open, and Android's and iOS's stacks are near.
+      state->session = soup_session_new_with_options(
+          "max-conns-per-host", kMaxConnectionsPerHost, nullptr);
       GMainLoop* loop = g_main_loop_new(state->context, FALSE);
       started.set_value();
       g_main_loop_run(loop);

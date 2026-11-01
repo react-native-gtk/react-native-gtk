@@ -264,7 +264,8 @@ modules, and in the folders of their features. Where upstream's JavaScript takes
 iOS path, as `Linking`, `Alert` and `AccessibilityInfo` do, iOS's. Dialogs and launchers take
 the app's window as their parent.
 
-The networking modules follow Android's, with libsoup:
+The networking modules follow Android's, with libsoup, on one session that opens up to 6 connections
+to a host, as browsers do. A request gives its connection back as soon as it ends:
 
 - `Networking`, for `fetch` and `XMLHttpRequest`, decodes text in the charset its response
   gives, sends form data with files, reads `file:` and `data:` URIs, and keeps cookies in the

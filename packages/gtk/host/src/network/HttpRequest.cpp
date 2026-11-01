@@ -2,6 +2,8 @@
 
 #include "network/NetworkThread.h"
 
+#include <utility>
+
 namespace rngtk {
 
 namespace {
@@ -114,6 +116,7 @@ void HttpRequest::onSent(
       },
       &response.headers);
   if (request.cancelled_) {
+    request.complete("");
     return;
   }
   request.callbacks_.onResponse(response);
@@ -139,9 +142,9 @@ void HttpRequest::onRead(GObject* stream, GAsyncResult* result, gpointer data) {
   }
   gsize size = 0;
   const auto* chunk = static_cast<const char*>(g_bytes_get_data(bytes, &size));
-  if (size == 0) {
+  if (size == 0 || request.cancelled_) {
     request.complete("");
-  } else if (!request.cancelled_) {
+  } else {
     request.callbacks_.onData(chunk, size);
     request.self_ = std::move(self);
     request.readNext();
@@ -150,8 +153,14 @@ void HttpRequest::onRead(GObject* stream, GAsyncResult* result, gpointer data) {
 }
 
 void HttpRequest::complete(const std::string& error) {
+  // A request ends here, however it does, though what started it may keep it:
+  // closing the stream gives its connection back to the session, for the next
+  // request, and letting go of the callbacks whatever they hold, which often
+  // holds this request.
+  g_clear_object(&stream_);
+  const Callbacks callbacks = std::exchange(callbacks_, {});
   if (!cancelled_) {
-    callbacks_.onComplete(
+    callbacks.onComplete(
         timedOut_ ? "The request timed out" : error, timedOut_);
   }
 }
