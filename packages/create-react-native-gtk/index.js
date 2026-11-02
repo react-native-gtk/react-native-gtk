@@ -16,16 +16,19 @@ const USAGE = `Usage: npm create react-native-gtk [name] -- [options]
 
 In a terminal, it asks for what you don't give it.
 
-  [name]                  The app's name, such as MyApp, and its directory
+  [name]                  The project's name, such as my-app, which names its
+                          directory, its package and its executable
 
+  --display-name=<name>   The app's name as people see it, such as My App
+                          (default: from the project's name)
   --application-id=<id>   What the desktop knows the app by, such as
-                          org.example.MyApp (default: org.example.<name>)
+                          org.example.MyApp (default: from the project's name)
   -y, --yes               Asks nothing, and takes the defaults
   --no-install            Doesn't install its dependencies
   --packages=<directory>  Takes @react-native-gtk's packages from tarballs
                           there, to test them before they are published`;
 
-const DEFAULT_NAME = 'MyApp';
+const DEFAULT_NAME = 'my-app';
 
 // The app's directory, once this has made it, which wasn't there before.
 let createdDirectory = null;
@@ -39,11 +42,31 @@ function fail(message) {
   process.exit(1);
 }
 
-// What's wrong with a name, or nothing.
+// What's wrong with a project's name, or nothing.
 function nameProblem(name) {
-  return /^[A-Za-z][A-Za-z0-9_]*$/.test(name)
+  return /^[A-Za-z][A-Za-z0-9_-]*$/.test(name)
     ? undefined
-    : `${name} can't name an app: use letters, digits and _.`;
+    : `${name} can't name a project: start with a letter, then use letters, digits, - and _.`;
+}
+
+// The words of a project's name: my-app, my_app and MyApp have My and App.
+const nameWords = name =>
+  name
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean)
+    .map(word => word[0].toUpperCase() + word.slice(1));
+
+// The app's name as people see it, from its project's: My App.
+const defaultDisplayName = name => nameWords(name).join(' ');
+
+// The application ID's default, from the project's name: org.example.MyApp,
+// as application IDs avoid -.
+const defaultApplicationId = name => `org.example.${nameWords(name).join('')}`;
+
+// What's wrong with the app's name as people see it, or nothing.
+function displayNameProblem(displayName) {
+  return displayName.trim() ? undefined : 'The app needs a name people see.';
 }
 
 // What's wrong with an application ID, or nothing.
@@ -60,6 +83,8 @@ function parseArguments(args) {
       options.install = false;
     } else if (arg === '--yes' || arg === '-y') {
       options.yes = true;
+    } else if (arg.startsWith('--display-name=')) {
+      options.displayName = arg.slice('--display-name='.length).trim();
     } else if (arg.startsWith('--application-id=')) {
       options.applicationId = arg.slice('--application-id='.length);
     } else if (arg.startsWith('--packages=')) {
@@ -77,6 +102,9 @@ function parseArguments(args) {
   }
   const problem =
     (options.name != null ? nameProblem(options.name) : undefined) ??
+    (options.displayName != null
+      ? displayNameProblem(options.displayName)
+      : undefined) ??
     (options.applicationId != null
       ? applicationIdProblem(options.applicationId)
       : undefined);
@@ -98,41 +126,51 @@ function greeting() {
   ].join('\n');
 }
 
-// Asks for what the arguments left out, in the terminal.
-async function ask(prompts, options) {
-  const answer = async question => {
-    const value = await question;
+// Fills in what the arguments left out: asks for it in a terminal, with
+// `prompts`, and takes its default without one.
+async function complete(options, prompts) {
+  const answer = async (given, message, defaultValue, problem, placeholder = defaultValue) => {
+    if (given != null) {
+      return given;
+    }
+    if (prompts == null) {
+      return defaultValue;
+    }
+    const value = await prompts.text({
+      message,
+      placeholder,
+      defaultValue,
+      validate: text => problem(text || defaultValue),
+    });
     if (prompts.isCancel(value)) {
       prompts.cancel('No app this time. See you soon!');
       process.exit(0);
     }
     return value;
   };
-  const name =
-    options.name ??
-    (await answer(
-      prompts.text({
-        message: 'What is your app called?',
-        placeholder: DEFAULT_NAME,
-        defaultValue: DEFAULT_NAME,
-        validate: value =>
-          value
-            ? (nameProblem(value) ?? directoryProblem(value))
-            : directoryProblem(DEFAULT_NAME),
-      }),
-    ));
-  const defaultId = `org.example.${name}`;
-  const applicationId =
-    options.applicationId ??
-    (await answer(
-      prompts.text({
-        message: "What's its application ID?",
-        placeholder: `${defaultId}, or a reverse domain you own`,
-        defaultValue: defaultId,
-        validate: value => (value ? applicationIdProblem(value) : undefined),
-      }),
-    ));
-  return {...options, name, applicationId};
+  const name = await answer(
+    options.name,
+    "What's the project's name?",
+    DEFAULT_NAME,
+    value => nameProblem(value) ?? directoryProblem(value),
+  );
+  const displayName = (
+    await answer(
+      options.displayName,
+      "What's the app called, as people see it?",
+      defaultDisplayName(name),
+      displayNameProblem,
+    )
+  ).trim();
+  const defaultId = defaultApplicationId(name);
+  const applicationId = await answer(
+    options.applicationId,
+    "What's its application ID?",
+    defaultId,
+    applicationIdProblem,
+    `${defaultId}, or a reverse domain you own`,
+  );
+  return {...options, name, displayName, applicationId};
 }
 
 // What keeps an app from going to the directory of its name, or nothing.
@@ -141,6 +179,7 @@ function directoryProblem(name) {
   return fs.existsSync(directory) ? `${directory} exists already.` : undefined;
 }
 
+// Copies the template, replacing its placeholders, escaped in JSON files.
 function copyTemplate(from, to, replacements) {
   fs.mkdirSync(to, {recursive: true});
   for (const entry of fs.readdirSync(from, {withFileTypes: true})) {
@@ -151,28 +190,35 @@ function copyTemplate(from, to, replacements) {
       copyTemplate(source, target, replacements);
     } else {
       let content = fs.readFileSync(source, 'utf8');
+      const escape = target.endsWith('.json')
+        ? value => JSON.stringify(value).slice(1, -1)
+        : value => value;
       for (const [placeholder, value] of replacements) {
-        content = content.replaceAll(placeholder, value);
+        content = content.replaceAll(placeholder, escape(value));
       }
       fs.writeFileSync(target, content);
     }
   }
 }
 
-// Installs @react-native-gtk's packages from tarballs.
-function useTarballs(directory, packagesDir) {
+// Names the app's package after the project, in lower case, as npm wants, and
+// with `packagesDir`, takes @react-native-gtk's packages from its tarballs.
+function writePackageJson(directory, name, packagesDir) {
   const file = path.join(directory, 'package.json');
   const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
-  const tarballs = {};
-  for (const tarball of fs.readdirSync(packagesDir)) {
-    const name = tarball.match(/^react-native-gtk-(.+)-\d+\.\d+\.\d+.*\.tgz$/)?.[1];
-    if (name != null) {
-      tarballs[`@react-native-gtk/${name}`] = `file:${path.join(packagesDir, tarball)}`;
+  manifest.name = name.toLowerCase();
+  if (packagesDir != null) {
+    const tarballs = {};
+    for (const tarball of fs.readdirSync(packagesDir)) {
+      const packageName = tarball.match(/^react-native-gtk-(.+)-\d+\.\d+\.\d+.*\.tgz$/)?.[1];
+      if (packageName != null) {
+        tarballs[`@react-native-gtk/${packageName}`] = `file:${path.join(packagesDir, tarball)}`;
+      }
     }
+    // All directly, as what's unpublished isn't found as a dependency's.
+    Object.assign(manifest.dependencies, tarballs);
+    manifest.overrides = tarballs;
   }
-  // All directly, as what's unpublished isn't found as a dependency's.
-  Object.assign(manifest.dependencies, tarballs);
-  manifest.overrides = tarballs;
   fs.writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
@@ -225,14 +271,7 @@ async function main() {
     console.log(greeting());
     prompts.intro('New app');
   }
-  const options = interactive
-    ? await ask(prompts, parsed)
-    : {
-        ...parsed,
-        name: parsed.name ?? DEFAULT_NAME,
-        applicationId:
-          parsed.applicationId ?? `org.example.${parsed.name ?? DEFAULT_NAME}`,
-      };
+  const options = await complete(parsed, prompts);
   const directory = path.resolve(options.name);
   const problem = directoryProblem(options.name);
   if (problem != null) {
@@ -243,15 +282,12 @@ async function main() {
   );
   createdDirectory = directory;
   copyTemplate(TEMPLATE_DIR, directory, [
-    ['HelloWorld', options.name],
-    // Its package's name, which npm wants in lower case.
-    ['helloworld', options.name.toLowerCase()],
+    ['Hello World', options.displayName],
+    ['hello-world', options.name],
     ['org.example.Name', options.applicationId],
     ['0.0.0-react-native-gtk', version],
   ]);
-  if (options.packages != null) {
-    useTarballs(directory, options.packages);
-  }
+  writePackageJson(directory, options.name, options.packages);
   if (options.install) {
     const steps = [
       // With npm, whatever ran this, as an app's Flatpak builds from its
@@ -282,7 +318,7 @@ async function main() {
   }\n  npm run gtk`;
   if (interactive) {
     prompts.note(`  ${nextSteps}`, 'To run it');
-    prompts.outro(`${options.name} is ready. Have fun!`);
+    prompts.outro(`${options.displayName} is ready. Have fun!`);
   } else {
     console.log(`\nCreated ${options.name}. To run it:\n\n  ${nextSteps}`);
   }

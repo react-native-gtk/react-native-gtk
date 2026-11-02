@@ -1,6 +1,6 @@
 {
-  "name": "HelloWorld",
-  "displayName": "HelloWorld",
+  "name": "hello-world",
+  "displayName": "Hello World",
   "version": "0.1.0",
   "gtk": {
     "applicationId": "org.example.Name",

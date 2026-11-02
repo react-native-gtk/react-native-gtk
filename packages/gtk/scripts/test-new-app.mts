@@ -2,8 +2,9 @@
  * Tests the whole path a new app takes, from the packages as they'd be
  * published: creates an app with a native package that needs a Flatpak module,
  * builds its Flatpak to share, then runs it in the SDK with Metro and has it
- * save its window. It needs Flatpak and a display. The
- * prebuilt host is used if it's filled (build-prebuilt.mts), and compiled if not.
+ * save its window, which it keeps in build/new-app.png. It needs Flatpak and a
+ * display. The prebuilt host is used if it's filled (build-prebuilt.mts), and
+ * compiled if not.
  *
  * Usage: node test-new-app.mts
  */
@@ -46,13 +47,13 @@ try {
     'node',
     [
       path.join(repository, 'packages/create-react-native-gtk/index.js'),
-      'NewApp',
+      'new-app',
       `--packages=${tarballs}`,
       '--yes',
     ],
     directory,
   );
-  const app = path.join(directory, 'NewApp');
+  const app = path.join(directory, 'new-app');
 
   // A native package with a library the runtime lacks, which the app can't
   // start without.
@@ -64,7 +65,7 @@ try {
   run('npm', ['install', path.join(tarballs, 'flatpak-package-1.0.0.tgz')], app);
 
   run('npx', ['--no-install', 'react-native', 'build-gtk'], app);
-  if (!fs.existsSync(path.join(app, 'build/flatpak/NewApp.flatpak'))) {
+  if (!fs.existsSync(path.join(app, 'build/flatpak/new-app.flatpak'))) {
     throw new Error("build-gtk didn't write the app's bundle.");
   }
 
@@ -76,6 +77,10 @@ try {
   if (!fs.existsSync(screenshot) || fs.statSync(screenshot).size === 0) {
     throw new Error("The app didn't save its window.");
   }
+  const kept = path.join(repository, 'build/new-app.png');
+  fs.mkdirSync(path.dirname(kept), {recursive: true});
+  fs.copyFileSync(screenshot, kept);
+  console.log(`\nIts window: ${kept}`);
   console.log('\nThe new app builds, and runs.');
 } finally {
   fs.rmSync(directory, {recursive: true, force: true});

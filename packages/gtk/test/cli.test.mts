@@ -10,6 +10,7 @@ import {after, describe, it} from 'node:test';
 import {appName, dependencyConfig, flatpakProject, projectConfig} from '../cli/config.js';
 import {classifyAppLine} from '../cli/devScreen.js';
 import {developmentManifest, flatpakManifest} from '../cli/flatpak/manifest.js';
+import initGtk from '../cli/init.js';
 
 
 const HOST_PACKAGE = `node_modules/@react-native-gtk/host-${process.platform}-${process.arch}`;
@@ -471,5 +472,22 @@ describe('the dev screen', () => {
     assert.equal(classifyAppLine('  second line of a log').kind, 'output');
     assert.equal(classifyAppLine('MESA: error: ZINK: failed').kind, null);
     assert.equal(classifyAppLine('').kind, null);
+  });
+});
+
+describe('init-gtk', () => {
+  it('names the gtk/ project after the app, with an application ID from its words', () => {
+    const root = appWith({'package.json': {name: 'my-app'}, 'app.json': {name: 'my-app'}});
+    initGtk.func([], {root} as unknown as Parameters<typeof initGtk.func>[1]);
+    const project = path.join(root, 'gtk');
+    assert.match(
+      fs.readFileSync(path.join(project, 'CMakeLists.txt'), 'utf8'),
+      /rngtk_add_app\(my-app main\.cpp\)/,
+    );
+    for (const file of fs.readdirSync(project)) {
+      assert.doesNotMatch(fs.readFileSync(path.join(project, file), 'utf8'), /hello-world/, file);
+    }
+    const appJson = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
+    assert.equal(appJson.gtk.applicationId, 'org.example.MyApp');
   });
 });

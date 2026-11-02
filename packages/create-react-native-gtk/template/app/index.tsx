@@ -4,6 +4,7 @@ import {HeartIcon} from '@react-native-gtk/icons';
 import {Link} from '@react-native-gtk/router';
 import {useState} from 'react';
 import {PlatformColor, StyleSheet, Text, View} from 'react-native';
+import {displayName} from '../app.json';
 
 export default function Home() {
   const [name, setName] = useState('');
@@ -11,7 +12,7 @@ export default function Home() {
     <View style={styles.screen}>
       <View style={styles.title}>
         <HeartIcon size={24} />
-        <Text style={styles.titleText}>Welcome to HelloWorld</Text>
+        <Text style={styles.titleText}>Welcome to {displayName}</Text>
       </View>
       <Text style={styles.body}>Edit app/index.tsx to get started.</Text>
       <Entry

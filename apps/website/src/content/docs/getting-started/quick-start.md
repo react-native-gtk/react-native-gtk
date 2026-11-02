@@ -7,11 +7,12 @@ sidebar:
 
 ```sh
 npm create react-native-gtk
-cd MyApp
+cd my-app
 npm run gtk
 ```
 
-It asks for your app's name and application ID, then creates an app with libadwaita and its navigation, builds it, and opens it with
+It asks for your project's name, such as `my-app`, the app's name as people see it, such as My
+App, and its application ID, then creates an app with libadwaita and its navigation, builds it, and opens it with
 [Metro](https://metrobundler.dev/), so what you change in `app/` shows at once, as each file there is a
 [route](/guides/routing/). It builds and runs in
 Flatpak's GNOME SDK, whatever your distribution ships. The first run downloads the SDK, once, and
@@ -46,13 +47,16 @@ A new app's `AGENTS.md` tells AI agents these commands, and how to see what the 
 
 ## Options
 
-It asks only for what you don't give it. The application ID is what the desktop knows the app by, a
-reverse domain name you own. With `--yes`, or without a terminal, as in a script, it asks nothing and
-takes the defaults:
+It asks only for what you don't give it. The project's name names its directory, its package and
+its executable: letters, digits, `-` and `_`. The app's name, its `displayName` in `app.json`, is
+what its window and launcher show. The application ID is what the desktop knows the app by, a
+reverse domain name you own. Both default to the project's name's words: `my-app` gives My App and
+`org.example.MyApp`. With `--yes`, or without a terminal, as in a script, it asks nothing and takes
+the defaults:
 
 ```sh
-npm create react-native-gtk MyApp -- --application-id=com.mycompany.MyApp
-npm create react-native-gtk MyApp -- --yes
+npm create react-native-gtk my-app -- --display-name="My App" --application-id=com.mycompany.MyApp
+npm create react-native-gtk my-app -- --yes
 ```
 
 To add Linux to an app you already have, see [native packages](/guides/native-packages/).

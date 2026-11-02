@@ -73,49 +73,56 @@ function withoutTerminal(args: string[]) {
   return {cwd, ...result};
 }
 
+const appJson = (cwd: string, name: string) =>
+  JSON.parse(fs.readFileSync(path.join(cwd, name, 'app.json'), 'utf8'));
+
 const applicationId = (cwd: string, name: string) =>
-  JSON.parse(fs.readFileSync(path.join(cwd, name, 'app.json'), 'utf8')).gtk
-    ?.applicationId ??
-  JSON.parse(fs.readFileSync(path.join(cwd, name, 'app.json'), 'utf8'))
-    .applicationId;
+  appJson(cwd, name).gtk.applicationId;
+
+const displayName = (cwd: string, name: string) => appJson(cwd, name).displayName;
 
 const hasPython =
   spawnSync('python3', ['--version'], {stdio: 'ignore'}).status === 0;
 
 describe('in a terminal', {skip: !hasPython}, () => {
-  it('asks for the name and the application ID', () => {
+  it("asks for the project's name, the app's name and the application ID", () => {
     const {cwd, output, status} = inTerminal(
       [],
       [
-        ['called?', `Notes${ENTER}`],
+        ["project's name?", `notes${ENTER}`],
+        ['as people see it?', `Marco's "Notes"${ENTER}`],
         ['application ID?', `com.example.Notes${ENTER}`],
       ],
     );
     assert.equal(status, 0, output);
     assert.match(output, /Let's make a native Linux app!/);
-    assert.match(output, /Notes is ready/);
-    assert.equal(applicationId(cwd, 'Notes'), 'com.example.Notes');
+    assert.match(output, /Marco's "Notes" is ready/);
+    assert.equal(displayName(cwd, 'notes'), `Marco's "Notes"`);
+    assert.equal(applicationId(cwd, 'notes'), 'com.example.Notes');
   });
 
   it('takes the defaults on Enter', () => {
     const {cwd, output, status} = inTerminal(
       [],
       [
-        ['called?', ENTER],
+        ["project's name?", ENTER],
+        ['as people see it?', ENTER],
         ['application ID?', ENTER],
       ],
     );
     assert.equal(status, 0, output);
-    assert.equal(applicationId(cwd, 'MyApp'), 'org.example.MyApp');
+    assert.equal(displayName(cwd, 'my-app'), 'My App');
+    assert.equal(applicationId(cwd, 'my-app'), 'org.example.MyApp');
   });
 
   it('asks only for what the arguments leave out', () => {
     const {cwd, output, status} = inTerminal(
-      ['Notes'],
+      ['Notes', '--display-name=My Notes'],
       [['application ID?', `com.example.Notes${ENTER}`]],
     );
     assert.equal(status, 0, output);
-    assert.doesNotMatch(output, /called\?/);
+    assert.doesNotMatch(output, /project's name\?|as people see it\?/);
+    assert.equal(displayName(cwd, 'Notes'), 'My Notes');
     assert.equal(applicationId(cwd, 'Notes'), 'com.example.Notes');
   });
 
@@ -123,8 +130,9 @@ describe('in a terminal', {skip: !hasPython}, () => {
     const {cwd, output, status} = inTerminal(
       [],
       [
-        ['called?', `1 bad${ENTER}`],
-        ["can't name an app", `\u0015Notes${ENTER}`],
+        ["project's name?", `1 bad${ENTER}`],
+        ["can't name a project", `\u0015Notes${ENTER}`],
+        ['as people see it?', ENTER],
         ['application ID?', `nodots${ENTER}`],
         ['is no application ID', `\u0015com.example.Notes${ENTER}`],
       ],
@@ -134,7 +142,7 @@ describe('in a terminal', {skip: !hasPython}, () => {
   });
 
   it('creates nothing when cancelled', () => {
-    const {cwd, output, status} = inTerminal([], [['called?', CTRL_C]]);
+    const {cwd, output, status} = inTerminal([], [["project's name?", CTRL_C]]);
     assert.equal(status, 0, output);
     assert.match(output, /No app this time/);
     assert.deepEqual(fs.readdirSync(cwd), []);
@@ -143,7 +151,7 @@ describe('in a terminal', {skip: !hasPython}, () => {
   it('asks nothing with --yes', () => {
     const {cwd, output, status} = inTerminal(['Notes', '--yes'], []);
     assert.equal(status, 0, output);
-    assert.doesNotMatch(output, /know it by\?/);
+    assert.doesNotMatch(output, /\?/);
     assert.equal(applicationId(cwd, 'Notes'), 'org.example.Notes');
   });
 });
@@ -153,25 +161,44 @@ describe('without a terminal', () => {
     const {cwd, status, stdout} = withoutTerminal(['Notes']);
     assert.equal(status, 0);
     assert.match(stdout, /Created Notes/);
+    assert.equal(displayName(cwd, 'Notes'), 'Notes');
     assert.equal(applicationId(cwd, 'Notes'), 'org.example.Notes');
   });
 
+  it("names the app from the project's words", () => {
+    for (const [name, words] of [
+      ['photo-album', 'Photo Album'],
+      ['photo_album', 'Photo Album'],
+      ['PhotoAlbum', 'Photo Album'],
+    ]) {
+      const {cwd} = withoutTerminal([name]);
+      assert.equal(displayName(cwd, name), words);
+      assert.equal(applicationId(cwd, name), 'org.example.PhotoAlbum');
+      const manifest = fs.readFileSync(path.join(cwd, name, 'package.json'), 'utf8');
+      assert.equal(JSON.parse(manifest).name, name.toLowerCase());
+    }
+  });
+
   it('leaves nothing of the template in what it names', () => {
-    const {cwd} = withoutTerminal(['PaperPlane']);
+    const {cwd} = withoutTerminal(['photo-album']);
     const manifest = fs.readFileSync(
-      path.join(cwd, 'PaperPlane/package.json'),
+      path.join(cwd, 'photo-album/package.json'),
       'utf8',
     );
-    assert.equal(JSON.parse(manifest).name, 'paperplane');
-    const files = fs.readdirSync(path.join(cwd, 'PaperPlane'), {
+    assert.equal(JSON.parse(manifest).name, 'photo-album');
+    const files = fs.readdirSync(path.join(cwd, 'photo-album'), {
       recursive: true,
       encoding: 'utf8',
       withFileTypes: false,
     });
     for (const file of files) {
-      const full = path.join(cwd, 'PaperPlane', file);
+      const full = path.join(cwd, 'photo-album', file);
       if (fs.statSync(full).isFile()) {
-        assert.doesNotMatch(fs.readFileSync(full, 'utf8'), /helloworld/i, file);
+        assert.doesNotMatch(
+          fs.readFileSync(full, 'utf8'),
+          /hello[- ]?world/i,
+          file,
+        );
       }
     }
   });
@@ -184,7 +211,11 @@ describe('without a terminal', () => {
   });
 
   it('refuses what it cannot use', () => {
-    assert.match(withoutTerminal(['1 bad']).stderr, /can't name an app/);
+    assert.match(withoutTerminal(['1 bad']).stderr, /can't name a project/);
+    assert.match(
+      withoutTerminal(['Notes', '--display-name= ']).stderr,
+      /needs a name people see/,
+    );
     assert.match(
       withoutTerminal(['Notes', '--application-id=nodots']).stderr,
       /is no application ID/,

@@ -6,7 +6,7 @@
 #   cmake --build build/gtk
 
 cmake_minimum_required(VERSION 3.25)
-project(HelloWorld LANGUAGES C CXX)
+project(hello-world LANGUAGES C CXX)
 
 # `react-native autolink-gtk` finds the host and the app's native packages among
 # its dependencies, and writes what adds them, and rngtk_add_app.
@@ -16,4 +16,4 @@ execute_process(
   COMMAND_ERROR_IS_FATAL ANY)
 include("${CMAKE_CURRENT_BINARY_DIR}/autolinking/autolinking.cmake")
 
-rngtk_add_app(HelloWorld main.cpp)
+rngtk_add_app(hello-world main.cpp)

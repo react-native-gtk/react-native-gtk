@@ -13,7 +13,7 @@ const {fail} = require('./fail');
 
 const TEMPLATE_DIR = path.join(__dirname, '..', 'template', 'gtk');
 // The template's name for the app, which init-gtk replaces.
-const PLACEHOLDER = 'HelloWorld';
+const PLACEHOLDER = 'hello-world';
 
 // Gives an app that came without one the application ID its Flatpak needs.
 function ensureApplicationId(root, name) {
@@ -24,7 +24,16 @@ function ensureApplicationId(root, name) {
   if (appJson.gtk?.applicationId != null) {
     return;
   }
-  const element = name.replace(/[^A-Za-z0-9_-]/g, '_').replace(/^(?=\d)/, '_');
+  // The name's words, as npm create react-native-gtk makes it: my-app gives
+  // MyApp, as application IDs avoid -.
+  const element =
+    name
+      .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+      .split(/[^A-Za-z0-9]+/)
+      .filter(Boolean)
+      .map(word => word[0].toUpperCase() + word.slice(1))
+      .join('')
+      .replace(/^(?=\d)/, '_') || 'App';
   const applicationId = `org.example.${element}`;
   appJson.gtk = {...appJson.gtk, applicationId};
   fs.writeFileSync(file, `${JSON.stringify(appJson, null, 2)}\n`);
