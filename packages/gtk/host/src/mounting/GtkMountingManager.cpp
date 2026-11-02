@@ -349,9 +349,12 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
   switch (mutation.type) {
     case ShadowViewMutation::Create: {
       const auto& shadowView = mutation.newChildShadowView;
-      GtkWidget* widget = createViewWidget(
-          shadowView.tag,
-          componentViewFactory_.viewType(shadowView.componentName));
+      GType type = componentViewFactory_.viewType(shadowView.componentName);
+      if (const auto* props =
+              dynamic_cast<const ViewProps*>(shadowView.props.get())) {
+        type = accessibleViewType(type, *props);
+      }
+      GtkWidget* widget = createViewWidget(shadowView.tag, type);
       setViewFocusHandlers(RNGTK_VIEW(widget), focusHandlers(shadowView.tag));
       registry_.add(
           shadowView.tag,

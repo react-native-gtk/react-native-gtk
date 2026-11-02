@@ -17,6 +17,14 @@
 
 namespace rngtk {
 
+// The type of widget a view of `type` takes, from its props as it is created,
+// as GTK presents a widget's value only for some types: a plain view with one
+// of the roles GTK gives ranges, such as a slider, and a value with a minimum,
+// a maximum and a current value, gets one that implements GtkAccessibleRange,
+// as GTK expects of those roles. A view given them later keeps its type, and
+// presents only the value's text.
+GType accessibleViewType(GType type, const facebook::react::ViewProps& props);
+
 // The accessibility of a surface's views: their roles, names, descriptions,
 // states, values and actions, from React Native's accessibility props. An
 // accessible view without a label takes its content's, as iOS's does: the

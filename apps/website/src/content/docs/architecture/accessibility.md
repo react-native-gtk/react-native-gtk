@@ -42,7 +42,11 @@ whose `nativeID` it lists, which GTK reads their names from; a `TextInput` takes
 - `accessibilityState` (`aria-disabled`, `aria-selected`, `aria-busy`, `aria-expanded`,
   `aria-checked`) sets GTK's states; checked is pressed for a toggle button, as in ARIA.
 - `accessibilityValue` (`aria-valuemin`, `aria-valuemax`, `aria-valuenow`,
-  `aria-valuetext`) sets the value, as of a slider.
+  `aria-valuetext`) sets the value, as of a slider. GTK presents a value's minimum, maximum and
+  current value only for a widget type that implements `GtkAccessibleRange`, which it expects
+  of sliders, progress bars, scrollbars, spin buttons and meters. A view created with one of
+  those roles and a value with all three gets such a type (`accessibleViewType`). A view given
+  them later keeps its type and presents only the value's text.
 - `accessibilityActions` become actions of the view's widget, which GTK lists to assistive
   technologies as `view.<name>`; performing one sends `onAccessibilityAction`. A focusable
   view also has `view.activate`, which activates it as Enter does, unless it lists activate

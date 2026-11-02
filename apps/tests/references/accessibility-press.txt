@@ -11,7 +11,7 @@ application "host-tests" description="Accessibility" [insensitive]
         group "Battery, 80%"
           label "Battery"
           label "80%"
-        slider "Volume" actions=view.increment,view.decrement
+        slider "Volume" value=3 [0, 10] actions=view.increment,view.decrement
           label "Volume 3"
         image "Application icon"
         label "Your name" label-for="Your name"

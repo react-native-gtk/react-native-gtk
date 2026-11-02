@@ -10,6 +10,38 @@
 #include <string_view>
 #include <unordered_map>
 
+G_BEGIN_DECLS
+
+// A view whose value is a range: GTK presents a widget's value, through
+// AT-SPI's Value interface, only for a type that implements
+// GtkAccessibleRange, as its own sliders and progress bars do.
+#define RNGTK_TYPE_RANGE_VIEW (rngtk_range_view_get_type())
+G_DECLARE_FINAL_TYPE(
+    RngtkRangeView,
+    rngtk_range_view,
+    RNGTK,
+    RANGE_VIEW,
+    RngtkView)
+
+G_END_DECLS
+
+struct _RngtkRangeView {
+  RngtkView parent_instance;
+};
+
+// With GtkAccessibleRange's own set_current_value, which changes nothing, as
+// GtkProgressBar has it: React Native's views change their value only through
+// their actions.
+G_DEFINE_FINAL_TYPE_WITH_CODE(
+    RngtkRangeView,
+    rngtk_range_view,
+    RNGTK_TYPE_VIEW,
+    G_IMPLEMENT_INTERFACE(GTK_TYPE_ACCESSIBLE_RANGE, nullptr))
+
+static void rngtk_range_view_class_init(RngtkRangeViewClass* /*klass*/) {}
+
+static void rngtk_range_view_init(RngtkRangeView* /*view*/) {}
+
 namespace rngtk {
 
 using namespace facebook::react;
@@ -330,7 +362,31 @@ void onActionActivated(
   actionData->onAction(actionData->tag, g_action_get_name(G_ACTION(action)));
 }
 
+// The roles whose widgets GTK expects to implement GtkAccessibleRange.
+bool isRangeRole(GtkAccessibleRole role) {
+  switch (role) {
+    case GTK_ACCESSIBLE_ROLE_METER:
+    case GTK_ACCESSIBLE_ROLE_PROGRESS_BAR:
+    case GTK_ACCESSIBLE_ROLE_SCROLLBAR:
+    case GTK_ACCESSIBLE_ROLE_SLIDER:
+    case GTK_ACCESSIBLE_ROLE_SPIN_BUTTON:
+      return true;
+    default:
+      return false;
+  }
+}
+
 } // namespace
+
+GType accessibleViewType(GType type, const ViewProps& props) {
+  const auto& value = props.accessibilityValue;
+  if (type == RNGTK_TYPE_VIEW &&
+      isRangeRole(resolveRole(props, GTK_ACCESSIBLE_ROLE_GENERIC)) &&
+      value.min && value.max && value.now) {
+    return RNGTK_TYPE_RANGE_VIEW;
+  }
+  return type;
+}
 
 struct ViewAccessibility::Element {
   RngtkView* view{nullptr};
