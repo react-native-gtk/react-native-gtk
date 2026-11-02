@@ -10,6 +10,7 @@ A native Linux app built with React Native GTK: real GTK and libadwaita widgets,
 | `npm run gtk -- --mode release` | Build the app's Flatpak, install it for this user and run it, with the permissions people will get |
 | `npm run build` | Build the app's Flatpak to share: `build/flatpak/hello-world.flatpak` |
 | `npm run typecheck` | Type-check the app |
+| `npm run format` | Format the app's code, in React Native's style (oxfmt) |
 | `npx react-native autolink-gtk --output <dir>` | Runs when the app is configured, to link native packages |
 
 ## Checking your work

@@ -28,9 +28,7 @@ export default function ToolbarScreen() {
           const {width, height} = event.nativeEvent.layout;
           setSize(`${width} by ${height}`);
         }}>
-        <Pressable
-          onPress={() => setPresses(count => count + 1)}
-          style={styles.button}>
+        <Pressable onPress={() => setPresses(count => count + 1)} style={styles.button}>
           <Text style={styles.text}>Pressed {presses} times</Text>
         </Pressable>
         <Text style={styles.text}>Content laid out at {size}</Text>

@@ -13,15 +13,14 @@ import {
 import {withLayoutContext} from './layout';
 
 // The Adwaita navigators, for _layout files.
-export const Stack = withLayoutContext<
-  AdwaitaStackNavigatorProps,
-  AdwaitaStackNavigationOptions
->(createAdwaitaStackNavigator() as never);
+export const Stack = withLayoutContext<AdwaitaStackNavigatorProps, AdwaitaStackNavigationOptions>(
+  createAdwaitaStackNavigator() as never,
+);
 
-export const Tabs = withLayoutContext<
-  AdwaitaTabNavigatorProps,
-  AdwaitaTabNavigationOptions
->(createAdwaitaTabNavigator() as never, {tabBarHidden: true});
+export const Tabs = withLayoutContext<AdwaitaTabNavigatorProps, AdwaitaTabNavigationOptions>(
+  createAdwaitaTabNavigator() as never,
+  {tabBarHidden: true},
+);
 
 export const Sidebar = withLayoutContext<
   AdwaitaSidebarNavigatorProps,

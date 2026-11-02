@@ -18,9 +18,7 @@ const PLACEHOLDER = 'hello-world';
 // Gives an app that came without one the application ID its Flatpak needs.
 function ensureApplicationId(root, name) {
   const file = path.join(root, 'app.json');
-  const appJson = fs.existsSync(file)
-    ? JSON.parse(fs.readFileSync(file, 'utf8'))
-    : {name};
+  const appJson = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {name};
   if (appJson.gtk?.applicationId != null) {
     return;
   }
@@ -56,10 +54,7 @@ function init(_argv, ctx) {
   fs.mkdirSync(targetDir);
   for (const file of fs.readdirSync(TEMPLATE_DIR)) {
     const content = fs.readFileSync(path.join(TEMPLATE_DIR, file), 'utf8');
-    fs.writeFileSync(
-      path.join(targetDir, file),
-      content.replaceAll(PLACEHOLDER, name),
-    );
+    fs.writeFileSync(path.join(targetDir, file), content.replaceAll(PLACEHOLDER, name));
   }
   ensureApplicationId(ctx.root, name);
   console.log(`Added ${targetDir}. Run the app with \`npx react-native run-gtk\`.`);
@@ -67,7 +62,6 @@ function init(_argv, ctx) {
 
 module.exports = {
   name: 'init-gtk',
-  description:
-    "Adds the gtk/ native project to the app, from React Native GTK's template.",
+  description: "Adds the gtk/ native project to the app, from React Native GTK's template.",
   func: init,
 };

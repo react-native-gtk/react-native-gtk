@@ -54,13 +54,7 @@ function AdwaitaTabNavigator({
     UNSTABLE_router,
   });
 
-  return render(
-    <AdwaitaTabView
-      state={state}
-      navigation={navigation}
-      descriptors={descriptors}
-    />,
-  );
+  return render(<AdwaitaTabView state={state} navigation={navigation} descriptors={descriptors} />);
 }
 
 export type AdwaitaTabTypeBag<
@@ -73,11 +67,7 @@ export type AdwaitaTabTypeBag<
   ScreenOptions: AdwaitaTabNavigationOptions;
   EventMap: AdwaitaTabNavigationEventMap;
   NavigationList: {
-    [RouteName in keyof ParamList]: AdwaitaTabNavigationProp<
-      ParamList,
-      RouteName,
-      NavigatorID
-    >;
+    [RouteName in keyof ParamList]: AdwaitaTabNavigationProp<ParamList, RouteName, NavigatorID>;
   };
   Navigator: typeof AdwaitaTabNavigator;
 };
@@ -85,10 +75,7 @@ export type AdwaitaTabTypeBag<
 export function createAdwaitaTabNavigator<
   const ParamList extends ParamListBase,
   const NavigatorID extends string | undefined = string | undefined,
-  const TypeBag extends NavigatorTypeBagBase = AdwaitaTabTypeBag<
-    ParamList,
-    NavigatorID
-  >,
+  const TypeBag extends NavigatorTypeBagBase = AdwaitaTabTypeBag<ParamList, NavigatorID>,
   const Config extends StaticConfig<TypeBag> = StaticConfig<TypeBag>,
 >(config?: Config): TypedNavigator<TypeBag, Config> {
   return createNavigatorFactory(AdwaitaTabNavigator)(config);

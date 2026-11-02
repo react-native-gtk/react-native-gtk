@@ -40,8 +40,7 @@ export function focusedRoutes(): MatchedRoute[] {
   const routes: MatchedRoute[] = [];
   let state: State | undefined = containerRef.getRootState();
   while (state != null) {
-    const route: State['routes'][number] =
-      state.routes[state.index ?? state.routes.length - 1];
+    const route: State['routes'][number] = state.routes[state.index ?? state.routes.length - 1];
     routes.push({name: route.name, params: routeParams(route.params)});
     const nested = route.params as {screen?: string; params?: object} | undefined;
     state =
@@ -54,8 +53,7 @@ export function focusedRoutes(): MatchedRoute[] {
 }
 
 // The files' path in focus, with groups.
-export const focusedSegments = () =>
-  focusedRoutes().flatMap(route => route.name.split('/'));
+export const focusedSegments = () => focusedRoutes().flatMap(route => route.name.split('/'));
 
 export const currentPath = () =>
   focusedRoutes().flatMap(route => pathOfRoute(route.name, route.params));

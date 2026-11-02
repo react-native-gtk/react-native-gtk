@@ -18,9 +18,7 @@ function prebuiltHostDir(root) {
       // From the app alone, as the SDK's sandbox sees only the app's directory.
       require.resolve(`${PREBUILT_HOST_PACKAGE}/package.json`, {paths: [root]}),
     );
-    return fs.existsSync(path.join(dir, 'react-native-version.txt'))
-      ? dir
-      : null;
+    return fs.existsSync(path.join(dir, 'react-native-version.txt')) ? dir : null;
   } catch {
     return null;
   }

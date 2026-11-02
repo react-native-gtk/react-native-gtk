@@ -20,9 +20,7 @@ const path = require('node:path');
 const [buildDir, packageDir] = process.argv.slice(2).map(arg => path.resolve(arg));
 
 const values = new Map();
-for (const line of fs
-  .readFileSync(path.join(buildDir, 'rngtk-prebuilt.txt'), 'utf8')
-  .split('\n')) {
+for (const line of fs.readFileSync(path.join(buildDir, 'rngtk-prebuilt.txt'), 'utf8').split('\n')) {
   const space = line.indexOf(' ');
   if (space > 0) {
     const key = line.slice(0, space);
@@ -51,11 +49,10 @@ function copyHeaders(from, to) {
 
 // The headers under `include`'s directory that compiling the host read.
 function usedHeaders(include) {
-  const output = childProcess.execFileSync(
-    'ninja',
-    ['-C', buildDir, '-t', 'deps'],
-    {maxBuffer: 1 << 30, encoding: 'utf8'},
-  );
+  const output = childProcess.execFileSync('ninja', ['-C', buildDir, '-t', 'deps'], {
+    maxBuffer: 1 << 30,
+    encoding: 'utf8',
+  });
   const used = new Set();
   for (const line of output.split('\n')) {
     const file = path.resolve(buildDir, line.trim());
@@ -98,8 +95,7 @@ fs.rmSync(variantDir, {recursive: true, force: true});
 fs.mkdirSync(path.join(variantDir, 'lib'), {recursive: true});
 fs.mkdirSync(path.join(variantDir, 'bin'), {recursive: true});
 
-const strip = file =>
-  childProcess.execFileSync('strip', ['--strip-debug', file]);
+const strip = file => childProcess.execFileSync('strip', ['--strip-debug', file]);
 for (const key of ['library', 'jsi', 'hermes']) {
   const library = single(key);
   const target = path.join(variantDir, 'lib', path.basename(library));
@@ -126,7 +122,4 @@ fs.writeFileSync(path.join(variantDir, 'usage.txt'), `${lines.join('\n')}\n`);
 const reactNativeVersion = JSON.parse(
   fs.readFileSync(path.join(reactNative, 'package.json'), 'utf8'),
 ).version;
-fs.writeFileSync(
-  path.join(packageDir, 'react-native-version.txt'),
-  `${reactNativeVersion}\n`,
-);
+fs.writeFileSync(path.join(packageDir, 'react-native-version.txt'), `${reactNativeVersion}\n`);

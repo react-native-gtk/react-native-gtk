@@ -1,8 +1,4 @@
-import {
-  NavigationPage,
-  NavigationView,
-  ToolbarView,
-} from '@react-native-gtk/adwaita';
+import {NavigationPage, NavigationView, ToolbarView} from '@react-native-gtk/adwaita';
 import {type ReactNode, useEffect, useState} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 
@@ -27,11 +23,7 @@ function Nested({depth, children}: {depth: number; children: ReactNode}) {
     <NavigationView>
       <NavigationPage title={`Page ${depth}`}>
         <ToolbarView
-          bottomBar={
-            <View
-              style={[styles.bar, {backgroundColor: BAR_COLORS[depth - 1]}]}
-            />
-          }>
+          bottomBar={<View style={[styles.bar, {backgroundColor: BAR_COLORS[depth - 1]}]} />}>
           <View style={styles.fill}>
             <Nested depth={depth - 1}>{children}</Nested>
           </View>
@@ -41,14 +33,7 @@ function Nested({depth, children}: {depth: number; children: ReactNode}) {
   );
 }
 
-const BAR_COLORS = [
-  '#f6f5f4',
-  '#deddda',
-  '#c0bfbc',
-  '#9a9996',
-  '#77767b',
-  '#5e5c64',
-];
+const BAR_COLORS = ['#f6f5f4', '#deddda', '#c0bfbc', '#9a9996', '#77767b', '#5e5c64'];
 
 export default function LayoutChurnScreen() {
   const [tick, setTick] = useState(0);

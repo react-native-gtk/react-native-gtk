@@ -4,8 +4,7 @@ import {StyleSheet, View} from 'react-native';
 
 const STEPS = 200;
 
-const color = (step: number) =>
-  `rgb(${step % 256}, ${(step * 3) % 256}, ${(step * 7) % 256})`;
+const color = (step: number) => `rgb(${step % 256}, ${(step * 3) % 256}, ${(step * 7) % 256})`;
 
 // Icons of 32 by 32 in a row from (24, 24): one that keeps its color, one
 // that follows the theme, and one that goes through many colors, one a

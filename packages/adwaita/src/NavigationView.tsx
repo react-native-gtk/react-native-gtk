@@ -1,9 +1,7 @@
 import type {ReactNode} from 'react';
 import {StyleSheet} from 'react-native';
 
-import NavigationViewNativeComponent, {
-  type NativeProps,
-} from './NavigationViewNativeComponent';
+import NavigationViewNativeComponent, {type NativeProps} from './NavigationViewNativeComponent';
 
 export type NavigationViewProps = NativeProps & {
   // Its navigation stack: NavigationPages, from the first page to the one it
@@ -18,12 +16,7 @@ export type NavigationViewProps = NativeProps & {
 // button: the page then sends onPopped, and the app stops rendering it. It
 // fills its parent unless its style says otherwise.
 export default function NavigationView({style, ...props}: NavigationViewProps) {
-  return (
-    <NavigationViewNativeComponent
-      {...props}
-      style={[styles.navigationView, style]}
-    />
-  );
+  return <NavigationViewNativeComponent {...props} style={[styles.navigationView, style]} />;
 }
 
 const styles = StyleSheet.create({

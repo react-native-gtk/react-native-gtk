@@ -26,9 +26,7 @@ module.exports = function iconsBabelPlugin({types: t}) {
           const icon =
             t.isImportSpecifier(specifier) &&
             specifier.importKind !== 'type' &&
-            iconByComponent.get(
-              specifier.imported.name ?? specifier.imported.value,
-            );
+            iconByComponent.get(specifier.imported.name ?? specifier.imported.value);
           if (icon) {
             replacements.push(
               t.importDeclaration(

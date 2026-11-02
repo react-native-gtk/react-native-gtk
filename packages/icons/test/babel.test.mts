@@ -19,11 +19,12 @@ function transform(code: string) {
 
 describe('the Babel plugin', () => {
   it('imports each icon from its own module', () => {
-    const code = transform(
-      "import {LoupeIcon, EditCopyIcon} from '@react-native-gtk/icons';",
-    );
+    const code = transform("import {LoupeIcon, EditCopyIcon} from '@react-native-gtk/icons';");
     assert.match(code, /import LoupeIcon from "@react-native-gtk\/icons\/src\/icons\/loupe"/);
-    assert.match(code, /import EditCopyIcon from "@react-native-gtk\/icons\/src\/icons\/edit-copy"/);
+    assert.match(
+      code,
+      /import EditCopyIcon from "@react-native-gtk\/icons\/src\/icons\/edit-copy"/,
+    );
     assert.doesNotMatch(code, /from ['"]@react-native-gtk\/icons['"]/);
   });
 
@@ -42,9 +43,7 @@ describe('the Babel plugin', () => {
   });
 
   it('leaves types, and what it can’t tell the use of', () => {
-    const mixed = transform(
-      "import {LoupeIcon, type IconProps} from '@react-native-gtk/icons';",
-    );
+    const mixed = transform("import {LoupeIcon, type IconProps} from '@react-native-gtk/icons';");
     assert.match(mixed, /type IconProps/);
     assert.match(mixed, /icons\/loupe"/);
     for (const code of [

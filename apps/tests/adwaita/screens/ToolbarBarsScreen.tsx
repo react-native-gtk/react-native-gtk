@@ -23,12 +23,8 @@ export default function ToolbarBarsScreen() {
               setSize(`${width} by ${height}`);
             }}
             end={
-              <Pressable
-                onPress={() => setSecondBar(shown => !shown)}
-                style={styles.button}>
-                <Text style={styles.text}>
-                  {secondBar ? 'Remove bar' : 'Add bar'}
-                </Text>
+              <Pressable onPress={() => setSecondBar(shown => !shown)} style={styles.button}>
+                <Text style={styles.text}>{secondBar ? 'Remove bar' : 'Add bar'}</Text>
               </Pressable>
             }
           />

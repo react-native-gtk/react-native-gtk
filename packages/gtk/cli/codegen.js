@@ -52,12 +52,7 @@ function generateSpecs(packageDir, codegenConfig, reactNativeDir, outputDir) {
   return path.join(outputDir, 'jni');
 }
 
-function generateSpecsInto(
-  packageDir,
-  codegenConfig,
-  reactNativeDir,
-  outputDir,
-) {
+function generateSpecsInto(packageDir, codegenConfig, reactNativeDir, outputDir) {
   const {name, type = 'all', jsSrcsDir = '.', android = {}} = codegenConfig;
   const codegenDir = path.dirname(
     require.resolve('@react-native/codegen/package.json', {
@@ -92,9 +87,7 @@ function generateSpecsInto(
       name,
       '--libraryType',
       type,
-      ...(android.javaPackageName != null
-        ? ['--javaPackageName', android.javaPackageName]
-        : []),
+      ...(android.javaPackageName != null ? ['--javaPackageName', android.javaPackageName] : []),
     ],
     {stdio: 'inherit'},
   );

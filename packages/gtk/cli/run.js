@@ -150,8 +150,7 @@ async function runGtk(_argv, ctx, args) {
 
   // A development build in a terminal shows its dev screen. A script, or an
   // agent, gets what the app writes as it is.
-  const showsDevScreen =
-    !release && process.stdin.isTTY === true && process.stdout.isTTY === true;
+  const showsDevScreen = !release && process.stdin.isTTY === true && process.stdout.isTTY === true;
 
   // A development build loads the app from Metro.
   let metro = null;
@@ -226,8 +225,7 @@ module.exports = {
   options: [
     {
       name: '--mode <mode>',
-      description:
-        'debug, by default, or release, which builds, installs and runs the Flatpak',
+      description: 'debug, by default, or release, which builds, installs and runs the Flatpak',
     },
   ],
 };

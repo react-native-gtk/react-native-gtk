@@ -54,10 +54,7 @@ export default function ScrollViewLists() {
         style={[styles.list, {left: 24, top: 24}]}
         scrollEventThrottle={1}
         onScroll={event => {
-          furthest.current = Math.max(
-            furthest.current,
-            event.nativeEvent.contentOffset.y,
-          );
+          furthest.current = Math.max(furthest.current, event.nativeEvent.contentOffset.y);
           if (!armed.current) {
             return;
           }
@@ -100,9 +97,7 @@ export default function ScrollViewLists() {
         maintainVisibleContentPosition={{minIndexForVisible: 0}}>
         <Rows rows={rowsTo(30 + 1 - first, first)} />
       </ScrollView>
-      <ScrollView
-        style={[styles.list, {left: 24, top: 280}]}
-        stickyHeaderIndices={[0]}>
+      <ScrollView style={[styles.list, {left: 24, top: 280}]} stickyHeaderIndices={[0]}>
         <View style={styles.sticky}>
           <Text style={styles.text}>Sticky</Text>
         </View>

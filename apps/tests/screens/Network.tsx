@@ -33,9 +33,10 @@ function webSocket(): Promise<string> {
   return new Promise(resolve => {
     const events: string[] = [];
     // With what React Native's WebSocket has, which its types leave out.
-    const socket = new WebSocket('ws://127.0.0.1:47613/network/socket', [
-      'chat',
-    ]) as WebSocket & {protocol: string; binaryType: 'blob' | 'arraybuffer'};
+    const socket = new WebSocket('ws://127.0.0.1:47613/network/socket', ['chat']) as WebSocket & {
+      protocol: string;
+      binaryType: 'blob' | 'arraybuffer';
+    };
     socket.binaryType = 'arraybuffer';
     socket.onopen = () => {
       events.push(socket.protocol);
@@ -58,10 +59,7 @@ function webSocket(): Promise<string> {
 }
 
 // Reads a Blob with FileReader.
-function readBlob(
-  blob: Blob,
-  read: (reader: FileReader, blob: Blob) => void,
-): Promise<string> {
+function readBlob(blob: Blob, read: (reader: FileReader, blob: Blob) => void): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
@@ -73,15 +71,13 @@ function readBlob(
 // Sends a Blob on a WebSocket whose binaryType is 'blob', which echoes it.
 function webSocketBlob(): Promise<string> {
   return new Promise(resolve => {
-    const socket = new WebSocket(
-      'ws://127.0.0.1:47613/network/socket',
-    ) as WebSocket & {binaryType: 'blob' | 'arraybuffer'};
+    const socket = new WebSocket('ws://127.0.0.1:47613/network/socket') as WebSocket & {
+      binaryType: 'blob' | 'arraybuffer';
+    };
     socket.binaryType = 'blob';
     socket.onopen = () => socket.send(new Blob(['abc']));
     socket.onmessage = async ({data}) => {
-      const text = await readBlob(data as Blob, (reader, blob) =>
-        reader.readAsText(blob),
-      );
+      const text = await readBlob(data as Blob, (reader, blob) => reader.readAsText(blob));
       socket.close();
       resolve(`${(data as Blob).size} ${text}`);
     };
@@ -124,10 +120,7 @@ const CHECKS: Array<[string, () => Promise<string>]> = [
   ],
   [
     'redirect',
-    async () =>
-      (await send('GET', `${SERVER}/redirect`)).responseURL.slice(
-        SERVER.length,
-      ),
+    async () => (await send('GET', `${SERVER}/redirect`)).responseURL.slice(SERVER.length),
   ],
   ['post', () => echo('hi')],
   [
@@ -164,11 +157,7 @@ const CHECKS: Array<[string, () => Promise<string>]> = [
       return (await send('GET', fileUri)).responseText.trim();
     },
   ],
-  [
-    'data URI',
-    async () =>
-      (await send('GET', 'data:text/plain;base64,SGk=')).responseText,
-  ],
+  ['data URI', async () => (await send('GET', 'data:text/plain;base64,SGk=')).responseText],
   [
     'cookie',
     async () => {
@@ -213,10 +202,7 @@ const CHECKS: Array<[string, () => Promise<string>]> = [
   ],
   ['WebSocket', webSocket],
   ['fetch text', async () => (await fetch(`${SERVER}/text`)).text()],
-  [
-    'fetch json',
-    async () => String((await (await fetch(`${SERVER}/json`)).json()).answer),
-  ],
+  ['fetch json', async () => String((await (await fetch(`${SERVER}/json`)).json()).answer)],
   [
     'fetch blob',
     async () => {
@@ -226,12 +212,7 @@ const CHECKS: Array<[string, () => Promise<string>]> = [
   ],
   [
     'fetch arrayBuffer',
-    async () =>
-      [
-        ...new Uint8Array(
-          await (await fetch(`${SERVER}/bytes`)).arrayBuffer(),
-        ),
-      ].join(','),
+    async () => [...new Uint8Array(await (await fetch(`${SERVER}/bytes`)).arrayBuffer())].join(','),
   ],
   [
     'data URL',
@@ -293,9 +274,7 @@ export default function Network() {
           {label}: {results[index] ?? 'pending'}
         </Text>
       ))}
-      {imageUri != null && (
-        <Image source={{uri: imageUri}} style={styles.image} />
-      )}
+      {imageUri != null && <Image source={{uri: imageUri}} style={styles.image} />}
     </View>
   );
 }

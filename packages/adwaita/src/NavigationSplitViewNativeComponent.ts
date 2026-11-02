@@ -28,10 +28,7 @@ type ComponentType = HostComponent<NativeProps>;
 
 interface NativeCommands {
   // Shows the page the props say, after the user went to the other.
-  readonly setShowContent: (
-    viewRef: React.ElementRef<ComponentType>,
-    showContent: boolean,
-  ) => void;
+  readonly setShowContent: (viewRef: React.ElementRef<ComponentType>, showContent: boolean) => void;
 }
 
 export const Commands: NativeCommands = codegenNativeCommands<NativeCommands>({
@@ -40,6 +37,4 @@ export const Commands: NativeCommands = codegenNativeCommands<NativeCommands>({
 
 // An AdwNavigationSplitView: its children, two NavigationPages, are its
 // sidebar and its content.
-export default codegenNativeComponent<NativeProps>(
-  'AdwNavigationSplitView',
-) as ComponentType;
+export default codegenNativeComponent<NativeProps>('AdwNavigationSplitView') as ComponentType;

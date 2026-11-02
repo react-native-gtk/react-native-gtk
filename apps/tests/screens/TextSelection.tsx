@@ -16,8 +16,8 @@ export default function TextSelection() {
   return (
     <View style={styles.screen}>
       <Text selectable style={styles.body}>
-        Select these words with the mouse, then copy them somewhere else, as
-        with any label in a GNOME application on the desktop.
+        Select these words with the mouse, then copy them somewhere else, as with any label in a
+        GNOME application on the desktop.
       </Text>
       <Text selectable style={styles.body}>
         Before a{' '}
@@ -39,8 +39,8 @@ export default function TextSelection() {
       </Text>
       <Text style={styles.body}>Plain text that can't be selected.</Text>
       <Text style={styles.body}>
-        Selectable link: {presses.selectable ?? 0}, one link:{' '}
-        {presses.first ?? 0}, another: {presses.second ?? 0}
+        Selectable link: {presses.selectable ?? 0}, one link: {presses.first ?? 0}, another:{' '}
+        {presses.second ?? 0}
       </Text>
       <TextInput style={styles.input} placeholder="Paste here" />
     </View>

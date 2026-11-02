@@ -4,14 +4,8 @@ export {
   default as NavigationPage,
   type NativeProps as NavigationPageProps,
 } from './NavigationPageNativeComponent';
-export {
-  default as NavigationSplitView,
-  type NavigationSplitViewProps,
-} from './NavigationSplitView';
-export {
-  default as NavigationView,
-  type NavigationViewProps,
-} from './NavigationView';
+export {default as NavigationSplitView, type NavigationSplitViewProps} from './NavigationSplitView';
+export {default as NavigationView, type NavigationViewProps} from './NavigationView';
 export {default as ToolbarView, type ToolbarViewProps} from './ToolbarView';
 export {default as ViewStack, type ViewStackProps} from './ViewStack';
 export {
@@ -26,7 +20,4 @@ export {
   default as ViewSwitcherBar,
   type NativeProps as ViewSwitcherBarProps,
 } from './ViewSwitcherBarNativeComponent';
-export {
-  default as ViewSwitcherSidebar,
-  type ViewSwitcherSidebarProps,
-} from './ViewSwitcherSidebar';
+export {default as ViewSwitcherSidebar, type ViewSwitcherSidebarProps} from './ViewSwitcherSidebar';

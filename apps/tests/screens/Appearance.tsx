@@ -30,9 +30,7 @@ export default function Appearance() {
         <Button label="System" onPress={() => choose('unspecified')} />
       </View>
       <Text style={textStyle}>useColorScheme: {colorScheme}</Text>
-      <Text style={textStyle}>
-        Chosen: {changes.length > 0 ? changes.join(', ') : 'none'}
-      </Text>
+      <Text style={textStyle}>Chosen: {changes.length > 0 ? changes.join(', ') : 'none'}</Text>
       <View style={styles.row}>
         <Switch value={true} />
         <TextInput placeholder="Follows the scheme" style={styles.input} />

@@ -71,9 +71,7 @@ function packageInputs({dependency, gtk}) {
     path.join(dependency.root, 'package.json'),
     ...(fs.existsSync(config) ? [config] : []),
     ...(gtk.codegenConfig != null
-      ? sourceFiles(
-          path.join(dependency.root, gtk.codegenConfig.jsSrcsDir ?? '.'),
-        )
+      ? sourceFiles(path.join(dependency.root, gtk.codegenConfig.jsSrcsDir ?? '.'))
       : []),
   ];
 }
@@ -134,10 +132,9 @@ function autolink(_argv, ctx, args) {
     '',
     '# What this file depends on: autolinking runs again when it changes.',
     'set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS',
-    ...[
-      ...(fs.existsSync(appConfig) ? [appConfig] : []),
-      ...packages.flatMap(packageInputs),
-    ].map(file => `  ${cmakePath(file)}`),
+    ...[...(fs.existsSync(appConfig) ? [appConfig] : []), ...packages.flatMap(packageInputs)].map(
+      file => `  ${cmakePath(file)}`,
+    ),
     ')',
     '',
     'set(RNGTK_LINKED_LIBRARIES',
@@ -149,9 +146,7 @@ function autolink(_argv, ctx, args) {
     "# The app's application ID, or empty for none, and its name for people,",
     '# which its launcher shows.',
     `set(RNGTK_APPLICATION_ID ${JSON.stringify(project.applicationId ?? '')})`,
-    `set(RNGTK_APP_TITLE ${JSON.stringify(
-      project.displayName ?? project.name ?? '',
-    )})`,
+    `set(RNGTK_APP_TITLE ${JSON.stringify(project.displayName ?? project.name ?? '')})`,
     "# The app's version, which its metainfo gives.",
     `set(RNGTK_APP_VERSION ${JSON.stringify(project.version ?? DEFAULT_VERSION)})`,
     '',
@@ -198,9 +193,7 @@ function autolink(_argv, ctx, args) {
       '#endif',
       `  app.version = ${JSON.stringify(project.version ?? DEFAULT_VERSION)};`,
       ...windowSizeLines(project.window ?? {}),
-      ...packages.map(
-        ({gtk}) => `  app.packages.push_back(${gtk.packageFactory}());`,
-      ),
+      ...packages.map(({gtk}) => `  app.packages.push_back(${gtk.packageFactory}());`),
       '  return app;',
       '}',
       '',
@@ -213,8 +206,7 @@ function autolink(_argv, ctx, args) {
 module.exports = {
   name: 'autolink-gtk',
   description:
-    "Links the app's native packages into its gtk/ project. Its " +
-    'CMakeLists.txt runs it.',
+    "Links the app's native packages into its gtk/ project. Its " + 'CMakeLists.txt runs it.',
   func: autolink,
   options: [
     {

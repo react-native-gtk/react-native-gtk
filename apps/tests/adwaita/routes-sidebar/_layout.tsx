@@ -6,11 +6,11 @@ export default function MailLayout() {
   return (
     <Sidebar sidebarTitle="Mail">
       <Sidebar.Screen name="index" options={{title: 'Inbox', sidebarIcon: MailUnreadIcon}} />
-      <Sidebar.Screen name="archive" options={{title: 'Archive', sidebarIcon: ArchiveExtractIcon}} />
       <Sidebar.Screen
-        name="[message]"
-        options={{title: 'Message', sidebarHidden: true}}
+        name="archive"
+        options={{title: 'Archive', sidebarIcon: ArchiveExtractIcon}}
       />
+      <Sidebar.Screen name="[message]" options={{title: 'Message', sidebarHidden: true}} />
     </Sidebar>
   );
 }

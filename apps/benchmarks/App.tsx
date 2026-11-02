@@ -20,9 +20,7 @@ const post = (path: string, body: unknown) =>
 
 // Resolves once what was committed has had time to reach the screen.
 const nextFrames = () =>
-  new Promise<void>(resolve =>
-    requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-  );
+  new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 
 export default function App() {
   const [scenario, setScenario] = useState<Scenario | null>(null);
@@ -177,8 +175,8 @@ function Row({item, onImageLoad}: {item: number; onImageLoad?: () => void}) {
           Contact {item}
         </Text>
         <Text numberOfLines={1}>
-          The last message of this conversation, long enough to truncate on
-          narrow windows, number {item}
+          The last message of this conversation, long enough to truncate on narrow windows, number{' '}
+          {item}
         </Text>
       </View>
     </View>

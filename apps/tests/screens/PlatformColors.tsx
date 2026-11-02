@@ -43,11 +43,7 @@ export default function PlatformColors() {
           }}
         />
         <StarIcon size={32} color={PlatformColor('success-color')} />
-        <Svg
-          source={SQUARE}
-          color={PlatformColor('warning-color')}
-          style={styles.svg}
-        />
+        <Svg source={SQUARE} color={PlatformColor('warning-color')} style={styles.svg} />
         <Text style={styles.nested}>
           Nested <Text style={styles.onView}>colors</Text>
         </Text>

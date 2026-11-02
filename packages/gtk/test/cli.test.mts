@@ -12,7 +12,6 @@ import {classifyAppLine} from '../cli/devScreen.js';
 import {developmentManifest, flatpakManifest} from '../cli/flatpak/manifest.js';
 import initGtk from '../cli/init.js';
 
-
 const HOST_PACKAGE = `node_modules/@react-native-gtk/host-${process.platform}-${process.arch}`;
 
 function tarball(name: string, extra: object = {}) {
@@ -105,7 +104,7 @@ describe('flatpakManifest', () => {
     );
   });
 
-  it("compiles the host, and builds against it, without a prebuilt one", () => {
+  it('compiles the host, and builds against it, without a prebuilt one', () => {
     const manifest = manifestOf(PACKAGES);
     assert.ok(moduleNamed(manifest, 'react-native-gtk-host'));
     assert.match(
@@ -143,7 +142,7 @@ describe('flatpakManifest', () => {
     ]);
   });
 
-  it("finds a dependency where Node would, nested before hoisted", () => {
+  it('finds a dependency where Node would, nested before hoisted', () => {
     const manifest = manifestOf({
       ...PACKAGES,
       'node_modules/react-native': tarball('react-native', {dependencies: {nested: '1'}}),
@@ -190,16 +189,14 @@ describe('flatpakManifest', () => {
   const LIBRARY = {name: 'library', buildsystem: 'cmake-ninja', sources: []};
   const withFlatpak = (flatpak: object) => ({platforms: {gtk: {flatpak}}});
   const ofPackages = (dependencies: object) =>
-    flatpakManifest(
-      appWith({'package-lock.json': {packages: PACKAGES}}),
-      PROJECT,
-      dependencies,
-    );
+    flatpakManifest(appWith({'package-lock.json': {packages: PACKAGES}}), PROJECT, dependencies);
 
-  it("builds what native packages need first, in a stable order", () => {
+  it('builds what native packages need first, in a stable order', () => {
     const other = {...LIBRARY, name: 'another'};
     const names = (dependencies: object) =>
-      ofPackages(dependencies).modules.map((module: any) => module.name).slice(0, 3);
+      ofPackages(dependencies)
+        .modules.map((module: any) => module.name)
+        .slice(0, 3);
     const expected = ['library', 'another', 'react-native-packages'];
     assert.deepEqual(
       names({
@@ -280,8 +277,7 @@ wait $child
     const script = `require(${JSON.stringify(BUILD)})
       .runBuilder(['flatpak'], ${JSON.stringify(PROJECT_ID)}, [], process.cwd())
       .catch(error => { console.log(error.message); process.exit(1); });`;
-    const start = () =>
-      spawn(process.execPath, ['-e', script], {cwd: root, env, stdio: 'pipe'});
+    const start = () => spawn(process.execPath, ['-e', script], {cwd: root, env, stdio: 'pipe'});
     const build = start();
     await until(() => fs.existsSync(`${mark}.started`));
     return {build, start, mark};
@@ -382,11 +378,7 @@ describe('dependencyConfig', () => {
       {modules: [{name: 'm', sources: [{type: 'archive', url: 'u'}]}]},
       /must be pinned, with a sha256 or sha512/,
     ],
-    [
-      'a nested module',
-      {modules: [{name: 'm', modules: [{name: 'n'}]}]},
-      /modules next to it/,
-    ],
+    ['a nested module', {modules: [{name: 'm', modules: [{name: 'n'}]}]}, /modules next to it/],
   ] as const) {
     it(`rejects ${title}`, () => {
       assert.throws(() => flatpakOf(flatpak), message);
@@ -416,10 +408,7 @@ describe('projectConfig', () => {
     ['permissions', {flatpak: {finishArgs: 'all'}}, /no list of strings/],
   ] as const) {
     it(`rejects ${title} it can't use`, () => {
-      assert.throws(
-        () => projectConfig(appWith({...APP, 'app.json': {name: 'A', gtk}})),
-        message,
-      );
+      assert.throws(() => projectConfig(appWith({...APP, 'app.json': {name: 'A', gtk}})), message);
     });
   }
 });

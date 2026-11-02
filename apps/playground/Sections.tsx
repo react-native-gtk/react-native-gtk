@@ -101,16 +101,15 @@ function TextSection() {
   return (
     <View style={styles.card}>
       <Text style={styles.body}>
-        Plain, <Text style={styles.bold}>bold</Text>,{' '}
-        <Text style={styles.italic}>italic</Text>,{' '}
+        Plain, <Text style={styles.bold}>bold</Text>, <Text style={styles.italic}>italic</Text>,{' '}
         <Text style={styles.colored}>colored</Text>,{' '}
         <Text style={styles.underlined}>underlined</Text> and{' '}
-        <Text style={styles.struck}>struck</Text> text, wrapping inside the
-        card's padding and border.
+        <Text style={styles.struck}>struck</Text> text, wrapping inside the card's padding and
+        border.
       </Text>
       <Text style={styles.body} numberOfLines={1}>
-        A single line that is far too long to fit, so it ends with an ellipsis
-        instead of wrapping onto a second line.
+        A single line that is far too long to fit, so it ends with an ellipsis instead of wrapping
+        onto a second line.
       </Text>
       <Text style={styles.body}>
         An inline <View style={styles.inlineView} /> view sits on the line.
@@ -170,9 +169,7 @@ function PressingSection() {
           <Pressable
             key={color}
             onHoverIn={() => setHoveredColor(color)}
-            onHoverOut={() =>
-              setHoveredColor(current => (current === color ? null : current))
-            }
+            onHoverOut={() => setHoveredColor(current => (current === color ? null : current))}
             style={[
               styles.box,
               styles.hoverable,
@@ -183,9 +180,7 @@ function PressingSection() {
         ))}
       </View>
       <Text style={styles.body}>
-        {hoveredColor != null
-          ? `Hovering ${hoveredColor}`
-          : 'Hover over a color'}
+        {hoveredColor != null ? `Hovering ${hoveredColor}` : 'Hover over a color'}
       </Text>
       <View style={styles.labelRow}>
         <Text style={styles.label}>Running on {Platform.OS}</Text>
@@ -231,9 +226,7 @@ function ScrollingSection() {
       <Pressable
         onPress={() => scrollTo(0)}
         style={({pressed}) => [styles.button, pressed && styles.buttonPressed]}>
-        <Text style={styles.buttonLabel}>
-          Back to top from {Math.round(scrollY)}
-        </Text>
+        <Text style={styles.buttonLabel}>Back to top from {Math.round(scrollY)}</Text>
       </Pressable>
     </>
   );

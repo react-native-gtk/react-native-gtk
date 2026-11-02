@@ -1,9 +1,4 @@
-import {
-  HeaderBar,
-  NavigationPage,
-  NavigationView,
-  ToolbarView,
-} from '@react-native-gtk/adwaita';
+import {HeaderBar, NavigationPage, NavigationView, ToolbarView} from '@react-native-gtk/adwaita';
 import {
   type ParamListBase,
   StackActions,
@@ -11,10 +6,7 @@ import {
   usePreventRemoveContext,
 } from '@react-navigation/native';
 
-import type {
-  AdwaitaStackDescriptorMap,
-  AdwaitaStackNavigationHelpers,
-} from './stackTypes';
+import type {AdwaitaStackDescriptorMap, AdwaitaStackNavigationHelpers} from './stackTypes';
 
 type Props = {
   state: StackNavigationState<ParamListBase>;
@@ -26,11 +18,7 @@ type Props = {
 // shows them as react-native-screens' screens. A page the user pops, which
 // the navigation view has slid out already, pops its route, and those above
 // it.
-export default function AdwaitaStackView({
-  state,
-  navigation,
-  descriptors,
-}: Props) {
+export default function AdwaitaStackView({state, navigation, descriptors}: Props) {
   const {preventedRoutes} = usePreventRemoveContext();
   return (
     <NavigationView>
@@ -44,10 +32,7 @@ export default function AdwaitaStackView({
             title={options.title ?? route.name}
             // libadwaita lets nothing stop a pop once the user makes it, so
             // usePreventRemove stops the user from making one.
-            canPop={
-              options.gestureEnabled !== false &&
-              !preventedRoutes[route.key]?.preventRemove
-            }
+            canPop={options.gestureEnabled !== false && !preventedRoutes[route.key]?.preventRemove}
             onPopped={() => {
               const current = navigation.getState();
               if (current.routes.some(other => other.key === route.key)) {

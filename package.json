@@ -13,6 +13,8 @@
     "test:router": "node --import ./packages/router/test/resolve-ts.mts --test packages/router/test/matching.test.mts",
     "test:icons": "node --test packages/icons/test/babel.test.mts",
     "typecheck": "tsc -p . && tsc -p packages/gtk/tsconfig.cli.json && pnpm --recursive typecheck",
+    "format": "oxfmt --disable-nested-config && git ls-files '*.cpp' '*.h' | xargs clang-format -i",
+    "format:check": "oxfmt --check --disable-nested-config && git ls-files '*.cpp' '*.h' | xargs clang-format --dry-run --Werror",
     "docs:dev": "pnpm --filter website dev",
     "docs:build": "pnpm --filter website build"
   },
@@ -22,6 +24,7 @@
   "packageManager": "pnpm@12.14.0",
   "devDependencies": {
     "@types/node": "catalog:",
+    "oxfmt": "0.75.0",
     "typescript": "catalog:"
   }
 }

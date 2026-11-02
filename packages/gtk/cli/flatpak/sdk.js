@@ -20,20 +20,13 @@ const RUNTIME_VERSION = '51';
 const FREEDESKTOP_VERSION = '26.08';
 const LLVM = 'llvm22';
 const NODE = 'node24';
-const SDK_EXTENSIONS = [LLVM, NODE].map(
-  name => `org.freedesktop.Sdk.Extension.${name}`,
-);
+const SDK_EXTENSIONS = [LLVM, NODE].map(name => `org.freedesktop.Sdk.Extension.${name}`);
 const COMPILER_PATH = `/usr/lib/sdk/${LLVM}/bin:/usr/lib/sdk/${NODE}/bin`;
 const COMPILER_LIBRARY_PATH = `/usr/lib/sdk/${LLVM}/lib`;
 const BUILDER = 'org.flatpak.Builder';
 
 // The CMake arguments of a build in the SDK.
-const CMAKE_ARGS = [
-  '-G',
-  'Ninja',
-  '-DCMAKE_C_COMPILER=clang',
-  '-DCMAKE_CXX_COMPILER=clang++',
-];
+const CMAKE_ARGS = ['-G', 'Ninja', '-DCMAKE_C_COMPILER=clang', '-DCMAKE_CXX_COMPILER=clang++'];
 
 const SDK_REFS = [
   `org.gnome.Sdk//${RUNTIME_VERSION}`,
@@ -87,20 +80,8 @@ function installRefs(flatpak, refs) {
     `\nInstalling what the build needs, once, which can take a while: ${missing.join(', ')}.`,
   );
   return (
-    runFlatpak(flatpak, [
-      'remote-add',
-      '--user',
-      '--if-not-exists',
-      'flathub',
-      FLATHUB,
-    ]) &&
-    runFlatpak(flatpak, [
-      'install',
-      '--user',
-      '--noninteractive',
-      'flathub',
-      ...missing,
-    ])
+    runFlatpak(flatpak, ['remote-add', '--user', '--if-not-exists', 'flathub', FLATHUB]) &&
+    runFlatpak(flatpak, ['install', '--user', '--noninteractive', 'flathub', ...missing])
   );
 }
 

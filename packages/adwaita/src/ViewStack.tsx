@@ -1,10 +1,7 @@
 import {type ReactNode, useLayoutEffect, useRef, useState} from 'react';
 import {StyleSheet} from 'react-native';
 
-import ViewStackNativeComponent, {
-  Commands,
-  type NativeProps,
-} from './ViewStackNativeComponent';
+import ViewStackNativeComponent, {Commands, type NativeProps} from './ViewStackNativeComponent';
 
 export type ViewStackProps = Omit<NativeProps, 'onVisiblePageChange'> & {
   // Its pages: ViewStackPages, in the order switchers show them.
@@ -23,17 +20,11 @@ export default function ViewStack({
   style,
   ...props
 }: ViewStackProps) {
-  const ref = useRef<React.ComponentRef<typeof ViewStackNativeComponent>>(
-    null,
-  );
+  const ref = useRef<React.ComponentRef<typeof ViewStackNativeComponent>>(null);
   // The page the user switched to last, as Switch keeps its native value.
   const [native, setNative] = useState<{page: string | null}>({page: null});
   useLayoutEffect(() => {
-    if (
-      native.page != null &&
-      native.page !== visiblePage &&
-      ref.current != null
-    ) {
+    if (native.page != null && native.page !== visiblePage && ref.current != null) {
       Commands.setVisiblePage(ref.current, visiblePage ?? '');
     }
   }, [visiblePage, native]);

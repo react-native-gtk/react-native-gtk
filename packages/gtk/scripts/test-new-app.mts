@@ -37,11 +37,7 @@ const directory = fs.mkdtempSync(path.join(parent, 'new-app-'));
 try {
   const tarballs = path.join(directory, 'tarballs');
   for (const name of PACKAGES) {
-    run(
-      'pnpm',
-      ['pack', '--pack-destination', tarballs],
-      path.join(repository, 'packages', name),
-    );
+    run('pnpm', ['pack', '--pack-destination', tarballs], path.join(repository, 'packages', name));
   }
   run(
     'node',

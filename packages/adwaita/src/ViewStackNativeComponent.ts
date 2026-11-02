@@ -24,10 +24,7 @@ type ComponentType = HostComponent<NativeProps>;
 
 interface NativeCommands {
   // Shows the page, as the props say, after the user switched to another.
-  readonly setVisiblePage: (
-    viewRef: React.ElementRef<ComponentType>,
-    name: string,
-  ) => void;
+  readonly setVisiblePage: (viewRef: React.ElementRef<ComponentType>, name: string) => void;
 }
 
 export const Commands: NativeCommands = codegenNativeCommands<NativeCommands>({
@@ -36,6 +33,4 @@ export const Commands: NativeCommands = codegenNativeCommands<NativeCommands>({
 
 // An AdwViewStack: its children, ViewStackPages, of which it shows one, which
 // switchers that name it by its nativeID switch between.
-export default codegenNativeComponent<NativeProps>(
-  'AdwViewStack',
-) as ComponentType;
+export default codegenNativeComponent<NativeProps>('AdwViewStack') as ComponentType;

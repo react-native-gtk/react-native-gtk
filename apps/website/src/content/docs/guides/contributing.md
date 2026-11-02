@@ -30,15 +30,17 @@ A change is complete with:
   for its input in `run.mts`. Look at every new or changed reference before committing it.
 - **Its documentation.** Document what is specific to GTK, and link to reactnative.dev for
   React Native's shared API. `apps/website/src/data/support.json` lists what works.
-- **Checks.** The tests pass, `pnpm typecheck` passes, and the C++ is formatted.
+- **Checks.** The tests pass, `pnpm typecheck` passes, and the code is formatted.
 
 ## Formatting and CI
 
-C++ follows React Native's style, in `.clang-format`: check it with
-`git ls-files '*.cpp' '*.h' | xargs clang-format --dry-run --Werror` (from
-`clang-tools-extra`), or format with `-i`. `pnpm typecheck` checks the TypeScript.
+The code follows React Native's style: the JavaScript and TypeScript its Prettier options, which
+oxfmt applies (`.oxfmtrc.jsonc`), and the C++ its `.clang-format`, with clang-format (from
+`clang-tools-extra`). `pnpm format` formats both, and `pnpm format:check` checks them, as does
+`pnpm typecheck` the TypeScript. The Flow variants in `src-gtk/`, which oxfmt can't read, and the
+generated icons are left as they are.
 
-CI (`.github/workflows/ci.yml`) checks both, builds the host and runs the screenshot tests in a
+CI (`.github/workflows/ci.yml`) checks all of it, builds the host and runs the screenshot tests in a
 Fedora 45 container, on every push to `main` and every pull request. It doesn't build for release
 (`-DCMAKE_BUILD_TYPE=Release`), which has none of the development builds' code, as
 `pnpm test:new-app` does.

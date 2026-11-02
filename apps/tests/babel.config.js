@@ -8,12 +8,7 @@ module.exports = {
       // a workspace package, so its own imports of react-native's internals
       // would be reported as the app's deep imports.
       test: /[/\\]packages[/\\]gtk[/\\]/,
-      presets: [
-        [
-          'module:@react-native/babel-preset',
-          {disableDeepImportWarnings: true},
-        ],
-      ],
+      presets: [['module:@react-native/babel-preset', {disableDeepImportWarnings: true}]],
     },
   ],
 };

@@ -2,12 +2,7 @@ import {NavigationRouteContext} from '@react-navigation/native';
 import {useContext, useMemo, useSyncExternalStore} from 'react';
 
 import {router} from './router';
-import {
-  currentPath,
-  focusedRoutes,
-  routeParams,
-  subscribe,
-} from './store';
+import {currentPath, focusedRoutes, routeParams, subscribe} from './store';
 import type {ParamsOf, RouteName, SearchParams} from './typedRoutes';
 
 export function useRouter() {
@@ -20,10 +15,7 @@ export function useLocalSearchParams<
   T extends RouteName | SearchParams = SearchParams,
 >(): ParamsOf<T> {
   const route = useContext(NavigationRouteContext);
-  return useMemo(
-    () => routeParams(route?.params) as ParamsOf<T>,
-    [route?.params],
-  );
+  return useMemo(() => routeParams(route?.params) as ParamsOf<T>, [route?.params]);
 }
 
 // A value of what's in focus, kept as JSON so that it changes only when it does.

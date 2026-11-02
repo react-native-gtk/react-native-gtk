@@ -26,37 +26,14 @@ export default function Transforms() {
     <View style={styles.screen}>
       <Cell x={40} y={40} style={{transform: [{rotate: '45deg'}]}} />
       <Cell x={200} y={40} style={{transform: [{scale: 0.5}]}} />
-      <Cell
-        x={360}
-        y={40}
-        style={{transform: [{translateX: 20}, {translateY: 20}]}}
-      />
+      <Cell x={360} y={40} style={{transform: [{translateX: 20}, {translateY: 20}]}} />
       <Cell x={520} y={40} style={{transform: [{skewX: '20deg'}]}} />
-      <Cell
-        x={40}
-        y={200}
-        style={{transform: [{translateX: 40}, {rotate: '45deg'}]}}
-      />
-      <Cell
-        x={200}
-        y={200}
-        style={{transform: [{rotate: '45deg'}, {translateX: 40}]}}
-      />
-      <Cell
-        x={360}
-        y={200}
-        style={{transformOrigin: 'top left', transform: [{rotate: '20deg'}]}}
-      />
-      <Cell
-        x={520}
-        y={200}
-        style={{transform: [{perspective: 200}, {rotateY: '50deg'}]}}
-      />
+      <Cell x={40} y={200} style={{transform: [{translateX: 40}, {rotate: '45deg'}]}} />
+      <Cell x={200} y={200} style={{transform: [{rotate: '45deg'}, {translateX: 40}]}} />
+      <Cell x={360} y={200} style={{transformOrigin: 'top left', transform: [{rotate: '20deg'}]}} />
+      <Cell x={520} y={200} style={{transform: [{perspective: 200}, {rotateY: '50deg'}]}} />
       <Cell x={40} y={360} style={{transform: [{translateX: '25%'}]}} />
-      <Cell
-        x={200}
-        y={360}
-        style={[styles.centered, {transform: [{rotate: '-15deg'}]}]}>
+      <Cell x={200} y={360} style={[styles.centered, {transform: [{rotate: '-15deg'}]}]}>
         <Text style={styles.label}>Text turns</Text>
       </Cell>
       <View style={[styles.cell, {left: 360, top: 360}]}>
@@ -74,16 +51,10 @@ export default function Transforms() {
       <Cell
         x={680}
         y={40}
-        style={[
-          styles.centered,
-          {backfaceVisibility: 'hidden', transform: [{rotateY: '180deg'}]},
-        ]}>
+        style={[styles.centered, {backfaceVisibility: 'hidden', transform: [{rotateY: '180deg'}]}]}>
         <Text style={styles.label}>Front</Text>
       </Cell>
-      <Cell
-        x={680}
-        y={200}
-        style={[styles.centered, {transform: [{rotateY: '180deg'}]}]}>
+      <Cell x={680} y={200} style={[styles.centered, {transform: [{rotateY: '180deg'}]}]}>
         <Text style={styles.label}>Back</Text>
       </Cell>
       <View style={[styles.cell, {left: 680, top: 360}]}>
@@ -97,13 +68,7 @@ export default function Transforms() {
             }).start()
           }>
           <CardFace turn={turn} from="0deg" to="180deg" label="Front" />
-          <CardFace
-            turn={turn}
-            from="180deg"
-            to="360deg"
-            label="Back"
-            style={styles.back}
-          />
+          <CardFace turn={turn} from="180deg" to="360deg" label="Back" style={styles.back} />
         </Pressable>
       </View>
       <Text style={[styles.counts]}>

@@ -85,11 +85,7 @@ export default function Accessibility() {
           }}>
           <Text>{`Volume ${volume}`}</Text>
         </View>
-        <Image
-          style={styles.image}
-          source={{uri: `${SERVER}/icon.png`}}
-          alt="Application icon"
-        />
+        <Image style={styles.image} source={{uri: `${SERVER}/icon.png`}} alt="Application icon" />
         <View style={styles.row} aria-hidden>
           <Text>Hidden from assistive technologies</Text>
         </View>
@@ -99,11 +95,7 @@ export default function Accessibility() {
         <Text style={styles.row} nativeID="name-label">
           Your name
         </Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Name"
-          aria-labelledby="name-label"
-        />
+        <TextInput style={styles.input} placeholder="Name" aria-labelledby="name-label" />
         <View style={styles.row}>
           <Switch accessibilityLabel="Wi-Fi" value={true} />
         </View>
@@ -126,9 +118,7 @@ export default function Accessibility() {
         <Pressable
           role="button"
           style={styles.button}
-          onPress={() =>
-            AccessibilityInfo.announceForAccessibility('Saved to disk')
-          }>
+          onPress={() => AccessibilityInfo.announceForAccessibility('Saved to disk')}>
           <Text>Announce</Text>
         </Pressable>
         <Text style={styles.row}>{settings}</Text>

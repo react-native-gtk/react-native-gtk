@@ -20,10 +20,7 @@ export default function ScrollViewOptions() {
       <ScrollView style={styles.list} contentOffset={{x: 0, y: 400}}>
         <Rows />
       </ScrollView>
-      <ScrollView
-        style={styles.list}
-        contentOffset={{x: 0, y: 400}}
-        scrollEnabled={false}>
+      <ScrollView style={styles.list} contentOffset={{x: 0, y: 400}} scrollEnabled={false}>
         <Rows />
       </ScrollView>
       <FlatList

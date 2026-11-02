@@ -47,10 +47,7 @@ export function isExternalHref(href: UntypedHref) {
 
 // An href's path, resolved against the directory it's relative to, and its
 // query.
-export function parseHref(
-  href: UntypedHref,
-  base: string[],
-): {path: string[]; query: Params} {
+export function parseHref(href: UntypedHref, base: string[]): {path: string[]; query: Params} {
   const query: Params = {};
   let pathname: string;
   const substitutions: Params = {};
@@ -66,9 +63,7 @@ export function parseHref(
     pathname = href.pathname;
     for (const [name, value] of Object.entries(href.params ?? {})) {
       if (value != null) {
-        substitutions[name] = Array.isArray(value)
-          ? value.map(String)
-          : String(value);
+        substitutions[name] = Array.isArray(value) ? value.map(String) : String(value);
       }
     }
   }
@@ -231,8 +226,7 @@ export function matchHref(
     const difference = best == null ? 1 : compareScores(candidate.scores, best.scores);
     if (
       difference > 0 ||
-      (difference === 0 &&
-        sharedSegments(candidate, focused) > sharedSegments(best!, focused))
+      (difference === 0 && sharedSegments(candidate, focused) > sharedSegments(best!, focused))
     ) {
       best = candidate;
     }
@@ -276,11 +270,7 @@ export function pathOfRoute(name: string, params: Params | undefined): string[] 
 }
 
 // The params that tell apart two pages of a route: its name's own.
-export function sameNameParams(
-  name: string,
-  a: object | undefined,
-  b: object | undefined,
-) {
+export function sameNameParams(name: string, a: object | undefined, b: object | undefined) {
   return name.split('/').every(segment => {
     const param = catchAllParam(segment) ?? dynamicParam(segment);
     return (

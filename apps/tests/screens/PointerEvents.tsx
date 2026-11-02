@@ -1,11 +1,5 @@
 import {useState} from 'react';
-import {
-  StyleSheet,
-  Text,
-  View,
-  type GestureResponderEvent,
-  type PointerEvent,
-} from 'react-native';
+import {StyleSheet, Text, View, type GestureResponderEvent, type PointerEvent} from 'react-native';
 
 // An outer view, 240 by 120 at (24, 24), and an inner one in it, 96 by 72 at
 // (48, 48). Each lists the pointer events it gets, bubbled from the inner
@@ -14,19 +8,17 @@ export default function PointerEvents() {
   const [events, setEvents] = useState<string[]>([]);
   // View's props also type onClick as a responder event, as accessibility
   // sends it; the host sends pointer events.
-  const log =
-    (view: string, type: string) =>
-    (event: PointerEvent | GestureResponderEvent) => {
-      if (!('pointerType' in event.nativeEvent)) {
-        return;
-      }
-      const {pointerType, button, buttons, pressure} = event.nativeEvent;
-      setEvents(current => [
-        ...current,
-        `${view} ${type}: ${pointerType}, button ${button}, ` +
-          `buttons ${buttons}, pressure ${pressure}`,
-      ]);
-    };
+  const log = (view: string, type: string) => (event: PointerEvent | GestureResponderEvent) => {
+    if (!('pointerType' in event.nativeEvent)) {
+      return;
+    }
+    const {pointerType, button, buttons, pressure} = event.nativeEvent;
+    setEvents(current => [
+      ...current,
+      `${view} ${type}: ${pointerType}, button ${button}, ` +
+        `buttons ${buttons}, pressure ${pressure}`,
+    ]);
+  };
   const handlers = (view: string) => ({
     onPointerDown: log(view, 'down'),
     onPointerUp: log(view, 'up'),

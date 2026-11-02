@@ -1,7 +1,4 @@
-import type {
-  ParamListBase,
-  TabNavigationState,
-} from '@react-navigation/native';
+import type {ParamListBase, TabNavigationState} from '@react-navigation/native';
 import {useState} from 'react';
 
 // Which routes of a tab router's `state` render their screens, as
@@ -16,7 +13,5 @@ export default function useRenderedRoutes(
     setFocused([...focused, focusedKey]);
   }
   return (routeKey, lazy = true) =>
-    !lazy ||
-    focused.includes(routeKey) ||
-    state.preloadedRouteKeys.includes(routeKey);
+    !lazy || focused.includes(routeKey) || state.preloadedRouteKeys.includes(routeKey);
 }

@@ -1,11 +1,5 @@
 import {useFocusEffect} from '@react-navigation/native';
-import {
-  Children,
-  cloneElement,
-  type ReactElement,
-  type ReactNode,
-  useCallback,
-} from 'react';
+import {Children, cloneElement, type ReactElement, type ReactNode, useCallback} from 'react';
 import {type GestureResponderEvent, Text, type TextProps} from 'react-native';
 
 import {router} from './router';

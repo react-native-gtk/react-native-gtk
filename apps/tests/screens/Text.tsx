@@ -5,24 +5,21 @@ export default function TextScreen() {
   return (
     <View style={styles.screen}>
       <Text style={styles.body}>
-        Plain, <Text style={styles.bold}>bold</Text>,{' '}
-        <Text style={styles.italic}>italic</Text>,{' '}
+        Plain, <Text style={styles.bold}>bold</Text>, <Text style={styles.italic}>italic</Text>,{' '}
         <Text style={styles.colored}>colored</Text>,{' '}
         <Text style={styles.highlighted}>highlighted</Text>,{' '}
         <Text style={styles.underlined}>underlined</Text> and{' '}
-        <Text style={styles.struck}>struck</Text> text, wrapping within its
-        container's width.
+        <Text style={styles.struck}>struck</Text> text, wrapping within its container's width.
       </Text>
       <Text style={[styles.body, styles.center]}>Centered</Text>
       <Text style={[styles.body, styles.right]}>Aligned right</Text>
       <Text style={styles.body} numberOfLines={1}>
-        A single line that is far too long to fit, so it ends with an ellipsis
-        instead of wrapping onto a second line.
+        A single line that is far too long to fit, so it ends with an ellipsis instead of wrapping
+        onto a second line.
       </Text>
       <Text style={styles.body} numberOfLines={2} ellipsizeMode="clip">
-        Two lines and no more, cut without an ellipsis: the rest of this
-        sentence does not fit, and so it is not drawn at all, however long it
-        goes on.
+        Two lines and no more, cut without an ellipsis: the rest of this sentence does not fit, and
+        so it is not drawn at all, however long it goes on.
       </Text>
       <Text style={styles.body}>
         An inline <View style={styles.inlineView} /> view sits on the line.
@@ -33,8 +30,8 @@ export default function TextScreen() {
         <Text style={styles.caps}>spaced caps</Text>
       </View>
       <Text style={styles.tall}>
-        Line height 28: a paragraph whose lines are spaced further apart than
-        its font size alone would make them.
+        Line height 28: a paragraph whose lines are spaced further apart than its font size alone
+        would make them.
       </Text>
     </View>
   );

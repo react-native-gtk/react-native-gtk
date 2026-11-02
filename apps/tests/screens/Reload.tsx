@@ -9,10 +9,7 @@ export default function Reload() {
   const [presses, setPresses] = useState(0);
   return (
     <View style={styles.screen}>
-      <Button
-        label={`Pressed ${presses} times`}
-        onPress={() => setPresses(count => count + 1)}
-      />
+      <Button label={`Pressed ${presses} times`} onPress={() => setPresses(count => count + 1)} />
       <Button label="Reload" onPress={() => DevSettings.reload()} />
       <Button
         label="Hang"

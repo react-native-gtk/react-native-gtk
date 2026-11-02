@@ -6,17 +6,10 @@ import {
   ViewSwitcher,
   ViewSwitcherBar,
 } from '@react-native-gtk/adwaita';
-import {
-  CommonActions,
-  type ParamListBase,
-  type TabNavigationState,
-} from '@react-navigation/native';
+import {CommonActions, type ParamListBase, type TabNavigationState} from '@react-navigation/native';
 import {useWindowDimensions} from 'react-native';
 
-import type {
-  AdwaitaTabDescriptorMap,
-  AdwaitaTabNavigationHelpers,
-} from './tabTypes';
+import type {AdwaitaTabDescriptorMap, AdwaitaTabNavigationHelpers} from './tabTypes';
 import useRenderedRoutes from './useRenderedRoutes';
 
 type Props = {
@@ -33,11 +26,7 @@ const NARROW_WIDTH = 550;
 // view switcher, or above a view switcher bar on narrow windows, as GNOME's
 // apps do. A switch the user makes is a tab press, as on bottom-tabs' tab
 // bar.
-export default function AdwaitaTabView({
-  state,
-  navigation,
-  descriptors,
-}: Props) {
+export default function AdwaitaTabView({state, navigation, descriptors}: Props) {
   const {width, fontScale} = useWindowDimensions();
   const narrow = width < NARROW_WIDTH * fontScale;
   const focusedRoute = state.routes[state.index];
@@ -52,17 +41,13 @@ export default function AdwaitaTabView({
         headerShown && (
           <HeaderBar
             title={narrow ? (options.title ?? focusedRoute.name) : undefined}
-            titleWidget={
-              narrow ? undefined : <ViewSwitcher stack={stack} policy="wide" />
-            }
+            titleWidget={narrow ? undefined : <ViewSwitcher stack={stack} policy="wide" />}
             start={options.headerLeft?.()}
             end={options.headerRight?.()}
           />
         )
       }
-      bottomBar={
-        <ViewSwitcherBar stack={stack} reveal={narrow || !headerShown} />
-      }>
+      bottomBar={<ViewSwitcherBar stack={stack} reveal={narrow || !headerShown} />}>
       <ViewStack
         nativeID={stack}
         visiblePage={focusedRoute.key}

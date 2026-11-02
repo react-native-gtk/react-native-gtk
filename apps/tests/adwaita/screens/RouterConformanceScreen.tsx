@@ -11,11 +11,7 @@ import {
   usePathname,
   useRouter,
 } from '@react-native-gtk/router';
-import {
-  currentPath,
-  focusedRoutes,
-  focusedSegments,
-} from '@react-native-gtk/router/src/store';
+import {currentPath, focusedRoutes, focusedSegments} from '@react-native-gtk/router/src/store';
 import {type ComponentType, useEffect, useState} from 'react';
 import {Linking, StyleSheet, Text, View} from 'react-native';
 
@@ -30,9 +26,7 @@ const SlotLayout = () => <Slot />;
 const TabsLayout = () => <Tabs />;
 const HistoryTabsLayout = () => <Tabs backBehavior="history" />;
 
-type RouteModule =
-  | ComponentType
-  | {default: ComponentType; unstable_settings: {anchor: string}};
+type RouteModule = ComponentType | {default: ComponentType; unstable_settings: {anchor: string}};
 
 function memory(routes: Record<string, RouteModule>): RouteContext {
   const context = ((id: string) => {
@@ -43,8 +37,7 @@ function memory(routes: Record<string, RouteModule>): RouteContext {
   return context;
 }
 
-const settle = () =>
-  new Promise<void>(resolve => setTimeout(() => resolve(), 150));
+const settle = () => new Promise<void>(resolve => setTimeout(() => resolve(), 150));
 
 function expectEqual(what: string, actual: unknown, expected: unknown) {
   const [a, e] = [JSON.stringify(actual), JSON.stringify(expected)];
@@ -159,7 +152,7 @@ const CASES: Case[] = [
     },
   },
   {
-    name: "shared tabs: a relative href stays in the tab",
+    name: 'shared tabs: a relative href stays in the tab',
     routes: SHARED_TABS,
     run: async () => {
       await act(() => router.push('/two' as Href));
@@ -484,7 +477,7 @@ const CASES: Case[] = [
     },
   },
   {
-    name: "a layout without an index shows its first screen",
+    name: 'a layout without an index shows its first screen',
     routes: {
       _layout: StackLayout,
       index: Page,
@@ -503,7 +496,7 @@ const CASES: Case[] = [
     },
   },
   {
-    name: "a root without an index shows its first screen",
+    name: 'a root without an index shows its first screen',
     routes: {
       _layout: () => (
         <Tabs>
@@ -554,10 +547,7 @@ const CASES: Case[] = [
         Linking.openURL = open;
       }
       await settle();
-      expectEqual('opened', opened, [
-        'https://example.org/x',
-        'mailto:a@example.org',
-      ]);
+      expectEqual('opened', opened, ['https://example.org/x', 'mailto:a@example.org']);
       expectPath('/');
       expectCanGoBack(false);
     },

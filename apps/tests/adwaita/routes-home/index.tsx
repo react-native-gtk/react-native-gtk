@@ -5,17 +5,11 @@ import {notes} from '../notes';
 
 export default function AllNotes() {
   const [search, setSearch] = useState('');
-  const found = notes.filter(note =>
-    note.title.toLowerCase().includes(search.toLowerCase()),
-  );
+  const found = notes.filter(note => note.title.toLowerCase().includes(search.toLowerCase()));
 
   return (
     <View style={{flex: 1, padding: 24, gap: 16}}>
-      <SearchEntry
-        value={search}
-        onChangeText={setSearch}
-        placeholder="Search notes"
-      />
+      <SearchEntry value={search} onChangeText={setSearch} placeholder="Search notes" />
       <FlatList
         data={found}
         contentContainerStyle={{gap: 8}}

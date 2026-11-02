@@ -18,10 +18,7 @@ export default function ModalScreen() {
     <View style={styles.screen}>
       <Button label="Open modal" onPress={() => setFullScreen(true)} />
       <Button label="Open dialog" onPress={() => setDialog(true)} />
-      <Button
-        label={`Pressed ${presses} times`}
-        onPress={() => setPresses(count => count + 1)}
-      />
+      <Button label={`Pressed ${presses} times`} onPress={() => setPresses(count => count + 1)} />
       <Text style={styles.text}>Events: {events.join(', ') || 'none'}</Text>
 
       <Modal

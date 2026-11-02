@@ -1,8 +1,4 @@
-import {
-  CommonActions,
-  type NavigationState,
-  StackActions,
-} from '@react-navigation/native';
+import {CommonActions, type NavigationState, StackActions} from '@react-navigation/native';
 import {Linking} from 'react-native';
 
 import {
@@ -54,9 +50,7 @@ function replaceTab(
     CommonActions.reset({
       ...state,
       index,
-      routes: state.routes.map((route, i) =>
-        i === index ? {...route, params} : route,
-      ),
+      routes: state.routes.map((route, i) => (i === index ? {...route, params} : route)),
       history: [...history, {type: 'route', key: target}],
     } as never),
   );
@@ -66,21 +60,14 @@ function replaceTab(
 function indexInStack(state: NavigationState, route: MatchedRoute) {
   for (let index = state.routes.length - 1; index >= 0; index--) {
     const other = state.routes[index];
-    if (
-      other.name === route.name &&
-      sameNameParams(route.name, other.params, route.params)
-    ) {
+    if (other.name === route.name && sameNameParams(route.name, other.params, route.params)) {
       return index;
     }
   }
   return -1;
 }
 
-function dispatchTo(
-  state: NavigationState,
-  routes: MatchedRoute[],
-  kind: Kind,
-) {
+function dispatchTo(state: NavigationState, routes: MatchedRoute[], kind: Kind) {
   const {name} = routes[0];
   const params = nestedParams(routes);
   const dispatch = (action: object) =>
@@ -105,9 +92,7 @@ function dispatchTo(
   const found = indexInStack(state, routes[0]);
   if (found < 0) {
     dispatch(
-      kind === 'dismissTo'
-        ? StackActions.replace(name, params)
-        : StackActions.push(name, params),
+      kind === 'dismissTo' ? StackActions.replace(name, params) : StackActions.push(name, params),
     );
     return;
   }
@@ -199,14 +184,10 @@ export const router = {
   back: () => whenReady(() => containerRef.goBack()),
   canGoBack: () => containerRef.isReady() && containerRef.canGoBack(),
   // Pops pages from the stack in focus.
-  dismiss: (count: number = 1) =>
-    whenReady(() => containerRef.dispatch(StackActions.pop(count))),
-  dismissAll: () =>
-    whenReady(() => containerRef.dispatch(StackActions.popToTop())),
-  canDismiss: () =>
-    containerRef.isReady() && (focusedStack()?.index ?? 0) > 0,
-  setParams: (params: Params) =>
-    whenReady(() => containerRef.setParams(params as never)),
+  dismiss: (count: number = 1) => whenReady(() => containerRef.dispatch(StackActions.pop(count))),
+  dismissAll: () => whenReady(() => containerRef.dispatch(StackActions.popToTop())),
+  canDismiss: () => containerRef.isReady() && (focusedStack()?.index ?? 0) > 0,
+  setParams: (params: Params) => whenReady(() => containerRef.setParams(params as never)),
 };
 
 export type Router = typeof router;

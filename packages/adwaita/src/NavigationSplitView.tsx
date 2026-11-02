@@ -6,10 +6,7 @@ import NavigationSplitViewNativeComponent, {
   type NativeProps,
 } from './NavigationSplitViewNativeComponent';
 
-export type NavigationSplitViewProps = Omit<
-  NativeProps,
-  'onShowContentChange'
-> & {
+export type NavigationSplitViewProps = Omit<NativeProps, 'onShowContentChange'> & {
   // Its sidebar and its content: two NavigationPages, in that order.
   children?: ReactNode;
   // When the user went back from the content to the sidebar while
@@ -28,19 +25,13 @@ export default function NavigationSplitView({
   ...props
 }: NavigationSplitViewProps) {
   const showContent = showContentProp ?? false;
-  const ref = useRef<React.ComponentRef<
-    typeof NavigationSplitViewNativeComponent
-  > | null>(null);
+  const ref = useRef<React.ComponentRef<typeof NavigationSplitViewNativeComponent> | null>(null);
   // Where the user went last, as Switch keeps its native value.
   const [native, setNative] = useState<{showContent: boolean | null}>({
     showContent: null,
   });
   useLayoutEffect(() => {
-    if (
-      native.showContent != null &&
-      native.showContent !== showContent &&
-      ref.current != null
-    ) {
+    if (native.showContent != null && native.showContent !== showContent && ref.current != null) {
       Commands.setShowContent(ref.current, showContent);
     }
   }, [showContent, native]);

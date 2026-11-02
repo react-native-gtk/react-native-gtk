@@ -32,9 +32,7 @@ export default function HeaderBarScreen() {
           end={
             <>
               <Switch value={tall} onValueChange={setTall} />
-              <Pressable
-                onPress={() => setEndPresses(count => count + 1)}
-                style={styles.button}>
+              <Pressable onPress={() => setEndPresses(count => count + 1)} style={styles.button}>
                 <Text style={styles.text}>End {endPresses}</Text>
               </Pressable>
             </>

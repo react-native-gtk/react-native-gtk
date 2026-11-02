@@ -2,9 +2,7 @@ import type {ReactNode} from 'react';
 import {StyleSheet} from 'react-native';
 
 import ToolbarViewContentNativeComponent from './ToolbarViewContentNativeComponent';
-import ToolbarViewNativeComponent, {
-  type NativeProps,
-} from './ToolbarViewNativeComponent';
+import ToolbarViewNativeComponent, {type NativeProps} from './ToolbarViewNativeComponent';
 
 export type ToolbarViewProps = NativeProps & {
   // The bars above the content, such as a HeaderBar. A fragment holds more

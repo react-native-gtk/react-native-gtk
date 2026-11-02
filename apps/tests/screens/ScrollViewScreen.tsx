@@ -1,12 +1,5 @@
 import {useRef, useState} from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type ScrollViewInstance,
-} from 'react-native';
+import {Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance} from 'react-native';
 
 const ROWS = Array.from({length: 30}, (_, index) => index + 1);
 
@@ -19,9 +12,7 @@ export default function ScrollViewScreen() {
     <View style={styles.screen}>
       <View style={styles.header}>
         <Pressable
-          onPress={() =>
-            scrollViewRef.current?.scrollTo({y: 320, animated: false})
-          }
+          onPress={() => scrollViewRef.current?.scrollTo({y: 320, animated: false})}
           style={styles.button}>
           <Text style={styles.buttonLabel}>Scroll to 320</Text>
         </Pressable>

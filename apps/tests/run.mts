@@ -150,10 +150,7 @@ const KEY_CODES: Record<string, number> = {
       ['asdfghjkl', 30],
       ['zxcvbnm', 44],
     ].flatMap(([row, first]) =>
-      [...(row as string)].map((key, index) => [
-        key,
-        (first as number) + index,
-      ]),
+      [...(row as string)].map((key, index) => [key, (first as number) + index]),
     ),
   ),
 };
@@ -166,11 +163,7 @@ const click = (x: number, y: number) => [
 ];
 
 // Presses at one point, moves in `steps` to another, and releases.
-const drag = (
-  from: [number, number],
-  to: [number, number],
-  steps = 5,
-): string[] => [
+const drag = (from: [number, number], to: [number, number], steps = 5): string[] => [
   `move ${from[0]} ${from[1]}`,
   `button ${BUTTON_LEFT} 1`,
   ...Array.from(
@@ -195,10 +188,7 @@ const wheel = (x: number, y: number, steps: number) => [
 
 // Presses and releases each key, by its name in KEY_CODES.
 const keys = (...names: string[]) =>
-  names.flatMap(name => [
-    `key ${KEY_CODES[name]} 1`,
-    `key ${KEY_CODES[name]} 0`,
-  ]);
+  names.flatMap(name => [`key ${KEY_CODES[name]} 1`, `key ${KEY_CODES[name]} 0`]);
 
 // Presses a key while holding a modifier, by their names in KEY_CODES.
 const chord = (modifier: string, ...names: string[]) => [
@@ -283,10 +273,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'components',
     screen: 'Components',
-    expectedErrors: [
-      "'DevMenu' could not be found",
-      'ProcessedError {',
-    ],
+    expectedErrors: ["'DevMenu' could not be found", 'ProcessedError {'],
   },
   {
     name: 'components-press',
@@ -294,10 +281,7 @@ const SCENARIOS: Scenario[] = [
     // The first Button, the disabled one, and just outside the Pressable, in
     // its hitSlop, and beyond that.
     click: '124,40;124,88;290,44;270,44',
-    expectedErrors: [
-      "'DevMenu' could not be found",
-      'ProcessedError {',
-    ],
+    expectedErrors: ["'DevMenu' could not be found", 'ProcessedError {'],
   },
   {name: 'controls', screen: 'Controls', accessibility: true},
   {name: 'alert', screen: 'Alerts', click: '104,44'},
@@ -424,10 +408,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'text-selection-keys',
     screen: 'TextSelection',
-    input: [
-      ...click(60, 32),
-      ...chord('Shift', 'Right', 'Right', 'Right', 'Right'),
-    ],
+    input: [...click(60, 32), ...chord('Shift', 'Right', 'Right', 'Right', 'Right')],
     accessibility: true,
   },
   // What's selected is copied, and pastes into a text input.
@@ -519,31 +500,19 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'text-input-selected',
     screen: 'TextSelection',
-    input: [
-      ...click(200, 272),
-      ...keys('h', 'e', 'l', 'l', 'o'),
-      ...chord('Control', 'a'),
-    ],
+    input: [...click(200, 272), ...keys('h', 'e', 'l', 'l', 'o'), ...chord('Control', 'a')],
   },
   {
     name: 'text-input-multiline-selected',
     screen: 'TextInput',
-    input: [
-      ...click(200, 150),
-      ...keys('h', 'e', 'l', 'l', 'o'),
-      ...chord('Control', 'a'),
-    ],
+    input: [...click(200, 150), ...keys('h', 'e', 'l', 'l', 'o'), ...chord('Control', 'a')],
     expectedErrors: TEXT_VIEW_ERRORS,
   },
   {
     name: 'adwaita-text-input-selected',
     screen: 'TextSelection',
     app: 'adwaita',
-    input: [
-      ...click(200, 272),
-      ...keys('h', 'e', 'l', 'l', 'o'),
-      ...chord('Control', 'a'),
-    ],
+    input: [...click(200, 272), ...keys('h', 'e', 'l', 'l', 'o'), ...chord('Control', 'a')],
   },
   // Tab selects all of selectable text, then reaches its link, which Return
   // activates; then the text that can't be selected, and each of its links.
@@ -607,12 +576,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'input-click',
     screen: 'Touch',
-    input: [
-      ...click(124, 48),
-      ...click(124, 48),
-      ...click(124, 120),
-      ...click(50, 182),
-    ],
+    input: [...click(124, 48), ...click(124, 48), ...click(124, 120), ...click(50, 182)],
   },
   // Pressing, dragging off and releasing there is no press.
   {
@@ -658,11 +622,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'input-text-selection',
     screen: 'TextInput',
-    input: [
-      ...keys('h', 'e', 'l', 'l', 'o'),
-      ...drag([40, 44], [300, 44]),
-      ...keys('o', 'k'),
-    ],
+    input: [...keys('h', 'e', 'l', 'l', 'o'), ...drag([40, 44], [300, 44]), ...keys('o', 'k')],
     expectedErrors: TEXT_VIEW_ERRORS,
   },
   // A nested Text gets its own presses, and the paragraph its text's.
@@ -867,11 +827,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'chat-new-message',
     screen: 'ChatLists',
-    input: [
-      `wait ${CHAT_SETTLED_MS}`,
-      ...click(80, 38),
-      `wait ${SCROLLBAR_FADED_MS}`,
-    ],
+    input: [`wait ${CHAT_SETTLED_MS}`, ...click(80, 38), `wait ${SCROLLBAR_FADED_MS}`],
   },
   // Three new messages, reading older ones in the inverted list: what shows
   // stays where it is.
@@ -920,11 +876,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'input-scroll-without-animations',
     screen: 'ScrollViewLists',
-    input: [
-      ...click(304, 360),
-      ...wheel(112, 200, 4),
-      `wait ${1000 + SCROLLBAR_FADED_MS}`,
-    ],
+    input: [...click(304, 360), ...wheel(112, 200, 4), `wait ${1000 + SCROLLBAR_FADED_MS}`],
     expectedLog: ['Animated scroll reached its end'],
   },
   // As when the desktop asks for reduced motion instead.
@@ -933,11 +885,7 @@ const SCENARIOS: Scenario[] = [
     screen: 'ScrollViewLists',
     animations: true,
     reducedMotion: true,
-    input: [
-      ...click(304, 360),
-      ...wheel(112, 200, 4),
-      `wait ${1000 + SCROLLBAR_FADED_MS}`,
-    ],
+    input: [...click(304, 360), ...wheel(112, 200, 4), `wait ${1000 + SCROLLBAR_FADED_MS}`],
     expectedLog: ['Animated scroll reached its end'],
   },
   // The wheel stops an animated scroll, short of its end.
@@ -945,11 +893,7 @@ const SCENARIOS: Scenario[] = [
     name: 'input-wheel-stops-animation',
     screen: 'ScrollViewLists',
     animations: true,
-    input: [
-      ...click(304, 360),
-      ...wheel(112, 200, 4),
-      `wait ${1000 + SCROLLBAR_FADED_MS}`,
-    ],
+    input: [...click(304, 360), ...wheel(112, 200, 4), `wait ${1000 + SCROLLBAR_FADED_MS}`],
     expectedLog: ['Animated scroll stopped short'],
   },
   // Rows added above the fourth list leave it showing the same row.
@@ -1393,13 +1337,7 @@ const SCENARIOS: Scenario[] = [
     name: 'entries-clear',
     screen: 'Entries',
     app: 'adwaita',
-    input: [
-      ...click(100, 40),
-      'wait 200',
-      ...keys('h', 'i'),
-      'wait 200',
-      ...click(60, 180),
-    ],
+    input: [...click(100, 40), 'wait 200', ...keys('h', 'i'), 'wait 200', ...click(60, 180)],
   },
   // Typing in a search entry, then its clear icon, which JavaScript hears of.
   {
@@ -1412,13 +1350,7 @@ const SCENARIOS: Scenario[] = [
     name: 'entries-search-clear',
     screen: 'Entries',
     app: 'adwaita',
-    input: [
-      ...click(100, 225),
-      'wait 200',
-      ...keys('h', 'i'),
-      'wait 200',
-      ...click(306, 225),
-    ],
+    input: [...click(100, 225), 'wait 200', ...keys('h', 'i'), 'wait 200', ...click(306, 225)],
   },
   // A controlled password stays hidden as it rerenders, and shows when asked to,
   // and stays so as it rerenders with another key.
@@ -1713,30 +1645,23 @@ async function main() {
   const update = args.includes('--update');
   const bundle = !args.includes('--no-bundle');
   const jobsArg = args.find(arg => arg.startsWith('--jobs='));
-  const jobs =
-    jobsArg != null ? Number(jobsArg.slice('--jobs='.length)) : defaultJobs();
+  const jobs = jobsArg != null ? Number(jobsArg.slice('--jobs='.length)) : defaultJobs();
   if (!Number.isInteger(jobs) || jobs < 1) {
     fail(`--jobs must be a number of scenarios, not ${jobsArg}`);
   }
   const buildArg = args.find(arg => arg.startsWith('--build='));
   const buildDir = path.resolve(
-    buildArg != null
-      ? buildArg.slice('--build='.length)
-      : path.join(REPOSITORY_ROOT, 'build/host'),
+    buildArg != null ? buildArg.slice('--build='.length) : path.join(REPOSITORY_ROOT, 'build/host'),
   );
   const names = args.filter(arg => !arg.startsWith('--'));
-  const unknown = names.filter(
-    name => !SCENARIOS.some(scenario => scenario.name === name),
-  );
+  const unknown = names.filter(name => !SCENARIOS.some(scenario => scenario.name === name));
   if (unknown.length > 0) {
     fail(`Unknown scenarios: ${unknown.join(', ')}`);
   }
   const scenarios = SCENARIOS.filter(
     scenario => names.length === 0 || names.includes(scenario.name),
   );
-  for (const executable of new Set(
-    scenarios.map(scenario => appExecutable(buildDir, scenario)),
-  )) {
+  for (const executable of new Set(scenarios.map(scenario => appExecutable(buildDir, scenario)))) {
     if (!fs.existsSync(executable)) {
       fail(`${executable} does not exist. Build the host first.`);
     }
@@ -1747,14 +1672,11 @@ async function main() {
       run('pnpm', ['-s', 'bundle:gtk'], {cwd: appDir, stdio: 'inherit'});
       // As a release build runs it, as bytecode.
       const script = path.join(appDir, 'build/index.gtk.bundle');
-      run(path.join(buildDir, 'hermes/bin/hermesc'), [
-        '-emit-binary',
-        '-O',
-        '-w',
-        '-out',
-        `${script}.hbc`,
-        script,
-      ], {});
+      run(
+        path.join(buildDir, 'hermes/bin/hermesc'),
+        ['-emit-binary', '-O', '-w', '-out', `${script}.hbc`, script],
+        {},
+      );
       fs.renameSync(`${script}.hbc`, script);
     }
   }
@@ -1779,10 +1701,7 @@ async function main() {
   const testServer = await startTestServer();
   const metro = devScenarios.length > 0 ? await startMetro() : null;
   let failures = 0;
-  const runAndReport = async (
-    scenario: Scenario,
-    environment: Environment,
-  ) => {
+  const runAndReport = async (scenario: Scenario, environment: Environment) => {
     const error = await runScenario(scenario, buildDir, environment, update);
     if (error == null) {
       console.log(`ok    ${scenario.name}`);
@@ -1794,11 +1713,7 @@ async function main() {
   try {
     await Promise.all(
       environments.workers.map(async environment => {
-        for (
-          let scenario = queue.shift();
-          scenario != null;
-          scenario = queue.shift()
-        ) {
+        for (let scenario = queue.shift(); scenario != null; scenario = queue.shift()) {
           await runAndReport(scenario, environment);
         }
       }),
@@ -1855,9 +1770,7 @@ async function createEnvironments(
   inputModule: string | null,
 ): Promise<Environments> {
   const lavapipe = fs.existsSync(VULKAN_DRIVERS_DIR)
-    ? fs
-        .readdirSync(VULKAN_DRIVERS_DIR)
-        .find(file => /^lvp_icd\..*\.json$/.test(file))
+    ? fs.readdirSync(VULKAN_DRIVERS_DIR).find(file => /^lvp_icd\..*\.json$/.test(file))
     : null;
   if (
     childProcess.spawnSync('weston', ['--version']).error != null ||
@@ -1865,7 +1778,7 @@ async function createEnvironments(
     lavapipe == null
   ) {
     fail(
-      'The tests need Weston, the Adwaita Sans font and Mesa\'s Vulkan ' +
+      "The tests need Weston, the Adwaita Sans font and Mesa's Vulkan " +
         'drivers: dnf install weston adwaita-sans-fonts mesa-vulkan-drivers',
     );
   }
@@ -1944,10 +1857,7 @@ async function createEnvironments(
     fs.mkdirSync(runtimeDir, {recursive: true, mode: 0o700});
     // Resolves to the Wayland display of a Weston with `shell`.
     const inputSocket = path.join(home, 'input.socket');
-    const startWeston = async (
-      shell: 'kiosk' | 'desktop',
-      module?: string,
-    ) => {
+    const startWeston = async (shell: 'kiosk' | 'desktop', module?: string) => {
       const name = module != null ? 'input' : shell;
       const socket = `wayland-rngtk-tests-${name}`;
       const log = path.join(home, `weston-${name}.log`);
@@ -1988,11 +1898,8 @@ async function createEnvironments(
     };
     const socket = await startWeston('kiosk');
     const windowedDisplay = windowed ? await startWeston('desktop') : undefined;
-    const inputDisplay =
-      inputModule != null ? await startWeston('kiosk', inputModule) : undefined;
-    const accessibilityBus = accessibility
-      ? await startAccessibilityBus(home, daemons)
-      : undefined;
+    const inputDisplay = inputModule != null ? await startWeston('kiosk', inputModule) : undefined;
+    const accessibilityBus = accessibility ? await startAccessibilityBus(home, daemons) : undefined;
     return {
       accessibilityBus,
       windowedDisplay,
@@ -2023,9 +1930,7 @@ async function createEnvironments(
     };
   };
   return {
-    workers: await Promise.all(
-      Array.from({length: count}, (_, index) => startWorker(index)),
-    ),
+    workers: await Promise.all(Array.from({length: count}, (_, index) => startWorker(index))),
     dispose,
   };
 }
@@ -2209,7 +2114,11 @@ function serveNetwork(
             type: type.split('; boundary=')[0],
             // Form data's fields and files, or the body.
             body: type.startsWith('multipart/form-data')
-              ? [...body.matchAll(/name="([^"]*)"(; filename="([^"]*)")?\r\n(?:[^\r\n]+\r\n)*\r\n([^\r]*)/g)]
+              ? [
+                  ...body.matchAll(
+                    /name="([^"]*)"(; filename="([^"]*)")?\r\n(?:[^\r\n]+\r\n)*\r\n([^\r]*)/g,
+                  ),
+                ]
                   .map(([, name, , filename, value]) =>
                     filename != null ? `${name}=${filename}:${value}` : `${name}=${value}`,
                   )
@@ -2228,10 +2137,7 @@ function serveNetwork(
 
 // Answers a WebSocket handshake, then echoes what the client sends: text as
 // "echo: <text>", binary as is. "close" closes the socket with code 4001.
-function echoWebSocket(
-  request: http.IncomingMessage,
-  socket: import('node:stream').Duplex,
-): void {
+function echoWebSocket(request: http.IncomingMessage, socket: import('node:stream').Duplex): void {
   const key = request.headers['sec-websocket-key'];
   if (key == null || !request.url?.startsWith('/network/socket')) {
     socket.destroy();
@@ -2303,14 +2209,7 @@ function sendMetroReload(): void {
 async function startMetro(): Promise<childProcess.ChildProcess> {
   const metro = childProcess.spawn(
     'pnpm',
-    [
-      'exec',
-      'react-native',
-      'start',
-      '--port',
-      String(METRO_PORT),
-      '--no-interactive',
-    ],
+    ['exec', 'react-native', 'start', '--port', String(METRO_PORT), '--no-interactive'],
     {cwd: APP_DIR, stdio: 'ignore', detached: true},
   );
   // pnpm runs Metro in a process of its own, which goes with the group.
@@ -2322,8 +2221,7 @@ async function startMetro(): Promise<childProcess.ChildProcess> {
     return kill();
   };
   const bundleUrl =
-    `http://localhost:${METRO_PORT}/index.bundle` +
-    '?platform=gtk&dev=true&minify=false';
+    `http://localhost:${METRO_PORT}/index.bundle` + '?platform=gtk&dev=true&minify=false';
   const deadline = Date.now() + METRO_TIMEOUT_MS;
   while (Date.now() < deadline) {
     try {
@@ -2390,8 +2288,7 @@ function runApp(
 // Sends a scenario's input to Weston's module, after the app has had the time
 // that the host's development aids give it, and waits for the app to settle.
 async function sendInput(socketPath: string, commands: string[]) {
-  const pause = (ms: number) =>
-    new Promise(resolve => setTimeout(resolve, ms));
+  const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
   await pause(INPUT_DELAY_MS);
   const socket = net.connect(socketPath);
   await new Promise((resolve, reject) => {
@@ -2474,13 +2371,11 @@ async function runScenario(
   });
   // libadwaita takes the desktop's color scheme from its portal or its
   // GSettings, not from GTK's settings, unless this says it.
-  env.ADW_DEBUG_COLOR_SCHEME =
-    scenario.colorScheme === 'dark' ? 'prefer-dark' : 'default';
+  env.ADW_DEBUG_COLOR_SCHEME = scenario.colorScheme === 'dark' ? 'prefer-dark' : 'default';
   // How many times the app started, which React Native logs.
   const starting = `Running "${scenario.screen}"`;
   const starts = (log: string) => log.split(starting).length - 1;
-  const reloadAfter =
-    scenario.metroReload === true ? starting : scenario.metroReload;
+  const reloadAfter = scenario.metroReload === true ? starting : scenario.metroReload;
   let reloadSent = false;
   let inputSent = false;
   let inputError: Error | undefined;
@@ -2491,9 +2386,7 @@ async function runScenario(
     scenario.screen,
   ];
   const result = await runApp(
-    scenario.dbusActivated === true
-      ? 'dbus-run-session'
-      : appExecutable(buildDir, scenario),
+    scenario.dbusActivated === true ? 'dbus-run-session' : appExecutable(buildDir, scenario),
     scenario.dbusActivated === true
       ? [
           '--',
@@ -2506,11 +2399,7 @@ async function runScenario(
       : appArguments,
     env,
     (log, child) => {
-      if (
-        reloadAfter !== undefined &&
-        !reloadSent &&
-        log.includes(reloadAfter)
-      ) {
+      if (reloadAfter !== undefined && !reloadSent && log.includes(reloadAfter)) {
         reloadSent = true;
         sendMetroReload();
       }
@@ -2546,18 +2435,11 @@ async function runScenario(
   const errors = log
     .split('\n')
     .filter(line => /^[EF]\d{4} |CRITICAL|-WARNING \*\*/.test(line))
-    .filter(
-      line =>
-        !(scenario.expectedErrors ?? []).some(expected =>
-          line.includes(expected),
-        ),
-    );
+    .filter(line => !(scenario.expectedErrors ?? []).some(expected => line.includes(expected)));
   if (errors.length > 0) {
     return `the host reported errors:\n      ${errors.join('\n      ')}`;
   }
-  const missing = (scenario.expectedLog ?? []).filter(
-    text => !log.includes(text),
-  );
+  const missing = (scenario.expectedLog ?? []).filter(text => !log.includes(text));
   if (missing.length > 0) {
     return `the host did not log: ${missing.join(', ')}`;
   }
@@ -2629,11 +2511,7 @@ function compareTrees(expected: string, actual: string): string | null {
 
 // Returns why the images differ, or null. Writes a diff image when they do:
 // the reference, faded, with differing pixels in red.
-function compareImages(
-  expected: Image,
-  actual: Image,
-  diffPath: string,
-): string | null {
+function compareImages(expected: Image, actual: Image, diffPath: string): string | null {
   if (expected.width !== actual.width || expected.height !== actual.height) {
     return (
       `the screenshot is ${actual.width}x${actual.height}, the reference ` +
@@ -2646,9 +2524,8 @@ function compareImages(
     let differs = false;
     for (let channel = 0; channel < 4; channel++) {
       if (
-        Math.abs(
-          expected.pixels[offset + channel] - actual.pixels[offset + channel],
-        ) > CHANNEL_TOLERANCE
+        Math.abs(expected.pixels[offset + channel] - actual.pixels[offset + channel]) >
+        CHANNEL_TOLERANCE
       ) {
         differs = true;
       }
@@ -2658,12 +2535,8 @@ function compareImages(
       diff.set([255, 0, 0, 255], offset);
     } else {
       // The reference's brightness over white, faded.
-      const [red, green, blue, alpha] = expected.pixels.subarray(
-        offset,
-        offset + 4,
-      );
-      const brightness =
-        ((red + green + blue) / 3) * (alpha / 255) + (255 - alpha);
+      const [red, green, blue, alpha] = expected.pixels.subarray(offset, offset + 4);
+      const brightness = ((red + green + blue) / 3) * (alpha / 255) + (255 - alpha);
       const gray = 191 + brightness / 4;
       diff.set([gray, gray, gray, 255], offset);
     }
@@ -2688,7 +2561,7 @@ function readPng(file: string): Image {
   let height = 0;
   let channels = 0;
   const compressed: Buffer[] = [];
-  for (let offset = 8; offset < data.length; ) {
+  for (let offset = 8; offset < data.length;) {
     const length = data.readUInt32BE(offset);
     const type = data.toString('latin1', offset + 4, offset + 8);
     const chunk = data.subarray(offset + 8, offset + 8 + length);
@@ -2730,12 +2603,7 @@ function readPng(file: string): Image {
   return {width, height, pixels};
 }
 
-function predict(
-  filter: number,
-  left: number,
-  up: number,
-  upLeft: number,
-): number {
+function predict(filter: number, left: number, up: number, upLeft: number): number {
   switch (filter) {
     case 0:
       return 0;
@@ -2760,12 +2628,7 @@ function predict(
   }
 }
 
-function writePng(
-  file: string,
-  width: number,
-  height: number,
-  pixels: Buffer,
-) {
+function writePng(file: string, width: number, height: number, pixels: Buffer) {
   const raw = Buffer.alloc((width * 4 + 1) * height);
   for (let y = 0; y < height; y++) {
     pixels.copy(raw, y * (width * 4 + 1) + 1, y * width * 4, (y + 1) * width * 4);
@@ -2794,11 +2657,7 @@ function pngChunk(type: string, data: Buffer): Buffer {
   return chunk;
 }
 
-function run(
-  command: string,
-  args: string[],
-  options: childProcess.SpawnSyncOptions,
-) {
+function run(command: string, args: string[], options: childProcess.SpawnSyncOptions) {
   const result = childProcess.spawnSync(command, args, options);
   if (result.status !== 0) {
     fail(`${command} ${args.join(' ')} failed`);

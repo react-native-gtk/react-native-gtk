@@ -79,11 +79,7 @@ export type AdwaitaSidebarTypeBag<
   ScreenOptions: AdwaitaSidebarNavigationOptions;
   EventMap: AdwaitaSidebarNavigationEventMap;
   NavigationList: {
-    [RouteName in keyof ParamList]: AdwaitaSidebarNavigationProp<
-      ParamList,
-      RouteName,
-      NavigatorID
-    >;
+    [RouteName in keyof ParamList]: AdwaitaSidebarNavigationProp<ParamList, RouteName, NavigatorID>;
   };
   Navigator: typeof AdwaitaSidebarNavigator;
 };
@@ -91,10 +87,7 @@ export type AdwaitaSidebarTypeBag<
 export function createAdwaitaSidebarNavigator<
   const ParamList extends ParamListBase,
   const NavigatorID extends string | undefined = string | undefined,
-  const TypeBag extends NavigatorTypeBagBase = AdwaitaSidebarTypeBag<
-    ParamList,
-    NavigatorID
-  >,
+  const TypeBag extends NavigatorTypeBagBase = AdwaitaSidebarTypeBag<ParamList, NavigatorID>,
   const Config extends StaticConfig<TypeBag> = StaticConfig<TypeBag>,
 >(config?: Config): TypedNavigator<TypeBag, Config> {
   return createNavigatorFactory(AdwaitaSidebarNavigator)(config);

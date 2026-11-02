@@ -3,10 +3,6 @@ import {registerHooks} from 'node:module';
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
-    return nextResolve(
-      /^\.\/[^.]+$/.test(specifier) ? `${specifier}.ts`
-        : specifier,
-      context,
-    );
+    return nextResolve(/^\.\/[^.]+$/.test(specifier) ? `${specifier}.ts` : specifier, context);
   },
 });

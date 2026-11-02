@@ -5,8 +5,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'React Native GTK',
-      description:
-        'Build native Linux apps with React Native, rendered with GTK and libadwaita.',
+      description: 'Build native Linux apps with React Native, rendered with GTK and libadwaita.',
       favicon: '/favicon.svg',
       customCss: ['./src/styles/theme.css'],
       head: [

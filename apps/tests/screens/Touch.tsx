@@ -39,8 +39,8 @@ export default function Touch() {
         {'\n'}Plain text
       </Text>
       <Text style={styles.body}>
-        First link: {textPresses.first ?? 0}, second link:{' '}
-        {textPresses.second ?? 0}, paragraph: {textPresses.paragraph ?? 0}
+        First link: {textPresses.first ?? 0}, second link: {textPresses.second ?? 0}, paragraph:{' '}
+        {textPresses.paragraph ?? 0}
       </Text>
     </View>
   );

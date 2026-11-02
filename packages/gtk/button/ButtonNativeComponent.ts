@@ -19,6 +19,4 @@ export interface NativeProps extends ViewProps {
 }
 
 // A GtkButton. The host's ButtonComponentView has its props.
-export default codegenNativeComponent<NativeProps>(
-  'GtkButton',
-) as HostComponent<NativeProps>;
+export default codegenNativeComponent<NativeProps>('GtkButton') as HostComponent<NativeProps>;

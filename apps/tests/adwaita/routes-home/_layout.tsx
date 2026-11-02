@@ -8,10 +8,7 @@ export default function RootLayout() {
         name="index"
         options={{title: 'All Notes', sidebarIcon: NoteIcon, sidebarBadge: 4}}
       />
-      <Sidebar.Screen
-        name="starred"
-        options={{title: 'Starred', sidebarIcon: StarIcon}}
-      />
+      <Sidebar.Screen name="starred" options={{title: 'Starred', sidebarIcon: StarIcon}} />
     </Sidebar>
   );
 }

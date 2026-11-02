@@ -134,8 +134,7 @@ function main() {
   }
 
   const ownExports = Object.keys(
-    JSON.parse(fs.readFileSync(path.join(PACKAGE_ROOT, 'package.json'), 'utf8'))
-      .exports,
+    JSON.parse(fs.readFileSync(path.join(PACKAGE_ROOT, 'package.json'), 'utf8')).exports,
   );
   const missingExports = Object.keys(reactNativePackage.exports).filter(
     key => !key.startsWith('./scripts/') && !ownExports.includes(key),
@@ -152,9 +151,7 @@ function main() {
     );
   }
   for (const key of missingExports) {
-    console.warn(
-      `warning: react-native exports "${key}", but this package does not.`,
-    );
+    console.warn(`warning: react-native exports "${key}", but this package does not.`);
   }
   if (missingVariants.length > 0) {
     fail(
@@ -199,13 +196,8 @@ function findModulesWithoutGtkVariant(dir: string): string[] {
       continue;
     }
     const fallback = `${base}.js`;
-    const reexportsItself = new RegExp(
-      `\\bfrom\\s*['"]\\./${escapeRegExp(name)}['"]`,
-    );
-    if (
-      !fs.existsSync(fallback) ||
-      reexportsItself.test(fs.readFileSync(fallback, 'utf8'))
-    ) {
+    const reexportsItself = new RegExp(`\\bfrom\\s*['"]\\./${escapeRegExp(name)}['"]`);
+    if (!fs.existsSync(fallback) || reexportsItself.test(fs.readFileSync(fallback, 'utf8'))) {
       missing.push(relative);
     }
   }

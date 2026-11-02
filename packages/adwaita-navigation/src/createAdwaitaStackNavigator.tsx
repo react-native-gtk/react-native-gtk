@@ -53,11 +53,7 @@ function AdwaitaStackNavigator({
   });
 
   return render(
-    <AdwaitaStackView
-      state={state}
-      navigation={navigation}
-      descriptors={descriptors}
-    />,
+    <AdwaitaStackView state={state} navigation={navigation} descriptors={descriptors} />,
   );
 }
 
@@ -71,11 +67,7 @@ export type AdwaitaStackTypeBag<
   ScreenOptions: AdwaitaStackNavigationOptions;
   EventMap: AdwaitaStackNavigationEventMap;
   NavigationList: {
-    [RouteName in keyof ParamList]: AdwaitaStackNavigationProp<
-      ParamList,
-      RouteName,
-      NavigatorID
-    >;
+    [RouteName in keyof ParamList]: AdwaitaStackNavigationProp<ParamList, RouteName, NavigatorID>;
   };
   Navigator: typeof AdwaitaStackNavigator;
 };
@@ -83,14 +75,10 @@ export type AdwaitaStackTypeBag<
 export function createAdwaitaStackNavigator<
   const ParamList extends ParamListBase,
   const NavigatorID extends string | undefined = string | undefined,
-  const TypeBag extends NavigatorTypeBagBase = AdwaitaStackTypeBag<
-    ParamList,
-    NavigatorID
-  >,
+  const TypeBag extends NavigatorTypeBagBase = AdwaitaStackTypeBag<ParamList, NavigatorID>,
   const Config extends StaticConfig<TypeBag> = StaticConfig<TypeBag>,
 >(config?: Config): TypedNavigator<TypeBag, Config> {
   return createNavigatorFactory(AdwaitaStackNavigator)(config);
 }
 
-export const createAdwaitaStackScreen =
-  createScreenFactory<AdwaitaStackTypeBag>();
+export const createAdwaitaStackScreen = createScreenFactory<AdwaitaStackTypeBag>();

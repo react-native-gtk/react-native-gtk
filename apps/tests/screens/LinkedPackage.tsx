@@ -19,9 +19,7 @@ export default function LinkedPackage() {
       <Text style={styles.body}>
         GTK {TestPackage.getGtkVersion().split('.').slice(0, 2).join('.')}
       </Text>
-      <Text style={styles.body}>
-        Heard {TestPackage.getApplicationEvents().join(', ')}
-      </Text>
+      <Text style={styles.body}>Heard {TestPackage.getApplicationEvents().join(', ')}</Text>
     </View>
   );
 }

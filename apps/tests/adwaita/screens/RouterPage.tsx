@@ -20,26 +20,14 @@ export function RouterPage({children}: {children?: ReactNode}) {
       <View style={styles.buttons}>{children}</View>
       <Text style={styles.text}>Pathname: {usePathname()}</Text>
       <Text style={styles.text}>Segments: {useSegments().join(' ')}</Text>
-      <Text style={styles.text}>
-        Local: {JSON.stringify(useLocalSearchParams())}
-      </Text>
-      <Text style={styles.text}>
-        Global: {JSON.stringify(useGlobalSearchParams())}
-      </Text>
-      <Text style={styles.text}>
-        Can go back: {router.canGoBack() ? 'yes' : 'no'}
-      </Text>
+      <Text style={styles.text}>Local: {JSON.stringify(useLocalSearchParams())}</Text>
+      <Text style={styles.text}>Global: {JSON.stringify(useGlobalSearchParams())}</Text>
+      <Text style={styles.text}>Can go back: {router.canGoBack() ? 'yes' : 'no'}</Text>
     </View>
   );
 }
 
-export function RouterButton({
-  label,
-  onPress,
-}: {
-  label: string;
-  onPress?: () => void;
-}) {
+export function RouterButton({label, onPress}: {label: string; onPress?: () => void}) {
   return (
     <Pressable onPress={onPress} style={styles.button}>
       <Text style={styles.text}>{label}</Text>

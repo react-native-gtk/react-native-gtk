@@ -29,17 +29,13 @@ type Directory = {
 };
 
 export const isGroup = (segment: string) => /^\(.+\)$/.test(segment);
-export const catchAllParam = (segment: string) =>
-  segment.match(/^\[\.\.\.(.+)\]$/)?.[1] ?? null;
+export const catchAllParam = (segment: string) => segment.match(/^\[\.\.\.(.+)\]$/)?.[1] ?? null;
 export const dynamicParam = (segment: string) =>
-  catchAllParam(segment) == null
-    ? (segment.match(/^\[(.+)\]$/)?.[1] ?? null)
-    : null;
+  catchAllParam(segment) == null ? (segment.match(/^\[(.+)\]$/)?.[1] ?? null) : null;
 
 export const NOT_FOUND = '+not-found';
 
-export const isNotFound = (name: string) =>
-  name.split('/').at(-1) === NOT_FOUND;
+export const isNotFound = (name: string) => name.split('/').at(-1) === NOT_FOUND;
 
 const PLATFORM_SUFFIX = /\.(gtk|ios|android|web|native)$/;
 
@@ -59,12 +55,7 @@ function expandSharedGroups(parts: string[]): string[][] {
   );
 }
 
-function addFile(
-  root: Directory,
-  parts: string[],
-  name: string,
-  file: RouteFile,
-) {
+function addFile(root: Directory, parts: string[], name: string, file: RouteFile) {
   let directory = root;
   for (const part of parts) {
     let next = directory.directories.get(part);
@@ -100,13 +91,10 @@ function directoryTree(context: RouteContext): Directory {
       continue;
     }
     if (isGroup(file)) {
-      throw new Error(
-        `Invalid route ${key}: a route can't end with a (group).`,
-      );
+      throw new Error(`Invalid route ${key}: a route can't end with a (group).`);
     }
     const isSpecial =
-      (file.startsWith('+') && file !== NOT_FOUND) ||
-      parts.some(part => part.startsWith('+'));
+      (file.startsWith('+') && file !== NOT_FOUND) || parts.some(part => part.startsWith('+'));
     if (isSpecial) {
       continue;
     }
@@ -141,16 +129,11 @@ function rank(node: RouteNode): number {
     return 2;
   }
   const leadsToIndex =
-    first === 'index' ||
-    (first === '' && node.children?.some(child => rank(child) === 0));
+    first === 'index' || (first === '' && node.children?.some(child => rank(child) === 0));
   return leadsToIndex ? 0 : 1;
 }
 
-function screens(
-  context: RouteContext,
-  directory: Directory,
-  prefix: string,
-): RouteNode[] {
+function screens(context: RouteContext, directory: Directory, prefix: string): RouteNode[] {
   const nodes: RouteNode[] = [];
   for (const [file, {key}] of directory.files) {
     if (file !== '_layout') {
@@ -183,9 +166,7 @@ function screens(
 }
 
 function sorted(nodes: RouteNode[]) {
-  return nodes.sort(
-    (a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name),
-  );
+  return nodes.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 }
 
 // The app's routes, from its directory, with the defaults for a root without a
@@ -210,8 +191,7 @@ export function routeTree(
     name: '',
     segments: [],
     load: layout == null ? () => defaults.layout : loader(context, layout.key),
-    anchor: () =>
-      layout == null ? undefined : context(layout.key).unstable_settings?.anchor,
+    anchor: () => (layout == null ? undefined : context(layout.key).unstable_settings?.anchor),
     children,
   };
 }

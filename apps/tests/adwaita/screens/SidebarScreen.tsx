@@ -2,10 +2,7 @@ import {
   type AdwaitaSidebarScreenProps,
   createAdwaitaSidebarNavigator,
 } from '@react-native-gtk/adwaita-navigation';
-import {
-  NavigationContainer,
-  useNavigationState,
-} from '@react-navigation/native';
+import {NavigationContainer, useNavigationState} from '@react-navigation/native';
 import {createContext, useContext, useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 
@@ -71,9 +68,7 @@ export default function SidebarScreen() {
         </Sidebar.Navigator>
       </NavigationContainer>
       {prevented && (
-        <Text style={[styles.text, styles.prevented]}>
-          Prevented picking the archive
-        </Text>
+        <Text style={[styles.text, styles.prevented]}>Prevented picking the archive</Text>
       )}
     </Locked.Provider>
   );
@@ -84,9 +79,7 @@ function InboxScreen(_: AdwaitaSidebarScreenProps<ParamList, 'Inbox'>) {
   return (
     <View style={styles.content}>
       <Pressable onPress={() => setLocked(!locked)} style={styles.button}>
-        <Text style={styles.text}>
-          {locked ? 'Allow archive' : 'Lock archive'}
-        </Text>
+        <Text style={styles.text}>{locked ? 'Allow archive' : 'Lock archive'}</Text>
       </Pressable>
       <Focused />
     </View>
@@ -102,9 +95,7 @@ function MailScreen() {
 }
 
 function Focused() {
-  const focused = useNavigationState(
-    state => state.routes[state.index].name,
-  );
+  const focused = useNavigationState(state => state.routes[state.index].name);
   return <Text style={styles.text}>Focused: {focused}</Text>;
 }
 

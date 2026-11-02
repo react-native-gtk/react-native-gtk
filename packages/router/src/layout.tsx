@@ -61,10 +61,7 @@ type NavigatorProps = {children?: ReactNode};
 // Makes a layout's component of a navigator, whose screens are the directory's:
 // those its children configure first, in their order, then the others. Pass
 // React Navigation's navigator of your own to use it in a _layout.
-export function withLayoutContext<
-  Props extends NavigatorProps,
-  Options extends object,
->(
+export function withLayoutContext<Props extends NavigatorProps, Options extends object>(
   navigator: {
     Navigator: ComponentType<any>;
     Screen: ComponentType<any>;
@@ -100,9 +97,7 @@ export function withLayoutContext<
         }
       });
       return [
-        ...[...configured.keys()].map(
-          name => routes.find(route => route.name === name)!,
-        ),
+        ...[...configured.keys()].map(name => routes.find(route => route.name === name)!),
         ...routes.filter(route => !configured.has(route.name)),
       ].map(route => {
         const {options, ...screenProps} = configured.get(route.name) ?? {};
@@ -112,11 +107,7 @@ export function withLayoutContext<
             key={route.name}
             name={route.name}
             component={routeComponent(route)}
-            options={
-              isNotFound(route.name) && options == null
-                ? optionsOfInternalScreen
-                : options
-            }
+            options={isNotFound(route.name) && options == null ? optionsOfInternalScreen : options}
           />
         );
       });

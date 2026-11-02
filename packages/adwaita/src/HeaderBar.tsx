@@ -2,9 +2,7 @@ import type {ReactNode} from 'react';
 import {StyleSheet} from 'react-native';
 
 import HeaderBarEndNativeComponent from './HeaderBarEndNativeComponent';
-import HeaderBarNativeComponent, {
-  type NativeProps,
-} from './HeaderBarNativeComponent';
+import HeaderBarNativeComponent, {type NativeProps} from './HeaderBarNativeComponent';
 import HeaderBarStartNativeComponent from './HeaderBarStartNativeComponent';
 
 export type HeaderBarProps = NativeProps & {
@@ -24,23 +22,14 @@ export type HeaderBarProps = NativeProps & {
 // with what the app shows at its start and end, which it centers
 // vertically. It is as tall as libadwaita makes it where it is, or as what
 // it shows there needs: GTK sizes it.
-export default function HeaderBar({
-  start,
-  end,
-  titleWidget,
-  ...props
-}: HeaderBarProps) {
+export default function HeaderBar({start, end, titleWidget, ...props}: HeaderBarProps) {
   return (
     <HeaderBarNativeComponent {...props}>
       {start != null && (
-        <HeaderBarStartNativeComponent style={styles.side}>
-          {start}
-        </HeaderBarStartNativeComponent>
+        <HeaderBarStartNativeComponent style={styles.side}>{start}</HeaderBarStartNativeComponent>
       )}
       {end != null && (
-        <HeaderBarEndNativeComponent style={styles.side}>
-          {end}
-        </HeaderBarEndNativeComponent>
+        <HeaderBarEndNativeComponent style={styles.side}>{end}</HeaderBarEndNativeComponent>
       )}
       {titleWidget}
     </HeaderBarNativeComponent>

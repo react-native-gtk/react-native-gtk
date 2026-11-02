@@ -27,21 +27,14 @@ export default function Hover() {
               setHovered(current => (current === color ? null : current));
               count(color, 'out');
             }}
-            style={[
-              styles.box,
-              {backgroundColor: color},
-              hovered === color && styles.hovered,
-            ]}
+            style={[styles.box, {backgroundColor: color}, hovered === color && styles.hovered]}
           />
         ))}
       </View>
-      <Text style={styles.body}>
-        {hovered != null ? `Hovering ${hovered}` : 'Not hovering'}
-      </Text>
+      <Text style={styles.body}>{hovered != null ? `Hovering ${hovered}` : 'Not hovering'}</Text>
       {COLORS.map(color => (
         <Text key={color} style={styles.body}>
-          {color}: in {counts[`${color} in`] ?? 0}, out{' '}
-          {counts[`${color} out`] ?? 0}
+          {color}: in {counts[`${color} in`] ?? 0}, out {counts[`${color} out`] ?? 0}
         </Text>
       ))}
     </View>

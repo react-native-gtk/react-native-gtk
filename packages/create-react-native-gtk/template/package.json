@@ -6,7 +6,8 @@
     "gtk": "react-native run-gtk",
     "build": "react-native build-gtk",
     "start": "react-native start",
-    "typecheck": "generate-route-types && tsc"
+    "typecheck": "generate-route-types && tsc",
+    "format": "oxfmt"
   },
   "dependencies": {
     "@react-native-gtk/adwaita": "0.0.0-react-native-gtk",
@@ -27,6 +28,7 @@
     "@react-native/metro-config": "0.88.1",
     "@react-native/typescript-config": "0.88.1",
     "@types/react": "^19.2.0",
+    "oxfmt": "0.75.0",
     "typescript": "^6.0.3"
   }
 }

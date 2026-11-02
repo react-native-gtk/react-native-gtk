@@ -19,9 +19,7 @@ const dynamic = segment =>
 function routeFileName(file) {
   const base = file.replace(/\.[jt]sx?$/, '');
   const platform = base.match(/\.(gtk|ios|android|web|native)$/)?.[1];
-  return platform != null && platform !== 'gtk'
-    ? null
-    : base.replace(/\.gtk$/, '');
+  return platform != null && platform !== 'gtk' ? null : base.replace(/\.gtk$/, '');
 }
 
 // A shared group, `(a,b)`, is each of its groups.
@@ -45,9 +43,7 @@ function pages(directory, segments = []) {
     if (entry.isDirectory()) {
       if (!entry.name.startsWith('+')) {
         for (const part of expand(entry.name)) {
-          found.push(
-            ...pages(path.join(directory, entry.name), [...segments, part]),
-          );
+          found.push(...pages(path.join(directory, entry.name), [...segments, part]));
         }
       }
     } else if (/\.[jt]sx?$/.test(entry.name) && !entry.name.endsWith('.d.ts')) {
@@ -74,9 +70,7 @@ const literal = segment => segment.replace(/[\\`$]/g, '\\$&');
 const hrefOf = segments =>
   `\`/${segments
     .map(segment =>
-      catchAll(segment) != null || dynamic(segment) != null
-        ? '${string}'
-        : literal(segment),
+      catchAll(segment) != null || dynamic(segment) != null ? '${string}' : literal(segment),
     )
     .join('/')}\``;
 
@@ -85,9 +79,7 @@ function paramsOf(segments) {
     if (catchAll(segment) != null) {
       return [`${JSON.stringify(catchAll(segment))}: string[]`];
     }
-    return dynamic(segment) != null
-      ? [`${JSON.stringify(dynamic(segment))}: string`]
-      : [];
+    return dynamic(segment) != null ? [`${JSON.stringify(dynamic(segment))}: string`] : [];
   });
   return `{${params.join('; ')}}`;
 }

@@ -33,17 +33,11 @@ if (kit == null) {
 }
 
 const iconName = (file: string) =>
-  path
-    .basename(file, '.svg')
-    .replace(/[□△○⨯]/g, symbol => SYMBOLS[symbol]);
+  path.basename(file, '.svg').replace(/[□△○⨯]/g, symbol => SYMBOLS[symbol]);
 
 function componentName(name: string) {
-  const words = name
-    .replace(/^\d\w*/, digits => LEADING_DIGITS[digits] ?? '')
-    .split('-');
-  const pascal = words
-    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-    .join('');
+  const words = name.replace(/^\d\w*/, digits => LEADING_DIGITS[digits] ?? '').split('-');
+  const pascal = words.map(word => word.charAt(0).toUpperCase() + word.slice(1)).join('');
   if (!/^[A-Z][A-Za-z0-9]*$/.test(pascal)) {
     throw new Error(`The icon ${name} has no component name: ${pascal}`);
   }
@@ -74,12 +68,7 @@ const removeDefsExtensions = {
 function strip(svg: string) {
   return optimize(svg, {
     multipass: false,
-    plugins: [
-      'removeMetadata',
-      'removeEditorsNSData',
-      removeDefsExtensions,
-      'removeUnusedNS',
-    ],
+    plugins: ['removeMetadata', 'removeEditorsNSData', removeDefsExtensions, 'removeUnusedNS'],
   }).data;
 }
 
@@ -93,11 +82,9 @@ function compile(name: string, svg: string) {
     path.join(work, 'icon.gresource.xml'),
     `<gresources><gresource prefix="${RESOURCE_PREFIX}"><file compressed="true">${file}</file></gresource></gresources>`,
   );
-  execFileSync(
-    'glib-compile-resources',
-    ['--target=icon.gresource', 'icon.gresource.xml'],
-    {cwd: work},
-  );
+  execFileSync('glib-compile-resources', ['--target=icon.gresource', 'icon.gresource.xml'], {
+    cwd: work,
+  });
   fs.rmSync(path.join(work, file));
   return fs.readFileSync(path.join(work, 'icon.gresource')).toString('base64');
 }
@@ -126,7 +113,10 @@ for (const file of files) {
   const svg = fs.readFileSync(path.join(kit, 'icons', file), 'utf8');
   const keywords = decodeEntities(svg.match(/<rdf:li>([^<]*)<\/rdf:li>/)?.[1] ?? '');
   const states =
-    svg.match(/gpa:state-names="([^"]*)"/)?.[1].split(/\s+/).filter(Boolean) ?? [];
+    svg
+      .match(/gpa:state-names="([^"]*)"/)?.[1]
+      .split(/\s+/)
+      .filter(Boolean) ?? [];
   // Each on its own, for what imports only the icons it uses (babel.js).
   fs.writeFileSync(
     path.join(MODULES, `${name}.js`),
@@ -177,10 +167,7 @@ ${icons
 );
 
 // To search them, by what they show.
-fs.writeFileSync(
-  path.join(PACKAGE, 'icons.json'),
-  `${JSON.stringify(icons, null, 1)}\n`,
-);
+fs.writeFileSync(path.join(PACKAGE, 'icons.json'), `${JSON.stringify(icons, null, 1)}\n`);
 
 fs.copyFileSync(path.join(kit, 'COPYING.md'), path.join(PACKAGE, 'LICENSE-icons.md'));
 

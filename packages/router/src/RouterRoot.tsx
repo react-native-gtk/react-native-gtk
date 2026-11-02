@@ -46,8 +46,7 @@ export function RouterRoot({context, initialHref = '/'}: Props) {
     store.initial = initial;
     return {
       Root: routeComponent(tree),
-      state:
-        initial.length > 0 ? initialState(initial, tree.anchor()) : undefined,
+      state: initial.length > 0 ? initialState(initial, tree.anchor()) : undefined,
     };
   }, [context, initialHref]);
   return (

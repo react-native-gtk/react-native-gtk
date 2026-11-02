@@ -138,12 +138,7 @@ function installsHere(entry) {
 function installedPackages(root, packages) {
   const installed = new Map();
   for (const [location, entry] of Object.entries(packages)) {
-    if (
-      location === '' ||
-      entry.inBundle ||
-      entry.extraneous ||
-      !installsHere(entry)
-    ) {
+    if (location === '' || entry.inBundle || entry.extraneous || !installsHere(entry)) {
       continue;
     }
     if (entry.link || entry.resolved == null) {
@@ -255,10 +250,7 @@ function nodeModulesModule(root, name, installed, locations) {
   return {
     name,
     buildsystem: 'simple',
-    sources: [
-      ...sources,
-      {type: 'script', 'dest-filename': 'install-packages.sh', commands},
-    ],
+    sources: [...sources, {type: 'script', 'dest-filename': 'install-packages.sh', commands}],
     'build-commands': ['sh install-packages.sh'],
   };
 }
@@ -324,9 +316,7 @@ function flatpakManifest(root, project, dependencies = {}) {
     }
   }
   const hostPackages = withDependencies(installed, roots);
-  const otherPackages = [...installed.keys()].filter(
-    location => !hostPackages.has(location),
-  );
+  const otherPackages = [...installed.keys()].filter(location => !hostPackages.has(location));
   return {
     ...manifestBase(project.applicationId),
     command: project.name,
@@ -337,10 +327,7 @@ function flatpakManifest(root, project, dependencies = {}) {
       nodeModulesModule(root, PACKAGES_MODULE, installed, hostPackages),
       ...(usesPrebuilt ? [] : [hostModule()]),
       nodeModulesModule(root, APP_PACKAGES_MODULE, installed, otherPackages),
-      appModule(
-        project.name,
-        usesPrebuilt ? `${BUILD_ROOT}/${prebuiltLocation}` : BUILD_PREBUILT,
-      ),
+      appModule(project.name, usesPrebuilt ? `${BUILD_ROOT}/${prebuiltLocation}` : BUILD_PREBUILT),
     ],
   };
 }
@@ -370,11 +357,7 @@ const sdkDirManifest = (id, name, modules = []) => ({
  * @param {Record<string, any>} dependencies
  */
 function developmentManifest(project, id, dependencies) {
-  return sdkDirManifest(
-    id,
-    project.name,
-    packageModules(dependencies, reservedModules(project)),
-  );
+  return sdkDirManifest(id, project.name, packageModules(dependencies, reservedModules(project)));
 }
 
 module.exports = {

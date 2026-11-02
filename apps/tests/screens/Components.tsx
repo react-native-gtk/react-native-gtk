@@ -62,15 +62,9 @@ export default function Components() {
       <View style={[styles.button, {top: 120}]}>
         <Button title="Colored" color="#e01b24" onPress={() => {}} />
       </View>
-      <Pressable
-        style={styles.pressable}
-        hitSlop={20}
-        onPress={() => setPresses(n => n + 1)}
-      />
+      <Pressable style={styles.pressable} hitSlop={20} onPress={() => setPresses(n => n + 1)} />
       <Text style={[styles.line, {top: 168}]}>Presses: {presses}</Text>
-      <Text style={[styles.line, {top: 192}]}>
-        Throw when accessed: {throwing.join(', ')}
-      </Text>
+      <Text style={[styles.line, {top: 192}]}>Throw when accessed: {throwing.join(', ')}</Text>
       <Text style={[styles.line, {top: 216}]}>Clipboard: {clipboard}</Text>
       <View style={styles.others}>
         <SafeAreaView style={styles.box} />

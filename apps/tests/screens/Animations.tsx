@@ -79,9 +79,7 @@ export default function Animations() {
               ]}
             />
           </View>
-          <Text style={styles.body}>
-            {timingFinished ? 'Timing ended' : 'Timing'}
-          </Text>
+          <Text style={styles.body}>{timingFinished ? 'Timing ended' : 'Timing'}</Text>
         </View>
         <View style={styles.row}>
           <View style={styles.track}>
@@ -126,17 +124,12 @@ export default function Animations() {
               style={[
                 styles.box,
                 {
-                  transform: [
-                    {translateX: moved(sequenceMove)},
-                    {rotate: turned(sequenceTurn)},
-                  ],
+                  transform: [{translateX: moved(sequenceMove)}, {rotate: turned(sequenceTurn)}],
                 },
               ]}
             />
           </View>
-          <Text style={styles.body}>
-            {sequenceFinished ? 'Sequence ended' : 'Sequence'}
-          </Text>
+          <Text style={styles.body}>{sequenceFinished ? 'Sequence ended' : 'Sequence'}</Text>
         </View>
         <View style={styles.row}>
           <Pressable
@@ -150,32 +143,25 @@ export default function Animations() {
             style={styles.button}>
             <Text style={styles.buttonLabel}>Turn</Text>
           </Pressable>
-          <Animated.View
-            style={[styles.box, {transform: [{rotate: turned(press)}]}]}
-          />
+          <Animated.View style={[styles.box, {transform: [{rotate: turned(press)}]}]} />
         </View>
         <Text style={styles.body}>
           Native module:{' '}
-          {TurboModuleRegistry.get('NativeAnimatedModule') != null
-            ? 'available'
-            : 'missing'}
+          {TurboModuleRegistry.get('NativeAnimatedModule') != null ? 'available' : 'missing'}
         </Text>
       </View>
       <View style={styles.rightColumn}>
         <Pressable
-          onPress={() =>
-            scrollViewRef.current?.scrollTo({y: TRAVEL, animated: false})
-          }
+          onPress={() => scrollViewRef.current?.scrollTo({y: TRAVEL, animated: false})}
           style={[styles.button, styles.wideButton]}>
           <Text style={styles.buttonLabel}>Scroll to 160</Text>
         </Pressable>
         <Animated.ScrollView
           ref={scrollViewRef}
           style={styles.list}
-          onScroll={Animated.event(
-            [{nativeEvent: {contentOffset: {y: scrollY}}}],
-            {useNativeDriver: true},
-          )}
+          onScroll={Animated.event([{nativeEvent: {contentOffset: {y: scrollY}}}], {
+            useNativeDriver: true,
+          })}
           scrollEventThrottle={16}>
           {ROWS.map(row => (
             <View key={row} style={styles.listRow}>

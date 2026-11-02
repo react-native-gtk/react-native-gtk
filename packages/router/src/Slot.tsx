@@ -32,14 +32,12 @@ function SlotNavigator({
   return render(descriptors[state.routes[state.index].key].render());
 }
 
-const createSlotNavigator = createNavigatorFactory(
-  SlotNavigator,
-) as () => TypedNavigator<NavigatorTypeBagBase, StaticConfig<any>>;
+const createSlotNavigator = createNavigatorFactory(SlotNavigator) as () => TypedNavigator<
+  NavigatorTypeBagBase,
+  StaticConfig<any>
+>;
 
 // Where a layout shows its screen in focus, around what it renders itself.
-export const Slot = withLayoutContext<
-  {children?: ReactNode; initialRouteName?: string},
-  {}
->(
+export const Slot = withLayoutContext<{children?: ReactNode; initialRouteName?: string}, {}>(
   createSlotNavigator() as never,
 );

@@ -12,8 +12,7 @@ const {fail} = require('./fail');
 
 // What GApplication accepts as an application ID: two or more elements,
 // separated by dots, none starting with a digit.
-const APPLICATION_ID =
-  /^[A-Za-z_-][A-Za-z0-9_-]*(\.[A-Za-z_-][A-Za-z0-9_-]*)+$/;
+const APPLICATION_ID = /^[A-Za-z_-][A-Za-z0-9_-]*(\.[A-Za-z_-][A-Za-z0-9_-]*)+$/;
 
 // The sizes app.json's `gtk.window` may give, in logical pixels.
 const WINDOW_SIZES = ['width', 'height', 'minimumWidth', 'minimumHeight'];
@@ -27,8 +26,7 @@ function appName(projectRoot) {
       return name;
     }
   }
-  return JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'))
-    .name;
+  return JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8')).name;
 }
 
 /**
@@ -53,10 +51,7 @@ function projectConfig(projectRoot) {
     : {};
   const applicationId = appJson.gtk?.applicationId ?? null;
   if (applicationId != null && !APPLICATION_ID.test(applicationId)) {
-    fail(
-      `${appJsonPath}: ${applicationId} is no application ID, such as ` +
-        'org.example.MyApp.',
-    );
+    fail(`${appJsonPath}: ${applicationId} is no application ID, such as ` + 'org.example.MyApp.');
   }
   const flatpak = appJson.gtk?.flatpak ?? {};
   for (const [key, value] of Object.entries(flatpak)) {
@@ -71,8 +66,7 @@ function projectConfig(projectRoot) {
   for (const [key, value] of Object.entries(window)) {
     if (!WINDOW_SIZES.includes(key)) {
       fail(
-        `${appJsonPath}: gtk.window has ${key}, which is none of ` +
-          `${WINDOW_SIZES.join(', ')}.`,
+        `${appJsonPath}: gtk.window has ${key}, which is none of ` + `${WINDOW_SIZES.join(', ')}.`,
       );
     }
     if (!Number.isInteger(value) || value <= 0) {
@@ -122,7 +116,9 @@ function packageFlatpak(root, {modules = [], finishArgs = []}) {
   return {
     modules: modules.map(module => {
       if (module.modules != null) {
-        fail(`${root}/react-native.config.js: list the Flatpak module ${module.name}'s modules next to it.`);
+        fail(
+          `${root}/react-native.config.js: list the Flatpak module ${module.name}'s modules next to it.`,
+        );
       }
       return {
         ...module,
@@ -175,9 +171,7 @@ function dependencyConfig(root, params) {
     );
   }
   const sourceDir = path.join(root, params.sourceDir ?? 'gtk');
-  const packageJson = JSON.parse(
-    fs.readFileSync(path.join(root, 'package.json'), 'utf8'),
-  );
+  const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   return {
     sourceDir,
     cmakeTarget: params.cmakeTarget,

@@ -24,8 +24,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 const option = (name: string, fallback: string) =>
-  process.argv.find(arg => arg.startsWith(`--${name}=`))?.split('=')[1] ??
-  fallback;
+  process.argv.find(arg => arg.startsWith(`--${name}=`))?.split('=')[1] ?? fallback;
 
 type Scenario = {
   name: string;
@@ -54,9 +53,7 @@ const ALL_SCENARIOS: Scenario[] = [
 ];
 
 const only = option('only', '');
-const SCENARIOS = ALL_SCENARIOS.filter(
-  scenario => only === '' || scenario.name.includes(only),
-);
+const SCENARIOS = ALL_SCENARIOS.filter(scenario => only === '' || scenario.name.includes(only));
 
 const PORT = 48090;
 const IDLE_MS = 5000;
@@ -73,9 +70,9 @@ const median = (values: number[]) =>
 function memoryMb(pid: number) {
   const read = (file: string, key: string) =>
     Number(
-      fs.readFileSync(`/proc/${pid}/${file}`, 'utf8').match(
-        new RegExp(`^${key}:\\s+(\\d+)`, 'm'),
-      )?.[1],
+      fs
+        .readFileSync(`/proc/${pid}/${file}`, 'utf8')
+        .match(new RegExp(`^${key}:\\s+(\\d+)`, 'm'))?.[1],
     ) / 1024;
   return read('smaps_rollup', 'Pss');
 }
@@ -129,35 +126,24 @@ const ascending = (a: number, b: number) => a - b;
 // rate is what it can do at most. A frame's own time says nothing of how long it
 // took to reach the screen, as GDK predicts it from the frames before.
 function frameResults(framesFile: string): Result {
-  const [first, ...lines] = fs
-    .readFileSync(framesFile, 'utf8')
-    .trim()
-    .split('\n');
+  const [first, ...lines] = fs.readFileSync(framesFile, 'utf8').trim().split('\n');
   const frames = lines.map(line => {
-    const [counter, frameTime, presentationTime, refreshInterval] = line
-      .split(' ')
-      .map(Number);
+    const [counter, frameTime, presentationTime, refreshInterval] = line.split(' ').map(Number);
     return {counter, frameTime, presentationTime, refreshInterval};
   });
   const presented = frames.filter(frame => frame.presentationTime > 0);
   const gapsInOrder = presented
     .slice(1)
-    .map(
-      (frame, index) =>
-        (frame.presentationTime - presented[index].presentationTime) / 1000,
-    );
+    .map((frame, index) => (frame.presentationTime - presented[index].presentationTime) / 1000);
   const gaps = [...gapsInOrder].sort(ascending);
   const worst = gapsInOrder.indexOf(gaps[gaps.length - 1]);
   // A compositor with a variable refresh rate, as Mutter, may not say.
   const refreshMs =
-    percentile(
-      presented.map(frame => frame.refreshInterval).sort(ascending),
-      0.5,
-    ) / 1000 || percentile(gaps, 0.5);
+    percentile(presented.map(frame => frame.refreshInterval).sort(ascending), 0.5) / 1000 ||
+    percentile(gaps, 0.5);
   const span =
     presented.length > 1
-      ? presented[presented.length - 1].presentationTime -
-        presented[0].presentationTime
+      ? presented[presented.length - 1].presentationTime - presented[0].presentationTime
       : 0;
   return {
     framesPainted: frames.length,
@@ -171,16 +157,12 @@ function frameResults(framesFile: string): Result {
     presentGapMax: gaps[gaps.length - 1] ?? 0,
     // How far into the frames it came.
     presentGapMaxAtMs:
-      worst >= 0
-        ? (presented[worst].presentationTime - presented[0].presentationTime) /
-          1000
-        : 0,
+      worst >= 0 ? (presented[worst].presentationTime - presented[0].presentationTime) / 1000 : 0,
     // Gaps of more than one refresh, which a person may see as a stutter.
     stutters: gaps.filter(gap => gap > refreshMs * 1.5).length,
     // Refreshes that showed nothing new, as every one had something to show.
     refreshesMissed: gaps.reduce(
-      (missed, gap) =>
-        missed + (refreshMs > 0 ? Math.max(0, Math.round(gap / refreshMs) - 1) : 0),
+      (missed, gap) => missed + (refreshMs > 0 ? Math.max(0, Math.round(gap / refreshMs) - 1) : 0),
       0,
     ),
   };
@@ -201,10 +183,13 @@ function runScenario(
       stdio: 'ignore',
     });
     const pid = app.pid as number;
-    const timeout = setTimeout(() => {
-      app.kill('SIGKILL');
-      reject(new Error(`${scenario.name} did not finish`));
-    }, 120_000 + (scenario.scrollMs ?? 0));
+    const timeout = setTimeout(
+      () => {
+        app.kill('SIGKILL');
+        reject(new Error(`${scenario.name} did not finish`));
+      },
+      120_000 + (scenario.scrollMs ?? 0),
+    );
     const server = http.createServer((request, response) => {
       let body = '';
       request.on('data', chunk => (body += chunk));
@@ -230,8 +215,7 @@ function runScenario(
           result.memoryMb = memoryMb(pid);
           const before = total(threadCpu(pid));
           await pause(IDLE_MS);
-          result.idleCpuPercent =
-            ((total(threadCpu(pid)) - before) / IDLE_MS) * 100;
+          result.idleCpuPercent = ((total(threadCpu(pid)) - before) / IDLE_MS) * 100;
           if (scenario.scrollMs != null) {
             scrollBefore = threadCpu(pid);
             app.kill('SIGUSR1');
@@ -316,9 +300,7 @@ async function main() {
     GSETTINGS_BACKEND: 'memory',
     GTK_A11Y: 'none',
     BENCHMARK_FRAMES: path.join(home, 'frames'),
-    ...Object.fromEntries(
-      Object.entries(process.env).filter(([key]) => key.startsWith('RNGTK_')),
-    ),
+    ...Object.fromEntries(Object.entries(process.env).filter(([key]) => key.startsWith('RNGTK_'))),
   };
   const report: Record<string, Result> = {};
   try {
@@ -326,13 +308,7 @@ async function main() {
       const results: Result[] = [];
       for (let run = 0; run < runs; run++) {
         results.push(
-          await runScenario(
-            executable,
-            scenario,
-            env,
-            env.BENCHMARK_FRAMES,
-            executableArguments,
-          ),
+          await runScenario(executable, scenario, env, env.BENCHMARK_FRAMES, executableArguments),
         );
         await pause(300);
       }
@@ -347,9 +323,7 @@ async function main() {
       report[scenario.name] = Object.fromEntries(
         [...keys].map(key => {
           const values = results.map(result => result[key] ?? 0);
-          const value = WORST_OF_RUNS.has(key)
-            ? Math.max(...values)
-            : median(values);
+          const value = WORST_OF_RUNS.has(key) ? Math.max(...values) : median(values);
           return [key, Math.round(value * 10) / 10];
         }),
       );

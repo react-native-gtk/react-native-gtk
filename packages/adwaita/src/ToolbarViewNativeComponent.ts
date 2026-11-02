@@ -7,15 +7,9 @@ import {
 
 export interface NativeProps extends ViewProps {
   // How the top bars stand out from the content, as AdwToolbarStyle says.
-  topBarStyle?: CodegenTypes.WithDefault<
-    'flat' | 'raised' | 'raised-border',
-    'flat'
-  >;
+  topBarStyle?: CodegenTypes.WithDefault<'flat' | 'raised' | 'raised-border', 'flat'>;
   // How the bottom bars stand out from the content.
-  bottomBarStyle?: CodegenTypes.WithDefault<
-    'flat' | 'raised' | 'raised-border',
-    'flat'
-  >;
+  bottomBarStyle?: CodegenTypes.WithDefault<'flat' | 'raised' | 'raised-border', 'flat'>;
 }
 
 // An AdwToolbarView: its children are its top bars, its content (one

@@ -100,7 +100,4 @@ export type AdwaitaSidebarDescriptor = Descriptor<
   RouteProp<ParamListBase>
 >;
 
-export type AdwaitaSidebarDescriptorMap = Record<
-  string,
-  AdwaitaSidebarDescriptor
->;
+export type AdwaitaSidebarDescriptorMap = Record<string, AdwaitaSidebarDescriptor>;

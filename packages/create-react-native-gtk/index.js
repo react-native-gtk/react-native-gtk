@@ -102,12 +102,8 @@ function parseArguments(args) {
   }
   const problem =
     (options.name != null ? nameProblem(options.name) : undefined) ??
-    (options.displayName != null
-      ? displayNameProblem(options.displayName)
-      : undefined) ??
-    (options.applicationId != null
-      ? applicationIdProblem(options.applicationId)
-      : undefined);
+    (options.displayName != null ? displayNameProblem(options.displayName) : undefined) ??
+    (options.applicationId != null ? applicationIdProblem(options.applicationId) : undefined);
   if (problem != null) {
     fail(problem);
   }
@@ -252,16 +248,13 @@ function runQuietly(prompts, title, command, args, cwd) {
       fail(`${output}\n${command} ${args.join(' ')} failed: ${problem}`);
     };
     child.on('error', error => finished(error.message));
-    child.on('close', code =>
-      finished(code === 0 ? undefined : `it exited with ${code}`),
-    );
+    child.on('close', code => finished(code === 0 ? undefined : `it exited with ${code}`));
   });
 }
 
 async function main() {
   const parsed = parseArguments(process.argv.slice(2));
-  const interactive =
-    !parsed.yes && process.stdin.isTTY === true && process.stdout.isTTY === true;
+  const interactive = !parsed.yes && process.stdin.isTTY === true && process.stdout.isTTY === true;
   if (!interactive && parsed.name == null && !parsed.yes) {
     fail(USAGE);
   }
@@ -277,9 +270,7 @@ async function main() {
   if (problem != null) {
     fail(problem);
   }
-  const {version} = JSON.parse(
-    fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'),
-  );
+  const {version} = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
   createdDirectory = directory;
   copyTemplate(TEMPLATE_DIR, directory, [
     ['Hello World', options.displayName],
@@ -293,17 +284,9 @@ async function main() {
       // With npm, whatever ran this, as an app's Flatpak builds from its
       // package-lock.json.
       ['Installing its dependencies', 'npm', ['install']],
-      [
-        'Adding its GTK project',
-        'npx',
-        ['--no-install', 'react-native', 'init-gtk'],
-      ],
+      ['Adding its GTK project', 'npx', ['--no-install', 'react-native', 'init-gtk']],
       // So that an editor knows the routes before the app first runs.
-      [
-        'Finding its routes',
-        'npx',
-        ['--no-install', 'generate-route-types'],
-      ],
+      ['Finding its routes', 'npx', ['--no-install', 'generate-route-types']],
     ];
     for (const [title, command, args] of steps) {
       if (interactive) {

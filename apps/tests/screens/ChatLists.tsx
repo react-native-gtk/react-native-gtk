@@ -1,12 +1,5 @@
 import {type RefObject, useCallback, useRef, useState} from 'react';
-import {
-  FlatList,
-  type FlatListProps,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import {FlatList, type FlatListProps, Pressable, StyleSheet, Text, View} from 'react-native';
 
 type Message = {id: number; lines: number};
 
@@ -14,7 +7,7 @@ type Message = {id: number; lines: number};
 // bubble with 8 of padding, and 4 between messages.
 const message = (id: number): Message => ({
   id,
-  lines: 1 + (Math.abs(id) * 7) % 4,
+  lines: 1 + ((Math.abs(id) * 7) % 4),
 });
 // From `first` to `last`, the oldest first.
 const messages = (first: number, last: number) =>
@@ -22,13 +15,7 @@ const messages = (first: number, last: number) =>
 
 const keyOf = (item: Message) => String(item.id);
 
-function Bubble({
-  item,
-  onPress,
-}: {
-  item: Message;
-  onPress: (id: number) => void;
-}) {
+function Bubble({item, onPress}: {item: Message; onPress: (id: number) => void}) {
   return (
     <Pressable focusable onPress={() => onPress(item.id)} style={styles.bubble}>
       <Text style={styles.text}>
@@ -68,9 +55,7 @@ export default function ChatLists() {
     setReadouts(current => ({...current, [label]: String(Math.round(offset))}));
   return (
     <View style={styles.screen}>
-      <Pressable
-        onPress={() => setNewest(current => current + 1)}
-        style={styles.button}>
+      <Pressable onPress={() => setNewest(current => current + 1)} style={styles.button}>
         <Text style={styles.text}>New message</Text>
       </Pressable>
       <Pressable
@@ -84,8 +69,8 @@ export default function ChatLists() {
         <Text style={styles.text}>To newest</Text>
       </Pressable>
       <Text style={[styles.readout, {left: 280}]}>
-        Inverted at {readouts.inverted ?? 0}, normal at {readouts.normal ?? 0},
-        oldest {oldest}, newest {newest}, pressed {pressed}
+        Inverted at {readouts.inverted ?? 0}, normal at {readouts.normal ?? 0}, oldest {oldest},
+        newest {newest}, pressed {pressed}
       </Text>
       <Chat
         left={24}
@@ -152,11 +137,9 @@ function Chat({
         }
       }}
       onScroll={event => {
-        const {contentOffset, contentSize, layoutMeasurement} =
-          event.nativeEvent;
+        const {contentOffset, contentSize, layoutMeasurement} = event.nativeEvent;
         onOffset(contentOffset.y);
-        atEnd.current =
-          contentOffset.y + layoutMeasurement.height >= contentSize.height - 4;
+        atEnd.current = contentOffset.y + layoutMeasurement.height >= contentSize.height - 4;
       }}
     />
   );

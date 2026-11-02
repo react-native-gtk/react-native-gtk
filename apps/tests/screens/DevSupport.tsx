@@ -19,8 +19,7 @@ interface DevLoadingView extends TurboModule {
   ): void;
   hide(): void;
 }
-const devLoadingView =
-  TurboModuleRegistry.get<DevLoadingView>('DevLoadingView');
+const devLoadingView = TurboModuleRegistry.get<DevLoadingView>('DevLoadingView');
 
 // Buttons, 200 by 48, from (24, 24), 64 apart, for what React Native shows in
 // development: a warning, an error and an uncaught error, which LogBox
@@ -28,14 +27,8 @@ const devLoadingView =
 export default function DevSupport() {
   return (
     <View style={styles.screen}>
-      <Button
-        label="Warn"
-        onPress={() => console.warn('A warning from the test')}
-      />
-      <Button
-        label="Log an error"
-        onPress={() => console.error('An error from the test')}
-      />
+      <Button label="Warn" onPress={() => console.warn('A warning from the test')} />
+      <Button label="Log an error" onPress={() => console.error('An error from the test')} />
       <Button
         label="Throw"
         onPress={() => {

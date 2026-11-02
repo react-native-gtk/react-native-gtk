@@ -2,10 +2,7 @@ import {
   type AdwaitaTabScreenProps,
   createAdwaitaTabNavigator,
 } from '@react-native-gtk/adwaita-navigation';
-import {
-  NavigationContainer,
-  useNavigationState,
-} from '@react-navigation/native';
+import {NavigationContainer, useNavigationState} from '@react-navigation/native';
 import {createContext, useContext, useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 
@@ -64,9 +61,7 @@ export default function TabsScreen() {
         </Tab.Navigator>
       </NavigationContainer>
       {prevented && (
-        <Text style={[styles.text, styles.prevented]}>
-          Prevented switching to the archive
-        </Text>
+        <Text style={[styles.text, styles.prevented]}>Prevented switching to the archive</Text>
       )}
     </Locked.Provider>
   );
@@ -77,9 +72,7 @@ function InboxScreen(_: AdwaitaTabScreenProps<ParamList, 'Inbox'>) {
   return (
     <View style={styles.content}>
       <Pressable onPress={() => setLocked(!locked)} style={styles.button}>
-        <Text style={styles.text}>
-          {locked ? 'Allow archive' : 'Lock archive'}
-        </Text>
+        <Text style={styles.text}>{locked ? 'Allow archive' : 'Lock archive'}</Text>
       </Pressable>
       <Focused />
     </View>
@@ -95,9 +88,7 @@ function MailScreen() {
 }
 
 function Focused() {
-  const focused = useNavigationState(
-    state => state.routes[state.index].name,
-  );
+  const focused = useNavigationState(state => state.routes[state.index].name);
   return <Text style={styles.text}>Focused: {focused}</Text>;
 }
 

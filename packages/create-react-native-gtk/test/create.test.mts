@@ -53,11 +53,7 @@ function inTerminal(args: string[], script: [string, string][]) {
   const cwd = fs.mkdtempSync(path.join(root, 'terminal-'));
   const result = spawnSync(
     'python3',
-    [
-      '-c',
-      TERMINAL,
-      JSON.stringify([['node', CREATE, '--no-install', ...args], script]),
-    ],
+    ['-c', TERMINAL, JSON.stringify([['node', CREATE, '--no-install', ...args], script])],
     {cwd, encoding: 'utf8', env: {...process.env, TERM: 'xterm-256color'}},
   );
   return {cwd, output: result.stdout, status: result.status};
@@ -76,13 +72,11 @@ function withoutTerminal(args: string[]) {
 const appJson = (cwd: string, name: string) =>
   JSON.parse(fs.readFileSync(path.join(cwd, name, 'app.json'), 'utf8'));
 
-const applicationId = (cwd: string, name: string) =>
-  appJson(cwd, name).gtk.applicationId;
+const applicationId = (cwd: string, name: string) => appJson(cwd, name).gtk.applicationId;
 
 const displayName = (cwd: string, name: string) => appJson(cwd, name).displayName;
 
-const hasPython =
-  spawnSync('python3', ['--version'], {stdio: 'ignore'}).status === 0;
+const hasPython = spawnSync('python3', ['--version'], {stdio: 'ignore'}).status === 0;
 
 describe('in a terminal', {skip: !hasPython}, () => {
   it("asks for the project's name, the app's name and the application ID", () => {
@@ -181,10 +175,7 @@ describe('without a terminal', () => {
 
   it('leaves nothing of the template in what it names', () => {
     const {cwd} = withoutTerminal(['photo-album']);
-    const manifest = fs.readFileSync(
-      path.join(cwd, 'photo-album/package.json'),
-      'utf8',
-    );
+    const manifest = fs.readFileSync(path.join(cwd, 'photo-album/package.json'), 'utf8');
     assert.equal(JSON.parse(manifest).name, 'photo-album');
     const files = fs.readdirSync(path.join(cwd, 'photo-album'), {
       recursive: true,
@@ -194,11 +185,7 @@ describe('without a terminal', () => {
     for (const file of files) {
       const full = path.join(cwd, 'photo-album', file);
       if (fs.statSync(full).isFile()) {
-        assert.doesNotMatch(
-          fs.readFileSync(full, 'utf8'),
-          /hello[- ]?world/i,
-          file,
-        );
+        assert.doesNotMatch(fs.readFileSync(full, 'utf8'), /hello[- ]?world/i, file);
       }
     }
   });
@@ -212,10 +199,7 @@ describe('without a terminal', () => {
 
   it('refuses what it cannot use', () => {
     assert.match(withoutTerminal(['1 bad']).stderr, /can't name a project/);
-    assert.match(
-      withoutTerminal(['Notes', '--display-name= ']).stderr,
-      /needs a name people see/,
-    );
+    assert.match(withoutTerminal(['Notes', '--display-name= ']).stderr, /needs a name people see/);
     assert.match(
       withoutTerminal(['Notes', '--application-id=nodots']).stderr,
       /is no application ID/,

@@ -127,9 +127,7 @@ async function buildFlatpak(ctx, options) {
       '--force-clean',
       '--ccache',
       `--state-dir=${builderDir}`,
-      ...(options.output === 'bundle'
-        ? [`--repo=${repo}`]
-        : ['--user', '--install']),
+      ...(options.output === 'bundle' ? [`--repo=${repo}`] : ['--user', '--install']),
       path.join(builderDir, 'app'),
       manifestPath,
     ],
@@ -140,15 +138,7 @@ async function buildFlatpak(ctx, options) {
   }
   if (options.output === 'bundle') {
     const bundle = path.join(outputDir, `${project.name}.flatpak`);
-    if (
-      !run(
-        'build-bundle',
-        `--runtime-repo=${FLATHUB}`,
-        repo,
-        bundle,
-        project.applicationId,
-      )
-    ) {
+    if (!run('build-bundle', `--runtime-repo=${FLATHUB}`, repo, bundle, project.applicationId)) {
       fail('Writing the bundle failed: see above.');
     }
     console.log(`Wrote ${path.relative(ctx.root, bundle)}.`);

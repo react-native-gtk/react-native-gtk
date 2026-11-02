@@ -27,10 +27,7 @@ export default function Focus() {
     // Read as the event is dispatched, which clears currentTarget after.
     const add = (event: FocusEvent | BlurEvent, type: string) => {
       const own = event.target === event.currentTarget;
-      setEvents(current => [
-        ...current,
-        `${name} ${type}${own ? '' : ', from inside'}`,
-      ]);
+      setEvents(current => [...current, `${name} ${type}${own ? '' : ', from inside'}`]);
       return own;
     };
     return {
@@ -67,10 +64,7 @@ export default function Focus() {
           {...log('Four')}
         />
       </View>
-      <View
-        ref={notFocusable}
-        style={box('Not focusable', 360)}
-        {...log('Not focusable')}>
+      <View ref={notFocusable} style={box('Not focusable', 360)} {...log('Not focusable')}>
         <Text style={styles.label}>Not focusable</Text>
       </View>
       <Pressable
@@ -84,10 +78,7 @@ export default function Focus() {
         focusable={false}
         onPress={() => {
           if (notFocusable.current != null) {
-            AccessibilityInfo.sendAccessibilityEvent(
-              notFocusable.current,
-              'focus',
-            );
+            AccessibilityInfo.sendAccessibilityEvent(notFocusable.current, 'focus');
           }
         }}
         style={[styles.button, {left: 248}]}>

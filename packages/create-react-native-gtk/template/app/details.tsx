@@ -4,8 +4,7 @@ export default function Details() {
   return (
     <View style={styles.screen}>
       <Text style={styles.body}>
-        This page is a native libadwaita page. Go back with the header bar's
-        button.
+        This page is a native libadwaita page. Go back with the header bar's button.
       </Text>
     </View>
   );

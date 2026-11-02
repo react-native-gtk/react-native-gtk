@@ -18,6 +18,4 @@ export interface NativeProps extends ViewProps {
 }
 
 // A GtkSvgWidget. The host's SvgComponentView has its props.
-export default codegenNativeComponent<NativeProps>(
-  'GtkSvg',
-) as HostComponent<NativeProps>;
+export default codegenNativeComponent<NativeProps>('GtkSvg') as HostComponent<NativeProps>;

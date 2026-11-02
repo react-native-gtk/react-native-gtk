@@ -2,11 +2,7 @@ import {
   type AdwaitaStackScreenProps,
   createAdwaitaStackNavigator,
 } from '@react-native-gtk/adwaita-navigation';
-import {
-  NavigationContainer,
-  useNavigationState,
-  usePreventRemove,
-} from '@react-navigation/native';
+import {NavigationContainer, useNavigationState, usePreventRemove} from '@react-navigation/native';
 import {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 
@@ -54,38 +50,27 @@ export default function StackScreen() {
 function HomeScreen({navigation}: AdwaitaStackScreenProps<ParamList, 'Home'>) {
   return (
     <View style={styles.content}>
-      <Button
-        label="Open note 1"
-        onPress={() => navigation.navigate('Note', {id: 1})}
-      />
+      <Button label="Open note 1" onPress={() => navigation.navigate('Note', {id: 1})} />
       <Routes />
     </View>
   );
 }
 
-function NoteScreen({
-  navigation,
-  route,
-}: AdwaitaStackScreenProps<ParamList, 'Note'>) {
+function NoteScreen({navigation, route}: AdwaitaStackScreenProps<ParamList, 'Note'>) {
   const {id} = route.params;
   const [locked, setLocked] = useState(false);
   const [prevented, setPrevented] = useState(false);
   usePreventRemove(locked, () => setPrevented(true));
   return (
     <View style={styles.content}>
-      <Button
-        label={`Open note ${id + 1}`}
-        onPress={() => navigation.push('Note', {id: id + 1})}
-      />
+      <Button label={`Open note ${id + 1}`} onPress={() => navigation.push('Note', {id: id + 1})} />
       <Button label="Go back" onPress={() => navigation.goBack()} />
       <Button
         label={locked ? 'Allow going back' : 'Prevent going back'}
         onPress={() => setLocked(current => !current)}
       />
       <Routes />
-      <Text style={styles.text}>
-        Prevented going back: {prevented ? 'yes' : 'no'}
-      </Text>
+      <Text style={styles.text}>Prevented going back: {prevented ? 'yes' : 'no'}</Text>
     </View>
   );
 }

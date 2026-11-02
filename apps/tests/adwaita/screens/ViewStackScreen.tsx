@@ -27,21 +27,14 @@ export default function ViewStackScreen() {
         label={follow ? 'Ignore switches' : 'Follow switches'}
         onPress={() => setFollow(current => !current)}
       />
-      <Button
-        label={bar ? 'Hide bar' : 'Show bar'}
-        onPress={() => setBar(current => !current)}
-      />
+      <Button label={bar ? 'Hide bar' : 'Show bar'} onPress={() => setBar(current => !current)} />
       <Text style={styles.text}>{title}</Text>
       <Text style={styles.text}>Switched to: {switched}</Text>
     </View>
   );
   return (
     <ToolbarView
-      topBar={
-        <HeaderBar
-          titleWidget={<ViewSwitcher stack="mail" policy="wide" />}
-        />
-      }
+      topBar={<HeaderBar titleWidget={<ViewSwitcher stack="mail" policy="wide" />} />}
       bottomBar={<ViewSwitcherBar stack="mail" reveal={bar} />}>
       <ViewStack
         nativeID="mail"
@@ -52,23 +45,13 @@ export default function ViewStackScreen() {
             setPage(name);
           }
         }}>
-        <ViewStackPage
-          name="inbox"
-          title="Inbox"
-          iconName="mail-unread-symbolic"
-          badgeNumber={3}>
+        <ViewStackPage name="inbox" title="Inbox" iconName="mail-unread-symbolic" badgeNumber={3}>
           {content('The inbox')}
         </ViewStackPage>
-        <ViewStackPage
-          name="sent"
-          title="Sent"
-          iconName="document-send-symbolic">
+        <ViewStackPage name="sent" title="Sent" iconName="document-send-symbolic">
           {content('Sent mail')}
         </ViewStackPage>
-        <ViewStackPage
-          name="archive"
-          title="Archive"
-          iconName="folder-symbolic">
+        <ViewStackPage name="archive" title="Archive" iconName="folder-symbolic">
           {content('The archive')}
         </ViewStackPage>
       </ViewStack>

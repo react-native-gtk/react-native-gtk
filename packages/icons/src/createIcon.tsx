@@ -1,10 +1,7 @@
 import {addIconToTheme, registerIcon, Svg} from '@react-native-gtk/gtk/svg';
 import type {ColorValue, ViewProps} from 'react-native';
 
-export type IconProps<State extends string = string> = Omit<
-  ViewProps,
-  'children'
-> & {
+export type IconProps<State extends string = string> = Omit<ViewProps, 'children'> & {
   // Its width and height, 16 by default, the size GNOME's icons are drawn for.
   size?: number;
   // Its color; the text color around it, which follows the theme, without one.

@@ -96,8 +96,7 @@ const styles = StyleSheet.create({
     experimental_backgroundImage: 'linear-gradient(to bottom right, #f6d32d, #26a269)',
   },
   stops: {
-    experimental_backgroundImage:
-      'linear-gradient(#ffffff, #000000 25%, #e01b24, #ffffff 90%)',
+    experimental_backgroundImage: 'linear-gradient(#ffffff, #000000 25%, #e01b24, #ffffff 90%)',
   },
   radial: {experimental_backgroundImage: 'radial-gradient(#ffffff, #1c71d8)'},
   radialAt: {

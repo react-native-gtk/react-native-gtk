@@ -67,9 +67,7 @@ export default function IconsScreen() {
         <Tab.Screen name="Copy" options={{tabBarIcon: EditCopyIcon}}>
           {() => Icons}
         </Tab.Screen>
-        <Tab.Screen
-          name="Search"
-          options={{tabBarIcon: LoupeIcon, tabBarBadge: 3}}>
+        <Tab.Screen name="Search" options={{tabBarIcon: LoupeIcon, tabBarBadge: 3}}>
           {() => null}
         </Tab.Screen>
         {lateTab && (

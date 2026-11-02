@@ -17,10 +17,7 @@ const Component = () => null;
 
 function tree(files: string[], settings: Record<string, object> = {}): RouteNode {
   const modules = new Map(
-    files.map(file => [
-      `./${file}`,
-      {default: Component, unstable_settings: settings[file]},
-    ]),
+    files.map(file => [`./${file}`, {default: Component, unstable_settings: settings[file]}]),
   );
   const context = ((id: string) => modules.get(id)) as unknown as RouteContext;
   context.keys = () => [...modules.keys()];
@@ -49,26 +46,20 @@ const names = (node: RouteNode): unknown[] =>
 
 describe('route tree', () => {
   it('names routes relative to the closest layout', () => {
-    assert.deepEqual(
-      names(tree(['_layout.tsx', 'a/b.tsx', 'c/_layout.tsx', 'c/d/e.tsx'])),
-      ['a/b', ['c', ['d/e']], '+not-found'],
-    );
+    assert.deepEqual(names(tree(['_layout.tsx', 'a/b.tsx', 'c/_layout.tsx', 'c/d/e.tsx'])), [
+      'a/b',
+      ['c', ['d/e']],
+      '+not-found',
+    ]);
   });
 
   it('adds a +not-found only if the root has none', () => {
     assert.deepEqual(names(tree(['index.tsx'])), ['index', '+not-found']);
-    assert.deepEqual(names(tree(['+not-found.tsx', 'index.tsx'])), [
-      'index',
-      '+not-found',
-    ]);
+    assert.deepEqual(names(tree(['+not-found.tsx', 'index.tsx'])), ['index', '+not-found']);
   });
 
   it('allows an index one level above its subroutes', () => {
-    assert.deepEqual(names(tree(['[a].tsx', '[a]/[b].tsx'])), [
-      '[a]',
-      '[a]/[b]',
-      '+not-found',
-    ]);
+    assert.deepEqual(names(tree(['[a].tsx', '[a]/[b].tsx'])), ['[a]', '[a]/[b]', '+not-found']);
   });
 
   it('rejects a route that ends with a group', () => {
@@ -95,21 +86,15 @@ describe('route tree', () => {
       '+not-found',
     ]);
     // A directory named as +not-found is not one.
-    assert.deepEqual(names(tree(['+not-found/index.tsx', 'index.tsx'])), [
-      'index',
-      '+not-found',
-    ]);
+    assert.deepEqual(names(tree(['+not-found/index.tsx', 'index.tsx'])), ['index', '+not-found']);
   });
 
   it('expands shared groups', () => {
-    assert.deepEqual(
-      names(tree(['(a,b)/_layout.tsx', '(a,b)/page.tsx', '(b)/only.tsx'])),
-      [
-        ['(a)', ['page']],
-        ['(b)', ['only', 'page']],
-        '+not-found',
-      ],
-    );
+    assert.deepEqual(names(tree(['(a,b)/_layout.tsx', '(a,b)/page.tsx', '(b)/only.tsx'])), [
+      ['(a)', ['page']],
+      ['(b)', ['only', 'page']],
+      '+not-found',
+    ]);
     assert.deepEqual(names(tree(['(single)/directory/(a,b)/mixed.tsx'])), [
       '(single)/directory/(a)/mixed',
       '(single)/directory/(b)/mixed',
@@ -120,10 +105,7 @@ describe('route tree', () => {
   it('takes this platform’s file, and leaves other platforms’', () => {
     const node = tree(['page.tsx', 'page.gtk.tsx', 'other.ios.tsx']);
     assert.deepEqual(names(node), ['page', '+not-found']);
-    assert.deepEqual(names(tree(['page.gtk.tsx', 'page.tsx'])), [
-      'page',
-      '+not-found',
-    ]);
+    assert.deepEqual(names(tree(['page.gtk.tsx', 'page.tsx'])), ['page', '+not-found']);
     // No two of one platform, though.
     assert.throws(() => tree(['a.gtk.tsx', 'a.gtk.js']), /conflict/);
   });
@@ -168,9 +150,7 @@ describe('matching', () => {
 
   it('has routes win over +not-found', () => {
     assert.deepEqual(match(['[slug].tsx', '+not-found.tsx'], '/1').names, ['[slug]']);
-    assert.deepEqual(match(['[...slug].tsx', '+not-found.tsx'], '/1').names, [
-      '[...slug]',
-    ]);
+    assert.deepEqual(match(['[...slug].tsx', '+not-found.tsx'], '/1').names, ['[...slug]']);
   });
 
   it('looks through groups, and takes an href that names them', () => {
@@ -184,10 +164,7 @@ describe('matching', () => {
       'folder/(d)',
       'index',
     ]);
-    assert.deepEqual(match(files, '/example/(a)/folder/(d)').path, [
-      'example',
-      'folder',
-    ]);
+    assert.deepEqual(match(files, '/example/(a)/folder/(d)').path, ['example', 'folder']);
     assert.deepEqual(match(files, '/example/(b)/folder').names, [
       'example/(b)',
       'folder/(c)',
@@ -208,15 +185,12 @@ describe('matching', () => {
 
   it('stays in the group the app is in', () => {
     const focused = ['(tabs)', '(profile)', 'index'];
-    assert.deepEqual(match(SHARED, '/shared', {focused}).names, [
+    assert.deepEqual(match(SHARED, '/shared', {focused}).names, ['(tabs)', '(profile)', 'shared']);
+    assert.deepEqual(match(SHARED, '/shared', {focused: ['(tabs)', '(home)', 'index']}).names, [
       '(tabs)',
-      '(profile)',
-      'shared',
+      '(home)',
+      '(nested)/shared',
     ]);
-    assert.deepEqual(
-      match(SHARED, '/shared', {focused: ['(tabs)', '(home)', 'index']}).names,
-      ['(tabs)', '(home)', '(nested)/shared'],
-    );
   });
 
   it('follows an href that names a group, wherever the app is', () => {
@@ -261,19 +235,13 @@ describe('matching', () => {
 describe('hrefs', () => {
   it('resolves relative hrefs against the page’s directory', () => {
     assert.deepEqual(parseHref('./bar', ['test']).path, ['test', 'bar']);
-    assert.deepEqual(parseHref('../apple/one?orange=1', ['test']).path, [
-      'apple',
-      'one',
-    ]);
+    assert.deepEqual(parseHref('../apple/one?orange=1', ['test']).path, ['apple', 'one']);
     assert.deepEqual(parseHref('./x', []).path, ['x']);
     assert.deepEqual(parseHref('../../x', ['a']).path, ['x']);
   });
 
   it('collapses slashes, so that a path is never another host’s', () => {
-    assert.deepEqual(parseHref('//evil.example/x', ['a']).path, [
-      'evil.example',
-      'x',
-    ]);
+    assert.deepEqual(parseHref('//evil.example/x', ['a']).path, ['evil.example', 'x']);
   });
 
   it('decodes, and leaves what doesn’t decode', () => {
@@ -317,8 +285,7 @@ describe('hrefs', () => {
 
   it('drops params without a value', () => {
     assert.deepEqual(
-      parseHref({pathname: '/alpha', params: {beta: null, gamma: undefined, three: 1}}, [])
-        .query,
+      parseHref({pathname: '/alpha', params: {beta: null, gamma: undefined, three: 1}}, []).query,
       {three: '1'},
     );
   });
@@ -351,7 +318,10 @@ describe('generated types', () => {
 
   it('lists a route once, with each group that leads to it', () => {
     const text = generated(['(a,b)/page.tsx', 'index.tsx']);
-    assert.match(text, /"\/page": \{params: \{\}; href: `\/page` \| `\/\(a\)\/page` \| `\/\(b\)\/page`\}/);
+    assert.match(
+      text,
+      /"\/page": \{params: \{\}; href: `\/page` \| `\/\(a\)\/page` \| `\/\(b\)\/page`\}/,
+    );
   });
 
   it('agrees with the tree on files, platforms and layouts', () => {

@@ -10,16 +10,8 @@ export type ViewSwitcherSidebarProps = NativeProps;
 // its nativeID, as a sidebar's rows, with their icons, titles and badges,
 // in the sections the pages start. It fills its parent unless its style says
 // otherwise, and scrolls its rows.
-export default function ViewSwitcherSidebar({
-  style,
-  ...props
-}: ViewSwitcherSidebarProps) {
-  return (
-    <ViewSwitcherSidebarNativeComponent
-      {...props}
-      style={[styles.sidebar, style]}
-    />
-  );
+export default function ViewSwitcherSidebar({style, ...props}: ViewSwitcherSidebarProps) {
+  return <ViewSwitcherSidebarNativeComponent {...props} style={[styles.sidebar, style]} />;
 }
 
 const styles = StyleSheet.create({

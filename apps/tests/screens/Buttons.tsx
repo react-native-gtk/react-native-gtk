@@ -26,11 +26,7 @@ export default function Buttons() {
       </View>
       <View style={styles.row}>
         <GtkButton title="With an icon" icon={HeartIcon} />
-        <GtkButton
-          icon={HeartIcon}
-          accessibilityLabel="Favorite"
-          appearance="flat"
-        />
+        <GtkButton icon={HeartIcon} accessibilityLabel="Favorite" appearance="flat" />
         <GtkButton title="Disabled" appearance="suggested" disabled />
       </View>
       <Text style={styles.text}>

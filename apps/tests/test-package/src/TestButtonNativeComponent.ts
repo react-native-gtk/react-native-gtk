@@ -13,6 +13,4 @@ export interface NativeProps extends ViewProps {
 }
 
 // A GTK button, which the package's component view shows.
-export default codegenNativeComponent<NativeProps>(
-  'TestButton',
-) as HostComponent<NativeProps>;
+export default codegenNativeComponent<NativeProps>('TestButton') as HostComponent<NativeProps>;

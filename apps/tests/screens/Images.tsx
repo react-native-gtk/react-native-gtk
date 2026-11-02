@@ -1,11 +1,5 @@
 import {useEffect, useState, type ReactNode} from 'react';
-import {
-  Image,
-  StyleSheet,
-  Text,
-  View,
-  type ImageResizeMode,
-} from 'react-native';
+import {Image, StyleSheet, Text, View, type ImageResizeMode} from 'react-native';
 
 // Served by run.mts while the tests run.
 const SERVER = 'http://127.0.0.1:47613';
@@ -31,11 +25,7 @@ export default function Images() {
   }, []);
   const record = (setEvents: (update: (events: string[]) => string[]) => void) => ({
     onLoadStart: () => setEvents(events => [...events, 'loadStart']),
-    onLoad: ({
-      nativeEvent: {source},
-    }: {
-      nativeEvent: {source: {width: number; height: number}};
-    }) =>
+    onLoad: ({nativeEvent: {source}}: {nativeEvent: {source: {width: number; height: number}}}) =>
       setEvents(events => [...events, `load ${source.width}x${source.height}`]),
     onError: ({nativeEvent: {error}}: {nativeEvent: {error: string}}) =>
       setEvents(events => [...events, `error: ${error}`]),
@@ -44,16 +34,10 @@ export default function Images() {
 
   return (
     <View style={styles.screen}>
-      {(
-        ['cover', 'contain', 'stretch', 'center', 'repeat', 'none'] as const
-      ).map(
+      {(['cover', 'contain', 'stretch', 'center', 'repeat', 'none'] as const).map(
         (resizeMode: ImageResizeMode, index) => (
           <Cell key={resizeMode} column={index} row={0} label={resizeMode}>
-            <Image
-              source={quadrants}
-              resizeMode={resizeMode}
-              style={styles.image}
-            />
+            <Image source={quadrants} resizeMode={resizeMode} style={styles.image} />
           </Cell>
         ),
       )}
@@ -71,32 +55,16 @@ export default function Images() {
         <Image source={quadrants} blurRadius={4} style={styles.image} />
       </Cell>
       <Cell column={3} row={1} label="svg">
-        <Image
-          source={require('../assets/shapes.svg')}
-          resizeMode="contain"
-          style={styles.image}
-        />
+        <Image source={require('../assets/shapes.svg')} resizeMode="contain" style={styles.image} />
       </Cell>
       <Cell column={4} row={1} label="jpeg">
-        <Image
-          source={require('../assets/photo.jpg')}
-          resizeMode="contain"
-          style={styles.image}
-        />
+        <Image source={require('../assets/photo.jpg')} resizeMode="contain" style={styles.image} />
       </Cell>
       <Cell column={5} row={1} label="@2x center">
-        <Image
-          source={require('../assets/badge.png')}
-          resizeMode="center"
-          style={styles.image}
-        />
+        <Image source={require('../assets/badge.png')} resizeMode="center" style={styles.image} />
       </Cell>
       <Cell column={0} row={2} label="data uri">
-        <Image
-          source={{uri: CHECKERBOARD}}
-          resizeMode="stretch"
-          style={styles.image}
-        />
+        <Image source={{uri: CHECKERBOARD}} resizeMode="stretch" style={styles.image} />
       </Cell>
       <Cell column={1} row={2} label="network">
         <Image

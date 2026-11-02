@@ -1,8 +1,4 @@
-import {
-  Stack,
-  useLocalSearchParams,
-  useRouter,
-} from '@react-native-gtk/router';
+import {Stack, useLocalSearchParams, useRouter} from '@react-native-gtk/router';
 
 import {RouterButton, RouterLink, RouterPage} from '../../screens/RouterPage';
 
@@ -23,10 +19,7 @@ export default function Note() {
       <RouterLink label="Replace" href="/notes/9" replace />
       <RouterLink label="Relative" href="./5" />
       <RouterButton label="Back" onPress={() => router.back()} />
-      <RouterButton
-        label="Set param"
-        onPress={() => router.setParams({tag: 'set'})}
-      />
+      <RouterButton label="Set param" onPress={() => router.setParams({tag: 'set'})} />
       <RouterButton label="Dismiss all" onPress={() => router.dismissAll()} />
     </RouterPage>
   );

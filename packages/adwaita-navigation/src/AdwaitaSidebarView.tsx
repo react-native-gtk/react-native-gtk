@@ -7,11 +7,7 @@ import {
   ViewStackPage,
   ViewSwitcherSidebar,
 } from '@react-native-gtk/adwaita';
-import {
-  CommonActions,
-  type ParamListBase,
-  type TabNavigationState,
-} from '@react-navigation/native';
+import {CommonActions, type ParamListBase, type TabNavigationState} from '@react-navigation/native';
 import {useEffect, useRef, useState} from 'react';
 import {useWindowDimensions} from 'react-native';
 
@@ -70,12 +66,7 @@ export default function AdwaitaSidebarView({
       onShowContentChange={setShowContent}>
       <NavigationPage title={sidebarTitle}>
         <ToolbarView
-          topBar={
-            <HeaderBar
-              start={sidebarHeaderLeft?.()}
-              end={sidebarHeaderRight?.()}
-            />
-          }>
+          topBar={<HeaderBar start={sidebarHeaderLeft?.()} end={sidebarHeaderRight?.()} />}>
           <ViewSwitcherSidebar
             stack={stack}
             mode={collapsed ? 'page' : 'sidebar'}
@@ -92,10 +83,7 @@ export default function AdwaitaSidebarView({
         <ToolbarView
           topBar={
             options.headerShown !== false && (
-              <HeaderBar
-                start={options.headerLeft?.()}
-                end={options.headerRight?.()}
-              />
+              <HeaderBar start={options.headerLeft?.()} end={options.headerRight?.()} />
             )
           }>
           <ViewStack

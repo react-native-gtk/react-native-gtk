@@ -115,7 +115,7 @@ use.
 3. Run `pnpm test:host`. Look at every new or changed reference before committing it: a
    reference that shows a bug makes the bug the expected result. Regenerate references
    (`--update`) only for intended changes.
-4. Format the C++: `git ls-files '*.cpp' '*.h' | xargs clang-format -i`.
+4. Format the code: `pnpm format`, oxfmt for the JavaScript and TypeScript, clang-format for the C++.
 5. Update the docs and `apps/website/src/data/support.json` in the same change. The docs'
    screenshots are the tests' references.
 
@@ -128,6 +128,7 @@ To upgrade React Native, follow `guides/contributing.md`.
 | `pnpm install` | Install dependencies and generate the platform package's JavaScript |
 | `pnpm sync` | Regenerate the platform package's JavaScript |
 | `pnpm typecheck` | Type-check the apps and the scripts |
+| `pnpm format` | Format the JavaScript and TypeScript (oxfmt) and the C++ (clang-format); `pnpm format:check` checks them |
 | `pnpm build:host` | Configure the repository's build the first time, then build the host and the apps (`cmake --build build/host -- -k 0` shows every failure) |
 | `pnpm test:host [SCENARIO…]` | Run the screenshot tests in a headless Weston; `--update` regenerates references; failures leave screenshots, diffs and logs in `apps/tests/build/results/` |
 | `pnpm test:cli` | Test what the CLI makes of an app's files, its configuration and its Flatpak manifest, and what `npm create react-native-gtk` asks, in a real terminal |
