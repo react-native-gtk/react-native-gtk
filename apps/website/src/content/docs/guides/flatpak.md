@@ -84,7 +84,10 @@ and all those after it:
 | The app's name | The app, with its native packages, as a release build |
 
 The npm packages are unpacked as the lockfile places them, without running their install scripts,
-and none of the build's files stay in the Flatpak. A Flatpak needs `package-lock.json`, so it builds
+and none of the build's files stay in the Flatpak. The app's own packages, which a `file:`
+dependency installs from a folder in the app, such as `packages/<name>`, come with the app's
+files and are linked into `node_modules`, as npm links them. A package linked from outside the
+app's folder can't be, as the Flatpak builds only from that folder. A Flatpak needs `package-lock.json`, so it builds
 only from a project installed with npm.
 
 It uses `gtk/app.desktop.in`, `gtk/app.service.in` and `gtk/app.metainfo.xml.in`, as any installed

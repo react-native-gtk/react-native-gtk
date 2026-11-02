@@ -166,8 +166,13 @@ describe('flatpakManifest', () => {
 
   for (const [title, packages, message] of [
     [
-      'a linked package',
+      'a package linked from outside the app',
       {...PACKAGES, 'node_modules/linked': {link: true, resolved: '../linked'}},
+      /links \.\.\/linked, which isn't in the app's folder/,
+    ],
+    [
+      'a package not from a tarball',
+      {...PACKAGES, 'node_modules/untracked': {version: '1.0.0'}},
       /isn't installed from a tarball/,
     ],
     [
@@ -238,6 +243,38 @@ describe('flatpakManifest', () => {
     assert.throws(
       () => ofPackages({a: withFlatpak({modules: [{...LIBRARY, name: 'MyApp'}], finishArgs: []})}),
       /a name the app's build uses/,
+    );
+  });
+
+  it("links the app's own packages, from its folder, with what they need", () => {
+    const manifest = manifestOf({
+      ...PACKAGES,
+      'node_modules/local': {resolved: 'packages/local', link: true},
+      'node_modules/@me/scoped': {resolved: 'packages/scoped', link: true},
+      'packages/local': {name: 'local', version: '1.0.0', dependencies: {needed: '1'}},
+      'packages/scoped': {name: '@me/scoped', version: '1.0.0'},
+      'packages/local/node_modules/needed': tarball('needed'),
+    });
+    const app = moduleNamed(manifest, 'MyApp');
+    assert.deepEqual(app.sources[0].skip.slice(3), [
+      'packages/scoped/node_modules',
+      'packages/local/node_modules',
+    ]);
+    const commands = app['build-commands'].join('\n');
+    assert.ok(
+      commands.includes(
+        `ln -sfn '../packages/local' '/app/react-native-gtk-build/node_modules/local'`,
+      ),
+    );
+    assert.ok(
+      commands.includes(
+        `ln -sfn '../../packages/scoped' '/app/react-native-gtk-build/node_modules/@me/scoped'`,
+      ),
+    );
+    assert.ok(
+      unpacked(moduleNamed(manifest, 'app-packages')).includes(
+        'packages+local+node_modules+needed.tgz',
+      ),
     );
   });
 

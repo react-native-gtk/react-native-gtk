@@ -1,10 +1,10 @@
 /**
  * Tests the whole path a new app takes, from the packages as they'd be
- * published: creates an app with a native package that needs a Flatpak module,
- * builds its Flatpak to share, then runs it in the SDK with Metro and has it
- * save its window, which it keeps in build/new-app.png. It needs Flatpak and a
- * display. The prebuilt host is used if it's filled (build-prebuilt.mts), and
- * compiled if not.
+ * published: creates an app with a native package of its own that needs a
+ * Flatpak module, builds its Flatpak to share, then runs it in the SDK with
+ * Metro and has it save its window, which it keeps in build/new-app.png. It
+ * needs Flatpak and a display. The prebuilt host is used if it's filled
+ * (build-prebuilt.mts), and compiled if not.
  *
  * Usage: node test-new-app.mts
  */
@@ -51,14 +51,15 @@ try {
   );
   const app = path.join(directory, 'new-app');
 
-  // A native package with a library the runtime lacks, which the app can't
+  // A native package of the app's own, in its folder, which npm links into
+  // node_modules: one with a library the runtime lacks, which the app can't
   // start without.
-  run(
-    'npm',
-    ['pack', '--pack-destination', tarballs],
+  fs.cpSync(
     path.join(repository, 'packages/gtk/test/flatpak-package'),
+    path.join(app, 'packages/flatpak-package'),
+    {recursive: true},
   );
-  run('npm', ['install', path.join(tarballs, 'flatpak-package-1.0.0.tgz')], app);
+  run('npm', ['install', './packages/flatpak-package'], app);
 
   run('npx', ['--no-install', 'react-native', 'build-gtk'], app);
   if (!fs.existsSync(path.join(app, 'build/flatpak/new-app.flatpak'))) {

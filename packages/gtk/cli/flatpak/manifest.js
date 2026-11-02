@@ -133,15 +133,39 @@ function installsHere(entry) {
   );
 }
 
-// The installed packages, by where they go in node_modules: all but those a
-// tarball brings.
-function installedPackages(root, packages) {
-  const installed = new Map();
+// The installed packages, by where they go in node_modules, all but those a
+// tarball brings, and the app's own packages, which npm links from folders in
+// the app (file: dependencies), by where it links them, with those folders.
+function lockedPackages(root, packages) {
+  const links = new Map();
   for (const [location, entry] of Object.entries(packages)) {
-    if (location === '' || entry.inBundle || entry.extraneous || !installsHere(entry)) {
+    if (!entry.link) {
       continue;
     }
-    if (entry.link || entry.resolved == null) {
+    const target = path.normalize(entry.resolved ?? '');
+    if (target === '.' || target.startsWith('..') || path.isAbsolute(target)) {
+      fail(
+        `${location} in ${root}/package-lock.json links ${entry.resolved}, which isn't in ` +
+          "the app's folder, all a Flatpak builds from.",
+      );
+    }
+    links.set(location, target);
+  }
+  const folders = new Set(links.values());
+  const installed = new Map();
+  for (const [location, entry] of Object.entries(packages)) {
+    if (
+      location === '' ||
+      entry.link ||
+      // A linked package's folder, which the app's sources bring.
+      folders.has(location) ||
+      entry.inBundle ||
+      entry.extraneous ||
+      !installsHere(entry)
+    ) {
+      continue;
+    }
+    if (entry.resolved == null) {
       fail(
         `${location} in ${root}/package-lock.json isn't installed from a tarball, ` +
           'which a Flatpak needs to list it.',
@@ -149,7 +173,7 @@ function installedPackages(root, packages) {
     }
     installed.set(location, entry);
   }
-  return installed;
+  return {installed, links};
 }
 
 // Where Node finds the package `name` from the package at `from`.
@@ -279,7 +303,10 @@ function hostModule() {
   };
 }
 
-function appModule(name, prebuiltDir) {
+// The app, with its own packages linked into node_modules, as npm links them.
+// Their packages come from the lockfile, as the app's do.
+function appModule(name, prebuiltDir, links) {
+  const linked = [...links].sort();
   return {
     name,
     buildsystem: 'simple',
@@ -288,11 +315,20 @@ function appModule(name, prebuiltDir) {
         type: 'dir',
         // The manifest is in build/flatpak.
         path: '../..',
-        skip: ['node_modules', 'build', '.git'],
+        skip: [
+          'node_modules',
+          'build',
+          '.git',
+          ...linked.map(([, folder]) => `${folder}/node_modules`),
+        ],
       },
     ],
     'build-commands': [
       `cp -a . ${BUILD_ROOT}/`,
+      ...linked.flatMap(([location, folder]) => [
+        `mkdir -p ${shellQuote(path.posix.dirname(`${BUILD_ROOT}/${location}`))}`,
+        `ln -sfn ${shellQuote(path.posix.relative(path.posix.dirname(location), folder))} ${shellQuote(`${BUILD_ROOT}/${location}`)}`,
+      ]),
       `${CONFIGURE} -S ${BUILD_ROOT}/gtk -B ${BUILD_ROOT}/build/gtk -DCMAKE_INSTALL_PREFIX=/app -DCMAKE_INSTALL_LIBDIR=lib -DRNGTK_PREBUILT_DIR=${prebuiltDir}`,
       `cmake --build ${BUILD_ROOT}/build/gtk`,
       `cmake --install ${BUILD_ROOT}/build/gtk`,
@@ -306,7 +342,7 @@ function appModule(name, prebuiltDir) {
  * @param {Record<string, any>} dependencies The app's, as the CLI configures them.
  */
 function flatpakManifest(root, project, dependencies = {}) {
-  const installed = installedPackages(root, readLockfile(root));
+  const {installed, links} = lockedPackages(root, readLockfile(root));
   const prebuiltLocation = `node_modules/${PREBUILT_HOST_PACKAGE}`;
   const usesPrebuilt = installed.has(prebuiltLocation);
   const roots = [...HOST_ROOTS, ...(usesPrebuilt ? [prebuiltLocation] : [])];
@@ -327,7 +363,11 @@ function flatpakManifest(root, project, dependencies = {}) {
       nodeModulesModule(root, PACKAGES_MODULE, installed, hostPackages),
       ...(usesPrebuilt ? [] : [hostModule()]),
       nodeModulesModule(root, APP_PACKAGES_MODULE, installed, otherPackages),
-      appModule(project.name, usesPrebuilt ? `${BUILD_ROOT}/${prebuiltLocation}` : BUILD_PREBUILT),
+      appModule(
+        project.name,
+        usesPrebuilt ? `${BUILD_ROOT}/${prebuiltLocation}` : BUILD_PREBUILT,
+        links,
+      ),
     ],
   };
 }
