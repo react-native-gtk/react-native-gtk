@@ -1,0 +1,21 @@
+{
+  "name": "@react-native-gtk/file-system",
+  "version": "0.88.0-alpha.0",
+  "description": "Files and directories for React Native GTK apps, with expo-file-system's API",
+  "license": "MIT",
+  "main": "src/index.ts",
+  "files": [
+    "gtk",
+    "src",
+    "react-native.config.js"
+  ],
+  "peerDependencies": {
+    "@react-native-gtk/gtk": "workspace:*",
+    "react-native": "*"
+  },
+  "codegenConfig": {
+    "name": "RNGtkFileSystemSpec",
+    "type": "modules",
+    "jsSrcsDir": "src"
+  }
+}

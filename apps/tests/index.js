@@ -9,6 +9,7 @@ import Components from './screens/Components';
 import Buttons from './screens/Buttons';
 import Controls from './screens/Controls';
 import Entries from './screens/Entries';
+import FileSystem from './screens/FileSystem';
 import IconsGtk from './screens/IconsGtk';
 import PlatformColors from './screens/PlatformColors';
 import DevSupport from './screens/DevSupport';
@@ -47,6 +48,7 @@ const screens = {
   Buttons,
   Controls,
   Entries,
+  FileSystem,
   IconsGtk,
   PlatformColors,
   DevSupport,

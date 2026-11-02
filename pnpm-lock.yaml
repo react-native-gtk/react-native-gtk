@@ -306,6 +306,9 @@ importers:
 
   apps/tests:
     dependencies:
+      '@react-native-gtk/file-system':
+        specifier: workspace:*
+        version: link:../../packages/file-system
       '@react-native-gtk/gtk':
         specifier: workspace:*
         version: link:../../packages/gtk
@@ -489,6 +492,15 @@ importers:
       '@clack/prompts':
         specifier: 1.8.1
         version: 1.8.1
+
+  packages/file-system:
+    dependencies:
+      '@react-native-gtk/gtk':
+        specifier: workspace:*
+        version: link:../gtk
+      react-native:
+        specifier: '*'
+        version: 0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1)
 
   packages/gtk:
     devDependencies:

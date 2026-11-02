@@ -30,8 +30,9 @@ What a real GNOME app needs.
 
 Each feature is a package of its own, with a JavaScript API like Expo's where that makes sense.
 
-- **Portals:** opening files, notifications, opening URIs and running in the background, then the
-  rest of freedesktop's portals.
+- **[File system](/guides/file-system/):** reading and writing files, then picking them with GTK's
+  file dialog, which uses freedesktop's portal in Flatpak, with expo-file-system's API.
+- **Portals:** notifications and running in the background, then the rest of freedesktop's portals.
 - **Secure storage**, through the system's secret service.
 - **Apps receiving URLs** through `Linking`.
 - **Native libraries:** [the extension API](/architecture/native-extensions/) grows as packages need

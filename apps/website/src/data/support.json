@@ -175,6 +175,12 @@
     "screenshot": "icons"
   },
   {
+    "name": "File system",
+    "status": "supported",
+    "notes": "@react-native-gtk/file-system, with expo-file-system's API: Paths.document and Paths.cache, the app's own directories, and Directory's uri, name, exists and create. Reading and writing files, and picking them, are planned",
+    "screenshot": "file-system"
+  },
+  {
     "name": "File-based routing",
     "status": "supported",
     "notes": "@react-native-gtk/router: an app/ directory with Expo Router's conventions and API, on the Adwaita navigators",

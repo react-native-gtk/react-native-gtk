@@ -1,6 +1,7 @@
 #include <rngtk/Host.h>
 
 #include "CorePackage.h"
+#include "app/AppDirectories.h"
 #include "app/AppWindow.h"
 #include "app/Options.h"
 #include "app/Packages.h"
@@ -111,13 +112,12 @@ void onStartup(GApplication* application, gpointer data) {
   // The name the desktop shows for the app, as in its notifications, and
   // assistive technologies read.
   g_set_application_name(host->title.c_str());
-  // In the app's data directory, named by its application ID, or its name.
+  // The app's directories are named by its application ID, or its name.
   const char* applicationId = g_application_get_application_id(application);
+  rngtk::setAppDirectoryName(
+      applicationId != nullptr ? applicationId : host->options.appName);
   gchar* cookies = g_build_filename(
-      g_get_user_data_dir(),
-      applicationId != nullptr ? applicationId : host->options.appName.c_str(),
-      "cookies.sqlite",
-      nullptr);
+      rngtk::appDataDirectory().c_str(), "cookies.sqlite", nullptr);
   rngtk::NetworkThread::keepCookiesIn(cookies);
   g_free(cookies);
 }

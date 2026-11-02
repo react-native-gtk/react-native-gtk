@@ -941,6 +941,9 @@ const SCENARIOS: Scenario[] = [
     screen: 'LinkedPackage',
     click: '104,44;104,44',
   },
+  // The file system package: the app's directories, and directories made in
+  // them.
+  {name: 'file-system', screen: 'FileSystem'},
   // An Adwaita app: GTK's widgets in libadwaita's style, and the color
   // scheme set through its style manager.
   {name: 'adwaita-controls', screen: 'Controls', app: 'adwaita'},

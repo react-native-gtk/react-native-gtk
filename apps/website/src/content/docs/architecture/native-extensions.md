@@ -249,6 +249,7 @@ What packages build on, under `rngtk/` and versioned with the platform:
 - what component views do with the view widget (`View.h`): its tag, the native child with its
   layout, layers over its surface, and its component view;
 - the shadow node, state and component view part of a component GTK sizes (`SizedByGtk.h`);
+- the app's own data and cache directories (`AppDirectories.h`);
 - React Native's own C++ API: shadow nodes, props, event emitters, state, TurboModules.
 
 Anything else in the host is private, and becomes public as packages need it, such as
