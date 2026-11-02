@@ -960,7 +960,13 @@ void setViewTransform(RngtkView* view, GskTransform* transform) {
 }
 
 void setViewStyle(RngtkView* view, const ViewStyle& style) {
-  stateOf(view)->style = style;
+  auto* state = stateOf(view);
+  // Native animations update a view's props each frame, often only its
+  // transform, which GTK applies without the view drawing again.
+  if (state->style == style) {
+    return;
+  }
+  state->style = style;
   gtk_widget_queue_draw(GTK_WIDGET(view));
 }
 

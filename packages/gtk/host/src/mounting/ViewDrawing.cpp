@@ -5,6 +5,89 @@
 
 namespace rngtk {
 
+namespace {
+
+// GTK's and graphene's types have no operator==, so these compare them, with
+// their own equality functions where they have one.
+bool same(const GdkRGBA& a, const GdkRGBA& b) {
+  return gdk_rgba_equal(&a, &b);
+}
+
+bool same(const graphene_point_t& a, const graphene_point_t& b) {
+  return graphene_point_equal(&a, &b);
+}
+
+bool same(const graphene_size_t& a, const graphene_size_t& b) {
+  return graphene_size_equal(&a, &b);
+}
+
+bool same(const GskColorStop& a, const GskColorStop& b) {
+  return a.offset == b.offset && same(a.color, b.color);
+}
+
+bool same(const GskShadow& a, const GskShadow& b) {
+  return same(a.color, b.color) && a.dx == b.dx && a.dy == b.dy &&
+      a.radius == b.radius;
+}
+
+bool same(const ViewShadow& a, const ViewShadow& b) {
+  return same(a.color, b.color) && same(a.offset, b.offset) &&
+      a.blurRadius == b.blurRadius && a.spreadDistance == b.spreadDistance &&
+      a.inset == b.inset;
+}
+
+bool same(const ViewOutline& a, const ViewOutline& b) {
+  return a.width == b.width && a.offset == b.offset && same(a.color, b.color) &&
+      a.style == b.style;
+}
+
+bool same(const ViewGradient& a, const ViewGradient& b);
+
+bool same(const ViewFilter& a, const ViewFilter& b) {
+  if (a.kind != b.kind) {
+    return false;
+  }
+  switch (a.kind) {
+    case ViewFilter::Kind::Blur:
+      return a.blurRadius == b.blurRadius;
+    case ViewFilter::Kind::ColorMatrix:
+      return graphene_matrix_equal(&a.colorMatrix, &b.colorMatrix) &&
+          graphene_vec4_equal(&a.colorOffset, &b.colorOffset);
+    case ViewFilter::Kind::DropShadow:
+      return same(a.shadow, b.shadow);
+  }
+  return false;
+}
+
+template <typename T, std::size_t N>
+bool same(const std::array<T, N>& a, const std::array<T, N>& b) {
+  return std::ranges::equal(
+      a, b, [](const T& x, const T& y) { return same(x, y); });
+}
+
+template <typename T>
+bool same(const std::vector<T>& a, const std::vector<T>& b) {
+  return std::ranges::equal(
+      a, b, [](const T& x, const T& y) { return same(x, y); });
+}
+
+bool same(const ViewGradient& a, const ViewGradient& b) {
+  return a.radial == b.radial && same(a.from, b.from) && same(a.to, b.to) &&
+      same(a.radii, b.radii) && same(a.stops, b.stops);
+}
+
+} // namespace
+
+bool operator==(const ViewStyle& a, const ViewStyle& b) {
+  return same(a.backgroundColor, b.backgroundColor) &&
+      same(a.gradients, b.gradients) && same(a.cornerRadii, b.cornerRadii) &&
+      a.borderWidths == b.borderWidths &&
+      same(a.borderColors, b.borderColors) &&
+      a.borderStyles == b.borderStyles && same(a.outline, b.outline) &&
+      same(a.shadows, b.shadows) && a.clipsChildren == b.clipsChildren &&
+      a.backfaceVisible == b.backfaceVisible && same(a.filters, b.filters);
+}
+
 GskRoundedRect viewOutline(
     const ViewStyle& style,
     const graphene_rect_t& bounds) {

@@ -118,7 +118,9 @@ only what changed. It keeps each view in its view registry (`ComponentViewRegist
 surface's transactions, and what the view was last updated with. The manager applies what every view has: its frame, style, transform,
 opacity, cursor, pointer events and focusability, and, once the component view has applied
 its own, how assistive technologies read it (`ViewAccessibility`, described in
-[accessibility](/architecture/accessibility/)). It keeps no code for any one component.
+[accessibility](/architecture/accessibility/)). A view draws again only when its style
+changes, not on each frame of a native animation that moves it. It keeps no code for any one
+component.
 Each React instance's scheduler reaches it through a scheduler delegate
 (`GtkSchedulerDelegate`), as Android's Fabric binding does: committed transactions go to the
 manager's queue, and the commands JavaScript sends to views run on the main thread.

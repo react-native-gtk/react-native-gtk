@@ -76,6 +76,9 @@ struct ViewStyle {
   std::vector<ViewFilter> filters;
 };
 
+// Whether two styles draw a view the same way.
+bool operator==(const ViewStyle& a, const ViewStyle& b);
+
 // The view's outline: its bounds with the style's rounded corners, scaled
 // down where they do not fit, as CSS does.
 GskRoundedRect viewOutline(
