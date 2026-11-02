@@ -19,6 +19,11 @@ show what the host renders today.
 
 ## Text
 
+Text without a `color` is black, as on Android and iOS, whatever the color scheme. Give it the
+theme's with `PlatformColor('window-fg-color')`, or, in an Adwaita app, use the Adwaita
+package's [`Text`](/guides/adwaita/#text), which has libadwaita's colors and typography.
+`fontVariant` turns on the font's OpenType features, such as tabular digits, as on Android.
+
 <Screenshot name="text" alt="Styled, aligned, truncated and wrapped text" />
 
 ## Images

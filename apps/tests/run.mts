@@ -226,8 +226,9 @@ const SCREEN_HEIGHT = 600;
 const SCENARIO_TIMEOUT_MS = 60_000;
 // AT-SPI's registry, which keeps the apps on an accessibility bus.
 const REGISTRY_DAEMON = '/usr/libexec/at-spi2-registryd';
-// The only font the host sees, whatever family text asks for.
-const FONT_DIR = '/usr/share/fonts/adwaita-sans-fonts';
+// The only fonts the host sees, GNOME's interface and monospace fonts,
+// whatever family text asks for.
+const FONT_DIRS = ['/usr/share/fonts/adwaita-sans-fonts', '/usr/share/fonts/adwaita-mono-fonts'];
 // Where Mesa's software Vulkan driver, lavapipe, registers itself.
 const VULKAN_DRIVERS_DIR = '/usr/share/vulkan/icd.d';
 
@@ -981,6 +982,12 @@ const SCENARIOS: Scenario[] = [
     app: 'adwaita',
   },
   {name: 'adwaita-alert', screen: 'Alerts', click: '104,44', app: 'adwaita'},
+  // libadwaita's typography, in the theme's colors and the desktop's fonts, as
+  // its labels have them, in each color scheme and with Large Text, which
+  // scales the line heights too.
+  {name: 'adwaita-typography', screen: 'Typography', app: 'adwaita'},
+  {name: 'adwaita-typography-dark', screen: 'Typography', app: 'adwaita', colorScheme: 'dark'},
+  {name: 'adwaita-typography-large-text', screen: 'Typography', app: 'adwaita', textScale: 1.25},
   // A toolbar view: a header bar, the content at the size GTK gives it, and
   // a bottom bar, hidden from assistive technologies, which stays hidden
   // once the press makes the toolbar view a landmark.
@@ -1774,12 +1781,13 @@ async function createEnvironments(
     : null;
   if (
     childProcess.spawnSync('weston', ['--version']).error != null ||
-    !fs.existsSync(FONT_DIR) ||
+    !FONT_DIRS.every(dir => fs.existsSync(dir)) ||
     lavapipe == null
   ) {
     fail(
-      "The tests need Weston, the Adwaita Sans font and Mesa's Vulkan " +
-        'drivers: dnf install weston adwaita-sans-fonts mesa-vulkan-drivers',
+      "The tests need Weston, the Adwaita Sans and Mono fonts and Mesa's " +
+        'Vulkan drivers: dnf install weston adwaita-sans-fonts adwaita-mono-fonts ' +
+        'mesa-vulkan-drivers',
     );
   }
   if (inputModule != null && !fs.existsSync(inputModule)) {
@@ -1837,7 +1845,7 @@ async function createEnvironments(
       '<?xml version="1.0"?>',
       '<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">',
       '<fontconfig>',
-      `  <dir>${FONT_DIR}</dir>`,
+      ...FONT_DIRS.map(dir => `  <dir>${dir}</dir>`),
       `  <cachedir>${path.join(directory, 'fontconfig')}</cachedir>`,
       '</fontconfig>',
       '',

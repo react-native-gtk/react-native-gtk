@@ -6,6 +6,7 @@ export {
 } from './NavigationPageNativeComponent';
 export {default as NavigationSplitView, type NavigationSplitViewProps} from './NavigationSplitView';
 export {default as NavigationView, type NavigationViewProps} from './NavigationView';
+export {default as Text, type TextProps, type TextVariant} from './Text';
 export {default as ToolbarView, type ToolbarViewProps} from './ToolbarView';
 export {default as ViewStack, type ViewStackProps} from './ViewStack';
 export {

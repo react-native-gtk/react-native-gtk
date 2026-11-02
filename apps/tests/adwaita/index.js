@@ -26,6 +26,7 @@ import StackScreen from './screens/StackScreen';
 import TabsScreen from './screens/TabsScreen';
 import ToolbarBarsScreen from './screens/ToolbarBarsScreen';
 import ToolbarScreen from './screens/ToolbarScreen';
+import TypographyScreen from './screens/TypographyScreen';
 import ViewStackScreen from './screens/ViewStackScreen';
 
 const screens = {
@@ -46,6 +47,7 @@ const screens = {
   Tabs: TabsScreen,
   Toolbar: ToolbarScreen,
   ToolbarBars: ToolbarBarsScreen,
+  Typography: TypographyScreen,
   ViewStack: ViewStackScreen,
   Alerts,
   Appearance,

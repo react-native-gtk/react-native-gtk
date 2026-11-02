@@ -41,7 +41,7 @@ warns about sizes asked for while it allocates. On Fedora, the tests
 need:
 
 ```sh
-sudo dnf install weston libweston-devel adwaita-sans-fonts mesa-vulkan-drivers dbus-daemon at-spi2-core
+sudo dnf install weston libweston-devel adwaita-sans-fonts adwaita-mono-fonts mesa-vulkan-drivers dbus-daemon at-spi2-core
 ```
 
 A failed scenario leaves its screenshot, a diff image with the differing pixels in red, its

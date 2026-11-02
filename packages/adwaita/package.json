@@ -16,7 +16,7 @@
   },
   "codegenConfig": {
     "name": "RNGtkAdwaitaSpec",
-    "type": "components",
+    "type": "all",
     "jsSrcsDir": "src"
   }
 }

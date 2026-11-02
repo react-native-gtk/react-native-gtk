@@ -198,6 +198,41 @@ The [sidebar navigator](/guides/navigation/#sidebar) is built this way.
 
 <Screenshot name="adwaita-sidebar-collapsed" alt="A collapsed split view on a narrow window, showing its sidebar as boxed lists" />
 
+## Text
+
+The package's **`Text`** is React Native's [`Text`](https://reactnative.dev/docs/text), as a
+`GtkLabel` in libadwaita's style looks: in the theme's color (`window-fg-color`), which follows
+dark mode and high contrast, and in the desktop's interface font, at its size. React Native's
+own `Text` stays as on every platform, black unless its style sets a color.
+
+```tsx
+import {Text} from '@react-native-gtk/adwaita';
+
+<Text variant="title-1">Welcome</Text>
+<Text variant="heading">Recent notes</Text>
+<Text dimmed>Nothing opened yet</Text>
+<Text numeric>{count}</Text>
+```
+
+- **`variant`** is one of libadwaita's
+  [typography style classes](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/style-classes.html#typography):
+  `title-1` to `title-4`, `heading`, `body` and `caption-heading` and `caption`, sized from the
+  interface font as libadwaita's stylesheet sizes them, `document`, in the desktop's document
+  font, for long-form text, and `monospace`, in its monospace font. `body`, `caption` and
+  `document` have libadwaita's line height, 140% of the font's size.
+- **`dimmed`** makes it less prominent, for secondary text, at libadwaita's opacity for it, more
+  with high contrast.
+- **`numeric`** makes every digit as wide (`fontVariant: ['tabular-nums']`), for numbers that
+  change, or line up in columns.
+
+Its style comes first, so `style` changes it: a `color` replaces the theme's. In another `Text`,
+it takes that one's color and font, as React Native's `Text` does, and only its own props change
+them. The fonts are the ones the desktop had when the app started.
+
+<Screenshot name="adwaita-typography" alt="Each of libadwaita's text styles, with dimmed, numeric and nested text" />
+
+<Screenshot name="adwaita-typography-dark" alt="The same text styles in the dark color scheme, with React Native's own Text still black" />
+
 ## Using it
 
 Add it to the app's dependencies, and the app's [native project](/guides/native-packages/)

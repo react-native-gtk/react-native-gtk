@@ -1,5 +1,6 @@
 #include <rngtk-adwaita/AdwaitaPackage.h>
 
+#include "AdwaitaFontsModule.h"
 #include "HeaderBarComponentView.h"
 #include "HeaderBarSideComponentView.h"
 #include "NavigationPageComponentView.h"
@@ -88,12 +89,23 @@ class AdwaitaPackage : public Package {
         });
   }
 
+  std::shared_ptr<TurboModule> getTurboModule(
+      const std::string& name,
+      const ReactContext& context) override {
+    if (name == AdwaitaFontsModule::kModuleName) {
+      return std::make_shared<AdwaitaFontsModule>(context.jsInvoker(), fonts_);
+    }
+    return nullptr;
+  }
+
   void applicationCreated(GtkApplication* application) override {
     // Once AdwApplication has initialized libadwaita.
     g_signal_connect(
         application,
         "startup",
-        G_CALLBACK(+[](GApplication* /*application*/, gpointer /*data*/) {
+        G_CALLBACK(+[](GApplication* /*application*/, gpointer package) {
+          // Before the React instance starts, which asks for its module.
+          static_cast<AdwaitaPackage*>(package)->fonts_ = readFonts();
           // Its style manager changes the stylesheet, its accent color
           // included.
           for (const char* signal :
@@ -109,7 +121,7 @@ class AdwaitaPackage : public Package {
                 nullptr);
           }
         }),
-        nullptr);
+        this);
   }
 
   void configureApplication(ApplicationConfig& config) override {
@@ -127,6 +139,9 @@ class AdwaitaPackage : public Package {
           adw_style_manager_get_default(), adwaitaColorScheme(colorScheme));
     };
   }
+
+ private:
+  AdwaitaFonts fonts_;
 };
 
 } // namespace

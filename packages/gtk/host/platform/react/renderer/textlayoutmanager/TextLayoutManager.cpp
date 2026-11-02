@@ -50,6 +50,21 @@ PangoContext* pangoContextForCurrentThread() {
   return context.get();
 }
 
+// How much the font scale grows the text's sizes, as iOS's
+// RCTEffectiveFontSizeMultiplierFromTextAttributes: not at all without
+// allowFontScaling, and at most maxFontSizeMultiplier.
+Float fontSizeMultiplier(const TextAttributes& attributes) {
+  if (!attributes.allowFontScaling.value_or(true)) {
+    return 1;
+  }
+  const Float multiplier = std::isnan(attributes.fontSizeMultiplier)
+      ? 1
+      : attributes.fontSizeMultiplier;
+  const Float maximum = attributes.maxFontSizeMultiplier;
+  return !std::isnan(maximum) && maximum >= 1 ? std::min(maximum, multiplier)
+                                              : multiplier;
+}
+
 PangoFontDescription* createFontDescription(
     const TextAttributes& attributes,
     const std::string& defaultFontFamily) {
@@ -61,12 +76,9 @@ PangoFontDescription* createFontDescription(
       family.empty() || family == "System" ? defaultFontFamily.c_str()
                                            : family.c_str());
 
-  Float size =
-      std::isnan(attributes.fontSize) ? kDefaultFontSize : attributes.fontSize;
-  if (attributes.allowFontScaling.value_or(true) &&
-      !std::isnan(attributes.fontSizeMultiplier)) {
-    size *= attributes.fontSizeMultiplier;
-  }
+  const Float size = (std::isnan(attributes.fontSize) ? kDefaultFontSize
+                                                      : attributes.fontSize) *
+      fontSizeMultiplier(attributes);
   // Absolute sizes are in pixels, React Native's unit, whatever the
   // display's resolution.
   pango_font_description_set_absolute_size(description, size * PANGO_SCALE);
@@ -99,9 +111,14 @@ void insertColorAttributes(
     const SharedColor& color,
     PangoAttribute* (*colorAttribute)(guint16, guint16, guint16),
     PangoAttribute* (*alphaAttribute)(guint16),
+    Float opacity,
     size_t start,
     size_t end) {
-  const auto components = colorComponentsFromColor(color);
+  auto components = colorComponentsFromColor(color);
+  // A span's opacity, as iOS applies it: to its colors.
+  if (!std::isnan(opacity)) {
+    components.alpha *= opacity;
+  }
   insertAttribute(
       list,
       colorAttribute(
@@ -117,6 +134,32 @@ void insertColorAttributes(
       alphaAttribute(toPangoColorComponent(components.alpha)),
       start,
       end);
+}
+
+// The OpenType features of a fontVariant, as Android's TextAttributeProps
+// names them, in CSS's font-feature-settings syntax, which Pango takes.
+std::string fontFeatures(FontVariant variant) {
+  const auto bits = static_cast<int>(variant);
+  std::string features;
+  auto add = [&](FontVariant flag, const char* feature) {
+    if ((bits & static_cast<int>(flag)) != 0) {
+      features += (features.empty() ? "" : ", ") + std::string(feature);
+    }
+  };
+  add(FontVariant::SmallCaps, "smcp");
+  add(FontVariant::OldstyleNums, "onum");
+  add(FontVariant::LiningNums, "lnum");
+  add(FontVariant::TabularNums, "tnum");
+  add(FontVariant::ProportionalNums, "pnum");
+  // stylistic-one to stylistic-twenty, the bits after ProportionalNums.
+  for (int set = 1; set <= 20; ++set) {
+    const auto flag = static_cast<FontVariant>(
+        static_cast<int>(FontVariant::StylisticOne) << (set - 1));
+    char feature[5];
+    g_snprintf(feature, sizeof(feature), "ss%02d", set);
+    add(flag, feature);
+  }
+  return features;
 }
 
 void insertTextAttributes(
@@ -138,6 +181,7 @@ void insertTextAttributes(
           : SharedColor{hostPlatformColorFromRGBA(0, 0, 0, 255)},
       pango_attr_foreground_new,
       pango_attr_foreground_alpha_new,
+      attributes.opacity,
       start,
       end);
   if (attributes.backgroundColor) {
@@ -146,6 +190,7 @@ void insertTextAttributes(
         attributes.backgroundColor,
         pango_attr_background_new,
         pango_attr_background_alpha_new,
+        attributes.opacity,
         start,
         end);
   }
@@ -160,10 +205,17 @@ void insertTextAttributes(
   if (!std::isnan(attributes.lineHeight)) {
     insertAttribute(
         list,
-        pango_attr_line_height_new_absolute(
-            toPangoUnits(attributes.lineHeight)),
+        pango_attr_line_height_new_absolute(toPangoUnits(
+            attributes.lineHeight * fontSizeMultiplier(attributes))),
         start,
         end);
+  }
+  if (attributes.fontVariant) {
+    const std::string features = fontFeatures(*attributes.fontVariant);
+    if (!features.empty()) {
+      insertAttribute(
+          list, pango_attr_font_features_new(features.c_str()), start, end);
+    }
   }
 
   const auto decoration =

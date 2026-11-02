@@ -8,7 +8,7 @@
   {
     "name": "Text",
     "status": "supported",
-    "notes": "Measured and drawn with Pango: styles, alignment, truncation, shadows, inline views, presses on nested Text, selectable as a GtkLabel is, and links the keyboard reaches. selectionColor is not supported: the theme colors the selection",
+    "notes": "Measured and drawn with Pango: styles, alignment, truncation, shadows, inline views, presses on nested Text, selectable as a GtkLabel is, and links the keyboard reaches. Without a color, it is black, as on Android and iOS. selectionColor is not supported: the theme colors the selection",
     "screenshot": "text"
   },
   {
@@ -149,6 +149,12 @@
     "status": "supported",
     "notes": "@react-native-gtk/adwaita: libadwaita's style, accent color and color scheme, an AdwApplicationWindow, ToolbarView, HeaderBar with what it shows at its start and end and its title widget, NavigationView with its pages, ViewStack with its switchers, and NavigationSplitView with a ViewSwitcherSidebar; more components are planned",
     "screenshot": "adwaita-toolbar"
+  },
+  {
+    "name": "Adwaita Text",
+    "status": "supported",
+    "notes": "@react-native-gtk/adwaita's Text: React Native's Text in the theme's color and the desktop's fonts, with libadwaita's typography (title-1 to title-4, heading, body, caption-heading, caption, document, monospace), dimmed and numeric",
+    "screenshot": "adwaita-typography"
   },
   {
     "name": "React Navigation",

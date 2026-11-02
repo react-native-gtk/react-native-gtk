@@ -49,6 +49,10 @@ what uses the network with `npm run gtk -- --mode release`.
   `Button` from `@react-native-gtk/gtk/button`: `<Button title="Save" appearance="suggested" />`.
 - For a text field, use `Entry`, `SearchEntry` or `PasswordEntry` from
   `@react-native-gtk/gtk/entry`, real GTK entries with `TextInput`'s props. `TextInput` has no frame, for a design of your own.
-- Set a text color, as text is black unless you do. Use the theme's colors, which follow dark mode
-  and the accent color: `PlatformColor('window-fg-color')`, with libadwaita's
+- For text, use `Text` from `@react-native-gtk/adwaita`: React Native's `Text` in the theme's
+  color, which follows dark mode, with libadwaita's typography: `<Text variant="title-1">`,
+  `heading`, `body`, `caption`, `monospace` and the rest, `dimmed` and `numeric`. Text from
+  `react-native` is black unless its style sets a color.
+- For other colors, use the theme's, which follow dark mode and the accent color:
+  `PlatformColor('accent-bg-color')`, with libadwaita's
   [variable names](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/css-variables.html).
