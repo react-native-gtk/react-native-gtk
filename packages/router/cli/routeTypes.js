@@ -115,8 +115,17 @@ ${lines.join('\n')}
 `;
 }
 
+// The app's directory of routes, as Expo Router finds it: `src/app` if there
+// is one, and `app` otherwise.
+function defaultRoutesDirectory(root) {
+  const source = path.join('src', 'app');
+  return fs.statSync(path.join(root, source), {throwIfNoEntry: false})?.isDirectory()
+    ? source
+    : 'app';
+}
+
 // Writes the file, if it changed, as editors and watchers react to a write.
-function generateRouteTypes(root, routesDirectory = 'app') {
+function generateRouteTypes(root, routesDirectory = defaultRoutesDirectory(root)) {
   const directory = path.resolve(root, routesDirectory);
   if (!fs.existsSync(directory)) {
     return;
@@ -129,4 +138,4 @@ function generateRouteTypes(root, routesDirectory = 'app') {
   }
 }
 
-module.exports = {generateRouteTypes, routeTypes};
+module.exports = {defaultRoutesDirectory, generateRouteTypes, routeTypes};

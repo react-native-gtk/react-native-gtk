@@ -11,7 +11,9 @@ import {createRequire} from 'node:module';
 import {isExternalHref, matchHref, parseHref, pathOfRoute} from '../src/href.ts';
 import {type RouteContext, type RouteNode, routeTree} from '../src/routes.ts';
 
-const {routeTypes} = createRequire(import.meta.url)('../cli/routeTypes.js');
+const {defaultRoutesDirectory, generateRouteTypes, routeTypes} = createRequire(import.meta.url)(
+  '../cli/routeTypes.js',
+);
 
 const Component = () => null;
 
@@ -298,6 +300,50 @@ describe('hrefs', () => {
     for (const href of ['/a', './a:b', '/a:b', '/https://a']) {
       assert.ok(!isExternalHref(href), href);
     }
+  });
+});
+
+describe('routes directory', () => {
+  // An app's root with these files, for the test to look at.
+  function withApp(files: string[], test: (root: string) => void) {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'app-'));
+    try {
+      for (const file of files) {
+        const target = path.join(root, file);
+        fs.mkdirSync(path.dirname(target), {recursive: true});
+        fs.writeFileSync(target, '');
+      }
+      test(root);
+    } finally {
+      fs.rmSync(root, {recursive: true});
+    }
+  }
+
+  it('is app, without src/app, as in Expo Router', () => {
+    withApp(['app/index.tsx', 'src/index.ts'], root => {
+      assert.equal(defaultRoutesDirectory(root), 'app');
+    });
+  });
+
+  it('is src/app when there is one, before app', () => {
+    withApp(['src/app/index.tsx', 'app/other.tsx'], root => {
+      assert.equal(defaultRoutesDirectory(root), path.join('src', 'app'));
+    });
+  });
+
+  it('is app when src/app is a file', () => {
+    withApp(['src/app', 'app/index.tsx'], root => {
+      assert.equal(defaultRoutesDirectory(root), 'app');
+    });
+  });
+
+  it('gives the types from src/app by default', () => {
+    withApp(['src/app/notes.tsx', 'app/other.tsx'], root => {
+      generateRouteTypes(root);
+      const text = fs.readFileSync(path.join(root, '.react-native-gtk/routes.d.ts'), 'utf8');
+      assert.match(text, /"\/notes"/);
+      assert.doesNotMatch(text, /"\/other"/);
+    });
   });
 });
 

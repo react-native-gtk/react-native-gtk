@@ -9,7 +9,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const {generateRouteTypes} = require('./cli/routeTypes');
+const {defaultRoutesDirectory, generateRouteTypes} = require('./cli/routeTypes');
 
 // What the router's entry imports the app's routes and name from.
 const APP_MODULE = '@react-native-gtk/router/app';
@@ -48,8 +48,9 @@ function watchRoutes(root, routesDirectory) {
   });
 }
 
-function withRouter(config, {routesDirectory = 'app'} = {}) {
+function withRouter(config, options = {}) {
   const root = config.projectRoot ?? process.cwd();
+  const routesDirectory = options.routesDirectory ?? defaultRoutesDirectory(root);
   generateRouteTypes(root, routesDirectory);
   watchRoutes(root, routesDirectory);
   const appModule = writeAppModule(root, routesDirectory);

@@ -5,7 +5,9 @@ description: Each file in app/ is a route, with Expo Router's conventions, on li
 
 `@react-native-gtk/router` makes each file in the app's `app/` directory a route, with
 [Expo Router](https://docs.expo.dev/router/introduction/)'s conventions and API, on
-[the Adwaita navigators](/guides/navigation/). New apps use it. It doesn't depend on Expo.
+[the Adwaita navigators](/guides/navigation/). New apps use it. It doesn't depend on Expo. As in
+Expo Router, an app with a `src/app/` directory has its routes there instead, and needs no config
+for it.
 
 ```text
 app/
@@ -143,7 +145,7 @@ const {id} = useLocalSearchParams<'/notes/[id]'>();    // id: string
 const {path} = useLocalSearchParams<'/docs/[...path]'>(); // path: string[]
 ```
 
-The router generates the types from `app/`, in `.react-native-gtk/routes.d.ts`, which isn't
+The router generates the types from the routes' directory, in `.react-native-gtk/routes.d.ts`, which isn't
 committed: while Metro runs, as `withRouter` watches the directory, and on `npm run typecheck`,
 which runs `generate-route-types` first. Without that file, any href type-checks.
 
@@ -169,18 +171,21 @@ The conventions and the API are Expo Router's, tested against its cases, with th
 ## Adding it to an app
 
 Add `@react-native-gtk/router`, with `@react-native-gtk/adwaita-navigation`, its peers, and
-`@react-navigation/native`, to the app's dependencies. Metro then finds the routes in `app/`, with
-the platform's [default Metro config](/getting-started/quick-start/#metro-and-babel), so an app
-without a `metro.config.js` needs none. One with its own starts from that default, or adds
-`withRouter`, which is what the default applies, and which takes the routes from elsewhere:
+`@react-navigation/native`, to the app's dependencies. Metro then finds the routes in `src/app/` if
+there is one, and in `app/` otherwise, with the platform's
+[default Metro config](/getting-started/quick-start/#metro-and-babel), so an app without a
+`metro.config.js` needs none. One with its own starts from that default, or adds `withRouter`,
+which is what the default applies, and which takes the routes from another directory:
 
 ```js
 // metro.config.js
 const {getDefaultConfig} = require('@react-native/metro-config');
 const {withRouter} = require('@react-native-gtk/router/metro');
 
-module.exports = withRouter(getDefaultConfig(__dirname), {routesDirectory: 'src/app'});
+module.exports = withRouter(getDefaultConfig(__dirname), {routesDirectory: 'routes'});
 ```
+
+`generate-route-types` takes that directory too, as `generate-route-types routes`.
 
 Add `.react-native-gtk/*.d.ts` to `include` in `tsconfig.json`, and `.react-native-gtk/` to
 `.gitignore`, and run `generate-route-types` before type-checking.
