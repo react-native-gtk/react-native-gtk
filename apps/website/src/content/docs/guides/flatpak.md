@@ -25,7 +25,9 @@ only with a new version of React Native or the platform.
 `npm run gtk` runs Metro on your system, and builds and runs the app in the SDK, in the project's
 directory, so JavaScript changes show at once, and only native changes compile anything. The app has
 its Flatpak's permissions, and `.Devel` after its application ID, so it runs next to the installed
-one.
+one. It stores what it keeps, through GLib's `g_get_user_data_dir()` and the rest, in
+`~/.var/app/<id>.Devel`, as `flatpak run` gives the installed app `~/.var/app/<id>`, so it lasts
+between runs and stays apart from the installed app's.
 
 It also has the network, to reach Metro, which a Flatpak has only if it asks. Check what uses the
 network with `--mode release`, which has the permissions people will get. Without Flatpak, `npm run

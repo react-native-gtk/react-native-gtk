@@ -122,6 +122,9 @@ async function buildInSdk(ctx, project) {
       // `flatpak build` has no filtered accessibility bus, as `flatpak run` has.
       '--talk-name=org.a11y.Bus',
       '--filesystem=xdg-run/at-spi',
+      // ~/.var/app/<id>, with the XDG base directories in it, as `flatpak run`
+      // gives the installed app its own, so what it stores lasts between runs.
+      '--with-appdir',
       ...developerEnv,
     ]),
     path.join(buildDir, 'bin', project.name),
