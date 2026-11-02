@@ -56,3 +56,6 @@ what uses the network with `npm run gtk -- --mode release`.
 - For other colors, use the theme's, which follow dark mode and the accent color:
   `PlatformColor('accent-bg-color')`, with libadwaita's
   [variable names](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/css-variables.html).
+- The app needs no `metro.config.js` or `babel.config.js`: the CLI gives Metro the platform's
+  default, which has the router and the icons. To change it, add a `metro.config.js` that starts
+  from `getDefaultConfig` in `@react-native-gtk/gtk/metro-config`.

@@ -75,8 +75,12 @@ function(rngtk_add_app target)
     set(bundle_dir "${CMAKE_CURRENT_BINARY_DIR}/${data_dir}")
     # Every build, as Metro knows what the bundle depends on. As Android and
     # iOS, the app runs it as bytecode, which starts without parsing it.
+    if(RNGTK_METRO_CONFIG)
+      set(metro_config_args --config "${RNGTK_METRO_CONFIG}")
+    endif()
     add_custom_target(${target}-bundle ALL
       COMMAND npx --no-install react-native bundle --platform gtk --dev false
+        ${metro_config_args}
         --entry-file "${RNGTK_APP_ENTRY}" --bundle-output "${CMAKE_CURRENT_BINARY_DIR}/index.gtk.js"
         --assets-dest "${bundle_dir}"
       COMMAND ${CMAKE_COMMAND} -E make_directory "${bundle_dir}"

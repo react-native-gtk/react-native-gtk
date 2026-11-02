@@ -1,4 +1,5 @@
 const {getDefaultConfig, mergeConfig} = require('@react-native/metro-config');
+const {withIcons} = require('@react-native-gtk/icons/metro');
 const path = require('node:path');
 
 const workspaceRoot = path.resolve(__dirname, '../../..');
@@ -20,4 +21,6 @@ const config = {
   transformer: {unstable_allowRequireContext: true},
 };
 
-module.exports = mergeConfig(getDefaultConfig(__dirname), config);
+// React Native's, with the icons, rather than the platform's default, as its
+// screens run the router's routes themselves, from directories of their own.
+module.exports = mergeConfig(withIcons(getDefaultConfig(__dirname)), config);

@@ -1,6 +1,8 @@
-// What keeps only the icons an app uses: the Babel plugin.
+// What keeps only the icons an app uses: the Babel plugin, and the Metro config
+// that applies it.
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
+import path from 'node:path';
 import {describe, it} from 'node:test';
 
 const require = createRequire(import.meta.url);
@@ -54,5 +56,29 @@ describe('the Babel plugin', () => {
     ]) {
       assert.doesNotMatch(transform(code), /src\/icons\//, code);
     }
+  });
+});
+
+describe("Metro's config", () => {
+  // An app that depends on the icons, without a Babel config of its own.
+  const app = path.resolve(import.meta.dirname, '../../../apps/benchmarks');
+
+  it('is the platform’s default for an app with the icons', () => {
+    const {getDefaultConfig} = require('@react-native-gtk/gtk/metro-config');
+    assert.equal(
+      getDefaultConfig(app).transformer.babelTransformerPath,
+      require.resolve('../metro-babel-transformer.js'),
+    );
+  });
+
+  it('transforms with the plugin, on React Native’s transformer', async () => {
+    const transformer = require('../metro-babel-transformer.js');
+    const {ast} = await transformer.transform({
+      filename: path.join(app, 'file.tsx'),
+      options: {projectRoot: app, dev: true, hot: false, platform: 'gtk'},
+      plugins: [],
+      src: "import {LoupeIcon} from '@react-native-gtk/icons';\nexport default LoupeIcon;",
+    });
+    assert.match(JSON.stringify(ast), /@react-native-gtk\/icons\/src\/icons\/loupe/);
   });
 });

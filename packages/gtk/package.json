@@ -16,6 +16,7 @@
     "./button": "./button/index.tsx",
     "./entry": "./entry/index.tsx",
     "./svg": "./svg/index.tsx",
+    "./metro-config": "./metro-config/index.js",
     "./package.json": "./package.json"
   },
   "files": [
@@ -26,6 +27,7 @@
     "button",
     "entry",
     "svg",
+    "metro-config",
     "host",
     "cli",
     "template",

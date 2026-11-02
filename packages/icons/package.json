@@ -6,6 +6,8 @@
   "main": "src/index.ts",
   "files": [
     "babel.js",
+    "metro.js",
+    "metro-babel-transformer.js",
     "src",
     "icons.json",
     "LICENSE-icons.md"

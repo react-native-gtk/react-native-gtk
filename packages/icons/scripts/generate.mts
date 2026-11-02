@@ -137,12 +137,13 @@ fs.writeFileSync(
 // ${commit}.
 //
 // Every icon, for what imports them without babel.js, which puts them all in the
-// app's bundle.
+// app's bundle. Metro's config applies it with withIcons, as the platform's
+// default does.
 if (__DEV__) {
   console.warn(
     'Something imports all of @react-native-gtk/icons, which adds them all to ' +
-      "the app. Add '@react-native-gtk/icons/babel' to babel.config.js's " +
-      'plugins, and import the icons by name.',
+      'the app. Import the icons by name, with Metro\'s config from ' +
+      "@react-native-gtk/gtk/metro-config, or withIcons from '@react-native-gtk/icons/metro'.",
   );
 }
 

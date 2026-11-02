@@ -6,7 +6,8 @@
  * - autolinking.cmake: the host, rngtk_add_app, each package's codegen library
  *   and CMake project, RNGTK_LINKED_LIBRARIES and RNGTK_LINKED_SOURCES for the app's
  *   executable, and RNGTK_APPLICATION_ID and RNGTK_APP_TITLE for its
- *   launcher, and RNGTK_APP_VERSION for its metainfo;
+ *   launcher, RNGTK_APP_VERSION for its metainfo, and RNGTK_METRO_CONFIG for
+ *   its bundle;
  * - LinkedApp.h and LinkedApp.cpp: linkedApp(), the app as its app.json
  *   describes it, with its packages' rngtk::Package objects;
  * - codegen/<library>: each package's codegen output, generated as on
@@ -20,6 +21,7 @@ const path = require('node:path');
 
 const {generateSpecs, writeIfChanged} = require('./codegen');
 const {fail} = require('./fail');
+const {defaultMetroConfig} = require('./metroConfig');
 
 const HOST_DIR = path.join(__dirname, '..', 'host');
 
@@ -81,7 +83,7 @@ function packageInputs({dependency, gtk}) {
  * @param {import('@react-native-community/cli-types').Config} ctx
  * @param {{output: string}} args
  */
-function autolink(_argv, ctx, args) {
+async function autolink(_argv, ctx, args) {
   if (args.output == null) {
     fail('autolink-gtk needs --output, where to write.');
   }
@@ -151,6 +153,9 @@ function autolink(_argv, ctx, args) {
     `set(RNGTK_APP_VERSION ${JSON.stringify(project.version ?? DEFAULT_VERSION)})`,
     "# The file the app's bundle starts from, relative to the app.",
     `set(RNGTK_APP_ENTRY ${JSON.stringify(project.entry)})`,
+    '# The Metro config the bundle is built with, for an app without one of its',
+    '# own, or empty.',
+    `set(RNGTK_METRO_CONFIG ${cmakePath((await defaultMetroConfig(ctx.root)) ?? '')})`,
     '',
   );
   writeIfChanged(path.join(outputDir, 'autolinking.cmake'), cmake.join('\n'));

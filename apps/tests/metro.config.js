@@ -1,4 +1,5 @@
-const {getDefaultConfig, mergeConfig} = require('@react-native/metro-config');
+const {mergeConfig} = require('@react-native/metro-config');
+const {getDefaultConfig} = require('@react-native-gtk/gtk/metro-config');
 const path = require('node:path');
 
 const workspaceRoot = path.resolve(__dirname, '../..');

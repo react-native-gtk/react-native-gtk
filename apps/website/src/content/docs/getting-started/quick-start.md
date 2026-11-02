@@ -45,6 +45,30 @@ so if Flatpak is missing. Inside a container, such as a Toolbx one, it uses the 
 
 A new app's `AGENTS.md` tells AI agents these commands, and how to see what the app shows.
 
+## Metro and Babel
+
+A new app has no `metro.config.js` or `babel.config.js`, as an Expo app has none. The CLI runs Metro
+with the platform's default config, which is React Native's, with the [router](/guides/routing/) and
+the [icons](/guides/icons/) for an app that depends on them, and Metro compiles the app with React
+Native's Babel preset. To change either, add the file, starting from the default:
+
+```js
+// metro.config.js
+const {getDefaultConfig} = require('@react-native-gtk/gtk/metro-config');
+
+module.exports = getDefaultConfig(__dirname);
+```
+
+```js
+// babel.config.js, with @react-native/babel-preset in the app's devDependencies
+module.exports = {
+  presets: ['module:@react-native/babel-preset'],
+};
+```
+
+Metro reads them when `npm run gtk` starts it, and keeps what it compiled before a change to the
+Babel config until its cache is reset.
+
 ## Options
 
 It asks only for what you don't give it. The project's name names its directory, its package and

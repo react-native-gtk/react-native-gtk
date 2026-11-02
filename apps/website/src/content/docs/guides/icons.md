@@ -54,16 +54,18 @@ An app has only the icons it imports, as each is a module of its own, which Metr
 imports it: about 1 KB each, compressed. That's the case in a development build too, so what works there works in
 a release build.
 
-A Babel plugin, in new apps' `babel.config.js`, is what makes
-`import {LoupeIcon} from '@react-native-gtk/icons'` import only that icon. To add it to an app you
-already have, reset Metro's cache once, as Metro doesn't notice a change to `babel.config.js`:
+A Babel plugin is what makes `import {LoupeIcon} from '@react-native-gtk/icons'` import only that
+icon. Metro applies it to an app that depends on the icons, whatever the app's `babel.config.js`
+says, with the platform's [default Metro config](/getting-started/quick-start/#metro-and-babel). An
+app whose `metro.config.js` starts from React Native's config instead adds it with `withIcons`, and
+resets Metro's cache once:
 
 ```js
-// babel.config.js
-module.exports = {
-  presets: ['module:@react-native/babel-preset'],
-  plugins: ['@react-native-gtk/icons/babel'],
-};
+// metro.config.js
+const {getDefaultConfig} = require('@react-native/metro-config');
+const {withIcons} = require('@react-native-gtk/icons/metro');
+
+module.exports = withIcons(getDefaultConfig(__dirname));
 ```
 
 Without the plugin, or with `import * as Icons`, the app has them all, about 1.6 MB, and a development

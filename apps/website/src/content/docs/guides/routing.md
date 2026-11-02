@@ -169,15 +169,17 @@ The conventions and the API are Expo Router's, tested against its cases, with th
 ## Adding it to an app
 
 Add `@react-native-gtk/router`, with `@react-native-gtk/adwaita-navigation`, its peers, and
-`@react-navigation/native`, to the app's dependencies. Let Metro find the routes, and run them from
-the entry point:
+`@react-navigation/native`, to the app's dependencies. Metro then finds the routes in `app/`, with
+the platform's [default Metro config](/getting-started/quick-start/#metro-and-babel), so an app
+without a `metro.config.js` needs none. One with its own starts from that default, or adds
+`withRouter`, which is what the default applies, and which takes the routes from elsewhere:
 
 ```js
 // metro.config.js
 const {getDefaultConfig} = require('@react-native/metro-config');
 const {withRouter} = require('@react-native-gtk/router/metro');
 
-module.exports = withRouter(getDefaultConfig(__dirname));
+module.exports = withRouter(getDefaultConfig(__dirname), {routesDirectory: 'src/app'});
 ```
 
 Add `.react-native-gtk/*.d.ts` to `include` in `tsconfig.json`, and `.react-native-gtk/` to

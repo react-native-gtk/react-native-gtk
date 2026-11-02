@@ -17,6 +17,7 @@ const {createDevScreen} = require('./devScreen');
 const {fail} = require('./fail');
 const {buildFlatpak, developmentDir, runLocked} = require('./flatpak/build');
 const {finishArgs} = require('./flatpak/manifest');
+const {metroConfigArgs} = require('./metroConfig');
 const {
   BUILDER,
   CMAKE_ARGS,
@@ -163,6 +164,7 @@ async function runGtk(_argv, ctx, args) {
         'react-native',
         'start',
         '--no-interactive',
+        ...(await metroConfigArgs(root)),
         ...(showsDevScreen
           ? ['--custom-log-reporter-path', require.resolve('./metroReporter')]
           : []),
