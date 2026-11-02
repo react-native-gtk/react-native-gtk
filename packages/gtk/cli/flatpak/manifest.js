@@ -352,6 +352,14 @@ const reservedModules = project => [
   project.name,
 ];
 
+// A manifest for `id` whose last module, `name`, builds nothing: building up to
+// it, with --stop-at, leaves a directory that runs commands in the SDK, with
+// `modules` built into it.
+const sdkDirManifest = (id, name, modules = []) => ({
+  ...manifestBase(id),
+  modules: [...modules, {name, buildsystem: 'simple', 'build-commands': []}],
+});
+
 /**
  * What a development build needs built for it, which builds the app itself:
  * what its native packages need, if anything, up to the app's module, which
@@ -362,13 +370,16 @@ const reservedModules = project => [
  * @param {Record<string, any>} dependencies
  */
 function developmentManifest(project, id, dependencies) {
-  return {
-    ...manifestBase(id),
-    modules: [
-      ...packageModules(dependencies, reservedModules(project)),
-      {name: project.name, buildsystem: 'simple', 'build-commands': []},
-    ],
-  };
+  return sdkDirManifest(
+    id,
+    project.name,
+    packageModules(dependencies, reservedModules(project)),
+  );
 }
 
-module.exports = {developmentManifest, finishArgs, flatpakManifest};
+module.exports = {
+  developmentManifest,
+  finishArgs,
+  flatpakManifest,
+  sdkDirManifest,
+};
