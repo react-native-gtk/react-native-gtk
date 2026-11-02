@@ -7,13 +7,11 @@
  */
 
 import fs from 'node:fs';
-import {createRequire} from 'node:module';
 import path from 'node:path';
 
-const require = createRequire(import.meta.url);
-const {runBuilder} = require('../cli/flatpak/build.js');
-const {sdkDirManifest} = require('../cli/flatpak/manifest.js');
-const {
+import {runBuilder} from '../cli/flatpak/build.js';
+import {sdkDirManifest} from '../cli/flatpak/manifest.js';
+import {
   BUILDER,
   CMAKE_ARGS,
   SDK_REFS,
@@ -22,7 +20,7 @@ const {
   installRefs,
   runFlatpak,
   sdkArgs,
-} = require('../cli/flatpak/sdk.js');
+} from '../cli/flatpak/sdk.js';
 
 const ID = 'org.reactnativegtk.PrebuiltHost';
 const NAME = 'prebuilt-host';

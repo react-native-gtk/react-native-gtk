@@ -102,7 +102,9 @@ The host:
   (`accessibilityElement`), and a feature's screen gets an `accessibility` scenario.
 
 Scripts: the CLI's code (`cli/`, `react-native.config.js`) is plain CommonJS. Node runs the
-TypeScript scripts by stripping types, so use no enums, namespaces or parameter properties.
+TypeScript scripts by stripping types, so use no enums, namespaces or parameter properties. They
+import the CLI's modules with `import`, never `createRequire`, so the type-check checks what they
+use.
 
 ## Finishing a change
 

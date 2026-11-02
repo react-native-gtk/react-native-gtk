@@ -3,15 +3,14 @@
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import fs from 'node:fs';
-import {createRequire} from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import {after, describe, it} from 'node:test';
 
-const require = createRequire(import.meta.url);
-const {appName, dependencyConfig, flatpakProject, projectConfig} = require('../cli/config.js');
-const {classifyAppLine} = require('../cli/devScreen.js');
-const {developmentManifest, flatpakManifest} = require('../cli/flatpak/manifest.js');
+import {appName, dependencyConfig, flatpakProject, projectConfig} from '../cli/config.js';
+import {classifyAppLine} from '../cli/devScreen.js';
+import {developmentManifest, flatpakManifest} from '../cli/flatpak/manifest.js';
+
 
 const HOST_PACKAGE = `node_modules/@react-native-gtk/host-${process.platform}-${process.arch}`;
 
@@ -56,7 +55,9 @@ const PROJECT = {
   flatpak: {},
 };
 
-function manifestOf(packages: object, project: object = PROJECT) {
+type FlatpakProject = Parameters<typeof flatpakManifest>[1];
+
+function manifestOf(packages: object, project: FlatpakProject = PROJECT) {
   return flatpakManifest(appWith({'package-lock.json': {packages}}), project);
 }
 
@@ -345,16 +346,20 @@ describe('developmentManifest', () => {
 
 describe('dependencyConfig', () => {
   const NATIVE = {cmakeTarget: 't', packageHeader: 'h', packageFactory: 'f'};
-  const flatpakOf = (flatpak: object) =>
-    dependencyConfig(appWith({'package.json': {name: 'p'}}), {...NATIVE, flatpak}).flatpak;
+  const flatpakOf = (flatpak: object) => {
+    const config = dependencyConfig(appWith({'package.json': {name: 'p'}}), {...NATIVE, flatpak});
+    assert.ok(config);
+    return config.flatpak;
+  };
 
   it('finds local sources from the package', () => {
     const root = appWith({'package.json': {name: 'p'}});
-    const {flatpak} = dependencyConfig(root, {
+    const config = dependencyConfig(root, {
       ...NATIVE,
       flatpak: {modules: [{name: 'm', sources: [{type: 'patch', path: 'fix.patch'}]}]},
     });
-    assert.equal(flatpak.modules[0].sources[0].path, path.join(root, 'fix.patch'));
+    assert.ok(config);
+    assert.equal(config.flatpak.modules[0].sources[0].path, path.join(root, 'fix.patch'));
   });
 
   it('accepts pinned sources', () => {
@@ -397,7 +402,9 @@ describe('projectConfig', () => {
 
   it("reads the app's name from app.json, then package.json", () => {
     assert.equal(appName(appWith({...APP, 'app.json': {name: 'FromAppJson'}})), 'FromAppJson');
-    assert.equal(projectConfig(appWith(APP)).name, 'from-package');
+    const config = projectConfig(appWith(APP));
+    assert.ok(config);
+    assert.equal(config.name, 'from-package');
   });
 
   for (const [title, gtk, message] of [
@@ -417,10 +424,14 @@ describe('projectConfig', () => {
 });
 
 describe('flatpakProject', () => {
+  // The CLI's configuration with only `project`, which may be wrong on purpose.
+  const configWith = (project: object) =>
+    ({project}) as unknown as Parameters<typeof flatpakProject>[0];
+
   it('needs a project, with an application ID', () => {
-    assert.throws(() => flatpakProject({project: {}}), /init-gtk/);
-    assert.throws(() => flatpakProject({project: {gtk: {}}}), /application ID/);
-    assert.equal(flatpakProject({project: {gtk: PROJECT}}), PROJECT);
+    assert.throws(() => flatpakProject(configWith({})), /init-gtk/);
+    assert.throws(() => flatpakProject(configWith({gtk: {}})), /application ID/);
+    assert.equal(flatpakProject(configWith({gtk: PROJECT})), PROJECT);
   });
 });
 

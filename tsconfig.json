@@ -1,7 +1,10 @@
 {
   // The workspace's Node scripts, which Node runs as they are, stripping
-  // their types. The apps have their own configs.
+  // their types. The apps have their own configs. They import the CLI's
+  // CommonJS modules (allowJs), whose exports this checks, as the CLI's own
+  // config checks the rest of their code.
   "compilerOptions": {
+    "allowJs": true,
     "target": "esnext",
     "module": "nodenext",
     "moduleResolution": "nodenext",
