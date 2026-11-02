@@ -88,7 +88,7 @@
   {
     "name": "Transforms",
     "status": "supported",
-    "notes": "Every operation, the transform origin and hit testing",
+    "notes": "Every operation, the transform origin, backfaceVisibility and hit testing",
     "screenshot": "transforms"
   },
   {

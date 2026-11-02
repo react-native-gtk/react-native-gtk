@@ -69,6 +69,9 @@ struct ViewStyle {
   // The first is drawn on top, as in CSS.
   std::vector<ViewShadow> shadows;
   bool clipsChildren{false};
+  // Whether the view, with its children, shows while its transform turns its
+  // back to the viewer.
+  bool backfaceVisible{true};
   // Applied first to last.
   std::vector<ViewFilter> filters;
 };

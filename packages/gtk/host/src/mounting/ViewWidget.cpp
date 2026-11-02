@@ -437,6 +437,36 @@ void rngtk_view_size_allocate(
   }
 }
 
+// Whether `transform` turns a view's back to the viewer, as CSS decides it: the
+// inverse's third row, third column is negative. Never for one that cannot be
+// inverted, which flattens the view to a line.
+bool turnsBackToViewer(GskTransform* transform) {
+  if (gsk_transform_get_category(transform) >= GSK_TRANSFORM_CATEGORY_2D) {
+    return false;
+  }
+  graphene_matrix_t matrix;
+  gsk_transform_to_matrix(transform, &matrix);
+  graphene_matrix_t inverse;
+  return graphene_matrix_inverse(&matrix, &inverse) &&
+      graphene_matrix_get_value(&inverse, 2, 2) < 0;
+}
+
+// Whether the view draws `child`. A view whose backface is hidden does not,
+// while its transform turns its back to the viewer, as Android hides it then.
+// The view decides, not the child, as GTK draws a child whose transform
+// changed without asking it to draw again.
+bool drawsChild(const ViewState& state, GtkWidget* child) {
+  if (child == state.nativeChild) {
+    return !state.isNativeChildDrawnByComponent;
+  }
+  if (!RNGTK_IS_VIEW(child)) {
+    return true;
+  }
+  const auto* childState = stateOf(child);
+  return childState->style.backfaceVisible ||
+      !turnsBackToViewer(childState->transform);
+}
+
 void rngtk_view_snapshot(GtkWidget* widget, GtkSnapshot* snapshot) {
   const auto& state = *stateOf(widget);
   const auto& style = state.style;
@@ -465,7 +495,7 @@ void rngtk_view_snapshot(GtkWidget* widget, GtkSnapshot* snapshot) {
   }
   for (GtkWidget* child = gtk_widget_get_first_child(widget); child != nullptr;
        child = gtk_widget_get_next_sibling(child)) {
-    if (child != state.nativeChild || !state.isNativeChildDrawnByComponent) {
+    if (drawsChild(state, child)) {
       gtk_widget_snapshot_child(widget, child, snapshot);
     }
   }

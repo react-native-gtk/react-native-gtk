@@ -389,6 +389,14 @@ const SCENARIOS: Scenario[] = [
     screen: 'Transforms',
     click: '475,410;570,410;365,365;530,370',
   },
+  // The card turns over, on the native driver: its back shows, unmirrored, and
+  // its front does not.
+  {
+    name: 'transforms-flip',
+    screen: 'Transforms',
+    click: '730,410',
+    screenshotDelay: 1000,
+  },
   {name: 'text', screen: 'Text'},
   // Selecting doesn't change how the text looks until something is selected,
   // and assistive technologies read it, with its links.

@@ -492,6 +492,7 @@ ViewStyle resolveViewStyle(
            .style = toLineStyle(props.outlineStyle)},
       .shadows = std::move(shadows),
       .clipsChildren = props.getClipsContentToBounds(),
+      .backfaceVisible = props.backfaceVisibility != BackfaceVisibility::Hidden,
       .filters = std::move(filters),
   };
 }
