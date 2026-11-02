@@ -35,10 +35,11 @@ using namespace facebook::react;
 constexpr SurfaceId kSurfaceId = 1;
 
 struct Host {
-  // The app's name and bundle file, which the command line can replace in
-  // development builds.
+  // The app's name, its bundle file and the entry file Metro bundles, which
+  // the command line can replace in development builds.
   std::string defaultAppName;
   std::string defaultBundle;
+  std::string defaultEntry;
   // What the host runs, once GApplication has parsed the command line.
   rngtk::Options options;
   // The window's title, and the application's name (app.json's
@@ -87,8 +88,11 @@ gint onHandleLocalOptions(
     GVariantDict* dictionary,
     gpointer data) {
   auto* host = static_cast<Host*>(data);
-  auto options =
-      rngtk::readOptions(dictionary, host->defaultAppName, host->defaultBundle);
+  auto options = rngtk::readOptions(
+      dictionary,
+      host->defaultAppName,
+      host->defaultBundle,
+      host->defaultEntry);
   if (!options) {
     return 1;
   }
@@ -289,6 +293,7 @@ int runHost(int argc, char** argv, App app) {
   Host host{
       .defaultAppName = std::move(app.name),
       .defaultBundle = bundlePath(app.bundle),
+      .defaultEntry = app.entry.empty() ? "index" : std::move(app.entry),
       .title = std::move(app.title),
       .windowSize = app.windowSize,
       .minimumWindowSize = app.minimumWindowSize,

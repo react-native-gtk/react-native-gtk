@@ -42,6 +42,10 @@ struct App {
   // which React Native's layout does not tell GTK, and at least 360 by 200
   // in an Adwaita app.
   WindowSize minimumWindowSize{.width = -1, .height = -1};
+  // The file a development build has Metro bundle the app from, relative to
+  // the app's directory and without its extension (package.json's `main`), or
+  // empty for index. `--entry` can replace it.
+  std::string entry;
   // The bundle file the app runs, relative to the executable's directory. A
   // development build loads the app from Metro without one, or while the file
   // does not exist.

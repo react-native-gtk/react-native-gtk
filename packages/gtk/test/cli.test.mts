@@ -400,6 +400,24 @@ describe('projectConfig', () => {
     assert.equal(config.name, 'from-package');
   });
 
+  it("starts the app from package.json's main, or index.js", () => {
+    const entry = (files: Record<string, unknown>, main?: string) =>
+      projectConfig(
+        appWith({...APP, ...files, 'package.json': {name: 'app', ...(main != null && {main})}}),
+      )?.entry;
+    assert.equal(entry({}), 'index.js');
+    assert.equal(entry({'src/main.js': ''}, 'src/main.js'), 'src/main.js');
+    assert.equal(entry({'src/main.js': ''}, './src/main'), 'src/main.js');
+    assert.equal(
+      entry(
+        {'node_modules/router/package.json': {name: 'router'}, 'node_modules/router/entry.js': ''},
+        'router/entry',
+      ),
+      'node_modules/router/entry.js',
+    );
+    assert.throws(() => entry({}, 'missing.js'), /its main, missing\.js, is no file/);
+  });
+
   for (const [title, gtk, message] of [
     ['an application ID', {applicationId: 'nodots'}, /no application ID/],
     ['a window size', {window: {width: -1}}, /not a number of pixels/],

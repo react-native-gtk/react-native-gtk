@@ -10,6 +10,8 @@
   "files": [
     "src",
     "cli",
+    "app.d.ts",
+    "entry.js",
     "metro.js"
   ],
   "peerDependencies": {

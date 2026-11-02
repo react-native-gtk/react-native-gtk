@@ -45,10 +45,12 @@ void addOptions(
 // What the command line asks for, from `options`, the dictionary
 // GApplication::handle-local-options gets, or nothing, after printing why. A
 // development build loads the app from Metro unless the command line gives a
-// bundle, or the app's bundle exists.
+// bundle, or the app's bundle exists, from `defaultEntry`, the app's entry
+// file, unless --entry gives another.
 std::optional<Options> readOptions(
     GVariantDict* options,
     const std::string& defaultAppName,
-    const std::string& defaultBundle);
+    const std::string& defaultBundle,
+    const std::string& defaultEntry);
 
 } // namespace rngtk

@@ -29,6 +29,24 @@ function appName(projectRoot) {
   return JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8')).name;
 }
 
+// The file the app starts from, relative to its root: its package.json's
+// `main`, a file there, as npm reads it, or a package's, as Expo's apps have
+// expo-router/entry, or index.js, as React Native's apps have.
+function appEntry(projectRoot) {
+  const {main} = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
+  if (main == null) {
+    return 'index.js';
+  }
+  for (const request of [path.resolve(projectRoot, main), main]) {
+    try {
+      return path.relative(projectRoot, require.resolve(request, {paths: [projectRoot]}));
+    } catch {
+      // Then as a package's.
+    }
+  }
+  fail(`${projectRoot}/package.json: its main, ${main}, is no file.`);
+}
+
 /**
  * An app's native project: its `gtk/` directory, as `android/` and `ios/`,
  * or none, and the app as its app.json describes it:
@@ -79,6 +97,7 @@ function projectConfig(projectRoot) {
   return {
     name: appName(projectRoot),
     displayName: appJson.displayName ?? null,
+    entry: appEntry(projectRoot),
     applicationId,
     version: appJson.version ?? null,
     window,

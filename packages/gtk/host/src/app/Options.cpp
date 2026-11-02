@@ -44,7 +44,7 @@ void addOptions(
        0,
        G_OPTION_ARG_STRING,
        nullptr,
-       "The entry file Metro bundles, without extension (default: index)",
+       "The entry file Metro bundles, without extension (default: the app's)",
        "PATH"},
       // The app's name, which GApplication would otherwise take for a file
       // to open.
@@ -75,7 +75,8 @@ void addOptions(
 std::optional<Options> readOptions(
     GVariantDict* options,
     const std::string& defaultAppName,
-    const std::string& defaultBundle) {
+    const std::string& defaultBundle,
+    const std::string& defaultEntry) {
   const gchar** names = nullptr;
   g_variant_dict_lookup(options, G_OPTION_REMAINING, "^a&s", &names);
   const guint nameCount =
@@ -107,7 +108,7 @@ std::optional<Options> readOptions(
       .bundlePath = bundle != nullptr ? bundle
           : useDefaultBundle          ? defaultBundle
                                       : "",
-      .entry = entry != nullptr ? entry : "index"};
+      .entry = entry != nullptr ? entry : defaultEntry};
   if (devServer == nullptr && !result.bundlePath.empty()) {
     return result;
   }
@@ -137,7 +138,8 @@ void addOptions(
 std::optional<Options> readOptions(
     GVariantDict* /*options*/,
     const std::string& defaultAppName,
-    const std::string& defaultBundle) {
+    const std::string& defaultBundle,
+    const std::string& /*defaultEntry*/) {
   if (defaultAppName.empty() || defaultBundle.empty()) {
     std::cerr << "A release build runs the app it was built for, with its "
                  "bundle, which this one does not name.\n";

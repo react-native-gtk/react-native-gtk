@@ -27,8 +27,9 @@ cmake --build build/gtk
 ./build/gtk/bin/MyApp        # a development build loads the app from Metro
 ```
 
-The executable runs the app `app.json` names, in a window with its `displayName`, and the
-desktop knows it by its application ID, a reverse domain name that GTK apps have:
+The executable runs the app `app.json` names, from the file `package.json`'s `main` names, or
+`index.js` without one, in a window with its `displayName`, and the desktop knows it by its
+application ID, a reverse domain name that GTK apps have:
 
 ```json
 {

@@ -149,6 +149,8 @@ function autolink(_argv, ctx, args) {
     `set(RNGTK_APP_TITLE ${JSON.stringify(project.displayName ?? project.name ?? '')})`,
     "# The app's version, which its metainfo gives.",
     `set(RNGTK_APP_VERSION ${JSON.stringify(project.version ?? DEFAULT_VERSION)})`,
+    "# The file the app's bundle starts from, relative to the app.",
+    `set(RNGTK_APP_ENTRY ${JSON.stringify(project.entry)})`,
     '',
   );
   writeIfChanged(path.join(outputDir, 'autolinking.cmake'), cmake.join('\n'));
@@ -187,6 +189,8 @@ function autolink(_argv, ctx, args) {
       '  App app;',
       `  app.name = ${JSON.stringify(project.name ?? '')};`,
       `  app.title = ${JSON.stringify(project.displayName ?? '')};`,
+      // As Metro's bundle URLs name it, without its extension.
+      `  app.entry = ${JSON.stringify(project.entry.replace(/\.[^./]+$/, ''))};`,
       `  app.applicationId = ${JSON.stringify(project.applicationId ?? '')};`,
       '#ifdef RNGTK_APPLICATION_ID_SUFFIX',
       '  app.applicationId += RNGTK_APPLICATION_ID_SUFFIX;',

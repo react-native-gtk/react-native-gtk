@@ -1,6 +1,7 @@
 /**
  * `withRouter(config)`, for an app's metro.config.js: lets Metro find the
- * routes, and keeps their types up to date.
+ * routes, gives the router's entry the app's routes and name, and keeps the
+ * routes' types up to date.
  */
 
 'use strict';
@@ -9,6 +10,29 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const {generateRouteTypes} = require('./cli/routeTypes');
+
+// What the router's entry imports the app's routes and name from.
+const APP_MODULE = '@react-native-gtk/router/app';
+
+// Writes the module the router's entry imports, in the app's
+// .react-native-gtk/, which finds the routes from there: where they are is
+// the app's to say. Returns its path.
+function writeAppModule(root, routesDirectory) {
+  const file = path.join(root, '.react-native-gtk/app.js');
+  const routes = path.relative(path.dirname(file), path.resolve(root, routesDirectory));
+  const text = [
+    "// Written by @react-native-gtk/router's withRouter: the app's routes and",
+    "// name, which the router's entry runs.",
+    `export const routes = require.context(${JSON.stringify(routes)}, true, /\\.[jt]sx?$/);`,
+    "export {name} from '../app.json';",
+    '',
+  ].join('\n');
+  if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== text) {
+    fs.mkdirSync(path.dirname(file), {recursive: true});
+    fs.writeFileSync(file, text);
+  }
+  return file;
+}
 
 // Doesn't keep a one-off bundle's process running.
 function watchRoutes(root, routesDirectory) {
@@ -28,8 +52,17 @@ function withRouter(config, {routesDirectory = 'app'} = {}) {
   const root = config.projectRoot ?? process.cwd();
   generateRouteTypes(root, routesDirectory);
   watchRoutes(root, routesDirectory);
+  const appModule = writeAppModule(root, routesDirectory);
+  const resolveRequest = config.resolver?.resolveRequest;
   return {
     ...config,
+    resolver: {
+      ...config.resolver,
+      resolveRequest: (context, moduleName, platform) =>
+        moduleName === APP_MODULE
+          ? {type: 'sourceFile', filePath: appModule}
+          : (resolveRequest ?? context.resolveRequest)(context, moduleName, platform),
+    },
     transformer: {...config.transformer, unstable_allowRequireContext: true},
   };
 }

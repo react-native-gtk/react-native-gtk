@@ -77,7 +77,7 @@ function(rngtk_add_app target)
     # iOS, the app runs it as bytecode, which starts without parsing it.
     add_custom_target(${target}-bundle ALL
       COMMAND npx --no-install react-native bundle --platform gtk --dev false
-        --entry-file index.js --bundle-output "${CMAKE_CURRENT_BINARY_DIR}/index.gtk.js"
+        --entry-file "${RNGTK_APP_ENTRY}" --bundle-output "${CMAKE_CURRENT_BINARY_DIR}/index.gtk.js"
         --assets-dest "${bundle_dir}"
       COMMAND ${CMAKE_COMMAND} -E make_directory "${bundle_dir}"
       COMMAND hermes-engine::hermesc -emit-binary -O -w

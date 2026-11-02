@@ -2,6 +2,7 @@
   "name": "hello-world",
   "version": "0.1.0",
   "private": true,
+  "main": "@react-native-gtk/router/entry",
   "scripts": {
     "gtk": "react-native run-gtk",
     "build": "react-native build-gtk",

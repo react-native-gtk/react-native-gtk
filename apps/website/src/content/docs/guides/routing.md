@@ -183,17 +183,27 @@ module.exports = withRouter(getDefaultConfig(__dirname));
 Add `.react-native-gtk/*.d.ts` to `include` in `tsconfig.json`, and `.react-native-gtk/` to
 `.gitignore`, and run `generate-route-types` before type-checking.
 
+Then name the router's entry as the app's `main`, as Expo Router's apps name `expo-router/entry`. It
+runs the routes, under the app's name in `app.json`, and needs no `index.js`:
+
+```json
+// package.json
+{
+  "main": "@react-native-gtk/router/entry"
+}
+```
+
+An app that runs code before its routes, or starts at another page, has an entry of its own
+instead, which `main` names, such as `"main": "index.js"`. It renders `RouterRoot` with the routes
+`withRouter` finds, and `initialHref` starts the app at another page:
+
 ```js
 // index.js
 import {RouterRoot} from '@react-native-gtk/router';
+import {name, routes} from '@react-native-gtk/router/app';
 import {AppRegistry} from 'react-native';
-import {name as appName} from './app.json';
 
-const context = require.context('./app', true, /\.[jt]sx?$/);
-
-AppRegistry.registerComponent(appName, () => () => (
-  <RouterRoot context={context} />
+AppRegistry.registerComponent(name, () => () => (
+  <RouterRoot context={routes} initialHref="/notes" />
 ));
 ```
-
-`RouterRoot`'s `initialHref` starts the app at another page.

@@ -1,0 +1,8 @@
+// The entry of an app with file-based routing, which its package.json's main
+// names, as Expo Router's apps name expo-router/entry: runs the routes in the
+// app's routes directory under the app's name, both of which withRouter gives.
+import {AppRegistry} from 'react-native';
+import {name, routes} from '@react-native-gtk/router/app';
+import {RouterRoot} from './src';
+
+AppRegistry.registerComponent(name, () => () => <RouterRoot context={routes} />);
