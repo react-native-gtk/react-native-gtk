@@ -49,6 +49,12 @@ class TextInputEditor {
     return widget_;
   }
 
+  // What takes the keyboard focus: the widget, or an entry's GtkText, which
+  // the entry hands it to.
+  virtual GtkWidget* focusWidget() const {
+    return widget_;
+  }
+
   virtual bool isMultiline() const = 0;
   // Whether an entry holds it, which lays out and draws its line and its
   // placeholder itself.

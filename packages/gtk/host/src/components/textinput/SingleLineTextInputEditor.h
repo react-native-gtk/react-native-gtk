@@ -16,6 +16,10 @@ class SingleLineTextInputEditor : public TextInputEditor {
  public:
   SingleLineTextInputEditor(EntryKind entryKind, Delegate& delegate);
 
+  GtkWidget* focusWidget() const override {
+    return GTK_WIDGET(gtkText());
+  }
+
   bool isMultiline() const override {
     return false;
   }

@@ -176,7 +176,7 @@ void TextInputComponentView::updateProps(
     }
   }
   // The editor takes the keyboard focus, rather than the view.
-  gtk_widget_set_focusable(editor_->widget(), newProps.focusable);
+  gtk_widget_set_focusable(editor_->focusWidget(), newProps.focusable);
   editor_->setEditable(newProps.traits.editable && !newProps.readOnly);
   editor_->setSecureTextEntry(newProps.traits.secureTextEntry);
   editor_->setInputPurpose(
@@ -514,8 +514,8 @@ void TextInputComponentView::focus() {
 }
 
 void TextInputComponentView::blur() {
-  if (editor_ && gtk_widget_has_focus(editor_->widget())) {
-    gtk_root_set_focus(gtk_widget_get_root(editor_->widget()), nullptr);
+  if (editor_ && gtk_widget_has_focus(editor_->focusWidget())) {
+    gtk_root_set_focus(gtk_widget_get_root(editor_->focusWidget()), nullptr);
   }
 }
 
