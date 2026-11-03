@@ -80,7 +80,8 @@ class ViewAccessibility {
   void resolveLabelledBy(Element& element);
   // GTK names a widget by what labels it before its label, as ARIA does, so a
   // name replaces what the widget says labels it, as a GtkButton says its
-  // label does, unless the view's props say what labels it.
+  // label does, unless the view's props say what labels it. Without one, the
+  // widget keeps the name it gives itself.
   static void setName(Element& element, const std::string& name);
   void removeActions(Element& element);
 

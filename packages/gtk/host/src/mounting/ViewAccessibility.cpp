@@ -701,11 +701,20 @@ void ViewAccessibility::setName(Element& element, const std::string& name) {
   if (element.name == name) {
     return;
   }
+  const bool hadName = element.name && !element.name->empty();
   element.name = name;
-  updateStringProperty(element.accessible, GTK_ACCESSIBLE_PROPERTY_LABEL, name);
-  if (!name.empty() && element.labelledBy.empty()) {
-    gtk_accessible_reset_relation(
-        element.accessible, GTK_ACCESSIBLE_RELATION_LABELLED_BY);
+  if (!name.empty()) {
+    updateStringProperty(
+        element.accessible, GTK_ACCESSIBLE_PROPERTY_LABEL, name);
+    if (element.labelledBy.empty()) {
+      gtk_accessible_reset_relation(
+          element.accessible, GTK_ACCESSIBLE_RELATION_LABELLED_BY);
+    }
+  } else if (hadName) {
+    // Only a name it gave: a GTK widget may name itself, as an AdwAvatar
+    // does after its text.
+    gtk_accessible_reset_property(
+        element.accessible, GTK_ACCESSIBLE_PROPERTY_LABEL);
   }
 }
 

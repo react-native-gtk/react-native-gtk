@@ -35,8 +35,9 @@ of the views in it, without the hidden ones, separated by commas, so a `Pressabl
 button's label does. `aria-labelledby` (`accessibilityLabelledBy`) names a view by the views
 whose `nativeID` it lists, which GTK reads their names from; a `TextInput` takes it too.
 
-A GTK widget that says what labels it, as a button says its label does, keeps it until the view
-gets a name of its own, which replaces it, as GTK reads what labels a widget before its label.
+A GTK widget that names itself, as an avatar does after its text, or says what labels it, as a
+button says its label does, keeps that until the view gets a name of its own, which replaces it,
+as GTK reads what labels a widget before its label.
 
 `accessibilityHint` is the view's description.
 
