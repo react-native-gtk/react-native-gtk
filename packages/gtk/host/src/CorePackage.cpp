@@ -11,6 +11,7 @@
 #include "components/ParagraphComponentView.h"
 #include "components/ParagraphView.h"
 #include "components/ScrollViewComponentView.h"
+#include "components/SlotComponentView.h"
 #include "components/SvgComponentView.h"
 #include "components/SwitchComponentView.h"
 #include "components/SwitchShadowNode.h"
@@ -275,6 +276,9 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
   registry.add<RawTextComponentDescriptor>();
   registry.add<ScrollViewComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ScrollViewComponentView>(view);
+  });
+  registry.add<SlotComponentDescriptor>([](RngtkView* view) {
+    return std::make_shared<SlotComponentView>(view);
   });
   // What a Switch measures as until GTK has measured its own.
   SwitchShadowNode::setDefaultSize(SwitchComponentView::naturalSize());

@@ -9,7 +9,7 @@ namespace rngtk::adwaita {
 
 // Shows a ViewSwitcherSidebar as an AdwViewSwitcherSidebar, which switches
 // the view stack whose nativeID its props give, as a ViewSwitcher does, with
-// its slots (ViewSwitcherSidebarSlot) above and below the pages' rows, and
+// its slots, "prefix" and "suffix", above and below the pages' rows, and
 // sends onActivated as the user activates a page's row.
 class ViewSwitcherSidebarComponentView : public ComponentView,
                                          public MountingTransactionObserving {
@@ -30,8 +30,12 @@ class ViewSwitcherSidebarComponentView : public ComponentView,
 
  private:
   void updateStack();
-  // Puts `child` in the slot it names, or empties the slot for null.
-  void setSlot(RngtkView* child, bool mounted);
+  // Null empties it.
+  void setPrefix(RngtkView* prefix);
+  void setSuffix(RngtkView* suffix);
+  // Aligns `slot` as the sidebar fills it, and `previous`, which it replaces,
+  // as before.
+  static void align(RngtkView* previous, RngtkView* slot);
 
   static void onActivated(AdwViewSwitcherSidebar* sidebar, gpointer self);
 

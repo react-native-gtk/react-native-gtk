@@ -1,9 +1,8 @@
+import {Slot} from '@react-native-gtk/gtk/slot';
 import type {ReactNode} from 'react';
 import {StyleSheet} from 'react-native';
 
-import HeaderBarEndNativeComponent from './HeaderBarEndNativeComponent';
 import HeaderBarNativeComponent, {type NativeProps} from './HeaderBarNativeComponent';
-import HeaderBarStartNativeComponent from './HeaderBarStartNativeComponent';
 
 export type HeaderBarProps = NativeProps & {
   // What the header bar shows at its start, after the window's buttons
@@ -13,8 +12,8 @@ export type HeaderBarProps = NativeProps & {
   // What it shows at its end, before the window's buttons there, such as a
   // menu button.
   end?: ReactNode;
-  // What it shows in place of the title, such as a ViewSwitcher, which GTK
-  // sizes.
+  // What it shows in place of the title, such as a ViewSwitcher, or a chat's
+  // name and picture.
   titleWidget?: ReactNode;
 };
 
@@ -26,23 +25,25 @@ export default function HeaderBar({start, end, titleWidget, ...props}: HeaderBar
   return (
     <HeaderBarNativeComponent {...props}>
       {start != null && (
-        <HeaderBarStartNativeComponent style={styles.side}>{start}</HeaderBarStartNativeComponent>
+        <Slot key="start" name="start" style={styles.side}>
+          {start}
+        </Slot>
       )}
       {end != null && (
-        <HeaderBarEndNativeComponent style={styles.side}>{end}</HeaderBarEndNativeComponent>
+        <Slot key="end" name="end" style={styles.side}>
+          {end}
+        </Slot>
       )}
-      {titleWidget}
+      {titleWidget != null && (
+        <Slot key="title" name="title">
+          {titleWidget}
+        </Slot>
+      )}
     </HeaderBarNativeComponent>
   );
 }
 
 const styles = StyleSheet.create({
-  // Sized to what it holds, which the header bar's height does not change:
-  // GTK places it. Spaced as libadwaita spaces a header bar's widgets.
-  side: {
-    position: 'absolute',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
+  // Spaced as libadwaita spaces a header bar's widgets.
+  side: {flexDirection: 'row', alignItems: 'center', gap: 6},
 });

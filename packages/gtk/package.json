@@ -15,6 +15,7 @@
     "./src/fb_internal/*": "./src/fb_internal/*",
     "./button": "./button/index.tsx",
     "./entry": "./entry/index.tsx",
+    "./slot": "./slot/index.tsx",
     "./svg": "./svg/index.tsx",
     "./metro-config": "./metro-config/index.js",
     "./package.json": "./package.json"
@@ -26,6 +27,7 @@
     "src",
     "button",
     "entry",
+    "slot",
     "svg",
     "metro-config",
     "host",

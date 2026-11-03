@@ -1738,6 +1738,8 @@ const SCENARIOS: Scenario[] = [
     click: '54,23;632,23',
     app: 'adwaita',
   },
+  // A title widget of React content, as large as it is, centered.
+  {name: 'adwaita-header-bar-title', screen: 'HeaderBarTitle', app: 'adwaita', accessibility: true},
   // The switch makes the start's button taller, and the header bar with it,
   // then short again.
   {

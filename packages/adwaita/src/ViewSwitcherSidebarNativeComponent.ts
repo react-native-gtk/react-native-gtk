@@ -18,8 +18,8 @@ export interface NativeProps extends ViewProps {
 }
 
 // An AdwViewSwitcherSidebar, which switches a view stack's pages from a
-// sidebar, in the sections the pages start. Its children are what it shows
-// besides them (ViewSwitcherSidebarSlot).
+// sidebar, in the sections the pages start. Its children are slots, what it
+// shows above the pages ('prefix') and below them ('suffix').
 export default codegenNativeComponent<NativeProps>(
   'AdwViewSwitcherSidebar',
 ) as HostComponent<NativeProps>;

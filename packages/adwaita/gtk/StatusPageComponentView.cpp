@@ -2,6 +2,7 @@
 
 #include <glog/logging.h>
 #include <react/renderer/components/RNGtkAdwaitaSpec/Props.h>
+#include <rngtk/Slot.h>
 
 namespace rngtk::adwaita {
 
@@ -18,8 +19,8 @@ StatusPageComponentView::~StatusPageComponentView() {
 }
 
 void StatusPageComponentView::mountChild(RngtkView* child, int /*index*/) {
-  if (child_ != nullptr) {
-    LOG(WARNING) << "A StatusPage shows one child";
+  if (slotName(child) != "child" || child_ != nullptr) {
+    LOG(WARNING) << "A StatusPage's child must be its one slot";
     return;
   }
   setChild(child);
@@ -34,11 +35,13 @@ void StatusPageComponentView::unmountChild(RngtkView* child, int /*index*/) {
 void StatusPageComponentView::setChild(RngtkView* child) {
   if (child_ != nullptr) {
     gtk_widget_set_halign(GTK_WIDGET(child_), GTK_ALIGN_FILL);
+    gtk_widget_set_valign(GTK_WIDGET(child_), GTK_ALIGN_FILL);
   }
   child_ = child;
-  // As large as its frame, rather than as wide as the status page's text.
+  // As large as what it holds, which the status page centers below its text.
   if (child_ != nullptr) {
     gtk_widget_set_halign(GTK_WIDGET(child_), GTK_ALIGN_CENTER);
+    gtk_widget_set_valign(GTK_WIDGET(child_), GTK_ALIGN_CENTER);
   }
   adw_status_page_set_child(
       statusPage_, child_ != nullptr ? GTK_WIDGET(child_) : nullptr);

@@ -6,8 +6,8 @@
 namespace rngtk::adwaita {
 
 // Shows a StatusPage as an AdwStatusPage, which fills the view, with its icon,
-// title and description, and its child view, laid out by React Native, which
-// it centers below them.
+// title and description, and its slot, "child", as large as what it holds,
+// which it centers below them.
 class StatusPageComponentView : public ComponentView {
  public:
   explicit StatusPageComponentView(RngtkView* view);

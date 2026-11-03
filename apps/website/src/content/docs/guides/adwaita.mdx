@@ -39,7 +39,8 @@ are. Without it, an app is a plain GTK app, and never loads libadwaita.
   fragment holds more than one. The header bar centers each side vertically. It is as tall as
   libadwaita makes it where it is, which the desktop's text scaling changes, or as its sides
   need: in a toolbar view, 46 pixels alone, and 40 with other top bars. Its `titleWidget`,
-  such as a `ViewSwitcher`, shows in place of the title.
+  such as a `ViewSwitcher`, or a chat's avatar beside its name, shows in place of the title,
+  as large as it is, centered.
 
 ```tsx
 import {HeaderBar, ToolbarView} from '@react-native-gtk/adwaita';

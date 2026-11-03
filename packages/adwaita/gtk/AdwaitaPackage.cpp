@@ -4,13 +4,11 @@
 #include "AvatarComponentView.h"
 #include "BoxedListComponentView.h"
 #include "HeaderBarComponentView.h"
-#include "HeaderBarSideComponentView.h"
 #include "NavigationPageComponentView.h"
 #include "NavigationSplitViewComponentView.h"
 #include "NavigationViewComponentView.h"
 #include "SpinnerComponentView.h"
 #include "StatusPageComponentView.h"
-#include "StatusPageShadowNode.h"
 #include "ToolbarViewComponentView.h"
 #include "ToolbarViewContentComponentView.h"
 #include "ToolbarViewShadowNode.h"
@@ -19,7 +17,6 @@
 #include "ViewSwitcherBarComponentView.h"
 #include "ViewSwitcherComponentView.h"
 #include "ViewSwitcherSidebarComponentView.h"
-#include "ViewSwitcherSidebarSlotComponentView.h"
 
 #include <adwaita.h>
 #include <react/renderer/components/RNGtkAdwaitaSpec/ComponentDescriptors.h>
@@ -66,12 +63,6 @@ class AdwaitaPackage : public Package {
     registry.add<HeaderBarComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<HeaderBarComponentView>(view);
     });
-    registry.add<AdwHeaderBarStartComponentDescriptor>([](RngtkView* view) {
-      return std::make_shared<HeaderBarSideComponentView>(view, GTK_PACK_START);
-    });
-    registry.add<AdwHeaderBarEndComponentDescriptor>([](RngtkView* view) {
-      return std::make_shared<HeaderBarSideComponentView>(view, GTK_PACK_END);
-    });
     // What an Avatar measures as until GTK has measured its own.
     AvatarShadowNode::setDefaultSize(AvatarComponentView::naturalSize());
     registry.add<AvatarComponentDescriptor>(
@@ -110,7 +101,7 @@ class AdwaitaPackage : public Package {
     registry.add<SpinnerComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<SpinnerComponentView>(view);
     });
-    registry.add<StatusPageComponentDescriptor>([](RngtkView* view) {
+    registry.add<AdwStatusPageComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<StatusPageComponentView>(view);
     });
     registry.add<ToolbarViewComponentDescriptor>([](RngtkView* view) {
@@ -134,10 +125,6 @@ class AdwaitaPackage : public Package {
     registry.add<AdwViewSwitcherSidebarComponentDescriptor>(
         [](RngtkView* view) {
           return std::make_shared<ViewSwitcherSidebarComponentView>(view);
-        });
-    registry.add<ViewSwitcherSidebarSlotComponentDescriptor>(
-        [](RngtkView* view) {
-          return std::make_shared<ViewSwitcherSidebarSlotComponentView>(view);
         });
   }
 

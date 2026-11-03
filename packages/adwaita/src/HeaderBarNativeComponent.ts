@@ -17,8 +17,8 @@ export interface NativeProps extends ViewProps {
 }
 
 // An AdwHeaderBar, the bar at the top of a GNOME app's window, as tall as
-// libadwaita makes it: its children are what it packs at its start and end
-// (a HeaderBarStart and a HeaderBarEnd), and any other, its title widget.
+// libadwaita makes it: its children are slots, what it packs at its start
+// ('start') and end ('end'), and its title widget ('title').
 // The package's shadow node lays it out at the size GTK gives it.
 export default codegenNativeComponent<NativeProps>('AdwHeaderBar', {
   interfaceOnly: true,

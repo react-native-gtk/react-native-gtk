@@ -1,8 +1,8 @@
 #include "HeaderBarComponentView.h"
 
-#include "HeaderBarSideComponentView.h"
-
 #include <adwaita.h>
+#include <glog/logging.h>
+#include <rngtk/Slot.h>
 
 #include <algorithm>
 
@@ -28,16 +28,22 @@ HeaderBarComponentView::~HeaderBarComponentView() {
 }
 
 void HeaderBarComponentView::mountChild(RngtkView* child, int /*index*/) {
-  auto* side =
-      dynamic_cast<HeaderBarSideComponentView*>(componentViewOf(child));
-  if (side == nullptr) {
+  const auto slot = slotName(child);
+  if (!slot || (*slot != "start" && *slot != "end" && *slot != "title")) {
+    LOG(WARNING) << "A HeaderBar's children must be its slots";
+    return;
+  }
+  // As large as what it holds: GTK would stretch it to the header bar's
+  // height, and the title across it.
+  gtk_widget_set_halign(
+      GTK_WIDGET(child), *slot == "title" ? GTK_ALIGN_CENTER : GTK_ALIGN_START);
+  gtk_widget_set_valign(GTK_WIDGET(child), GTK_ALIGN_CENTER);
+  if (*slot == "title") {
     titleWidget_ = child;
     updateTitleWidget();
     return;
   }
-  // GTK would stretch it to the header bar's height, past its frame.
-  gtk_widget_set_valign(GTK_WIDGET(child), GTK_ALIGN_CENTER);
-  if (side->packType() == GTK_PACK_START) {
+  if (*slot == "start") {
     adw_header_bar_pack_start(ADW_HEADER_BAR(headerBar_), GTK_WIDGET(child));
   } else {
     adw_header_bar_pack_end(ADW_HEADER_BAR(headerBar_), GTK_WIDGET(child));
@@ -49,6 +55,7 @@ void HeaderBarComponentView::unmountChild(RngtkView* child, int /*index*/) {
   if (child == titleWidget_) {
     titleWidget_ = nullptr;
     updateTitleWidget();
+    resetAlignment(child);
     return;
   }
   if (std::ranges::find(children_, child) == children_.end()) {
@@ -60,6 +67,11 @@ void HeaderBarComponentView::unmountChild(RngtkView* child, int /*index*/) {
 
 void HeaderBarComponentView::unpack(RngtkView* child) {
   adw_header_bar_remove(ADW_HEADER_BAR(headerBar_), GTK_WIDGET(child));
+  resetAlignment(child);
+}
+
+void HeaderBarComponentView::resetAlignment(RngtkView* child) {
+  gtk_widget_set_halign(GTK_WIDGET(child), GTK_ALIGN_FILL);
   gtk_widget_set_valign(GTK_WIDGET(child), GTK_ALIGN_FILL);
 }
 

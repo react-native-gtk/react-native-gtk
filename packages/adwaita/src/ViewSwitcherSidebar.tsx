@@ -1,10 +1,10 @@
+import {Slot} from '@react-native-gtk/gtk/slot';
 import type {ReactNode} from 'react';
 import {StyleSheet} from 'react-native';
 
 import ViewSwitcherSidebarNativeComponent, {
   type NativeProps,
 } from './ViewSwitcherSidebarNativeComponent';
-import ViewSwitcherSidebarSlotNativeComponent from './ViewSwitcherSidebarSlotNativeComponent';
 
 export type ViewSwitcherSidebarProps = NativeProps & {
   // What it shows above its rows, such as a search entry, and below them,
@@ -27,14 +27,14 @@ export default function ViewSwitcherSidebar({
   return (
     <ViewSwitcherSidebarNativeComponent {...props} style={[styles.sidebar, style]}>
       {prefix != null && (
-        <ViewSwitcherSidebarSlotNativeComponent key="prefix" slot="prefix" style={styles.slot}>
+        <Slot key="prefix" name="prefix">
           {prefix}
-        </ViewSwitcherSidebarSlotNativeComponent>
+        </Slot>
       )}
       {suffix != null && (
-        <ViewSwitcherSidebarSlotNativeComponent key="suffix" slot="suffix" style={styles.slot}>
+        <Slot key="suffix" name="suffix">
           {suffix}
-        </ViewSwitcherSidebarSlotNativeComponent>
+        </Slot>
       )}
     </ViewSwitcherSidebarNativeComponent>
   );
@@ -42,7 +42,4 @@ export default function ViewSwitcherSidebar({
 
 const styles = StyleSheet.create({
   sidebar: {flex: 1},
-  // Out of the sidebar's own layout: GTK places it, as wide as the sidebar
-  // gives it.
-  slot: {position: 'absolute'},
 });

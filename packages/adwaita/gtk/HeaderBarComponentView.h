@@ -9,11 +9,11 @@
 namespace rngtk::adwaita {
 
 // Shows a HeaderBar as an AdwHeaderBar: its title, the window's own unless
-// it has one, the window's buttons, and its children: a HeaderBarStart and a
-// HeaderBarEnd, packed at its start and end, and any other as its title
-// widget, in place of the title. GTK sizes it as its AdwHeaderBar asks,
-// which the props, where it is, the children's sizes and the desktop's text
-// scaling change.
+// it has one, the window's buttons, and its children, slots: "start" and
+// "end", packed at its start and end, and "title", its title widget, in place
+// of the title, each as large as what it holds, centered down. GTK sizes it as
+// its AdwHeaderBar asks, which the props, where it is, the slots' sizes and
+// the desktop's text scaling change.
 class HeaderBarComponentView : public ComponentView {
  public:
   explicit HeaderBarComponentView(RngtkView* view);
@@ -32,6 +32,8 @@ class HeaderBarComponentView : public ComponentView {
 
  private:
   void unpack(RngtkView* child);
+  // As a view a GTK widget holds is aligned, once the header bar lets it go.
+  static void resetAlignment(RngtkView* child);
   // Shows the title widget, the title the props give, or the window's.
   void updateTitleWidget();
 

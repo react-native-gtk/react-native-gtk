@@ -11,6 +11,7 @@ import TextInput from '../screens/TextInput';
 import TextSelection from '../screens/TextSelection';
 import HeaderBarScreen from './screens/HeaderBarScreen';
 import HeaderBarSwitchScreen from './screens/HeaderBarSwitchScreen';
+import HeaderBarTitleScreen from './screens/HeaderBarTitleScreen';
 import IconsScreen from './screens/IconsScreen';
 import LayoutChurnScreen from './screens/LayoutChurnScreen';
 import NavigationScreen from './screens/NavigationScreen';
@@ -39,6 +40,7 @@ const screens = {
   BoxedList: BoxedListScreen,
   HeaderBar: HeaderBarScreen,
   HeaderBarSwitch: HeaderBarSwitchScreen,
+  HeaderBarTitle: HeaderBarTitleScreen,
   Icons: IconsScreen,
   LayoutChurn: LayoutChurnScreen,
   Navigation: NavigationScreen,

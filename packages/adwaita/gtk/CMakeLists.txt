@@ -11,7 +11,6 @@ add_library(rngtk_adwaita STATIC
   AvatarComponentView.cpp
   BoxedListComponentView.cpp
   HeaderBarComponentView.cpp
-  HeaderBarSideComponentView.cpp
   NavigationPageComponentView.cpp
   NavigationSplitViewComponentView.cpp
   NavigationViewComponentView.cpp

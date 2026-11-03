@@ -4,14 +4,11 @@
 
 namespace rngtk {
 
-SizedByGtk::SizedByGtk(RngtkView* view, Sizes sizes) : view_(view) {
-  setViewSizedByGtk(
-      view_,
-      [this](const SizedByGtkState& size) {
-        size_ = size;
-        report();
-      },
-      sizes == Sizes::Width);
+SizedByGtk::SizedByGtk(RngtkView* view) : view_(view) {
+  setViewSizedByGtk(view_, [this](const SizedByGtkState& size) {
+    size_ = size;
+    report();
+  });
 }
 
 SizedByGtk::~SizedByGtk() {

@@ -38,26 +38,27 @@ application "adwaita-tests" description="Icons" [insensitive]
                                 generic
                                 generic
                                   generic
-                                    tab list
-                                      tab "Copy" [focusable, pressed, selected] actions=Click labelled-by="Copy"
-                                        group
-                                          tab panel
-                                            generic
+                                    generic
+                                      tab list
+                                        tab "Copy" [focusable, pressed, selected] actions=Click labelled-by="Copy"
+                                          group
+                                            tab panel
                                               generic
                                                 generic
-                                                generic
-                                              label "Copy" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Copy"
-                                          tab panel
-                                      tab "Search" description="Has a badge: 3." [focusable] actions=Click labelled-by="Search"
-                                        group
-                                          tab panel
-                                            generic
+                                                  generic
+                                                  generic
+                                                label "Copy" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Copy"
+                                            tab panel
+                                        tab "Search" description="Has a badge: 3." [focusable] actions=Click labelled-by="Search"
+                                          group
+                                            tab panel
                                               generic
                                                 generic
-                                                generic
-                                                  label "3" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                                              label "Search" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Search"
-                                          tab panel
+                                                  generic
+                                                  generic
+                                                    label "3" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                                label "Search" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Search"
+                                            tab panel
                                 generic
                                   generic
                                     group

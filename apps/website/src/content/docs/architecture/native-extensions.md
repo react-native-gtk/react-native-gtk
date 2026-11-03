@@ -179,42 +179,42 @@ state, from the context container. ScrollView, whose content goes in a GtkViewpo
 ### Layout
 
 React Native lays everything out with Yoga, on its JavaScript thread, where GTK cannot be
-used; GTK knows the size of the widgets it draws, and of the views its widgets hold. Each view
-is sized by one of them:
+used; GTK knows the size of the widgets it draws. Where the two meet, GTK decides, as it does
+for its own widgets, by two rules (`<rngtk/SizedByGtk.h>`):
 
-- **Yoga sizes every view a view holds, and every plain view a GTK widget holds.** A view
-  places its children at their frames, and its native child, such as a code editor or a
-  video, fills it inside its padding and border. A GTK widget asks a view it holds for its
-  frame, and
-  places it as its alignment says, as GTK's containers place their children: a header bar
-  centers what it shows at its start and end, and a scroll view puts its content at its top
-  left.
-- **GTK sizes a component whose size GTK knows** (`<rngtk/SizedByGtk.h>`): its shadow node is
-  a `SizedByGtkShadowNode`, and its component view keeps a `SizedByGtk`, which gives the shadow
-  node's state what GTK says of its size:
-  - where a GTK widget holds the view, as a toolbar view holds its content and its header bar,
-    the view asks for its native child's size, or for none without one, and takes what the
-    widget allocates it. The
-    shadow node takes the size whatever its style says, and GTK, not Yoga, places it, as React
-    Native lays a Modal out at the window's size. Until GTK has allocated it, Yoga lays it out
-    as its style says, so the first frame comes close. A widget whose size depends on where it
-    is, as a header bar's does, is sized so: libadwaita makes a header bar 46 pixels high in a
-    toolbar view, 40 with another top bar, and taller for what it shows, so GTK measures it in
-    place, and anew whenever its style or what it shows changes, as it does any widget;
-  - where a view holds it, a leaf (`SizedByGtkLeafShadowNode`), as a Switch, measures as its
-    native child, which GTK measures where it is, with the style it has there, as libadwaita
-    gives a switch in a header bar margins. Until GTK has measured it there, it measures as such
-    a widget does out of any window, which the component sets as it registers
-    (`setDefaultSize`).
-- **GTK sizes only the width** of a view a GTK widget holds whose height comes from what it
-  holds, as a GTK box's child fills it across and asks for its content's height down: its shadow
-  node is a `SizedByGtkWidthShadowNode`, and its `SizedByGtk` sizes the `Width`. The view asks
-  GTK for no width and for its frame's height, takes the width GTK allocates it, which React
-  Native lays it out at, and asks again as that gives it another height. A view switcher
-  sidebar's prefix and suffix are sized so, inside the margins libadwaita gives them.
-- A component that sizes itself from what it shows rather than from its widget, as a video
-  from its natural size, has a shadow node (codegen's `interfaceOnly`) whose `measureContent`
-  reads a size from its state, as React Native's own do.
+- **A GTK widget a view holds is as GTK measures it.** A component that shows a GTK widget,
+  as a Switch does, has a `SizedByGtkLeafShadowNode`, and its component view keeps a
+  `SizedByGtk`, which gives the shadow node's state what GTK says: the widget's natural width,
+  and its height for the width the view has, as GTK measures it where it is, with the style
+  it has there, as libadwaita gives a switch in a header bar margins. Yoga measures the leaf as
+  that, unless its style sizes it; a widget that trades height for width, as a label that wraps
+  does, gets its height again once Yoga gives it another width. Until GTK has measured it
+  there, it measures as such a widget does out of any window, which the component sets as it
+  registers (`setDefaultSize`). A GTK widget that holds React children GTK places, as a boxed
+  list holds its rows, has a `SizedByGtkShadowNode` instead, which takes GTK's height for the
+  width its style or its parent gives it, while Yoga still lays its children out, for what
+  their layout gives them, as a TextInput's text.
+- **A view a GTK widget holds is as its container fills it.** React content a GTK widget
+  holds goes in a slot (`Slot` from `@react-native-gtk/gtk/slot`), which the container puts
+  where its name says (`slotName` from `<rngtk/Slot.h>`), as a header bar puts its `start`,
+  `end` and `title`, and which it aligns as GTK's containers align their children. Along an
+  axis the container fills it on (`GTK_ALIGN_FILL`), it asks for no size and takes what GTK
+  allocates it, which React Native lays it out at; along the others, it asks for the size of
+  what it holds, which React Native lays out for the size it has across. A header bar centers
+  its slots, as large as what they hold; a view switcher sidebar fills its prefix and suffix
+  across, and leaves their height to what they hold; a toolbar view fills its content. Such a
+  view is out of its parent's layout, as React Native lays a Modal out at the window's size:
+  its shadow node is a `SizedByGtkShadowNode`. A component whose view a GTK widget holds, as a
+  navigation page or a toolbar view's content, is sized so too, and so is one whose own GTK
+  widget sizes it there, as a header bar in a toolbar view, which libadwaita makes 46 pixels
+  high there, 40 with another top bar, and taller for what it shows.
+
+Every other view, a view that a view holds, is laid out by Yoga at its frame, and its native
+child, such as a code editor or a video, fills it inside its padding and border. A scroll
+view's content is laid out so, and GTK scrolls it. A component that sizes itself from what it
+shows rather than from its widget, as a video from its natural size, has a shadow node
+(codegen's `interfaceOnly`) whose `measureContent` reads a size from its state, as React
+Native's own do.
 
 GTK and React Native agree on sizes as the surface settles, in the frame GTK gives one, before
 it paints. While GTK allocates, a view GTK sizes, or a surface's root, only keeps its new size,
@@ -286,7 +286,8 @@ What packages build on, under `rngtk/` and versioned with the platform:
 - `Package`, `ComponentView`, `ComponentRegistry`, `ReactContext` and `ApplicationConfig`;
 - what component views do with the view widget (`View.h`): its tag, the native child with its
   layout, layers over its surface, and its component view;
-- the shadow node, state and component view part of a component GTK sizes (`SizedByGtk.h`);
+- the shadow node, state and component view part of a component GTK sizes (`SizedByGtk.h`),
+  and slots, the React content a component's GTK widget holds (`Slot.h`);
 - TextInputs in a package's entries (`Entry.h`);
 - running on the main thread, for callbacks from other threads (`MainThread.h`);
 - the app's own data and cache directories (`AppDirectories.h`);

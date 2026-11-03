@@ -1,12 +1,12 @@
 #include "ViewSwitcherSidebarComponentView.h"
 
 #include "ViewStackComponentView.h"
-#include "ViewSwitcherSidebarSlotComponentView.h"
 
 #include <react/renderer/components/RNGtkAdwaitaSpec/EventEmitters.h>
 #include <react/renderer/components/RNGtkAdwaitaSpec/Props.h>
 
 #include <glog/logging.h>
+#include <rngtk/Slot.h>
 
 namespace rngtk::adwaita {
 
@@ -22,47 +22,57 @@ ViewSwitcherSidebarComponentView::ViewSwitcherSidebarComponentView(
 
 ViewSwitcherSidebarComponentView::~ViewSwitcherSidebarComponentView() {
   g_signal_handlers_disconnect_by_data(sidebar_, this);
-  for (RngtkView* child : {prefix_, suffix_}) {
-    if (child != nullptr) {
-      setSlot(child, false);
-    }
-  }
+  setPrefix(nullptr);
+  setSuffix(nullptr);
   setViewNativeChild(view_, nullptr);
 }
 
 void ViewSwitcherSidebarComponentView::mountChild(
     RngtkView* child,
     int /*index*/) {
-  if (dynamic_cast<ViewSwitcherSidebarSlotComponentView*>(
-          componentViewOf(child)) == nullptr) {
+  const auto slot = slotName(child);
+  if (slot == "prefix") {
+    setPrefix(child);
+  } else if (slot == "suffix") {
+    setSuffix(child);
+  } else {
     LOG(WARNING) << "A ViewSwitcherSidebar's children must be its slots";
-    return;
   }
-  setSlot(child, true);
 }
 
 void ViewSwitcherSidebarComponentView::unmountChild(
     RngtkView* child,
     int /*index*/) {
-  if (child == prefix_ || child == suffix_) {
-    setSlot(child, false);
+  if (child == prefix_) {
+    setPrefix(nullptr);
+  } else if (child == suffix_) {
+    setSuffix(nullptr);
   }
 }
 
-void ViewSwitcherSidebarComponentView::setSlot(RngtkView* child, bool mounted) {
-  const auto slot =
-      static_cast<ViewSwitcherSidebarSlotComponentView*>(componentViewOf(child))
-          ->slot();
-  GtkWidget* widget = mounted ? GTK_WIDGET(child) : nullptr;
-  switch (slot) {
-    case AdwViewSwitcherSidebarSlotSlot::Prefix:
-      prefix_ = mounted ? child : nullptr;
-      adw_view_switcher_sidebar_set_prefix(sidebar_, widget);
-      break;
-    case AdwViewSwitcherSidebarSlotSlot::Suffix:
-      suffix_ = mounted ? child : nullptr;
-      adw_view_switcher_sidebar_set_suffix(sidebar_, widget);
-      break;
+void ViewSwitcherSidebarComponentView::setPrefix(RngtkView* prefix) {
+  align(prefix_, prefix);
+  prefix_ = prefix;
+  adw_view_switcher_sidebar_set_prefix(
+      sidebar_, prefix != nullptr ? GTK_WIDGET(prefix) : nullptr);
+}
+
+void ViewSwitcherSidebarComponentView::setSuffix(RngtkView* suffix) {
+  align(suffix_, suffix);
+  suffix_ = suffix;
+  adw_view_switcher_sidebar_set_suffix(
+      sidebar_, suffix != nullptr ? GTK_WIDGET(suffix) : nullptr);
+}
+
+void ViewSwitcherSidebarComponentView::align(
+    RngtkView* previous,
+    RngtkView* slot) {
+  if (previous != nullptr) {
+    gtk_widget_set_valign(GTK_WIDGET(previous), GTK_ALIGN_FILL);
+  }
+  // As wide as the sidebar gives it, and as tall as what it holds.
+  if (slot != nullptr) {
+    gtk_widget_set_valign(GTK_WIDGET(slot), GTK_ALIGN_START);
   }
 }
 

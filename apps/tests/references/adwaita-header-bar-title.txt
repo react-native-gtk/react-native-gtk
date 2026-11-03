@@ -1,0 +1,33 @@
+application "adwaita-tests" description="HeaderBarTitle" [insensitive]
+  window "HeaderBarTitle" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+                group
+                  generic
+                  group
+                    generic
+                      generic
+                        generic
+                          group
+                            generic
+                              generic
+                                generic
+                                generic
+                                  generic
+                                    generic
+                                      image "Avatar of Ada Lovelace"
+                                    label "Ada Lovelace"
+                                    label "last seen recently"
+                                generic
+                                  generic
+                                    group
+                                      button "Minimize" description="Minimize the window" [focusable] actions=Click
+                                      button "Maximize" description="Maximize the window" [focusable] actions=Click
+                                      button "Close" description="Close the window" [focusable] actions=Click
+                  group
+                    generic
+                      generic

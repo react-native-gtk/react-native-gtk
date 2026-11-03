@@ -14,9 +14,5 @@ export interface NativeProps extends ViewProps {
 }
 
 // An AdwStatusPage: an icon, a title and a description, centered, for an
-// empty state, with its child below them. Its one child is a view the
-// package's component view puts in the status page's child slot. The
-// package's shadow node keeps that child a view of its own.
-export default codegenNativeComponent<NativeProps>('AdwStatusPage', {
-  interfaceOnly: true,
-}) as HostComponent<NativeProps>;
+// empty state, with its child below them, a slot ('child').
+export default codegenNativeComponent<NativeProps>('AdwStatusPage') as HostComponent<NativeProps>;

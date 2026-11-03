@@ -1,5 +1,6 @@
+import {Slot} from '@react-native-gtk/gtk/slot';
 import type {ReactNode} from 'react';
-import {StyleSheet, View} from 'react-native';
+import {StyleSheet} from 'react-native';
 
 import StatusPageNativeComponent, {type NativeProps} from './StatusPageNativeComponent';
 
@@ -20,12 +21,16 @@ export default function StatusPage({icon, iconName, children, ...props}: StatusP
   icon?.addToTheme();
   return (
     <StatusPageNativeComponent {...props} iconName={icon?.iconName ?? iconName}>
-      {children != null && <View style={styles.child}>{children}</View>}
+      {children != null && (
+        <Slot name="child" style={styles.child}>
+          {children}
+        </Slot>
+      )}
     </StatusPageNativeComponent>
   );
 }
 
 const styles = StyleSheet.create({
-  // Sized to what it holds, which the status page centers below its text.
-  child: {position: 'absolute', alignItems: 'center'},
+  // What it holds, centered on each other, as the status page centers it.
+  child: {alignItems: 'center'},
 });
