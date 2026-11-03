@@ -1,6 +1,7 @@
 #include <rngtk-adwaita/AdwaitaPackage.h>
 
 #include "AdwaitaFontsModule.h"
+#include "AvatarComponentView.h"
 #include "BoxedListComponentView.h"
 #include "HeaderBarComponentView.h"
 #include "HeaderBarSideComponentView.h"
@@ -70,6 +71,13 @@ class AdwaitaPackage : public Package {
     registry.add<AdwHeaderBarEndComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<HeaderBarSideComponentView>(view, GTK_PACK_END);
     });
+    // What an Avatar measures as until GTK has measured its own.
+    AvatarShadowNode::setDefaultSize(AvatarComponentView::naturalSize());
+    registry.add<AvatarComponentDescriptor>(
+        [imageManager = std::make_shared<const ImageManager>(
+             registry.contextContainer())](RngtkView* view) {
+          return std::make_shared<AvatarComponentView>(view, imageManager);
+        });
     registry.add<BoxedListComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<BoxedListComponentView>(view);
     });

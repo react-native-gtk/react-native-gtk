@@ -268,6 +268,24 @@ import {ChatBubbleIcon} from '@react-native-gtk/icons';
 
 <Screenshot name="status-page" alt="A status page with a chat bubble icon, the title No Chats, a description and a Start a Chat button" />
 
+## Avatars
+
+**`Avatar`**, an `AdwAvatar`, is a person's or a group's picture in a circle `size` pixels across
+(32 by default). Without a picture, it shows the initials of its `text` with `showInitials`, or an
+icon, the default person's or its own (`icon`, from `@react-native-gtk/icons`, or `iconName`), on
+a color libadwaita picks from `text`, so a name keeps its color everywhere. Its `image` takes what
+`Image`'s `source` does, a URL, a file or a `require`d asset, which the host loads as an
+`Image`'s, cached alike; until it has loaded, or if it fails to, the avatar shows its initials or
+its icon. Assistive technologies read it as an image, "Avatar of" its text.
+
+```tsx
+import {Avatar} from '@react-native-gtk/adwaita';
+
+<Avatar size={48} text={user.name} showInitials image={user.photo ? {uri: user.photo} : undefined} />
+```
+
+<Screenshot name="avatar" alt="Avatars with initials at several sizes and in several colors, with the default and a group's icon, and with a photo" />
+
 ## Spinners
 
 **`Spinner`**, an `AdwSpinner`, is libadwaita's spinner, for what takes a while. It spins while

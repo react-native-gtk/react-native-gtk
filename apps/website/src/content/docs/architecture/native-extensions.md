@@ -282,11 +282,14 @@ What packages build on, under `rngtk/` and versioned with the platform:
   layout, layers over its surface, and its component view;
 - the shadow node, state and component view part of a component GTK sizes (`SizedByGtk.h`);
 - TextInputs in a package's entries (`Entry.h`);
+- running on the main thread, for callbacks from other threads (`MainThread.h`);
 - the app's own data and cache directories (`AppDirectories.h`);
-- React Native's own C++ API: shadow nodes, props, event emitters, state, TurboModules.
+- React Native's own C++ API: shadow nodes, props, event emitters, state, TurboModules, and
+  its image manager, which loads an image source as an `Image`'s, with the host's loader and
+  cache, into a `GdkTexture`, as an `Avatar` loads its picture.
 
 Anything else in the host is private, and becomes public as packages need it, such as
-`runOnMainThread`, `setWidgetStyle` to color stock widgets, and `refreshThemeColors` for what else
+`setWidgetStyle` to color stock widgets, and `refreshThemeColors` for what else
 changes the stylesheet, as libadwaita's accent color does. A package built for one version of the platform
 rebuilds for the next; the API changes with React Native's own C++ API, which is not stable
 either.

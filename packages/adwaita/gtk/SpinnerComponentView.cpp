@@ -11,11 +11,24 @@ Size SpinnerComponentView::naturalSize() {
   int width = 0;
   int height = 0;
   gtk_widget_measure(
-      spinner, GTK_ORIENTATION_HORIZONTAL, -1, nullptr, &width, nullptr, nullptr);
+      spinner,
+      GTK_ORIENTATION_HORIZONTAL,
+      -1,
+      nullptr,
+      &width,
+      nullptr,
+      nullptr);
   gtk_widget_measure(
-      spinner, GTK_ORIENTATION_VERTICAL, width, nullptr, &height, nullptr, nullptr);
+      spinner,
+      GTK_ORIENTATION_VERTICAL,
+      width,
+      nullptr,
+      &height,
+      nullptr,
+      nullptr);
   g_object_unref(spinner);
-  return {.width = static_cast<Float>(width), .height = static_cast<Float>(height)};
+  return {
+      .width = static_cast<Float>(width), .height = static_cast<Float>(height)};
 }
 
 SpinnerComponentView::SpinnerComponentView(RngtkView* view)

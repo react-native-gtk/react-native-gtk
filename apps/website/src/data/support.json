@@ -157,6 +157,12 @@
     "screenshot": "boxed-list"
   },
   {
+    "name": "Adwaita avatars",
+    "status": "supported",
+    "notes": "@react-native-gtk/adwaita's Avatar: an AdwAvatar with its size, initials, color, icon and a picture from a URL, a file or an asset, loaded as an Image's",
+    "screenshot": "avatar"
+  },
+  {
     "name": "Adwaita spinner",
     "status": "supported",
     "notes": "@react-native-gtk/adwaita's Spinner: an AdwSpinner, at its own size or its style's, up to libadwaita's largest",

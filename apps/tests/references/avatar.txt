@@ -1,0 +1,34 @@
+application "adwaita-tests" description="Avatar" [insensitive]
+  window "Avatar" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+              generic
+                image "Avatar of Ada Lovelace"
+              generic
+                image "Avatar of Ada Lovelace"
+              generic
+                image "Avatar of Ada Lovelace"
+              generic
+                image "Avatar of Ada Lovelace"
+              generic
+                image "Avatar of Ada Lovelace"
+              generic
+                image "Avatar of Grace Hopper"
+              generic
+                image "Avatar of Alan Turing"
+              generic
+                image "Avatar of Margaret Hamilton"
+              generic
+                image "Avatar of Hackers"
+              generic
+                image "Avatar of Radia Perlman"
+              generic
+                image "Avatar of Katherine Johnson"
+              generic
+                button "Remove Photo" [focusable] actions=Click labelled-by="Remove Photo"
+                  label "Remove Photo" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Remove Photo"
+              label "With a photo"

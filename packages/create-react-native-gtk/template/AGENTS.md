@@ -54,6 +54,8 @@ what uses the network with `npm run gtk -- --mode release`.
 - For an empty list, or a pane with nothing to show yet, use `StatusPage` from
   `@react-native-gtk/adwaita`: an icon, a title and a description, with a button below if needed.
 - While something loads, render `Spinner` from `@react-native-gtk/adwaita`, sized by its style.
+- For a person's or a group's picture, use `Avatar` from `@react-native-gtk/adwaita`: its `size`,
+  its `text` with `showInitials`, and an `image`, which shows once it has loaded.
 - For text, use `Text` from `@react-native-gtk/adwaita`: React Native's `Text` in the theme's
   color, which follows dark mode, with libadwaita's typography: `<Text variant="title-1">`,
   `heading`, `body`, `caption`, `monospace` and the rest, `dimmed` and `numeric`. Text from

@@ -1439,6 +1439,29 @@ const SCENARIOS: Scenario[] = [
     app: 'adwaita',
     input: [...click(100, 136), 'wait 200', ...keys('a', 'b'), 'wait 200', ...click(353, 136)],
   },
+  // Avatars: initials at several sizes, in the colors their names pick, icons,
+  // a photo, and one that fails to load, light and dark; a person's click that
+  // removes the photo, after which its initials show.
+  {
+    name: 'avatar',
+    screen: 'Avatar',
+    app: 'adwaita',
+    accessibility: true,
+    input: ['wait 500'],
+  },
+  {
+    name: 'avatar-dark',
+    screen: 'Avatar',
+    app: 'adwaita',
+    colorScheme: 'dark',
+    input: ['wait 500'],
+  },
+  {
+    name: 'avatar-remove-photo',
+    screen: 'Avatar',
+    app: 'adwaita',
+    input: ['wait 500', ...click(92, 217)],
+  },
   // libadwaita's spinners, at their own size and at others, light and dark.
   // They turn whatever the desktop's settings, so what is inside their
   // outlines is left out: the outlines show their sizes.
