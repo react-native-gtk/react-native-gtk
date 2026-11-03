@@ -40,16 +40,29 @@ class AvatarComponentView::Observer
 };
 
 Size AvatarComponentView::naturalSize() {
-  GtkWidget* avatar = g_object_ref_sink(adw_avatar_new(
-      AdwAvatarProps{}.size, nullptr, FALSE));
+  GtkWidget* avatar =
+      g_object_ref_sink(adw_avatar_new(AdwAvatarProps{}.size, nullptr, FALSE));
   int width = 0;
   int height = 0;
   gtk_widget_measure(
-      avatar, GTK_ORIENTATION_HORIZONTAL, -1, nullptr, &width, nullptr, nullptr);
+      avatar,
+      GTK_ORIENTATION_HORIZONTAL,
+      -1,
+      nullptr,
+      &width,
+      nullptr,
+      nullptr);
   gtk_widget_measure(
-      avatar, GTK_ORIENTATION_VERTICAL, width, nullptr, &height, nullptr, nullptr);
+      avatar,
+      GTK_ORIENTATION_VERTICAL,
+      width,
+      nullptr,
+      &height,
+      nullptr,
+      nullptr);
   g_object_unref(avatar);
-  return {.width = static_cast<Float>(width), .height = static_cast<Float>(height)};
+  return {
+      .width = static_cast<Float>(width), .height = static_cast<Float>(height)};
 }
 
 AvatarComponentView::AvatarComponentView(
@@ -57,7 +70,8 @@ AvatarComponentView::AvatarComponentView(
     std::shared_ptr<const ImageManager> imageManager)
     : ComponentView(view),
       imageManager_(std::move(imageManager)),
-      avatar_(ADW_AVATAR(adw_avatar_new(AdwAvatarProps{}.size, nullptr, FALSE))) {
+      avatar_(
+          ADW_AVATAR(adw_avatar_new(AdwAvatarProps{}.size, nullptr, FALSE))) {
   setViewNativeChild(view_, GTK_WIDGET(avatar_));
 }
 
@@ -79,7 +93,8 @@ void AvatarComponentView::updateProps(
   adw_avatar_set_show_initials(avatar_, newProps.showInitials);
   adw_avatar_set_icon_name(
       avatar_, newProps.iconName.empty() ? nullptr : newProps.iconName.c_str());
-  const auto* previousProps = static_cast<const AdwAvatarProps*>(oldProps.get());
+  const auto* previousProps =
+      static_cast<const AdwAvatarProps*>(oldProps.get());
   if (previousProps == nullptr || newProps.image != previousProps->image) {
     loadImage(newProps.image);
   }
