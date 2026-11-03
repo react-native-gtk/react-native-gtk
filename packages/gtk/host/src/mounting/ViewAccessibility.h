@@ -78,6 +78,10 @@ class ViewAccessibility {
   // actions of its widget, which GTK lists to assistive technologies.
   void updateActions(Element& element, const facebook::react::ViewProps& props);
   void resolveLabelledBy(Element& element);
+  // GTK names a widget by what labels it before its label, as ARIA does, so a
+  // name replaces what the widget says labels it, as a GtkButton says its
+  // label does, unless the view's props say what labels it.
+  static void setName(Element& element, const std::string& name);
   void removeActions(Element& element);
 
   ActionHandler onAction_;

@@ -7,29 +7,29 @@ application "adwaita-tests" description="Buttons" [insensitive]
             generic
               generic
               generic
-                button "Press me" [focusable] actions=Click
-                  label "Press me" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                button "Press me" [focusable] actions=Click labelled-by="Press me"
+                  label "Press me" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Press me"
               generic
-                button "Disabled" [insensitive, focusable] actions=Click
-                  label "Disabled"
+                button "Disabled" [insensitive, focusable] actions=Click labelled-by="Disabled"
+                  label "Disabled" label-for="Disabled"
               generic
-                button "Colored" [focusable] actions=Click
-                  label "Colored" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                button "Colored" [focusable] actions=Click labelled-by="Colored"
+                  label "Colored" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Colored"
               generic
-                button "Plain" [focusable] actions=Click
-                  label "Plain" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                button "Plain" [focusable] actions=Click labelled-by="Plain"
+                  label "Plain" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Plain"
               generic
-                button "Suggested" [focusable] actions=Click
-                  label "Suggested" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                button "Suggested" [focusable] actions=Click labelled-by="Suggested"
+                  label "Suggested" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Suggested"
               generic
-                button "Destructive" [focusable] actions=Click
-                  label "Destructive" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                button "Destructive" [focusable] actions=Click labelled-by="Destructive"
+                  label "Destructive" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Destructive"
               generic
-                button "Flat" [focusable] actions=Click
-                  label "Flat" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                button "Flat" [focusable] actions=Click labelled-by="Flat"
+                  label "Flat" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Flat"
               generic
-                button "Pill" [focusable] actions=Click
-                  label "Pill" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                button "Pill" [focusable] actions=Click labelled-by="Pill"
+                  label "Pill" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Pill"
               generic
                 button "With an icon" [focusable] actions=Click
                   generic
@@ -38,6 +38,6 @@ application "adwaita-tests" description="Buttons" [insensitive]
               generic
                 button "Favorite" [focusable] actions=Click
               generic
-                button "Disabled" [insensitive, focusable] actions=Click
-                  label "Disabled"
+                button "Disabled" [insensitive, focusable] actions=Click labelled-by="Disabled"
+                  label "Disabled" label-for="Disabled"
               label "Pressed 0 and 0"

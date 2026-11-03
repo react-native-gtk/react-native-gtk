@@ -410,21 +410,6 @@ struct ViewAccessibility::Element {
   GSimpleActionGroup* actions{nullptr};
 };
 
-namespace {
-
-void setName(
-    GtkAccessible* accessible,
-    std::optional<std::string>& appliedName,
-    const std::string& name) {
-  if (appliedName == name) {
-    return;
-  }
-  appliedName = name;
-  updateStringProperty(accessible, GTK_ACCESSIBLE_PROPERTY_LABEL, name);
-}
-
-} // namespace
-
 ViewAccessibility::ViewAccessibility(ActionHandler onAction)
     : onAction_(std::move(onAction)) {}
 
@@ -507,7 +492,7 @@ void ViewAccessibility::updateView(
   if (element.namesFromContent) {
     staleContent_.insert(tag);
   } else {
-    setName(accessible, element.name, ownName);
+    setName(element, ownName);
   }
   if (changed(&ViewProps::accessibilityHint)) {
     updateStringProperty(
@@ -537,10 +522,13 @@ void ViewAccessibility::updateView(
   if (props.nativeId != element.nativeId ||
       props.accessibilityLabelledBy.value != element.labelledBy ||
       oldProps == nullptr) {
+    const bool wasLabelledBy = !element.labelledBy.empty();
     element.nativeId = props.nativeId;
     element.labelledBy = props.accessibilityLabelledBy.value;
     labelsChanged_ = true;
-    if (element.labelledBy.empty()) {
+    // Only what it set: a GTK widget may say what labels it, as a GtkButton
+    // says its label does.
+    if (element.labelledBy.empty() && wasLabelledBy) {
       gtk_accessible_reset_relation(
           accessible, GTK_ACCESSIBLE_RELATION_LABELLED_BY);
     }
@@ -677,7 +665,7 @@ void ViewAccessibility::finishTransaction() {
       content = contentName(GTK_WIDGET(element.view));
     }
     if (element.namesFromContent) {
-      setName(element.accessible, element.name, content);
+      setName(element, content);
     }
     if (element.liveRegion != AccessibilityLiveRegion::None) {
       // Not as it first shows, as on Android. Through the window, which
@@ -706,6 +694,18 @@ void ViewAccessibility::finishTransaction() {
         resolveLabelledBy(element);
       }
     }
+  }
+}
+
+void ViewAccessibility::setName(Element& element, const std::string& name) {
+  if (element.name == name) {
+    return;
+  }
+  element.name = name;
+  updateStringProperty(element.accessible, GTK_ACCESSIBLE_PROPERTY_LABEL, name);
+  if (!name.empty() && element.labelledBy.empty()) {
+    gtk_accessible_reset_relation(
+        element.accessible, GTK_ACCESSIBLE_RELATION_LABELLED_BY);
   }
 }
 
