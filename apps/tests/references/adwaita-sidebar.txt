@@ -23,25 +23,25 @@ application "adwaita-tests" description="Sidebar" [insensitive]
                                             list item [focusable, selected]
                                               generic
                                                 generic
-                                                  label "Inbox" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                                  label "Inbox" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
                                                 generic
-                                                  label "3" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                                  label "3" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
                                             list item [focusable]
                                               generic
                                                 generic
-                                                  label "Sent" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                                  label "Sent" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
                                             list item [focusable]
                                               generic
                                                 generic
-                                                  label "Archive" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                                  label "Archive" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
                                             list item [focusable]
                                               generic
                                                 generic
-                                                  label "Spam" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                                  label "Spam" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
                                             group
                                               tab panel
                                                 generic
-                                                  label "Folders" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                                  label "Folders" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
                                               tab panel
                             group
                               generic
@@ -52,7 +52,7 @@ application "adwaita-tests" description="Sidebar" [insensitive]
                                         generic
                                           generic
                                           generic
-                                            label "Mail" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                            label "Mail" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
                                           generic
                             group
                               generic
@@ -82,7 +82,7 @@ application "adwaita-tests" description="Sidebar" [insensitive]
                                         generic
                                           generic
                                           generic
-                                            label "Inbox" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                            label "Inbox" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
                                           generic
                                             generic
                                               group

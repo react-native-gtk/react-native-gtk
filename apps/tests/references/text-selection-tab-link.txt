@@ -11,4 +11,4 @@ application "host-tests" description="TextSelection" [insensitive]
         label "Plain text that can't be selected."
         label "Selectable link: 1, one link: 0, another: 0"
         generic
-          text box [focusable, editable] placeholder="Paste here" actions=text.undo,text.redo,clipboard.copy,selection.delete,text.clear,clipboard.paste,misc.insert-emoji,clipboard.cut,menu.popup,misc.toggle-visibility,misc.toggle-direction,selection.select-all
+          text box [focusable, editable] placeholder="Paste here" actions=text.undo,text.redo,clipboard.copy,selection.delete,text.clear,misc.insert-emoji,clipboard.cut,menu.popup,misc.toggle-visibility,misc.toggle-direction,selection.select-all

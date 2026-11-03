@@ -9,6 +9,7 @@
 #include <iostream>
 #include <optional>
 #include <sstream>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -344,7 +345,11 @@ class Reader {
     g_variant_get(reply, "(a(sss))", &iter);
     const char* name = nullptr;
     while (g_variant_iter_loop(iter, "(&sss)", &name, nullptr, nullptr)) {
-      names.emplace_back(name);
+      // Whether a password's text offers it follows what the display's
+      // clipboard holds, not the app.
+      if (std::string_view(name) != "clipboard.paste") {
+        names.emplace_back(name);
+      }
     }
     g_variant_iter_free(iter);
     g_variant_unref(reply);

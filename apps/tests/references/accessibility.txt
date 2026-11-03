@@ -16,7 +16,7 @@ application "host-tests" description="Accessibility" [insensitive]
         image "Application icon"
         label "Your name" label-for="Your name"
         generic
-          text box "Your name" [focusable, editable] placeholder="Name" actions=text.undo,text.redo,clipboard.copy,selection.delete,text.clear,clipboard.paste,misc.insert-emoji,clipboard.cut,menu.popup,misc.toggle-visibility,misc.toggle-direction,selection.select-all labelled-by="Your name"
+          text box "Your name" [focusable, editable] placeholder="Name" actions=text.undo,text.redo,clipboard.copy,selection.delete,text.clear,misc.insert-emoji,clipboard.cut,menu.popup,misc.toggle-visibility,misc.toggle-direction,selection.select-all labelled-by="Your name"
         generic
           switch "Wi-Fi" [focusable, checked] actions=Toggle
         button "Delete" description="Removes every file" [insensitive, focusable]

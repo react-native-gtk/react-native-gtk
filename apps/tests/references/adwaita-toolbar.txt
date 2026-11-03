@@ -23,8 +23,8 @@ application "adwaita-tests" description="Toolbar" [insensitive]
                                 generic
                                   generic
                                     generic
-                                      label "Notes" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                                      label "A toolbar view" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                      label "Notes" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                      label "A toolbar view" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
                                 generic
                                   generic
                                     group

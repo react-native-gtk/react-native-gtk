@@ -8,33 +8,33 @@ application "adwaita-tests" description="Buttons" [insensitive]
               generic
               generic
                 button "Press me" [focusable] actions=Click
-                  label "Press me" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                  label "Press me" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
               generic
                 button "Disabled" [insensitive, focusable] actions=Click
                   label "Disabled"
               generic
                 button "Colored" [focusable] actions=Click
-                  label "Colored" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                  label "Colored" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
               generic
                 button "Plain" [focusable] actions=Click
-                  label "Plain" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                  label "Plain" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
               generic
                 button "Suggested" [focusable] actions=Click
-                  label "Suggested" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                  label "Suggested" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
               generic
                 button "Destructive" [focusable] actions=Click
-                  label "Destructive" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                  label "Destructive" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
               generic
                 button "Flat" [focusable] actions=Click
-                  label "Flat" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                  label "Flat" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
               generic
                 button "Pill" [focusable] actions=Click
-                  label "Pill" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                  label "Pill" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
               generic
                 button "With an icon" [focusable] actions=Click
                   generic
                     image
-                    label "With an icon" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                    label "With an icon" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
               generic
                 button "Favorite" [focusable] actions=Click
               generic

@@ -38,8 +38,8 @@ application "adwaita-tests" description="ViewStack" [insensitive]
                                               generic
                                                 generic
                                                 generic
-                                                  label "3" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                                              label "Inbox" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Inbox"
+                                                  label "3" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                              label "Inbox" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Inbox"
                                           tab panel
                                       tab "Sent" [focusable] actions=Click labelled-by="Sent"
                                         group
@@ -48,7 +48,7 @@ application "adwaita-tests" description="ViewStack" [insensitive]
                                               generic
                                                 generic
                                                 generic
-                                              label "Sent" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Sent"
+                                              label "Sent" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Sent"
                                           tab panel
                                       tab "Archive" [focusable] actions=Click labelled-by="Archive"
                                         group
@@ -57,7 +57,7 @@ application "adwaita-tests" description="ViewStack" [insensitive]
                                               generic
                                                 generic
                                                 generic
-                                              label "Archive" actions=clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Archive"
+                                              label "Archive" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Archive"
                                           tab panel
                                 generic
                                   generic
