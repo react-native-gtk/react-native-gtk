@@ -55,7 +55,7 @@
         },
         {
           "find": "      props.multiline === true\n        ? RCTMultilineTextInputView\n        : RCTSinglelineTextInputView;\n",
-          "replace": "      props.multiline === true\n        ? RCTMultilineTextInputView\n        : props.gtkEntryKind != null\n          ? require('./GtkEntryNativeComponents').default[props.gtkEntryKind]\n          : RCTSinglelineTextInputView;\n"
+          "replace": "      props.multiline === true\n        ? RCTMultilineTextInputView\n        : props.gtkEntryComponentName != null\n          ? require('./GtkEntryNativeComponents').default(props.gtkEntryComponentName)\n          : RCTSinglelineTextInputView;\n"
         }
       ]
     },

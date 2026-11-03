@@ -198,6 +198,51 @@ The [sidebar navigator](/guides/navigation/#sidebar) is built this way.
 
 <Screenshot name="adwaita-sidebar-collapsed" alt="A collapsed split view on a narrow window, showing its sidebar as boxed lists" />
 
+## Boxed lists
+
+GNOME's [boxed lists](https://developer.gnome.org/hig/patterns/containers/boxed-lists.html), rows in
+a rounded frame, are how its apps lay out forms and lists of choices.
+
+- **`BoxedList`**: a boxed list as
+  [libadwaita makes one](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/boxed-lists.html),
+  a `GtkListBox` with the `boxed-list` style class, which selects nothing. GTK lays out the rows
+  it holds, and it is as tall as they are, as wide as its style or its parent makes it. Its
+  children must be rows. A heading above it is a `Text` with the `heading` variant.
+- **`EntryRow`**, an `AdwEntryRow`: a row that edits a line of text. It takes
+  [`TextInput`](https://reactnative.dev/docs/textinput)'s props and methods, controlled or not,
+  with `title` in place of `placeholder`: libadwaita shows the title where the text goes while
+  it is empty, and above the text once it is edited. GTK lays it out, so it takes no `style`.
+- **`PasswordEntryRow`**, an `AdwPasswordEntryRow`: an `EntryRow` that hides its text, with a
+  button to show it and a warning while Caps Lock is on.
+
+```tsx
+import {BoxedList, EntryRow, PasswordEntryRow, Text} from '@react-native-gtk/adwaita';
+
+<View style={{gap: 12}}>
+  <Text variant="heading">Sign In</Text>
+  <BoxedList>
+    <EntryRow
+      title="Phone Number"
+      value={phone}
+      onChangeText={setPhone}
+      inputMode="tel"
+      onSubmitEditing={next}
+    />
+    <PasswordEntryRow title="Password" value={password} onChangeText={setPassword} />
+  </BoxedList>
+</View>
+```
+
+Rows can come and go, as a form shows another field: a row shown above or below the one being
+edited leaves it the keyboard. Assistive technologies read a row's text box by its title, or by
+its `accessibilityLabel`. Rows show only their own content for now: what other rows show beside
+their title, such as a button, a switch or an arrow, comes with libadwaita's other rows, and
+preferences pages with their groups.
+
+<Screenshot name="boxed-list" alt="Two boxed lists under headings: a sign-in list with a phone number row and a password row, and a list of rows with text" />
+
+<Screenshot name="boxed-list-insert" alt="A row shown above the password row being edited, which keeps the keyboard" />
+
 ## Text
 
 The package's **`Text`** is React Native's [`Text`](https://reactnative.dev/docs/text), as a

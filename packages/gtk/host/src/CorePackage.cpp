@@ -15,8 +15,6 @@
 #include "components/SwitchComponentView.h"
 #include "components/SwitchShadowNode.h"
 #include "components/TextInputComponentView.h"
-#include "components/textinput/EntryShadowNode.h"
-#include "components/textinput/SingleLineTextInputEditor.h"
 #include "images/ImageLoader.h"
 #include "images/ImageLoaderModule.h"
 #include "modules/AccessibilityManagerModule.h"
@@ -49,6 +47,7 @@
 #include <react/renderer/components/text/TextComponentDescriptor.h>
 #include <react/renderer/components/view/ViewComponentDescriptor.h>
 #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
+#include <rngtk/Entry.h>
 
 #include <string_view>
 #include <unordered_map>
@@ -209,6 +208,18 @@ const std::unordered_map<std::string_view, CreateModule>& coreModules() {
   return modules;
 }
 
+// GTK's entries, which Entry, SearchEntry and PasswordEntry show
+// (`@react-native-gtk/gtk/entry`).
+constexpr char EntryComponentName[] = "GtkEntry";
+constexpr char SearchEntryComponentName[] = "GtkSearchEntry";
+constexpr char PasswordEntryComponentName[] = "GtkPasswordEntry";
+
+GtkWidget* createPasswordEntry() {
+  GtkWidget* entry = gtk_password_entry_new();
+  gtk_password_entry_set_show_peek_icon(GTK_PASSWORD_ENTRY(entry), TRUE);
+  return entry;
+}
+
 // React Native's core components and the host's native modules, as
 // Android's MainReactPackage and CoreModulesPackage provide them, through the
 // API every package uses: they take what they need from the host's context
@@ -278,17 +289,11 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
         return std::make_shared<TextInputComponentView>(
             view, textLayoutManager, windowState);
       });
-  const auto addEntry = [&]<const char* componentName>(EntryKind entryKind) {
-    EntryShadowNode<componentName>::setNaturalSize(entryNaturalSize(entryKind));
-    registry.add<EntryComponentDescriptor<componentName>>(
-        [textLayoutManager, windowState, entryKind](RngtkView* view) {
-          return std::make_shared<TextInputComponentView>(
-              view, textLayoutManager, windowState, entryKind);
-        });
-  };
-  addEntry.template operator()<EntryComponentName>(EntryKind::Entry);
-  addEntry.template operator()<SearchEntryComponentName>(EntryKind::Search);
-  addEntry.template operator()<PasswordEntryComponentName>(EntryKind::Password);
+  addEntry<EntryComponentName>(registry, {.create = gtk_entry_new});
+  addEntry<SearchEntryComponentName>(
+      registry, {.create = gtk_search_entry_new});
+  addEntry<PasswordEntryComponentName>(
+      registry, {.create = createPasswordEntry, .hidesText = true});
   registry.add<ViewComponentDescriptor>();
 }
 

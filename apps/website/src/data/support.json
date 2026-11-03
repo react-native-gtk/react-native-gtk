@@ -151,6 +151,12 @@
     "screenshot": "adwaita-toolbar"
   },
   {
+    "name": "Adwaita boxed lists",
+    "status": "supported",
+    "notes": "@react-native-gtk/adwaita's BoxedList, a GtkListBox in libadwaita's boxed-list style, with EntryRow and PasswordEntryRow, with TextInput's props; ActionRow, SwitchRow, what rows show beside their title, and preferences groups and pages are planned",
+    "screenshot": "boxed-list"
+  },
+  {
     "name": "Adwaita Text",
     "status": "supported",
     "notes": "@react-native-gtk/adwaita's Text: React Native's Text in the theme's color and the desktop's fonts, with libadwaita's typography (title-1 to title-4, heading, body, caption-heading, caption, document, monospace), dimmed and numeric",

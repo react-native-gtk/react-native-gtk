@@ -1,4 +1,6 @@
 // libadwaita's components, for apps that link the Adwaita package.
+export {default as BoxedList, type NativeProps as BoxedListProps} from './BoxedListNativeComponent';
+export {EntryRow, PasswordEntryRow, type EntryRowProps} from './EntryRow';
 export {default as HeaderBar, type HeaderBarProps} from './HeaderBar';
 export {
   default as NavigationPage,

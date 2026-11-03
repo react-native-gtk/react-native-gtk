@@ -9,6 +9,7 @@
 #include <rngtk/ComponentView.h>
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -28,7 +29,7 @@ class TextInputComponentView : public ComponentView,
       std::shared_ptr<const facebook::react::TextLayoutManager>
           textLayoutManager,
       std::shared_ptr<const WindowState> windowState,
-      EntryKind entryKind = EntryKind::None);
+      std::optional<EntryType> entryType = std::nullopt);
   ~TextInputComponentView() override;
 
   void handleCommand(const std::string& commandName, const folly::dynamic& args)
@@ -36,6 +37,8 @@ class TextInputComponentView : public ComponentView,
 
   // The editor, which describes its role and its text.
   GtkAccessible* accessibilityElement() const override;
+  // The entry, where a container holds it rather than the view.
+  GtkWidget* containerChild() const override;
   void themeColorsChanged() override;
 
   void textInputDidChange() override;
@@ -97,8 +100,8 @@ class TextInputComponentView : public ComponentView,
   std::shared_ptr<const WindowState> windowState_;
   // The entry its editor is in, which is the component's. An entry has one
   // line.
-  const EntryKind entryKind_;
-  // The view's native child.
+  const std::optional<EntryType> entryType_;
+  // The view's native child, or the container's child.
   std::unique_ptr<TextInputEditor> editor_;
 
   std::shared_ptr<const facebook::react::TextInputShadowNode::ConcreteState>

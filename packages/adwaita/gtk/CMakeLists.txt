@@ -8,6 +8,7 @@ pkg_check_modules(ADWAITA REQUIRED IMPORTED_TARGET libadwaita-1>=1.10)
 add_library(rngtk_adwaita STATIC
   AdwaitaFontsModule.cpp
   AdwaitaPackage.cpp
+  BoxedListComponentView.cpp
   HeaderBarComponentView.cpp
   HeaderBarSideComponentView.cpp
   NavigationPageComponentView.cpp

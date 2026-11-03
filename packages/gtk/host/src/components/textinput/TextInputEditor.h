@@ -2,6 +2,7 @@
 
 #include <gtk/gtk.h>
 #include <react/renderer/attributedstring/primitives.h>
+#include <rngtk/Entry.h>
 
 #include <memory>
 #include <string>
@@ -9,10 +10,6 @@
 #include <vector>
 
 namespace rngtk {
-
-// Which of GTK's entries holds a single-line editor, with the frame, height and
-// text of the theme, if any.
-enum class EntryKind { None, Entry, Search, Password };
 
 // The GTK editor behind a TextInput, as iOS's RCTBackedTextInputViewProtocol
 // is behind its component view: a GtkText for a single line, a GtkTextView
@@ -37,9 +34,10 @@ class TextInputEditor {
     virtual bool textInputShouldReturn() = 0;
   };
 
-  // Creates a GtkTextView for `multiline`, a GtkText or the entry otherwise.
+  // Creates a GtkTextView for `multiline`, otherwise a GtkText, or an entry of
+  // `entryType`, which edits through one.
   static std::unique_ptr<TextInputEditor>
-  create(bool multiline, EntryKind entryKind, Delegate& delegate);
+  create(bool multiline, const EntryType* entryType, Delegate& delegate);
 
   virtual ~TextInputEditor();
   TextInputEditor(const TextInputEditor&) = delete;
@@ -53,6 +51,12 @@ class TextInputEditor {
   // the entry hands it to.
   virtual GtkWidget* focusWidget() const {
     return widget_;
+  }
+  // What describes it to assistive technologies as a text box: the widget, or
+  // the GtkText of an entry that is something else, as an AdwEntryRow is a
+  // list's row.
+  virtual GtkAccessible* accessibleTextBox() const {
+    return GTK_ACCESSIBLE(widget_);
   }
 
   virtual bool isMultiline() const = 0;
@@ -70,6 +74,7 @@ class TextInputEditor {
   virtual void setSelection(int start, int end) = 0;
 
   virtual void setEditable(bool editable) = 0;
+
   // Single-line editors only, as on iOS and Android.
   virtual void setSecureTextEntry(bool secureTextEntry) {}
   // For an entry to draw.

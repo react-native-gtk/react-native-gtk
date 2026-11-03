@@ -146,6 +146,7 @@ const KEY_CODES: Record<string, number> = {
   Down: 108,
   ...Object.fromEntries(
     [
+      ['1234567890', 2],
       ['qwertyuiop', 16],
       ['asdfghjkl', 30],
       ['zxcvbnm', 44],
@@ -1385,6 +1386,46 @@ const SCENARIOS: Scenario[] = [
       'wait 200',
       ...keys('o'),
     ],
+  },
+  // Boxed lists of entry rows, light and dark, with the
+  // pointer away from the rows, which it would highlight.
+  {
+    name: 'boxed-list',
+    screen: 'BoxedList',
+    app: 'adwaita',
+    accessibility: true,
+    input: ['move 700 500', 'wait 100'],
+  },
+  {
+    name: 'boxed-list-dark',
+    screen: 'BoxedList',
+    app: 'adwaita',
+    colorScheme: 'dark',
+    input: ['move 700 500', 'wait 100'],
+  },
+  // A person's typing in an entry row, with JavaScript controlling the text,
+  // and Return, which submits and leaves the row, as a TextInput does.
+  {
+    name: 'boxed-list-input',
+    screen: 'BoxedList',
+    app: 'adwaita',
+    input: [...click(100, 81), 'wait 200', ...keys('5', '5', '5', '1', '2', '3', 'Return')],
+  },
+  // A row shown above the focused one, which keeps the keyboard: the password's
+  // fifth character goes in it.
+  {
+    name: 'boxed-list-insert',
+    screen: 'BoxedList',
+    app: 'adwaita',
+    accessibility: true,
+    input: [...click(100, 136), 'wait 200', ...keys('a', 'b', 'c', 'd'), 'wait 200', ...keys('e')],
+  },
+  // The password row's peek button shows the password.
+  {
+    name: 'boxed-list-peek',
+    screen: 'BoxedList',
+    app: 'adwaita',
+    input: [...click(100, 136), 'wait 200', ...keys('a', 'b'), 'wait 200', ...click(353, 136)],
   },
   // Theme colors, in libadwaita, light and dark; a change of color scheme while
   // running, which must look as starting in it does, and back.

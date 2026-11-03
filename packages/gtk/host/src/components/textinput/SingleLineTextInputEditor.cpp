@@ -6,19 +6,9 @@ using namespace facebook::react;
 
 namespace {
 
-GtkWidget* createWidget(EntryKind entryKind) {
-  switch (entryKind) {
-    case EntryKind::Entry:
-      return gtk_entry_new();
-    case EntryKind::Search:
-      return gtk_search_entry_new();
-    case EntryKind::Password: {
-      GtkWidget* entry = gtk_password_entry_new();
-      gtk_password_entry_set_show_peek_icon(GTK_PASSWORD_ENTRY(entry), TRUE);
-      return entry;
-    }
-    case EntryKind::None:
-      break;
+GtkWidget* createWidget(const EntryType* entryType) {
+  if (entryType != nullptr) {
+    return entryType->create();
   }
   // A text box to assistive technologies, as a GtkEntry, which holds a GtkText,
   // is: a GtkText alone has no role.
@@ -52,8 +42,8 @@ void addSelectionFallbackStyle(GdkDisplay* display) {
 
 } // namespace
 
-Size entryNaturalSize(EntryKind entryKind) {
-  GtkWidget* widget = g_object_ref_sink(createWidget(entryKind));
+Size entryNaturalSize(const EntryType& type) {
+  GtkWidget* widget = g_object_ref_sink(type.create());
   int width = 0;
   int height = 0;
   gtk_widget_measure(
@@ -78,10 +68,11 @@ Size entryNaturalSize(EntryKind entryKind) {
 }
 
 SingleLineTextInputEditor::SingleLineTextInputEditor(
-    EntryKind entryKind,
+    const EntryType* entryType,
     Delegate& delegate)
-    : TextInputEditor(createWidget(entryKind), delegate),
-      entryKind_(entryKind) {
+    : TextInputEditor(createWidget(entryType), delegate),
+      entryType_(
+          entryType != nullptr ? std::optional(*entryType) : std::nullopt) {
   addSelectionFallbackStyle(gtk_widget_get_display(widget()));
   // An entry edits through the GtkText it delegates to.
   GtkEditable* inner = gtk_editable_get_delegate(GTK_EDITABLE(widget()));
@@ -96,6 +87,12 @@ SingleLineTextInputEditor::SingleLineTextInputEditor(
   connect(gtkText(), "notify::cursor-position", G_CALLBACK(onSelectionNotify));
   connect(gtkText(), "notify::selection-bound", G_CALLBACK(onSelectionNotify));
   connect(gtkText(), "activate", G_CALLBACK(onActivate));
+}
+
+GtkAccessible* SingleLineTextInputEditor::accessibleTextBox() const {
+  return entryType_ && !entryType_->isTextBoxItsText
+      ? GTK_ACCESSIBLE(widget())
+      : GTK_ACCESSIBLE(gtkText());
 }
 
 std::string SingleLineTextInputEditor::text() const {
@@ -122,13 +119,11 @@ void SingleLineTextInputEditor::setSelection(int start, int end) {
 
 void SingleLineTextInputEditor::setEditable(bool editable) {
   gtk_editable_set_editable(GTK_EDITABLE(gtkText()), editable);
-  // What assistive technologies read, of an entry rather than its GtkText.
-  if (isEntry()) {
+  // What assistive technologies read, of an entry rather than its GtkText,
+  // which says it of itself.
+  if (accessibleTextBox() != GTK_ACCESSIBLE(gtkText())) {
     gtk_accessible_update_property(
-        GTK_ACCESSIBLE(widget()),
-        GTK_ACCESSIBLE_PROPERTY_READ_ONLY,
-        !editable,
-        -1);
+        accessibleTextBox(), GTK_ACCESSIBLE_PROPERTY_READ_ONLY, !editable, -1);
   }
 }
 
@@ -141,7 +136,7 @@ void SingleLineTextInputEditor::setInputPurpose(
 
 void SingleLineTextInputEditor::setSecureTextEntry(bool secureTextEntry) {
   // Its peek icon decides what shows, whichever props come after.
-  if (entryKind_ == EntryKind::Password) {
+  if (entryType_ && entryType_->hidesText) {
     return;
   }
   gtk_text_set_visibility(gtkText(), !secureTextEntry);
@@ -152,6 +147,10 @@ void SingleLineTextInputEditor::setSecureTextEntry(bool secureTextEntry) {
 }
 
 void SingleLineTextInputEditor::setPlaceholder(const std::string& placeholder) {
+  if (entryType_ && entryType_->setPlaceholder != nullptr) {
+    entryType_->setPlaceholder(widget(), placeholder.c_str());
+    return;
+  }
   gtk_text_set_placeholder_text(
       gtkText(), placeholder.empty() ? nullptr : placeholder.c_str());
 }

@@ -1,0 +1,47 @@
+application "adwaita-tests" description="BoxedList" [insensitive]
+  window "BoxedList" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+              label "Sign In"
+              generic
+                list [focusable]
+                  list item "Phone Number Phone Number" [focusable] labelled-by="Phone Number" labelled-by="Phone Number"
+                    generic
+                      generic
+                        label "Phone Number" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Phone Number Phone Number"
+                        label "Phone Number" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Phone Number Phone Number" label-for="Phone Number"
+                        text box "Phone Number" [focusable, editable] actions=text.undo,text.redo,clipboard.copy,selection.delete,text.clear,misc.insert-emoji,clipboard.cut,menu.popup,misc.toggle-visibility,misc.toggle-direction,selection.select-all labelled-by="Phone Number"
+                  list item "Code Code" [focusable] labelled-by="Code" labelled-by="Code"
+                    generic
+                      generic
+                        label "Code" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Code Code"
+                        label "Code" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Code Code" label-for="Code"
+                        text box "Code" [focusable, editable] actions=text.undo,text.redo,clipboard.copy,selection.delete,text.clear,misc.insert-emoji,clipboard.cut,menu.popup,misc.toggle-visibility,misc.toggle-direction,selection.select-all labelled-by="Code"
+                  list item "Password Password" [focusable] text="●●●●●" word-at-caret="●●●●●" labelled-by="Password" labelled-by="Password"
+                    generic
+                      generic
+                        label "Password" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Password Password"
+                        label "Password" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Password Password" label-for="Password"
+                        text box "Password" [focusable, focused, editable] text="●●●●●" word-at-caret="●●●●●" actions=text.undo,text.redo,text.clear,misc.insert-emoji,menu.popup,misc.toggle-visibility,misc.toggle-direction,selection.select-all labelled-by="Password"
+                      generic
+                        button "Show Password" [focusable] actions=Click
+              label "Phone: , password: abcde, submitted: "
+              label "Server"
+              generic
+                list [focusable]
+                  list item "Name Name" [focusable] text="Its own text" labelled-by="Name" labelled-by="Name"
+                    generic
+                      generic
+                        label "Name" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Name Name"
+                        label "Name" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Name Name" label-for="Name"
+                        text box "Name" [focusable, editable] text="Its own text" actions=text.undo,text.redo,clipboard.copy,selection.delete,text.clear,misc.insert-emoji,clipboard.cut,menu.popup,misc.toggle-visibility,misc.toggle-direction,selection.select-all labelled-by="Name"
+                  list item "Address Address" [focusable] text="Not editable" labelled-by="Address" labelled-by="Address"
+                    generic
+                      generic
+                        label "Address" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Address Address"
+                        label "Address" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Address Address"
+                        text box "Server address" [focusable, read-only] text="Not editable" actions=text.undo,text.redo,menu.popup,misc.toggle-visibility,misc.toggle-direction

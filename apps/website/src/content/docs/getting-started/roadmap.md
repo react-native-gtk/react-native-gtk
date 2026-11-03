@@ -20,8 +20,9 @@ Creating and running an app should take one command and very little waiting.
 
 What a real GNOME app needs.
 
-- **Adwaita's components** that apps need: a clamp, preference rows and banners, toasts, and its
-  dialogs for `Alert` and `Modal`.
+- **Adwaita's components** that apps need: a clamp, the rest of its
+  [boxed list](/guides/adwaita/#boxed-lists) rows, banners, toasts, and its dialogs for `Alert` and
+  `Modal`.
 - **Navigation transition events**, `transitionStart` and `transitionEnd`.
 - **Key events** (`onKeyDown`, `onKeyUp`) and `ref.focus()` on views, once React Native releases
   them (see [keyboard focus](/architecture/focus/)).

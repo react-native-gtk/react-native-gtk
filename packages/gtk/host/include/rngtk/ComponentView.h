@@ -56,6 +56,15 @@ class ComponentView {
   virtual void mountChild(RngtkView* child, int index);
   virtual void unmountChild(RngtkView* child, int index);
 
+  // The GTK widget a container widget holds in the view's place, for a
+  // component that must be the container's own child, as a list box's rows
+  // must be: null, by default, for the view. Such a component shows itself in
+  // that widget alone, and its view stays out of GTK's tree. Containers that
+  // hold such components ask for it in mountChild.
+  virtual GtkWidget* containerChild() const {
+    return nullptr;
+  }
+
   // Where a touch or the pointer at `point`, in the view's coordinates,
   // sends its events, as iOS's touchEventEmitterAtPoint: the view's own event
   // emitter, unless a part of the component has its own, as a nested Text in

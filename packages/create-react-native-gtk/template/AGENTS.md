@@ -49,6 +49,8 @@ what uses the network with `npm run gtk -- --mode release`.
   `Button` from `@react-native-gtk/gtk/button`: `<Button title="Save" appearance="suggested" />`.
 - For a text field, use `Entry`, `SearchEntry` or `PasswordEntry` from
   `@react-native-gtk/gtk/entry`, real GTK entries with `TextInput`'s props. `TextInput` has no frame, for a design of your own.
+- For a form, put `EntryRow` and `PasswordEntryRow` in a `BoxedList`, from
+  `@react-native-gtk/adwaita`: GNOME's boxed lists, with `TextInput`'s props and a `title`.
 - For text, use `Text` from `@react-native-gtk/adwaita`: React Native's `Text` in the theme's
   color, which follows dark mode, with libadwaita's typography: `<Text variant="title-1">`,
   `heading`, `body`, `caption`, `monospace` and the rest, `dimmed` and `numeric`. Text from

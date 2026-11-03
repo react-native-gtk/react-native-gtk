@@ -170,6 +170,9 @@ target_link_libraries(rngtk_host
     react_renderer_core
     react_renderer_graphics
     react_renderer_mounting
+    # TextInput's shadow node, which a package's entries build on
+    # (rngtk/Entry.h).
+    rrc_textinput
     rrc_view
   PRIVATE
     PkgConfig::SOUP

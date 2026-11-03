@@ -1,6 +1,7 @@
 #include <rngtk-adwaita/AdwaitaPackage.h>
 
 #include "AdwaitaFontsModule.h"
+#include "BoxedListComponentView.h"
 #include "HeaderBarComponentView.h"
 #include "HeaderBarSideComponentView.h"
 #include "NavigationPageComponentView.h"
@@ -17,6 +18,7 @@
 
 #include <adwaita.h>
 #include <react/renderer/components/RNGtkAdwaitaSpec/ComponentDescriptors.h>
+#include <rngtk/Entry.h>
 #include <rngtk/ThemeColors.h>
 
 namespace rngtk::adwaita {
@@ -39,6 +41,16 @@ AdwColorScheme adwaitaColorScheme(GtkInterfaceColorScheme colorScheme) {
   }
 }
 
+// libadwaita's entry rows, which EntryRow and PasswordEntryRow show: rows of
+// a BoxedList, whose title takes the TextInput's
+// placeholder's place.
+constexpr char EntryRowComponentName[] = "AdwEntryRow";
+constexpr char PasswordEntryRowComponentName[] = "AdwPasswordEntryRow";
+
+void setEntryRowTitle(GtkWidget* row, const char* title) {
+  adw_preferences_row_set_title(ADW_PREFERENCES_ROW(row), title);
+}
+
 class AdwaitaPackage : public Package {
  public:
   std::string name() const override {
@@ -55,6 +67,22 @@ class AdwaitaPackage : public Package {
     registry.add<AdwHeaderBarEndComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<HeaderBarSideComponentView>(view, GTK_PACK_END);
     });
+    registry.add<BoxedListComponentDescriptor>([](RngtkView* view) {
+      return std::make_shared<BoxedListComponentView>(view);
+    });
+    addEntry<EntryRowComponentName>(
+        registry,
+        {.create = adw_entry_row_new,
+         .setPlaceholder = setEntryRowTitle,
+         .isTextBoxItsText = true,
+         .heldByContainer = true});
+    addEntry<PasswordEntryRowComponentName>(
+        registry,
+        {.create = adw_password_entry_row_new,
+         .setPlaceholder = setEntryRowTitle,
+         .hidesText = true,
+         .isTextBoxItsText = true,
+         .heldByContainer = true});
     registry.add<AdwNavigationViewComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<NavigationViewComponentView>(view);
     });

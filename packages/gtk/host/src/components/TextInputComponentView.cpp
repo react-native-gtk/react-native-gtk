@@ -124,11 +124,11 @@ TextInputComponentView::TextInputComponentView(
     RngtkView* view,
     std::shared_ptr<const TextLayoutManager> textLayoutManager,
     std::shared_ptr<const WindowState> windowState,
-    EntryKind entryKind)
+    std::optional<EntryType> entryType)
     : ComponentView(view),
       textLayoutManager_(std::move(textLayoutManager)),
       windowState_(std::move(windowState)),
-      entryKind_(entryKind) {}
+      entryType_(std::move(entryType)) {}
 
 TextInputComponentView::~TextInputComponentView() {
   setEditor(nullptr);
@@ -136,13 +136,21 @@ TextInputComponentView::~TextInputComponentView() {
 
 void TextInputComponentView::setEditor(
     std::unique_ptr<TextInputEditor> editor) {
-  setViewNativeChild(view_, editor ? editor->widget() : nullptr);
+  if (!entryType_ || !entryType_->heldByContainer) {
+    setViewNativeChild(view_, editor ? editor->widget() : nullptr);
+  }
   editor_ = std::move(editor);
 }
 
 GtkAccessible* TextInputComponentView::accessibilityElement() const {
-  return editor_ ? GTK_ACCESSIBLE(editor_->widget())
+  return editor_ ? editor_->accessibleTextBox()
                  : ComponentView::accessibilityElement();
+}
+
+GtkWidget* TextInputComponentView::containerChild() const {
+  return entryType_ && entryType_->heldByContainer && editor_
+      ? editor_->widget()
+      : nullptr;
 }
 
 void TextInputComponentView::updateProps(
@@ -151,25 +159,29 @@ void TextInputComponentView::updateProps(
   const auto& newProps = static_cast<const TextInputProps&>(*props);
   const auto* previousProps =
       static_cast<const TextInputProps*>(oldProps.get());
-  const bool multiline = entryKind_ == EntryKind::None && newProps.multiline;
+  const bool multiline = !entryType_ && newProps.multiline;
   if (!editor_ || multiline != editor_->isMultiline()) {
-    setEditor(TextInputEditor::create(multiline, entryKind_, *this));
+    setEditor(
+        TextInputEditor::create(
+            multiline, entryType_ ? &*entryType_ : nullptr, *this));
     // A new editor needs its text and style applied again.
     appliedState_.reset();
     appliedTextAttributes_.reset();
     previousProps = nullptr;
   }
   // The placeholder is drawn by the view, or an entry, so a bare editor does
-  // not know it.
-  if (previousProps == nullptr ||
-      newProps.placeholder != previousProps->placeholder) {
+  // not know it. An entry that shows it otherwise describes it itself.
+  const bool describesPlaceholder =
+      entryType_ && entryType_->setPlaceholder != nullptr;
+  if (!describesPlaceholder &&
+      (previousProps == nullptr ||
+       newProps.placeholder != previousProps->placeholder)) {
     if (newProps.placeholder.empty()) {
       gtk_accessible_reset_property(
-          GTK_ACCESSIBLE(editor_->widget()),
-          GTK_ACCESSIBLE_PROPERTY_PLACEHOLDER);
+          editor_->accessibleTextBox(), GTK_ACCESSIBLE_PROPERTY_PLACEHOLDER);
     } else {
       gtk_accessible_update_property(
-          GTK_ACCESSIBLE(editor_->widget()),
+          editor_->accessibleTextBox(),
           GTK_ACCESSIBLE_PROPERTY_PLACEHOLDER,
           newProps.placeholder.c_str(),
           -1);
@@ -619,6 +631,22 @@ TextInputEventEmitter::Metrics TextInputComponentView::metrics() const {
       .layoutMeasurement = size,
       .zoomScale = 1,
       .target = viewTag(view_)};
+}
+
+ComponentRegistry::CreateView createEntryView(
+    const ComponentRegistry& registry,
+    const EntryType& type) {
+  const auto& contextContainer = registry.contextContainer();
+  auto textLayoutManager =
+      std::make_shared<const TextLayoutManager>(contextContainer);
+  auto windowState = contextContainer->at<std::shared_ptr<const WindowState>>(
+      WindowState::kContextContainerKey);
+  return [textLayoutManager = std::move(textLayoutManager),
+          windowState = std::move(windowState),
+          type](RngtkView* view) {
+    return std::make_shared<TextInputComponentView>(
+        view, textLayoutManager, windowState, type);
+  };
 }
 
 } // namespace rngtk

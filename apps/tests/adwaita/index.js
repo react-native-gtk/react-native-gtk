@@ -14,6 +14,7 @@ import HeaderBarSwitchScreen from './screens/HeaderBarSwitchScreen';
 import IconsScreen from './screens/IconsScreen';
 import LayoutChurnScreen from './screens/LayoutChurnScreen';
 import NavigationScreen from './screens/NavigationScreen';
+import BoxedListScreen from './screens/BoxedListScreen';
 import RouterConformanceScreen from './screens/RouterConformanceScreen';
 import RouterHomeScreen from './screens/RouterHomeScreen';
 import RouterPlainScreen from './screens/RouterPlainScreen';
@@ -30,6 +31,7 @@ import TypographyScreen from './screens/TypographyScreen';
 import ViewStackScreen from './screens/ViewStackScreen';
 
 const screens = {
+  BoxedList: BoxedListScreen,
   HeaderBar: HeaderBarScreen,
   HeaderBarSwitch: HeaderBarSwitchScreen,
   Icons: IconsScreen,

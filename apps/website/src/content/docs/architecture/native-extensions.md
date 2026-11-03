@@ -233,6 +233,38 @@ react-native-screens, use the same state round trip. A container keeps its child
 their own (`ChildrenFormStackingContext`), which React Native would otherwise flatten into it
 when they only lay out theirs.
 
+A GTK container whose children must be widgets of its own kind, as a list box's must be rows,
+holds the component's widget rather than its view: the component returns it from
+`containerChild`, shows itself in it alone, and its view stays out of GTK's tree. A
+`BoxedList`, a `GtkListBox`, holds its entry rows so. Yoga still lays such children out, for
+what their shadow nodes compute then, as a TextInput's text; the container's own height is what
+GTK measures it as.
+
+### Entries
+
+`<rngtk/Entry.h>` shows a TextInput in a widget a package gives, a `GtkEditable` that edits
+through a `GtkText`, as GTK's entries and libadwaita's entry rows do. `addEntry` registers the
+component with an `EntryType`, which makes the widget and says how it differs: where it shows
+the placeholder, whether it hides its text itself, whether its `GtkText` is the text box
+assistive technologies read, and whether a container holds it. TextInput's own component view
+shows it, so it has TextInput's props, events, commands and controlled text, and JavaScript
+shows a TextInput in it with `entryComponent` from `@react-native-gtk/gtk/entry`:
+
+```cpp
+constexpr char EntryRowComponentName[] = "AdwEntryRow";
+
+addEntry<EntryRowComponentName>(
+    registry,
+    {.create = adw_entry_row_new,
+     .setPlaceholder = setEntryRowTitle,
+     .isTextBoxItsText = true,
+     .heldByContainer = true});
+```
+
+```tsx
+<TextInput {...props} placeholder={title} {...entryComponent('AdwEntryRow')} />
+```
+
 ### Threads
 
 GTK is used on the main thread only. Component views run there. Native module methods run on
@@ -249,6 +281,7 @@ What packages build on, under `rngtk/` and versioned with the platform:
 - what component views do with the view widget (`View.h`): its tag, the native child with its
   layout, layers over its surface, and its component view;
 - the shadow node, state and component view part of a component GTK sizes (`SizedByGtk.h`);
+- TextInputs in a package's entries (`Entry.h`);
 - the app's own data and cache directories (`AppDirectories.h`);
 - React Native's own C++ API: shadow nodes, props, event emitters, state, TurboModules.
 
