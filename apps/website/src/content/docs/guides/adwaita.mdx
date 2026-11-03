@@ -164,7 +164,9 @@ export default function App() {
   the sections the pages start. Its `mode` is `'sidebar'`, or `'page'`, boxed lists, for a
   collapsed split view. When the user activates a row, the view stack switches to its page,
   and the sidebar sends `onActivated`, even for the page shown already: a collapsed split view
-  then shows its content. It fills its parent unless its style says otherwise.
+  then shows its content. What it shows above its rows (`prefix`), such as the account it
+  belongs to, and below them (`suffix`), such as a button that adds a page, React Native lays
+  out at the width the sidebar gives it. It fills its parent unless its style says otherwise.
 
 ```tsx
 const narrow = width < 400 * fontScale;

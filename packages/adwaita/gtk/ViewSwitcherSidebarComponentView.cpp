@@ -1,9 +1,12 @@
 #include "ViewSwitcherSidebarComponentView.h"
 
 #include "ViewStackComponentView.h"
+#include "ViewSwitcherSidebarSlotComponentView.h"
 
 #include <react/renderer/components/RNGtkAdwaitaSpec/EventEmitters.h>
 #include <react/renderer/components/RNGtkAdwaitaSpec/Props.h>
+
+#include <glog/logging.h>
 
 namespace rngtk::adwaita {
 
@@ -19,7 +22,48 @@ ViewSwitcherSidebarComponentView::ViewSwitcherSidebarComponentView(
 
 ViewSwitcherSidebarComponentView::~ViewSwitcherSidebarComponentView() {
   g_signal_handlers_disconnect_by_data(sidebar_, this);
+  for (RngtkView* child : {prefix_, suffix_}) {
+    if (child != nullptr) {
+      setSlot(child, false);
+    }
+  }
   setViewNativeChild(view_, nullptr);
+}
+
+void ViewSwitcherSidebarComponentView::mountChild(
+    RngtkView* child,
+    int /*index*/) {
+  if (dynamic_cast<ViewSwitcherSidebarSlotComponentView*>(
+          componentViewOf(child)) == nullptr) {
+    LOG(WARNING) << "A ViewSwitcherSidebar's children must be its slots";
+    return;
+  }
+  setSlot(child, true);
+}
+
+void ViewSwitcherSidebarComponentView::unmountChild(
+    RngtkView* child,
+    int /*index*/) {
+  if (child == prefix_ || child == suffix_) {
+    setSlot(child, false);
+  }
+}
+
+void ViewSwitcherSidebarComponentView::setSlot(RngtkView* child, bool mounted) {
+  const auto slot =
+      static_cast<ViewSwitcherSidebarSlotComponentView*>(componentViewOf(child))
+          ->slot();
+  GtkWidget* widget = mounted ? GTK_WIDGET(child) : nullptr;
+  switch (slot) {
+    case AdwViewSwitcherSidebarSlotSlot::Prefix:
+      prefix_ = mounted ? child : nullptr;
+      adw_view_switcher_sidebar_set_prefix(sidebar_, widget);
+      break;
+    case AdwViewSwitcherSidebarSlotSlot::Suffix:
+      suffix_ = mounted ? child : nullptr;
+      adw_view_switcher_sidebar_set_suffix(sidebar_, widget);
+      break;
+  }
 }
 
 void ViewSwitcherSidebarComponentView::mountingTransactionDidMount(

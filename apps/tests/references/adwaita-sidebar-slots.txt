@@ -1,0 +1,39 @@
+application "adwaita-tests" description="SidebarSlots" [insensitive]
+  window "SidebarSlots" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+              generic
+              generic
+                generic
+                  generic
+                    generic [focusable]
+                      generic
+                        generic
+                          generic
+                            generic
+                              label "Ada Lovelace"
+                              label "ada@example.com"
+                          list [focusable]
+                            list item [focusable, selected]
+                              generic
+                                generic
+                                  label "Inbox" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                            list item [focusable]
+                              generic
+                                generic
+                                  label "Sent" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                          generic
+                            generic
+                              generic
+                                button "New Folder" [focusable] actions=Click labelled-by="New Folder"
+                                  label "New Folder" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="New Folder"
+              generic
+                group
+                  tab panel "Inbox"
+                    generic
+                      label "Inbox"
+                  tab panel "Sent"

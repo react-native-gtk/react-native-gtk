@@ -19,6 +19,7 @@
 #include "ViewSwitcherBarComponentView.h"
 #include "ViewSwitcherComponentView.h"
 #include "ViewSwitcherSidebarComponentView.h"
+#include "ViewSwitcherSidebarSlotComponentView.h"
 
 #include <adwaita.h>
 #include <react/renderer/components/RNGtkAdwaitaSpec/ComponentDescriptors.h>
@@ -133,6 +134,10 @@ class AdwaitaPackage : public Package {
     registry.add<AdwViewSwitcherSidebarComponentDescriptor>(
         [](RngtkView* view) {
           return std::make_shared<ViewSwitcherSidebarComponentView>(view);
+        });
+    registry.add<ViewSwitcherSidebarSlotComponentDescriptor>(
+        [](RngtkView* view) {
+          return std::make_shared<ViewSwitcherSidebarSlotComponentView>(view);
         });
   }
 

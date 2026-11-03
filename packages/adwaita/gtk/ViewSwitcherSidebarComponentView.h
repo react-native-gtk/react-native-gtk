@@ -8,7 +8,8 @@
 namespace rngtk::adwaita {
 
 // Shows a ViewSwitcherSidebar as an AdwViewSwitcherSidebar, which switches
-// the view stack whose nativeID its props give, as a ViewSwitcher does, and
+// the view stack whose nativeID its props give, as a ViewSwitcher does, with
+// its slots (ViewSwitcherSidebarSlot) above and below the pages' rows, and
 // sends onActivated as the user activates a page's row.
 class ViewSwitcherSidebarComponentView : public ComponentView,
                                          public MountingTransactionObserving {
@@ -19,6 +20,9 @@ class ViewSwitcherSidebarComponentView : public ComponentView,
   void mountingTransactionDidMount(
       const facebook::react::MountingTransaction& transaction) override;
 
+  void mountChild(RngtkView* child, int index) override;
+  void unmountChild(RngtkView* child, int index) override;
+
  protected:
   void updateProps(
       const facebook::react::Props::Shared& props,
@@ -26,11 +30,15 @@ class ViewSwitcherSidebarComponentView : public ComponentView,
 
  private:
   void updateStack();
+  // Puts `child` in the slot it names, or empties the slot for null.
+  void setSlot(RngtkView* child, bool mounted);
 
   static void onActivated(AdwViewSwitcherSidebar* sidebar, gpointer self);
 
   AdwViewSwitcherSidebar* const sidebar_;
   std::string stack_;
+  RngtkView* prefix_{nullptr};
+  RngtkView* suffix_{nullptr};
 };
 
 } // namespace rngtk::adwaita

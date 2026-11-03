@@ -1673,6 +1673,17 @@ const SCENARIOS: Scenario[] = [
     click: '304,90;100,203',
     app: 'adwaita',
   },
+  // A view switcher sidebar with what it shows above and below its rows, and
+  // a person's click on the button below them, which adds a row between them.
+  // The sidebar's rows end at x 254, inside its margins, as do the slots,
+  // whose button, New Folder, is at (129, 188).
+  {name: 'adwaita-sidebar-slots', screen: 'SidebarSlots', app: 'adwaita', accessibility: true},
+  {
+    name: 'adwaita-sidebar-slots-add',
+    screen: 'SidebarSlots',
+    app: 'adwaita',
+    input: [...click(129, 188), 'wait 300', ...click(129, 232), 'wait 300', ...click(100, 182)],
+  },
   // Collapsed on a narrow window: the sidebar, as a page, with Inbox at
   // (180, 97) and Sent at (180, 152), then the screen picked there, even the
   // one focused already, with a back button at (24, 23).
