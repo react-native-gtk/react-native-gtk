@@ -14,6 +14,7 @@ add_library(rngtk_adwaita STATIC
   NavigationPageComponentView.cpp
   NavigationSplitViewComponentView.cpp
   NavigationViewComponentView.cpp
+  StatusPageComponentView.cpp
   ToolbarViewComponentView.cpp
   ToolbarViewContentComponentView.cpp
   ViewStackComponentView.cpp

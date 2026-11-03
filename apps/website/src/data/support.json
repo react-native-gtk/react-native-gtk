@@ -157,6 +157,12 @@
     "screenshot": "boxed-list"
   },
   {
+    "name": "Adwaita status pages",
+    "status": "supported",
+    "notes": "@react-native-gtk/adwaita's StatusPage: an AdwStatusPage with its icon, title and description, and what it holds below them",
+    "screenshot": "status-page"
+  },
+  {
     "name": "Adwaita Text",
     "status": "supported",
     "notes": "@react-native-gtk/adwaita's Text: React Native's Text in the theme's color and the desktop's fonts, with libadwaita's typography (title-1 to title-4, heading, body, caption-heading, caption, document, monospace), dimmed and numeric",

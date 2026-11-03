@@ -33,8 +33,7 @@ class BoxedListShadowNode final
 };
 
 class BoxedListComponentDescriptor final
-    : public facebook::react::ConcreteComponentDescriptor<
-          BoxedListShadowNode> {
+    : public facebook::react::ConcreteComponentDescriptor<BoxedListShadowNode> {
  public:
   using ConcreteComponentDescriptor::ConcreteComponentDescriptor;
 

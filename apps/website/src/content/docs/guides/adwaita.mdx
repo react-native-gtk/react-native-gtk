@@ -243,6 +243,31 @@ preferences pages with their groups.
 
 <Screenshot name="boxed-list-insert" alt="A row shown above the password row being edited, which keeps the keyboard" />
 
+## Status pages
+
+**`StatusPage`**, an `AdwStatusPage`, is what GNOME's apps show where there is nothing yet: an
+empty list, no search results, or a pane waiting for a choice. It centers its `icon` (from
+`@react-native-gtk/icons`, or an `iconName` from the icon theme), its `title` and its
+`description`, which wraps, with what it holds below them, such as a button, laid out by React
+Native. It fills what its style gives it, usually its parent, and scrolls when that is too
+small.
+
+```tsx
+import {StatusPage} from '@react-native-gtk/adwaita';
+import {Button} from '@react-native-gtk/gtk/button';
+import {ChatBubbleIcon} from '@react-native-gtk/icons';
+
+<StatusPage
+  icon={ChatBubbleIcon}
+  title="No Chats"
+  description="Chats and groups you join show here"
+  style={{flex: 1}}>
+  <Button title="Start a Chat" appearance="pill" onPress={startChat} />
+</StatusPage>
+```
+
+<Screenshot name="status-page" alt="A status page with a chat bubble icon, the title No Chats, a description and a Start a Chat button" />
+
 ## Text
 
 The package's **`Text`** is React Native's [`Text`](https://reactnative.dev/docs/text), as a

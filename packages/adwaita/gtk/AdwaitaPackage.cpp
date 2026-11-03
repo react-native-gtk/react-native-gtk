@@ -7,6 +7,8 @@
 #include "NavigationPageComponentView.h"
 #include "NavigationSplitViewComponentView.h"
 #include "NavigationViewComponentView.h"
+#include "StatusPageComponentView.h"
+#include "StatusPageShadowNode.h"
 #include "ToolbarViewComponentView.h"
 #include "ToolbarViewContentComponentView.h"
 #include "ToolbarViewShadowNode.h"
@@ -93,6 +95,9 @@ class AdwaitaPackage : public Package {
         [](RngtkView* view) {
           return std::make_shared<NavigationSplitViewComponentView>(view);
         });
+    registry.add<StatusPageComponentDescriptor>([](RngtkView* view) {
+      return std::make_shared<StatusPageComponentView>(view);
+    });
     registry.add<ToolbarViewComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<ToolbarViewComponentView>(view);
     });

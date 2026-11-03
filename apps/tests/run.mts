@@ -1427,6 +1427,27 @@ const SCENARIOS: Scenario[] = [
     app: 'adwaita',
     input: [...click(100, 136), 'wait 200', ...keys('a', 'b'), 'wait 200', ...click(353, 136)],
   },
+  // A status page, light and dark, and a person's click on the button it holds.
+  {
+    name: 'status-page',
+    screen: 'StatusPage',
+    app: 'adwaita',
+    accessibility: true,
+    input: ['move 700 550', 'wait 100'],
+  },
+  {
+    name: 'status-page-dark',
+    screen: 'StatusPage',
+    app: 'adwaita',
+    colorScheme: 'dark',
+    input: ['move 700 550', 'wait 100'],
+  },
+  {
+    name: 'status-page-press',
+    screen: 'StatusPage',
+    app: 'adwaita',
+    input: [...click(400, 424), 'wait 200', ...click(400, 424)],
+  },
   // Theme colors, in libadwaita, light and dark; a change of color scheme while
   // running, which must look as starting in it does, and back.
   {name: 'platform-colors', screen: 'PlatformColors', app: 'adwaita'},
