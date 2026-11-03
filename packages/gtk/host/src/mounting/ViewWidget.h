@@ -37,9 +37,12 @@ void makeViewSurfaceRoot(
 // it, it takes its frame. `onSize` runs with what GTK says of its size
 // whenever that changes, as onResize does, so it can commit and mount. Null
 // makes it measure as its frame again, as other views in GTK widgets do.
+// With `widthOnly`, where a GTK widget holds it, it asks for no width and for
+// its frame's height, and takes only the width GTK allocates it.
 void setViewSizedByGtk(
     RngtkView* view,
-    std::function<void(const SizedByGtkState& size)> onSize);
+    std::function<void(const SizedByGtkState& size)> onSize,
+    bool widthOnly = false);
 
 // Sets the component view that shows the view, which componentViewOf
 // returns, or null.

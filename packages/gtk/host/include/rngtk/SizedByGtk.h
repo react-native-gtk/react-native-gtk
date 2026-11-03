@@ -21,7 +21,8 @@ namespace rngtk {
 // What GTK says of a view's size, which its component view reports.
 struct SizedByGtkState {
   // Where a GTK widget holds the view: the size GTK allocated it, which it
-  // takes whatever its style says. None before GTK has.
+  // takes whatever its style says, or only the width, with a height of 0,
+  // where GTK sizes only that. None before GTK has.
   std::optional<facebook::react::Size> allocated;
   // Where a view holds it: its native child's natural size, as GTK measures
   // it there, with the style it has there.
@@ -96,6 +97,55 @@ class SizedByGtkLeafShadowNode : public SizedByGtkShadowNode<
   static inline std::atomic<facebook::react::Size> defaultSize_;
 };
 
+// A view a GTK widget holds, which GTK gives its width, as a box gives its
+// children theirs, and which React Native lays out at that width, so it is as
+// tall as what it holds. As a slot's content does, it fills what GTK gives it
+// across, and asks for what it holds down.
+template <
+    const char* concreteComponentName,
+    typename ViewPropsT,
+    typename ViewEventEmitterT>
+class SizedByGtkWidthShadowNode : public SizedByGtkShadowNode<
+                                      concreteComponentName,
+                                      ViewPropsT,
+                                      ViewEventEmitterT> {
+  using Base = SizedByGtkShadowNode<
+      concreteComponentName,
+      ViewPropsT,
+      ViewEventEmitterT>;
+
+ public:
+  using Base::Base;
+
+  // Whatever its style says.
+  void setWidth(facebook::react::Float width) const {
+    this->ensureUnsealed();
+    auto style = this->yogaNode_.style();
+    style.setDimension(
+        facebook::yoga::Dimension::Width,
+        facebook::yoga::StyleSizeLength::points(width));
+    this->yogaNode_.setStyle(style);
+    this->yogaNode_.setDirty(true);
+  }
+};
+
+template <typename ShadowNodeT>
+class SizedByGtkWidthComponentDescriptor final
+    : public facebook::react::ConcreteComponentDescriptor<ShadowNodeT> {
+  using Base = facebook::react::ConcreteComponentDescriptor<ShadowNodeT>;
+
+ public:
+  using Base::Base;
+
+  void adopt(facebook::react::ShadowNode& shadowNode) const override {
+    const auto& node = static_cast<const ShadowNodeT&>(shadowNode);
+    if (const auto& allocated = node.getStateData().allocated) {
+      node.setWidth(allocated->width);
+    }
+    Base::adopt(shadowNode);
+  }
+};
+
 template <typename ShadowNodeT>
 class SizedByGtkComponentDescriptor final
     : public facebook::react::ConcreteComponentDescriptor<ShadowNodeT> {
@@ -125,7 +175,11 @@ class SizedByGtkComponentDescriptor final
 // what React Native lays out then shows in that frame. Main thread only.
 class SizedByGtk {
  public:
-  explicit SizedByGtk(RngtkView* view);
+  // What GTK sizes where a GTK widget holds the view: its width and height,
+  // or only its width (SizedByGtkWidthShadowNode).
+  enum class Sizes { WidthAndHeight, Width };
+
+  explicit SizedByGtk(RngtkView* view, Sizes sizes = Sizes::WidthAndHeight);
   ~SizedByGtk();
 
   SizedByGtk(const SizedByGtk&) = delete;

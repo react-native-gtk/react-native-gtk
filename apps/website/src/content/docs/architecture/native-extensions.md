@@ -206,6 +206,12 @@ is sized by one of them:
     gives a switch in a header bar margins. Until GTK has measured it there, it measures as such
     a widget does out of any window, which the component sets as it registers
     (`setDefaultSize`).
+- **GTK sizes only the width** of a view a GTK widget holds whose height comes from what it
+  holds, as a GTK box's child fills it across and asks for its content's height down: its shadow
+  node is a `SizedByGtkWidthShadowNode`, and its `SizedByGtk` sizes the `Width`. The view asks
+  GTK for no width and for its frame's height, takes the width GTK allocates it, which React
+  Native lays it out at, and asks again as that gives it another height. A view switcher
+  sidebar's prefix and suffix are sized so, inside the margins libadwaita gives them.
 - A component that sizes itself from what it shows rather than from its widget, as a video
   from its natural size, has a shadow node (codegen's `interfaceOnly`) whose `measureContent`
   reads a size from its state, as React Native's own do.
