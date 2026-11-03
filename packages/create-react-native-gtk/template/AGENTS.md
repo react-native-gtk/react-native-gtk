@@ -53,6 +53,7 @@ what uses the network with `npm run gtk -- --mode release`.
   `@react-native-gtk/adwaita`: GNOME's boxed lists, with `TextInput`'s props and a `title`.
 - For an empty list, or a pane with nothing to show yet, use `StatusPage` from
   `@react-native-gtk/adwaita`: an icon, a title and a description, with a button below if needed.
+- While something loads, render `Spinner` from `@react-native-gtk/adwaita`, sized by its style.
 - For text, use `Text` from `@react-native-gtk/adwaita`: React Native's `Text` in the theme's
   color, which follows dark mode, with libadwaita's typography: `<Text variant="title-1">`,
   `heading`, `body`, `caption`, `monospace` and the rest, `dimmed` and `numeric`. Text from

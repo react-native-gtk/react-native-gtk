@@ -268,6 +268,22 @@ import {ChatBubbleIcon} from '@react-native-gtk/icons';
 
 <Screenshot name="status-page" alt="A status page with a chat bubble icon, the title No Chats, a description and a Start a Chat button" />
 
+## Spinners
+
+**`Spinner`**, an `AdwSpinner`, is libadwaita's spinner, for what takes a while. It spins while
+it shows, so a loading state renders it and stops rendering it when done. It is 16 pixels
+across, or as large as its style makes it, which libadwaita draws up to 64 pixels, in the
+middle of a larger frame. Assistive technologies read it as a busy progress bar. React Native's
+`ActivityIndicator` is GTK's own spinner, as in any GTK app.
+
+```tsx
+import {Spinner} from '@react-native-gtk/adwaita';
+
+{loading && <Spinner style={{width: 32, height: 32}} />}
+```
+
+<Screenshot name="spinner" alt="libadwaita's spinner at its own size and at 32, 64 and 96 pixels, which it draws at 64" />
+
 ## Text
 
 The package's **`Text`** is React Native's [`Text`](https://reactnative.dev/docs/text), as a

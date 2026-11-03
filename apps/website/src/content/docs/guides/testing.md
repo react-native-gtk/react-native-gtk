@@ -44,6 +44,10 @@ need:
 sudo dnf install weston libweston-devel adwaita-sans-fonts adwaita-mono-fonts mesa-vulkan-drivers dbus-daemon at-spi2-core
 ```
 
+What a screen draws differently each run whatever the desktop's settings, as libadwaita's
+spinner turns, a scenario leaves out of its comparison (`moving`), as rectangles; the screen
+shows what lays it out around them, such as an outline.
+
 A failed scenario leaves its screenshot, a diff image with the differing pixels in red, its
 accessibility tree, and the host's log in `apps/tests/build/results/`. Look at every new or changed reference before
 committing it: a reference that shows a bug makes the bug the expected result.

@@ -1,0 +1,24 @@
+application "adwaita-tests" description="Spinner" [insensitive]
+  window "Spinner" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+              generic
+              generic
+                progress bar [busy]
+              label "Default"
+              generic
+              generic
+                progress bar [busy]
+              label "32"
+              generic
+              generic
+                progress bar [busy]
+              label "64"
+              generic
+              generic
+                progress bar [busy]
+              label "96"

@@ -8,8 +8,7 @@ namespace rngtk::adwaita {
 using namespace facebook::react;
 
 StatusPageComponentView::StatusPageComponentView(RngtkView* view)
-    : ComponentView(view),
-      statusPage_(ADW_STATUS_PAGE(adw_status_page_new())) {
+    : ComponentView(view), statusPage_(ADW_STATUS_PAGE(adw_status_page_new())) {
   setViewNativeChild(view_, GTK_WIDGET(statusPage_));
 }
 

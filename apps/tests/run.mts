@@ -87,6 +87,10 @@ type Scenario = {
   // With `accessibility`, adds the cursor under the pointer to the tree, which
   // needs `input` that puts the pointer somewhere.
   pointerCursor?: boolean;
+  // What the screen draws differently each run whatever the desktop's
+  // settings, as a spinner turns, which the comparison leaves out: rectangles,
+  // as [x, y, width, height].
+  moving?: [number, number, number, number][];
 };
 
 // The desktop settings a scenario runs with.
@@ -239,6 +243,14 @@ const VULKAN_DRIVERS_DIR = '/usr/share/vulkan/icd.d';
 // pass.
 const CHANNEL_TOLERANCE = 32;
 const MAX_DIFFERING_PIXELS = 16;
+
+// Where the Spinner screen's spinners are, inside their outlines.
+const SPINNERS: [number, number, number, number][] = [
+  [41, 65, 16, 16],
+  [99, 57, 32, 32],
+  [157, 41, 64, 64],
+  [247, 25, 96, 96],
+];
 
 // What the TextInput screen's multiline input, a GtkTextView, causes: it
 // asks for another size as it wraps its text at the width GTK allocates it,
@@ -1427,6 +1439,17 @@ const SCENARIOS: Scenario[] = [
     app: 'adwaita',
     input: [...click(100, 136), 'wait 200', ...keys('a', 'b'), 'wait 200', ...click(353, 136)],
   },
+  // libadwaita's spinners, at their own size and at others, light and dark.
+  // They turn whatever the desktop's settings, so what is inside their
+  // outlines is left out: the outlines show their sizes.
+  {
+    name: 'spinner',
+    screen: 'Spinner',
+    app: 'adwaita',
+    accessibility: true,
+    moving: SPINNERS,
+  },
+  {name: 'spinner-dark', screen: 'Spinner', app: 'adwaita', colorScheme: 'dark', moving: SPINNERS},
   // A status page, light and dark, and a person's click on the button it holds.
   {
     name: 'status-page',
@@ -2555,6 +2578,7 @@ async function runScenario(
     readPng(reference),
     readPng(screenshot),
     path.join(RESULTS_DIR, `${scenario.name}.diff.png`),
+    scenario.moving ?? [],
   );
   if (error == null) {
     fs.rmSync(screenshot);
@@ -2582,9 +2606,14 @@ function compareTrees(expected: string, actual: string): string | null {
   );
 }
 
-// Returns why the images differ, or null. Writes a diff image when they do:
-// the reference, faded, with differing pixels in red.
-function compareImages(expected: Image, actual: Image, diffPath: string): string | null {
+// Returns why the images differ, or null, but in `moving`. Writes a diff image
+// when they do: the reference, faded, with differing pixels in red.
+function compareImages(
+  expected: Image,
+  actual: Image,
+  diffPath: string,
+  moving: [number, number, number, number][],
+): string | null {
   if (expected.width !== actual.width || expected.height !== actual.height) {
     return (
       `the screenshot is ${actual.width}x${actual.height}, the reference ` +
@@ -2594,8 +2623,13 @@ function compareImages(expected: Image, actual: Image, diffPath: string): string
   const diff = Buffer.alloc(expected.pixels.length);
   let differing = 0;
   for (let offset = 0; offset < expected.pixels.length; offset += 4) {
+    const x = (offset / 4) % expected.width;
+    const y = Math.floor(offset / 4 / expected.width);
+    const isMoving = moving.some(
+      ([left, top, width, height]) => x >= left && x < left + width && y >= top && y < top + height,
+    );
     let differs = false;
-    for (let channel = 0; channel < 4; channel++) {
+    for (let channel = 0; channel < 4 && !isMoving; channel++) {
       if (
         Math.abs(expected.pixels[offset + channel] - actual.pixels[offset + channel]) >
         CHANNEL_TOLERANCE

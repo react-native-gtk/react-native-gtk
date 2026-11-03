@@ -157,6 +157,12 @@
     "screenshot": "boxed-list"
   },
   {
+    "name": "Adwaita spinner",
+    "status": "supported",
+    "notes": "@react-native-gtk/adwaita's Spinner: an AdwSpinner, at its own size or its style's, up to libadwaita's largest",
+    "screenshot": "spinner"
+  },
+  {
     "name": "Adwaita status pages",
     "status": "supported",
     "notes": "@react-native-gtk/adwaita's StatusPage: an AdwStatusPage with its icon, title and description, and what it holds below them",

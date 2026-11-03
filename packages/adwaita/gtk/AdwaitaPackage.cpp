@@ -7,6 +7,7 @@
 #include "NavigationPageComponentView.h"
 #include "NavigationSplitViewComponentView.h"
 #include "NavigationViewComponentView.h"
+#include "SpinnerComponentView.h"
 #include "StatusPageComponentView.h"
 #include "StatusPageShadowNode.h"
 #include "ToolbarViewComponentView.h"
@@ -95,6 +96,11 @@ class AdwaitaPackage : public Package {
         [](RngtkView* view) {
           return std::make_shared<NavigationSplitViewComponentView>(view);
         });
+    // What a Spinner measures as until GTK has measured its own.
+    SpinnerShadowNode::setDefaultSize(SpinnerComponentView::naturalSize());
+    registry.add<SpinnerComponentDescriptor>([](RngtkView* view) {
+      return std::make_shared<SpinnerComponentView>(view);
+    });
     registry.add<StatusPageComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<StatusPageComponentView>(view);
     });
