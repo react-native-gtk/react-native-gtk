@@ -27,10 +27,29 @@ const char* appearanceClass(const std::string& appearance) {
   if (appearance == "flat") {
     return "flat";
   }
-  if (appearance == "pill") {
+  return nullptr;
+}
+
+const char* shapeClass(const std::string& shape) {
+  if (shape == "pill") {
     return "pill";
   }
+  if (shape == "circular") {
+    return "circular";
+  }
   return nullptr;
+}
+
+// Replaces the style class `applied` with `wanted`, either of which may be
+// null.
+void replaceClass(GtkWidget* widget, const char*& applied, const char* wanted) {
+  if (applied != nullptr) {
+    gtk_widget_remove_css_class(widget, applied);
+  }
+  if (wanted != nullptr) {
+    gtk_widget_add_css_class(widget, wanted);
+  }
+  applied = wanted;
 }
 
 } // namespace
@@ -57,6 +76,12 @@ ButtonProps::ButtonProps(
           rawProps,
           "appearance",
           sourceProps.appearance,
+          std::string{})),
+      shape(convertRawProp(
+          context,
+          rawProps,
+          "shape",
+          sourceProps.shape,
           std::string{})),
       color(convertRawProp(
           context,
@@ -147,14 +172,8 @@ void ButtonComponentView::updateProps(
   }
   gtk_widget_set_sensitive(button_, !newProps.disabled);
 
-  const char* newClass = appearanceClass(newProps.appearance);
-  if (appearanceClass_ != nullptr) {
-    gtk_widget_remove_css_class(button_, appearanceClass_);
-  }
-  if (newClass != nullptr) {
-    gtk_widget_add_css_class(button_, newClass);
-  }
-  appearanceClass_ = newClass;
+  replaceClass(button_, appearanceClass_, appearanceClass(newProps.appearance));
+  replaceClass(button_, shapeClass_, shapeClass(newProps.shape));
 
   // Its own color keeps the theme's feedback, over the color.
   std::string css;

@@ -10,8 +10,10 @@ export interface NativeProps extends ViewProps {
   title?: CodegenTypes.WithDefault<string, ''>;
   // The name of an icon in the icon theme.
   iconName?: CodegenTypes.WithDefault<string, ''>;
-  // A button style of the theme: suggested, destructive, flat or pill.
+  // A button style of the theme: suggested, destructive or flat.
   appearance?: CodegenTypes.WithDefault<string, ''>;
+  // A shape of the theme, with any appearance: pill or circular.
+  shape?: CodegenTypes.WithDefault<string, ''>;
   // What it fills the button with; the theme's color without one.
   color?: ColorValue;
   disabled?: CodegenTypes.WithDefault<boolean, false>;

@@ -40,4 +40,11 @@ application "adwaita-tests" description="Buttons" [insensitive]
               generic
                 button "Disabled" [insensitive, focusable] actions=Click labelled-by="Disabled"
                   label "Disabled" label-for="Disabled"
+              generic
+                button "Suggested pill" [focusable] actions=Click labelled-by="Suggested pill"
+                  label "Suggested pill" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Suggested pill"
+              generic
+                button "Like" [focusable] actions=Click
+              generic
+                button "Send" [focusable] actions=Click
               label "Pressed 0 and 0"

@@ -16,7 +16,12 @@ export default function StatusPageScreen() {
         title="No Chats"
         description="Chats & groups you join show here, <newest> first"
         style={styles.page}>
-        <Button title="Start a Chat" appearance="pill" onPress={() => setStarted(started + 1)} />
+        <Button
+          title="Start a Chat"
+          appearance="suggested"
+          shape="pill"
+          onPress={() => setStarted(started + 1)}
+        />
         <Text dimmed>Started: {started}</Text>
       </StatusPage>
     </View>

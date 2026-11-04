@@ -8,8 +8,12 @@ export type ButtonProps = Omit<ViewProps, 'children'> & {
   icon?: {iconName: string; addToTheme: () => void};
   // Or the name of one in the icon theme.
   iconName?: string;
-  // A button style of the theme.
-  appearance?: 'suggested' | 'destructive' | 'flat' | 'pill';
+  // A button style of the theme: an accent color, a destructive one, or no
+  // background.
+  appearance?: 'suggested' | 'destructive' | 'flat';
+  // A shape of the theme, which takes any appearance: a pill, rounded and
+  // wider, as for a page's main action, or a circle, for an icon alone.
+  shape?: 'pill' | 'circular';
   // What it fills the button with, with white text, rather than the theme's.
   color?: ColorValue;
   disabled?: boolean;

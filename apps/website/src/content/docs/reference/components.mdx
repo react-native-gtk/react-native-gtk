@@ -58,20 +58,23 @@ and behaves as the theme has it: with libadwaita, as in GNOME's apps, gray unles
 `color` fills it, with white text. `style` isn't one of `Button`'s props, on any platform.
 
 `@react-native-gtk/gtk/button` has the same button with what GNOME's apps need too: `appearance`
-(`suggested`, `destructive`, `flat` or `pill`), and an `icon` from the
+(`suggested`, `destructive` or `flat`), and with any of them a `shape`, `pill`, rounded and wider
+for a page's main action, or `circular`, for an icon alone, and an `icon` from the
 [icons package](/guides/icons/), or an `iconName` from the icon theme. With an icon alone, give it an
 `accessibilityLabel`. Its `style` lays it out, and its look is the theme's. For a design of your own,
 use `Pressable`.
 
 ```tsx
 import {Button} from '@react-native-gtk/gtk/button';
-import {HeartIcon} from '@react-native-gtk/icons';
+import {HeartIcon, MailSendIcon} from '@react-native-gtk/icons';
 
 <Button title="Save" appearance="suggested" onPress={save} />
+<Button title="Continue" appearance="suggested" shape="pill" onPress={next} />
 <Button icon={HeartIcon} accessibilityLabel="Favorite" appearance="flat" onPress={favorite} />
+<Button icon={MailSendIcon} accessibilityLabel="Send" appearance="suggested" shape="circular" onPress={send} />
 ```
 
-<Screenshot name="buttons" alt="Buttons in libadwaita's styles: plain, suggested, destructive, flat, pill, and with an icon" />
+<Screenshot name="buttons" alt="Buttons in libadwaita's styles: plain, suggested, destructive, flat, pill, with an icon, a suggested pill, and circular buttons" />
 
 ## Entry
 

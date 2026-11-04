@@ -1,11 +1,12 @@
 import {Button as GtkButton} from '@react-native-gtk/gtk/button';
-import {HeartIcon} from '@react-native-gtk/icons';
+import {HeartIcon, MailSendIcon} from '@react-native-gtk/icons';
 import {useState} from 'react';
 import {Button, PlatformColor, StyleSheet, Text, View} from 'react-native';
 
 // Real GtkButtons, in rows from (24, 24), with 12 between them: React Native's
 // Button, disabled and colored; then the theme's styles; then with an icon, an
-// icon alone and disabled; and what the first two have counted. With libadwaita,
+// icon alone, disabled, a pill with an appearance, and circular buttons, one
+// with an appearance; and what the first two have counted. With libadwaita,
 // "Press me" is at (24, 24) to (124, 58), and "Plain" at (24, 75) to (94, 109).
 export default function Buttons() {
   const [presses, setPresses] = useState(0);
@@ -22,12 +23,20 @@ export default function Buttons() {
         <GtkButton title="Suggested" appearance="suggested" />
         <GtkButton title="Destructive" appearance="destructive" />
         <GtkButton title="Flat" appearance="flat" />
-        <GtkButton title="Pill" appearance="pill" />
+        <GtkButton title="Pill" shape="pill" />
       </View>
       <View style={styles.row}>
         <GtkButton title="With an icon" icon={HeartIcon} />
         <GtkButton icon={HeartIcon} accessibilityLabel="Favorite" appearance="flat" />
         <GtkButton title="Disabled" appearance="suggested" disabled />
+        <GtkButton title="Suggested pill" appearance="suggested" shape="pill" />
+        <GtkButton icon={HeartIcon} accessibilityLabel="Like" shape="circular" />
+        <GtkButton
+          icon={MailSendIcon}
+          accessibilityLabel="Send"
+          appearance="suggested"
+          shape="circular"
+        />
       </View>
       <Text style={styles.text}>
         Pressed {presses} and {plain}

@@ -25,6 +25,7 @@ class ButtonProps final : public facebook::react::ViewProps {
   std::string title;
   std::string iconName;
   std::string appearance;
+  std::string shape;
   facebook::react::SharedColor color;
   bool disabled{false};
 };
@@ -78,8 +79,10 @@ class ButtonComponentView : public ComponentView {
   void updateContent(const ButtonProps& props);
 
   GtkWidget* button_;
-  // The theme's style class it has, if any.
+  // The theme's style classes it has for its appearance and its shape, if
+  // any.
   const char* appearanceClass_{nullptr};
+  const char* shapeClass_{nullptr};
   SizedByGtk sizedByGtk_{view_};
 };
 
