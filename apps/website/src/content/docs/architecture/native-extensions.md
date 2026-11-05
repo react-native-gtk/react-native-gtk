@@ -249,9 +249,12 @@ when they only lay out theirs.
 A GTK container whose children must be widgets of its own kind, as a list box's must be rows,
 holds the component's widget rather than its view: the component returns it from
 `containerChild`, shows itself in it alone, and its view stays out of GTK's tree. A
-`BoxedList`, a `GtkListBox`, holds its entry rows so. Yoga still lays such children out, for
-what their shadow nodes compute then, as a TextInput's text; the container's own height is what
-GTK measures it as.
+`BoxedList`, a `GtkListBox`, holds its entry rows so. Such a component is sized as a view a GTK
+widget holds is: its `SizedByGtk` reads where GTK places that widget, and its size, as the
+surface settles (`setContainerChild`), and its shadow node lays it out there. Its state is a
+`SizedByGtkConcreteState` its descriptor makes (`makeSizedByGtkState`), with data that is a
+`SizedByGtkState`, or holds one as `sizedByGtk`, as an entry's does. The container's own height
+is what GTK measures it as.
 
 ### Entries
 
@@ -261,7 +264,9 @@ component with an `EntryType`, which makes the widget and says how it differs: w
 the placeholder, whether it hides its text itself, whether its `GtkText` is the text box
 assistive technologies read, and whether a container holds it. TextInput's own component view
 shows it, so it has TextInput's props, events, commands and controlled text, and JavaScript
-shows a TextInput in it with `entryComponent` from `@react-native-gtk/gtk/entry`:
+shows a TextInput in it with `entryComponent` from `@react-native-gtk/gtk/entry`. GTK sizes
+it, as a Switch: one a view holds measures as GTK measures the entry there, and one a container
+holds is where GTK places it. Its state (`EntryState`) is TextInput's, with what GTK says:
 
 ```cpp
 constexpr char EntryRowComponentName[] = "AdwEntryRow";

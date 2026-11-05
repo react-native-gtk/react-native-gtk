@@ -44,11 +44,14 @@ void setViewSizedByGtk(
     RngtkView* view,
     std::function<void(const SizedByGtkState& size)> onSize);
 
-// What a view GTK sizes reports: its new state, for its family of shadow
-// nodes.
+// What a view GTK sizes reports: what makes its family's newest state's data
+// into data with what GTK says, as a React Native state update does, or null
+// to leave it.
 struct SizedByGtkUpdate {
   facebook::react::ShadowNodeFamily::Shared family;
-  SizedByGtkState size;
+  std::function<facebook::react::StateData::Shared(
+      const facebook::react::State& newest)>
+      update;
 };
 
 // Commits the updates a surface's views reported, in one commit.
@@ -67,6 +70,12 @@ void reportSizedByGtk(RngtkView* view, SizedByGtkUpdate update);
 // Sets the view's parent in React Native's tree, as a mount inserts it, or
 // null as it removes it. A view GTK places reports its position from it.
 void setViewReactParent(RngtkView* view, RngtkView* parent);
+
+// Has GTK place `widget` in the view's place, for a view GTK sizes that a
+// container holds its component's widget in place of (containerChild): the
+// view takes the widget's size, where GTK places it, read as the surface
+// settles. Null for the view itself.
+void setViewSizedByGtkContainerChild(RngtkView* view, GtkWidget* widget);
 
 // Sets the component view that shows the view, which componentViewOf
 // returns, or null.

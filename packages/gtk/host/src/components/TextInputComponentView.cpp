@@ -128,7 +128,20 @@ TextInputComponentView::TextInputComponentView(
     : ComponentView(view),
       textLayoutManager_(std::move(textLayoutManager)),
       windowState_(std::move(windowState)),
-      entryType_(std::move(entryType)) {}
+      entryType_(std::move(entryType)) {
+  if (entryType_) {
+    sizedByGtk_.emplace(view_);
+  }
+}
+
+template <typename Visitor>
+auto TextInputComponentView::visitState(Visitor&& visitor) const {
+  if (entryType_) {
+    return visitor(static_cast<const ConcreteState<EntryState>&>(*state_));
+  }
+  return visitor(
+      static_cast<const TextInputShadowNode::ConcreteState&>(*state_));
+}
 
 TextInputComponentView::~TextInputComponentView() {
   setEditor(nullptr);
@@ -138,6 +151,9 @@ void TextInputComponentView::setEditor(
     std::unique_ptr<TextInputEditor> editor) {
   if (!entryType_ || !entryType_->heldByContainer) {
     setViewNativeChild(view_, editor ? editor->widget() : nullptr);
+  } else {
+    // GTK places the entry, in the view's place.
+    sizedByGtk_->setContainerChild(editor ? editor->widget() : nullptr);
   }
   editor_ = std::move(editor);
 }
@@ -219,8 +235,10 @@ void TextInputComponentView::updateProps(
 void TextInputComponentView::updateState(
     const State::Shared& state,
     const State::Shared& /*oldState*/) {
-  state_ =
-      std::static_pointer_cast<const TextInputShadowNode::ConcreteState>(state);
+  state_ = state;
+  if (sizedByGtk_) {
+    sizedByGtk_->updateState(state);
+  }
 }
 
 void TextInputComponentView::finalizeUpdates(UpdateMask /*updateMask*/) {
@@ -258,16 +276,18 @@ void TextInputComponentView::themeColorsChanged() {
 }
 
 void TextInputComponentView::applyState(bool isFirstState) {
-  const auto& data = state_->getData();
+  const auto [mostRecentEventCount, box] = visitState([](const auto& state) {
+    const auto& data = state.getData();
+    return std::pair{data.mostRecentEventCount, data.attributedStringBox};
+  });
   if (isFirstState) {
-    mostRecentEventCount_ = data.mostRecentEventCount;
+    mostRecentEventCount_ = mostRecentEventCount;
   }
 
   // Text from JavaScript applies once it has seen every native edit.
-  if (mostRecentEventCount_ != data.mostRecentEventCount) {
+  if (mostRecentEventCount_ != mostRecentEventCount) {
     return;
   }
-  const auto& box = data.attributedStringBox;
   const std::string newText = box.getMode() == AttributedStringBox::Mode::Value
       ? box.getValue().getString()
       : std::string{};
@@ -392,14 +412,7 @@ void TextInputComponentView::updateStateFromEditor() {
   if (!state_) {
     return;
   }
-  auto data = state_->getData();
   const auto textAttributes = baseTextAttributes();
-  // Lets the shadow node measure the new text: it ignores state whose React
-  // tree text has no attributes, which an empty input's has.
-  if (std::isnan(data.reactTreeAttributedString.getBaseTextAttributes()
-                     .fontSizeMultiplier)) {
-    data.reactTreeAttributedString.setBaseTextAttributes(textAttributes);
-  }
   AttributedString attributedString;
   attributedString.setBaseTextAttributes(textAttributes);
   if (auto currentText = text(); !currentText.empty()) {
@@ -409,10 +422,28 @@ void TextInputComponentView::updateStateFromEditor() {
             .textAttributes = textAttributes,
             .parentShadowView = {}});
   }
-  data.attributedStringBox = AttributedStringBox{attributedString};
   mostRecentEventCount_ += comingFromJS_ ? 0 : 1;
-  data.mostRecentEventCount = mostRecentEventCount_;
-  state_->updateState(std::move(data));
+  // Into the newest data, which keeps what GTK says of an entry's size.
+  visitState([&](const auto& state) {
+    using Data = std::decay_t<decltype(state.getData())>;
+    state.updateState(
+        [textAttributes,
+         box = AttributedStringBox{attributedString},
+         mostRecentEventCount =
+             mostRecentEventCount_](const Data& oldData) -> StateData::Shared {
+          auto data = oldData;
+          // Lets the shadow node measure the new text: it ignores state whose
+          // React tree text has no attributes, which an empty input's has.
+          if (std::isnan(data.reactTreeAttributedString.getBaseTextAttributes()
+                             .fontSizeMultiplier)) {
+            data.reactTreeAttributedString.setBaseTextAttributes(
+                textAttributes);
+          }
+          data.attributedStringBox = box;
+          data.mostRecentEventCount = mostRecentEventCount;
+          return std::make_shared<const Data>(std::move(data));
+        });
+  });
 }
 
 void TextInputComponentView::textInputDidChange() {
@@ -591,8 +622,9 @@ TextAttributes TextInputComponentView::baseTextAttributes() const {
   // An empty input's state lacks them: the shadow node only stores the React
   // tree's text when its content changes, and empty text never does.
   if (state_) {
-    const auto& attributes =
-        state_->getData().reactTreeAttributedString.getBaseTextAttributes();
+    const auto attributes = visitState([](const auto& state) {
+      return state.getData().reactTreeAttributedString.getBaseTextAttributes();
+    });
     if (!std::isnan(attributes.fontSizeMultiplier)) {
       return attributes;
     }

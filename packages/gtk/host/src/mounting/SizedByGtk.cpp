@@ -15,14 +15,17 @@ SizedByGtk::~SizedByGtk() {
   setViewSizedByGtk(view_, nullptr);
 }
 
+void SizedByGtk::setContainerChild(GtkWidget* widget) {
+  setViewSizedByGtkContainerChild(view_, widget);
+}
+
 void SizedByGtk::updateState(const facebook::react::State::Shared& state) {
-  // SizedByGtkComponentDescriptor makes its states.
-  state_ = std::static_pointer_cast<const SizedByGtkConcreteState>(state);
+  state_ = std::dynamic_pointer_cast<const SizedByGtkStateAccess>(state);
   report();
 }
 
 void SizedByGtk::report() {
-  if (!state_ || state_->getData() == size_ ||
+  if (!state_ || state_->sizedByGtk() == size_ ||
       (!size_.allocated && !size_.natural)) {
     return;
   }
@@ -32,7 +35,16 @@ void SizedByGtk::report() {
   }
   // As the surface settles, with what its other views report, in one commit:
   // GTK's widgets wait for it, so what it lays out shows in the same frame.
-  reportSizedByGtk(view_, {.family = std::move(family), .size = size_});
+  // Into the family's newest state, as another part of it may have changed.
+  reportSizedByGtk(
+      view_,
+      {.family = std::move(family),
+       .update = [size = size_](const facebook::react::State& newest)
+           -> facebook::react::StateData::Shared {
+         const auto* state =
+             dynamic_cast<const SizedByGtkStateAccess*>(&newest);
+         return state != nullptr ? state->withSizedByGtk(size) : nullptr;
+       }});
 }
 
 } // namespace rngtk

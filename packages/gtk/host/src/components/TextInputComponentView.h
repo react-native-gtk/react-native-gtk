@@ -7,6 +7,8 @@
 #include <react/renderer/components/iostextinput/TextInputShadowNode.h>
 #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
 #include <rngtk/ComponentView.h>
+#include <rngtk/Entry.h>
+#include <rngtk/SizedByGtk.h>
 
 #include <memory>
 #include <optional>
@@ -94,6 +96,10 @@ class TextInputComponentView : public ComponentView,
   facebook::react::TextInputEventEmitter::Metrics metrics() const;
   // Null until the view has props.
   const facebook::react::TextInputProps* textInputProps() const;
+  // Calls `visitor` with the state, as a TextInput's or an entry's
+  // ConcreteState, whose data has the same fields.
+  template <typename Visitor>
+  auto visitState(Visitor&& visitor) const;
 
   std::shared_ptr<const facebook::react::TextLayoutManager> textLayoutManager_;
   // For the font scale.
@@ -104,11 +110,13 @@ class TextInputComponentView : public ComponentView,
   // The view's native child, or the container's child.
   std::unique_ptr<TextInputEditor> editor_;
 
-  std::shared_ptr<const facebook::react::TextInputShadowNode::ConcreteState>
-      state_;
+  // A TextInput's (TextInputShadowNode::ConcreteState), or an entry's
+  // (EntryState), which has its data's fields: visitState gives it as such.
+  facebook::react::State::Shared state_;
   // The state whose text the editor was last given, or null for a new editor.
-  std::shared_ptr<const facebook::react::TextInputShadowNode::ConcreteState>
-      appliedState_;
+  facebook::react::State::Shared appliedState_;
+  // For an entry, whose size GTK decides.
+  std::optional<SizedByGtk> sizedByGtk_;
   // The placeholder, laid out, or null while none shows, and where its top
   // left corner goes. Runs that set no color take the theme's text color at
   // the opacity.

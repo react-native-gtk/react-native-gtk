@@ -255,16 +255,16 @@ void GtkMountingManager::commitSizedByGtk(
                       : oldRootShadowNode;
                   auto newRoot = current.cloneTree(
                       *update.family, [&](const ShadowNode& oldShadowNode) {
+                        auto data = update.update(*oldShadowNode.getState());
+                        if (!data) {
+                          return oldShadowNode.clone({});
+                        }
                         return oldShadowNode.clone(
                             {.props = ShadowNodeFragment::propsPlaceholder(),
                              .children =
                                  ShadowNodeFragment::childrenPlaceholder(),
                              .state = update.family->getComponentDescriptor()
-                                          .createState(
-                                              *update.family,
-                                              std::make_shared<
-                                                  const SizedByGtkState>(
-                                                  update.size))});
+                                          .createState(*update.family, data)});
                       });
                   // Null for a family no longer in the tree.
                   if (newRoot) {

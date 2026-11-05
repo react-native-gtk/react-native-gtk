@@ -1439,13 +1439,14 @@ const SCENARIOS: Scenario[] = [
     app: 'adwaita',
     input: [...click(100, 136), 'wait 200', ...keys('a', 'b'), 'wait 200', ...click(353, 136)],
   },
-  // Views GTK places, in a header bar and a status page, are where GTK drew
-  // them to React Native, as measureInWindow says.
+  // Views GTK places, in a header bar and a status page, and an entry row a
+  // boxed list holds, are where GTK drew them to React Native, as
+  // measureInWindow says.
   {
     name: 'placed-views',
     screen: 'PlacedViews',
     app: 'adwaita',
-    screenshotDelay: 500,
+    screenshotDelay: 1500,
   },
   // A narrower window: the header bar centers its title again, which moves it
   // without resizing it, and the status page its button.
