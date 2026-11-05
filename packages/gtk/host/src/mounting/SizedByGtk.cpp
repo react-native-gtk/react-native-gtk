@@ -16,8 +16,8 @@ SizedByGtk::~SizedByGtk() {
 }
 
 void SizedByGtk::updateState(const facebook::react::State::Shared& state) {
-  state_ = std::static_pointer_cast<
-      const facebook::react::ConcreteState<SizedByGtkState>>(state);
+  // SizedByGtkComponentDescriptor makes its states.
+  state_ = std::static_pointer_cast<const SizedByGtkConcreteState>(state);
   report();
 }
 
@@ -26,12 +26,13 @@ void SizedByGtk::report() {
       (!size_.allocated && !size_.natural)) {
     return;
   }
-  // At once, on the main thread, as iOS's scroll view reports its content
-  // offset: GTK's widgets wait for it as the surface settles, so what it lays
-  // out shows in the same frame.
-  state_->updateState(
-      SizedByGtkState{size_},
-      facebook::react::EventQueue::UpdateMode::unstable_Immediate);
+  auto family = state_->family();
+  if (!family) {
+    return;
+  }
+  // As the surface settles, with what its other views report, in one commit:
+  // GTK's widgets wait for it, so what it lays out shows in the same frame.
+  reportSizedByGtk(view_, {.family = std::move(family), .size = size_});
 }
 
 } // namespace rngtk

@@ -1,0 +1,87 @@
+import {HeaderBar, StatusPage, Text, ToolbarView} from '@react-native-gtk/adwaita';
+import {Button} from '@react-native-gtk/gtk/button';
+import {type ComponentRef, type RefObject, useEffect, useRef, useState} from 'react';
+import {StyleSheet, View} from 'react-native';
+
+type Measurable = ComponentRef<typeof View>;
+
+// Views that GTK places, in a toolbar view filling the window: a header bar
+// with a button at its start and one at its end, and a title widget it
+// centers, and a status page that centers a button below its title. Once the
+// window's layout settles, the window's bottom left corner shows where each is
+// in the window, as measureInWindow says, to compare with where GTK drew them.
+export default function PlacedViewsScreen() {
+  const start = useRef<Measurable>(null);
+  const menu = useRef<Measurable>(null);
+  const title = useRef<Measurable>(null);
+  const inside = useRef<Measurable>(null);
+  const [lines, setLines] = useState<string[]>([]);
+  const timeout = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timeout.current), []);
+
+  const measureAll = () => {
+    const views: [string, RefObject<Measurable | null>][] = [
+      ['Start', start],
+      ['Menu', menu],
+      ['Title', title],
+      ['Inside', inside],
+    ];
+    Promise.all(
+      views.map(
+        ([name, ref]) =>
+          new Promise<string>(resolve => {
+            ref.current?.measureInWindow((x, y, width, height) =>
+              resolve(`${name}: ${x}, ${y}, ${width} × ${height}`),
+            );
+          }),
+      ),
+    ).then(setLines);
+  };
+  // Once GTK has placed them anew, as the window's layout changes.
+  const measureSoon = () => {
+    clearTimeout(timeout.current);
+    timeout.current = setTimeout(measureAll, 200);
+  };
+
+  return (
+    <ToolbarView
+      topBar={
+        <HeaderBar
+          start={
+            <View ref={start}>
+              <Button title="Start" />
+            </View>
+          }
+          end={
+            <View ref={menu}>
+              <Button title="Menu" />
+            </View>
+          }
+          titleWidget={
+            <View ref={title}>
+              <Text variant="heading">Placed Views</Text>
+            </View>
+          }
+        />
+      }>
+      <View style={styles.content} onLayout={measureSoon}>
+        <StatusPage title="Status" style={styles.page}>
+          <View ref={inside}>
+            <Button title="Inside" />
+          </View>
+        </StatusPage>
+        <View style={styles.results}>
+          {lines.map(line => (
+            <Text key={line}>{line}</Text>
+          ))}
+        </View>
+      </View>
+    </ToolbarView>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: {flex: 1},
+  page: {flex: 1},
+  results: {position: 'absolute', left: 12, bottom: 12},
+});

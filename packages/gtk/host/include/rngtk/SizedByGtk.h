@@ -4,9 +4,10 @@
 // holds a component's GTK widget, as a view holds a Switch, GTK measures it:
 // its natural width, and its height for the width it has. Where a GTK widget
 // holds a component's view, as a toolbar view holds its content, the view is
-// as GTK allocates it along each axis its container fills it on, and as what it
-// holds along the others. Every other view is sized by React Native's layout.
-// Part of the host's public API, versioned with the platform.
+// where GTK places it, as GTK allocates it along each axis its container fills
+// it on, and as what it holds along the others. Every other view is sized by
+// React Native's layout. Part of the host's public API, versioned with the
+// platform.
 
 #include <react/renderer/components/view/ConcreteViewShadowNode.h>
 #include <react/renderer/core/ConcreteComponentDescriptor.h>
@@ -23,10 +24,13 @@ namespace rngtk {
 // What GTK says of a view's size, which its component view reports.
 struct SizedByGtkState {
   // Where a GTK widget holds the view, which takes it out of its parent's
-  // layout: what GTK allocated it along each axis its container fills it on,
-  // as a widget aligned GTK_ALIGN_FILL is. Along the others, none: what it
-  // holds sizes it, as React Native lays that out.
+  // layout: where GTK placed it, and what GTK allocated it along each axis its
+  // container fills it on, as a widget aligned GTK_ALIGN_FILL is. Along the
+  // others, none: what it holds sizes it, as React Native lays that out.
   struct Allocation {
+    // Its top left corner, from its React parent's top left corner inside
+    // its border, as an absolutely positioned view's left and top are.
+    facebook::react::Point position;
     std::optional<facebook::react::Float> width;
     std::optional<facebook::react::Float> height;
 
@@ -43,12 +47,13 @@ struct SizedByGtkState {
 };
 
 // Lays out a view GTK sizes. Where a GTK widget holds it, it is out of its
-// parent's layout, as GTK places it, at what GTK allocated it along the axes
-// its container fills it on, as React Native lays a Modal out at the window's
-// size, and as what it holds along the others. Where a view holds it, it is as
-// tall as GTK measures its native child for its width, which its style or its
-// parent gives it, while React Native still lays out its children, which GTK
-// places, as a list's rows. Until GTK has said, it is as its style says.
+// parent's layout, where GTK places it, at what GTK allocated it along the
+// axes its container fills it on, as React Native lays a Modal out at the
+// window's size, and as what it holds along the others. Where a view holds
+// it, it is as tall as GTK measures its native child for its width, which its
+// style or its parent gives it, while React Native still lays out its
+// children, which GTK places, as a list's rows. Until GTK has said, it is as
+// its style says.
 template <
     const char* concreteComponentName,
     typename ViewPropsT,
@@ -72,31 +77,53 @@ class SizedByGtkShadowNode : public facebook::react::ConcreteViewShadowNode<
   void applySizeFromGtk() const {
     const auto& size = this->getStateData();
     if (size.allocated) {
-      this->setPositionType(YGPositionTypeAbsolute);
-      setDimension(facebook::yoga::Dimension::Width, size.allocated->width);
-      setDimension(facebook::yoga::Dimension::Height, size.allocated->height);
+      this->ensureUnsealed();
+      auto style = this->yogaNode_.style();
+      style.setPositionType(facebook::yoga::PositionType::Absolute);
+      // Yoga adds the margin to the position, which GTK's already has.
+      style.setPosition(
+          facebook::yoga::Edge::Left,
+          facebook::yoga::StyleLength::points(
+              size.allocated->position.x -
+              pointsOf(style.margin(facebook::yoga::Edge::Left))));
+      style.setPosition(
+          facebook::yoga::Edge::Top,
+          facebook::yoga::StyleLength::points(
+              size.allocated->position.y -
+              pointsOf(style.margin(facebook::yoga::Edge::Top))));
+      setDimension(
+          style, facebook::yoga::Dimension::Width, size.allocated->width);
+      setDimension(
+          style, facebook::yoga::Dimension::Height, size.allocated->height);
+      this->yogaNode_.setStyle(style);
+      this->yogaNode_.setDirty(true);
     } else if (
         size.natural &&
         !this->getTraits().check(
             facebook::react::ShadowNodeTraits::Trait::LeafYogaNode)) {
       // A leaf measures as it instead.
-      setDimension(facebook::yoga::Dimension::Height, size.natural->height);
+      this->ensureUnsealed();
+      auto style = this->yogaNode_.style();
+      setDimension(
+          style, facebook::yoga::Dimension::Height, size.natural->height);
+      this->yogaNode_.setStyle(style);
+      this->yogaNode_.setDirty(true);
     }
   }
 
  private:
-  void setDimension(
+  static facebook::react::Float pointsOf(facebook::yoga::StyleLength length) {
+    return length.isPoints() ? length.resolve(0).unwrap() : 0;
+  }
+
+  static void setDimension(
+      facebook::yoga::Style& style,
       facebook::yoga::Dimension dimension,
-      std::optional<facebook::react::Float> size) const {
-    if (!size) {
-      return;
+      std::optional<facebook::react::Float> size) {
+    if (size) {
+      style.setDimension(
+          dimension, facebook::yoga::StyleSizeLength::points(*size));
     }
-    this->ensureUnsealed();
-    auto style = this->yogaNode_.style();
-    style.setDimension(
-        dimension, facebook::yoga::StyleSizeLength::points(*size));
-    this->yogaNode_.setStyle(style);
-    this->yogaNode_.setDirty(true);
   }
 };
 
@@ -144,6 +171,18 @@ class SizedByGtkLeafShadowNode : public SizedByGtkShadowNode<
   static inline std::atomic<facebook::react::Size> defaultSize_;
 };
 
+// The state of a view GTK sizes, which knows its family of shadow nodes, so
+// the host can commit what GTK says of many views at once.
+class SizedByGtkConcreteState final
+    : public facebook::react::ConcreteState<SizedByGtkState> {
+ public:
+  using ConcreteState::ConcreteState;
+
+  facebook::react::ShadowNodeFamily::Shared family() const {
+    return family_.lock();
+  }
+};
+
 template <typename ShadowNodeT>
 class SizedByGtkComponentDescriptor final
     : public facebook::react::ConcreteComponentDescriptor<ShadowNodeT> {
@@ -155,6 +194,24 @@ class SizedByGtkComponentDescriptor final
   void adopt(facebook::react::ShadowNode& shadowNode) const override {
     static_cast<const ShadowNodeT&>(shadowNode).applySizeFromGtk();
     Base::adopt(shadowNode);
+  }
+
+  // As ConcreteComponentDescriptor's, of SizedByGtkConcreteState.
+  facebook::react::State::Shared createInitialState(
+      const facebook::react::Props::Shared& props,
+      const facebook::react::ShadowNodeFamily::Shared& family) const override {
+    return std::make_shared<const SizedByGtkConcreteState>(
+        std::make_shared<const SizedByGtkState>(
+            ShadowNodeT::initialStateData(props, family, *this)),
+        family);
+  }
+
+  facebook::react::State::Shared createState(
+      const facebook::react::ShadowNodeFamily& family,
+      const facebook::react::StateData::Shared& data) const override {
+    return std::make_shared<const SizedByGtkConcreteState>(
+        std::static_pointer_cast<const SizedByGtkState>(data),
+        *family.getMostRecentState());
   }
 };
 
@@ -184,7 +241,7 @@ class SizedByGtk {
   RngtkView* const view_;
   // What GTK said last.
   SizedByGtkState size_;
-  std::shared_ptr<const facebook::react::ConcreteState<SizedByGtkState>> state_;
+  std::shared_ptr<const SizedByGtkConcreteState> state_;
 };
 
 } // namespace rngtk

@@ -107,6 +107,11 @@ class GtkMountingManager
       SchedulerTaskExecutor&& schedulerTaskExecutor) noexcept;
 
  private:
+  // Commits what GTK says of the sizes of a surface's views, in one commit.
+  void commitSizedByGtk(
+      facebook::react::SurfaceId surfaceId,
+      std::vector<SizedByGtkUpdate>&& updates);
+
   // Mounts queued transactions in order. Call on the main thread.
   void mountPendingTransactions();
 

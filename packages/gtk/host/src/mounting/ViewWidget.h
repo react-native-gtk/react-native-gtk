@@ -8,12 +8,14 @@
 #include <gtk/gtk.h>
 #include <react/renderer/components/view/primitives.h>
 #include <react/renderer/core/ReactPrimitives.h>
+#include <react/renderer/core/ShadowNodeFamily.h>
 #include <react/renderer/graphics/Rect.h>
 #include <rngtk/SizedByGtk.h>
 #include <rngtk/View.h>
 
 #include <functional>
 #include <optional>
+#include <vector>
 
 namespace rngtk {
 
@@ -41,6 +43,30 @@ void makeViewSurfaceRoot(
 void setViewSizedByGtk(
     RngtkView* view,
     std::function<void(const SizedByGtkState& size)> onSize);
+
+// What a view GTK sizes reports: its new state, for its family of shadow
+// nodes.
+struct SizedByGtkUpdate {
+  facebook::react::ShadowNodeFamily::Shared family;
+  SizedByGtkState size;
+};
+
+// Commits the updates a surface's views reported, in one commit.
+using SizedByGtkCommit =
+    std::function<void(std::vector<SizedByGtkUpdate>&& updates)>;
+
+// Sets what commits the reports of the views of the surface `root` is the
+// root of.
+void setViewSizedByGtkCommit(RngtkView* root, SizedByGtkCommit commit);
+
+// Reports what GTK says of a view's size, which its surface commits with the
+// others' as it settles: in the layout running, or in the next. Nothing out
+// of any window.
+void reportSizedByGtk(RngtkView* view, SizedByGtkUpdate update);
+
+// Sets the view's parent in React Native's tree, as a mount inserts it, or
+// null as it removes it. A view GTK places reports its position from it.
+void setViewReactParent(RngtkView* view, RngtkView* parent);
 
 // Sets the component view that shows the view, which componentViewOf
 // returns, or null.

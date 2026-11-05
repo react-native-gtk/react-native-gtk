@@ -223,7 +223,59 @@ GtkWidget* GtkMountingManager::createSurfaceView(
       registry_.add(surfaceId, surfaceId, createViewWidget(surfaceId), nullptr)
           .view;
   makeViewSurfaceRoot(view, std::move(onResize));
+  setViewSizedByGtkCommit(
+      view,
+      [weakThis = weak_from_this(),
+       surfaceId](std::vector<SizedByGtkUpdate>&& updates) {
+        if (auto self = weakThis.lock()) {
+          self->commitSizedByGtk(surfaceId, std::move(updates));
+        }
+      });
   return GTK_WIDGET(view);
+}
+
+void GtkMountingManager::commitSizedByGtk(
+    SurfaceId surfaceId,
+    std::vector<SizedByGtkUpdate>&& updates) {
+  if (!schedulerTaskExecutor_) {
+    return;
+  }
+  // As UIManager::updateState commits one view's state, each in the same
+  // commit, which mounts as any does.
+  schedulerTaskExecutor_([&](Scheduler& scheduler) {
+    scheduler.getUIManager()->getShadowTreeRegistry().visit(
+        surfaceId, [&](const ShadowTree& shadowTree) {
+          shadowTree.commit(
+              [&](const RootShadowNode& oldRootShadowNode)
+                  -> RootShadowNode::Unshared {
+                std::shared_ptr<ShadowNode> root;
+                for (const auto& update : updates) {
+                  const ShadowNode& current = root
+                      ? static_cast<const ShadowNode&>(*root)
+                      : oldRootShadowNode;
+                  auto newRoot = current.cloneTree(
+                      *update.family, [&](const ShadowNode& oldShadowNode) {
+                        return oldShadowNode.clone(
+                            {.props = ShadowNodeFragment::propsPlaceholder(),
+                             .children =
+                                 ShadowNodeFragment::childrenPlaceholder(),
+                             .state = update.family->getComponentDescriptor()
+                                          .createState(
+                                              *update.family,
+                                              std::make_shared<
+                                                  const SizedByGtkState>(
+                                                  update.size))});
+                      });
+                  // Null for a family no longer in the tree.
+                  if (newRoot) {
+                    root = std::move(newRoot);
+                  }
+                }
+                return std::static_pointer_cast<RootShadowNode>(root);
+              },
+              {});
+        });
+  });
 }
 
 std::optional<TouchTarget> GtkMountingManager::findTouchTarget(
@@ -378,6 +430,7 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
         break;
       }
       updateView(*child, ShadowView{}, mutation.newChildShadowView);
+      setViewReactParent(child->view, parent->view);
       if (parent->componentView) {
         parent->componentView->mountChild(child->view, mutation.index);
       } else {
@@ -399,6 +452,7 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
       } else {
         removeViewChild(GTK_WIDGET(child->view));
       }
+      setViewReactParent(child->view, nullptr);
       if (parent != nullptr) {
         accessibility_.contentChanged(GTK_WIDGET(parent->view));
       }

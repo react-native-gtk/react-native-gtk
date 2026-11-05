@@ -1,6 +1,7 @@
 #include "mounting/ViewWidget.h"
 
 #include <glog/logging.h>
+#include <rngtk/ComponentView.h>
 
 #include <algorithm>
 #include <cmath>
@@ -48,6 +49,13 @@ struct ViewState {
   // it said last.
   std::function<void(const rngtk::SizedByGtkState&)> onSizedByGtk;
   rngtk::SizedByGtkState sizedByGtk;
+  // The view whose child it is in React Native's tree, while it is mounted,
+  // which a GTK widget it holds may stand between.
+  RngtkView* reactParent{nullptr};
+  // For a surface's root: what commits what GTK says of its views' sizes.
+  rngtk::SizedByGtkCommit commitSizedByGtk;
+  // Whether its surface's settling reads where GTK placed it.
+  bool isPlacedByGtk{false};
   // Whether, in a GTK widget, it asks for no minimum size.
   bool hasNoMinimumSize{false};
   // Whether it waits for the surface to settle, with its children unplaced.
@@ -315,14 +323,30 @@ void placeChildren(GtkWidget* widget, int width, int height) {
 }
 
 // The views of a surface GTK gave a size React Native has not heard of, which
-// wait for GTK to finish allocating the surface.
+// wait for GTK to finish allocating the surface, and the views GTK places,
+// whose positions it reads then, as GTK moves a widget without allocating it
+// again.
 struct SurfaceSettling {
   // Each holds a reference.
   std::vector<GtkWidget*> views;
+  // The mapped views GTK places. Each holds a reference.
+  std::vector<GtkWidget*> placedViews;
+  // What views reported, by the root of their React Native surface, which
+  // each holds a reference to, to commit together.
+  std::vector<std::pair<GtkWidget*, std::vector<rngtk::SizedByGtkUpdate>>>
+      reports;
+  // While settleViews runs.
+  bool isSettling{false};
 
   ~SurfaceSettling() {
     for (GtkWidget* view : views) {
       g_object_unref(view);
+    }
+    for (GtkWidget* view : placedViews) {
+      g_object_unref(view);
+    }
+    for (auto& [root, updates] : reports) {
+      g_object_unref(root);
     }
   }
 };
@@ -350,33 +374,114 @@ void reportSize(GtkWidget* widget) {
   }
 }
 
+// The root of the React Native surface the view is in, if any.
+GtkWidget* surfaceRootOf(GtkWidget* widget) {
+  for (GtkWidget* ancestor = widget; ancestor != nullptr;
+       ancestor = gtk_widget_get_parent(ancestor)) {
+    if (RNGTK_IS_VIEW(ancestor) && stateOf(ancestor)->isSurfaceRoot) {
+      return ancestor;
+    }
+  }
+  return nullptr;
+}
+
+// Commits what views reported, each surface's in one commit.
+void commitReports(SurfaceSettling& settling) {
+  auto reports = std::exchange(settling.reports, {});
+  for (auto& [root, updates] : reports) {
+    if (const auto& commit = stateOf(root)->commitSizedByGtk) {
+      commit(std::move(updates));
+    }
+    g_object_unref(root);
+  }
+}
+
+// Where GTK placed a view it holds: its top left corner, from its React
+// parent's top left corner inside its border, as an absolutely positioned
+// view's left and top are. The parent is where its component shows it: its
+// view, or the widget a container holds in the view's place
+// (containerChild). None while it has no parent, or no common ancestor with
+// it.
+std::optional<facebook::react::Point> placedPosition(GtkWidget* widget) {
+  RngtkView* parent = stateOf(widget)->reactParent;
+  if (parent == nullptr) {
+    return std::nullopt;
+  }
+  GtkWidget* shown = GTK_WIDGET(parent);
+  if (const auto* componentView = stateOf(parent)->componentView;
+      componentView != nullptr && componentView->containerChild() != nullptr) {
+    shown = componentView->containerChild();
+  }
+  // Each from its border box: GTK's coordinates start inside a widget's
+  // border and padding.
+  graphene_rect_t bounds;
+  graphene_rect_t shownBounds;
+  if (!gtk_widget_compute_bounds(widget, shown, &bounds) ||
+      !gtk_widget_compute_bounds(shown, shown, &shownBounds)) {
+    return std::nullopt;
+  }
+  const auto& borderWidths = stateOf(parent)->style.borderWidths;
+  return facebook::react::Point{
+      .x = bounds.origin.x - shownBounds.origin.x - borderWidths[3],
+      .y = bounds.origin.y - shownBounds.origin.y - borderWidths[0]};
+}
+
+// Reads where GTK placed a view it holds, which GTK may have moved without
+// allocating it again, and returns whether that is new.
+bool updatePosition(GtkWidget* widget) {
+  auto* state = stateOf(widget);
+  if (!state->sizedByGtk.allocated) {
+    return false;
+  }
+  const auto position = placedPosition(widget);
+  if (!position || *position == state->sizedByGtk.allocated->position) {
+    return false;
+  }
+  state->sizedByGtk.allocated->position = *position;
+  return true;
+}
+
 // Runs after GTK has allocated the surface, with no widget being allocated, so
 // React Native can commit and mount, which adds, removes and queues widgets as
 // any change does: GTK's allocation clears what is queued while it runs.
-// Reports the new sizes, then has their views place their children at the
-// frames those sizes gave them, which gives views inside those their sizes,
-// until none is new: however many views nest, GTK's layout phase, which runs
-// only so many times a frame, has to run again once, and the frame paints only
-// what settled.
+// Reports the new sizes and positions, in one commit for each React Native
+// surface, then has their views place their children at the frames those
+// sizes gave them, which gives views inside those their sizes, until none is
+// new: however many views nest, GTK's layout phase, which runs only so many
+// times a frame, has to run again once, and the frame paints only what
+// settled.
 void settleViews(
     GdkSurface* surface,
     int /*width*/,
     int /*height*/,
     gpointer data) {
-  auto& views = static_cast<SurfaceSettling*>(data)->views;
-  for (int pass = 0; !views.empty(); ++pass) {
+  auto& settling = *static_cast<SurfaceSettling*>(data);
+  settling.isSettling = true;
+  auto& views = settling.views;
+  for (int pass = 0;; ++pass) {
+    for (GtkWidget* view : settling.placedViews) {
+      auto* state = stateOf(view);
+      if (!state->isSettling && updatePosition(view)) {
+        state->isSettling = true;
+        views.push_back(GTK_WIDGET(g_object_ref(view)));
+      }
+    }
+    if (views.empty()) {
+      break;
+    }
     if (pass == kMaxSettlingPasses) {
       LOG(ERROR)
           << "The sizes of GTK's widgets and React Native's views do not "
              "settle";
       gdk_surface_request_layout(surface);
-      return;
+      break;
     }
-    const auto settling = std::exchange(views, {});
-    for (GtkWidget* view : settling) {
+    const auto settled = std::exchange(views, {});
+    for (GtkWidget* view : settled) {
       reportSize(view);
     }
-    for (GtkWidget* view : settling) {
+    commitReports(settling);
+    for (GtkWidget* view : settled) {
       // A commit may have removed it from the window.
       if (gtk_widget_get_root(view) != nullptr) {
         placeChildren(
@@ -385,6 +490,10 @@ void settleViews(
       g_object_unref(view);
     }
   }
+  // What views reported without a new size, as when React Native replaced
+  // their state.
+  commitReports(settling);
+  settling.isSettling = false;
 }
 
 // What holds the views of the surface `widget` is in, which runs settleViews
@@ -434,6 +543,10 @@ bool updateSize(GtkWidget* widget, int width, int height) {
     // view along the axes it is not filled on.
     const bool withNativeChild = state->nativeChild != nullptr;
     size.allocated = rngtk::SizedByGtkState::Allocation{};
+    // GTK has placed it, and its ancestors, before it allocates it.
+    if (const auto position = placedPosition(widget)) {
+      size.allocated->position = *position;
+    }
     if (withNativeChild || isFilled(widget, GTK_ORIENTATION_HORIZONTAL)) {
       size.allocated->width = static_cast<facebook::react::Float>(width);
     }
@@ -547,6 +660,24 @@ void rngtk_view_snapshot(GtkWidget* widget, GtkSnapshot* snapshot) {
 void rngtk_view_map(GtkWidget* widget) {
   GTK_WIDGET_CLASS(rngtk_view_parent_class)->map(widget);
   updateChildrenAccessibilityHidden(widget);
+  // GTK places it while it is mapped.
+  if (isSizedByGtk(widget)) {
+    stateOf(widget)->isPlacedByGtk = true;
+    settlingOf(widget).placedViews.push_back(GTK_WIDGET(g_object_ref(widget)));
+  }
+}
+
+void rngtk_view_unmap(GtkWidget* widget) {
+  if (auto* state = stateOf(widget); state->isPlacedByGtk) {
+    state->isPlacedByGtk = false;
+    auto& placedViews = settlingOf(widget).placedViews;
+    const auto placed = std::ranges::find(placedViews, widget);
+    if (placed != placedViews.end()) {
+      placedViews.erase(placed);
+      g_object_unref(widget);
+    }
+  }
+  GTK_WIDGET_CLASS(rngtk_view_parent_class)->unmap(widget);
 }
 
 void rngtk_view_state_flags_changed(
@@ -606,6 +737,7 @@ static void rngtk_view_class_init(RngtkViewClass* klass) {
   widgetClass->size_allocate = rngtk_view_size_allocate;
   widgetClass->snapshot = rngtk_view_snapshot;
   widgetClass->map = rngtk_view_map;
+  widgetClass->unmap = rngtk_view_unmap;
   widgetClass->state_flags_changed = rngtk_view_state_flags_changed;
   widgetClass->focus = rngtk_view_focus;
   gtk_widget_class_set_activate_signal(
@@ -667,7 +799,52 @@ void setViewSizedByGtk(
   state->onSizedByGtk = std::move(onSize);
   // So the next allocation reports what GTK says.
   state->sizedByGtk = {};
+  if (gtk_widget_get_mapped(GTK_WIDGET(view)) && !state->isPlacedByGtk &&
+      isSizedByGtk(GTK_WIDGET(view))) {
+    state->isPlacedByGtk = true;
+    settlingOf(GTK_WIDGET(view))
+        .placedViews.push_back(GTK_WIDGET(g_object_ref(view)));
+  }
   gtk_widget_queue_resize(GTK_WIDGET(view));
+}
+
+void setViewReactParent(RngtkView* view, RngtkView* parent) {
+  stateOf(view)->reactParent = parent;
+}
+
+void setViewSizedByGtkCommit(RngtkView* root, SizedByGtkCommit commit) {
+  stateOf(root)->commitSizedByGtk = std::move(commit);
+}
+
+void reportSizedByGtk(RngtkView* view, SizedByGtkUpdate update) {
+  GtkWidget* root = surfaceRootOf(GTK_WIDGET(view));
+  if (root == nullptr || gtk_widget_get_native(GTK_WIDGET(view)) == nullptr) {
+    // Out of any window, GTK says nothing of it.
+    return;
+  }
+  auto& settling = settlingOf(GTK_WIDGET(view));
+  auto reports = std::ranges::find(
+      settling.reports, root, [](const auto& entry) { return entry.first; });
+  if (reports == settling.reports.end()) {
+    settling.reports.emplace_back(
+        GTK_WIDGET(g_object_ref(root)), std::vector<SizedByGtkUpdate>{});
+    reports = std::prev(settling.reports.end());
+  }
+  // Its latest only.
+  auto& updates = reports->second;
+  const auto previous =
+      std::ranges::find(updates, update.family, &SizedByGtkUpdate::family);
+  if (previous != updates.end()) {
+    *previous = std::move(update);
+  } else {
+    updates.push_back(std::move(update));
+  }
+  // Committed as the surface settles: in this layout, if it is settling, or
+  // in the next.
+  if (!settling.isSettling) {
+    gdk_surface_request_layout(
+        gtk_native_get_surface(gtk_widget_get_native(GTK_WIDGET(view))));
+  }
 }
 
 void insertViewChild(RngtkView* parent, GtkWidget* child, int index) {
