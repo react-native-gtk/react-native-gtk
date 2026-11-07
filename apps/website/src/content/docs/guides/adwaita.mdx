@@ -35,8 +35,9 @@ are. Without it, an app is a plain GTK app, and never loads libadwaita.
 - **`HeaderBar`**, an `AdwHeaderBar`: its `title` and `subtitle`, or the window's title without
   them, and the window's buttons, which `showStartTitleButtons` and `showEndTitleButtons` can
   hide. What it shows at its start (`start`) and end (`end`), next to the window's buttons
-  there, is laid out in a row, 6 pixels apart, as libadwaita spaces a header bar's widgets; a
-  fragment holds more than one. The header bar centers each side vertically. It is as tall as
+  there, is libadwaita's to lay out, spaced as it spaces a header bar's widgets; a fragment holds
+  more than one, in order, and each shows as one of the header bar's own children. The header
+  bar centers each vertically. It is as tall as
   libadwaita makes it where it is, which the desktop's text scaling changes, or as its sides
   need: in a toolbar view, 46 pixels alone, and 40 with other top bars. Its `titleWidget`,
   such as a `ViewSwitcher`, or a chat's avatar beside its name, shows in place of the title,

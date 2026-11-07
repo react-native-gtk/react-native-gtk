@@ -10,6 +10,7 @@ import PlatformColors from '../screens/PlatformColors';
 import TextInput from '../screens/TextInput';
 import TextSelection from '../screens/TextSelection';
 import HeaderBarScreen from './screens/HeaderBarScreen';
+import HeaderBarSlotsScreen from './screens/HeaderBarSlotsScreen';
 import HeaderBarSwitchScreen from './screens/HeaderBarSwitchScreen';
 import HeaderBarTitleScreen from './screens/HeaderBarTitleScreen';
 import IconsScreen from './screens/IconsScreen';
@@ -41,6 +42,7 @@ const screens = {
   Avatar: AvatarScreen,
   BoxedList: BoxedListScreen,
   HeaderBar: HeaderBarScreen,
+  HeaderBarSlots: HeaderBarSlotsScreen,
   HeaderBarSwitch: HeaderBarSwitchScreen,
   HeaderBarTitle: HeaderBarTitleScreen,
   Icons: IconsScreen,

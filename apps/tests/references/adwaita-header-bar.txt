@@ -31,6 +31,7 @@ application "adwaita-tests" description="HeaderBar" [insensitive]
                                     generic
                                       generic
                                         switch [focusable] actions=Toggle
+                                    generic
                                       group "End 0" [focusable] actions=view.activate
                                         label "End 0"
                                     group

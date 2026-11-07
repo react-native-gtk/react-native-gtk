@@ -1931,6 +1931,23 @@ const SCENARIOS: Scenario[] = [
     focus: 'next;next;next;activate',
     app: 'adwaita',
   },
+  // Each child of a header bar's start and end in a slot of its own, which
+  // libadwaita spaces. Enter on the toggle shows a box before it, which moves
+  // it, keeping the keyboard focus, and one before the end's box; Enter again
+  // hides them.
+  {name: 'adwaita-header-bar-slots', screen: 'HeaderBarSlots', app: 'adwaita'},
+  {
+    name: 'adwaita-header-bar-slots-add',
+    screen: 'HeaderBarSlots',
+    focus: 'next;activate',
+    app: 'adwaita',
+  },
+  {
+    name: 'adwaita-header-bar-slots-remove',
+    screen: 'HeaderBarSlots',
+    focus: 'next;activate;activate',
+    app: 'adwaita',
+  },
 ];
 
 async function main() {

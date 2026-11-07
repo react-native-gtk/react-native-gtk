@@ -1,13 +1,12 @@
-import {Slot} from '@react-native-gtk/gtk/slot';
+import {Slot, Slots} from '@react-native-gtk/gtk/slot';
 import type {ReactNode} from 'react';
-import {StyleSheet} from 'react-native';
 
 import HeaderBarNativeComponent, {type NativeProps} from './HeaderBarNativeComponent';
 
 export type HeaderBarProps = NativeProps & {
   // What the header bar shows at its start, after the window's buttons
   // there, such as a button that opens a sidebar. A fragment holds more than
-  // one, start to end.
+  // one, start to end, which libadwaita spaces.
   start?: ReactNode;
   // What it shows at its end, before the window's buttons there, such as a
   // menu button.
@@ -24,16 +23,12 @@ export type HeaderBarProps = NativeProps & {
 export default function HeaderBar({start, end, titleWidget, ...props}: HeaderBarProps) {
   return (
     <HeaderBarNativeComponent {...props}>
-      {start != null && (
-        <Slot key="start" name="start" style={styles.side}>
-          {start}
-        </Slot>
-      )}
-      {end != null && (
-        <Slot key="end" name="end" style={styles.side}>
-          {end}
-        </Slot>
-      )}
+      <Slots key="start" name="start">
+        {start}
+      </Slots>
+      <Slots key="end" name="end">
+        {end}
+      </Slots>
       {titleWidget != null && (
         <Slot key="title" name="title">
           {titleWidget}
@@ -42,8 +37,3 @@ export default function HeaderBar({start, end, titleWidget, ...props}: HeaderBar
     </HeaderBarNativeComponent>
   );
 }
-
-const styles = StyleSheet.create({
-  // Spaced as libadwaita spaces a header bar's widgets.
-  side: {flexDirection: 'row', alignItems: 'center', gap: 6},
-});
