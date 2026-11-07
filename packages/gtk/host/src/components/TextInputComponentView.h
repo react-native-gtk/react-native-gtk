@@ -57,7 +57,9 @@ class TextInputComponentView : public ComponentView,
       const facebook::react::State::Shared& state,
       const facebook::react::State::Shared& oldState) override;
   // Applies the state's text, the text attributes and the placeholder, which
-  // depend on the props, the state and the layout together.
+  // depend on the props, the state and the layout together, then sends
+  // onContentSizeChange if the layout changed the content's size, as iOS
+  // does.
   void finalizeUpdates(UpdateMask updateMask) override;
   // Draws the placeholder while the input is empty.
   void snapshotContent(GtkSnapshot* snapshot, const GskRoundedRect& paddingBox)
@@ -91,6 +93,11 @@ class TextInputComponentView : public ComponentView,
   std::pair<int, int> selection() const;
   void setSelection(int start, int end);
   facebook::react::TextAttributes baseTextAttributes() const;
+  // The size of what the editor shows, its padding included, as iOS's
+  // contentSize: its text, or its placeholder while it has none, measured as
+  // the shadow node measures them. A multiline input's is as wide as the
+  // input, as its text wraps there; a single line's, as wide as its text.
+  facebook::react::Size contentSize() const;
   facebook::react::TextInputEventEmitter::Metrics metrics() const;
   // Null until the view has props.
   const facebook::react::TextInputProps* textInputProps() const;
@@ -123,6 +130,8 @@ class TextInputComponentView : public ComponentView,
   float placeholderThemeColorOpacity_{1};
   // What the editor's text was last styled with.
   std::optional<facebook::react::TextAttributes> appliedTextAttributes_;
+  // What onContentSizeChange sent last.
+  facebook::react::Size previousContentSize_{};
   // Counts native edits, so React Native can tell when JavaScript has seen
   // them all and its own text can be applied.
   int64_t mostRecentEventCount_{0};

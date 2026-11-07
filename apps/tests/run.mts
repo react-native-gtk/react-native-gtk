@@ -648,6 +648,19 @@ const SCENARIOS: Scenario[] = [
     screen: 'Focus',
     input: keys('Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Return'),
   },
+  // The content sizes of an input that grows with its text: its placeholder's
+  // line as it mounts, then each new line's, until its maximum height, whose
+  // scrolling text grows its content no more, as a layout must change for
+  // React Native to hear of one. A single-line input's as it mounts.
+  {
+    name: 'input-text-input-content-size',
+    screen: 'TextInputContentSize',
+    input: [
+      ...click(174, 44),
+      ...keys('a', 'Return', 'b', 'Return', 'c', 'Return', 'd', 'Return', 'e', 'Return', 'f'),
+    ],
+    expectedErrors: TEXT_VIEW_ERRORS,
+  },
   // Typing, a correction, and Return, which submits.
   {
     name: 'input-typing',

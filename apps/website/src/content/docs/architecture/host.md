@@ -201,7 +201,9 @@ links first, as Android's apps list `MainReactPackage`:
   scrollbar, wheel, keys and touch going the way they look. Its offsets still count from the
   newest, as React Native's do, the other way from the scrolled window's.
 - **TextInput** uses upstream's iOS flavor, which is plain C++, and follows the iOS
-  implementation's event counting (`RCTTextInputComponentView.mm`). Its editor is a `GtkText`
+  implementation's event counting (`RCTTextInputComponentView.mm`). As there, it sends
+  `onContentSizeChange` when a new layout changes the size of its text, or of its placeholder
+  while it is empty, measured as its shadow node measures them. Its editor is a `GtkText`
   or a `GtkTextView` behind one interface, as iOS's `RCTBackedTextInputViewProtocol`. Its text's
   color is the widget's, through CSS, so the theme's style for selected text applies. GTK's own
   theme styles a `GtkText`'s selection only in a `GtkEntry`, so the host adds a rule for it below

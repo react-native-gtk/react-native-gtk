@@ -235,7 +235,7 @@ void TextInputComponentView::updateState(
   }
 }
 
-void TextInputComponentView::finalizeUpdates(UpdateMask /*updateMask*/) {
+void TextInputComponentView::finalizeUpdates(UpdateMask updateMask) {
   if (!editor_) {
     return;
   }
@@ -259,6 +259,15 @@ void TextInputComponentView::finalizeUpdates(UpdateMask /*updateMask*/) {
     appliedTextAttributes_ = std::move(textAttributes);
   }
   updatePlaceholder();
+
+  if ((updateMask & kUpdateMaskLayoutMetrics) != 0) {
+    if (const auto size = contentSize(); size != previousContentSize_) {
+      previousContentSize_ = size;
+      if (const auto* emitter = eventEmitterAs<TextInputEventEmitter>()) {
+        emitter->onContentSizeChange(metrics());
+      }
+    }
+  }
 }
 
 void TextInputComponentView::themeColorsChanged() {
@@ -635,6 +644,53 @@ const TextInputProps* TextInputComponentView::textInputProps() const {
   return props_ ? &propsAs<TextInputProps>() : nullptr;
 }
 
+Size TextInputComponentView::contentSize() const {
+  const auto* props = textInputProps();
+  if (props == nullptr) {
+    return {};
+  }
+  const auto textAttributes = baseTextAttributes();
+  AttributedString shown;
+  shown.setBaseTextAttributes(textAttributes);
+  auto string = text();
+  if (string.empty()) {
+    string = props->placeholder;
+  }
+  if (!string.empty()) {
+    shown.appendFragment(
+        AttributedString::Fragment{
+            .string = std::move(string),
+            .textAttributes = textAttributes,
+            .parentShadowView = {}});
+  }
+  const auto& insets = layoutMetrics_.contentInsets;
+  const auto& frame = layoutMetrics_.frame.size;
+  const bool multiline = editor_ && editor_->isMultiline();
+  const Float width =
+      std::max<Float>(0, frame.width - insets.left - insets.right);
+  // As BaseTextInputShadowNode measures it: a single line as if it could grow
+  // without end.
+  const auto measured =
+      textLayoutManager_
+          ->measure(
+              AttributedStringBox{shown},
+              props->paragraphAttributes,
+              TextLayoutContext{
+                  .pointScaleFactor = windowState_->metrics().scale},
+              LayoutConstraints{
+                  .minimumSize = {},
+                  .maximumSize =
+                      {.width = multiline
+                           ? width
+                           : std::numeric_limits<Float>::infinity(),
+                       .height = std::numeric_limits<Float>::infinity()}})
+          .size;
+  return Size{
+      .width =
+          (multiline ? width : measured.width) + insets.left + insets.right,
+      .height = measured.height + insets.top + insets.bottom};
+}
+
 TextInputEventEmitter::Metrics TextInputComponentView::metrics() const {
   const auto currentText = text();
   const auto [start, end] = selection();
@@ -649,7 +705,7 @@ TextInputEventEmitter::Metrics TextInputComponentView::metrics() const {
       .selectionRange =
           {.location = selectionStart,
            .length = utf16Offset(currentText, end) - selectionStart},
-      .contentSize = size,
+      .contentSize = contentSize(),
       .contentOffset = {},
       .contentInset = {},
       .containerSize = size,
