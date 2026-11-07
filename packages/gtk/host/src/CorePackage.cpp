@@ -9,6 +9,7 @@
 #include "components/ImageComponentView.h"
 #include "components/ListBoxComponentView.h"
 #include "components/ListBoxRowComponentView.h"
+#include "components/MenuButtonComponentView.h"
 #include "components/ModalHostViewComponentView.h"
 #include "components/ParagraphComponentView.h"
 #include "components/ParagraphView.h"
@@ -266,6 +267,12 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
   });
   registry.add<ImageComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ImageComponentView>(view);
+  });
+  // What a MenuButton measures as until GTK has measured its own.
+  MenuButtonShadowNode::setDefaultSize(
+      naturalSizeOutOfWindow(gtk_menu_button_new()));
+  registry.add<MenuButtonComponentDescriptor>([](RngtkView* view) {
+    return std::make_shared<MenuButtonComponentView>(view);
   });
   registry.add<ModalHostViewComponentDescriptor>(
       [windowState](RngtkView* view) {

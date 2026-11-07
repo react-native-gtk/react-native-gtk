@@ -1,0 +1,19 @@
+application "adwaita-tests" description="MenuButtons" [insensitive]
+  window "MenuButtons" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+              generic
+                button "Options" actions=menu.item-0
+                  toggle button "Options" [focusable] actions=Click
+                    generic
+                      label "Options" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                      generic
+              generic
+                button "Main Menu" actions=menu.item-7,menu.item-0,menu.item-6,menu.item-5,menu.item-3,menu.item-2,menu.item-1
+                  toggle button "Main Menu" [focusable] actions=Click
+                    generic
+              label "Chosen: none"

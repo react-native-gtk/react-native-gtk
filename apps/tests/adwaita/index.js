@@ -6,6 +6,7 @@ import Appearance from '../screens/Appearance';
 import Buttons from '../screens/Buttons';
 import Controls from '../screens/Controls';
 import Entries from '../screens/Entries';
+import MenuButtons from '../screens/MenuButtons';
 import PlatformColors from '../screens/PlatformColors';
 import TextInput from '../screens/TextInput';
 import TextSelection from '../screens/TextSelection';
@@ -74,6 +75,7 @@ const screens = {
   Alerts,
   Appearance,
   Buttons,
+  MenuButtons,
   Controls,
   Entries,
   PlatformColors,

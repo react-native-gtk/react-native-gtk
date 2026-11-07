@@ -138,7 +138,8 @@ app opens, they resize the window, then type, then hover, then click, then move 
 - `RNGTK_POINTER_CURSOR=1` adds the cursor under the pointer to what `RNGTK_ACCESSIBILITY_TREE`
   saves, as screenshots leave it out.
 - `RNGTK_SCREENSHOT=<file.png>` saves the window's content on its background, as it shows,
-  without its title bar, or the open dialog, then quits.
+  without its title bar, with the popovers open over it, such as a menu, or the open dialog,
+  then quits.
   `RNGTK_SCREENSHOT_DELAY=<milliseconds>` sets when.
 - `RNGTK_ACCESSIBILITY_TREE=<file.txt>` saves the accessibility tree at the same time, as
   assistive technologies read it over AT-SPI: one line for each object, indented below its

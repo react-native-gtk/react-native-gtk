@@ -150,6 +150,7 @@ const KEY_CODES: Record<string, number> = {
   Left: 105,
   Right: 106,
   Down: 108,
+  F10: 68,
   Page_Down: 109,
   ...Object.fromEntries(
     [
@@ -182,6 +183,13 @@ const drag = (from: [number, number], to: [number, number], steps = 5): string[]
   ),
   `button ${BUTTON_LEFT} 0`,
 ];
+
+// The menu button screen's main menu button, and where its menu shows its
+// items, once open: a point inside them, and the middle of each, top to
+// bottom.
+const MAIN_MENU: [number, number] = [759, 41];
+const MENU_X = 700;
+const MENU_ITEM_Y = [91, 123, 155, 200, 232, 277, 309];
 
 // How long the chat screen's normal list takes to reach its end.
 const CHAT_SETTLED_MS = 3000;
@@ -384,6 +392,14 @@ const SCENARIOS: Scenario[] = [
   },
   // Real GtkButtons, as GTK's own theme styles them.
   {name: 'buttons-gtk', screen: 'Buttons'},
+  // Real GtkMenuButtons, as GTK's own theme styles them, with the main menu
+  // open.
+  {
+    name: 'menu-button-gtk',
+    screen: 'MenuButtons',
+    input: click(759, 41),
+    expectedErrors: POPUP_ERRORS,
+  },
   // Real GtkEntries, as GTK's own theme styles them.
   {name: 'entries-gtk', screen: 'Entries', input: ['wait 100']},
   {name: 'controls-toggle', screen: 'Controls', click: '44,44;44,44;44,44'},
@@ -445,8 +461,7 @@ const SCENARIOS: Scenario[] = [
       ...chord('Control', 'v'),
     ],
   },
-  // The secondary button opens a menu, in a surface of its own, which only the
-  // accessibility tree shows.
+  // The secondary button opens a menu, in a popover of its own.
   {
     name: 'text-selection-menu',
     screen: 'TextSelection',
@@ -1380,6 +1395,52 @@ const SCENARIOS: Scenario[] = [
     screen: 'Buttons',
     app: 'adwaita',
     input: keys('Tab', 'Return'),
+  },
+  // Real GtkMenuButtons, as libadwaita styles them: closed; a person opening
+  // the main menu; choosing an item, which closes it; checking the check mark
+  // and opening the menu again; opening the submenu; and F10, which opens the
+  // main menu, then the keys, which choose its second item.
+  {name: 'menu-button', screen: 'MenuButtons', app: 'adwaita', accessibility: true},
+  {
+    name: 'menu-button-open',
+    screen: 'MenuButtons',
+    app: 'adwaita',
+    input: click(...MAIN_MENU),
+    expectedErrors: POPUP_ERRORS,
+  },
+  {
+    name: 'menu-button-choose',
+    screen: 'MenuButtons',
+    app: 'adwaita',
+    expectedErrors: POPUP_ERRORS,
+    input: [...click(...MAIN_MENU), 'wait 500', ...click(MENU_X, MENU_ITEM_Y[0])],
+  },
+  {
+    name: 'menu-button-check',
+    screen: 'MenuButtons',
+    app: 'adwaita',
+    expectedErrors: POPUP_ERRORS,
+    input: [
+      ...click(...MAIN_MENU),
+      'wait 500',
+      ...click(MENU_X, MENU_ITEM_Y[3]),
+      'wait 500',
+      ...click(...MAIN_MENU),
+    ],
+  },
+  {
+    name: 'menu-button-submenu',
+    screen: 'MenuButtons',
+    app: 'adwaita',
+    expectedErrors: POPUP_ERRORS,
+    input: [...click(...MAIN_MENU), 'wait 500', ...click(MENU_X, MENU_ITEM_Y[4])],
+  },
+  {
+    name: 'menu-button-keys',
+    screen: 'MenuButtons',
+    app: 'adwaita',
+    expectedErrors: POPUP_ERRORS,
+    input: [...keys('F10'), 'wait 500', ...keys('Down', 'Return')],
   },
   // Real GtkEntries, as libadwaita styles them, light and dark; a person's typing
   // and submitting, which GTK handles, with JavaScript controlling the text; and

@@ -86,6 +86,7 @@ add_library(rngtk_host STATIC
   src/components/ThemeColors.cpp
   src/components/ListBoxComponentView.cpp
   src/components/ListBoxRowComponentView.cpp
+  src/components/MenuButtonComponentView.cpp
   src/components/SlotComponentView.cpp
   src/components/SvgComponentView.cpp
   src/components/SwitchComponentView.cpp

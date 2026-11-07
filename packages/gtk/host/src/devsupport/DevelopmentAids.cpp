@@ -12,7 +12,9 @@
 #include <functional>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <string>
+#include <vector>
 
 namespace rngtk {
 
@@ -347,14 +349,56 @@ void typeText(GtkWindow* window, const std::string& text) {
   }
 }
 
+// Adds to `popovers` the popovers open in `widget`, such as a menu
+// button's, outermost first.
+void collectOpenPopovers(GtkWidget* widget, std::vector<GtkWidget*>& popovers) {
+  for (GtkWidget* child = gtk_widget_get_first_child(widget); child != nullptr;
+       child = gtk_widget_get_next_sibling(child)) {
+    if (GTK_IS_POPOVER(child) && gtk_widget_get_mapped(child)) {
+      popovers.push_back(child);
+    }
+    collectOpenPopovers(child, popovers);
+  }
+}
+
+// Where `popover`'s top left corner is in `window`'s coordinates: its
+// surface's position, from its parent's, which the window's surface is or
+// holds, and where each widget is in its surface.
+std::optional<graphene_point_t> popoverPosition(
+    GtkWidget* popover,
+    GtkWindow* window) {
+  graphene_point_t position{0, 0};
+  GdkSurface* surface = gtk_native_get_surface(GTK_NATIVE(popover));
+  double x = 0;
+  double y = 0;
+  gtk_native_get_surface_transform(GTK_NATIVE(popover), &x, &y);
+  position.x += static_cast<float>(x);
+  position.y += static_cast<float>(y);
+  GdkSurface* windowSurface = gtk_native_get_surface(GTK_NATIVE(window));
+  while (surface != windowSurface) {
+    if (surface == nullptr || !GDK_IS_POPUP(surface)) {
+      return std::nullopt;
+    }
+    position.x +=
+        static_cast<float>(gdk_popup_get_position_x(GDK_POPUP(surface)));
+    position.y +=
+        static_cast<float>(gdk_popup_get_position_y(GDK_POPUP(surface)));
+    surface = gdk_popup_get_parent(GDK_POPUP(surface));
+  }
+  gtk_native_get_surface_transform(GTK_NATIVE(window), &x, &y);
+  position.x -= static_cast<float>(x);
+  position.y -= static_cast<float>(y);
+  return position;
+}
+
 // Saves the screenshot RNGTK_SCREENSHOT asks for. Returns false when the
 // window has not been drawn yet.
 bool saveScreenshot(GtkWidget* surfaceView) {
   auto* window = GTK_WINDOW(gtk_widget_get_root(surfaceView));
   // The window's content, the surface and what shows over it, such as
   // LogBox, on the window's background, as the window draws it: without its
-  // title bar and shadow. A dialog open over the surface instead, as it is
-  // what shows.
+  // title bar and shadow, with the popovers open over it, such as a menu. A
+  // dialog open over the surface instead, as it is what shows.
   GtkWindow* dialog = openDialog(window);
   GtkWidget* drawn = GTK_WIDGET(dialog != nullptr ? dialog : window);
   GtkWidget* content =
@@ -373,6 +417,27 @@ bool saveScreenshot(GtkWidget* surfaceView) {
       gtk_widget_get_width(drawn),
       gtk_widget_get_height(drawn));
   g_object_unref(paintable);
+  std::vector<GtkWidget*> popovers;
+  if (dialog == nullptr) {
+    collectOpenPopovers(drawn, popovers);
+  }
+  for (GtkWidget* popover : popovers) {
+    const auto position = popoverPosition(popover, window);
+    if (!position) {
+      std::cerr << "RNGTK_SCREENSHOT: a popover is not over the window\n";
+      continue;
+    }
+    GdkPaintable* popoverPaintable = gtk_widget_paintable_new(popover);
+    gtk_snapshot_save(snapshot);
+    gtk_snapshot_translate(snapshot, &*position);
+    gdk_paintable_snapshot(
+        popoverPaintable,
+        snapshot,
+        gtk_widget_get_width(popover),
+        gtk_widget_get_height(popover));
+    gtk_snapshot_restore(snapshot);
+    g_object_unref(popoverPaintable);
+  }
   GskRenderNode* node = gtk_snapshot_free_to_node(snapshot);
   if (node == nullptr) {
     // The window has not been drawn yet, as can happen on a busy system.

@@ -76,6 +76,41 @@ import {HeartIcon, MailSendIcon} from '@react-native-gtk/icons';
 
 <Screenshot name="buttons" alt="Buttons in libadwaita's styles: plain, suggested, destructive, flat, pill, with an icon, a suggested pill, and circular buttons" />
 
+## MenuButton
+
+`MenuButton`, from `@react-native-gtk/gtk/menu-button`, is a real `GtkMenuButton`, which opens GTK's
+popover menu, as GNOME's apps have them. Its `menu` is a list of sections, each a list of items,
+which the menu separates with a line. An item has a `label` and an `onSelect`, and can be
+`disabled`, have a check mark (`checked`, which `onSelect` changes: the menu doesn't), or open a
+`submenu`, sections of its own. The button shows a `title`, an `icon` or an `iconName`, as
+`Button` does, and GTK's arrow with neither.
+
+A window's main menu, at the end of its header bar, is `primary`, which F10 opens, with GNOME's
+`OpenMenuIcon` and an `accessibilityLabel`:
+
+```tsx
+import {MenuButton} from '@react-native-gtk/gtk/menu-button';
+import {OpenMenuIcon} from '@react-native-gtk/icons';
+
+<MenuButton
+  primary
+  icon={OpenMenuIcon}
+  accessibilityLabel="Main Menu"
+  menu={[
+    [
+      {label: 'Preferences', onSelect: openPreferences},
+      {label: 'Keyboard Shortcuts', onSelect: openShortcuts},
+      {label: 'About Notes', onSelect: openAbout},
+    ],
+    [{label: 'Show Archived', checked: showArchived, onSelect: toggleArchived}],
+  ]}
+/>
+```
+
+<Screenshot name="menu-button-check" alt="A main menu open below its button, in three sections, with a checked item and a submenu" />
+
+The menu's items have no keyboard shortcuts yet.
+
 ## Entry
 
 `TextInput` is a real GTK editor without a frame, which draws what `StyleSheet` gives it, for a design
