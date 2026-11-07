@@ -1356,6 +1356,51 @@ const SCENARIOS: Scenario[] = [
     click: '304,90',
     app: 'adwaita',
   },
+  // A sidebar of the app's own, a list of chats, as the root layout: its rows
+  // Alice, Bob, Carol and Saved at y 70, 108, 146 and 184, a pick there, and,
+  // collapsed, the chat it shows, the sidebar again from its back button at
+  // (24, 23), and the same chat picked again, and the saved messages, a page
+  // without params, picked again.
+  {
+    name: 'router-sidebar-content',
+    screen: 'RouterSidebarContent',
+    app: 'adwaita',
+  },
+  {
+    name: 'router-sidebar-content-pick',
+    screen: 'RouterSidebarContent',
+    input: click(100, 108),
+    app: 'adwaita',
+  },
+  {
+    name: 'router-sidebar-content-collapsed',
+    screen: 'RouterSidebarContentCollapsed',
+    app: 'adwaita',
+  },
+  {
+    name: 'router-sidebar-content-collapsed-pick',
+    screen: 'RouterSidebarContentCollapsed',
+    input: click(100, 108),
+    app: 'adwaita',
+  },
+  {
+    name: 'router-sidebar-content-collapsed-back',
+    screen: 'RouterSidebarContentCollapsed',
+    input: [...click(100, 108), 'wait 200', ...click(24, 23)],
+    app: 'adwaita',
+  },
+  {
+    name: 'router-sidebar-content-collapsed-again',
+    screen: 'RouterSidebarContentCollapsed',
+    input: [...click(100, 108), 'wait 200', ...click(24, 23), 'wait 200', ...click(100, 108)],
+    app: 'adwaita',
+  },
+  {
+    name: 'router-sidebar-content-collapsed-again-saved',
+    screen: 'RouterSidebarContentCollapsed',
+    input: [...click(100, 184), 'wait 200', ...click(24, 23), 'wait 200', ...click(100, 184)],
+    app: 'adwaita',
+  },
   // No root layout, so no header bar: a page, another, and its own +not-found.
   {
     name: 'router-plain',

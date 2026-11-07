@@ -26,6 +26,9 @@ import RouterConformanceScreen from './screens/RouterConformanceScreen';
 import RouterHomeScreen from './screens/RouterHomeScreen';
 import RouterPlainScreen from './screens/RouterPlainScreen';
 import RouterScreen from './screens/RouterScreen';
+import RouterSidebarContentScreen, {
+  RouterSidebarContentCollapsedScreen,
+} from './screens/RouterSidebarContentScreen';
 import RouterSidebarScreen from './screens/RouterSidebarScreen';
 import RouterStartScreen from './screens/RouterStartScreen';
 import RouterTabsScreen from './screens/RouterTabsScreen';
@@ -59,6 +62,8 @@ const screens = {
   RouterHome: RouterHomeScreen,
   RouterPlain: RouterPlainScreen,
   RouterSidebar: RouterSidebarScreen,
+  RouterSidebarContent: RouterSidebarContentScreen,
+  RouterSidebarContentCollapsed: RouterSidebarContentCollapsedScreen,
   RouterStart: RouterStartScreen,
   RouterTabs: RouterTabsScreen,
   Sidebar: SidebarScreen,

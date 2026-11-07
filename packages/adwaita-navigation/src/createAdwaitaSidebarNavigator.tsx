@@ -5,13 +5,12 @@ import {
   type ParamListBase,
   type StaticConfig,
   type TabActionHelpers,
-  type TabNavigationState,
-  TabRouter,
   type TabRouterOptions,
   type TypedNavigator,
   useNavigationBuilder,
 } from '@react-navigation/native';
 
+import {AdwaitaSidebarRouter, type AdwaitaSidebarNavigationState} from './AdwaitaSidebarRouter';
 import AdwaitaSidebarView from './AdwaitaSidebarView';
 import type {
   AdwaitaSidebarNavigationEventMap,
@@ -22,7 +21,8 @@ import type {
 
 // A sidebar navigator on libadwaita's split view and view switcher sidebar,
 // as drawer's is on its drawer: React Navigation's tab router, whose routes
-// are the view stack's pages, which the sidebar switches.
+// are the view stack's pages, which the sidebar switches, and whose state
+// says which of the two the split view shows while collapsed.
 function AdwaitaSidebarNavigator({
   id,
   initialRouteName,
@@ -34,17 +34,15 @@ function AdwaitaSidebarNavigator({
   screenOptions,
   screenLayout,
   UNSTABLE_router,
-  sidebarTitle,
-  sidebarHeaderLeft,
-  sidebarHeaderRight,
+  ...viewProps
 }: AdwaitaSidebarNavigatorProps) {
   const {state, descriptors, navigation, render} = useNavigationBuilder<
-    TabNavigationState<ParamListBase>,
+    AdwaitaSidebarNavigationState,
     TabRouterOptions,
     TabActionHelpers<ParamListBase>,
     AdwaitaSidebarNavigationOptions,
     AdwaitaSidebarNavigationEventMap
-  >(TabRouter, {
+  >(AdwaitaSidebarRouter, {
     id,
     initialRouteName,
     backBehavior,
@@ -62,9 +60,7 @@ function AdwaitaSidebarNavigator({
       state={state}
       navigation={navigation}
       descriptors={descriptors}
-      sidebarTitle={sidebarTitle}
-      sidebarHeaderLeft={sidebarHeaderLeft}
-      sidebarHeaderRight={sidebarHeaderRight}
+      {...viewProps}
     />,
   );
 }
@@ -75,7 +71,7 @@ export type AdwaitaSidebarTypeBag<
 > = {
   ParamList: ParamList;
   NavigatorID: NavigatorID;
-  State: TabNavigationState<ParamList>;
+  State: AdwaitaSidebarNavigationState<ParamList>;
   ScreenOptions: AdwaitaSidebarNavigationOptions;
   EventMap: AdwaitaSidebarNavigationEventMap;
   NavigationList: {

@@ -80,6 +80,26 @@ export default function Note() {
 `Tabs` and `Sidebar` list all their screens but `+not-found`. Give a page only navigating leads to
 `tabBarHidden` or `sidebarHidden`: it's listed only while in focus.
 
+A `Sidebar` with [a sidebar of the app's own](/guides/navigation/#a-sidebar-of-the-apps-own),
+such as a list of chats, lists none of them: its `sidebarContent` navigates to the pages with
+`router`, and navigating shows them, on a narrow window too.
+
+```tsx
+export default function ChatsLayout() {
+  return (
+    <Sidebar
+      sidebarTitle="Chats"
+      sidebarContent={({collapsed}) => (
+        <ChatList
+          selectable={!collapsed}
+          onOpen={chat => router.navigate(`/chats/${chat.id}`)}
+        />
+      )}
+    />
+  );
+}
+```
+
 To use another navigator in a layout, pass React Navigation's to `withLayoutContext`.
 
 A layout's anchor is the screen a stack keeps below any other, so that going back from a page opened

@@ -6,10 +6,11 @@ import type {
   ParamListBase,
   RouteProp,
   TabActionHelpers,
-  TabNavigationState,
   TabRouterOptions,
 } from '@react-navigation/native';
 import type {ReactNode} from 'react';
+
+import type {AdwaitaSidebarNavigationState} from './AdwaitaSidebarRouter';
 
 export type AdwaitaSidebarNavigationEventMap = {
   // When the user picks the screen in the sidebar, before the navigator
@@ -39,7 +40,9 @@ export type AdwaitaSidebarNavigationOptions = {
   // Whether the screen is shown below a header bar, in a toolbar view. True
   // by default.
   headerShown?: boolean;
-  // What the screen's header bar shows at its start and end.
+  // What the screen's header bar shows in place of its title, and at its
+  // start and end.
+  headerTitle?: () => ReactNode;
   headerLeft?: () => ReactNode;
   headerRight?: () => ReactNode;
   // Whether the screen renders only once it is first focused. True by
@@ -55,7 +58,7 @@ export type AdwaitaSidebarNavigationProp<
   ParamList,
   RouteName,
   NavigatorID,
-  TabNavigationState<ParamList>,
+  AdwaitaSidebarNavigationState<ParamList>,
   AdwaitaSidebarNavigationOptions,
   AdwaitaSidebarNavigationEventMap
 > &
@@ -75,24 +78,45 @@ export type AdwaitaSidebarNavigationHelpers = NavigationHelpers<
   AdwaitaSidebarNavigationEventMap
 >;
 
-// What the navigator shows in the sidebar's header bar: its title, and
-// what it shows at its start and end, such as the app's main menu.
-export type AdwaitaSidebarHeaderProps = {
+// What the navigator's sidebarContent renders with: the navigator's state,
+// and whether the split view shows one page at a time, the sidebar or the
+// screen, as narrow windows do.
+export type AdwaitaSidebarContentProps = {
+  state: AdwaitaSidebarNavigationState;
+  navigation: AdwaitaSidebarNavigationHelpers;
+  descriptors: AdwaitaSidebarDescriptorMap;
+  collapsed: boolean;
+};
+
+// What the navigator shows in its sidebar, and how wide it is.
+export type AdwaitaSidebarViewProps = {
+  // The sidebar's header bar: its title, and what it shows at its start and
+  // end, such as the app's main menu.
   sidebarTitle: string;
   sidebarHeaderLeft?: () => ReactNode;
   sidebarHeaderRight?: () => ReactNode;
+  // What the sidebar shows below its header bar, in place of a row for each
+  // screen, such as a list of chats: it navigates to the screens itself.
+  sidebarContent?: (props: AdwaitaSidebarContentProps) => ReactNode;
+  // The sidebar's width beside the screen, as NavigationSplitView's.
+  minSidebarWidth?: number;
+  maxSidebarWidth?: number;
+  sidebarWidthFraction?: number;
+  // The window's width, in sp, below which the split view collapses. 400 by
+  // default, as libadwaita's documentation collapses it.
+  collapsedWidth?: number;
 };
 
 export type AdwaitaSidebarNavigatorProps = DefaultNavigatorOptions<
   ParamListBase,
   string | undefined,
-  TabNavigationState<ParamListBase>,
+  AdwaitaSidebarNavigationState,
   AdwaitaSidebarNavigationOptions,
   AdwaitaSidebarNavigationEventMap,
   AdwaitaSidebarNavigationProp<ParamListBase>
 > &
   TabRouterOptions &
-  AdwaitaSidebarHeaderProps;
+  AdwaitaSidebarViewProps;
 
 export type AdwaitaSidebarDescriptor = Descriptor<
   AdwaitaSidebarNavigationOptions,

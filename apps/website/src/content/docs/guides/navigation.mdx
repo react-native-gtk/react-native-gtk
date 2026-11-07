@@ -116,11 +116,13 @@ Its screens' options:
 `createAdwaitaSidebarNavigator` is a sidebar navigator on a
 [`NavigationSplitView`](/guides/adwaita/#components), as GNOME's apps with a sidebar have:
 React Navigation's tab router, whose routes are a view stack's pages, beside a
-`ViewSwitcherSidebar` that lists them. On windows narrower than 400sp, as libadwaita's
-documentation collapses a split view, the window shows the sidebar as boxed lists, then the
-screen the user picks there, whose header bar has a back button to the sidebar. A pick the user
-makes is a sidebar item press: the screen's `sidebarItemPress` listeners can prevent it, as
-with drawer's `drawerItemPress`. Navigating to another screen from the app shows it too.
+`ViewSwitcherSidebar` that lists them. On windows narrower than its `collapsedWidth`, 400sp
+unless set, as libadwaita's documentation collapses a split view, the window shows the
+sidebar as boxed lists, then the screen the user picks there, whose header bar has a back
+button to the sidebar. A pick the user makes is a sidebar item press: the screen's
+`sidebarItemPress` listeners can prevent it, as with drawer's `drawerItemPress`. Navigating
+from the app shows the screen too, and the navigator's state says which of the two shows, as
+drawer's says whether its drawer is open.
 
 ```tsx
 const Sidebar = createAdwaitaSidebarNavigator<ParamList>();
@@ -145,7 +147,8 @@ const Sidebar = createAdwaitaSidebarNavigator<ParamList>();
 
 The navigator's own props give the sidebar's header bar: its `sidebarTitle`, and what it
 shows at its start and end, `sidebarHeaderLeft` and `sidebarHeaderRight`, such as the app's
-main menu. Its screens' options:
+main menu. `minSidebarWidth`, `maxSidebarWidth` and `sidebarWidthFraction` size the sidebar, as
+`NavigationSplitView`'s do. Its screens' options:
 
 | Option | |
 | --- | --- |
@@ -157,12 +160,47 @@ main menu. Its screens' options:
 | `sidebarHidden` | Whether the screen has a row only while it's focused, for a screen only navigating leads to. |
 | `sidebarStartsSection`, `sidebarSectionTitle` | Whether the row starts a section of the sidebar, and the section's title, if any. |
 | `headerShown` | Whether the screen is shown below a header bar. True by default. |
+| `headerTitle` | What the screen's header bar shows in place of its title. |
 | `headerLeft`, `headerRight` | What the screen's header bar shows at its start and end. |
 | `lazy` | Whether the screen renders only once it is first focused. True by default. |
 
 <Screenshot name="adwaita-sidebar-pick" alt="A sidebar navigator, with the screen picked in its sidebar beside it" />
 
 <Screenshot name="adwaita-sidebar-collapsed-pick" alt="A sidebar navigator on a narrow window, showing the screen picked, with a back button to the sidebar" />
+
+### A sidebar of the app's own
+
+For a sidebar whose rows aren't the screens, such as a list of chats, `sidebarContent` renders
+what the sidebar shows below its header bar, as drawer's `drawerContent` does: render a
+component of the app's in it. It renders with the navigator's `state`, `navigation` and
+`descriptors`, and `collapsed`, whether the window shows one page at a time. It navigates to
+the screens itself. On a narrow window, each navigation shows the screen, even to the screen
+already in focus, and the screen's back button returns to the sidebar. Collapsed, a list's rows
+shouldn't be selectable, as libadwaita's sidebars aren't, so that moving through them with the
+keys doesn't open them.
+
+```tsx
+<Sidebar.Navigator
+  sidebarTitle="Chats"
+  sidebarContent={({navigation, collapsed}) => (
+    <ListBoxFlatList
+      appearance="navigation-sidebar"
+      selectionMode={collapsed ? 'none' : 'single'}
+      data={chats}
+      keyExtractor={chat => chat.id}
+      renderItem={({item}) => <ChatRow chat={item} />}
+      onSelect={item => item != null && navigation.navigate('Chat', {id: item.key})}
+      onActivate={({key}) => navigation.navigate('Chat', {id: key})}
+    />
+  )}>
+  <Sidebar.Screen name="NoChat" component={NoChatScreen} />
+  <Sidebar.Screen name="Chat" component={ChatScreen} />
+</Sidebar.Navigator>
+```
+
+<Screenshot name="router-sidebar-content-pick" alt="A sidebar of the app's own, a list of chats, with the chat picked there beside it" />
+
+<Screenshot name="router-sidebar-content-collapsed-pick" alt="A list of chats on a narrow window, showing the chat picked, with a back button to the list" />
 
 ## Using it
 
