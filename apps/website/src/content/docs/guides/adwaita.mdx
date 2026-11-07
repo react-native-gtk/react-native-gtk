@@ -208,9 +208,11 @@ a rounded frame, are how its apps lay out forms and lists of choices.
 
 - **`BoxedList`**: a boxed list as
   [libadwaita makes one](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/boxed-lists.html),
-  a `GtkListBox` with the `boxed-list` style class, which selects nothing. GTK lays out the rows
-  it holds, and it is as tall as they are, as wide as its style or its parent makes it. Its
-  children must be rows. A heading above it is a `Text` with the `heading` variant.
+  a [`ListBox`](/reference/components/#list-box) in the `boxed-list` style, which selects
+  nothing unless its `selectionMode` says so. GTK lays out the rows it holds, and it is as tall
+  as they are, as wide as its style or its parent makes it. Its children must be rows: the
+  ones below, or `ListBoxRow`s, with what you lay out yourself. A heading above it is a `Text`
+  with the `heading` variant.
 - **`EntryRow`**, an `AdwEntryRow`: a row that edits a line of text. It takes
   [`TextInput`](https://reactnative.dev/docs/textinput)'s props and methods, controlled or not,
   with `title` in place of `placeholder`: libadwaita shows the title where the text goes while

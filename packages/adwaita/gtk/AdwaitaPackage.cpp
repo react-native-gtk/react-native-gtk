@@ -2,7 +2,6 @@
 
 #include "AdwaitaFontsModule.h"
 #include "AvatarComponentView.h"
-#include "BoxedListComponentView.h"
 #include "HeaderBarComponentView.h"
 #include "NavigationPageComponentView.h"
 #include "NavigationSplitViewComponentView.h"
@@ -70,9 +69,6 @@ class AdwaitaPackage : public Package {
              registry.contextContainer())](RngtkView* view) {
           return std::make_shared<AvatarComponentView>(view, imageManager);
         });
-    registry.add<BoxedListComponentDescriptor>([](RngtkView* view) {
-      return std::make_shared<BoxedListComponentView>(view);
-    });
     addEntry<EntryRowComponentName>(
         registry,
         {.create = adw_entry_row_new,

@@ -252,7 +252,7 @@ when they only lay out theirs.
 A GTK container whose children must be widgets of its own kind, as a list box's must be rows,
 holds the component's widget rather than its view: the component returns it from
 `containerChild`, shows itself in it alone, and its view stays out of GTK's tree. A
-`ListBox`, a `GtkListBox`, holds its rows so, as a `BoxedList` holds its entry rows. Such a component is sized as a view a GTK
+`ListBox`, a `GtkListBox`, holds its rows so, a `ListBoxRow`'s or an entry row's. Such a component is sized as a view a GTK
 widget holds is: its `SizedByGtk` reads where GTK places that widget, and its size, as the
 surface settles (`setContainerChild`), and its shadow node lays it out there. Its state is a
 `SizedByGtkConcreteState` its descriptor makes (`makeSizedByGtkState`), with data that is a

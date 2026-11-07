@@ -9,7 +9,6 @@ add_library(rngtk_adwaita STATIC
   AdwaitaFontsModule.cpp
   AdwaitaPackage.cpp
   AvatarComponentView.cpp
-  BoxedListComponentView.cpp
   HeaderBarComponentView.cpp
   NavigationPageComponentView.cpp
   NavigationSplitViewComponentView.cpp
