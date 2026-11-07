@@ -13,6 +13,7 @@ import HeaderBarScreen from './screens/HeaderBarScreen';
 import HeaderBarSwitchScreen from './screens/HeaderBarSwitchScreen';
 import HeaderBarTitleScreen from './screens/HeaderBarTitleScreen';
 import IconsScreen from './screens/IconsScreen';
+import ListBoxScreen from './screens/ListBoxScreen';
 import LayoutChurnScreen from './screens/LayoutChurnScreen';
 import NavigationScreen from './screens/NavigationScreen';
 import AvatarScreen from './screens/AvatarScreen';
@@ -44,6 +45,7 @@ const screens = {
   HeaderBarTitle: HeaderBarTitleScreen,
   Icons: IconsScreen,
   LayoutChurn: LayoutChurnScreen,
+  ListBox: ListBoxScreen,
   Navigation: NavigationScreen,
   PlacedViews: PlacedViewsScreen,
   Router: RouterScreen,

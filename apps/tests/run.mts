@@ -148,6 +148,7 @@ const KEY_CODES: Record<string, number> = {
   Left: 105,
   Right: 106,
   Down: 108,
+  Page_Down: 109,
   ...Object.fromEntries(
     [
       ['1234567890', 2],
@@ -182,6 +183,8 @@ const drag = (from: [number, number], to: [number, number], steps = 5): string[]
 
 // How long the chat screen's normal list takes to reach its end.
 const CHAT_SETTLED_MS = 3000;
+// How long the list box screen's FlatList takes to render all its chats.
+const LIST_BOX_SETTLED_MS = 3000;
 // How long GTK's overlay scrollbars take to fade once scrolling stops.
 const SCROLLBAR_FADED_MS = 4000;
 
@@ -1438,6 +1441,146 @@ const SCENARIOS: Scenario[] = [
     screen: 'BoxedList',
     app: 'adwaita',
     input: [...click(100, 136), 'wait 200', ...keys('a', 'b'), 'wait 200', ...click(353, 136)],
+  },
+  // A FlatList of chats as a navigation sidebar's rows, beside a rich list.
+  // Each scenario waits for FlatList to render every chat before its input,
+  // so the content's height and the rows are the same each run, and ends
+  // with the pointer away from the rows, which it would highlight, once the
+  // scrollbar has faded.
+  {
+    name: 'list-box',
+    screen: 'ListBox',
+    app: 'adwaita',
+    accessibility: true,
+    input: [`wait ${LIST_BOX_SETTLED_MS}`, 'move 700 500', `wait ${SCROLLBAR_FADED_MS}`],
+  },
+  // A click selects and activates Bob 1.
+  {
+    name: 'list-box-click',
+    screen: 'ListBox',
+    app: 'adwaita',
+    input: [
+      `wait ${LIST_BOX_SETTLED_MS}`,
+      ...click(150, 98),
+      'move 700 500',
+      `wait ${SCROLLBAR_FADED_MS}`,
+    ],
+  },
+  // While the app ignores selections, a click leaves none selected.
+  {
+    name: 'list-box-ignored',
+    screen: 'ListBox',
+    app: 'adwaita',
+    input: [
+      `wait ${LIST_BOX_SETTLED_MS}`,
+      ...click(402, 87),
+      ...click(150, 98),
+      'move 700 500',
+      `wait ${SCROLLBAR_FADED_MS}`,
+    ],
+  },
+  // Ctrl and a click on the selected row leave none selected.
+  {
+    name: 'list-box-unselect',
+    screen: 'ListBox',
+    app: 'adwaita',
+    input: [
+      `wait ${LIST_BOX_SETTLED_MS}`,
+      ...click(150, 98),
+      'wait 200',
+      `key ${KEY_CODES.Control} 1`,
+      ...click(150, 98),
+      `key ${KEY_CODES.Control} 0`,
+      'move 700 500',
+      `wait ${SCROLLBAR_FADED_MS}`,
+    ],
+  },
+  // From Alice 0, the arrow keys select Dave 3, which Enter activates.
+  {
+    name: 'list-box-keys',
+    screen: 'ListBox',
+    app: 'adwaita',
+    accessibility: true,
+    input: [
+      `wait ${LIST_BOX_SETTLED_MS}`,
+      ...click(150, 50),
+      'move 700 500',
+      'wait 200',
+      ...keys('Down', 'Down', 'Down', 'Return'),
+      `wait ${SCROLLBAR_FADED_MS}`,
+    ],
+  },
+  // Forty presses of Down select Alice 40, which the list scrolls to and
+  // FlatList renders.
+  {
+    name: 'list-box-keys-far',
+    screen: 'ListBox',
+    app: 'adwaita',
+    input: [
+      `wait ${LIST_BOX_SETTLED_MS}`,
+      ...click(150, 50),
+      'move 700 500',
+      'wait 200',
+      ...Array.from({length: 40}, () => [...keys('Down'), 'wait 30']).flat(),
+      `wait ${SCROLLBAR_FADED_MS}`,
+    ],
+  },
+  // Page Down twice, then Page Up, a page of rows at a time.
+  {
+    name: 'list-box-page',
+    screen: 'ListBox',
+    app: 'adwaita',
+    input: [
+      `wait ${LIST_BOX_SETTLED_MS}`,
+      ...click(150, 50),
+      'move 700 500',
+      'wait 200',
+      ...keys('Page_Down'),
+      'wait 200',
+      ...keys('Page_Down'),
+      'wait 200',
+      ...keys('Page_Up'),
+      `wait ${SCROLLBAR_FADED_MS}`,
+    ],
+  },
+  // scrollToIndex puts the 30th chat at the top.
+  {
+    name: 'list-box-scroll-to',
+    screen: 'ListBox',
+    app: 'adwaita',
+    input: [
+      `wait ${LIST_BOX_SETTLED_MS}`,
+      ...click(382, 41),
+      'move 700 500',
+      `wait ${SCROLLBAR_FADED_MS}`,
+    ],
+  },
+  // The wheel scrolls halfway down the list.
+  {
+    name: 'list-box-wheel',
+    screen: 'ListBox',
+    app: 'adwaita',
+    input: [
+      `wait ${LIST_BOX_SETTLED_MS}`,
+      ...wheel(150, 300, 60),
+      'wait 800',
+      'move 700 500',
+      `wait ${SCROLLBAR_FADED_MS}`,
+    ],
+  },
+  // Clicks on the rich list's three rows activate the first and the third.
+  {
+    name: 'list-box-rich',
+    screen: 'ListBox',
+    app: 'adwaita',
+    input: [
+      `wait ${LIST_BOX_SETTLED_MS}`,
+      ...click(550, 199),
+      ...click(550, 247),
+      ...click(550, 295),
+      'move 700 500',
+      `wait ${SCROLLBAR_FADED_MS}`,
+    ],
   },
   // Views GTK places, in a header bar and a status page, and an entry row a
   // boxed list holds, are where GTK drew them to React Native, as

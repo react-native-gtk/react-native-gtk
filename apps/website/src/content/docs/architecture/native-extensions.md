@@ -229,7 +229,10 @@ host also reads where each view GTK places is. The views with a new size or posi
 at once, on the main thread, as iOS's scroll view reports its content offset: the host commits
 all of a surface's reports in one commit, as `UIManager::updateState` commits one, which mounts,
 then each places its children at the frames that gave them. That gives the
-views GTK sizes inside those their sizes, which settle in turn, however deep they nest. Nothing
+views GTK sizes inside those their sizes, which settle in turn, however deep they nest. A
+commit can change what a view's GTK widget holds without GTK allocating the view, as new rows
+change a list's height: so each pass also measures again the GTK widget each view Yoga lays
+out holds, and a new size commits in the same layout, rather than in the next. Nothing
 commits or mounts while GTK allocates, which a development build checks: GTK's allocation clears
 what is queued while it runs. A commit may change anything in the window, as one from JavaScript
 may have landed with it, so this is what lets it.
@@ -249,7 +252,7 @@ when they only lay out theirs.
 A GTK container whose children must be widgets of its own kind, as a list box's must be rows,
 holds the component's widget rather than its view: the component returns it from
 `containerChild`, shows itself in it alone, and its view stays out of GTK's tree. A
-`BoxedList`, a `GtkListBox`, holds its entry rows so. Such a component is sized as a view a GTK
+`ListBox`, a `GtkListBox`, holds its rows so, as a `BoxedList` holds its entry rows. Such a component is sized as a view a GTK
 widget holds is: its `SizedByGtk` reads where GTK places that widget, and its size, as the
 surface settles (`setContainerChild`), and its shadow node lays it out there. Its state is a
 `SizedByGtkConcreteState` its descriptor makes (`makeSizedByGtkState`), with data that is a

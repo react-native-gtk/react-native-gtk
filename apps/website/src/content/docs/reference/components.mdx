@@ -96,6 +96,61 @@ They take the same props.
 
 <Screenshot name="entries" alt="Entries in libadwaita's style: with a placeholder, with text, for searching and for a password" />
 
+## List box
+
+`ListBox`, from `@react-native-gtk/gtk/list-box`, is a `GtkListBox`: rows one below the other, which
+GTK draws in the theme's style, and which a person selects and activates as in GNOME's apps, with the
+pointer, or with the arrow keys and Page Up and Page Down, which move a page of what scrolls the
+list, and Enter or Space. Assistive technologies read it as a list of items. `appearance` is one of
+the theme's styles for lists: `navigation-sidebar`, as in Files' sidebar, `rich-list`, with more
+space around each row, or `boxed-list`, which the Adwaita package's
+[`BoxedList`](/guides/adwaita/#boxed-lists) has. `selectionMode` is `single`, as in GTK, `none`, or
+`browse`, which always keeps a row selected once a person has selected one.
+
+Its rows are `ListBoxRow`s: as wide as the list and as tall as what they hold, which their `style`
+lays out, inside the theme's padding. A row's `selected` prop says whether it is selected. When a
+person selects another, its `onSelect` runs, and the rows' props apply again once the app has
+rendered, as a `Switch`'s `value` does, so a selection the app ignores doesn't stay. When Ctrl and a
+click leave no row selected, the list's `onUnselect` runs. `onActivate` runs on a click, or on Enter
+or Space while the row has the keyboard focus. `selectable` and `activatable` are true by default.
+
+```tsx
+import {ListBox, ListBoxRow} from '@react-native-gtk/gtk/list-box';
+
+<ListBox appearance="rich-list" selectionMode="none">
+  <ListBoxRow onActivate={openAccount}>
+    <Text>Account</Text>
+  </ListBoxRow>
+  <ListBoxRow onActivate={openStorage}>
+    <Text>Storage</Text>
+  </ListBoxRow>
+</ListBox>
+```
+
+For many items, `ListBoxFlatList` is a [`FlatList`](https://reactnative.dev/docs/flatlist) whose
+items are a list box's rows, of which it renders only those near what shows. It takes `FlatList`'s
+props and methods, except those for horizontal lists, columns and sticky headers, and the list's
+`appearance` and `selectionMode`, with `selectedKey`, the key of the selected item, `onSelect`, with
+the item a person selected, or `null`, and `onActivate`. Its header, its footer and what it shows
+while empty are in rows the theme leaves alone. The row with the keyboard focus stays rendered, so
+the keys go on from it however far a person moves.
+
+```tsx
+import {ListBoxFlatList} from '@react-native-gtk/gtk/list-box';
+
+<ListBoxFlatList
+  appearance="navigation-sidebar"
+  data={chats}
+  keyExtractor={chat => chat.id}
+  selectedKey={selected}
+  onSelect={item => setSelected(item?.key ?? null)}
+  onActivate={({item}) => openChat(item)}
+  renderItem={({item}) => <ChatRow chat={item} />}
+/>
+```
+
+<Screenshot name="list-box-keys" alt="A list of chats in a navigation sidebar's style, the fourth selected with the keyboard, beside a list in the rich list style" />
+
 ## Transforms
 
 A view whose `backfaceVisibility` is `hidden` draws nothing, children included, while its

@@ -56,6 +56,9 @@ struct ViewState {
   rngtk::SizedByGtkCommit commitSizedByGtk;
   // Whether its surface's settling reads where GTK placed it.
   bool isPlacedByGtk{false};
+  // While the surface's settling measures its native child
+  // (startMeasuring).
+  bool isMeasuredByGtk{false};
   // For a view GTK sizes: the widget a container holds in its place, if any,
   // which GTK places for it.
   GtkWidget* containerChild{nullptr};
@@ -326,14 +329,18 @@ void placeChildren(GtkWidget* widget, int width, int height) {
 }
 
 // The views of a surface GTK gave a size React Native has not heard of, which
-// wait for GTK to finish allocating the surface, and the views GTK places,
-// whose positions it reads then, as GTK moves a widget without allocating it
-// again.
+// wait for GTK to finish allocating the surface, the views GTK places, whose
+// positions it reads then, as GTK moves a widget without allocating it again,
+// and the views that hold a native child, whose natural size it measures
+// then, as what the child holds changes it without allocating the view.
 struct SurfaceSettling {
   // Each holds a reference.
   std::vector<GtkWidget*> views;
   // The mapped views GTK places. Each holds a reference.
   std::vector<GtkWidget*> placedViews;
+  // The mapped views React Native lays out that hold a native child, which
+  // GTK measures. Each holds a reference.
+  std::vector<GtkWidget*> measuredViews;
   // What views reported, by the root of their React Native surface, which
   // each holds a reference to, to commit together.
   std::vector<std::pair<GtkWidget*, std::vector<rngtk::SizedByGtkUpdate>>>
@@ -346,6 +353,9 @@ struct SurfaceSettling {
       g_object_unref(view);
     }
     for (GtkWidget* view : placedViews) {
+      g_object_unref(view);
+    }
+    for (GtkWidget* view : measuredViews) {
       g_object_unref(view);
     }
     for (auto& [root, updates] : reports) {
@@ -437,6 +447,32 @@ std::optional<facebook::react::Rect> placedFrame(GtkWidget* view) {
       .size = {.width = bounds.size.width, .height = bounds.size.height}};
 }
 
+// The natural size of the native child of a view React Native lays out, for
+// the view's width, inside the insets around the child.
+facebook::react::Size nativeChildNaturalSize(GtkWidget* view, int width) {
+  const auto* state = stateOf(view);
+  const auto& insets = state->nativeChildInsets;
+  return naturalSize(
+      state->nativeChild,
+      std::max(0, width - static_cast<int>(insets.left + insets.right)));
+}
+
+// Measures again the native child of a view React Native lays out, at the
+// width GTK allocated the view, as what the child holds may have changed
+// since without GTK allocating the view again. Returns whether that is new.
+bool updateNaturalSize(GtkWidget* view) {
+  auto* state = stateOf(view);
+  if (!state->sizedByGtk.natural || state->nativeChild == nullptr) {
+    return false;
+  }
+  const auto natural = nativeChildNaturalSize(view, gtk_widget_get_width(view));
+  if (natural == *state->sizedByGtk.natural) {
+    return false;
+  }
+  state->sizedByGtk.natural = natural;
+  return true;
+}
+
 // Reads where GTK placed a view it holds, which GTK may have moved without
 // allocating it again, and, for the widget a container holds in a view's
 // place, also its size, which no allocation of the view reports. Returns
@@ -477,6 +513,38 @@ void startPlacing(GtkWidget* view) {
   }
 }
 
+// Whether the view holds a native child GTK measures for React Native, which
+// lays the view out.
+bool isMeasuredByGtk(GtkWidget* view) {
+  const auto* state = stateOf(view);
+  return state->onSizedByGtk && state->nativeChild != nullptr &&
+      !isInNativeWidget(view);
+}
+
+// Has the surface's settling measure the view's native child, while the view
+// is mapped.
+void startMeasuring(GtkWidget* view) {
+  auto* state = stateOf(view);
+  if (!state->isMeasuredByGtk) {
+    state->isMeasuredByGtk = true;
+    settlingOf(view).measuredViews.push_back(GTK_WIDGET(g_object_ref(view)));
+  }
+}
+
+void stopMeasuring(GtkWidget* view) {
+  auto* state = stateOf(view);
+  if (!state->isMeasuredByGtk) {
+    return;
+  }
+  state->isMeasuredByGtk = false;
+  auto& measuredViews = settlingOf(view).measuredViews;
+  const auto measured = std::ranges::find(measuredViews, view);
+  if (measured != measuredViews.end()) {
+    measuredViews.erase(measured);
+    g_object_unref(view);
+  }
+}
+
 void stopPlacing(GtkWidget* view) {
   auto* state = stateOf(view);
   if (!state->isPlacedByGtk) {
@@ -512,6 +580,16 @@ void settleViews(
     for (GtkWidget* view : settling.placedViews) {
       auto* state = stateOf(view);
       if (!state->isSettling && updatePlacement(view)) {
+        state->isSettling = true;
+        views.push_back(GTK_WIDGET(g_object_ref(view)));
+      }
+    }
+    // What the last pass committed may have changed what a native child
+    // holds, as the rows of a list: React Native hears of the child's new
+    // size in this layout, rather than once GTK allocates the view again.
+    for (GtkWidget* view : settling.measuredViews) {
+      auto* state = stateOf(view);
+      if (!state->isSettling && updateNaturalSize(view)) {
         state->isSettling = true;
         views.push_back(GTK_WIDGET(g_object_ref(view)));
       }
@@ -604,12 +682,7 @@ bool updateSize(GtkWidget* widget, int width, int height) {
       size.allocated->height = static_cast<facebook::react::Float>(height);
     }
   } else if (state->nativeChild != nullptr) {
-    // Measured anew only when it asks for another size, which allocates the
-    // view again, as when its width changes.
-    const auto& insets = state->nativeChildInsets;
-    size.natural = naturalSize(
-        state->nativeChild,
-        std::max(0, width - static_cast<int>(insets.left + insets.right)));
+    size.natural = nativeChildNaturalSize(widget, width);
   }
   const bool changed = size != state->sizedByGtk;
   state->sizedByGtk = size;
@@ -710,14 +783,17 @@ void rngtk_view_snapshot(GtkWidget* widget, GtkSnapshot* snapshot) {
 void rngtk_view_map(GtkWidget* widget) {
   GTK_WIDGET_CLASS(rngtk_view_parent_class)->map(widget);
   updateChildrenAccessibilityHidden(widget);
-  // GTK places it while it is mapped.
+  // GTK places it while it is mapped, or measures its native child.
   if (isSizedByGtk(widget)) {
     startPlacing(widget);
+  } else if (isMeasuredByGtk(widget)) {
+    startMeasuring(widget);
   }
 }
 
 void rngtk_view_unmap(GtkWidget* widget) {
   stopPlacing(widget);
+  stopMeasuring(widget);
   GTK_WIDGET_CLASS(rngtk_view_parent_class)->unmap(widget);
 }
 
@@ -848,13 +924,17 @@ void setViewSizedByGtk(
   auto* state = stateOf(view);
   if (!onSize) {
     setViewSizedByGtkContainerChild(view, nullptr);
+    stopMeasuring(GTK_WIDGET(view));
   }
   state->onSizedByGtk = std::move(onSize);
   // So the next allocation reports what GTK says.
   state->sizedByGtk = {};
-  if (gtk_widget_get_mapped(GTK_WIDGET(view)) &&
-      isSizedByGtk(GTK_WIDGET(view))) {
-    startPlacing(GTK_WIDGET(view));
+  if (gtk_widget_get_mapped(GTK_WIDGET(view))) {
+    if (isSizedByGtk(GTK_WIDGET(view))) {
+      startPlacing(GTK_WIDGET(view));
+    } else if (isMeasuredByGtk(GTK_WIDGET(view))) {
+      startMeasuring(GTK_WIDGET(view));
+    }
   }
   gtk_widget_queue_resize(GTK_WIDGET(view));
 }
@@ -1276,6 +1356,13 @@ void setViewNativeChild(RngtkView* view, GtkWidget* child) {
   if (child != nullptr) {
     // Below the view's React children.
     gtk_widget_insert_after(child, GTK_WIDGET(view), nullptr);
+  }
+  if (gtk_widget_get_mapped(GTK_WIDGET(view))) {
+    if (isMeasuredByGtk(GTK_WIDGET(view))) {
+      startMeasuring(GTK_WIDGET(view));
+    } else {
+      stopMeasuring(GTK_WIDGET(view));
+    }
   }
 }
 

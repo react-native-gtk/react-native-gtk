@@ -1,0 +1,992 @@
+application "adwaita-tests" description="ListBox" [insensitive]
+  window "ListBox" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+              generic
+                generic [focusable]
+                  generic
+                    generic
+                      generic
+                        list [focusable]
+                          generic
+                            generic
+                              generic
+                                label "Chats"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Alice 0"
+                              label "Alice 0"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Bob 1"
+                              label "Bob 1"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Carol 2"
+                              label "Carol 2"
+                              label "See you"
+                          list item [focusable, focused, selected]
+                            generic
+                              generic
+                                image "Avatar of Dave 3"
+                              label "Dave 3"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Erin 4"
+                              label "Erin 4"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Frank 5"
+                              label "Frank 5"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Grace 6"
+                              label "Grace 6"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Heidi 7"
+                              label "Heidi 7"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Alice 8"
+                              label "Alice 8"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Bob 9"
+                              label "Bob 9"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Carol 10"
+                              label "Carol 10"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Dave 11"
+                              label "Dave 11"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Erin 12"
+                              label "Erin 12"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Frank 13"
+                              label "Frank 13"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Grace 14"
+                              label "Grace 14"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Heidi 15"
+                              label "Heidi 15"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Alice 16"
+                              label "Alice 16"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Bob 17"
+                              label "Bob 17"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Carol 18"
+                              label "Carol 18"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Dave 19"
+                              label "Dave 19"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Erin 20"
+                              label "Erin 20"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Frank 21"
+                              label "Frank 21"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Grace 22"
+                              label "Grace 22"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Heidi 23"
+                              label "Heidi 23"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Alice 24"
+                              label "Alice 24"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Bob 25"
+                              label "Bob 25"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Carol 26"
+                              label "Carol 26"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Dave 27"
+                              label "Dave 27"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Erin 28"
+                              label "Erin 28"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Frank 29"
+                              label "Frank 29"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Grace 30"
+                              label "Grace 30"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Heidi 31"
+                              label "Heidi 31"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Alice 32"
+                              label "Alice 32"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Bob 33"
+                              label "Bob 33"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Carol 34"
+                              label "Carol 34"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Dave 35"
+                              label "Dave 35"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Erin 36"
+                              label "Erin 36"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Frank 37"
+                              label "Frank 37"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Grace 38"
+                              label "Grace 38"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Heidi 39"
+                              label "Heidi 39"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Alice 40"
+                              label "Alice 40"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Bob 41"
+                              label "Bob 41"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Carol 42"
+                              label "Carol 42"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Dave 43"
+                              label "Dave 43"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Erin 44"
+                              label "Erin 44"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Frank 45"
+                              label "Frank 45"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Grace 46"
+                              label "Grace 46"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Heidi 47"
+                              label "Heidi 47"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Alice 48"
+                              label "Alice 48"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Bob 49"
+                              label "Bob 49"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Carol 50"
+                              label "Carol 50"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Dave 51"
+                              label "Dave 51"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Erin 52"
+                              label "Erin 52"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Frank 53"
+                              label "Frank 53"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Grace 54"
+                              label "Grace 54"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Heidi 55"
+                              label "Heidi 55"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Alice 56"
+                              label "Alice 56"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Bob 57"
+                              label "Bob 57"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Carol 58"
+                              label "Carol 58"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Dave 59"
+                              label "Dave 59"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Erin 60"
+                              label "Erin 60"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Frank 61"
+                              label "Frank 61"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Grace 62"
+                              label "Grace 62"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Heidi 63"
+                              label "Heidi 63"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Alice 64"
+                              label "Alice 64"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Bob 65"
+                              label "Bob 65"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Carol 66"
+                              label "Carol 66"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Dave 67"
+                              label "Dave 67"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Erin 68"
+                              label "Erin 68"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Frank 69"
+                              label "Frank 69"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Grace 70"
+                              label "Grace 70"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Heidi 71"
+                              label "Heidi 71"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Alice 72"
+                              label "Alice 72"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Bob 73"
+                              label "Bob 73"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Carol 74"
+                              label "Carol 74"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Dave 75"
+                              label "Dave 75"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Erin 76"
+                              label "Erin 76"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Frank 77"
+                              label "Frank 77"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Grace 78"
+                              label "Grace 78"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Heidi 79"
+                              label "Heidi 79"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Alice 80"
+                              label "Alice 80"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Bob 81"
+                              label "Bob 81"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Carol 82"
+                              label "Carol 82"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Dave 83"
+                              label "Dave 83"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Erin 84"
+                              label "Erin 84"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Frank 85"
+                              label "Frank 85"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Grace 86"
+                              label "Grace 86"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Heidi 87"
+                              label "Heidi 87"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Alice 88"
+                              label "Alice 88"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Bob 89"
+                              label "Bob 89"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Carol 90"
+                              label "Carol 90"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Dave 91"
+                              label "Dave 91"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Erin 92"
+                              label "Erin 92"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Frank 93"
+                              label "Frank 93"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Grace 94"
+                              label "Grace 94"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Heidi 95"
+                              label "Heidi 95"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Alice 96"
+                              label "Alice 96"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Bob 97"
+                              label "Bob 97"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Carol 98"
+                              label "Carol 98"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Dave 99"
+                              label "Dave 99"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Erin 100"
+                              label "Erin 100"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Frank 101"
+                              label "Frank 101"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Grace 102"
+                              label "Grace 102"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Heidi 103"
+                              label "Heidi 103"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Alice 104"
+                              label "Alice 104"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Bob 105"
+                              label "Bob 105"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Carol 106"
+                              label "Carol 106"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Dave 107"
+                              label "Dave 107"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Erin 108"
+                              label "Erin 108"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Frank 109"
+                              label "Frank 109"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Grace 110"
+                              label "Grace 110"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Heidi 111"
+                              label "Heidi 111"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Alice 112"
+                              label "Alice 112"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Bob 113"
+                              label "Bob 113"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Carol 114"
+                              label "Carol 114"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Dave 115"
+                              label "Dave 115"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Erin 116"
+                              label "Erin 116"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Frank 117"
+                              label "Frank 117"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Grace 118"
+                              label "Grace 118"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Heidi 119"
+                              label "Heidi 119"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Alice 120"
+                              label "Alice 120"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Bob 121"
+                              label "Bob 121"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Carol 122"
+                              label "Carol 122"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Dave 123"
+                              label "Dave 123"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Erin 124"
+                              label "Erin 124"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Frank 125"
+                              label "Frank 125"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Grace 126"
+                              label "Grace 126"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Heidi 127"
+                              label "Heidi 127"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Alice 128"
+                              label "Alice 128"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Bob 129"
+                              label "Bob 129"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Carol 130"
+                              label "Carol 130"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Dave 131"
+                              label "Dave 131"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Erin 132"
+                              label "Erin 132"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Frank 133"
+                              label "Frank 133"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Grace 134"
+                              label "Grace 134"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Heidi 135"
+                              label "Heidi 135"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Alice 136"
+                              label "Alice 136"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Bob 137"
+                              label "Bob 137"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Carol 138"
+                              label "Carol 138"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Dave 139"
+                              label "Dave 139"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Erin 140"
+                              label "Erin 140"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Frank 141"
+                              label "Frank 141"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Grace 142"
+                              label "Grace 142"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Heidi 143"
+                              label "Heidi 143"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Alice 144"
+                              label "Alice 144"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Bob 145"
+                              label "Bob 145"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Carol 146"
+                              label "Carol 146"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Dave 147"
+                              label "Dave 147"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Erin 148"
+                              label "Erin 148"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Frank 149"
+                              label "Frank 149"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Grace 150"
+                              label "Grace 150"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Heidi 151"
+                              label "Heidi 151"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Alice 152"
+                              label "Alice 152"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Bob 153"
+                              label "Bob 153"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Carol 154"
+                              label "Carol 154"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Dave 155"
+                              label "Dave 155"
+                              label "A longer message that wraps onto a second line here"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Erin 156"
+                              label "Erin 156"
+                              label "See you"
+                          list item [focusable]
+                            generic
+                              generic
+                                image "Avatar of Frank 157"
+                              label "Frank 157"
+                              label "See you"
+                          generic
+                            generic
+                          generic
+                            generic
+                              label "200 chats"
+                  scroll bar value=0 [0, 6064]
+                    generic value=0 [0, 6064]
+              generic
+                button "Scroll to 30" [focusable] actions=Click labelled-by="Scroll to 30"
+                  label "Scroll to 30" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Scroll to 30"
+              generic
+                button "Ignore selections" [focusable] actions=Click labelled-by="Ignore selections"
+                  label "Ignore selections" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Ignore selections"
+              label "Selected: 3"
+              label "Activated: 0, 3"
+              generic
+                list [focusable]
+                  list item [focusable]
+                    generic
+                      label "First"
+                  list item [focusable]
+                    generic
+                      label "Not activatable"
+                  list item [focusable]
+                    generic
+                      label "Third"

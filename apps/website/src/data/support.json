@@ -59,6 +59,12 @@
     "screenshot": "entries"
   },
   {
+    "name": "ListBox and ListBoxFlatList",
+    "status": "supported",
+    "notes": "`@react-native-gtk/gtk/list-box`: a real GtkListBox in the theme's navigation sidebar, rich list or boxed list style, whose rows a person selects and activates with the pointer and the keys, which assistive technologies read as a list; ListBoxFlatList is a FlatList of its rows",
+    "screenshot": "list-box-keys"
+  },
+  {
     "name": "StatusBar and Vibration",
     "status": "supported",
     "notes": "Do nothing, as a desktop has no status bar and nothing to vibrate, so apps that use them run unchanged"

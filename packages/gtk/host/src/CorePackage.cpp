@@ -7,6 +7,8 @@
 #include "components/ActivityIndicatorComponentView.h"
 #include "components/ButtonComponentView.h"
 #include "components/ImageComponentView.h"
+#include "components/ListBoxComponentView.h"
+#include "components/ListBoxRowComponentView.h"
 #include "components/ModalHostViewComponentView.h"
 #include "components/ParagraphComponentView.h"
 #include "components/ParagraphView.h"
@@ -276,6 +278,15 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
   registry.add<RawTextComponentDescriptor>();
   registry.add<ScrollViewComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ScrollViewComponentView>(view);
+  });
+  registry.add<ListBoxComponentDescriptor>([](RngtkView* view) {
+    return std::make_shared<ListBoxComponentView>(view);
+  });
+  registry.add<ListBoxRowComponentDescriptor>([](RngtkView* view) {
+    return std::make_shared<ListBoxRowComponentView>(view, /*spacer=*/false);
+  });
+  registry.add<ListBoxSpacerComponentDescriptor>([](RngtkView* view) {
+    return std::make_shared<ListBoxRowComponentView>(view, /*spacer=*/true);
   });
   registry.add<SlotComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<SlotComponentView>(view);
