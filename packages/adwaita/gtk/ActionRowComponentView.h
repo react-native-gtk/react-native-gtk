@@ -4,6 +4,7 @@
 
 #include <adwaita.h>
 #include <rngtk/ComponentView.h>
+#include <rngtk/HeldViews.h>
 #include <rngtk/Slot.h>
 
 #include <vector>
@@ -46,8 +47,8 @@ class ActionRowComponentView : public ComponentView {
   AdwActionRow* const row_;
   // The children, in order.
   std::vector<RngtkView*> children_;
-  PackedSlots prefixes_;
-  PackedSlots suffixes_;
+  HeldViews prefixes_;
+  HeldViews suffixes_;
   SizedByGtk sizedByGtk_{view_};
 };
 

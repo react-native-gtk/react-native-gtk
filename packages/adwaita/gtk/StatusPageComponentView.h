@@ -2,6 +2,7 @@
 
 #include <adwaita.h>
 #include <rngtk/ComponentView.h>
+#include <rngtk/HeldViews.h>
 
 namespace rngtk::adwaita {
 
@@ -22,10 +23,8 @@ class StatusPageComponentView : public ComponentView {
       const facebook::react::Props::Shared& oldProps) override;
 
  private:
-  void setChild(RngtkView* child);
-
   AdwStatusPage* const statusPage_;
-  RngtkView* child_{nullptr};
+  HeldView child_;
 };
 
 } // namespace rngtk::adwaita

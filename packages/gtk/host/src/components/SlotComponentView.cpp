@@ -32,4 +32,16 @@ std::optional<std::string> slotName(RngtkView* view) {
   return slot != nullptr ? std::optional(slot->name()) : std::nullopt;
 }
 
+std::vector<RngtkView*> slotsNamed(
+    const std::vector<RngtkView*>& children,
+    std::string_view name) {
+  std::vector<RngtkView*> slots;
+  for (RngtkView* child : children) {
+    if (slotName(child) == name) {
+      slots.push_back(child);
+    }
+  }
+  return slots;
+}
+
 } // namespace rngtk

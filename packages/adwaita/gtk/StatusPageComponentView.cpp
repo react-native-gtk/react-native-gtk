@@ -9,38 +9,35 @@ namespace rngtk::adwaita {
 using namespace facebook::react;
 
 StatusPageComponentView::StatusPageComponentView(RngtkView* view)
-    : ComponentView(view), statusPage_(ADW_STATUS_PAGE(adw_status_page_new())) {
+    : ComponentView(view),
+      statusPage_(ADW_STATUS_PAGE(adw_status_page_new())),
+      // As large as what it holds, which the status page centers below its
+      // text.
+      child_(
+          {.horizontal = GTK_ALIGN_CENTER, .vertical = GTK_ALIGN_CENTER},
+          [this](GtkWidget* child) {
+            adw_status_page_set_child(statusPage_, child);
+          }) {
   setViewNativeChild(view_, GTK_WIDGET(statusPage_));
 }
 
 StatusPageComponentView::~StatusPageComponentView() {
-  setChild(nullptr);
+  child_.set(nullptr);
   setViewNativeChild(view_, nullptr);
 }
 
 void StatusPageComponentView::mountChild(RngtkView* child, int /*index*/) {
-  if (slotName(child) != "child" || child_ != nullptr) {
+  if (slotName(child) != "child" || child_.get() != nullptr) {
     LOG(WARNING) << "A StatusPage's child must be its one slot";
     return;
   }
-  setChild(child);
+  child_.set(child);
 }
 
 void StatusPageComponentView::unmountChild(RngtkView* child, int /*index*/) {
-  if (child == child_) {
-    setChild(nullptr);
+  if (child == child_.get()) {
+    child_.set(nullptr);
   }
-}
-
-void StatusPageComponentView::setChild(RngtkView* child) {
-  child_ = child;
-  // As large as what it holds, which the status page centers below its text.
-  if (child_ != nullptr) {
-    gtk_widget_set_halign(GTK_WIDGET(child_), GTK_ALIGN_CENTER);
-    gtk_widget_set_valign(GTK_WIDGET(child_), GTK_ALIGN_CENTER);
-  }
-  adw_status_page_set_child(
-      statusPage_, child_ != nullptr ? GTK_WIDGET(child_) : nullptr);
 }
 
 void StatusPageComponentView::updateProps(

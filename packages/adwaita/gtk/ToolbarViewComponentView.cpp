@@ -37,18 +37,50 @@ bool isContent(RngtkView* child) {
   return slotName(child) == "content";
 }
 
+// Those of `views` that `held` does not hold.
+std::vector<RngtkView*> notHeldBy(
+    std::vector<RngtkView*> views,
+    const HeldViews& held) {
+  std::erase_if(views, [&](RngtkView* view) {
+    return std::ranges::find(held.get(), view) != held.get().end();
+  });
+  return views;
+}
+
 } // namespace
 
 ToolbarViewComponentView::ToolbarViewComponentView(RngtkView* view)
     : ComponentView(view),
-      toolbarView_(ADW_TOOLBAR_VIEW(adw_toolbar_view_new())) {
+      toolbarView_(ADW_TOOLBAR_VIEW(adw_toolbar_view_new())),
+      topBars_(
+          HeldViews::Adds::Last,
+          {},
+          [this](GtkWidget* bar) {
+            adw_toolbar_view_add_top_bar(toolbarView_, bar);
+          },
+          [this](GtkWidget* bar) {
+            adw_toolbar_view_remove(toolbarView_, bar);
+          }),
+      bottomBars_(
+          HeldViews::Adds::Last,
+          {},
+          [this](GtkWidget* bar) {
+            adw_toolbar_view_add_bottom_bar(toolbarView_, bar);
+          },
+          [this](GtkWidget* bar) {
+            adw_toolbar_view_remove(toolbarView_, bar);
+          }),
+      // GTK fills it between the bars.
+      content_({}, [this](GtkWidget* content) {
+        adw_toolbar_view_set_content(toolbarView_, content);
+      }) {
   setViewNativeChild(view_, GTK_WIDGET(toolbarView_));
 }
 
 ToolbarViewComponentView::~ToolbarViewComponentView() {
-  for (const auto& [child, part] : placement_) {
-    remove(child, part);
-  }
+  topBars_.set({});
+  bottomBars_.set({});
+  content_.set(nullptr);
   setViewNativeChild(view_, nullptr);
 }
 
@@ -77,46 +109,15 @@ void ToolbarViewComponentView::updateProps(
 
 void ToolbarViewComponentView::placeChildren() {
   const auto content = std::ranges::find_if(children_, isContent);
-  Placement placement;
-  for (auto child = children_.begin(); child != children_.end(); ++child) {
-    placement.emplace_back(
-        *child,
-        child < content        ? Part::TopBar
-            : child == content ? Part::Content
-                               : Part::BottomBar);
-  }
-  if (placement == placement_) {
-    return;
-  }
-  for (const auto& [child, part] : placement_) {
-    remove(child, part);
-  }
-  for (const auto& [child, part] : placement) {
-    place(child, part);
-  }
-  placement_ = std::move(placement);
-}
-
-void ToolbarViewComponentView::place(RngtkView* child, Part part) {
-  switch (part) {
-    case Part::TopBar:
-      adw_toolbar_view_add_top_bar(toolbarView_, GTK_WIDGET(child));
-      break;
-    case Part::Content:
-      adw_toolbar_view_set_content(toolbarView_, GTK_WIDGET(child));
-      break;
-    case Part::BottomBar:
-      adw_toolbar_view_add_bottom_bar(toolbarView_, GTK_WIDGET(child));
-      break;
-  }
-}
-
-void ToolbarViewComponentView::remove(RngtkView* child, Part part) {
-  if (part == Part::Content) {
-    adw_toolbar_view_set_content(toolbarView_, nullptr);
-  } else {
-    adw_toolbar_view_remove(toolbarView_, GTK_WIDGET(child));
-  }
+  std::vector<RngtkView*> topBars(children_.begin(), content);
+  std::vector<RngtkView*> bottomBars(
+      content != children_.end() ? content + 1 : content, children_.end());
+  // A bar that moves from the top to the bottom, or back, as the content
+  // comes or goes, leaves the one before it joins the other.
+  topBars_.set(notHeldBy(topBars, bottomBars_));
+  bottomBars_.set(std::move(bottomBars));
+  topBars_.set(std::move(topBars));
+  content_.set(content != children_.end() ? *content : nullptr);
 }
 
 } // namespace rngtk::adwaita

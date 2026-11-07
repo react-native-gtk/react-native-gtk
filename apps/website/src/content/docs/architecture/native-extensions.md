@@ -198,12 +198,14 @@ for its own widgets, by two rules (`<rngtk/SizedByGtk.h>`):
   content a GTK widget
   holds goes in a slot (`Slot` from `@react-native-gtk/gtk/slot`), which the container puts
   where its name says (`slotName` from `<rngtk/Slot.h>`), as a header bar puts its `start`,
-  `end` and `title`, and which it aligns as GTK's containers align their children, while it
-  holds it: the host fills it again once it lets it go. Where a container holds many in one
-  place, each is a slot of its own (`Slots`), which the container adds with its widget's own
-  call, as a header bar packs each of its start's, so the theme spaces them: `PackedSlots`
-  keeps them in React's order, given that call and whether it adds a slot after the others or
-  before them. Along an
+  `end` and `title`. The container holds each view so with its widget's own calls, through
+  `<rngtk/HeldViews.h>`, which aligns it as GTK's containers align their children, while it
+  holds it: the host fills it again once it lets it go. `HeldView` holds one in one place, given
+  the call that sets it, as a status page's child; `HeldViews` holds many, as a header bar's
+  start, given the calls that add and remove one, and whether adding puts it after the others
+  or before them: it keeps them in React's order, and the keyboard focus in one that moves.
+  Where a container holds many in one place, each is a slot of its own (`Slots`), so the theme
+  spaces them. Along an
   axis the container fills it on (`GTK_ALIGN_FILL`, or `GTK_ALIGN_BASELINE_FILL`), it asks for no size and takes what GTK
   allocates it, which React Native lays it out at; along the others, it asks for the size of
   what it holds, which React Native lays out for the size it has across. A header bar centers

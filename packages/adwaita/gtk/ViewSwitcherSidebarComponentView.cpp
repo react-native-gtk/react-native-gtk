@@ -12,18 +12,33 @@ namespace rngtk::adwaita {
 
 using namespace facebook::react;
 
+namespace {
+
+// As wide as the sidebar gives it, and as tall as what it holds.
+constexpr HeldAlignment kSlotAlignment{.vertical = GTK_ALIGN_START};
+
+} // namespace
+
 ViewSwitcherSidebarComponentView::ViewSwitcherSidebarComponentView(
     RngtkView* view)
     : ComponentView(view),
-      sidebar_(ADW_VIEW_SWITCHER_SIDEBAR(adw_view_switcher_sidebar_new())) {
+      sidebar_(ADW_VIEW_SWITCHER_SIDEBAR(adw_view_switcher_sidebar_new())),
+      prefix_(
+          kSlotAlignment,
+          [this](GtkWidget* prefix) {
+            adw_view_switcher_sidebar_set_prefix(sidebar_, prefix);
+          }),
+      suffix_(kSlotAlignment, [this](GtkWidget* suffix) {
+        adw_view_switcher_sidebar_set_suffix(sidebar_, suffix);
+      }) {
   g_signal_connect(sidebar_, "activated", G_CALLBACK(onActivated), this);
   setViewNativeChild(view_, GTK_WIDGET(sidebar_));
 }
 
 ViewSwitcherSidebarComponentView::~ViewSwitcherSidebarComponentView() {
   g_signal_handlers_disconnect_by_data(sidebar_, this);
-  setPrefix(nullptr);
-  setSuffix(nullptr);
+  prefix_.set(nullptr);
+  suffix_.set(nullptr);
   setViewNativeChild(view_, nullptr);
 }
 
@@ -32,9 +47,9 @@ void ViewSwitcherSidebarComponentView::mountChild(
     int /*index*/) {
   const auto slot = slotName(child);
   if (slot == "prefix") {
-    setPrefix(child);
+    prefix_.set(child);
   } else if (slot == "suffix") {
-    setSuffix(child);
+    suffix_.set(child);
   } else {
     LOG(WARNING) << "A ViewSwitcherSidebar's children must be its slots";
   }
@@ -43,31 +58,10 @@ void ViewSwitcherSidebarComponentView::mountChild(
 void ViewSwitcherSidebarComponentView::unmountChild(
     RngtkView* child,
     int /*index*/) {
-  if (child == prefix_) {
-    setPrefix(nullptr);
-  } else if (child == suffix_) {
-    setSuffix(nullptr);
-  }
-}
-
-void ViewSwitcherSidebarComponentView::setPrefix(RngtkView* prefix) {
-  align(prefix);
-  prefix_ = prefix;
-  adw_view_switcher_sidebar_set_prefix(
-      sidebar_, prefix != nullptr ? GTK_WIDGET(prefix) : nullptr);
-}
-
-void ViewSwitcherSidebarComponentView::setSuffix(RngtkView* suffix) {
-  align(suffix);
-  suffix_ = suffix;
-  adw_view_switcher_sidebar_set_suffix(
-      sidebar_, suffix != nullptr ? GTK_WIDGET(suffix) : nullptr);
-}
-
-void ViewSwitcherSidebarComponentView::align(RngtkView* slot) {
-  // As wide as the sidebar gives it, and as tall as what it holds.
-  if (slot != nullptr) {
-    gtk_widget_set_valign(GTK_WIDGET(slot), GTK_ALIGN_START);
+  if (child == prefix_.get()) {
+    prefix_.set(nullptr);
+  } else if (child == suffix_.get()) {
+    suffix_.set(nullptr);
   }
 }
 

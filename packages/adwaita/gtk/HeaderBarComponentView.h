@@ -3,7 +3,7 @@
 #include "HeaderBarShadowNode.h"
 
 #include <rngtk/ComponentView.h>
-#include <rngtk/Slot.h>
+#include <rngtk/HeldViews.h>
 
 #include <vector>
 
@@ -46,9 +46,9 @@ class HeaderBarComponentView : public ComponentView {
   bool hasTitle_{false};
   // The children, in order.
   std::vector<RngtkView*> children_;
-  PackedSlots start_;
-  PackedSlots end_;
-  RngtkView* titleWidget_{nullptr};
+  HeldViews start_;
+  HeldViews end_;
+  HeldView title_;
   SizedByGtk sizedByGtk_{view_};
 };
 

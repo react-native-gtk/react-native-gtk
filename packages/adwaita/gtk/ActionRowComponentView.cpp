@@ -11,10 +11,9 @@ using namespace facebook::react;
 namespace {
 
 // As large as what it holds: GTK would stretch it to the row's height.
-void alignSide(GtkWidget* slot) {
-  gtk_widget_set_halign(slot, GTK_ALIGN_START);
-  gtk_widget_set_valign(slot, GTK_ALIGN_CENTER);
-}
+constexpr HeldAlignment kSideAlignment{
+    .horizontal = GTK_ALIGN_START,
+    .vertical = GTK_ALIGN_CENTER};
 
 } // namespace
 
@@ -22,18 +21,14 @@ ActionRowComponentView::ActionRowComponentView(RngtkView* view)
     : ComponentView(view),
       row_(ADW_ACTION_ROW(g_object_ref_sink(adw_action_row_new()))),
       prefixes_(
-          PackedSlots::Adds::First,
-          [this](GtkWidget* slot) {
-            alignSide(slot);
-            adw_action_row_add_prefix(row_, slot);
-          },
+          HeldViews::Adds::First,
+          kSideAlignment,
+          [this](GtkWidget* slot) { adw_action_row_add_prefix(row_, slot); },
           [this](GtkWidget* slot) { adw_action_row_remove(row_, slot); }),
       suffixes_(
-          PackedSlots::Adds::Last,
-          [this](GtkWidget* slot) {
-            alignSide(slot);
-            adw_action_row_add_suffix(row_, slot);
-          },
+          HeldViews::Adds::Last,
+          kSideAlignment,
+          [this](GtkWidget* slot) { adw_action_row_add_suffix(row_, slot); },
           [this](GtkWidget* slot) { adw_action_row_remove(row_, slot); }) {
   // Its title and subtitle are the app's text, not Pango markup.
   adw_preferences_row_set_use_markup(ADW_PREFERENCES_ROW(row_), FALSE);
@@ -89,9 +84,7 @@ void ActionRowComponentView::updateState(
   sizedByGtk_.updateState(state);
 }
 
-void ActionRowComponentView::onActivated(
-    AdwActionRow* /*row*/,
-    gpointer self) {
+void ActionRowComponentView::onActivated(AdwActionRow* /*row*/, gpointer self) {
   auto* rowView = static_cast<ActionRowComponentView*>(self);
   if (const auto* emitter =
           rowView->eventEmitterAs<AdwActionRowEventEmitter>()) {

@@ -2,8 +2,8 @@
 
 #include <adwaita.h>
 #include <rngtk/ComponentView.h>
+#include <rngtk/HeldViews.h>
 
-#include <utility>
 #include <vector>
 
 namespace rngtk::adwaita {
@@ -26,19 +26,15 @@ class ToolbarViewComponentView : public ComponentView {
       const facebook::react::Props::Shared& oldProps) override;
 
  private:
-  enum class Part { TopBar, Content, BottomBar };
-  using Placement = std::vector<std::pair<RngtkView*, Part>>;
-
-  // Puts the children where they go, moving them only when that changes.
+  // Holds the children where they go, moving only those whose places change.
   void placeChildren();
-  void place(RngtkView* child, Part part);
-  void remove(RngtkView* child, Part part);
 
   AdwToolbarView* toolbarView_;
   // The React children, in order.
   std::vector<RngtkView*> children_;
-  // Where they are in the toolbar view.
-  Placement placement_;
+  HeldViews topBars_;
+  HeldViews bottomBars_;
+  HeldView content_;
 };
 
 } // namespace rngtk::adwaita

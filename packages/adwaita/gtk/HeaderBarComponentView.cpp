@@ -13,10 +13,9 @@ using namespace facebook::react;
 namespace {
 
 // As large as what it holds: GTK would stretch it to the header bar's height.
-void alignSide(GtkWidget* slot) {
-  gtk_widget_set_halign(slot, GTK_ALIGN_START);
-  gtk_widget_set_valign(slot, GTK_ALIGN_CENTER);
-}
+constexpr HeldAlignment kSideAlignment{
+    .horizontal = GTK_ALIGN_START,
+    .vertical = GTK_ALIGN_CENTER};
 
 } // namespace
 
@@ -25,25 +24,30 @@ HeaderBarComponentView::HeaderBarComponentView(RngtkView* view)
       headerBar_(adw_header_bar_new()),
       windowTitle_(GTK_WIDGET(g_object_ref_sink(adw_window_title_new("", "")))),
       start_(
-          PackedSlots::Adds::Last,
+          HeldViews::Adds::Last,
+          kSideAlignment,
           [this](GtkWidget* slot) {
-            alignSide(slot);
             adw_header_bar_pack_start(ADW_HEADER_BAR(headerBar_), slot);
           },
           [this](GtkWidget* slot) { remove(slot); }),
       end_(
-          PackedSlots::Adds::First,
+          HeldViews::Adds::First,
+          kSideAlignment,
           [this](GtkWidget* slot) {
-            alignSide(slot);
             adw_header_bar_pack_end(ADW_HEADER_BAR(headerBar_), slot);
           },
-          [this](GtkWidget* slot) { remove(slot); }) {
+          [this](GtkWidget* slot) { remove(slot); }),
+      // As large as what it holds: GTK would stretch it across the header bar.
+      title_(
+          {.horizontal = GTK_ALIGN_CENTER, .vertical = GTK_ALIGN_CENTER},
+          [this](GtkWidget* /*slot*/) { updateTitleWidget(); }) {
   setViewNativeChild(view_, headerBar_);
 }
 
 HeaderBarComponentView::~HeaderBarComponentView() {
   start_.set({});
   end_.set({});
+  title_.set(nullptr);
   adw_header_bar_set_title_widget(ADW_HEADER_BAR(headerBar_), nullptr);
   setViewNativeChild(view_, nullptr);
   g_object_unref(windowTitle_);
@@ -60,11 +64,7 @@ void HeaderBarComponentView::mountChild(RngtkView* child, int index) {
           std::clamp(index, 0, static_cast<int>(children_.size())),
       child);
   if (slot == "title") {
-    // As large as what it holds: GTK would stretch it across the header bar.
-    gtk_widget_set_halign(GTK_WIDGET(child), GTK_ALIGN_CENTER);
-    gtk_widget_set_valign(GTK_WIDGET(child), GTK_ALIGN_CENTER);
-    titleWidget_ = child;
-    updateTitleWidget();
+    title_.set(child);
     return;
   }
   pack();
@@ -72,9 +72,8 @@ void HeaderBarComponentView::mountChild(RngtkView* child, int index) {
 
 void HeaderBarComponentView::unmountChild(RngtkView* child, int /*index*/) {
   std::erase(children_, child);
-  if (child == titleWidget_) {
-    titleWidget_ = nullptr;
-    updateTitleWidget();
+  if (child == title_.get()) {
+    title_.set(nullptr);
     return;
   }
   pack();
@@ -107,7 +106,7 @@ void HeaderBarComponentView::updateProps(
 }
 
 void HeaderBarComponentView::updateTitleWidget() {
-  GtkWidget* titleWidget = titleWidget_ != nullptr ? GTK_WIDGET(titleWidget_)
+  GtkWidget* titleWidget = title_.get() != nullptr ? GTK_WIDGET(title_.get())
       : hasTitle_                                  ? windowTitle_
                                                    : nullptr;
   auto* headerBar = ADW_HEADER_BAR(headerBar_);

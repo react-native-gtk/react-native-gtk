@@ -92,7 +92,11 @@ ListBoxRowComponentView::ListBoxRowComponentView(RngtkView* view, bool spacer)
       row_(GTK_LIST_BOX_ROW(g_object_ref_sink(
           spacer ? g_object_new(rngtk_list_box_spacer_get_type(), nullptr)
                  : gtk_list_box_row_new()))),
-      spacer_(spacer) {
+      spacer_(spacer),
+      // As wide as the row; as tall as what it holds, which the row centers.
+      child_({.vertical = GTK_ALIGN_CENTER}, [this](GtkWidget* child) {
+        gtk_list_box_row_set_child(row_, child);
+      }) {
   sizedByGtk_.setContainerChild(GTK_WIDGET(row_));
   if (!spacer_) {
     focusController_ = gtk_event_controller_focus_new();
@@ -102,7 +106,7 @@ ListBoxRowComponentView::ListBoxRowComponentView(RngtkView* view, bool spacer)
 }
 
 ListBoxRowComponentView::~ListBoxRowComponentView() {
-  setChild(nullptr);
+  child_.set(nullptr);
   sizedByGtk_.setContainerChild(nullptr);
   if (focusController_ != nullptr) {
     g_signal_handlers_disconnect_by_data(focusController_, this);
@@ -111,28 +115,16 @@ ListBoxRowComponentView::~ListBoxRowComponentView() {
 }
 
 void ListBoxRowComponentView::mountChild(RngtkView* child, int /*index*/) {
-  if (slotName(child) != "child" || child_ != nullptr) {
+  if (slotName(child) != "child" || child_.get() != nullptr) {
     LOG(WARNING) << "A ListBoxRow's child must be its one slot";
     return;
   }
-  setChild(child);
+  child_.set(child);
 }
 
 void ListBoxRowComponentView::unmountChild(RngtkView* child, int /*index*/) {
-  if (child == child_) {
-    setChild(nullptr);
-  }
-}
-
-void ListBoxRowComponentView::setChild(RngtkView* child) {
-  if (child_ != nullptr) {
-    gtk_list_box_row_set_child(row_, nullptr);
-  }
-  child_ = child;
-  if (child_ != nullptr) {
-    // As wide as the row; as tall as what it holds, which the row centers.
-    gtk_widget_set_valign(GTK_WIDGET(child_), GTK_ALIGN_CENTER);
-    gtk_list_box_row_set_child(row_, GTK_WIDGET(child_));
+  if (child == child_.get()) {
+    child_.set(nullptr);
   }
 }
 

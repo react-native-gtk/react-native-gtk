@@ -4,6 +4,7 @@
 #include <react/renderer/components/view/ViewEventEmitter.h>
 #include <react/renderer/components/view/ViewProps.h>
 #include <rngtk/ComponentView.h>
+#include <rngtk/HeldViews.h>
 #include <rngtk/SizedByGtk.h>
 
 namespace rngtk {
@@ -90,7 +91,6 @@ class ListBoxRowComponentView : public ComponentView {
       const facebook::react::State::Shared& oldState) override;
 
  private:
-  void setChild(RngtkView* child);
   static void onFocusEnter(GtkEventControllerFocus* controller, gpointer self);
 
   // A reference.
@@ -98,7 +98,7 @@ class ListBoxRowComponentView : public ComponentView {
   const bool spacer_;
   // Which the row holds, for a row that is not a spacer.
   GtkEventController* focusController_{nullptr};
-  RngtkView* child_{nullptr};
+  HeldView child_;
   bool selectedByProps_{false};
   // What it reported last.
   float offset_{-1};

@@ -1045,6 +1045,14 @@ const SCENARIOS: Scenario[] = [
     click: '632,23;632,20',
     app: 'adwaita',
   },
+  // The content's button, with the keyboard focus, adds the second bar, which
+  // moves the content and leaves it the focus: Enter again removes it.
+  {
+    name: 'adwaita-toolbar-bars-focus',
+    screen: 'ToolbarBars',
+    focus: 'next;next;activate;activate',
+    app: 'adwaita',
+  },
   // A navigation view: its first page, then the second, which the first's
   // button pushes, hiding the first from assistive technologies.
   {

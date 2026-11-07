@@ -2,6 +2,7 @@
 
 #include <adwaita.h>
 #include <rngtk/ComponentView.h>
+#include <rngtk/HeldViews.h>
 
 #include <string>
 
@@ -30,18 +31,13 @@ class ViewSwitcherSidebarComponentView : public ComponentView,
 
  private:
   void updateStack();
-  // Null empties it.
-  void setPrefix(RngtkView* prefix);
-  void setSuffix(RngtkView* suffix);
-  // Aligns a slot as the sidebar fills it.
-  static void align(RngtkView* slot);
 
   static void onActivated(AdwViewSwitcherSidebar* sidebar, gpointer self);
 
   AdwViewSwitcherSidebar* const sidebar_;
   std::string stack_;
-  RngtkView* prefix_{nullptr};
-  RngtkView* suffix_{nullptr};
+  HeldView prefix_;
+  HeldView suffix_;
 };
 
 } // namespace rngtk::adwaita
