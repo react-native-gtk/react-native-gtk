@@ -3,7 +3,9 @@
 #include "input/SurfaceTouchHandler.h"
 #include "mounting/ComponentViewFactory.h"
 #include "mounting/ComponentViewRegistry.h"
+#include "mounting/SurfaceSettling.h"
 #include "mounting/ViewAccessibility.h"
+#include "mounting/ViewHitTesting.h"
 #include "mounting/ViewWidget.h"
 
 #include <gtk/gtk.h>

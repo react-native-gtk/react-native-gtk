@@ -118,8 +118,10 @@ add_library(rngtk_host STATIC
   src/mounting/GtkSchedulerDelegate.cpp
   src/mounting/HeldViews.cpp
   src/mounting/SizedByGtk.cpp
+  src/mounting/SurfaceSettling.cpp
   src/mounting/ViewAccessibility.cpp
   src/mounting/ViewDrawing.cpp
+  src/mounting/ViewHitTesting.cpp
   src/mounting/ViewPropsConversions.cpp
   src/mounting/ViewWidget.cpp
   src/mounting/WidgetStyle.cpp

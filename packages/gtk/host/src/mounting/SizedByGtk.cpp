@@ -1,6 +1,6 @@
 #include <rngtk/SizedByGtk.h>
 
-#include "mounting/ViewWidget.h"
+#include "mounting/SurfaceSettling.h"
 
 namespace rngtk {
 

@@ -228,8 +228,8 @@ shows rather than from its widget, as a video from its natural size, has a shado
 (codegen's `interfaceOnly`) whose `measureContent` reads a size from its state, as React
 Native's own do.
 
-GTK and React Native agree on sizes and positions as the surface settles, in the frame GTK
-gives one, before it paints. While GTK allocates, a view GTK sizes, or a surface's root, only
+GTK and React Native agree on sizes and positions as the surface settles
+(`SurfaceSettling.cpp`), in the frame GTK gives one, before it paints. While GTK allocates, a view GTK sizes, or a surface's root, only
 keeps its new size, and leaves its children unplaced. GTK moves a widget without allocating it
 again when its size stays, so once GTK has allocated the surface (`GdkSurface::layout`), the
 host also reads where each view GTK places is. The views with a new size or position report it
