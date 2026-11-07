@@ -55,12 +55,17 @@ committing it: a reference that shows a bug makes the bug the expected result.
 ## Benchmarks
 
 `apps/benchmarks` is an app that measures a release build: startup, memory, mounting many views,
-idle CPU, and scrolling a long list, with and without images. It needs a release build:
+idle CPU, and scrolling a long list, with and without images. Its Adwaita app, in
+`apps/benchmarks/adwaita`, mounts and resizes a settings page of action rows with switches, built
+with libadwaita's widgets and again in plain views: what it takes for GTK's layout and React
+Native's to agree, as the surface settles, is the difference. It resizes the window on each frame,
+under Weston's desktop shell, as a person dragging its edge does. It needs a release build:
 
 ```sh
 cmake -S . -B build/release -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release
 cmake --build build/release
 node apps/benchmarks/run.mts --renderer=cairo
+node apps/benchmarks/run.mts --only=settings   # the Adwaita app's
 ```
 
 It runs headless, so its frame times are not a GPU's or a real display's. Use it to compare builds.

@@ -1,0 +1,5 @@
+{
+  "name": "AdwaitaBenchmarks",
+  "displayName": "Adwaita Benchmarks",
+  "gtk": {"window": {"width": 800, "height": 600, "minimumWidth": 360, "minimumHeight": 294}}
+}

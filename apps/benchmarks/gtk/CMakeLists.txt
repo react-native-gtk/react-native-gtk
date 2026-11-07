@@ -16,4 +16,4 @@ execute_process(
   COMMAND_ERROR_IS_FATAL ANY)
 include("${CMAKE_CURRENT_BINARY_DIR}/autolinking/autolinking.cmake")
 
-rngtk_add_app(benchmarks main.cpp)
+rngtk_add_app(benchmarks main.cpp Benchmark.cpp)

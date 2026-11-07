@@ -2,7 +2,8 @@
 # from its gtk/ project as any app's is, with the native packages
 # `react-native autolink-gtk` links: the playground, an Adwaita app, and the
 # tests' apps, one with the tests' native package and one with the Adwaita
-# package, and the benchmarks. Build it with Clang:
+# package, and the benchmarks' apps, one with the Adwaita package. Build it with
+# Clang:
 #
 #   cmake -S . -B build/host -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
 
@@ -15,3 +16,4 @@ add_subdirectory(apps/tests/gtk tests)
 add_subdirectory(apps/tests/adwaita/gtk tests-adwaita)
 add_subdirectory(apps/tests/weston-input tests-input)
 add_subdirectory(apps/benchmarks/gtk benchmarks)
+add_subdirectory(apps/benchmarks/adwaita/gtk benchmarks-adwaita)

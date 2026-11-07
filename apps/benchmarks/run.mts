@@ -1,6 +1,9 @@
 /**
  * Measures a release build: startup, memory, the time to mount many views, idle
  * CPU and scrolling a long list, each in a new process, in a headless Weston.
+ * The benchmarks' Adwaita app (adwaita/) mounts and resizes a settings page,
+ * with libadwaita's widgets and in plain views, which says what GTK's and React
+ * Native's layouts agreeing costs.
  *
  * Usage: node apps/benchmarks/run.mts [--build=DIR] [--runs=N] [--only=TEXT]
  *        [--scroll=MS] [--renderer=NAME]
@@ -9,6 +12,7 @@
  * --runs      How many times to run each scenario; the median is shown (default 3).
  * --only      Runs the scenarios whose names have this in them.
  * --scroll    How long to scroll the long list, in milliseconds (default 5000).
+ * --resize    How long to resize the window, in milliseconds (default 5000).
  * --renderer  GSK_RENDERER (default: vulkan, on Mesa's software driver, as the
  *             screenshot tests). Headless, so frame times are not a GPU's or a
  *             real display's: only --session's say what a person sees.
@@ -28,12 +32,27 @@ const option = (name: string, fallback: string) =>
 
 type Scenario = {
   name: string;
-  kind: 'empty' | 'views' | 'text' | 'icons' | 'list' | 'imageList';
+  // The app it runs in: this one, or the Adwaita one.
+  app?: 'adwaita';
+  kind:
+    | 'empty'
+    | 'views'
+    | 'text'
+    | 'icons'
+    | 'list'
+    | 'imageList'
+    | 'settingsWidgets'
+    | 'settingsViews';
   count: number;
+  // What it does once mounted, for how long, recording each frame: the app
+  // scrolls, or resizes its window on each frame, under Weston's desktop
+  // shell, where the window has a size of its own.
   scrollMs?: number;
+  resizeMs?: number;
 };
 
 const LONG_SCROLL_MS = Number(option('scroll', '5000'));
+const RESIZE_MS = Number(option('resize', '5000'));
 
 const ALL_SCENARIOS: Scenario[] = [
   {name: 'empty', kind: 'empty', count: 0},
@@ -49,6 +68,24 @@ const ALL_SCENARIOS: Scenario[] = [
     kind: 'imageList',
     count: 10000,
     scrollMs: LONG_SCROLL_MS,
+  },
+  {name: 'settings of 50 rows, libadwaita', app: 'adwaita', kind: 'settingsWidgets', count: 50},
+  {name: 'settings of 50 rows, plain views', app: 'adwaita', kind: 'settingsViews', count: 50},
+  {name: 'settings of 500 rows, libadwaita', app: 'adwaita', kind: 'settingsWidgets', count: 500},
+  {name: 'settings of 500 rows, plain views', app: 'adwaita', kind: 'settingsViews', count: 500},
+  {
+    name: 'resizing settings of 50 rows, libadwaita',
+    app: 'adwaita',
+    kind: 'settingsWidgets',
+    count: 50,
+    resizeMs: RESIZE_MS,
+  },
+  {
+    name: 'resizing settings of 50 rows, plain views',
+    app: 'adwaita',
+    kind: 'settingsViews',
+    count: 50,
+    resizeMs: RESIZE_MS,
   },
 ];
 
@@ -183,13 +220,13 @@ function runScenario(
       stdio: 'ignore',
     });
     const pid = app.pid as number;
-    const timeout = setTimeout(
-      () => {
-        app.kill('SIGKILL');
-        reject(new Error(`${scenario.name} did not finish`));
-      },
-      120_000 + (scenario.scrollMs ?? 0),
-    );
+    const action =
+      scenario.scrollMs != null ? 'scroll' : scenario.resizeMs != null ? 'resize' : 'none';
+    const actionMs = scenario.scrollMs ?? scenario.resizeMs ?? 0;
+    const timeout = setTimeout(() => {
+      app.kill('SIGKILL');
+      reject(new Error(`${scenario.name} did not finish`));
+    }, 120_000 + actionMs);
     const server = http.createServer((request, response) => {
       let body = '';
       request.on('data', chunk => (body += chunk));
@@ -216,19 +253,19 @@ function runScenario(
           const before = total(threadCpu(pid));
           await pause(IDLE_MS);
           result.idleCpuPercent = ((total(threadCpu(pid)) - before) / IDLE_MS) * 100;
-          if (scenario.scrollMs != null) {
-            scrollBefore = threadCpu(pid);
+          if (action !== 'none') {
+            actionBefore = threadCpu(pid);
             app.kill('SIGUSR1');
           }
-          reply({scrollMs: scenario.scrollMs ?? 0});
+          reply({action, actionMs});
         } else if (request.url === '/done') {
-          if (scenario.scrollMs != null) {
+          if (action !== 'none') {
             app.kill('SIGUSR2');
             const after = threadCpu(pid);
             for (const [name, cpu] of Object.entries(after)) {
-              if ((cpu - (scrollBefore[name] ?? 0)) / scenario.scrollMs > 0.02) {
-                result[`scrollCpu ${name}`] =
-                  ((cpu - (scrollBefore[name] ?? 0)) / scenario.scrollMs) * 100;
+              if ((cpu - (actionBefore[name] ?? 0)) / actionMs > 0.02) {
+                result[`${action}Cpu ${name}`] =
+                  ((cpu - (actionBefore[name] ?? 0)) / actionMs) * 100;
               }
             }
             // The app waits for the compositor's last reports before it saves.
@@ -254,7 +291,7 @@ function runScenario(
         }
       });
     });
-    let scrollBefore: Record<string, number> = {};
+    let actionBefore: Record<string, number> = {};
     let renderedAt = 0;
     server.listen(PORT, '127.0.0.1');
     app.on('exit', code => {
@@ -269,25 +306,36 @@ async function main() {
   const build = path.resolve(ROOT, option('build', 'build/release'));
   const runs = Number(option('runs', '3'));
   const renderer = option('renderer', 'vulkan');
-  const executable = path.join(build, 'benchmarks/bin/benchmarks');
+  const executables = {
+    main: path.join(build, 'benchmarks/bin/benchmarks'),
+    adwaita: path.join(build, 'benchmarks-adwaita/bin/adwaita-benchmarks'),
+  };
   const executableArguments = process.argv
     .filter(arg => arg.startsWith('--bundle=') || arg === 'Benchmarks')
     .map(arg => arg);
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'rngtk-bench-'));
   const session = process.argv.includes('--session');
-  const weston = childProcess.spawn(
-    session ? 'true' : 'weston',
-    [
-      '--backend=headless',
-      '--renderer=pixman',
-      '--shell=kiosk',
-      '--width=800',
-      '--height=600',
-      '--socket=wayland-bench',
-      '--idle-time=0',
-    ],
-    {env: {...process.env, XDG_RUNTIME_DIR: home}, stdio: 'ignore'},
-  );
+  // The kiosk shell shows the window full screen, at the output's size; the
+  // desktop shell, at its own, which resizing it needs, on an output wider than
+  // the widest it gets.
+  const startWeston = (shell: string, width: number, height: number, socket: string) =>
+    childProcess.spawn(
+      session ? 'true' : 'weston',
+      [
+        '--backend=headless',
+        '--renderer=pixman',
+        `--shell=${shell}`,
+        `--width=${width}`,
+        `--height=${height}`,
+        `--socket=${socket}`,
+        '--idle-time=0',
+      ],
+      {env: {...process.env, XDG_RUNTIME_DIR: home}, stdio: 'ignore'},
+    );
+  const westons = [startWeston('kiosk', 800, 600, 'wayland-bench')];
+  if (SCENARIOS.some(scenario => scenario.resizeMs != null)) {
+    westons.push(startWeston('desktop', 1280, 800, 'wayland-bench-desktop'));
+  }
   await pause(1500);
   const env = {
     PATH: process.env.PATH,
@@ -307,8 +355,19 @@ async function main() {
     for (const scenario of SCENARIOS) {
       const results: Result[] = [];
       for (let run = 0; run < runs; run++) {
+        const resizes = scenario.resizeMs != null;
         results.push(
-          await runScenario(executable, scenario, env, env.BENCHMARK_FRAMES, executableArguments),
+          await runScenario(
+            executables[scenario.app ?? 'main'],
+            scenario,
+            {
+              ...env,
+              ...(resizes && !session ? {WAYLAND_DISPLAY: 'wayland-bench-desktop'} : {}),
+              ...(resizes ? {BENCHMARK_RESIZE: '1'} : {}),
+            },
+            env.BENCHMARK_FRAMES,
+            scenario.app == null ? executableArguments : [],
+          ),
         );
         await pause(300);
       }
@@ -330,7 +389,9 @@ async function main() {
       console.log(scenario.name, JSON.stringify(report[scenario.name]));
     }
   } finally {
-    weston.kill();
+    for (const weston of westons) {
+      weston.kill();
+    }
     fs.rmSync(home, {recursive: true, force: true});
   }
 }

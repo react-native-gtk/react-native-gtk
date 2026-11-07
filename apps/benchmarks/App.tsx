@@ -1,89 +1,56 @@
 import {HeartIcon} from '@react-native-gtk/icons';
-import {useEffect, useRef, useState} from 'react';
+import {useRef} from 'react';
 import {FlatList, Image, StyleSheet, Text, View} from 'react-native';
 
-// What run.mts measures. The app asks its server what to render, reports when
-// it has shown it, and scrolls when the server says so. Times are the server's
-// to take where it can, so that they cover the whole process.
-const SERVER = 'http://127.0.0.1:48090';
+import useBenchmark, {SERVER, type Report} from './useBenchmark';
 
-type Scenario = {
-  kind: 'empty' | 'views' | 'text' | 'icons' | 'list' | 'imageList';
-  count: number;
-};
-
-const post = (path: string, body: unknown) =>
-  fetch(`${SERVER}/${path}`, {
-    method: 'POST',
-    body: JSON.stringify(body),
-  }).then(response => response.json());
-
-// Resolves once what was committed has had time to reach the screen.
-const nextFrames = () =>
-  new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+// What run.mts measures in an app without the Adwaita package: startup,
+// memory, mounting many views, texts and icons, idle CPU, and scrolling a
+// long list, with and without images.
+type Kind = 'empty' | 'views' | 'text' | 'icons' | 'list' | 'imageList';
 
 export default function App() {
-  const [scenario, setScenario] = useState<Scenario | null>(null);
   const list = useRef<FlatList<number>>(null);
-  const start = useRef(0);
   const scrolled = useRef(0);
   const rendered = useRef({first: 0, last: 0});
-  const report = useRef({});
   const imagesLoaded = useRef(0);
 
-  useEffect(() => {
-    post('ready', {jsNow: Date.now()}).then(next => {
-      start.current = Date.now();
-      setScenario(next);
+  // Scrolls the list for `scrollMs`, and reports how far, and whether the rows
+  // on screen had been rendered yet.
+  const scroll = (scrollMs: number) =>
+    new Promise<Report>(resolve => {
+      const began = Date.now();
+      let offset = 0;
+      let ticks = 0;
+      let blankTicks = 0;
+      const timer = setInterval(() => {
+        offset += 20;
+        list.current?.scrollToOffset({offset, animated: false});
+        ticks++;
+        const firstVisible = Math.floor(scrolled.current / ROW_HEIGHT);
+        if (firstVisible < rendered.current.first || firstVisible > rendered.current.last) {
+          blankTicks++;
+        }
+        if (Date.now() - began > scrollMs) {
+          clearInterval(timer);
+          resolve({
+            scrolledTo: scrolled.current,
+            scrollTicks: ticks,
+            blankTicks,
+            imagesLoaded: imagesLoaded.current,
+          });
+        }
+        // Faster than any display refreshes, so every refresh has something
+        // new to show, and one that shows nothing was missed.
+      }, 8);
     });
-  }, []);
-
-  useEffect(() => {
-    if (scenario == null) {
-      return;
-    }
-    nextFrames().then(async () => {
-      const mountMs = Date.now() - start.current;
-      const {scrollMs} = await post('mounted', {mountMs});
-      if (scrollMs > 0) {
-        const began = Date.now();
-        let offset = 0;
-        let ticks = 0;
-        let blankTicks = 0;
-        await new Promise<void>(resolve => {
-          const timer = setInterval(() => {
-            offset += 20;
-            list.current?.scrollToOffset({offset, animated: false});
-            // Whether the rows on screen had been rendered yet.
-            ticks++;
-            const firstVisible = Math.floor(scrolled.current / ROW_HEIGHT);
-            if (firstVisible < rendered.current.first || firstVisible > rendered.current.last) {
-              blankTicks++;
-            }
-            if (Date.now() - began > scrollMs) {
-              clearInterval(timer);
-              report.current = {
-                scrolledTo: scrolled.current,
-                scrollTicks: ticks,
-                blankTicks,
-                imagesLoaded: imagesLoaded.current,
-              };
-              resolve();
-            }
-            // Faster than any display refreshes, so every refresh has something
-            // new to show, and one that shows nothing was missed.
-          }, 8);
-        });
-      }
-      await post('done', report.current);
-    });
-  }, [scenario]);
+  const scenario = useBenchmark(scroll);
 
   if (scenario == null) {
     return <View style={styles.screen} />;
   }
   const items = Array.from({length: scenario.count}, (_, index) => index);
-  switch (scenario.kind) {
+  switch (scenario.kind as Kind) {
     case 'empty':
       return <View style={styles.screen} />;
     case 'views':

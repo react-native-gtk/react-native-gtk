@@ -1,0 +1,27 @@
+{
+  "name": "adwaita-benchmarks",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The benchmarks' Adwaita app, which links the Adwaita package: a settings page with libadwaita's widgets, and the same page in plain views",
+  "scripts": {
+    "bundle:gtk": "react-native bundle --platform gtk --dev false --entry-file index.js --bundle-output build/index.gtk.bundle --assets-dest build",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@react-native-gtk/adwaita": "workspace:*",
+    "@react-native-gtk/gtk": "workspace:*",
+    "react": "catalog:",
+    "react-native": "catalog:"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.25.2",
+    "@babel/preset-env": "^7.25.3",
+    "@babel/runtime": "^7.25.0",
+    "@react-native-community/cli": "catalog:",
+    "@react-native/babel-preset": "catalog:",
+    "@react-native/metro-config": "catalog:",
+    "@react-native/typescript-config": "catalog:",
+    "@types/react": "catalog:",
+    "typescript": "catalog:"
+  }
+}
