@@ -99,11 +99,19 @@ void onPointerLeave(GtkEventControllerMotion* /*controller*/, gpointer data) {
   static_cast<ParagraphComponentView*>(data)->pointerLeft();
 }
 
-// The accent color, which follows the theme, as its focus rings do.
-GdkRGBA focusRingColor() {
+// The accent color, which follows the theme, as its focus rings do. The
+// first call reads it through the display's stylesheet, which restyles every
+// widget: a paragraph's constructor makes it, while mounting, never its
+// snapshot, where GTK would restyle widgets it is drawing and free the styles
+// it draws them with.
+Color accentColor() {
   static const Color accent = ThemeColorRegistry::shared().colorFor(
       {.names = {"accent-color"}, .fallback = ""});
-  GdkRGBA color = toGdkRGBA(SharedColor{accent}, GdkRGBA{});
+  return accent;
+}
+
+GdkRGBA focusRingColor() {
+  GdkRGBA color = toGdkRGBA(SharedColor{accentColor()}, GdkRGBA{});
   color.alpha *= kLinkFocusAlpha;
   return color;
 }
@@ -125,7 +133,9 @@ ParagraphComponentView::ParagraphComponentView(RngtkView* view)
                 if (!focused) {
                   setFocusedLink(std::nullopt);
                 }
-              })) {}
+              })) {
+  accentColor();
+}
 
 ParagraphComponentView::~ParagraphComponentView() {
   focusWatch_.reset();
