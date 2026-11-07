@@ -189,8 +189,8 @@ for its own widgets, by two rules (`<rngtk/SizedByGtk.h>`):
   it has there, as libadwaita gives a switch in a header bar margins. Yoga measures the leaf as
   that, unless its style sizes it; a widget that trades height for width, as a label that wraps
   does, gets its height again once Yoga gives it another width. Until GTK has measured it
-  there, it measures as such a widget does out of any window, which the component sets as it
-  registers (`setDefaultSize`). A GTK widget that holds React children GTK places, as a boxed
+  there, it measures as such a widget does out of any window (`naturalSizeOutOfWindow`), which
+  the component sets as it registers (`setDefaultSize`). A GTK widget that holds React children GTK places, as a boxed
   list holds its rows, has a `SizedByGtkShadowNode` instead, which takes GTK's height for the
   width its style or its parent gives it, while Yoga still lays its children out, for what
   their layout gives them, as a TextInput's text.
@@ -198,8 +198,9 @@ for its own widgets, by two rules (`<rngtk/SizedByGtk.h>`):
   content a GTK widget
   holds goes in a slot (`Slot` from `@react-native-gtk/gtk/slot`), which the container puts
   where its name says (`slotName` from `<rngtk/Slot.h>`), as a header bar puts its `start`,
-  `end` and `title`, and which it aligns as GTK's containers align their children. Along an
-  axis the container fills it on (`GTK_ALIGN_FILL`), it asks for no size and takes what GTK
+  `end` and `title`, and which it aligns as GTK's containers align their children, while it holds it: the host fills
+  it again once it lets it go. Along an
+  axis the container fills it on (`GTK_ALIGN_FILL`, or `GTK_ALIGN_BASELINE_FILL`), it asks for no size and takes what GTK
   allocates it, which React Native lays it out at; along the others, it asks for the size of
   what it holds, which React Native lays out for the size it has across. A header bar centers
   its slots, as large as what they hold; a view switcher sidebar fills its prefix and suffix
@@ -209,8 +210,8 @@ for its own widgets, by two rules (`<rngtk/SizedByGtk.h>`):
   gives it GTK's position as an absolutely positioned view's `left` and `top`, from inside its
   parent's border. So its `onLayout`, `measure` and `measureInWindow`, and those of what it
   holds, say where it shows. Its parent is where its component shows it: its view, or the
-  widget a container holds in the view's place (`containerChild`). A component whose view a GTK widget holds, as a
-  navigation page or a toolbar view's content, is sized so too, and so is one whose own GTK
+  widget a container holds in the view's place (`containerChildOf`). A component whose view a GTK
+  widget holds, as a navigation page, is sized so too, and so is one whose own GTK
   widget sizes it there, as a header bar in a toolbar view, which libadwaita makes 46 pixels
   high there, 40 with another top bar, and taller for what it shows.
 
@@ -240,8 +241,8 @@ may have landed with it, so this is what lets it.
 Containers whose GTK widgets size their children themselves (AdwToolbarView,
 AdwNavigationView, AdwViewStack, GtkPaned) put each child view in a slot with `mountChild`,
 telling their children apart by their component views (`componentViewOf`), as iOS's component
-views do by their classes; a slot GTK fills, as a toolbar view's content, is a component GTK
-sizes. A container whose children's changes apply as one, as a navigation view's are pushes
+views do by their classes, or by their slots' names, as a toolbar view finds its `content`
+between its bars. A container whose children's changes apply as one, as a navigation view's are pushes
 and pops, also derives from `MountingTransactionObserving`, as on iOS: it learns of each
 transaction before its mutations, when it can still save what the transaction deletes, and
 after them, when it applies the change. iOS libraries that wrap native navigation, such as
@@ -250,13 +251,15 @@ their own (`ChildrenFormStackingContext`), which React Native would otherwise fl
 when they only lay out theirs.
 
 A GTK container whose children must be widgets of its own kind, as a list box's must be rows,
-holds the component's widget rather than its view: the component returns it from
-`containerChild`, shows itself in it alone, and its view stays out of GTK's tree. A
-`ListBox`, a `GtkListBox`, holds its rows so, a `ListBoxRow`'s or an entry row's. Such a component is sized as a view a GTK
-widget holds is: its `SizedByGtk` reads where GTK places that widget, and its size, as the
-surface settles (`setContainerChild`), and its shadow node lays it out there. Its state is a
-`SizedByGtkConcreteState` its descriptor makes (`makeSizedByGtkState`), with data that is a
-`SizedByGtkState`, or holds one as `sizedByGtk`, as an entry's does. The container's own height
+holds the component's widget rather than its view: the component gives it to its `SizedByGtk`
+(`setContainerChild`), which containers find with `containerChildOf`, shows itself in it alone,
+and its view stays out of GTK's tree. A `ListBox`, a `GtkListBox`, holds its rows so, a
+`ListBoxRow`'s or an entry row's. Such a component is sized as a view a GTK widget holds is: its
+`SizedByGtk` reads where GTK places that widget, and its size, as the surface settles, and its
+shadow node lays it out there. Its state is a
+`SizedByGtkConcreteState` its descriptor makes (`SizedByGtkComponentDescriptor`), with data that
+is a `SizedByGtkState`, or holds one as `sizedByGtk`, as an entry's does, and its shadow node is
+its own as it would be otherwise, wrapped in a `SizedByGtkNode`, as an entry's is TextInput's. The container's own height
 is what GTK measures it as.
 
 ### Entries

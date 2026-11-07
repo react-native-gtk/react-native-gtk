@@ -17,10 +17,6 @@ namespace rngtk {
 // GtkSwitch's size where it is. Main thread only.
 class SwitchComponentView : public ComponentView {
  public:
-  // The natural size of a GtkSwitch out of any window, which Switches take
-  // until GTK has measured their own. Call on the main thread.
-  static facebook::react::Size naturalSize();
-
   explicit SwitchComponentView(RngtkView* view);
   ~SwitchComponentView() override;
 

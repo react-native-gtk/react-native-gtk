@@ -33,10 +33,6 @@ void StatusPageComponentView::unmountChild(RngtkView* child, int /*index*/) {
 }
 
 void StatusPageComponentView::setChild(RngtkView* child) {
-  if (child_ != nullptr) {
-    gtk_widget_set_halign(GTK_WIDGET(child_), GTK_ALIGN_FILL);
-    gtk_widget_set_valign(GTK_WIDGET(child_), GTK_ALIGN_FILL);
-  }
   child_ = child;
   // As large as what it holds, which the status page centers below its text.
   if (child_ != nullptr) {

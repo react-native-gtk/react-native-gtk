@@ -55,7 +55,6 @@ void HeaderBarComponentView::unmountChild(RngtkView* child, int /*index*/) {
   if (child == titleWidget_) {
     titleWidget_ = nullptr;
     updateTitleWidget();
-    resetAlignment(child);
     return;
   }
   if (std::ranges::find(children_, child) == children_.end()) {
@@ -67,12 +66,6 @@ void HeaderBarComponentView::unmountChild(RngtkView* child, int /*index*/) {
 
 void HeaderBarComponentView::unpack(RngtkView* child) {
   adw_header_bar_remove(ADW_HEADER_BAR(headerBar_), GTK_WIDGET(child));
-  resetAlignment(child);
-}
-
-void HeaderBarComponentView::resetAlignment(RngtkView* child) {
-  gtk_widget_set_halign(GTK_WIDGET(child), GTK_ALIGN_FILL);
-  gtk_widget_set_valign(GTK_WIDGET(child), GTK_ALIGN_FILL);
 }
 
 void HeaderBarComponentView::updateProps(

@@ -22,10 +22,6 @@ using SpinnerComponentDescriptor =
 // Shows a Spinner as an AdwSpinner, which spins while it is mapped.
 class SpinnerComponentView : public ComponentView {
  public:
-  // The natural size of an AdwSpinner out of any window, which Spinners take
-  // until GTK has measured their own. Call on the main thread.
-  static facebook::react::Size naturalSize();
-
   explicit SpinnerComponentView(RngtkView* view);
   ~SpinnerComponentView() override;
 

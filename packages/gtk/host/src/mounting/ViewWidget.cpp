@@ -160,12 +160,15 @@ bool measuresAsNativeChild(GtkWidget* widget) {
 }
 
 // Whether the container of a view GTK sizes fills it along `orientation`, as
-// GTK fills a widget aligned GTK_ALIGN_FILL, so it takes what GTK allocates it
-// there, rather than asking for what it holds.
+// GTK fills a widget aligned GTK_ALIGN_FILL or GTK_ALIGN_BASELINE_FILL, so it
+// takes what GTK allocates it there, rather than asking for what it holds.
 bool isFilled(GtkWidget* widget, GtkOrientation orientation) {
-  return (orientation == GTK_ORIENTATION_HORIZONTAL
-              ? gtk_widget_get_halign(widget)
-              : gtk_widget_get_valign(widget)) == GTK_ALIGN_FILL;
+  if (orientation == GTK_ORIENTATION_HORIZONTAL) {
+    // Which GTK gives as GTK_ALIGN_FILL for either.
+    return gtk_widget_get_halign(widget) == GTK_ALIGN_FILL;
+  }
+  const GtkAlign valign = gtk_widget_get_valign(widget);
+  return valign == GTK_ALIGN_FILL || valign == GTK_ALIGN_BASELINE_FILL;
 }
 
 // The native child's natural size: its natural width, and its height for
@@ -419,18 +422,14 @@ void commitReports(SurfaceSettling& settling) {
 // border box: its top left corner, from its React parent's top left corner
 // inside its border, as an absolutely positioned view's left and top are,
 // and its size. The parent is where its component shows it: its view, or the
-// widget a container holds in the view's place (containerChild). None while
+// widget a container holds in the view's place (containerChildOf). None while
 // it has no parent, or no common ancestor with it.
 std::optional<facebook::react::Rect> placedFrame(GtkWidget* view) {
   RngtkView* parent = stateOf(view)->reactParent;
   if (parent == nullptr) {
     return std::nullopt;
   }
-  GtkWidget* shown = GTK_WIDGET(parent);
-  if (const auto* componentView = stateOf(parent)->componentView;
-      componentView != nullptr && componentView->containerChild() != nullptr) {
-    shown = componentView->containerChild();
-  }
+  GtkWidget* shown = placedWidgetOf(GTK_WIDGET(parent));
   // Each from its border box: GTK's coordinates start inside a widget's
   // border and padding.
   graphene_rect_t bounds;
@@ -918,6 +917,10 @@ ComponentView* componentViewOf(RngtkView* view) {
   return stateOf(view)->componentView;
 }
 
+GtkWidget* containerChildOf(RngtkView* view) {
+  return stateOf(view)->containerChild;
+}
+
 void setViewSizedByGtk(
     RngtkView* view,
     std::function<void(const SizedByGtkState& size)> onSize) {
@@ -962,6 +965,11 @@ void setViewSizedByGtkContainerChild(RngtkView* view, GtkWidget* widget) {
 
 void setViewReactParent(RngtkView* view, RngtkView* parent) {
   stateOf(view)->reactParent = parent;
+}
+
+void resetViewAlignment(RngtkView* view) {
+  gtk_widget_set_halign(GTK_WIDGET(view), GTK_ALIGN_FILL);
+  gtk_widget_set_valign(GTK_WIDGET(view), GTK_ALIGN_FILL);
 }
 
 void setViewSizedByGtkCommit(RngtkView* root, SizedByGtkCommit commit) {

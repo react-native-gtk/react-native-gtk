@@ -9,7 +9,6 @@
 #include "SpinnerComponentView.h"
 #include "StatusPageComponentView.h"
 #include "ToolbarViewComponentView.h"
-#include "ToolbarViewContentComponentView.h"
 #include "ToolbarViewShadowNode.h"
 #include "ViewStackComponentView.h"
 #include "ViewStackPageComponentView.h"
@@ -63,7 +62,8 @@ class AdwaitaPackage : public Package {
       return std::make_shared<HeaderBarComponentView>(view);
     });
     // What an Avatar measures as until GTK has measured its own.
-    AvatarShadowNode::setDefaultSize(AvatarComponentView::naturalSize());
+    AvatarShadowNode::setDefaultSize(naturalSizeOutOfWindow(
+        adw_avatar_new(AdwAvatarProps{}.size, nullptr, FALSE)));
     registry.add<AvatarComponentDescriptor>(
         [imageManager = std::make_shared<const ImageManager>(
              registry.contextContainer())](RngtkView* view) {
@@ -93,7 +93,8 @@ class AdwaitaPackage : public Package {
           return std::make_shared<NavigationSplitViewComponentView>(view);
         });
     // What a Spinner measures as until GTK has measured its own.
-    SpinnerShadowNode::setDefaultSize(SpinnerComponentView::naturalSize());
+    SpinnerShadowNode::setDefaultSize(
+        naturalSizeOutOfWindow(adw_spinner_new()));
     registry.add<SpinnerComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<SpinnerComponentView>(view);
     });
@@ -102,9 +103,6 @@ class AdwaitaPackage : public Package {
     });
     registry.add<ToolbarViewComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<ToolbarViewComponentView>(view);
-    });
-    registry.add<ToolbarViewContentComponentDescriptor>([](RngtkView* view) {
-      return std::make_shared<ToolbarViewContentComponentView>(view);
     });
     registry.add<AdwViewStackComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<ViewStackComponentView>(view);

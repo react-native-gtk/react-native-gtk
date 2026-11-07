@@ -33,9 +33,8 @@ class ViewSwitcherSidebarComponentView : public ComponentView,
   // Null empties it.
   void setPrefix(RngtkView* prefix);
   void setSuffix(RngtkView* suffix);
-  // Aligns `slot` as the sidebar fills it, and `previous`, which it replaces,
-  // as before.
-  static void align(RngtkView* previous, RngtkView* slot);
+  // Aligns a slot as the sidebar fills it.
+  static void align(RngtkView* slot);
 
   static void onActivated(AdwViewSwitcherSidebar* sidebar, gpointer self);
 

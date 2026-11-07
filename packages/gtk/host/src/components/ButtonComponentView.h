@@ -51,10 +51,6 @@ using ButtonComponentDescriptor =
 // thread only.
 class ButtonComponentView : public ComponentView {
  public:
-  // The natural size of a GtkButton out of any window, which Buttons take until
-  // GTK has measured their own. Call on the main thread.
-  static facebook::react::Size naturalSize();
-
   explicit ButtonComponentView(RngtkView* view);
   ~ButtonComponentView() override;
 

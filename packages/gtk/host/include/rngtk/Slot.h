@@ -15,7 +15,8 @@ namespace rngtk {
 // container puts it in from mountChild, or none if it is not a Slot. GTK sizes
 // a slot as SizedByGtk says: along each axis its container fills it on, as
 // GTK_ALIGN_FILL does, at what GTK allocates it, and along the others at the
-// size of what it holds. The container sets its alignment as it holds it.
+// size of what it holds. The container sets its alignment as it holds it, in
+// mountChild, and the host fills it again as the container lets it go.
 std::optional<std::string> slotName(RngtkView* view);
 
 } // namespace rngtk

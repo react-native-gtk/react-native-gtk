@@ -33,6 +33,12 @@ facebook::react::Tag viewTag(RngtkView* view);
 // by their classes.
 ComponentView* componentViewOf(RngtkView* view);
 
+// The GTK widget a container widget holds in the view's place, which its
+// component sets (SizedByGtk::setContainerChild), as a list box holds a row's
+// GtkListBoxRow, or null for the view itself. Containers that hold such
+// components ask for it in mountChild.
+GtkWidget* containerChildOf(RngtkView* view);
+
 // Shows `child`, a GTK widget, as the view's content, below its React
 // children. Replaces any previous one; null removes it.
 void setViewNativeChild(RngtkView* view, GtkWidget* child);

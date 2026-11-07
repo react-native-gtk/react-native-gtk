@@ -32,8 +32,6 @@ class HeaderBarComponentView : public ComponentView {
 
  private:
   void unpack(RngtkView* child);
-  // As a view a GTK widget holds is aligned, once the header bar lets it go.
-  static void resetAlignment(RngtkView* child);
   // Shows the title widget, the title the props give, or the window's.
   void updateTitleWidget();
 

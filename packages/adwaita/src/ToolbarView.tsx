@@ -1,7 +1,7 @@
+import {Slot} from '@react-native-gtk/gtk/slot';
 import type {ReactNode} from 'react';
 import {StyleSheet} from 'react-native';
 
-import ToolbarViewContentNativeComponent from './ToolbarViewContentNativeComponent';
 import ToolbarViewNativeComponent, {type NativeProps} from './ToolbarViewNativeComponent';
 
 export type ToolbarViewProps = NativeProps & {
@@ -27,9 +27,9 @@ export default function ToolbarView({
   return (
     <ToolbarViewNativeComponent {...props} style={[styles.toolbarView, style]}>
       {topBar}
-      <ToolbarViewContentNativeComponent style={styles.content}>
+      <Slot name="content" style={styles.content}>
         {children}
-      </ToolbarViewContentNativeComponent>
+      </Slot>
       {bottomBar}
     </ToolbarViewNativeComponent>
   );

@@ -46,8 +46,8 @@ using ListBoxShadowNode = SizedByGtkShadowNode<
 using ListBoxComponentDescriptor =
     SizedByGtkComponentDescriptor<ListBoxShadowNode>;
 
-// Shows a ListBox as a GtkListBox, which holds its children's rows (their
-// containerChild): ListBoxRows, rows packages add, as libadwaita's, and
+// Shows a ListBox as a GtkListBox, which holds its children's rows
+// (containerChildOf): ListBoxRows, rows packages add, as libadwaita's, and
 // spacers. GTK sizes it, as tall as its rows for the width it has. A person
 // selects and activates rows as GTK has it, which it reports; the rows' props
 // say which are selected, and applySelection applies them again, as a
@@ -87,11 +87,8 @@ class ListBoxComponentView : public ComponentView {
 
   static void onMap(GtkWidget* listBox, gpointer self);
   static void onUnmap(GtkWidget* listBox, gpointer self);
-  static void onSurfaceLayout(
-      GdkSurface* surface,
-      int width,
-      int height,
-      gpointer self);
+  static void
+  onSurfaceLayout(GdkSurface* surface, int width, int height, gpointer self);
   static void
   onRowSelected(GtkListBox* listBox, GtkListBoxRow* row, gpointer self);
   static void

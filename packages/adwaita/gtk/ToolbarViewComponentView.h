@@ -9,8 +9,9 @@
 namespace rngtk::adwaita {
 
 // Shows a ToolbarView as an AdwToolbarView, which lays its children out: its
-// content, the ToolbarViewContent among the children, between the bars, the
-// children before it at the top and those after it at the bottom.
+// content, the "content" slot among the children, between the bars, which
+// GTK fills it on, the children before it at the top and those after it at
+// the bottom.
 class ToolbarViewComponentView : public ComponentView {
  public:
   explicit ToolbarViewComponentView(RngtkView* view);
@@ -25,13 +26,13 @@ class ToolbarViewComponentView : public ComponentView {
       const facebook::react::Props::Shared& oldProps) override;
 
  private:
-  enum class Slot { TopBar, Content, BottomBar };
-  using Placement = std::vector<std::pair<RngtkView*, Slot>>;
+  enum class Part { TopBar, Content, BottomBar };
+  using Placement = std::vector<std::pair<RngtkView*, Part>>;
 
   // Puts the children where they go, moving them only when that changes.
   void placeChildren();
-  void place(RngtkView* child, Slot slot);
-  void remove(RngtkView* child, Slot slot);
+  void place(RngtkView* child, Part part);
+  void remove(RngtkView* child, Part part);
 
   AdwToolbarView* toolbarView_;
   // The React children, in order.

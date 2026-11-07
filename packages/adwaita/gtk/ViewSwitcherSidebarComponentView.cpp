@@ -51,25 +51,20 @@ void ViewSwitcherSidebarComponentView::unmountChild(
 }
 
 void ViewSwitcherSidebarComponentView::setPrefix(RngtkView* prefix) {
-  align(prefix_, prefix);
+  align(prefix);
   prefix_ = prefix;
   adw_view_switcher_sidebar_set_prefix(
       sidebar_, prefix != nullptr ? GTK_WIDGET(prefix) : nullptr);
 }
 
 void ViewSwitcherSidebarComponentView::setSuffix(RngtkView* suffix) {
-  align(suffix_, suffix);
+  align(suffix);
   suffix_ = suffix;
   adw_view_switcher_sidebar_set_suffix(
       sidebar_, suffix != nullptr ? GTK_WIDGET(suffix) : nullptr);
 }
 
-void ViewSwitcherSidebarComponentView::align(
-    RngtkView* previous,
-    RngtkView* slot) {
-  if (previous != nullptr) {
-    gtk_widget_set_valign(GTK_WIDGET(previous), GTK_ALIGN_FILL);
-  }
+void ViewSwitcherSidebarComponentView::align(RngtkView* slot) {
   // As wide as the sidebar gives it, and as tall as what it holds.
   if (slot != nullptr) {
     gtk_widget_set_valign(GTK_WIDGET(slot), GTK_ALIGN_START);

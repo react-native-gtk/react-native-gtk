@@ -255,7 +255,7 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
     return std::make_shared<ActivityIndicatorComponentView>(view);
   });
   // What a Button measures as until GTK has measured its own.
-  ButtonShadowNode::setDefaultSize(ButtonComponentView::naturalSize());
+  ButtonShadowNode::setDefaultSize(naturalSizeOutOfWindow(gtk_button_new()));
   registry.add<ButtonComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ButtonComponentView>(view);
   });
@@ -292,7 +292,7 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
     return std::make_shared<SlotComponentView>(view);
   });
   // What a Switch measures as until GTK has measured its own.
-  SwitchShadowNode::setDefaultSize(SwitchComponentView::naturalSize());
+  SwitchShadowNode::setDefaultSize(naturalSizeOutOfWindow(gtk_switch_new()));
   registry.add<SvgComponentDescriptor>(
       [](RngtkView* view) { return std::make_shared<SvgComponentView>(view); });
   registry.add<SwitchComponentDescriptor>([](RngtkView* view) {

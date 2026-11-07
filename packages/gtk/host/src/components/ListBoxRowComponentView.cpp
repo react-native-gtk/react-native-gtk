@@ -74,8 +74,7 @@ void ListBoxRowEventEmitter::onActivate() const {
   dispatchEvent("activate");
 }
 
-void ListBoxRowEventEmitter::onExtentChange(float offset, float length)
-    const {
+void ListBoxRowEventEmitter::onExtentChange(float offset, float length) const {
   dispatchEvent("extentChange", [=](facebook::jsi::Runtime& runtime) {
     auto payload = facebook::jsi::Object(runtime);
     payload.setProperty(runtime, "offset", offset);
@@ -97,8 +96,7 @@ ListBoxRowComponentView::ListBoxRowComponentView(RngtkView* view, bool spacer)
   sizedByGtk_.setContainerChild(GTK_WIDGET(row_));
   if (!spacer_) {
     focusController_ = gtk_event_controller_focus_new();
-    g_signal_connect(
-        focusController_, "enter", G_CALLBACK(onFocusEnter), this);
+    g_signal_connect(focusController_, "enter", G_CALLBACK(onFocusEnter), this);
     gtk_widget_add_controller(GTK_WIDGET(row_), focusController_);
   }
 }
@@ -129,7 +127,6 @@ void ListBoxRowComponentView::unmountChild(RngtkView* child, int /*index*/) {
 void ListBoxRowComponentView::setChild(RngtkView* child) {
   if (child_ != nullptr) {
     gtk_list_box_row_set_child(row_, nullptr);
-    gtk_widget_set_valign(GTK_WIDGET(child_), GTK_ALIGN_FILL);
   }
   child_ = child;
   if (child_ != nullptr) {

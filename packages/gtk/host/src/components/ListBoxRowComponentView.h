@@ -55,20 +55,17 @@ using ListBoxSpacerShadowNode = SizedByGtkShadowNode<
 using ListBoxSpacerComponentDescriptor =
     SizedByGtkComponentDescriptor<ListBoxSpacerShadowNode>;
 
-// Shows a ListBoxRow as a GtkListBoxRow, which its ListBox holds (its
-// containerChild), with its slot, "child", as wide as the row, and as tall as
-// what it holds, centered in the row. A spacer (ListBoxSpacer) is a row the
-// theme leaves alone, as its CSS name is its own, which no one can focus,
-// select or activate, for what a FlatList shows between its items' rows. GTK
-// places the row, and sizes it. Main thread only.
+// Shows a ListBoxRow as a GtkListBoxRow, which its ListBox holds in its view's
+// place (SizedByGtk::setContainerChild), with its slot, "child", as wide as the
+// row, and as tall as what it holds, centered in the row. A spacer
+// (ListBoxSpacer) is a row the theme leaves alone, as its CSS name is its own,
+// which no one can focus, select or activate, for what a FlatList shows between
+// its items' rows. GTK places the row, and sizes it. Main thread only.
 class ListBoxRowComponentView : public ComponentView {
  public:
   ListBoxRowComponentView(RngtkView* view, bool spacer);
   ~ListBoxRowComponentView() override;
 
-  GtkWidget* containerChild() const override {
-    return GTK_WIDGET(row_);
-  }
   // The row, which describes its role and state, and its name from what it
   // holds.
   GtkAccessible* accessibilityElement() const override {

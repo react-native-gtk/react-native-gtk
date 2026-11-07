@@ -9,12 +9,10 @@
 #include <react/renderer/components/textinput/BaseTextInputShadowNode.h>
 #include <react/renderer/components/textinput/TextInputEventEmitter.h>
 #include <react/renderer/components/textinput/TextInputState.h>
-#include <react/renderer/core/ConcreteComponentDescriptor.h>
 #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
 #include <rngtk/ComponentRegistry.h>
 #include <rngtk/SizedByGtk.h>
 
-#include <atomic>
 #include <memory>
 
 namespace rngtk {
@@ -37,7 +35,8 @@ struct EntryType {
   bool isTextBoxItsText = false;
   // Whether a container widget holds the entry itself rather than the view,
   // as a list box holds rows, which must be its own children: the entry is
-  // then the component view's containerChild, and the view shows nothing.
+  // then what the container holds in the view's place (containerChildOf),
+  // and the view shows nothing.
   bool heldByContainer = false;
 };
 
@@ -61,43 +60,25 @@ struct EntryState {
 };
 
 // A TextInput whose widget is an entry. It is what TextInput's shadow node
-// is, except for its size, which GTK decides, as SizedByGtk says: an entry a
+// is, except for its size, which GTK decides (SizedByGtkNode): an entry a
 // view holds measures as GTK measures it there, the same whatever its text,
 // or, until GTK has, as such an entry does out of any window, which addEntry
-// sets on the main thread, the only one GTK widgets can be measured on,
-// before surfaces start; one a container holds is where GTK places it.
+// sets; one a container holds is where GTK places it.
 template <const char* concreteComponentName>
-class EntryShadowNode final : public facebook::react::BaseTextInputShadowNode<
-                                  concreteComponentName,
-                                  facebook::react::TextInputProps,
-                                  facebook::react::TextInputEventEmitter,
-                                  EntryState> {
-  using Base = facebook::react::BaseTextInputShadowNode<
+class EntryShadowNode final
+    : public SizedByGtkNode<facebook::react::BaseTextInputShadowNode<
+          concreteComponentName,
+          facebook::react::TextInputProps,
+          facebook::react::TextInputEventEmitter,
+          EntryState>> {
+  using Base = SizedByGtkNode<facebook::react::BaseTextInputShadowNode<
       concreteComponentName,
       facebook::react::TextInputProps,
       facebook::react::TextInputEventEmitter,
-      EntryState>;
+      EntryState>>;
 
  public:
   using Base::Base;
-
-  static void setDefaultSize(facebook::react::Size size) {
-    defaultSize_ = size;
-  }
-
-  // Takes what GTK says of its size, whatever its style says: the descriptor
-  // calls it as it adopts the node.
-  void applySizeFromGtk() const {
-    this->ensureUnsealed();
-    auto style = this->yogaNode_.style();
-    if (applySizedByGtk(
-            style,
-            this->getStateData().sizedByGtk,
-            /*measuresAsNativeChild=*/true)) {
-      this->yogaNode_.setStyle(style);
-      this->yogaNode_.setDirty(true);
-    }
-  }
 
   void layout(facebook::react::LayoutContext layoutContext) override {
     const auto sizedByGtk = this->getStateData().sizedByGtk;
@@ -114,28 +95,15 @@ class EntryShadowNode final : public facebook::react::BaseTextInputShadowNode<
               *this->state_);
     }
   }
-
- protected:
-  facebook::react::Size measureContent(
-      const facebook::react::LayoutContext& /*layoutContext*/,
-      const facebook::react::LayoutConstraints& layoutConstraints)
-      const override {
-    return layoutConstraints.clamp(
-        this->getStateData().sizedByGtk.natural.value_or(defaultSize_.load()));
-  }
-
- private:
-  // Set on the main thread, read on the JavaScript thread.
-  static inline std::atomic<facebook::react::Size> defaultSize_;
 };
 
 // As iOS's TextInputComponentDescriptor, with states SizedByGtk reports into.
 template <const char* concreteComponentName>
 class EntryComponentDescriptor final
-    : public facebook::react::ConcreteComponentDescriptor<
+    : public SizedByGtkComponentDescriptor<
           EntryShadowNode<concreteComponentName>> {
-  using Base = facebook::react::ConcreteComponentDescriptor<
-      EntryShadowNode<concreteComponentName>>;
+  using Base =
+      SizedByGtkComponentDescriptor<EntryShadowNode<concreteComponentName>>;
 
  public:
   explicit EntryComponentDescriptor(
@@ -145,35 +113,17 @@ class EntryComponentDescriptor final
             std::make_shared<facebook::react::TextLayoutManager>(
                 this->contextContainer_)) {}
 
-  facebook::react::State::Shared createInitialState(
-      const facebook::react::Props::Shared& /*props*/,
-      const facebook::react::ShadowNodeFamily::Shared& family) const override {
-    return makeSizedByGtkInitialState(EntryState{}, family);
-  }
-
-  facebook::react::State::Shared createState(
-      const facebook::react::ShadowNodeFamily& family,
-      const facebook::react::StateData::Shared& data) const override {
-    return makeSizedByGtkState<EntryState>(family, data);
-  }
-
  protected:
   void adopt(facebook::react::ShadowNode& shadowNode) const override {
-    auto& entry =
-        static_cast<EntryShadowNode<concreteComponentName>&>(shadowNode);
-    entry.applySizeFromGtk();
     Base::adopt(shadowNode);
-    entry.setTextLayoutManager(textLayoutManager_);
+    static_cast<EntryShadowNode<concreteComponentName>&>(shadowNode)
+        .setTextLayoutManager(textLayoutManager_);
   }
 
  private:
   const std::shared_ptr<const facebook::react::TextLayoutManager>
       textLayoutManager_;
 };
-
-// The natural size of an entry of `type` out of any window, which every such
-// entry has. Main thread only.
-facebook::react::Size entryNaturalSize(const EntryType& type);
 
 // Makes the views of a component whose TextInputs show in entries of `type`:
 // TextInput's own component view, which applies its props, state and
@@ -187,7 +137,8 @@ ComponentRegistry::CreateView createEntryView(
 // TextInput in it with `entryComponent` (`@react-native-gtk/gtk/entry`).
 template <const char* componentName>
 void addEntry(ComponentRegistry& registry, const EntryType& type) {
-  EntryShadowNode<componentName>::setDefaultSize(entryNaturalSize(type));
+  EntryShadowNode<componentName>::setDefaultSize(
+      naturalSizeOutOfWindow(type.create()));
   registry.add<EntryComponentDescriptor<componentName>>(
       createEntryView(registry, type));
 }

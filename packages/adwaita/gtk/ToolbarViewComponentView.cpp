@@ -1,8 +1,7 @@
 #include "ToolbarViewComponentView.h"
 
-#include "ToolbarViewContentComponentView.h"
-
 #include <react/renderer/components/RNGtkAdwaitaSpec/Props.h>
+#include <rngtk/Slot.h>
 
 #include <algorithm>
 
@@ -35,8 +34,7 @@ AdwToolbarStyle toolbarStyle(AdwToolbarViewBottomBarStyle style) {
 }
 
 bool isContent(RngtkView* child) {
-  return dynamic_cast<ToolbarViewContentComponentView*>(
-             componentViewOf(child)) != nullptr;
+  return slotName(child) == "content";
 }
 
 } // namespace
@@ -48,8 +46,8 @@ ToolbarViewComponentView::ToolbarViewComponentView(RngtkView* view)
 }
 
 ToolbarViewComponentView::~ToolbarViewComponentView() {
-  for (const auto& [child, slot] : placement_) {
-    remove(child, slot);
+  for (const auto& [child, part] : placement_) {
+    remove(child, part);
   }
   setViewNativeChild(view_, nullptr);
 }
@@ -83,38 +81,38 @@ void ToolbarViewComponentView::placeChildren() {
   for (auto child = children_.begin(); child != children_.end(); ++child) {
     placement.emplace_back(
         *child,
-        child < content        ? Slot::TopBar
-            : child == content ? Slot::Content
-                               : Slot::BottomBar);
+        child < content        ? Part::TopBar
+            : child == content ? Part::Content
+                               : Part::BottomBar);
   }
   if (placement == placement_) {
     return;
   }
-  for (const auto& [child, slot] : placement_) {
-    remove(child, slot);
+  for (const auto& [child, part] : placement_) {
+    remove(child, part);
   }
-  for (const auto& [child, slot] : placement) {
-    place(child, slot);
+  for (const auto& [child, part] : placement) {
+    place(child, part);
   }
   placement_ = std::move(placement);
 }
 
-void ToolbarViewComponentView::place(RngtkView* child, Slot slot) {
-  switch (slot) {
-    case Slot::TopBar:
+void ToolbarViewComponentView::place(RngtkView* child, Part part) {
+  switch (part) {
+    case Part::TopBar:
       adw_toolbar_view_add_top_bar(toolbarView_, GTK_WIDGET(child));
       break;
-    case Slot::Content:
+    case Part::Content:
       adw_toolbar_view_set_content(toolbarView_, GTK_WIDGET(child));
       break;
-    case Slot::BottomBar:
+    case Part::BottomBar:
       adw_toolbar_view_add_bottom_bar(toolbarView_, GTK_WIDGET(child));
       break;
   }
 }
 
-void ToolbarViewComponentView::remove(RngtkView* child, Slot slot) {
-  if (slot == Slot::Content) {
+void ToolbarViewComponentView::remove(RngtkView* child, Part part) {
+  if (part == Part::Content) {
     adw_toolbar_view_set_content(toolbarView_, nullptr);
   } else {
     adw_toolbar_view_remove(toolbarView_, GTK_WIDGET(child));

@@ -6,31 +6,6 @@ namespace rngtk::adwaita {
 
 using namespace facebook::react;
 
-Size SpinnerComponentView::naturalSize() {
-  GtkWidget* spinner = g_object_ref_sink(adw_spinner_new());
-  int width = 0;
-  int height = 0;
-  gtk_widget_measure(
-      spinner,
-      GTK_ORIENTATION_HORIZONTAL,
-      -1,
-      nullptr,
-      &width,
-      nullptr,
-      nullptr);
-  gtk_widget_measure(
-      spinner,
-      GTK_ORIENTATION_VERTICAL,
-      width,
-      nullptr,
-      &height,
-      nullptr,
-      nullptr);
-  g_object_unref(spinner);
-  return {
-      .width = static_cast<Float>(width), .height = static_cast<Float>(height)};
-}
-
 SpinnerComponentView::SpinnerComponentView(RngtkView* view)
     : ComponentView(view), spinner_(adw_spinner_new()) {
   setViewNativeChild(view_, spinner_);

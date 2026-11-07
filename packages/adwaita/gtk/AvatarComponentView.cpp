@@ -39,32 +39,6 @@ class AvatarComponentView::Observer
   std::weak_ptr<AvatarComponentView> view_;
 };
 
-Size AvatarComponentView::naturalSize() {
-  GtkWidget* avatar =
-      g_object_ref_sink(adw_avatar_new(AdwAvatarProps{}.size, nullptr, FALSE));
-  int width = 0;
-  int height = 0;
-  gtk_widget_measure(
-      avatar,
-      GTK_ORIENTATION_HORIZONTAL,
-      -1,
-      nullptr,
-      &width,
-      nullptr,
-      nullptr);
-  gtk_widget_measure(
-      avatar,
-      GTK_ORIENTATION_VERTICAL,
-      width,
-      nullptr,
-      &height,
-      nullptr,
-      nullptr);
-  g_object_unref(avatar);
-  return {
-      .width = static_cast<Float>(width), .height = static_cast<Float>(height)};
-}
-
 AvatarComponentView::AvatarComponentView(
     RngtkView* view,
     std::shared_ptr<const ImageManager> imageManager)

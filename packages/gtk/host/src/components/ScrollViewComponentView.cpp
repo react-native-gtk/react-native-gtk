@@ -263,8 +263,6 @@ void ScrollViewComponentView::mountChild(RngtkView* child, int /*index*/) {
 void ScrollViewComponentView::unmountChild(RngtkView* child, int /*index*/) {
   detachContent();
   setViewHasNoMinimumSize(child, false);
-  gtk_widget_set_halign(GTK_WIDGET(child), GTK_ALIGN_FILL);
-  gtk_widget_set_valign(GTK_WIDGET(child), GTK_ALIGN_FILL);
 }
 
 Point ScrollViewComponentView::contentOffset() const {

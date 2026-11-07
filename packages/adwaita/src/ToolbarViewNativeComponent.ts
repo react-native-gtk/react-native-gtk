@@ -12,8 +12,8 @@ export interface NativeProps extends ViewProps {
   bottomBarStyle?: CodegenTypes.WithDefault<'flat' | 'raised' | 'raised-border', 'flat'>;
 }
 
-// An AdwToolbarView: its children are its top bars, its content (one
-// ToolbarViewContent) and its bottom bars, in that order. The package's
+// An AdwToolbarView: its children are its top bars, its content (the
+// "content" slot) and its bottom bars, in that order. The package's
 // shadow node keeps each a view of its own.
 export default codegenNativeComponent<NativeProps>('AdwToolbarView', {
   interfaceOnly: true,

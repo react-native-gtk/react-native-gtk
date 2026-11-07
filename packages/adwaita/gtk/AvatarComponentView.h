@@ -29,11 +29,6 @@ class AvatarComponentView
     : public ComponentView,
       public std::enable_shared_from_this<AvatarComponentView> {
  public:
-  // The natural size of an AdwAvatar of the default size out of any window,
-  // which Avatars take until GTK has measured their own. Call on the main
-  // thread.
-  static facebook::react::Size naturalSize();
-
   AvatarComponentView(
       RngtkView* view,
       std::shared_ptr<const facebook::react::ImageManager> imageManager);

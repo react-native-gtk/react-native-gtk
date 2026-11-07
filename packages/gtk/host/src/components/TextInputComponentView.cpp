@@ -163,12 +163,6 @@ GtkAccessible* TextInputComponentView::accessibilityElement() const {
                  : ComponentView::accessibilityElement();
 }
 
-GtkWidget* TextInputComponentView::containerChild() const {
-  return entryType_ && entryType_->heldByContainer && editor_
-      ? editor_->widget()
-      : nullptr;
-}
-
 void TextInputComponentView::updateProps(
     const Props::Shared& props,
     const Props::Shared& oldProps) {

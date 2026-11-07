@@ -71,8 +71,14 @@ void reportSizedByGtk(RngtkView* view, SizedByGtkUpdate update);
 // null as it removes it. A view GTK places reports its position from it.
 void setViewReactParent(RngtkView* view, RngtkView* parent);
 
+// Fills the view again along both axes, as a parent view places its
+// children, once the component that held it lets it go: a component's GTK
+// widget aligns the views it holds as GTK's containers align their children
+// (<rngtk/Slot.h>), and only while it holds them.
+void resetViewAlignment(RngtkView* view);
+
 // Has GTK place `widget` in the view's place, for a view GTK sizes that a
-// container holds its component's widget in place of (containerChild): the
+// container holds its component's widget in place of (containerChildOf): the
 // view takes the widget's size, where GTK places it, read as the surface
 // settles. Null for the view itself.
 void setViewSizedByGtkContainerChild(RngtkView* view, GtkWidget* widget);

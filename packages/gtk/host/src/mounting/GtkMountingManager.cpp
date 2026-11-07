@@ -449,6 +449,7 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
       auto* parent = find(mutation.parentTag);
       if (parent != nullptr && parent->componentView) {
         parent->componentView->unmountChild(child->view, mutation.index);
+        resetViewAlignment(child->view);
       } else {
         removeViewChild(GTK_WIDGET(child->view));
       }

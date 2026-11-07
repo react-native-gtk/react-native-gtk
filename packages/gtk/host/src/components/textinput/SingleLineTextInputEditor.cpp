@@ -42,31 +42,6 @@ void addSelectionFallbackStyle(GdkDisplay* display) {
 
 } // namespace
 
-Size entryNaturalSize(const EntryType& type) {
-  GtkWidget* widget = g_object_ref_sink(type.create());
-  int width = 0;
-  int height = 0;
-  gtk_widget_measure(
-      widget,
-      GTK_ORIENTATION_HORIZONTAL,
-      -1,
-      nullptr,
-      &width,
-      nullptr,
-      nullptr);
-  gtk_widget_measure(
-      widget,
-      GTK_ORIENTATION_VERTICAL,
-      width,
-      nullptr,
-      &height,
-      nullptr,
-      nullptr);
-  g_object_unref(widget);
-  return {
-      .width = static_cast<Float>(width), .height = static_cast<Float>(height)};
-}
-
 SingleLineTextInputEditor::SingleLineTextInputEditor(
     const EntryType* entryType,
     Delegate& delegate)

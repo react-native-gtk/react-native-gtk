@@ -27,9 +27,7 @@ GtkSelectionMode selectionModeOf(const std::string& mode) {
 
 // The row a child view shows as, or null if it is not a row.
 GtkWidget* rowOf(RngtkView* child) {
-  const ComponentView* componentView = componentViewOf(child);
-  GtkWidget* widget =
-      componentView != nullptr ? componentView->containerChild() : nullptr;
+  GtkWidget* widget = containerChildOf(child);
   return widget != nullptr && GTK_IS_LIST_BOX_ROW(widget) ? widget : nullptr;
 }
 
@@ -64,10 +62,8 @@ ListBoxComponentView::ListBoxComponentView(RngtkView* view)
           g_object_ref_sink(gtk_adjustment_new(0, 0, 0, 0, 0, 0)))) {
   g_signal_connect(listBox_, "map", G_CALLBACK(onMap), this);
   g_signal_connect(listBox_, "unmap", G_CALLBACK(onUnmap), this);
-  g_signal_connect(
-      listBox_, "row-selected", G_CALLBACK(onRowSelected), this);
-  g_signal_connect(
-      listBox_, "row-activated", G_CALLBACK(onRowActivated), this);
+  g_signal_connect(listBox_, "row-selected", G_CALLBACK(onRowSelected), this);
+  g_signal_connect(listBox_, "row-activated", G_CALLBACK(onRowActivated), this);
   setViewNativeChild(view_, GTK_WIDGET(listBox_));
 }
 
@@ -203,8 +199,8 @@ void ListBoxComponentView::connectScrollAdjustment() {
   if (scrollable == nullptr) {
     return;
   }
-  scrollAdjustment_ = GTK_ADJUSTMENT(g_object_ref(
-      gtk_scrollable_get_vadjustment(GTK_SCROLLABLE(scrollable))));
+  scrollAdjustment_ = GTK_ADJUSTMENT(
+      g_object_ref(gtk_scrollable_get_vadjustment(GTK_SCROLLABLE(scrollable))));
   g_signal_connect(
       scrollAdjustment_,
       "changed",
@@ -276,8 +272,7 @@ void ListBoxComponentView::reportExtents() {
   tops.reserve(children_.size() + 1);
   for (const Child& child : children_) {
     graphene_rect_t bounds;
-    if (!gtk_widget_compute_bounds(
-            child.row, GTK_WIDGET(listBox_), &bounds)) {
+    if (!gtk_widget_compute_bounds(child.row, GTK_WIDGET(listBox_), &bounds)) {
       return;
     }
     tops.push_back(bounds.origin.y);
@@ -286,8 +281,7 @@ void ListBoxComponentView::reportExtents() {
       static_cast<float>(gtk_widget_get_height(GTK_WIDGET(listBox_))));
   for (size_t index = 0; index < children_.size(); ++index) {
     if (auto* rowView = children_[index].rowView) {
-      rowView->reportExtent(
-          base + tops[index], tops[index + 1] - tops[index]);
+      rowView->reportExtent(base + tops[index], tops[index + 1] - tops[index]);
     }
   }
 }

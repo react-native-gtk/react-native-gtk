@@ -100,31 +100,6 @@ void ButtonEventEmitter::onPress() const {
   dispatchEvent("press");
 }
 
-Size ButtonComponentView::naturalSize() {
-  GtkWidget* widget = g_object_ref_sink(gtk_button_new());
-  int width = 0;
-  int height = 0;
-  gtk_widget_measure(
-      widget,
-      GTK_ORIENTATION_HORIZONTAL,
-      -1,
-      nullptr,
-      &width,
-      nullptr,
-      nullptr);
-  gtk_widget_measure(
-      widget,
-      GTK_ORIENTATION_VERTICAL,
-      width,
-      nullptr,
-      &height,
-      nullptr,
-      nullptr);
-  g_object_unref(widget);
-  return {
-      .width = static_cast<Float>(width), .height = static_cast<Float>(height)};
-}
-
 ButtonComponentView::ButtonComponentView(RngtkView* view)
     : ComponentView(view), button_(gtk_button_new()) {
   g_signal_connect(button_, "clicked", G_CALLBACK(onButtonClicked), this);
