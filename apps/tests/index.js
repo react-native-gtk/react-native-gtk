@@ -20,6 +20,7 @@ import Hover from './screens/Hover';
 import Images from './screens/Images';
 import LinkedPackage from './screens/LinkedPackage';
 import LinkingScreen from './screens/LinkingScreen';
+import Locale from './screens/Locale';
 import ModalScreen from './screens/ModalScreen';
 import Network from './screens/Network';
 import PointerEvents from './screens/PointerEvents';
@@ -61,6 +62,7 @@ const screens = {
   Images,
   LinkedPackage,
   Linking: LinkingScreen,
+  Locale,
   Modal: ModalScreen,
   Network,
   PointerEvents,

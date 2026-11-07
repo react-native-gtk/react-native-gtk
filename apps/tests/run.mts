@@ -70,6 +70,8 @@ type Scenario = {
   // Starts the app as the desktop does an app with DBusActivatable: as a
   // D-Bus service, which a session bus's Activate call opens.
   dbusActivated?: boolean;
+  // The person's languages, as LANGUAGE lists them, which GLib reads first.
+  languages?: string;
   // Real input, a person's mouse and keyboard over Wayland, as click, drag,
   // wheel and keys make it, with `wait <ms>` between, sent once the app runs. The app is captured when it
   // has settled after the last, so this needs no screenshotDelay.
@@ -329,6 +331,10 @@ const SCENARIOS: Scenario[] = [
     click: '104,100',
     focus: 'next;next;next',
   },
+  // The locale I18nManager reports: none in the tests' C.UTF-8, and the
+  // first of the person's languages, without its codeset and modifier.
+  {name: 'locale', screen: 'Locale'},
+  {name: 'locale-language', screen: 'Locale', languages: 'sr_RS.UTF-8@latin:sr:en'},
   {name: 'appearance', screen: 'Appearance'},
   {name: 'appearance-chosen', screen: 'Appearance', click: '182,44'},
   // A desktop that prefers dark: the app starts dark, and follows it again
@@ -2760,6 +2766,9 @@ async function runScenario(
   }
   if (scenario.focus != null) {
     env.RNGTK_FOCUS = scenario.focus;
+  }
+  if (scenario.languages != null) {
+    env.LANGUAGE = scenario.languages;
   }
   if (scenario.screenshotDelay != null) {
     env.RNGTK_SCREENSHOT_DELAY = String(scenario.screenshotDelay);

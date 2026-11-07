@@ -23,7 +23,7 @@ The host's C++ is grouped by feature, as Android's `ReactAndroid` and iOS's `Rea
 | `src/CorePackage.cpp` | React Native's core components and the host's native modules, as a package |
 | `src/mounting` | The mounting manager and its view registry, the view widget (`ViewWidget.cpp`) with its drawing, its hit testing and its surface's settling, and the component view factory, which keeps the components packages register |
 | `src/components` | The component views of the core components |
-| `src/modules` | The core native modules: the platform, the window, the app's state, the color scheme, accessibility, Alert, Linking, Animated |
+| `src/modules` | The core native modules: the platform, the window, the app's state, the color scheme, accessibility, the locale, Alert, Linking, Animated |
 | `src/network`, `src/blob`, `src/images` | Networking and WebSockets, on the network thread; Blobs and FileReader; the image loader and its module |
 | `src/input` | Touch and pointer input, and which view has the keyboard focus |
 | `src/devsupport` | What only development builds have: Metro's connection, LogBox, the dev UI, and the input and screenshots development builds simulate |

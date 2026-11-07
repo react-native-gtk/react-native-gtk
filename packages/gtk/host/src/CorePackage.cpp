@@ -28,6 +28,7 @@
 #include "modules/ClipboardModule.h"
 #include "modules/DeviceInfoModule.h"
 #include "modules/GtkIconsModule.h"
+#include "modules/I18nManagerModule.h"
 #include "modules/LinkingModule.h"
 #include "modules/PlatformConstantsModule.h"
 #include "modules/StatusBarManagerModule.h"
@@ -93,11 +94,11 @@ using CreateModule = std::shared_ptr<TurboModule> (*)(const ReactContext&);
 
 // The host's native modules, by name, as iOS's RCTCoreModulesClassProvider
 // lists its core modules: the modules that report the platform, the window,
-// the app state, the color scheme and accessibility, Alert's, Linking's and
-// Clipboard's, those that do nothing on a desktop (StatusBar's and
-// Vibration's), the image loader, networking, WebSocket, Blob and FileReader
-// modules, C++ Animated, and React Native's observers, which its defaults only
-// provide behind feature flags.
+// the app state, the color scheme, accessibility and the locale, Alert's,
+// Linking's and Clipboard's, those that do nothing on a desktop (StatusBar's
+// and Vibration's), the image loader, networking, WebSocket, Blob and
+// FileReader modules, C++ Animated, and React Native's observers, which its
+// defaults only provide behind feature flags.
 const std::unordered_map<std::string_view, CreateModule>& coreModules() {
   static const std::unordered_map<std::string_view, CreateModule> modules{
       {PlatformConstantsModule::kModuleName,
@@ -125,6 +126,10 @@ const std::unordered_map<std::string_view, CreateModule>& coreModules() {
              context,
              fromContext<std::weak_ptr<GtkMountingManager>>(
                  context, GtkMountingManager::kContextContainerKey));
+       }},
+      {I18nManagerModule::kModuleName,
+       [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
+         return std::make_shared<I18nManagerModule>(context.jsInvoker());
        }},
       {AlertModule::kModuleName,
        [](const ReactContext& context) -> std::shared_ptr<TurboModule> {

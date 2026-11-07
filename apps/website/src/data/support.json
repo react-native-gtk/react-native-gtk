@@ -75,9 +75,15 @@
     "notes": "Text, on the display's clipboard"
   },
   {
+    "name": "I18nManager",
+    "status": "supported",
+    "notes": "localeIdentifier is the person's language, from GLib, such as pt_BR. Views are laid out left to right only, so isRTL is false",
+    "screenshot": "locale-language"
+  },
+  {
     "name": "Intl",
     "status": "planned",
-    "notes": "Hermes has no complete Intl on Linux yet: its ICU backend formats numbers wrongly. Apps that need it can use FormatJS's polyfills"
+    "notes": "Hermes has Intl on Android and iOS only. Apps can use FormatJS's polyfills with I18nManager's localeIdentifier"
   },
   {
     "name": "Keyboard focus",

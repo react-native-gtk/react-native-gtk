@@ -107,6 +107,7 @@ add_library(rngtk_host STATIC
   src/modules/AppearanceModule.cpp
   src/modules/ClipboardModule.cpp
   src/modules/GtkIconsModule.cpp
+  src/modules/I18nManagerModule.cpp
   src/modules/DeviceInfoModule.cpp
   src/modules/ExceptionsManagerModule.cpp
   src/modules/LinkingModule.cpp
