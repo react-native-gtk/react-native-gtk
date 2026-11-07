@@ -115,6 +115,7 @@ add_library(rngtk_host STATIC
   src/mounting/ComponentViewRegistry.cpp
   src/mounting/GtkMountingManager.cpp
   src/mounting/GtkSchedulerDelegate.cpp
+  src/mounting/PackedSlots.cpp
   src/mounting/SizedByGtk.cpp
   src/mounting/ViewAccessibility.cpp
   src/mounting/ViewDrawing.cpp

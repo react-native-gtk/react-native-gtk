@@ -1402,6 +1402,54 @@ const SCENARIOS: Scenario[] = [
       ...keys('o'),
     ],
   },
+  // Action rows, light and dark, with the pointer away from the rows.
+  {
+    name: 'action-row',
+    screen: 'ActionRow',
+    app: 'adwaita',
+    accessibility: true,
+    input: ['move 700 500', 'wait 100'],
+  },
+  {
+    name: 'action-row-dark',
+    screen: 'ActionRow',
+    app: 'adwaita',
+    colorScheme: 'dark',
+    input: ['move 700 500', 'wait 100'],
+  },
+  // A person's click on the activatable row, which shows a suffix before its
+  // arrow, and on the first row's button, which the row leaves to it.
+  {
+    name: 'action-row-activate',
+    screen: 'ActionRow',
+    app: 'adwaita',
+    accessibility: true,
+    input: [...click(200, 136), 'wait 200', ...click(333, 81), 'move 700 500', 'wait 100'],
+  },
+  // Activated again, after the double-click time (a double click activates
+  // once, as GTK has it), it removes that suffix.
+  {
+    name: 'action-row-activate-twice',
+    screen: 'ActionRow',
+    app: 'adwaita',
+    input: [...click(200, 136), 'wait 600', ...click(200, 136), 'move 700 500', 'wait 100'],
+  },
+  // The keyboard: Tab to the first row, Down to the activatable one, and
+  // Space, which activates it. The inactive row ignores Return.
+  {
+    name: 'action-row-keyboard',
+    screen: 'ActionRow',
+    app: 'adwaita',
+    input: [
+      'move 700 500',
+      ...keys('Tab'),
+      'wait 100',
+      ...keys('Return'),
+      'wait 100',
+      ...keys('Down', 'Space'),
+      'wait 100',
+    ],
+  },
   // Boxed lists of entry rows, light and dark, with the
   // pointer away from the rows, which it would highlight.
   {

@@ -1,0 +1,43 @@
+application "adwaita-tests" description="ActionRow" [insensitive]
+  window "ActionRow" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+              label "Account"
+              generic
+                list [focusable]
+                  list item "Phone Number" [focusable] labelled-by="Phone Number" described-by="+1 555 0123"
+                    generic
+                      generic
+                        generic
+                          generic
+                      generic
+                        label "Phone Number" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Phone Number"
+                        label "+1 555 0123" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                      generic
+                        generic
+                          generic
+                            button "Copy" [focusable, focused] actions=Click labelled-by="Copy"
+                              label "Copy" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Copy"
+                  list item "Mute Chats & Groups" [focusable] labelled-by="Mute Chats & Groups" described-by="<b>Silences</b> new messages"
+                    generic
+                      generic
+                        generic
+                          generic
+                      generic
+                        label "Mute Chats & Groups" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Mute Chats & Groups"
+                        label "<b>Silences</b> new messages" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                      generic
+                        generic
+                          label "Muted"
+                        generic
+                          generic
+                  list item "Privacy" [focusable] labelled-by="Privacy" described-by="Who sees your phone number, when you were last seen, and who can add you to groups"
+                    generic
+                      generic
+                        label "Privacy" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Privacy"
+                        label "Who sees your phone number, when you were last seen, and who can add you to groups" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+              label "Copied: 1, activated: 1"

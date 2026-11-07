@@ -201,7 +201,9 @@ for its own widgets, by two rules (`<rngtk/SizedByGtk.h>`):
   `end` and `title`, and which it aligns as GTK's containers align their children, while it
   holds it: the host fills it again once it lets it go. Where a container holds many in one
   place, each is a slot of its own (`Slots`), which the container adds with its widget's own
-  call, as a header bar packs each of its start's, so the theme spaces them. Along an
+  call, as a header bar packs each of its start's, so the theme spaces them: `PackedSlots`
+  keeps them in React's order, given that call and whether it adds a slot after the others or
+  before them. Along an
   axis the container fills it on (`GTK_ALIGN_FILL`, or `GTK_ALIGN_BASELINE_FILL`), it asks for no size and takes what GTK
   allocates it, which React Native lays it out at; along the others, it asks for the size of
   what it holds, which React Native lays out for the size it has across. A header bar centers
@@ -256,7 +258,7 @@ A GTK container whose children must be widgets of its own kind, as a list box's 
 holds the component's widget rather than its view: the component gives it to its `SizedByGtk`
 (`setContainerChild`), which containers find with `containerChildOf`, shows itself in it alone,
 and its view stays out of GTK's tree. A `ListBox`, a `GtkListBox`, holds its rows so, a
-`ListBoxRow`'s or an entry row's. Such a component is sized as a view a GTK widget holds is: its
+`ListBoxRow`'s, an entry row's or an action row's. Such a component is sized as a view a GTK widget holds is: its
 `SizedByGtk` reads where GTK places that widget, and its size, as the surface settles, and its
 shadow node lays it out there. Its state is a
 `SizedByGtkConcreteState` its descriptor makes (`SizedByGtkComponentDescriptor`), with data that

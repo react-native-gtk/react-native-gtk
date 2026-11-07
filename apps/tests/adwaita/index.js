@@ -17,6 +17,7 @@ import IconsScreen from './screens/IconsScreen';
 import ListBoxScreen from './screens/ListBoxScreen';
 import LayoutChurnScreen from './screens/LayoutChurnScreen';
 import NavigationScreen from './screens/NavigationScreen';
+import ActionRowScreen from './screens/ActionRowScreen';
 import AvatarScreen from './screens/AvatarScreen';
 import BoxedListScreen from './screens/BoxedListScreen';
 import PlacedViewsScreen from './screens/PlacedViewsScreen';
@@ -39,6 +40,7 @@ import TypographyScreen from './screens/TypographyScreen';
 import ViewStackScreen from './screens/ViewStackScreen';
 
 const screens = {
+  ActionRow: ActionRowScreen,
   Avatar: AvatarScreen,
   BoxedList: BoxedListScreen,
   HeaderBar: HeaderBarScreen,

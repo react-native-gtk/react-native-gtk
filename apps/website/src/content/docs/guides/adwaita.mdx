@@ -220,6 +220,13 @@ a rounded frame, are how its apps lay out forms and lists of choices.
   it is empty, and above the text once it is edited. GTK lays it out, so it takes no `style`.
 - **`PasswordEntryRow`**, an `AdwPasswordEntryRow`: an `EntryRow` that hides its text, with a
   button to show it and a warning while Caps Lock is on.
+- **`ActionRow`**, an `AdwActionRow`: a row with a `title`, a `subtitle` below it, which wraps,
+  and what it shows before them (`prefix`), such as an icon, and after them (`suffix`), such as
+  a button, the row's value or an arrow. A fragment holds more than one, in order, and each
+  shows as one of the row's own, which libadwaita spaces and centers. With `onActivate`, a
+  person can activate the row, with a click or, while it has the keyboard focus, Enter or
+  Space, as a row that opens a page or toggles a setting. A double click activates it once, as
+  GTK has it. GTK lays it out, so it takes no `style`.
 
 ```tsx
 import {BoxedList, EntryRow, PasswordEntryRow, Text} from '@react-native-gtk/adwaita';
@@ -241,13 +248,44 @@ import {BoxedList, EntryRow, PasswordEntryRow, Text} from '@react-native-gtk/adw
 
 Rows can come and go, as a form shows another field: a row shown above or below the one being
 edited leaves it the keyboard. Assistive technologies read a row's text box by its title, or by
-its `accessibilityLabel`. Rows show only their own content for now: what other rows show beside
-their title, such as a button, a switch or an arrow, comes with libadwaita's other rows, and
-preferences pages with their groups.
+its `accessibilityLabel`.
 
 <Screenshot name="boxed-list" alt="Two boxed lists under headings: a sign-in list with a phone number row and a password row, and a list of rows with text" />
 
 <Screenshot name="boxed-list-insert" alt="A row shown above the password row being edited, which keeps the keyboard" />
+
+An action row's title and subtitle are plain text, as React Native's are, never Pango markup.
+Assistive technologies read the row by its title, described by its subtitle.
+
+```tsx
+import {ActionRow, BoxedList, Text} from '@react-native-gtk/adwaita';
+import {Button} from '@react-native-gtk/gtk/button';
+import {ArrowMediumRightIcon, BellIcon, PhoneIcon} from '@react-native-gtk/icons';
+
+<BoxedList>
+  <ActionRow
+    title="Phone Number"
+    subtitle={phone}
+    prefix={<PhoneIcon />}
+    suffix={<Button title="Copy" appearance="flat" onPress={copy} />}
+  />
+  <ActionRow
+    title="Mute Chats & Groups"
+    prefix={<BellIcon />}
+    suffix={
+      <>
+        {muted && <Text dimmed>Muted</Text>}
+        <ArrowMediumRightIcon />
+      </>
+    }
+    onActivate={() => setMuted(!muted)}
+  />
+</BoxedList>
+```
+
+<Screenshot name="action-row-activate" alt="A boxed list of action rows: a phone number with an icon and a Copy button, a muted setting showing Muted before its arrow, and a row whose subtitle wraps" />
+
+Switch and button rows, and preferences pages with their groups, are planned.
 
 ## Status pages
 

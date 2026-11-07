@@ -1,4 +1,5 @@
 // libadwaita's components, for apps that link the Adwaita package.
+export {ActionRow, type ActionRowProps} from './ActionRow';
 export {default as Avatar, type AvatarProps} from './Avatar';
 export {BoxedList, type BoxedListProps} from './BoxedList';
 export {EntryRow, PasswordEntryRow, type EntryRowProps} from './EntryRow';
