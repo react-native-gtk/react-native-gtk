@@ -30,6 +30,7 @@ import RouterStartScreen from './screens/RouterStartScreen';
 import RouterTabsScreen from './screens/RouterTabsScreen';
 import SidebarScreen from './screens/SidebarScreen';
 import SidebarSlotsScreen from './screens/SidebarSlotsScreen';
+import SidebarWidthScreen from './screens/SidebarWidthScreen';
 import SpinnerScreen from './screens/SpinnerScreen';
 import StackScreen from './screens/StackScreen';
 import StatusPageScreen from './screens/StatusPageScreen';
@@ -61,6 +62,7 @@ const screens = {
   RouterTabs: RouterTabsScreen,
   Sidebar: SidebarScreen,
   SidebarSlots: SidebarSlotsScreen,
+  SidebarWidth: SidebarWidthScreen,
   Spinner: SpinnerScreen,
   Stack: StackScreen,
   StatusPage: StatusPageScreen,

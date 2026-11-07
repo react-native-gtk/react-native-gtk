@@ -18,6 +18,12 @@ export interface NativeProps extends ViewProps {
   collapsed?: CodegenTypes.WithDefault<boolean, false>;
   // Whether it shows the content rather than the sidebar while collapsed.
   showContent?: CodegenTypes.WithDefault<boolean, false>;
+  // The sidebar's width beside the content: sidebarWidthFraction of the
+  // split view's width, between minSidebarWidth and maxSidebarWidth, in sp.
+  // Unset, or 0, each is libadwaita's own.
+  minSidebarWidth?: CodegenTypes.WithDefault<CodegenTypes.Float, null>;
+  maxSidebarWidth?: CodegenTypes.WithDefault<CodegenTypes.Float, null>;
+  sidebarWidthFraction?: CodegenTypes.WithDefault<CodegenTypes.Float, null>;
   // When the user went from the content back to the sidebar while
   // collapsed: from the content's header bar's back button, a swipe,
   // Escape, Alt+Left or the mouse's back button.

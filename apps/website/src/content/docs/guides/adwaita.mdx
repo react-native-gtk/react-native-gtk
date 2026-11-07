@@ -160,7 +160,10 @@ export default function App() {
   content's header bar. When the user goes back to the sidebar, from that button, a swipe,
   Escape, Alt+Left or the mouse's back button, it sends `onShowContentChange` with false, and
   shows `showContent`'s page again unless the app changes it, as a `ViewStack` does with its
-  page. It fills its parent unless its style says otherwise.
+  page. Beside the content, the sidebar takes `sidebarWidthFraction` of its width, between
+  `minSidebarWidth` and `maxSidebarWidth`, in sp; each is libadwaita's own unless set. A wider
+  sidebar needs a wider window before the content fits beside it, so collapse it below a width
+  that leaves the content room. It fills its parent unless its style says otherwise.
 - **`ViewSwitcherSidebar`**, an `AdwViewSwitcherSidebar`: the pages of the view stack whose
   `nativeID` its `stack` gives, as a sidebar's rows, with their icons, titles and badges, in
   the sections the pages start. Its `mode` is `'sidebar'`, or `'page'`, boxed lists, for a
@@ -201,6 +204,8 @@ The [sidebar navigator](/guides/navigation/#sidebar) is built this way.
 <Screenshot name="adwaita-sidebar" alt="A split view with a view switcher sidebar, its pages in two sections, beside the page it shows" />
 
 <Screenshot name="adwaita-sidebar-collapsed" alt="A collapsed split view on a narrow window, showing its sidebar as boxed lists" />
+
+<Screenshot name="adwaita-sidebar-width" alt="A split view whose sidebar takes 0.4 of the window's width, wide enough for its rows' long names" />
 
 ## Boxed lists
 

@@ -18,6 +18,18 @@ NavigationPageComponentView* pageViewOf(RngtkView* view) {
   return dynamic_cast<NavigationPageComponentView*>(componentViewOf(view));
 }
 
+// Sets a property to a prop's value, or, for 0, as an unset prop is, to
+// libadwaita's own.
+void setDoubleProperty(GObject* object, const char* name, Float value) {
+  if (value == 0) {
+    GParamSpec* spec =
+        g_object_class_find_property(G_OBJECT_GET_CLASS(object), name);
+    g_object_set_property(object, name, g_param_spec_get_default_value(spec));
+  } else {
+    g_object_set(object, name, static_cast<double>(value), nullptr);
+  }
+}
+
 } // namespace
 
 NavigationSplitViewComponentView::NavigationSplitViewComponentView(
@@ -109,6 +121,14 @@ void NavigationSplitViewComponentView::updateProps(
       static_cast<const AdwNavigationSplitViewProps&>(*props);
   changing_ = true;
   adw_navigation_split_view_set_collapsed(splitView_, newProps.collapsed);
+  setDoubleProperty(
+      G_OBJECT(splitView_), "min-sidebar-width", newProps.minSidebarWidth);
+  setDoubleProperty(
+      G_OBJECT(splitView_), "max-sidebar-width", newProps.maxSidebarWidth);
+  setDoubleProperty(
+      G_OBJECT(splitView_),
+      "sidebar-width-fraction",
+      newProps.sidebarWidthFraction);
   changing_ = false;
   setShowContent(newProps.showContent);
 }

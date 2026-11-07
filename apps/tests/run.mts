@@ -1935,6 +1935,16 @@ const SCENARIOS: Scenario[] = [
     app: 'adwaita',
     input: [...click(129, 188), 'wait 300', ...click(129, 232), 'wait 300', ...click(100, 182)],
   },
+  // A split view's sidebar at the width its props give it: 0.4 of the
+  // screen's, 320, then, on a narrower window, its minimum, 300.
+  {name: 'adwaita-sidebar-width', screen: 'SidebarWidth', app: 'adwaita'},
+  {
+    name: 'adwaita-sidebar-width-minimum',
+    screen: 'SidebarWidth',
+    windowed: true,
+    resize: '600,500',
+    app: 'adwaita',
+  },
   // Collapsed on a narrow window: the sidebar, as a page, with Inbox at
   // (180, 97) and Sent at (180, 152), then the screen picked there, even the
   // one focused already, with a back button at (24, 23).
