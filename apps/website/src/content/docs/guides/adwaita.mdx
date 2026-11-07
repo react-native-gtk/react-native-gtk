@@ -301,7 +301,7 @@ Switch and button rows, and preferences pages with their groups, are planned.
 empty list, no search results, or a pane waiting for a choice. It centers its `icon` (from
 `@react-native-gtk/icons`, or an `iconName` from the icon theme), its `title` and its
 `description`, which wraps, with what it holds below them, such as a button, laid out by React
-Native. It fills what its style gives it, usually its parent, and scrolls when that is too
+Native. It fills its parent unless its style says otherwise, and scrolls when that is too
 small.
 
 ```tsx
@@ -312,8 +312,7 @@ import {ChatBubbleIcon} from '@react-native-gtk/icons';
 <StatusPage
   icon={ChatBubbleIcon}
   title="No Chats"
-  description="Chats and groups you join show here"
-  style={{flex: 1}}>
+  description="Chats and groups you join show here">
   <Button title="Start a Chat" appearance="suggested" shape="pill" onPress={startChat} />
 </StatusPage>
 ```

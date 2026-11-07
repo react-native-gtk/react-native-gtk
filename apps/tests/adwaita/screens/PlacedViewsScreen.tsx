@@ -75,7 +75,7 @@ export default function PlacedViewsScreen() {
         />
       }>
       <View style={styles.content} onLayout={measureSoon}>
-        <StatusPage title="Status" style={styles.page}>
+        <StatusPage title="Status">
           <View ref={inside}>
             <Button title="Inside" />
           </View>
@@ -96,7 +96,6 @@ export default function PlacedViewsScreen() {
 
 const styles = StyleSheet.create({
   content: {flex: 1},
-  page: {flex: 1},
   list: {width: 300},
   results: {position: 'absolute', left: 12, top: 12},
 });

@@ -14,8 +14,7 @@ export default function StatusPageScreen() {
       <StatusPage
         icon={ChatBubbleIcon}
         title="No Chats"
-        description="Chats & groups you join show here, <newest> first"
-        style={styles.page}>
+        description="Chats & groups you join show here, <newest> first">
         <Button
           title="Start a Chat"
           appearance="suggested"
@@ -30,5 +29,4 @@ export default function StatusPageScreen() {
 
 const styles = StyleSheet.create({
   screen: {flex: 1, backgroundColor: PlatformColor('window-bg-color')},
-  page: {flex: 1},
 });
