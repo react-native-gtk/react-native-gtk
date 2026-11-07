@@ -1,5 +1,7 @@
 #pragma once
 
+#include "input/KeyboardFocus.h"
+
 #include <gtk/gtk.h>
 #include <react/renderer/attributedstring/primitives.h>
 #include <rngtk/Entry.h>
@@ -115,8 +117,6 @@ class TextInputEditor {
 
  private:
   static void onMap(GtkWidget* widget, gpointer editor);
-  static void onFocusEnter(GtkEventControllerFocus* focus, gpointer editor);
-  static void onFocusLeave(GtkEventControllerFocus* focus, gpointer editor);
   static gboolean onKeyPressed(
       GtkEventControllerKey* key,
       guint keyval,
@@ -126,6 +126,8 @@ class TextInputEditor {
 
   GtkWidget* widget_;
   std::vector<gpointer> connectedInstances_;
+  // Begins and ends editing as the focus enters the editor and leaves it.
+  std::unique_ptr<KeyboardFocusWatch> focusWatch_;
 };
 
 bool isReturnKey(guint keyval);

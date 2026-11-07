@@ -25,7 +25,7 @@ The host's C++ is grouped by feature, as Android's `ReactAndroid` and iOS's `Rea
 | `src/components` | The component views of the core components |
 | `src/modules` | The core native modules: the platform, the window, the app's state, the color scheme, accessibility, Alert, Linking, Animated |
 | `src/network`, `src/blob`, `src/images` | Networking and WebSockets, on the network thread; Blobs and FileReader; the image loader and its module |
-| `src/input` | Touch and pointer input |
+| `src/input` | Touch and pointer input, and which view has the keyboard focus |
 | `src/devsupport` | What only development builds have: Metro's connection, LogBox, the dev UI, and the input and screenshots development builds simulate |
 | `platform` | GTK versions of React Native's platform-specific C++, laid out as ReactCommon's `platform/<name>` directories |
 | `cmake` | Building React Native's C++, its dependencies and packages' codegen |

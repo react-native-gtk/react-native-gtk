@@ -39,10 +39,16 @@ traits let React Native flatten any view away. The host gets GTK view props, in
 ## Mounting
 
 `GtkMountingManager` applies what every view has, so it sets each view's widget focusable from
-its props. Each view widget follows its own focus through its state flags: when the widget
-itself becomes the window's focus, its event emitter sends `onFocus`, and `onBlur` when it
-stops. The focus moving inside a view, into a text input or a switch, is no focus of the
-view's. A `TextInput` keeps sending its own focus events, from its editor.
+its props. Each view widget follows its own focus: when the widget itself becomes the window's
+focus widget, its event emitter sends `onFocus`, and `onBlur` when it stops. The focus moving
+inside a view, into a text input or a switch, is no focus of the view's. A `TextInput` keeps
+sending its own focus events, from its editor, as the focus enters it and leaves it.
+
+Both follow the window's focus widget (`KeyboardFocusWatch`), not GTK's focus events or state
+flags, which take another window making the app's inactive, as an alert or a file chooser does,
+as the focus leaving, and its coming back as the focus returning. Android and iOS keep a view's
+focus then, so a view sends no `onBlur` as the window becomes inactive, and no `onFocus` as it
+becomes active again, and a `TextInput` with `clearTextOnFocus` keeps its text.
 
 Presses do not focus views, as on Android, where views are not focusable in touch mode: a
 focusable view takes the focus from the keyboard only. GTK's own widgets keep their behavior: a
@@ -94,4 +100,5 @@ focused widget as Return does, and presses Escape. The `Focus` screen lists the 
 events of focusable views, written in another order than they are placed, with a view that is
 not focusable, which a button gives the focus of assistive technologies, and a `Pressable`
 that counts its presses, and keeps the focus as it becomes a link. The `Modal` screen keeps the focus in
-a dialog, and closes it with Escape.
+a dialog, and closes it with Escape. The `WindowFocus` screen opens an alert from a focused
+`TextInput` and from a focused button, and lists their focus events, with real input.

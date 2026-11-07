@@ -622,6 +622,26 @@ const SCENARIOS: Scenario[] = [
     screen: 'Alerts',
     input: [...click(104, 100), 'wait 2000', ...keys('o', 'k', 'Escape')],
   },
+  // An alert takes the keyboard from the window, and gives it back: the input
+  // keeps its text, as it neither loses the focus nor takes it again.
+  {
+    name: 'input-window-focus-text-input',
+    screen: 'WindowFocus',
+    input: [
+      ...click(144, 44),
+      ...keys('h', 'i'),
+      ...click(104, 100),
+      'wait 2000',
+      ...keys('Return'),
+      'wait 500',
+    ],
+  },
+  // The same for a focusable view, which Return pressed.
+  {
+    name: 'input-window-focus-view',
+    screen: 'WindowFocus',
+    input: [...keys('Tab', 'Tab', 'Return'), 'wait 2000', ...keys('Return'), 'wait 500'],
+  },
   // Tab to the focusable views in order, then Return presses the button.
   {
     name: 'input-keyboard-focus',

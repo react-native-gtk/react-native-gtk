@@ -1,11 +1,14 @@
 #include "mounting/ViewWidget.h"
 
+#include "input/KeyboardFocus.h"
+
 #include <glog/logging.h>
 #include <rngtk/ComponentView.h>
 
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <memory>
 #include <utility>
 #include <vector>
 
@@ -24,6 +27,8 @@ struct ViewState {
   facebook::react::PointerEventsMode pointerEvents{};
   facebook::react::EdgeInsets hitSlop{};
   rngtk::ViewFocusHandlers focusHandlers;
+  // Sends focusHandlers' onFocus and onBlur.
+  std::unique_ptr<rngtk::KeyboardFocusWatch> focusWatch;
   facebook::react::Rect frame;
   GskTransform* transform{nullptr};
   rngtk::ViewStyle style;
@@ -805,22 +810,6 @@ void onContainerChildUnmapped(GtkWidget* /*containerChild*/, gpointer view) {
   stopPlacing(GTK_WIDGET(view));
 }
 
-void rngtk_view_state_flags_changed(
-    GtkWidget* widget,
-    GtkStateFlags previousFlags) {
-  GTK_WIDGET_CLASS(rngtk_view_parent_class)
-      ->state_flags_changed(widget, previousFlags);
-  const bool wasFocused = (previousFlags & GTK_STATE_FLAG_FOCUSED) != 0;
-  const bool focused =
-      (gtk_widget_get_state_flags(widget) & GTK_STATE_FLAG_FOCUSED) != 0;
-  const auto& handlers = stateOf(widget)->focusHandlers;
-  if (focused && !wasFocused && handlers.onFocus) {
-    handlers.onFocus();
-  } else if (!focused && wasFocused && handlers.onBlur) {
-    handlers.onBlur();
-  }
-}
-
 // Tab and Shift+Tab move the focus only through a surface's topmost layer,
 // while it has one.
 gboolean rngtk_view_focus(GtkWidget* widget, GtkDirectionType direction) {
@@ -863,7 +852,6 @@ static void rngtk_view_class_init(RngtkViewClass* klass) {
   widgetClass->snapshot = rngtk_view_snapshot;
   widgetClass->map = rngtk_view_map;
   widgetClass->unmap = rngtk_view_unmap;
-  widgetClass->state_flags_changed = rngtk_view_state_flags_changed;
   widgetClass->focus = rngtk_view_focus;
   gtk_widget_class_set_activate_signal(
       widgetClass,
@@ -890,8 +878,19 @@ static void rngtk_view_class_init(RngtkViewClass* klass) {
 }
 
 static void rngtk_view_init(RngtkView* view) {
+  auto* state = new ViewState();
   static_cast<RngtkViewPrivate*>(rngtk_view_get_instance_private(view))->state =
-      new ViewState();
+      state;
+  // As the view itself takes and loses the focus: the focus moving into a
+  // widget in it, such as a text editor, is none of the view's.
+  state->focusWatch = std::make_unique<rngtk::KeyboardFocusWatch>(
+      GTK_WIDGET(view), /*withinWidget=*/false, [state](bool focused) {
+        const auto& handler = focused ? state->focusHandlers.onFocus
+                                      : state->focusHandlers.onBlur;
+        if (handler) {
+          handler();
+        }
+      });
 }
 
 namespace rngtk {

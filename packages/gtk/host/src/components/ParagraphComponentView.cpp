@@ -116,9 +116,19 @@ bool hasLinkRole(const TextAttributes& attributes) {
 } // namespace
 
 ParagraphComponentView::ParagraphComponentView(RngtkView* view)
-    : ComponentView(view) {}
+    : ComponentView(view),
+      focusWatch_(
+          std::make_unique<KeyboardFocusWatch>(
+              GTK_WIDGET(view_),
+              /*withinWidget=*/false,
+              [this](bool focused) {
+                if (!focused) {
+                  setFocusedLink(std::nullopt);
+                }
+              })) {}
 
 ParagraphComponentView::~ParagraphComponentView() {
+  focusWatch_.reset();
   updateSelectable(false);
   clearLinks();
   updateLinkTracking();
@@ -873,9 +883,6 @@ void ParagraphComponentView::focusChanged() {
   auto* widget = GTK_WIDGET(view_);
   const bool focused =
       (gtk_widget_get_state_flags(widget) & GTK_STATE_FLAG_FOCUSED) != 0;
-  if (!focused) {
-    setFocusedLink(std::nullopt);
-  }
   // The theme shows the selection of what has the focus in its accent color.
   if (selectionWidget_ != nullptr) {
     if (focused) {

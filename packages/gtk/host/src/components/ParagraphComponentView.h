@@ -1,5 +1,7 @@
 #pragma once
 
+#include "input/KeyboardFocus.h"
+
 #include <rngtk/ComponentView.h>
 
 #include <react/renderer/components/text/ParagraphShadowNode.h>
@@ -72,6 +74,8 @@ class ParagraphComponentView : public ComponentView {
   // Tab or Shift+Tab, while the view has the focus: moves it to another link,
   // or returns false to leave.
   bool moveFocus(GtkDirectionType direction);
+  // GTK's focus flags changed, as the focus or the window's activity does:
+  // the selection shows how, as in a GtkLabel.
   void focusChanged();
 
   // The pointer moved to a point in the view, or left it.
@@ -145,6 +149,9 @@ class ParagraphComponentView : public ComponentView {
   std::vector<Link> links_;
   // The link Tab reached, which Enter activates.
   std::optional<size_t> focusedLink_;
+  // Forgets focusedLink_ as the view loses the focus, not as its window
+  // becomes inactive.
+  std::unique_ptr<KeyboardFocusWatch> focusWatch_;
   // Whether all of the paragraph is a link.
   bool isLinkItself_{false};
   bool isPointerOverLink_{false};

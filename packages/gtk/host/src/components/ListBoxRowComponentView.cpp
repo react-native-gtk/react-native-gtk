@@ -99,18 +99,20 @@ ListBoxRowComponentView::ListBoxRowComponentView(RngtkView* view, bool spacer)
       }) {
   sizedByGtk_.setContainerChild(GTK_WIDGET(row_));
   if (!spacer_) {
-    focusController_ = gtk_event_controller_focus_new();
-    g_signal_connect(focusController_, "enter", G_CALLBACK(onFocusEnter), this);
-    gtk_widget_add_controller(GTK_WIDGET(row_), focusController_);
+    focusWatch_ = std::make_unique<KeyboardFocusWatch>(
+        GTK_WIDGET(row_), /*withinWidget=*/true, [this](bool focused) {
+          if (const auto* emitter = eventEmitterAs<ListBoxRowEventEmitter>();
+              focused && emitter != nullptr) {
+            emitter->onFocusEnter();
+          }
+        });
   }
 }
 
 ListBoxRowComponentView::~ListBoxRowComponentView() {
   child_.set(nullptr);
   sizedByGtk_.setContainerChild(nullptr);
-  if (focusController_ != nullptr) {
-    g_signal_handlers_disconnect_by_data(focusController_, this);
-  }
+  focusWatch_.reset();
   g_object_unref(row_);
 }
 
@@ -180,15 +182,6 @@ void ListBoxRowComponentView::selected() {
 void ListBoxRowComponentView::activated() {
   if (const auto* emitter = eventEmitterAs<ListBoxRowEventEmitter>()) {
     emitter->onActivate();
-  }
-}
-
-void ListBoxRowComponentView::onFocusEnter(
-    GtkEventControllerFocus* /*controller*/,
-    gpointer self) {
-  auto* row = static_cast<ListBoxRowComponentView*>(self);
-  if (const auto* emitter = row->eventEmitterAs<ListBoxRowEventEmitter>()) {
-    emitter->onFocusEnter();
   }
 }
 

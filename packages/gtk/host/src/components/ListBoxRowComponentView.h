@@ -1,11 +1,15 @@
 #pragma once
 
+#include "input/KeyboardFocus.h"
+
 #include <gtk/gtk.h>
 #include <react/renderer/components/view/ViewEventEmitter.h>
 #include <react/renderer/components/view/ViewProps.h>
 #include <rngtk/ComponentView.h>
 #include <rngtk/HeldViews.h>
 #include <rngtk/SizedByGtk.h>
+
+#include <memory>
 
 namespace rngtk {
 
@@ -91,13 +95,12 @@ class ListBoxRowComponentView : public ComponentView {
       const facebook::react::State::Shared& oldState) override;
 
  private:
-  static void onFocusEnter(GtkEventControllerFocus* controller, gpointer self);
-
   // A reference.
   GtkListBoxRow* const row_;
   const bool spacer_;
-  // Which the row holds, for a row that is not a spacer.
-  GtkEventController* focusController_{nullptr};
+  // Sends focusEnter as the focus enters the row, for a row that is not a
+  // spacer.
+  std::unique_ptr<KeyboardFocusWatch> focusWatch_;
   HeldView child_;
   bool selectedByProps_{false};
   // What it reported last.

@@ -55,10 +55,14 @@ TextInputEditor::TextInputEditor(GtkWidget* widget, Delegate& delegate)
   gtk_widget_add_css_class(widget_, "rngtk-text-input");
   connect(widget_, "map", G_CALLBACK(onMap));
 
-  GtkEventController* focus = gtk_event_controller_focus_new();
-  connect(focus, "enter", G_CALLBACK(onFocusEnter));
-  connect(focus, "leave", G_CALLBACK(onFocusLeave));
-  gtk_widget_add_controller(widget_, focus);
+  focusWatch_ = std::make_unique<KeyboardFocusWatch>(
+      widget_, /*withinWidget=*/true, [this](bool focused) {
+        if (focused) {
+          delegate_.textInputDidBeginEditing();
+        } else {
+          delegate_.textInputDidEndEditing();
+        }
+      });
 
   // Sees keys before the editor handles them, as onKeyPress precedes the
   // change on other platforms.
@@ -69,6 +73,7 @@ TextInputEditor::TextInputEditor(GtkWidget* widget, Delegate& delegate)
 }
 
 TextInputEditor::~TextInputEditor() {
+  focusWatch_.reset();
   for (gpointer instance : connectedInstances_) {
     g_signal_handlers_disconnect_by_data(instance, this);
   }
@@ -88,18 +93,6 @@ void TextInputEditor::connect(
 
 void TextInputEditor::onMap(GtkWidget* /*widget*/, gpointer editor) {
   static_cast<TextInputEditor*>(editor)->delegate_.textInputDidAppear();
-}
-
-void TextInputEditor::onFocusEnter(
-    GtkEventControllerFocus* /*focus*/,
-    gpointer editor) {
-  static_cast<TextInputEditor*>(editor)->delegate_.textInputDidBeginEditing();
-}
-
-void TextInputEditor::onFocusLeave(
-    GtkEventControllerFocus* /*focus*/,
-    gpointer editor) {
-  static_cast<TextInputEditor*>(editor)->delegate_.textInputDidEndEditing();
 }
 
 gboolean TextInputEditor::onKeyPressed(

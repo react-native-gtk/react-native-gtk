@@ -37,6 +37,7 @@ import Touch from './screens/Touch';
 import Transforms from './screens/Transforms';
 import Views from './screens/Views';
 import Window from './screens/Window';
+import WindowFocus from './screens/WindowFocus';
 
 const screens = {
   Accessibility,
@@ -76,6 +77,7 @@ const screens = {
   Transforms,
   Views,
   Window,
+  WindowFocus,
 };
 
 for (const [name, Screen] of Object.entries(screens)) {
