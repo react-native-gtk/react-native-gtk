@@ -90,6 +90,10 @@
           "replace": "  onClickCapture: true,\n  // Android sends these to every view; React Native's C++, which sends the\n  // host's, only to views that listen.\n  onPointerDown: true,\n  onPointerDownCapture: true,\n  onPointerUp: true,\n  onPointerUpCapture: true,\n  onPointerCancel: true,\n  onPointerCancelCapture: true,\n  onPointerEnter: true,\n"
         },
         {
+          "find": "  topSelect: {\n    phasedRegistrationNames: {\n      captured: 'onSelectCapture',\n      bubbled: 'onSelect',\n    },\n  },\n",
+          "replace": "  // Not Android's topSelect, which no view sends on gtk, so that a\n  // component can have a direct select event.\n"
+        },
+        {
           "find": "  importantForAccessibility: true,\n",
           "replace": "  importantForAccessibility: true,\n  // iOS's, which TextInput's iOS path, which gtk takes, sets for aria-hidden.\n  accessibilityElementsHidden: true,\n"
         }
