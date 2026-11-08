@@ -6,7 +6,11 @@ import {click} from '@react-native-gtk/driver';
 import {screen} from '../harness/scenario.mts';
 
 // What the Components screen causes: the exports that throw, which it lists.
-const THROWING_EXPORTS = ["'DevMenu' could not be found", 'ProcessedError {'];
+const THROWING_EXPORTS = [
+  "'Clipboard' could not be found",
+  "'DevMenu' could not be found",
+  'ProcessedError {',
+];
 
 export const VIEWS_SCENARIOS = [
   ...screen(
@@ -49,7 +53,7 @@ export const VIEWS_SCENARIOS = [
   ...screen('Network', {}, {'': ['until Network: done']}),
   ...screen(
     'Components',
-    {expectedErrors: THROWING_EXPORTS, before: ['until Components: clipboard read']},
+    {expectedErrors: THROWING_EXPORTS},
     {
       '': [],
       press: [...click(124, 40), ...click(124, 88), ...click(290, 44), ...click(270, 44)],

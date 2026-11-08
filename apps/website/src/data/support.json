@@ -82,11 +82,6 @@
     "notes": "Do nothing, as a desktop has no status bar and nothing to vibrate, so apps that use them run unchanged"
   },
   {
-    "name": "Clipboard",
-    "status": "supported",
-    "notes": "Text, on the display's clipboard"
-  },
-  {
     "name": "I18nManager",
     "status": "supported",
     "notes": "localeIdentifier is the person's language, from GLib, such as pt_BR. Views are laid out left to right only, so isRTL is false",
