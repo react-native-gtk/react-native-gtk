@@ -126,7 +126,8 @@ each case, named after the screen and the case, with the settings they share, su
 The steps start once the window has the keyboard focus and has drawn React's first views.
 `click`, `rightClick`, `drag`, `wheel`, `keys`, `tap` and `longPress` make the input commands,
 and `'wait <ms>'` waits between them, for what takes time, such as a long press. `'until <text>'`
-waits for the app to log the text, as a screen does once its list has rendered.
+waits for the app to log the text, as a screen does once its list has rendered, and `FOCUS_MOVED`
+for the keyboard focus to move to another window, as an alert's opens or closes.
 `'screenshot <name>'` and `'tree <name>'` are checkpoints: each saves the screenshot or the
 accessibility tree, once the app has settled after the input before it, and compares it with
 `references/<name>.png` or `.txt`, so one run checks each moment of a path. Without a name, a

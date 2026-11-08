@@ -43,6 +43,11 @@ export const KEY_CODES: Record<string, number> = {
   ),
 };
 
+// Waits for the keyboard focus to move to another window than had it when
+// the last input came: a dialog's, which it opened, or back from one it
+// closed.
+export const FOCUS_MOVED = 'focus-moved';
+
 // Moves the pointer to a point and clicks there.
 export const click = (x: number, y: number) => [
   `move ${x} ${y}`,
@@ -162,7 +167,7 @@ export class InputClient {
 
   // Sends a command, and resolves to the module's answer once it has run it.
   send(command: string): Promise<string> {
-    const timeoutMs = command.startsWith('focus ') ? FOCUS_TIMEOUT_MS : ANSWER_TIMEOUT_MS;
+    const timeoutMs = command.startsWith('focus') ? FOCUS_TIMEOUT_MS : ANSWER_TIMEOUT_MS;
     return new Promise<string>((resolve, reject) => {
       const timer = setTimeout(
         () => reject(new Error(`Weston did not answer ${command}`)),

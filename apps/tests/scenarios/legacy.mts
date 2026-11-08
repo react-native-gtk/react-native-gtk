@@ -151,57 +151,6 @@ export const LEGACY_SCENARIOS: Scenario[] = [
     screen: 'Alerts',
     input: [...click(104, 100), 'wait 2000', ...keys('o', 'k', 'Escape')],
   },
-  // An alert takes the keyboard from the window, and gives it back: the input
-  // keeps its text, as it neither loses the focus nor takes it again.
-  {
-    name: 'input-window-focus-text-input',
-    screen: 'WindowFocus',
-    input: [
-      ...click(144, 44),
-      ...keys('h', 'i'),
-      ...click(104, 100),
-      'wait 2000',
-      ...keys('Return'),
-      'wait 500',
-    ],
-  },
-  // The same for a focusable view, which Return pressed.
-  {
-    name: 'input-window-focus-view',
-    screen: 'WindowFocus',
-    input: [...keys('Tab', 'Tab', 'Return'), 'wait 2000', ...keys('Return'), 'wait 500'],
-  },
-  // Tab to the focusable views in order, then Return presses the button.
-  {
-    name: 'input-keyboard-focus',
-    screen: 'Focus',
-    input: keys('Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Return'),
-  },
-  // Tab through the focusable views, by their position on the screen rather
-  // than their written order: the child, below the row's middle, after it.
-  {name: 'focus', screen: 'Focus', focus: 'next;next;next;next'},
-  // Shift+Tab from nothing focused: the button, then the child, then the
-  // last of the row.
-  {
-    name: 'focus-previous',
-    screen: 'Focus',
-    focus: 'previous;previous;previous',
-  },
-  // The button, focused, pressed as Return and Space press it: it becomes a
-  // link, and keeps the focus, with no blur.
-  {
-    name: 'focus-activate',
-    screen: 'Focus',
-    focus: 'previous;activate;activate',
-  },
-  // The focus of assistive technologies, given to the view that is not
-  // focusable, which keeps it until Tab moves on, and is no Tab stop after.
-  {
-    name: 'focus-accessibility',
-    screen: 'Focus',
-    click: '348,144',
-    focus: 'next;previous',
-  },
   // What React Native shows while developing: LogBox's notifications of a
   // warning and an error, its inspector, over the app, for an uncaught
   // error, and the loading banner.

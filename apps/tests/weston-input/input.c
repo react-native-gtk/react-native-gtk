@@ -15,6 +15,9 @@
  *   focus <pid>              answers once the keyboard focus is on a surface
  *                            of that process, or of one it started, with the
  *                            pid of the surface's: "ok <pid>"
+ *   focus-moved              answers once the keyboard focus is on another
+ *                            surface than when the last input came, as when
+ *                            it opens or closes a dialog's window
  */
 
 #define _GNU_SOURCE
@@ -92,6 +95,10 @@ struct test_input {
   /* The process whose surface has the focus, which answers a `focus`
    * command, or 0. */
   pid_t focused_pid;
+  /* Whether a `focus-moved` command waits, and the surface that had the focus
+   * when the last input came, which may have gone since: only compared. */
+  bool waiting_focus_move;
+  const struct weston_surface* focus_before;
   struct wl_listener keyboard_focus_listener;
 };
 
@@ -157,6 +164,9 @@ static bool run_command(struct test_input* input, const char* line) {
   int x;
   int y;
   now(&time);
+  if (strncmp(line, "focus", 5) != 0) {
+    input->focus_before = seat->keyboard_state->focus;
+  }
   if (sscanf(line, "move %d %d", &x, &y) == 2) {
     struct weston_coord_global position;
     position.c = weston_coord(x, y);
@@ -194,6 +204,12 @@ static bool run_command(struct test_input* input, const char* line) {
     touch(input, &time, WL_TOUCH_MOTION, x, y);
   } else if (strcmp(line, "touch up") == 0) {
     touch(input, &time, WL_TOUCH_UP, 0, 0);
+  } else if (strcmp(line, "focus-moved") == 0) {
+    const struct weston_surface* focus = seat->keyboard_state->focus;
+    if (focus == NULL || focus == input->focus_before) {
+      input->waiting_focus_move = true;
+      return false;
+    }
   } else if (sscanf(line, "focus %d", &x) == 1) {
     if (!has_focus(input, x)) {
       input->focus_pid = x;
@@ -224,11 +240,12 @@ static void answer(struct test_input* input) {
   }
 }
 
-/* Runs the complete lines in `pending`, up to a `focus` command that waits. */
+/* Runs the complete lines in `pending`, up to a focus command that waits. */
 static void run_pending(struct test_input* input) {
   char* line = input->pending;
   char* end;
-  while (input->focus_pid == 0 && (end = strchr(line, '\n')) != NULL) {
+  while (input->focus_pid == 0 && !input->waiting_focus_move &&
+         (end = strchr(line, '\n')) != NULL) {
     *end = '\0';
     if (run_command(input, line)) {
       answer(input);
@@ -256,12 +273,21 @@ static int on_client_data(int fd, uint32_t mask, void* data) {
 static void on_keyboard_focus(struct wl_listener* listener, void* data) {
   struct test_input* input =
       wl_container_of(listener, input, keyboard_focus_listener);
-  if (input->focus_pid != 0 && input->client_source != NULL &&
-      has_focus(input, input->focus_pid)) {
-    input->focus_pid = 0;
-    answer(input);
-    run_pending(input);
+  if (input->client_source == NULL) {
+    return;
   }
+  const struct weston_surface* focus = input->seat.keyboard_state->focus;
+  if (input->focus_pid != 0 && has_focus(input, input->focus_pid)) {
+    input->focus_pid = 0;
+  } else if (
+      input->waiting_focus_move && focus != NULL &&
+      focus != input->focus_before) {
+    input->waiting_focus_move = false;
+  } else {
+    return;
+  }
+  answer(input);
+  run_pending(input);
 }
 
 static int on_client_connected(int fd, uint32_t mask, void* data) {
@@ -271,6 +297,7 @@ static int on_client_connected(int fd, uint32_t mask, void* data) {
     close_client(input);
     input->pending_length = 0;
     input->focus_pid = 0;
+    input->waiting_focus_move = false;
     input->client_fd = client;
     input->client_source = wl_event_loop_add_fd(
         input->loop, client, WL_EVENT_READABLE, on_client_data, input);
