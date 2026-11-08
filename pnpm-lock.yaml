@@ -331,9 +331,6 @@ importers:
       '@react-native-community/cli':
         specifier: 'catalog:'
         version: 20.2.0(supports-color@8.1.1)(typescript@6.0.3)
-      '@react-native-gtk/driver':
-        specifier: workspace:*
-        version: link:../../packages/driver
       '@react-native/babel-preset':
         specifier: 'catalog:'
         version: 0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1)
