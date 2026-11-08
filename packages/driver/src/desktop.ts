@@ -47,19 +47,39 @@ export type Desktop = {
   settingsEnv: (settings: DesktopSettings) => Record<string, string>;
 };
 
-/** What createDesktops starts the desktops with. */
+/** The size of a desktop's screen, in pixels. */
+export type ScreenSize = {width: number; height: number};
+
+/**
+ * What createDesktops starts the desktops with. `screen` is the size of their
+ * screens, SCREEN_SIZE unless given.
+ */
 export type DesktopOptions = {
   kiosk: boolean;
   windowed: boolean;
   accessibility: boolean;
   inputModule: string;
   weston?: Weston;
+  screen?: ScreenSize;
 };
 
-// The size of Weston's output, which the kiosk shell gives the window.
-// Windowed, the desktop shell lets it take its own.
-const SCREEN_WIDTH = 800;
-const SCREEN_HEIGHT = 600;
+/**
+ * The size of a desktop's screen unless createDesktops is given one, which
+ * the kiosk shell gives the window. Windowed, the desktop shell lets it take
+ * its own.
+ */
+const SCREEN_SIZE: ScreenSize = {width: 800, height: 600};
+// Weston's configuration, so that no weston.ini of the user's applies: the
+// desktop shell's client draws no panel, so the whole screen is the
+// windows', and the shell has no animations, as its startup fade covers the
+// screen with what takes the pointer's input until it ends.
+const WESTON_CONFIG = [
+  '[shell]',
+  'panel-position=none',
+  'startup-animation=none',
+  'close-animation=none',
+  '',
+].join('\n');
 // How long a daemon may take to start, and how often it is checked.
 const DAEMON_TIMEOUT_MS = 10_000;
 const POLL_MS = 100;
@@ -109,7 +129,7 @@ function findLavapipe(): string | null {
  */
 export async function createDesktops(
   count: number,
-  {kiosk, windowed, accessibility, inputModule, weston}: DesktopOptions,
+  {kiosk, windowed, accessibility, inputModule, weston, screen = SCREEN_SIZE}: DesktopOptions,
 ): Promise<{desktops: Desktop[]; dispose: () => void}> {
   const westonExecutable = weston?.executable ?? 'weston';
   const westonEnv = {...process.env, ...weston?.env};
@@ -202,6 +222,8 @@ export async function createDesktops(
     const home = path.join(directory, `desktop-${index}`);
     const runtimeDir = path.join(home, 'runtime');
     fs.mkdirSync(runtimeDir, {recursive: true, mode: 0o700});
+    const westonConfig = path.join(home, 'weston.ini');
+    fs.writeFileSync(westonConfig, WESTON_CONFIG);
     // Resolves to a Weston with `shell`.
     const startWeston = async (shell: 'kiosk' | 'desktop'): Promise<Display> => {
       const socket = `wayland-rngtk-driver-${shell}`;
@@ -213,8 +235,9 @@ export async function createDesktops(
           '--backend=headless',
           '--renderer=pixman',
           `--shell=${shell}`,
-          `--width=${SCREEN_WIDTH}`,
-          `--height=${SCREEN_HEIGHT}`,
+          `--config=${westonConfig}`,
+          `--width=${screen.width}`,
+          `--height=${screen.height}`,
           `--socket=${socket}`,
           '--idle-time=0',
           `--log=${log}`,

@@ -41,6 +41,9 @@ export type Request =
 
 export type Reply = {ok: true; output: string} | {ok: false; error: string};
 
+// The screen's size: a common desktop's, where a window at the host's default
+// size, 800 by 600, shows whole, with room to grow.
+const SCREEN = {width: 1920, height: 1080};
 // How long the app may take to draw React's first views, as from a Metro
 // that bundles it for the first time.
 const START_TIMEOUT_MS = 120_000;
@@ -144,6 +147,7 @@ export async function runSession(
     desktops = await createDesktops(1, {
       kiosk: false,
       windowed: true,
+      screen: SCREEN,
       accessibility: true,
       inputModule,
       weston,

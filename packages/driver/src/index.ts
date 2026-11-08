@@ -20,6 +20,7 @@ export {
   type DesktopOptions,
   type DesktopSettings,
   type Display,
+  type ScreenSize,
   type Weston,
   createDesktops,
 } from './desktop.ts';

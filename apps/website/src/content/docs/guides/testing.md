@@ -31,7 +31,7 @@ keyboard and a touchscreen, as a person's desktop does, so the window has the ke
 the pointer starts in the screen's top left corner. The development scenarios
 then run one at a time, with nothing else running. Weston's kiosk shell shows the window full
 screen, 800 by 600, without its title bar; a windowed scenario (`windowed`) runs under its
-desktop shell instead, where the window takes its own size, with its title bar, and its steps
+desktop shell instead, with no panel, where the window takes its own size, with its title bar, and its steps
 can resize it (`resize(width, height)`), as dragging its edge does, down to its minimum size.
 A scenario can set the desktop's text
 scaling (`textScale`) and color scheme (`colorScheme`), which libadwaita takes from
@@ -166,7 +166,7 @@ pnpm drive logs                                              # what the app logg
 pnpm drive stop
 ```
 
-The app runs in a window, under Weston's desktop shell, on an 800 by 600 screen, so `resize`
+The app runs in a window, under Weston's desktop shell, on a 1920 by 1080 screen with no panel, so `resize`
 resizes it, its title bar included, down to its minimum size. `click`, `hover`, `right-click`,
 `drag`, `scroll`, `tap` and `long-press` take a point, or two for a drag, in the window's pixels,
 as its screenshots show it, from its top left corner, above any title bar, wherever the shell

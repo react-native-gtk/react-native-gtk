@@ -229,7 +229,7 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
   const startCommand = program
     .command('start')
     .description(
-      'Runs the app, a development build, in a window on an 800 by 600 headless desktop, and ' +
+      'Runs the app, a development build, in a window on a 1920 by 1080 headless desktop, and ' +
         'returns once it has drawn',
     )
     .usage(context.app != null ? '[options]' : '[options] -- EXECUTABLE [ARGUMENT...]')

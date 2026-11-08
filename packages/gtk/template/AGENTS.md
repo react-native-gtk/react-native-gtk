@@ -47,7 +47,7 @@ at https://reactnative.dev.
 
 ## Checking your work
 
-`npx react-native drive-gtk` runs the development build in a window on an 800 by 600 headless
+`npx react-native drive-gtk` runs the development build in a window on a 1920 by 1080 headless
 desktop of its own, and drives it with a person's mouse and keyboard, a command at a time. The app
 keeps running between commands, and Fast Refresh applies each edit:
 
