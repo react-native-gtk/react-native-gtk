@@ -7,8 +7,6 @@ application "adwaita-tests" description="Alerts" [insensitive]
             generic
               group "Show alert" [focusable] actions=view.activate
                 label "Show alert"
-              group "Show prompt" [focusable] actions=view.activate
-                label "Show prompt"
               label "Chosen: none"
       alert dialog "Delete the draft?" actions=default.activate described-by="Its text will be lost."
         generic

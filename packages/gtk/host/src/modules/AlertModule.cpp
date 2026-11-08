@@ -32,20 +32,15 @@ void AlertModule::alertWithArgs(
     jsi::Runtime& rt,
     jsi::Object args,
     AsyncCallback<int, std::string> callback) {
-  const auto type = stringProperty(rt, args, "type").value_or("default");
-  // iOS's two fields for a login and a password are all it has of that kind.
-  if (type == "login-password") {
-    LOG(WARNING) << "Alert.prompt's login-password is not supported on GTK";
+  // Alert.alert's type. Alert.prompt, which iOS alone has, asks for a text
+  // field.
+  if (stringProperty(rt, args, "type").value_or("default") != "default") {
+    LOG(WARNING) << "Alert.prompt is iOS only, and does nothing on GTK";
     return;
   }
   Alert alert{
       .title = stringProperty(rt, args, "title").value_or(""),
       .message = stringProperty(rt, args, "message")};
-  if (type != "default") {
-    alert.textField = Alert::TextField{
-        .defaultValue = stringProperty(rt, args, "defaultValue").value_or(""),
-        .secure = type == "secure-text"};
-  }
   // What the callback reports for each button. Each button is an object with
   // one property: its key, and its label.
   std::vector<int> keys;
@@ -72,19 +67,11 @@ void AlertModule::alertWithArgs(
     return -1;
   };
   if (alert.buttons.empty()) {
-    // As iOS: an alert without buttons has OK, which cancels it, and a prompt
-    // Cancel and OK, which is key 0, the one Alert.prompt's callback takes.
-    if (alert.textField) {
-      alert.buttons = {"Cancel", "OK"};
-      keys = {1, 0};
-      alert.cancelButton = 0;
-      alert.defaultButton = 1;
-    } else {
-      alert.buttons = {"OK"};
-      keys = {0};
-      alert.cancelButton = 0;
-      alert.defaultButton = 0;
-    }
+    // As iOS: an alert without buttons has OK, which cancels it.
+    alert.buttons = {"OK"};
+    keys = {0};
+    alert.cancelButton = 0;
+    alert.defaultButton = 0;
   } else {
     alert.cancelButton =
         indexOfKey(stringProperty(rt, args, "cancelButtonKey"));
@@ -101,10 +88,10 @@ void AlertModule::alertWithArgs(
     showAlert(
         activeAppWindow(),
         alert,
-        [keys = std::move(keys), callback = std::move(callback)](
-            int button, const std::string& text) mutable {
+        [keys = std::move(keys),
+         callback = std::move(callback)](int button) mutable {
           if (button >= 0 && button < static_cast<int>(keys.size())) {
-            callback.call(keys[button], text);
+            callback.call(keys[button], std::string{});
           }
         });
   });

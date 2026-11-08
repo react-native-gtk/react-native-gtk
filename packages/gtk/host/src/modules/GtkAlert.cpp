@@ -1,7 +1,5 @@
 #include "modules/GtkAlert.h"
 
-#include "modules/AlertPrompt.h"
-
 #include <gtk/gtk.h>
 
 #include <memory>
@@ -14,18 +12,13 @@ namespace {
 void onButtonChosen(GObject* dialog, GAsyncResult* result, gpointer data) {
   std::unique_ptr<AlertChosen> onChosen(static_cast<AlertChosen*>(data));
   // An error, -1, when the dialog is dismissed without a cancel button.
-  (*onChosen)(
-      gtk_alert_dialog_choose_finish(GTK_ALERT_DIALOG(dialog), result, nullptr),
-      std::string{});
+  (*onChosen)(gtk_alert_dialog_choose_finish(
+      GTK_ALERT_DIALOG(dialog), result, nullptr));
 }
 
 } // namespace
 
 void showGtkAlert(GtkWindow* parent, const Alert& alert, AlertChosen onChosen) {
-  if (alert.textField) {
-    showAlertPrompt(parent, alert, std::move(onChosen));
-    return;
-  }
   GtkAlertDialog* dialog = gtk_alert_dialog_new("%s", alert.title.c_str());
   if (alert.message) {
     gtk_alert_dialog_set_detail(dialog, alert.message->c_str());

@@ -7,12 +7,12 @@
 
 namespace rngtk {
 
-// Shows Alert.alert's and Alert.prompt's dialogs, which take any number of
-// buttons, a cancel button, a default one and a destructive one, as iOS's
-// alerts do: Alert takes its iOS path on GTK, so this implements iOS's spec.
-// The application's hook shows them (ApplicationConfig::showAlert), GTK's
-// alert dialog without a package's. The cancel button answers Escape and
-// closing the dialog. Alert.prompt's login-password is not supported.
+// Shows Alert.alert's dialogs, which take any number of buttons, a cancel
+// button, a default one and a destructive one, as iOS's alerts do: Alert
+// takes its iOS path on GTK, so this implements iOS's spec. The
+// application's hook shows them (ApplicationConfig::showAlert), GTK's alert
+// dialog without a package's. The cancel button answers Escape and closing
+// the dialog. Alert.prompt, which iOS alone has, does nothing.
 class AlertModule
     : public facebook::react::NativeAlertManagerCxxSpec<AlertModule> {
  public:
@@ -25,7 +25,8 @@ class AlertModule
       : NativeAlertManagerCxxSpec(std::move(jsInvoker)),
         showAlert_(std::move(showAlert)) {}
 
-  // `callback` gets the key of the button chosen, and the text field's text.
+  // `callback` gets the key of the button chosen, and the text of a prompt's
+  // field, always empty.
   void alertWithArgs(
       facebook::jsi::Runtime& rt,
       facebook::jsi::Object args,

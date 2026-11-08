@@ -259,10 +259,9 @@ Without libadwaita, GTK's own theme has `window-bg-color`, `window-fg-color`, `v
 
 `Alert.alert` shows a GTK alert dialog, with any number of buttons, as on iOS. The button
 with `style: 'cancel'` answers Escape and closing the dialog, and the one with `isPreferred`
-is the default. An alert without buttons has OK. `Alert.prompt` shows a dialog of the host's own,
-with a plain or secure text field, as GtkAlertDialog has no place for one. iOS's
-`login-password` is not supported. In an [Adwaita app](/guides/adwaita/), both show
-libadwaita's alert dialog instead, where a `style: 'destructive'` button is red.
+is the default. An alert without buttons has OK. In an [Adwaita app](/guides/adwaita/), it
+shows libadwaita's alert dialog instead, where a `style: 'destructive'` button is red.
+`Alert.prompt`, which only iOS has, does nothing.
 
 <Screenshot name="alerts-gtk" alt="An alert dialog with Cancel, Keep and Delete buttons" />
 

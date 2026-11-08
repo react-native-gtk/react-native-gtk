@@ -34,9 +34,8 @@ struct ApplicationConfig {
   // GtkApplicationWindow.
   std::function<GtkWindow*(GtkApplication* application, GtkWidget* content)>
       createWindow;
-  // Shows Alert.alert's and Alert.prompt's dialogs, such as with
-  // AdwAlertDialog. Without it, the host shows GTK's alert dialog, and a
-  // dialog of its own for a prompt.
+  // Shows Alert.alert's dialogs, such as with AdwAlertDialog. Without it,
+  // the host shows GTK's alert dialog.
   ShowAlert showAlert;
 };
 

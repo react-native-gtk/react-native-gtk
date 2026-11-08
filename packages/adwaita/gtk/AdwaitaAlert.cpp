@@ -14,31 +14,20 @@ namespace {
 // is none of the buttons'.
 constexpr char kClosedResponse[] = "closed";
 
-struct AlertRequest {
-  AlertChosen onChosen;
-  // The prompt's entry, held until the dialog answers, or null.
-  GtkWidget* entry;
-};
-
 // Each button's response is its index.
 std::string responseOf(int index) {
   return std::to_string(index);
 }
 
 void onResponse(GObject* dialog, GAsyncResult* result, gpointer data) {
-  std::unique_ptr<AlertRequest> request(static_cast<AlertRequest*>(data));
+  std::unique_ptr<AlertChosen> onChosen(static_cast<AlertChosen*>(data));
   const char* response =
       adw_alert_dialog_choose_finish(ADW_ALERT_DIALOG(dialog), result);
   int button = -1;
   if (g_strcmp0(response, kClosedResponse) != 0) {
     button = std::atoi(response);
   }
-  std::string text;
-  if (request->entry != nullptr) {
-    text = gtk_editable_get_text(GTK_EDITABLE(request->entry));
-    g_object_unref(request->entry);
-  }
-  request->onChosen(button, text);
+  (*onChosen)(button);
 }
 
 } // namespace
@@ -73,32 +62,12 @@ void showAdwaitaAlert(
       alert.cancelButton >= 0 ? responseOf(alert.cancelButton).c_str()
                               : kClosedResponse);
 
-  GtkWidget* entry = nullptr;
-  if (alert.textField) {
-    // Return in the entry chooses the default button.
-    if (alert.textField->secure) {
-      entry = gtk_password_entry_new();
-      gtk_password_entry_set_show_peek_icon(GTK_PASSWORD_ENTRY(entry), TRUE);
-      g_object_set(entry, "activates-default", TRUE, nullptr);
-    } else {
-      entry = gtk_entry_new();
-      gtk_entry_set_activates_default(GTK_ENTRY(entry), TRUE);
-    }
-    gtk_editable_set_text(
-        GTK_EDITABLE(entry), alert.textField->defaultValue.c_str());
-    adw_alert_dialog_set_extra_child(alertDialog, entry);
-    adw_dialog_set_focus(dialog, entry);
-  }
-
   adw_alert_dialog_choose(
       alertDialog,
       parent != nullptr ? GTK_WIDGET(parent) : nullptr,
       nullptr,
       onResponse,
-      new AlertRequest{
-          .onChosen = std::move(onChosen),
-          .entry = entry != nullptr ? GTK_WIDGET(g_object_ref(entry))
-                                    : nullptr});
+      new AlertChosen(std::move(onChosen)));
 }
 
 } // namespace rngtk::adwaita
