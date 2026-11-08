@@ -10,7 +10,7 @@ import {after, describe, it} from 'node:test';
 import {appName, dependencyConfig, flatpakProject, projectConfig} from '../cli/config.js';
 import {classifyAppLine} from '../cli/devScreen.js';
 import {developmentManifest, flatpakManifest} from '../cli/flatpak/manifest.js';
-import {writeAgentsSection} from '../cli/agentsSection.js';
+import {refreshAgentsSection, writeAgentsSection} from '../cli/agentsSection.js';
 import initGtk from '../cli/init.js';
 
 const HOST_PACKAGE = `node_modules/@react-native-gtk/host-${process.platform}-${process.arch}`;
@@ -568,6 +568,23 @@ describe('agents-gtk', () => {
     writeAgentsSection(root);
     assert.equal(read(root, 'AGENTS.md'), `${SECTION}\n# Mine\n`);
     assert.equal(read(root, 'CLAUDE.md'), '@AGENTS.md\n\nBe brief.\n');
+  });
+
+  it('refreshes an old section as the app runs, and leaves what has none', () => {
+    const old = appWith({'AGENTS.md': `# Notes\n\n${OLD_SECTION}\n`});
+    assert.match(refreshAgentsSection(old) ?? '', /^Updated/);
+    assert.equal(read(old, 'AGENTS.md'), `# Notes\n\n${SECTION}`);
+    assert.equal(refreshAgentsSection(old), null);
+    assert.ok(!fs.existsSync(path.join(old, 'CLAUDE.md')));
+    for (const files of [
+      {},
+      {'AGENTS.md': '# Mine\n'},
+      {'AGENTS.md': '<!-- BEGIN:react-native-gtk -->\n'},
+    ]) {
+      const root = appWith(files);
+      assert.equal(refreshAgentsSection(root), null);
+      assert.deepEqual(fs.readdirSync(root).sort(), Object.keys(files));
+    }
   });
 
   it('stops at a section with one marker', () => {

@@ -2,9 +2,10 @@
  * React Native GTK's section of an app's AGENTS.md, which tells AI agents how
  * apps are written, where the docs of the version installed are, and how to
  * check their work, from this version's template, so it follows the platform
- * as the app upgrades: `init-gtk` writes it, and `agents-gtk` again after an
- * upgrade. Only what is between the section's markers is replaced; the rest is
- * the app's own. CLAUDE.md imports AGENTS.md, for Claude Code.
+ * as the app upgrades: `init-gtk` writes it, `run-gtk` and `drive-gtk` refresh
+ * it, and `agents-gtk` writes it again where it was removed. Only what is
+ * between the section's markers is replaced; the rest is the app's own.
+ * CLAUDE.md imports AGENTS.md, for Claude Code.
  */
 
 'use strict';
@@ -77,4 +78,32 @@ function writeAgentsSection(root) {
   return changed;
 }
 
-module.exports = {writeAgentsSection};
+/**
+ * Replaces the section of the AGENTS.md in `root` with this version's, if it
+ * has the section whole, as running the app does, so an upgrade brings its
+ * own: an app that removed the section, or never had one, keeps it so.
+ * Returns what it changed, for the user, or null.
+ *
+ * @param {string} root
+ * @returns {string | null}
+ */
+function refreshAgentsSection(root) {
+  const file = path.join(root, 'AGENTS.md');
+  if (!fs.existsSync(file)) {
+    return null;
+  }
+  const content = fs.readFileSync(file, 'utf8');
+  const begin = content.indexOf(BEGIN);
+  const end = content.indexOf(END);
+  if (begin < 0 || end < begin) {
+    return null;
+  }
+  const refreshed = withSection(content, fs.readFileSync(TEMPLATE, 'utf8'));
+  if (refreshed === content) {
+    return null;
+  }
+  fs.writeFileSync(file, refreshed);
+  return "Updated React Native GTK's section of AGENTS.md, for this version";
+}
+
+module.exports = {refreshAgentsSection, writeAgentsSection};

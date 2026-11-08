@@ -101,6 +101,15 @@ try {
     throw new Error("build-gtk didn't write the app's bundle.");
   }
 
+  // An old version's section, with notes of the app's own, which running it
+  // refreshes, and keeps.
+  const agentsFile = path.join(app, 'AGENTS.md');
+  const section = fs.readFileSync(agentsFile, 'utf8');
+  fs.writeFileSync(
+    agentsFile,
+    '<!-- BEGIN:react-native-gtk -->\nOld advice.\n<!-- END:react-native-gtk -->\n\n# Our notes\n',
+  );
+
   const screenshot = path.join(app, 'window.png');
   run('npx', ['--no-install', 'react-native', 'run-gtk'], app, {
     RNGTK_SCREENSHOT: screenshot,
@@ -108,6 +117,9 @@ try {
   });
   if (!fs.existsSync(screenshot) || fs.statSync(screenshot).size === 0) {
     throw new Error("The app didn't save its window.");
+  }
+  if (fs.readFileSync(agentsFile, 'utf8') !== `${section}\n# Our notes\n`) {
+    throw new Error("Running the app didn't refresh AGENTS.md's section, keeping the app's notes.");
   }
   const kept = path.join(repository, 'build/new-app.png');
   fs.mkdirSync(path.dirname(kept), {recursive: true});

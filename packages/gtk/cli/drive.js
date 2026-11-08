@@ -12,6 +12,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+const {refreshAgentsSection} = require('./agentsSection');
 const {flatpakProject} = require('./config');
 const {buildDevelopment, developmentSandbox, startMetro} = require('./development');
 const {fail} = require('./fail');
@@ -64,6 +65,10 @@ async function driveGtk([argv], ctx, args) {
       fail(`start takes no arguments: it runs this app.`);
     }
     const project = flatpakProject(ctx);
+    const refreshed = refreshAgentsSection(ctx.root);
+    if (refreshed != null) {
+      console.log(`${refreshed}.`);
+    }
     const {flatpak, sdkDir, executable, id} = await buildDevelopment(ctx, project);
     const {dir: westonDir, weston, inputModule} = await westonForDriver(ctx.root, driverDir);
     context.app = [executable];

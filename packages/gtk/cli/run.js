@@ -10,6 +10,7 @@
 const childProcess = require('node:child_process');
 const readline = require('node:readline');
 
+const {refreshAgentsSection} = require('./agentsSection');
 const {flatpakProject} = require('./config');
 const {createDevScreen} = require('./devScreen');
 const {METRO_PORT, buildDevelopment, developmentSandbox, startMetro} = require('./development');
@@ -27,6 +28,10 @@ const STOP_TIMEOUT_MS = 3000;
 async function runGtk(_argv, ctx, args) {
   const root = ctx.root;
   const project = flatpakProject(ctx);
+  const refreshed = refreshAgentsSection(root);
+  if (refreshed != null) {
+    console.log(`${refreshed}.`);
+  }
   const mode = args.mode ?? 'debug';
   if (mode !== 'debug' && mode !== 'release') {
     fail(`--mode is debug or release, not ${mode}.`);
