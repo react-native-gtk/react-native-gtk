@@ -5,7 +5,6 @@ import {
   FlatList,
   KeyboardAvoidingView,
   Pressable,
-  SafeAreaView,
   SectionList,
   StatusBar,
   StyleSheet,
@@ -64,7 +63,6 @@ export default function Components() {
       <Text style={[styles.line, {top: 168}]}>Presses: {presses}</Text>
       <Text style={[styles.line, {top: 192}]}>Throw when accessed: {throwing.join(', ')}</Text>
       <View style={styles.others}>
-        <SafeAreaView style={styles.box} />
         <KeyboardAvoidingView style={styles.box} behavior="padding" />
         <TouchableOpacity style={styles.box} />
         <TouchableHighlight style={styles.box}>
