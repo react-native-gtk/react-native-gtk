@@ -1,6 +1,7 @@
 /**
  * `react-native init-gtk`: adds the gtk/ native project to an app, from the
- * template, as React Native's app template has android/ and ios/.
+ * template, as React Native's app template has android/ and ios/, and React
+ * Native GTK's section of its AGENTS.md (agentsSection.js).
  */
 
 'use strict';
@@ -8,6 +9,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+const {writeAgentsSection} = require('./agentsSection');
 const {appName} = require('./config');
 const {fail} = require('./fail');
 
@@ -57,11 +59,15 @@ function init(_argv, ctx) {
     fs.writeFileSync(path.join(targetDir, file), content.replaceAll(PLACEHOLDER, name));
   }
   ensureApplicationId(ctx.root, name);
+  for (const change of writeAgentsSection(ctx.root)) {
+    console.log(`${change}.`);
+  }
   console.log(`Added ${targetDir}. Run the app with \`npx react-native run-gtk\`.`);
 }
 
 module.exports = {
   name: 'init-gtk',
-  description: "Adds the gtk/ native project to the app, from React Native GTK's template.",
+  description:
+    "Adds the gtk/ native project to the app, from React Native GTK's template, and React Native GTK's section of AGENTS.md.",
   func: init,
 };

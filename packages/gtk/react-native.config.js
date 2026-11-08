@@ -21,6 +21,7 @@ module.exports = {
     },
   },
   commands: [
+    require('./cli/agents'),
     require('./cli/autolink'),
     require('./cli/build'),
     require('./cli/drive'),

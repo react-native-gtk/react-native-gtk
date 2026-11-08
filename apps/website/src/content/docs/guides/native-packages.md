@@ -16,7 +16,10 @@ executable runs the app with the host and its native packages. Add it from the t
 npx react-native init-gtk
 ```
 
-It holds a `CMakeLists.txt` and a `main.cpp`, which are the app's to change. Its `CMakeLists.txt`
+It also writes React Native GTK's section of the app's `AGENTS.md`, for AI agents
+([Quick start](/getting-started/quick-start/#commands)).
+
+The project holds a `CMakeLists.txt` and a `main.cpp`, which are the app's to change. Its `CMakeLists.txt`
 is short, as `rngtk_add_app` makes the app of it, so what that does comes with new versions of the
 platform. Add to the target it makes as to any other. `npm run gtk` builds it in Flatpak's SDK. To
 package the app for a distribution, build it with Clang, as the host, and its libraries:

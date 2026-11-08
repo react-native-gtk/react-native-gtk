@@ -47,7 +47,10 @@ so if Flatpak is missing. Inside a container, such as a Toolbx one, it uses the 
 A new app's `AGENTS.md` tells AI agents how React Native GTK apps are written, these commands, and
 how to drive the app to see what it shows, and points them to these docs, which the platform's
 package ships, for the version installed, in `node_modules/@react-native-gtk/gtk/docs/`.
-`CLAUDE.md` imports it, for Claude Code.
+`CLAUDE.md` imports it, for Claude Code. What it says is React Native GTK's section, between its
+`BEGIN:react-native-gtk` and `END:react-native-gtk` markers; write the app's own below it. After
+upgrading, `npx react-native agents-gtk` writes the new version's section in its place, and keeps
+the rest.
 
 ## Metro and Babel
 

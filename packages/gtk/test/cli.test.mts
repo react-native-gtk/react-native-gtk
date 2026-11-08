@@ -10,6 +10,7 @@ import {after, describe, it} from 'node:test';
 import {appName, dependencyConfig, flatpakProject, projectConfig} from '../cli/config.js';
 import {classifyAppLine} from '../cli/devScreen.js';
 import {developmentManifest, flatpakManifest} from '../cli/flatpak/manifest.js';
+import {writeAgentsSection} from '../cli/agentsSection.js';
 import initGtk from '../cli/init.js';
 
 const HOST_PACKAGE = `node_modules/@react-native-gtk/host-${process.platform}-${process.arch}`;
@@ -533,5 +534,44 @@ describe('init-gtk', () => {
     }
     const appJson = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
     assert.equal(appJson.gtk.applicationId, 'org.example.MyApp');
+    assert.match(fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8'), /BEGIN:react-native-gtk/);
+  });
+});
+
+describe('agents-gtk', () => {
+  const SECTION = fs.readFileSync(path.join(import.meta.dirname, '../template/AGENTS.md'), 'utf8');
+  const OLD_SECTION = '<!-- BEGIN:react-native-gtk -->\nOld advice.\n<!-- END:react-native-gtk -->';
+  const read = (root: string, file: string) => fs.readFileSync(path.join(root, file), 'utf8');
+
+  it("writes an app's AGENTS.md, and CLAUDE.md, which imports it", () => {
+    const root = appWith({});
+    assert.deepEqual(writeAgentsSection(root), ['Wrote AGENTS.md', 'Wrote CLAUDE.md']);
+    assert.equal(read(root, 'AGENTS.md'), SECTION);
+    assert.equal(read(root, 'CLAUDE.md'), '@AGENTS.md\n');
+  });
+
+  it('replaces its section, and keeps what the app wrote around it', () => {
+    const root = appWith({
+      'AGENTS.md': `# Notes\n\nMine.\n\n${OLD_SECTION}\n\n## More of mine\n`,
+      'CLAUDE.md': '@AGENTS.md\n',
+    });
+    assert.deepEqual(writeAgentsSection(root), ["Updated React Native GTK's section of AGENTS.md"]);
+    assert.equal(
+      read(root, 'AGENTS.md'),
+      `# Notes\n\nMine.\n\n${SECTION.trimEnd()}\n\n## More of mine\n`,
+    );
+    assert.deepEqual(writeAgentsSection(root), []);
+  });
+
+  it("puts its section before an AGENTS.md's own, and imports it into CLAUDE.md", () => {
+    const root = appWith({'AGENTS.md': '# Mine\n', 'CLAUDE.md': 'Be brief.\n'});
+    writeAgentsSection(root);
+    assert.equal(read(root, 'AGENTS.md'), `${SECTION}\n# Mine\n`);
+    assert.equal(read(root, 'CLAUDE.md'), '@AGENTS.md\n\nBe brief.\n');
+  });
+
+  it('stops at a section with one marker', () => {
+    const root = appWith({'AGENTS.md': '<!-- BEGIN:react-native-gtk -->\nHalf.\n'});
+    assert.throws(() => writeAgentsSection(root), /without the other/);
   });
 });

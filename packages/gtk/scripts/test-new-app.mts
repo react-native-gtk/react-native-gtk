@@ -82,6 +82,9 @@ try {
   if (!fs.readFileSync(path.join(app, 'AGENTS.md'), 'utf8').includes(path.dirname(docs))) {
     throw new Error("The new app's AGENTS.md does not point to its docs.");
   }
+  if (!fs.readFileSync(path.join(app, 'CLAUDE.md'), 'utf8').includes('@AGENTS.md')) {
+    throw new Error("The new app's CLAUDE.md does not import its AGENTS.md.");
+  }
 
   // A native package of the app's own, in its folder, which npm links into
   // node_modules: one with a library the runtime lacks, which the app can't
