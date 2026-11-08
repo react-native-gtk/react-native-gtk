@@ -1,0 +1,90 @@
+// A person's mouse and finger on views and GTK's widgets: presses, clicks,
+// drags and hover. Controls and Buttons run in both apps; their cases that
+// run in both end in -gtk and -adwaita. Coordinates are documented in each
+// screen.
+
+import {click, drag, keys, rightClick} from '../harness/input.mts';
+import {screen} from '../harness/scenario.mts';
+
+export const POINTER_SCENARIOS = [
+  ...screen(
+    'Touch',
+    {},
+    {
+      // Clicks on the first button twice, and through the overlay to the
+      // second, then on the first nested Text.
+      '': [
+        ...click(124, 48),
+        ...click(124, 48),
+        ...click(124, 120),
+        'screenshot',
+        ...click(50, 182),
+        'screenshot touch-click',
+      ],
+      // A nested Text gets its own presses, and the paragraph its text's.
+      text: [...click(40, 182), ...click(40, 210), ...click(40, 238)],
+      // Pressing, dragging off and releasing there is no press.
+      'press-drag-off': drag([124, 48], [600, 400]),
+    },
+  ),
+  ...screen(
+    'PointerEvents',
+    {},
+    {
+      // Primary clicks on the inner view, then on the outer one only.
+      '': [...click(96, 84), ...click(220, 128)],
+      // A secondary click on the inner view: no click event.
+      secondary: rightClick(96, 84),
+      // A press and release that moved in between, as pointer events report
+      // it.
+      drag: drag([80, 80], [100, 90], 2),
+    },
+  ),
+  // A drag moves a box through the responder system.
+  ...screen('Drag', {}, {'': drag([60, 60], [360, 260])}),
+  // The pointer over each box in turn, then off them.
+  ...screen(
+    'Hover',
+    {},
+    {
+      '': [
+        'move 72 72',
+        'until Hover: #e01b24 in',
+        'move 184 72',
+        'until Hover: #33d17a in',
+        'move 296 72',
+        'until Hover: #3584e4 in',
+        'screenshot',
+        'move 600 400',
+        'until Hover: #3584e4 out',
+        'screenshot hover-leave',
+      ],
+    },
+  ),
+  // A switch, as GTK's own theme styles it, and a person's clicks on it,
+  // which GTK takes from the surface: on, off, then on again.
+  ...screen(
+    'Controls',
+    {},
+    {
+      gtk: ['screenshot', 'tree'],
+      toggle: [...click(44, 44), 'wait 500', ...click(44, 44), 'wait 500', ...click(44, 44)],
+    },
+  ),
+  // GTK's widgets in libadwaita's style, and the color scheme set through
+  // its style manager.
+  ...screen('Controls', {app: 'adwaita'}, {adwaita: []}),
+  // Real GtkButtons, as GTK's own theme styles them.
+  ...screen('Buttons', {}, {gtk: []}),
+  // As libadwaita styles them; a person's clicks on React Native's and the
+  // package's, and keys, which GTK handles.
+  ...screen(
+    'Buttons',
+    {app: 'adwaita'},
+    {
+      adwaita: ['screenshot', 'tree'],
+      input: [...click(50, 40), 'wait 200', ...click(50, 86)],
+      keyboard: keys('Tab', 'Return'),
+    },
+  ),
+];

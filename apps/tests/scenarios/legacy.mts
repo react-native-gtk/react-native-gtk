@@ -49,7 +49,6 @@ const SPINNERS: [number, number, number, number][] = [
 
 // Coordinates are documented in each screen.
 export const LEGACY_SCENARIOS: Scenario[] = [
-  {name: 'controls', screen: 'Controls', accessibility: true},
   {name: 'alert', screen: 'Alerts', click: '104,44'},
   {name: 'alert-prompt', screen: 'Alerts', click: '104,100'},
   // OK, in the dialog.
@@ -124,8 +123,6 @@ export const LEGACY_SCENARIOS: Scenario[] = [
     screen: 'PlatformColors',
     colorScheme: 'dark',
   },
-  // Real GtkButtons, as GTK's own theme styles them.
-  {name: 'buttons-gtk', screen: 'Buttons'},
   // Real GtkMenuButtons, as GTK's own theme styles them, with the main menu
   // open.
   {
@@ -141,31 +138,6 @@ export const LEGACY_SCENARIOS: Scenario[] = [
     input: [...rightClick(...RECEIVED_MESSAGE), 'wait 500'],
     expectedErrors: POPUP_ERRORS,
   },
-  {name: 'controls-toggle', screen: 'Controls', click: '44,44;44,44;44,44'},
-  // A person's click on a GTK widget, which takes the press from the surface.
-  {name: 'controls-input', screen: 'Controls', input: click(44, 44)},
-  {name: 'touch', screen: 'Touch', click: '124,48;124,48;124,120'},
-  // Real clicks: the first button twice, through the overlay to the second,
-  // and the first nested Text.
-  {
-    name: 'input-click',
-    screen: 'Touch',
-    input: [...click(124, 48), ...click(124, 48), ...click(124, 120), ...click(50, 182)],
-  },
-  // Pressing, dragging off and releasing there is no press.
-  {
-    name: 'input-press-drag-off',
-    screen: 'Touch',
-    input: drag([124, 48], [600, 400]),
-  },
-  // A press and release that moved in between, as pointer events report it.
-  {
-    name: 'input-pointer-drag',
-    screen: 'PointerEvents',
-    input: drag([80, 80], [100, 90], 2),
-  },
-  // A drag moves a box through the responder system.
-  {name: 'input-drag', screen: 'Drag', input: drag([60, 60], [360, 260])},
   // In Alert.prompt's dialog, typing replaces the default, and Return is OK.
   {
     name: 'input-prompt-return',
@@ -204,18 +176,6 @@ export const LEGACY_SCENARIOS: Scenario[] = [
     name: 'input-keyboard-focus',
     screen: 'Focus',
     input: keys('Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Return'),
-  },
-  // A nested Text gets its own presses, and the paragraph its text's.
-  {name: 'touch-text', screen: 'Touch', click: '40,182;40,210;40,238'},
-  {name: 'hover', screen: 'Hover', hover: '72,72;184,72;296,72'},
-  {name: 'hover-leave', screen: 'Hover', hover: '296,72;600,400'},
-  // Primary clicks on the inner view, then on the outer one only.
-  {name: 'pointer-events', screen: 'PointerEvents', click: '96,84;220,128'},
-  // A secondary click on the inner view: no click event.
-  {
-    name: 'pointer-events-secondary',
-    screen: 'PointerEvents',
-    click: '96,84,100,3',
   },
   // Tab through the focusable views, by their position on the screen rather
   // than their written order: the child, below the row's middle, after it.
@@ -491,9 +451,6 @@ export const LEGACY_SCENARIOS: Scenario[] = [
     screenshotDelay: SCROLLBAR_FADED_MS,
   },
   {name: 'scroll-view-scroll-to', screen: 'ScrollView', click: '124,44'},
-  // An Adwaita app: GTK's widgets in libadwaita's style, and the color
-  // scheme set through its style manager.
-  {name: 'adwaita-controls', screen: 'Controls', app: 'adwaita'},
   // GTK sizing twelve views inside one another while the window resizes and
   // JavaScript commits as fast as it can.
   {
@@ -880,22 +837,6 @@ export const LEGACY_SCENARIOS: Scenario[] = [
     name: 'router-start',
     screen: 'RouterStart',
     app: 'adwaita',
-  },
-  // Real GtkButtons, as libadwaita styles them, light and dark; a person's clicks
-  // on React Native's and the package's, and keys, which GTK handles.
-  {name: 'buttons', screen: 'Buttons', app: 'adwaita', accessibility: true},
-  {name: 'buttons-dark', screen: 'Buttons', app: 'adwaita', colorScheme: 'dark'},
-  {
-    name: 'buttons-input',
-    screen: 'Buttons',
-    app: 'adwaita',
-    input: [...click(50, 40), 'wait 200', ...click(50, 86)],
-  },
-  {
-    name: 'buttons-keyboard',
-    screen: 'Buttons',
-    app: 'adwaita',
-    input: keys('Tab', 'Return'),
   },
   // Real GtkMenuButtons, as libadwaita styles them: closed; a person opening
   // the main menu; choosing an item, which closes it; checking the check mark

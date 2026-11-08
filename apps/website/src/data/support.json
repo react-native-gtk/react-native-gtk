@@ -33,7 +33,7 @@
     "name": "Switch",
     "status": "supported",
     "notes": "A GtkSwitch, with track and thumb colors",
-    "screenshot": "controls"
+    "screenshot": "controls-gtk"
   },
   {
     "name": "ActivityIndicator",
@@ -50,7 +50,7 @@
     "name": "Button",
     "status": "supported",
     "notes": "A real GtkButton, as the theme styles it, or filled with its color prop, with white text. `@react-native-gtk/gtk/button` adds the theme's styles and icons",
-    "screenshot": "buttons"
+    "screenshot": "buttons-adwaita"
   },
   {
     "name": "Entry, SearchEntry and PasswordEntry",

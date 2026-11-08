@@ -4,15 +4,18 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 const COLORS = ['#e01b24', '#33d17a', '#3584e4'];
 
 // Three boxes, 96 by 96, at (24, 24), (136, 24) and (248, 24). Each counts
-// the times the pointer entered and left it.
+// the times the pointer entered and left it, and logs each, as
+// "Hover: #e01b24 in".
 export default function Hover() {
   const [hovered, setHovered] = useState<string | null>(null);
   const [counts, setCounts] = useState<Record<string, number>>({});
-  const count = (color: string, event: 'in' | 'out') =>
+  const count = (color: string, event: 'in' | 'out') => {
+    console.log(`Hover: ${color} ${event}`);
     setCounts(current => ({
       ...current,
       [`${color} ${event}`]: (current[`${color} ${event}`] ?? 0) + 1,
     }));
+  };
   return (
     <View style={styles.screen}>
       <View style={styles.row}>
