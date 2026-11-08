@@ -13,6 +13,7 @@ import {
   wheel,
 } from '../harness/input.mts';
 import type {Scenario} from '../harness/scenario.mts';
+import {POPUP_ERRORS, TEXT_VIEW_ERRORS} from './errors.mts';
 
 // The menu button screen's main menu button, and where its menu shows its
 // items, once open: a point inside them, and the middle of each, top to
@@ -45,14 +46,6 @@ const SPINNERS: [number, number, number, number][] = [
   [157, 41, 64, 64],
   [247, 25, 96, 96],
 ];
-
-// What the TextInput screen's multiline input, a GtkTextView, causes: it
-// asks for another size as it wraps its text at the width GTK allocates it,
-// as it does in any GTK widget.
-const TEXT_VIEW_ERRORS = ['during size_allocate()'];
-
-// What GDK says of a popup's first frames in the headless Weston.
-const POPUP_ERRORS = ['gdk_frame_timings_presented'];
 
 // Coordinates are documented in each screen.
 export const LEGACY_SCENARIOS: Scenario[] = [
@@ -153,158 +146,11 @@ export const LEGACY_SCENARIOS: Scenario[] = [
   {name: 'controls-toggle', screen: 'Controls', click: '44,44;44,44;44,44'},
   // A person's click on a GTK widget, which takes the press from the surface.
   {name: 'controls-input', screen: 'Controls', input: click(44, 44)},
-  {name: 'text', screen: 'Text'},
-  // Selecting doesn't change how the text looks until something is selected,
-  // and assistive technologies read it, with its links.
-  {name: 'text-selection', screen: 'TextSelection', accessibility: true},
-  // Dragging over text selects it, across a line's end.
-  {
-    name: 'text-selection-drag',
-    screen: 'TextSelection',
-    input: drag([60, 32], [200, 50]),
-    accessibility: true,
-  },
-  // A double click selects a word, and a triple click all of it.
-  {
-    name: 'text-selection-word',
-    screen: 'TextSelection',
-    input: [...click(90, 32), ...click(90, 32)],
-    accessibility: true,
-  },
-  {
-    name: 'text-selection-all',
-    screen: 'TextSelection',
-    input: [...click(90, 32), ...click(90, 32), ...click(90, 32)],
-  },
-  // A click leaves a caret, which Shift and the arrows extend.
-  {
-    name: 'text-selection-keys',
-    screen: 'TextSelection',
-    input: [...click(60, 32), ...chord('Shift', 'Right', 'Right', 'Right', 'Right')],
-    accessibility: true,
-  },
-  // What's selected is copied, and pastes into a text input.
-  {
-    name: 'text-selection-copy',
-    screen: 'TextSelection',
-    input: [
-      ...drag([60, 32], [200, 32]),
-      ...chord('Control', 'c'),
-      ...click(200, 272),
-      ...chord('Control', 'v'),
-    ],
-  },
-  // The secondary button opens a menu, in a popover of its own.
-  {
-    name: 'text-selection-menu',
-    screen: 'TextSelection',
-    accessibility: true,
-    input: [
-      ...drag([60, 32], [200, 32]),
-      'move 120 32',
-      `button ${BUTTON_RIGHT} 1`,
-      `button ${BUTTON_RIGHT} 0`,
-      'wait 500',
-    ],
-    expectedErrors: POPUP_ERRORS,
-  },
-  // Its first item, which has the keyboard, copies.
-  {
-    name: 'text-selection-menu-copy',
-    screen: 'TextSelection',
-    input: [
-      ...drag([60, 32], [200, 32]),
-      'move 120 32',
-      `button ${BUTTON_RIGHT} 1`,
-      `button ${BUTTON_RIGHT} 0`,
-      'wait 500',
-      ...keys('Return'),
-      'wait 500',
-      ...click(200, 272),
-      ...chord('Control', 'v'),
-    ],
-    expectedErrors: POPUP_ERRORS,
-  },
-  // A link in selectable text still takes a click, but not a drag over it.
-  {
-    name: 'text-selection-link-click',
-    screen: 'TextSelection',
-    input: click(120, 92),
-  },
-  {
-    name: 'text-selection-link-drag',
-    screen: 'TextSelection',
-    input: drag([120, 92], [200, 92]),
-  },
-  // The cursor over a link, over selectable text, and over a link in it, and
-  // none over the rest, in the tree, as screenshots leave it out.
-  {
-    name: 'text-cursor-link',
-    screen: 'TextSelection',
-    input: ['move 90 138', 'wait 100'],
-    accessibility: true,
-  },
-  {
-    name: 'text-cursor-off-link',
-    screen: 'TextSelection',
-    input: ['move 90 138', 'wait 100', 'move 34 138', 'wait 100'],
-    accessibility: true,
-  },
-  {
-    name: 'text-cursor-selectable',
-    screen: 'TextSelection',
-    input: ['move 90 32', 'wait 100'],
-    accessibility: true,
-  },
-  {
-    name: 'text-cursor-selectable-link',
-    screen: 'TextSelection',
-    input: ['move 120 94', 'wait 100'],
-    accessibility: true,
-  },
-  // Text selected in a text input shows as in selectable text, in GTK's own
-  // theme and libadwaita's.
-  {
-    name: 'text-input-selected',
-    screen: 'TextSelection',
-    input: [...click(200, 272), ...keys('h', 'e', 'l', 'l', 'o'), ...chord('Control', 'a')],
-  },
   {
     name: 'text-input-multiline-selected',
     screen: 'TextInput',
     input: [...click(200, 150), ...keys('h', 'e', 'l', 'l', 'o'), ...chord('Control', 'a')],
     expectedErrors: TEXT_VIEW_ERRORS,
-  },
-  {
-    name: 'adwaita-text-input-selected',
-    screen: 'TextSelection',
-    app: 'adwaita',
-    input: [...click(200, 272), ...keys('h', 'e', 'l', 'l', 'o'), ...chord('Control', 'a')],
-  },
-  // Tab selects all of selectable text, then reaches its link, which Return
-  // activates; then the text that can't be selected, and each of its links.
-  {
-    name: 'text-selection-tab',
-    screen: 'TextSelection',
-    input: keys('Tab'),
-  },
-  {
-    name: 'text-selection-tab-link',
-    screen: 'TextSelection',
-    input: keys('Tab', 'Tab', 'Tab', 'Return'),
-    accessibility: true,
-  },
-  {
-    name: 'text-links-tab',
-    screen: 'TextSelection',
-    input: keys('Tab', 'Tab', 'Tab', 'Tab', 'Return'),
-    accessibility: true,
-  },
-  // Shift+Tab reaches the last link first.
-  {
-    name: 'text-links-tab-backward',
-    screen: 'TextSelection',
-    input: [...click(200, 272), ...chord('Shift', 'Tab'), ...keys('Return')],
   },
   {
     name: 'text-input',
@@ -714,20 +560,6 @@ export const LEGACY_SCENARIOS: Scenario[] = [
   // An Adwaita app: GTK's widgets in libadwaita's style, and the color
   // scheme set through its style manager.
   {name: 'adwaita-controls', screen: 'Controls', app: 'adwaita'},
-  // Selected text as libadwaita's stylesheet shows it, in its accent color,
-  // and gray once the focus leaves.
-  {
-    name: 'adwaita-text-selection',
-    screen: 'TextSelection',
-    app: 'adwaita',
-    input: drag([60, 32], [200, 50]),
-  },
-  {
-    name: 'adwaita-text-selection-unfocused',
-    screen: 'TextSelection',
-    app: 'adwaita',
-    input: [...drag([60, 32], [200, 50]), ...click(200, 272)],
-  },
   // GTK sizing twelve views inside one another while the window resizes and
   // JavaScript commits as fast as it can.
   {
