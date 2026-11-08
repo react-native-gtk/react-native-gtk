@@ -1,50 +1,52 @@
-// The desktop the apps run on: a headless Weston for each worker, with a
-// seat a person's mouse, keyboard and finger drive (weston-input/), one
-// font, fixed GTK settings, GTK's Vulkan renderer on Mesa's software driver
-// and, for the accessibility scenarios, an accessibility bus, so that
-// screenshots depend on neither the machine's desktop nor its GPU.
+/**
+ * The desktop the apps run on: a headless Weston, with a seat a person's
+ * mouse, keyboard and finger drive (weston-input/), one font, fixed GTK
+ * settings, GTK's Vulkan renderer on Mesa's software driver and, if asked
+ * for, an accessibility bus, so that what an app shows depends on neither the
+ * machine's desktop nor its GPU.
+ */
 
-import childProcess from 'node:child_process';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+'use strict';
 
-import {fail} from './process.mts';
+const childProcess = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 
-// The desktop settings a scenario runs with.
-type DesktopSettings = {
-  textScale: number;
-  colorScheme: 'light' | 'dark';
-  animations?: true;
-  reducedMotion?: true;
-};
+/**
+ * The desktop settings an app runs with.
+ *
+ * @typedef {{
+ *   textScale: number,
+ *   colorScheme: 'light' | 'dark',
+ *   animations?: true,
+ *   reducedMotion?: true,
+ * }} DesktopSettings
+ */
 
-// A Weston, with the socket of its module, which drives its seat.
-export type Display = {
-  waylandDisplay: string;
-  inputSocket: string;
-};
+/**
+ * A Weston, with the socket of its module, which drives its seat.
+ *
+ * @typedef {{waylandDisplay: string, inputSocket: string}} Display
+ */
 
-// What one worker's hosts run with: a Weston and a home of its own, as the
-// window's focus and the host's files are its own.
-export type Environment = {
-  env: Record<string, string>;
-  // The worker's Weston with the kiosk shell, which shows the window full
-  // screen.
-  display: Display;
-  // The worker's Weston with the desktop shell, for windowed scenarios, if
-  // it has one.
-  windowedDisplay?: Display;
-  // The address of the worker's accessibility bus, if it has one.
-  accessibilityBus?: string;
-  // GTK's configuration directory for some desktop settings.
-  configDir(settings: DesktopSettings): string;
-};
-
-type Environments = {
-  workers: Environment[];
-  dispose(): void;
-};
+/**
+ * What the apps on one desktop run with: a Weston and a home of their own, as
+ * the window's focus and the app's files are its own. `display` is the Weston
+ * with the kiosk shell, which shows the window full screen; `windowedDisplay`,
+ * if the desktop has one, the Weston with the desktop shell, where the window
+ * takes its own size; `accessibilityBus`, if it has one, the address of its
+ * accessibility bus. `configDir` makes GTK's configuration directory for some
+ * desktop settings.
+ *
+ * @typedef {{
+ *   env: Record<string, string>,
+ *   display: Display,
+ *   windowedDisplay?: Display,
+ *   accessibilityBus?: string,
+ *   configDir: (settings: DesktopSettings) => string,
+ * }} Desktop
+ */
 
 // The size of Weston's output, which the kiosk shell gives the window.
 // Windowed, the desktop shell lets it take its own.
@@ -52,24 +54,25 @@ const SCREEN_WIDTH = 800;
 const SCREEN_HEIGHT = 600;
 // AT-SPI's registry, which keeps the apps on an accessibility bus.
 const REGISTRY_DAEMON = '/usr/libexec/at-spi2-registryd';
-// The only fonts the host sees, GNOME's interface and monospace fonts,
+// The only fonts the apps see, GNOME's interface and monospace fonts,
 // whatever family text asks for.
 const FONT_DIRS = ['/usr/share/fonts/adwaita-sans-fonts', '/usr/share/fonts/adwaita-mono-fonts'];
 // Where Mesa's software Vulkan driver, lavapipe, registers itself.
 const VULKAN_DRIVERS_DIR = '/usr/share/vulkan/icd.d';
 
-// Starts a headless Weston for each of `count` workers, with `inputModule`,
-// the tests' Weston module, and another with the desktop shell if
-// `windowed`, and an accessibility bus if `accessibility`, and writes the
-// configuration that
-// makes the host's rendering independent of the machine, which the workers
-// share.
-export async function createEnvironments(
-  count: number,
-  windowed: boolean,
-  accessibility: boolean,
-  inputModule: string,
-): Promise<Environments> {
+/**
+ * Starts `count` desktops, each a headless Weston with `inputModule`, the
+ * driver's Weston module, and another with the desktop shell if `windowed`,
+ * and an accessibility bus if `accessibility`, and writes the configuration
+ * that makes the apps' rendering independent of the machine, which the
+ * desktops share. Rejects, with what to install, if the machine lacks what
+ * they need.
+ *
+ * @param {number} count
+ * @param {{windowed: boolean, accessibility: boolean, inputModule: string}} options
+ * @returns {Promise<{desktops: Desktop[], dispose: () => void}>}
+ */
+async function createDesktops(count, {windowed, accessibility, inputModule}) {
   const lavapipe = fs.existsSync(VULKAN_DRIVERS_DIR)
     ? fs.readdirSync(VULKAN_DRIVERS_DIR).find(file => /^lvp_icd\..*\.json$/.test(file))
     : null;
@@ -78,15 +81,15 @@ export async function createEnvironments(
     !FONT_DIRS.every(dir => fs.existsSync(dir)) ||
     lavapipe == null
   ) {
-    fail(
-      "The tests need Weston, the Adwaita Sans and Mono fonts and Mesa's " +
+    throw new Error(
+      "The driver needs Weston, the Adwaita Sans and Mono fonts and Mesa's " +
         'Vulkan drivers: dnf install weston adwaita-sans-fonts adwaita-mono-fonts ' +
         'mesa-vulkan-drivers',
     );
   }
   if (!fs.existsSync(inputModule)) {
-    fail(
-      "The tests' Weston module needs libweston: dnf install " +
+    throw new Error(
+      "The driver's Weston module needs libweston: dnf install " +
         'libweston-devel, and build the host again.',
     );
   }
@@ -95,18 +98,14 @@ export async function createEnvironments(
     (childProcess.spawnSync('dbus-daemon', ['--version']).error != null ||
       !fs.existsSync(REGISTRY_DAEMON))
   ) {
-    fail(
-      "The accessibility tests need D-Bus's daemon and AT-SPI's registry: " +
+    throw new Error(
+      "Accessibility trees need D-Bus's daemon and AT-SPI's registry: " +
         'dnf install dbus-daemon at-spi2-core',
     );
   }
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'rngtk-tests-'));
-  const configDir = ({
-    textScale,
-    colorScheme,
-    animations,
-    reducedMotion,
-  }: DesktopSettings): string => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'rngtk-driver-'));
+  /** @param {DesktopSettings} settings */
+  const configDir = ({textScale, colorScheme, animations, reducedMotion}) => {
     const dir = path.join(
       directory,
       `config-${textScale}-${colorScheme}-${animations === true}-${reducedMotion === true}`,
@@ -146,20 +145,30 @@ export async function createEnvironments(
     ].join('\n'),
   );
 
-  const daemons: childProcess.ChildProcess[] = [];
+  /** @type {childProcess.ChildProcess[]} */
+  const daemons = [];
   const dispose = () => {
     for (const daemon of daemons) {
       daemon.kill();
     }
     fs.rmSync(directory, {recursive: true, force: true});
   };
-  const startWorker = async (index: number): Promise<Environment> => {
-    const home = path.join(directory, `worker-${index}`);
+  /**
+   * @param {number} index
+   * @returns {Promise<Desktop>}
+   */
+  const startDesktop = async index => {
+    const home = path.join(directory, `desktop-${index}`);
     const runtimeDir = path.join(home, 'runtime');
     fs.mkdirSync(runtimeDir, {recursive: true, mode: 0o700});
-    // Resolves to a Weston with `shell`.
-    const startWeston = async (shell: 'kiosk' | 'desktop'): Promise<Display> => {
-      const socket = `wayland-rngtk-tests-${shell}`;
+    /**
+     * Resolves to a Weston with `shell`.
+     *
+     * @param {'kiosk' | 'desktop'} shell
+     * @returns {Promise<Display>}
+     */
+    const startWeston = async shell => {
+      const socket = `wayland-rngtk-driver-${shell}`;
       const inputSocket = path.join(home, `input-${shell}.socket`);
       const log = path.join(home, `weston-${shell}.log`);
       const weston = childProcess.spawn(
@@ -189,9 +198,7 @@ export async function createEnvironments(
       const deadline = Date.now() + 10_000;
       while (!fs.existsSync(socketPath)) {
         if (weston.exitCode != null || Date.now() > deadline) {
-          const output = fs.readFileSync(log, 'utf8');
-          dispose();
-          fail(`Weston did not start:\n${output}`);
+          throw new Error(`Weston did not start:\n${fs.readFileSync(log, 'utf8')}`);
         }
         await new Promise(resolve => setTimeout(resolve, 100));
       }
@@ -217,7 +224,8 @@ export async function createEnvironments(
         GSK_RENDERER: 'vulkan',
         VK_DRIVER_FILES: path.join(VULKAN_DRIVERS_DIR, lavapipe),
         // Settings come from settings.ini alone: no desktop, portal or
-        // accessibility bus, but for the accessibility scenarios.
+        // accessibility bus, but for an app that saves accessibility trees
+        // (captureEnv).
         GSETTINGS_BACKEND: 'memory',
         GTK_A11Y: 'none',
         // GTK warns when sizes are asked for while it allocates, which the
@@ -228,19 +236,32 @@ export async function createEnvironments(
       configDir,
     };
   };
+  // Every desktop has started or failed before any goes, so none starts a
+  // daemon after the others are disposed of.
+  const started = await Promise.allSettled(
+    Array.from({length: count}, (_, index) => startDesktop(index)),
+  );
+  const failure = started.find(result => result.status === 'rejected');
+  if (failure != null) {
+    dispose();
+    throw failure.reason;
+  }
   return {
-    workers: await Promise.all(Array.from({length: count}, (_, index) => startWorker(index))),
+    desktops: started.map(result => /** @type {PromiseFulfilledResult<Desktop>} */ (result).value),
     dispose,
   };
 }
 
-// Starts a worker's accessibility bus, in `home`, as at-spi-bus-launcher
-// starts the desktop's, with AT-SPI's registry on it, which the host
-// registers with. Adds the daemons to `daemons`. Resolves to its address.
-async function startAccessibilityBus(
-  home: string,
-  daemons: childProcess.ChildProcess[],
-): Promise<string> {
+/**
+ * Starts a desktop's accessibility bus, in `home`, as at-spi-bus-launcher
+ * starts the desktop's, with AT-SPI's registry on it, which the host
+ * registers with. Adds the daemons to `daemons`. Resolves to its address.
+ *
+ * @param {string} home
+ * @param {childProcess.ChildProcess[]} daemons
+ * @returns {Promise<string>}
+ */
+async function startAccessibilityBus(home, daemons) {
   const socketPath = path.join(home, 'accessibility-bus');
   const address = `unix:path=${socketPath}`;
   const config = path.join(home, 'accessibility-bus.conf');
@@ -287,7 +308,7 @@ async function startAccessibilityBus(
   let registryStarted = false;
   while (!registry().includes('true')) {
     if (Date.now() > deadline) {
-      fail('The accessibility bus or its registry did not start');
+      throw new Error('The accessibility bus or its registry did not start');
     }
     if (!registryStarted && fs.existsSync(socketPath)) {
       registryStarted = true;
@@ -302,3 +323,5 @@ async function startAccessibilityBus(
   }
   return address;
 }
+
+module.exports = {createDesktops};

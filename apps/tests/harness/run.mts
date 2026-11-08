@@ -6,9 +6,9 @@
  * compares its screenshots and accessibility trees with the references in
  * references/. The tests app links the tests' native package; the Adwaita
  * screens, and some of the tests app's in an Adwaita app, run in adwaita/,
- * which links the Adwaita package. The apps run on the desktop
- * environment.mts makes. Scenarios run side by side, each worker with a
- * Weston of its own, then the development scenarios, which run from Metro,
+ * which links the Adwaita package. The apps run on the driver's desktops
+ * (@react-native-gtk/driver). Scenarios run side by side, each worker with a
+ * desktop of its own, then the development scenarios, which run from Metro,
  * one at a time.
  *
  * Usage: node apps/tests/harness/run.mts [--update] [--no-bundle]
@@ -33,16 +33,25 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+import {
+  type CheckpointKind,
+  type Desktop,
+  InputClient,
+  LogWatcher,
+  captureEnv,
+  createDesktops,
+  killApp,
+  runApp,
+} from '@react-native-gtk/driver';
+
 import {SCENARIOS} from '../scenarios/index.mts';
 import {compareImages, compareTrees} from './compare.mts';
-import {type Environment, createEnvironments} from './environment.mts';
-import {InputClient} from './input.mts';
 import {METRO_PORT, sendMetroReload, startMetro} from './metro.mts';
 import {readPng} from './png.mts';
-import {fail, killApp, run, runApp} from './process.mts';
+import {fail, run} from './process.mts';
 import {type Scenario, referencesOf} from './scenario.mts';
 import {startTestServer} from './server.mts';
-import {type Checkpoint, type CheckpointKind, LogWatcher, runSteps} from './steps.mts';
+import {type Checkpoint, runSteps} from './steps.mts';
 
 const APP_DIR = path.resolve(import.meta.dirname, '..');
 const REPOSITORY_ROOT = path.resolve(APP_DIR, '../..');
@@ -111,18 +120,19 @@ async function main() {
   // makes their screenshots early.
   const devScenarios = scenarios.filter(scenario => scenario.dev === true);
   const queue = scenarios.filter(scenario => scenario.dev !== true);
-  const environments = await createEnvironments(
-    Math.max(1, Math.min(jobs, queue.length)),
-    scenarios.some(scenario => scenario.windowed === true),
-    scenarios.some(scenario => referencesOf(scenario).some(file => file.endsWith('.txt'))),
-    path.join(buildDir, 'tests-input/rngtk-test-input.so'),
-  );
+  const {desktops, dispose} = await createDesktops(Math.max(1, Math.min(jobs, queue.length)), {
+    windowed: scenarios.some(scenario => scenario.windowed === true),
+    accessibility: scenarios.some(scenario =>
+      referencesOf(scenario).some(file => file.endsWith('.txt')),
+    ),
+    inputModule: path.join(buildDir, 'driver-input/rngtk-weston-input.so'),
+  }).catch((error: Error) => fail(error.message));
   const testServer = await startTestServer();
   const metro = devScenarios.length > 0 ? await startMetro() : null;
   let failures = 0;
   let updates = 0;
-  const runAndReport = async (scenario: Scenario, environment: Environment) => {
-    const {error, updated} = await runScenario(scenario, buildDir, environment, update);
+  const runAndReport = async (scenario: Scenario, desktop: Desktop) => {
+    const {error, updated} = await runScenario(scenario, buildDir, desktop, update);
     if (error != null) {
       console.log(`FAIL  ${scenario.name}: ${error}`);
       failures++;
@@ -135,19 +145,19 @@ async function main() {
   };
   try {
     await Promise.all(
-      environments.workers.map(async environment => {
+      desktops.map(async desktop => {
         for (let scenario = queue.shift(); scenario != null; scenario = queue.shift()) {
-          await runAndReport(scenario, environment);
+          await runAndReport(scenario, desktop);
         }
       }),
     );
     for (const scenario of devScenarios) {
-      await runAndReport(scenario, environments.workers[0]);
+      await runAndReport(scenario, desktops[0]);
     }
   } finally {
     metro?.kill();
     testServer.close();
-    environments.dispose();
+    dispose();
   }
   const owned = new Set(SCENARIOS.flatMap(referencesOf));
   for (const file of fs.readdirSync(REFERENCES_DIR)) {
@@ -196,14 +206,14 @@ function appExecutable(buildDir: string, scenario: Scenario): string {
 async function runScenario(
   scenario: Scenario,
   buildDir: string,
-  environment: Environment,
+  desktop: Desktop,
   update: boolean,
 ): Promise<{error: string | null; updated: string[]}> {
   // What the scenario saves, kept if it fails: the host's log, and each
   // checkpoint, with a diff image if it differs from its reference.
   const resultsDir = path.join(RESULTS_DIR, scenario.name);
   fs.mkdirSync(resultsDir);
-  const {error: runError, checkpoints} = await runHost(scenario, buildDir, environment, resultsDir);
+  const {error: runError, checkpoints} = await runHost(scenario, buildDir, desktop, resultsDir);
   if (runError != null) {
     return {error: runError, updated: []};
   }
@@ -251,16 +261,16 @@ async function runScenario(
   return {error: errors.length > 0 ? errors.join('\n      ') : null, updated};
 }
 
-// Runs a scenario's app to its end, on the display of `environment` it runs
-// on, with its steps, saving its log and checkpoints in `resultsDir`.
+// Runs a scenario's app to its end, on the display of `desktop` it runs on,
+// with its steps, saving its log and checkpoints in `resultsDir`.
 // Resolves to why it failed, or null, and the checkpoints it saved.
 async function runHost(
   scenario: Scenario,
   buildDir: string,
-  environment: Environment,
+  desktop: Desktop,
   resultsDir: string,
 ): Promise<{error: string | null; checkpoints: Checkpoint[]}> {
-  const display = scenario.windowed === true ? environment.windowedDisplay : environment.display;
+  const display = scenario.windowed === true ? desktop.windowedDisplay : desktop.display;
   if (display == null) {
     return {error: 'the worker has no display for it', checkpoints: []};
   }
@@ -269,14 +279,7 @@ async function runHost(
   const input = await InputClient.connect(display.inputSocket);
   try {
     await input.send('move 0 0');
-    return await runHostOn(
-      scenario,
-      buildDir,
-      environment,
-      display.waylandDisplay,
-      input,
-      resultsDir,
-    );
+    return await runHostOn(scenario, buildDir, desktop, display.waylandDisplay, input, resultsDir);
   } finally {
     await input.releaseAll();
     input.close();
@@ -286,7 +289,7 @@ async function runHost(
 async function runHostOn(
   scenario: Scenario,
   buildDir: string,
-  environment: Environment,
+  desktop: Desktop,
   waylandDisplay: string,
   input: InputClient,
   resultsDir: string,
@@ -299,11 +302,14 @@ async function runHostOn(
   };
   const trees = steps.some(step => step.startsWith('tree '));
   const env: Record<string, string> = {
-    ...environment.env,
+    ...desktop.env,
     ...scenario.environment,
     WAYLAND_DISPLAY: waylandDisplay,
-    RNGTK_SCREENSHOT: captures.screenshot,
-    RNGTK_SCREENSHOT_ON_SIGNAL: '1',
+    ...captureEnv({
+      screenshot: captures.screenshot,
+      tree: trees ? captures.tree : undefined,
+      accessibilityBus: desktop.accessibilityBus,
+    }),
   };
   if (scenario.resize != null) {
     env.RNGTK_RESIZE = scenario.resize;
@@ -311,12 +317,7 @@ async function runHostOn(
   if (scenario.languages != null) {
     env.LANGUAGE = scenario.languages;
   }
-  if (trees) {
-    env.GTK_A11Y = 'atspi';
-    env.AT_SPI_BUS_ADDRESS = environment.accessibilityBus ?? '';
-    env.RNGTK_ACCESSIBILITY_TREE = captures.tree;
-  }
-  env.XDG_CONFIG_HOME = environment.configDir({
+  env.XDG_CONFIG_HOME = desktop.configDir({
     textScale: scenario.textScale ?? 1,
     colorScheme: scenario.colorScheme ?? 'light',
     animations: scenario.animations,

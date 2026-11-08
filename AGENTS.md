@@ -36,7 +36,8 @@ scenarios and the development aids.
 | `packages/icons` | GNOME's symbolic icons, in JavaScript only: compiled GResources `scripts/generate.mts` generates from its Icon Development Kit, and the Babel plugin that keeps only those an app uses |
 | `packages/file-system` | Files and directories, with expo-file-system's API: the app's own directories so far |
 | `packages/router` | File-based routing on those navigators, with Expo Router's conventions |
-| `apps/playground`, `apps/tests` | The demo app, an Adwaita app, and the screenshot tests: their app, with the tests' native package, their Adwaita app (`apps/tests/adwaita`), their scenarios (`apps/tests/scenarios`, an area in each file), the harness that runs them (`apps/tests/harness`), and the Weston module for real input (`apps/tests/weston-input`) |
+| `apps/playground`, `apps/tests` | The demo app, an Adwaita app, and the screenshot tests: their app, with the tests' native package, their Adwaita app (`apps/tests/adwaita`), their scenarios (`apps/tests/scenarios`, an area in each file), and the harness that runs them (`apps/tests/harness`) |
+| `packages/driver` | The driver, in JavaScript and a Weston module: runs an app on a headless desktop of its own, drives it with real input (`weston-input`), and saves its screenshots and accessibility trees |
 | `CMakeLists.txt` | The repository's build: the host, and each app's `gtk/` project, built as any app's is |
 | `apps/website` | The website and docs |
 

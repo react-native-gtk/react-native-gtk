@@ -9,7 +9,9 @@ as any app is: the tests app, which links the tests' native package, and, in
 screens and some of the tests app's. Each screen is an app the executable runs by name; each
 scenario, in `apps/tests/scenarios`, an area in each file, runs a screen, sends it input, and
 compares its
-screenshots with their references. The harness that runs them is in `apps/tests/harness`. A
+screenshots with their references. The harness that runs them is in `apps/tests/harness`, on
+`@react-native-gtk/driver` (`packages/driver`), which runs an app on a headless desktop of its
+own, drives it with real input, and saves what it shows. A
 scenario can also compare the accessibility tree, as assistive technologies read it, with its
 reference, a text file.
 
@@ -137,9 +139,9 @@ checkpoint takes the scenario's, and a case without one ends with `'screenshot'`
 scenario used already must match what it saved then, as a round trip ends where it started.
 `text('Hello GTK')` types, with Shift for capitals.
 
-The input commands go to a small Weston module, `apps/tests/weston-input`, which adds the seat to
-each worker's Westons, and reach the app over Wayland. The host takes each checkpoint on a signal
-from the harness (`RNGTK_SCREENSHOT_ON_SIGNAL`). The module needs `libweston-devel`.
+The input commands go to the driver's Weston module, `packages/driver/weston-input`, which adds
+the seat to each worker's Westons, and reach the app over Wayland. The host takes each checkpoint
+on a signal from the driver (`RNGTK_SCREENSHOT_ON_SIGNAL`). The module needs `libweston-devel`.
 
 ## Development aids
 

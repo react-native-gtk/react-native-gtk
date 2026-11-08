@@ -1,5 +1,5 @@
 /*
- * A Weston module for the screenshot tests: a seat with a mouse, a keyboard and
+ * The driver's Weston module: a seat with a mouse, a keyboard and
  * a touchscreen, which a client drives with lines on the Unix socket
  * RNGTK_INPUT_SOCKET names, and answers each with "ok", or "error" for a
  * command it does not know. What it sends reaches the app as a person's input

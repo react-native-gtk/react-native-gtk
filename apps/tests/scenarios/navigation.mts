@@ -2,7 +2,7 @@
 // stacks, view stacks, tabs and sidebars, with a person's clicks and keys.
 // Coordinates are documented in each screen, or here.
 
-import {click, keys} from '../harness/input.mts';
+import {click, keys} from '@react-native-gtk/driver';
 import {screen} from '../harness/scenario.mts';
 
 // The back button of a navigation view's page.

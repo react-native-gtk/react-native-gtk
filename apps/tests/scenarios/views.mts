@@ -2,7 +2,7 @@
 // the network, animations, and what the platform's modules and the linked
 // packages answer. Coordinates are documented in each screen.
 
-import {click} from '../harness/input.mts';
+import {click} from '@react-native-gtk/driver';
 import {screen} from '../harness/scenario.mts';
 
 // What the Components screen causes: the exports that throw, which it lists.

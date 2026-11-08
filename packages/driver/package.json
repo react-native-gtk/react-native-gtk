@@ -1,0 +1,13 @@
+{
+  "name": "@react-native-gtk/driver",
+  "version": "0.88.0-alpha.0",
+  "private": true,
+  "description": "Runs React Native GTK apps on a headless desktop of their own, and drives them with a person's mouse, keyboard and finger",
+  "license": "MIT",
+  "main": "index.js",
+  "files": [
+    "index.js",
+    "src",
+    "weston-input"
+  ]
+}

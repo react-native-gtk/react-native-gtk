@@ -3,7 +3,7 @@
 // the conformance cases (RouterConformance), which check where each
 // navigation leads. Coordinates are documented in each route, or here.
 
-import {click, text} from '../harness/input.mts';
+import {click, text} from '@react-native-gtk/driver';
 import {screen} from '../harness/scenario.mts';
 
 export const ROUTER_SCENARIOS = [

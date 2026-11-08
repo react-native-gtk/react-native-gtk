@@ -3,7 +3,7 @@
 // and Entries run in both apps; their cases that run in both end in -gtk and
 // -adwaita. Coordinates are documented in each screen.
 
-import {chord, click, drag, keys, text} from '../harness/input.mts';
+import {chord, click, drag, keys, text} from '@react-native-gtk/driver';
 import {screen} from '../harness/scenario.mts';
 import {TEXT_VIEW_ERRORS} from './errors.mts';
 

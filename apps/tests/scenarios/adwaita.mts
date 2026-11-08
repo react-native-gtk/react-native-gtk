@@ -4,7 +4,7 @@
 // their cases that run in both end in -gtk and -adwaita. Coordinates are
 // documented in each screen.
 
-import {FOCUS_MOVED, click, keys, longPress, rightClick, tap, text} from '../harness/input.mts';
+import {FOCUS_MOVED, click, keys, longPress, rightClick, tap, text} from '@react-native-gtk/driver';
 import {screen} from '../harness/scenario.mts';
 import {POPUP_ERRORS} from './errors.mts';
 

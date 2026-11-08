@@ -1,0 +1,11 @@
+{
+  // The driver, in plain CommonJS, as Node doesn't strip types in node_modules,
+  // checked as the CLI is.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noImplicitAny": false
+  },
+  "include": ["index.js", "src/**/*.js"]
+}

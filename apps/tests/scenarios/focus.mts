@@ -3,7 +3,7 @@
 // and what keeps the focus while a dialog's window has it. Coordinates are
 // documented in each screen.
 
-import {FOCUS_MOVED, chord, click, keys, text} from '../harness/input.mts';
+import {FOCUS_MOVED, chord, click, keys, text} from '@react-native-gtk/driver';
 import {screen} from '../harness/scenario.mts';
 
 export const FOCUS_SCENARIOS = [

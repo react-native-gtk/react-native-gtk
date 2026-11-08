@@ -3,7 +3,7 @@
 // that run in both end in -gtk and -adwaita. Coordinates are documented in
 // each screen.
 
-import {chord, click, drag, keys, rightClick} from '../harness/input.mts';
+import {chord, click, drag, keys, rightClick} from '@react-native-gtk/driver';
 import {screen} from '../harness/scenario.mts';
 import {POPUP_ERRORS} from './errors.mts';
 

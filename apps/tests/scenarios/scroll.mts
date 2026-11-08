@@ -2,7 +2,7 @@
 // FlatLists and libadwaita's list boxes, and what JavaScript scrolls.
 // Coordinates are documented in each screen.
 
-import {click, drag, keys, wheel} from '../harness/input.mts';
+import {click, drag, keys, wheel} from '@react-native-gtk/driver';
 import {screen} from '../harness/scenario.mts';
 
 // How long GTK's overlay scrollbars take to fade once scrolling stops, which

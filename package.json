@@ -12,7 +12,7 @@
     "test:new-app": "node packages/gtk/scripts/test-new-app.mts",
     "test:router": "node --import ./packages/router/test/resolve-ts.mts --test packages/router/test/matching.test.mts",
     "test:icons": "node --test packages/icons/test/babel.test.mts",
-    "typecheck": "tsc -p . && tsc -p packages/gtk/tsconfig.cli.json && pnpm --recursive typecheck",
+    "typecheck": "tsc -p . && tsc -p packages/gtk/tsconfig.cli.json && tsc -p packages/driver && pnpm --recursive typecheck",
     "format": "oxfmt --disable-nested-config && git ls-files '*.cpp' '*.h' | xargs clang-format -i",
     "format:check": "oxfmt --check --disable-nested-config && git ls-files '*.cpp' '*.h' | xargs clang-format --dry-run --Werror",
     "docs:dev": "pnpm --filter website dev",

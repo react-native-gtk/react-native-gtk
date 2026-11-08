@@ -3,7 +3,7 @@
 // run in both end in -gtk and -adwaita. Coordinates are documented in each
 // screen.
 
-import {click, drag, keys, rightClick} from '../harness/input.mts';
+import {click, drag, keys, rightClick} from '@react-native-gtk/driver';
 import {screen} from '../harness/scenario.mts';
 
 export const POINTER_SCENARIOS = [

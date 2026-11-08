@@ -349,6 +349,9 @@ importers:
 
   apps/tests:
     dependencies:
+      '@react-native-gtk/driver':
+        specifier: workspace:*
+        version: link:../../packages/driver
       '@react-native-gtk/file-system':
         specifier: workspace:*
         version: link:../../packages/file-system
@@ -535,6 +538,8 @@ importers:
       '@clack/prompts':
         specifier: 1.8.1
         version: 1.8.1
+
+  packages/driver: {}
 
   packages/file-system:
     dependencies:

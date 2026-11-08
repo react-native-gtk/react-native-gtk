@@ -2,7 +2,7 @@
 // banner, and reloading; and the host's development aids, which people check
 // their changes with by hand. Coordinates are documented in each screen.
 
-import {click} from '../harness/input.mts';
+import {click} from '@react-native-gtk/driver';
 import {screen} from '../harness/scenario.mts';
 import {TEXT_VIEW_ERRORS} from './errors.mts';
 

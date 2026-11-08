@@ -3,7 +3,7 @@
 // keyboard. Alerts runs in both apps; its case that runs in both ends in -gtk
 // and -adwaita. Coordinates are documented in each screen.
 
-import {FOCUS_MOVED, click, keys, text} from '../harness/input.mts';
+import {FOCUS_MOVED, click, keys, text} from '@react-native-gtk/driver';
 import {screen} from '../harness/scenario.mts';
 
 // Opens the alert, a window of its own that Weston's kiosk shell centers on

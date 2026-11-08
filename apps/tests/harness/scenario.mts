@@ -3,8 +3,8 @@
 //
 // Its steps run once the app's window has the keyboard focus and has drawn
 // React's first views, one after the other:
-// - a command of the tests' Weston module (input.mts makes them), which a
-//   person's mouse, keyboard and finger send over Wayland;
+// - a command of the driver's Weston module (its input helpers make them),
+//   which a person's mouse, keyboard and finger send over Wayland;
 // - `wait <ms>`, for what takes time, such as a long press;
 // - `until <text>`, which waits for the app to log the text, after where the
 //   last `until` found it;
