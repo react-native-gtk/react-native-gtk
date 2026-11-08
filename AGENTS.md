@@ -120,7 +120,9 @@ use.
    (`--update`, which writes those that are new or differ) only for intended changes.
 4. Format the code: `pnpm format`, oxfmt for the JavaScript and TypeScript, clang-format for the C++.
 5. Update the docs and `apps/website/src/data/support.json` in the same change. The docs'
-   screenshots are the tests' references.
+   screenshots are the tests' references. The pages for apps also ship, as Markdown, in
+   `@react-native-gtk/gtk` (`scripts/docs.mts` lists them), where apps' agents read them: write
+   them for an app, not this repository. `pnpm test:cli` checks their links.
 
 To upgrade React Native, follow `guides/contributing.md`.
 

@@ -74,6 +74,15 @@ try {
   );
   const app = path.join(directory, 'new-app');
 
+  // The docs its AGENTS.md points its agent to.
+  const docs = 'node_modules/@react-native-gtk/gtk/docs/index.md';
+  if (!fs.existsSync(path.join(app, docs))) {
+    throw new Error(`The new app has no ${docs}.`);
+  }
+  if (!fs.readFileSync(path.join(app, 'AGENTS.md'), 'utf8').includes(path.dirname(docs))) {
+    throw new Error("The new app's AGENTS.md does not point to its docs.");
+  }
+
   // A native package of the app's own, in its folder, which npm links into
   // node_modules: one with a library the runtime lacks, which the app can't
   // start without.

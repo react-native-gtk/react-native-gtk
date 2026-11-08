@@ -24,6 +24,7 @@
     "./package.json": "./package.json"
   },
   "files": [
+    "docs",
     "index.js",
     "index.js.flow",
     "Libraries",
@@ -44,7 +45,7 @@
   ],
   "scripts": {
     "sync": "node scripts/sync-react-native.mts",
-    "prepack": "node scripts/sync-react-native.mts"
+    "prepack": "node scripts/sync-react-native.mts && node scripts/docs.mts"
   },
   "optionalDependencies": {
     "@react-native-gtk/host-linux-x64": "workspace:*"

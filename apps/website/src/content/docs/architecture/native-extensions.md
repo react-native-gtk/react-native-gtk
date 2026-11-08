@@ -387,8 +387,8 @@ into the build directory:
 - each package's codegen output, from its `codegenConfig`, generated as on Android, with
   only the C++ built (`rngtk_add_codegen_library`).
 
-This repository's apps are built so too, from their `gtk/` projects, which the repository's
-build includes: the playground's links the Adwaita package, the tests app's the tests'
+React Native GTK's own apps are built so too, from their `gtk/` projects, which its
+repository's build includes: the playground's links the Adwaita package, the tests app's the tests'
 package, and the tests' Adwaita app's the Adwaita package. A package finds the system libraries it uses in its own `gtk/CMakeLists.txt`,
 with `pkg_check_modules`, as the host finds GTK.
 
