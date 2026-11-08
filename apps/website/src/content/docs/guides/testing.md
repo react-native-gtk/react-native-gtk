@@ -54,10 +54,12 @@ What a screen draws differently each run whatever the desktop's settings, as lib
 spinner turns, a scenario leaves out of its comparison (`moving`), as rectangles; the screen
 shows what lays it out around them, such as an outline.
 
-A failed scenario leaves its screenshot, a diff image with the differing pixels in red, its
-accessibility tree, and the host's log in `apps/tests/build/results/`. With `--update`, a
-scenario whose screenshot or tree is new, or differs from its reference, makes it the reference
-instead, and the others' references stay as they are. Look at every new or changed reference
+A failed scenario leaves its screenshots, a diff image of each with the differing pixels in red,
+its accessibility trees, and the host's log in `apps/tests/build/results/<scenario>/`. With
+`--update`, a scenario whose screenshot or tree is new, or differs from its reference, makes it
+the reference instead, and the others' references stay as they are. Scenarios that check the
+same reference must agree on it: one that differs from what another saved in the same run
+fails. Look at every new or changed reference
 before committing it: a reference that shows a bug makes the bug the expected result.
 
 ## Benchmarks

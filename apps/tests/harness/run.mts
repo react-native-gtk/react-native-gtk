@@ -25,8 +25,8 @@
  * --build=DIR  The repository's build, with the apps' executables
  *              (default: build/host at the repository root).
  *
- * Failed scenarios leave their screenshot, a diff image and the host's log in
- * build/results/.
+ * Failed scenarios leave their screenshots, diff images, trees and the host's
+ * log in build/results/<scenario>/.
  */
 
 import fs from 'node:fs';
@@ -54,6 +54,10 @@ const TESTS_APPLICATION_PATH = '/io/github/react_native_gtk/Tests';
 const REFERENCES_DIR = path.join(APP_DIR, 'references');
 const RESULTS_DIR = path.join(APP_DIR, 'build/results');
 const SCENARIO_TIMEOUT_MS = 60_000;
+
+// The references --update saved in this run, and the scenario that saved
+// each, as scenarios that share a reference must agree on it.
+const savedBy = new Map<string, string>();
 
 async function main() {
   const args = process.argv.slice(2);
@@ -195,22 +199,23 @@ async function runScenario(
   environment: Environment,
   update: boolean,
 ): Promise<{error: string | null; updated: string[]}> {
-  const logPath = path.join(RESULTS_DIR, `${scenario.name}.log`);
-  const {error: runError, checkpoints} = await runHost(scenario, buildDir, environment, logPath);
+  // What the scenario saves, kept if it fails: the host's log, and each
+  // checkpoint, with a diff image if it differs from its reference.
+  const resultsDir = path.join(RESULTS_DIR, scenario.name);
+  fs.mkdirSync(resultsDir);
+  const {error: runError, checkpoints} = await runHost(scenario, buildDir, environment, resultsDir);
   if (runError != null) {
     return {error: runError, updated: []};
   }
 
   // Compares each saved file with its reference, or, with `update`, makes it
-  // the reference when the reference is missing or differs, unless the
-  // scenario saved one with its name already, which it must match.
+  // the reference when the reference is missing or differs, unless this
+  // scenario, or another in this run, saved it already, which it must match.
   const updated: string[] = [];
-  const diffs: string[] = [];
   const check = (checkpoint: Checkpoint): string | null => {
     const extension = checkpoint.kind === 'screenshot' ? 'png' : 'txt';
     const reference = path.join(REFERENCES_DIR, `${checkpoint.name}.${extension}`);
     const diff = checkpoint.file.replace(/\.png$/, '.diff.png');
-    diffs.push(diff);
     const error = !fs.existsSync(reference)
       ? `there is no ${checkpoint.kind === 'screenshot' ? 'reference' : 'accessibility tree reference'}; create it with --update`
       : checkpoint.kind === 'screenshot'
@@ -222,6 +227,11 @@ async function runScenario(
     if (error == null || !update || checkpoint.repeat) {
       return error;
     }
+    const saver = savedBy.get(reference);
+    if (saver != null) {
+      return `${error}, from what ${saver} saved`;
+    }
+    savedBy.set(reference, scenario.name);
     fs.copyFileSync(checkpoint.file, reference);
     updated.push(path.basename(reference));
     return null;
@@ -236,21 +246,19 @@ async function runScenario(
       : [error];
   });
   if (errors.length === 0) {
-    for (const file of [logPath, ...checkpoints.map(checkpoint => checkpoint.file), ...diffs]) {
-      fs.rmSync(file, {force: true});
-    }
+    fs.rmSync(resultsDir, {recursive: true});
   }
   return {error: errors.length > 0 ? errors.join('\n      ') : null, updated};
 }
 
 // Runs a scenario's app to its end, on the display of `environment` it runs
-// on, with its steps, saving its log to `logPath`. Resolves to why it failed,
-// or null, and the checkpoints it saved.
+// on, with its steps, saving its log and checkpoints in `resultsDir`.
+// Resolves to why it failed, or null, and the checkpoints it saved.
 async function runHost(
   scenario: Scenario,
   buildDir: string,
   environment: Environment,
-  logPath: string,
+  resultsDir: string,
 ): Promise<{error: string | null; checkpoints: Checkpoint[]}> {
   const display = scenario.windowed === true ? environment.windowedDisplay : environment.display;
   if (display == null) {
@@ -261,7 +269,14 @@ async function runHost(
   const input = await InputClient.connect(display.inputSocket);
   try {
     await input.send('move 0 0');
-    return await runHostOn(scenario, buildDir, environment, display.waylandDisplay, input, logPath);
+    return await runHostOn(
+      scenario,
+      buildDir,
+      environment,
+      display.waylandDisplay,
+      input,
+      resultsDir,
+    );
   } finally {
     await input.releaseAll();
     input.close();
@@ -274,13 +289,13 @@ async function runHostOn(
   environment: Environment,
   waylandDisplay: string,
   input: InputClient,
-  logPath: string,
+  resultsDir: string,
 ): Promise<{error: string | null; checkpoints: Checkpoint[]}> {
   const steps = scenario.steps;
   // Where the host saves each checkpoint, before it moves to its name.
   const captures: Record<CheckpointKind, string> = {
-    screenshot: path.join(RESULTS_DIR, `${scenario.name}.capture.png`),
-    tree: path.join(RESULTS_DIR, `${scenario.name}.capture.txt`),
+    screenshot: path.join(resultsDir, 'capture.png'),
+    tree: path.join(resultsDir, 'capture.txt'),
   };
   const trees = steps.some(step => step.startsWith('tree '));
   const env: Record<string, string> = {
@@ -343,7 +358,7 @@ async function runHostOn(
     child => {
       runSteps(steps, child, input, log, captures, (kind, name, repeat) =>
         path.join(
-          RESULTS_DIR,
+          resultsDir,
           `${name}${repeat ? '.again' : ''}.${kind === 'screenshot' ? 'png' : 'txt'}`,
         ),
       ).then(
@@ -358,7 +373,7 @@ async function runHostOn(
     },
     data => log.append(data),
   );
-  fs.writeFileSync(logPath, result.log);
+  fs.writeFileSync(path.join(resultsDir, 'host.log'), result.log);
   const failed = (error: string) => ({error, checkpoints: []});
 
   if (stepsError != null) {
