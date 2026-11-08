@@ -5,10 +5,8 @@
 import {click, drag, keys, wheel} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 
-// How long the chat screen's normal list takes to reach its end, and the list
-// box screen's FlatList to render all its chats: FlatList renders a batch at
-// a time, and says nothing once it is done.
-const CHAT_SETTLED_MS = 3000;
+// How long the list box screen's FlatList takes to render all its chats:
+// FlatList renders a batch at a time, and says nothing once it is done.
 const LIST_BOX_SETTLED_MS = 3000;
 // How long GTK's overlay scrollbars take to fade once scrolling stops, which
 // nothing logs.
@@ -36,17 +34,17 @@ export const SCROLL_SCENARIOS = [
     {},
     {'': [], 'wheel-disabled': [...wheel(114, 140, 2), ...wheel(318, 140, 2)]},
   ),
-  // A chat's two lists, once the normal one has reached its end, which it
-  // does a batch at a time, from its start. Each list is told when it nears
-  // its older end. The inverted list shows the newest at once.
+  // A chat's inverted list, which shows the newest at once, and is told when
+  // it nears its older end. Its scrollbar shows as it renders, so it opens
+  // once that has faded.
   ...screen(
     'ChatLists',
-    {before: [`wait ${CHAT_SETTLED_MS}`]},
+    {},
     {
-      '': [],
-      // The wheel up, over each list, shows older messages.
-      'wheel-up': [...wheel(200, 300, -4), ...wheel(600, 300, -4), FADED],
-      // The inverted list's scrollbar, on its right, goes the way it looks:
+      '': [FADED],
+      // The wheel up shows older messages.
+      'wheel-up': [...wheel(200, 300, -4), FADED],
+      // The list's scrollbar, on its right, goes the way it looks:
       // dragged up, it shows older messages, which the log says, however far
       // it got over heights the list estimates. The button then takes it back
       // to the newest, as the wheel does, which says nothing below the
@@ -63,17 +61,16 @@ export const SCROLL_SCENARIOS = [
           'screenshot chat-lists-to-newest',
         ],
       },
-      // Page Up with the focus in the inverted list shows older messages too.
+      // Page Up with the focus in the list shows older messages too.
       keys: [...keys('Tab', 'Tab', 'Tab'), 'wait 300', ...keys('Page_Up'), FADED],
-      // A press on a message of each list, after scrolling it.
+      // A press on a message, after scrolling the list.
       press: [...wheel(200, 300, -2), 'wait 300', ...click(200, 420), FADED],
-      'press-normal': [...wheel(600, 300, -2), 'wait 300', ...click(600, 420), FADED],
       // scrollToOffset(0) goes back to the newest, not the oldest.
       'to-newest': [...wheel(200, 300, -6), 'wait 300', ...click(210, 38), FADED],
-      // A new message at the bottom of each list.
+      // A new message at the bottom of the list.
       'new-message': [...click(80, 38), FADED],
-      // Three new messages, reading older ones in the inverted list: what
-      // shows stays where it is.
+      // Three new messages, reading older ones: what shows stays where it
+      // is.
       'new-message-reading-older': [
         ...wheel(200, 300, -6),
         'wait 300',
@@ -84,8 +81,8 @@ export const SCROLL_SCENARIOS = [
         ...click(80, 38),
         FADED,
       ],
-      // Older messages load as the wheel goes far up the inverted list.
-      'load-older': [...wheel(200, 300, -300), FADED],
+      // Older messages load as the wheel goes far up the list.
+      'load-older': [...wheel(200, 300, -100), FADED],
     },
   ),
   // Its lists that open scrolled show their scrollbars at first, so each
