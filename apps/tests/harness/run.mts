@@ -34,12 +34,11 @@ import os from 'node:os';
 import path from 'node:path';
 
 import {
-  type CheckpointKind,
   type Desktop,
   InputClient,
   LogWatcher,
-  captureEnv,
   createDesktops,
+  drivenEnv,
   killApp,
   runApp,
 } from '@react-native-gtk/driver';
@@ -296,20 +295,15 @@ async function runHostOn(
   resultsDir: string,
 ): Promise<{error: string | null; checkpoints: Checkpoint[]}> {
   const steps = scenario.steps;
-  // Where the host saves each checkpoint, before it moves to its name.
-  const captures: Record<CheckpointKind, string> = {
-    screenshot: path.join(resultsDir, 'capture.png'),
-    tree: path.join(resultsDir, 'capture.txt'),
-  };
-  const trees = steps.some(step => step.startsWith('tree '));
+  // Where the host saves the accessibility tree, before it moves to its
+  // checkpoint's name.
+  const tree = steps.some(step => step.startsWith('tree '))
+    ? path.join(resultsDir, 'capture.txt')
+    : undefined;
   const env: Record<string, string> = {
     ...desktop.env,
     WAYLAND_DISPLAY: waylandDisplay,
-    ...captureEnv({
-      screenshot: captures.screenshot,
-      tree: trees ? captures.tree : undefined,
-      accessibilityBus: desktop.accessibilityBus,
-    }),
+    ...drivenEnv({tree, accessibilityBus: desktop.accessibilityBus}),
   };
   if (scenario.languages != null) {
     env.LANGUAGE = scenario.languages;
@@ -354,7 +348,7 @@ async function runHostOn(
     env,
     SCENARIO_TIMEOUT_MS,
     child => {
-      runSteps(steps, child, input, log, captures, (kind, name, repeat) =>
+      runSteps(steps, child, input, log, tree, (kind, name, repeat) =>
         path.join(
           resultsDir,
           `${name}${repeat ? '.again' : ''}.${kind === 'screenshot' ? 'png' : 'txt'}`,

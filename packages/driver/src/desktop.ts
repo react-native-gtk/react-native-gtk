@@ -150,8 +150,8 @@ export async function createDesktops(
   }
   if (!fs.existsSync(inputModule)) {
     throw new Error(
-      "The driver's Weston module needs libweston: dnf install " +
-        'libweston-devel, and build the host again.',
+      "The driver's Weston module needs libweston and libpng: dnf install libweston-devel " +
+        'libpng-devel, and build the host again.',
     );
   }
   if (

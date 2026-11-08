@@ -146,4 +146,3 @@ To upgrade React Native, follow `guides/contributing.md`.
 | `./build/host/tests/bin/host-tests <Screen>` | Run a screen of the tests app (`tests-adwaita/bin/adwaita-tests` for the Adwaita screens) |
 | `pnpm docs:dev` / `pnpm docs:build` | Preview the website, or build it |
 | `pnpm drive start -- ./build/host/playground/bin/Playground`, then `pnpm drive screenshot \| tree \| click <x> <y> \| type <text> \| key <keys> \| resize <width> <height> \| logs \| stop` | Run an app on a headless desktop and drive it with real input, a command at a time, while Fast Refresh applies edits. Use it to check a change in the running app (`guides/testing.md`); `pnpm test:driver` tests it |
-| `RNGTK_SCREENSHOT=out.png [RNGTK_SCREENSHOT_DELAY=<ms>] ./build/host/playground/bin/Playground …` | Save the window to a PNG, then quit. Use it to check rendering |

@@ -50,7 +50,7 @@ warns about sizes asked for while it allocates. On Fedora, the tests
 need:
 
 ```sh
-sudo dnf install weston libweston-devel adwaita-sans-fonts adwaita-mono-fonts mesa-vulkan-drivers dbus-daemon at-spi2-core
+sudo dnf install weston libweston-devel libpng-devel adwaita-sans-fonts adwaita-mono-fonts mesa-vulkan-drivers dbus-daemon at-spi2-core
 ```
 
 What a screen draws differently each run whatever the desktop's settings, as libadwaita's
@@ -140,8 +140,13 @@ scenario used already must match what it saved then, as a round trip ends where 
 `text('Hello GTK')` types, with Shift for capitals.
 
 The input commands go to the driver's Weston module, `packages/driver/weston-input`, which adds
-the seat to each worker's Westons, and reach the app over Wayland. The host takes each checkpoint
-on a signal from the driver (`RNGTK_SCREENSHOT_ON_SIGNAL`). The module needs `libweston-devel`.
+the seat to each worker's Westons, and reach the app over Wayland. The same module takes the
+screenshots, as a desktop takes a window's: it composites the buffers the app gave Weston, the
+window's and those of what shows over it, such as a dialog, a menu or a tooltip, as Weston
+stacks them, onto a transparent image of the window, its title bar included and its shadow left
+out, without the pointer's cursor, which the accessibility tree names. The host says when what
+the app committed shows, and saves the accessibility trees, on signals from the driver
+(`RNGTK_DRIVEN`). The module needs `libweston-devel` and `libpng-devel`.
 
 ## Driving an app
 
@@ -170,7 +175,7 @@ The app runs in a window, under Weston's desktop shell, on a 1920 by 1080 screen
 resizes it, its title bar included, down to its minimum size. `click`, `hover`, `right-click`,
 `drag`, `scroll`, `tap` and `long-press` take a point, or two for a drag, in the window's pixels,
 as its screenshots show it, from its top left corner, above any title bar, wherever the shell
-placed it; while a dialog has the keyboard focus, in the dialog's, as the screenshots show it then.
+placed it; a dialog shows over the window, in the same coordinates.
 `scroll` then takes `up` or `down`;
 `start --color-scheme=dark` runs the desktop dark. `pnpm drive help` lists them. A command fails with the app's log once the app
 has exited. The session keeps its screenshots and its log, `session.log`, in
@@ -179,19 +184,18 @@ driver's Weston module from the repository's build. `pnpm test:driver` tests it 
 
 ## Development aids
 
-The host saves its screenshots and accessibility trees from environment variables, which the
-driver and the screenshot tests run it with. Input, and resizing the window, come from the
-driver, as a person's do. Only development (Debug) builds have them, as Android and iOS keep their
-development tools to debug builds; a release build ignores the variables. Once the app has drawn
-its first views:
+The host answers the driver and the screenshot tests, which run it with environment variables.
+Input, resizing the window and screenshots come through the compositor, as a person's hands and
+eyes do; the host says when what the app committed shows, and what assistive technologies read.
+Only development (Debug) builds have them, as Android and iOS keep their development tools to
+debug builds; a release build ignores the variables.
 
-- `RNGTK_SCREENSHOT=<file.png>` saves the window as it shows, its title bar included and its
-  shadow left out, with the popovers open over it, such as a menu, or the open dialog, then
-  quits.
-  `RNGTK_SCREENSHOT_DELAY=<milliseconds>` sets when.
-- `RNGTK_ACCESSIBILITY_TREE=<file.txt>` saves the accessibility tree at the same time, as
-  assistive technologies read it over AT-SPI: one line for each object, indented below its
-  parent, with its role, name, description, states, placeholder, text, value, actions and
-  labels, then what the app announced, and the cursor under the pointer, which screenshots
-  leave out, unless it is the default. It reads the bus GTK connects to:
-  `AT_SPI_BUS_ADDRESS`, or the desktop's.
+- `RNGTK_DRIVEN=1`: the host logs `RNGTK_DRIVEN: ready` once the app has drawn its first views.
+  On each `SIGUSR1`, it draws what the app has committed, and logs `RNGTK_DRIVEN: drawn` once
+  that frame shows, for a screenshot of it. `SIGTERM` closes the window.
+- `RNGTK_ACCESSIBILITY_TREE=<file.txt>`, with `RNGTK_DRIVEN`: on each `SIGUSR2`, the host saves
+  the accessibility tree, as assistive technologies read it over AT-SPI, and logs
+  `RNGTK_ACCESSIBILITY_TREE: saved`: one line for each object, indented below its parent, with
+  its role, name, description, states, placeholder, text, value, actions and labels, then what
+  the app announced, and the cursor under the pointer, which screenshots leave out, unless it is
+  the default. It reads the bus GTK connects to: `AT_SPI_BUS_ADDRESS`, or the desktop's.

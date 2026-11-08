@@ -20,12 +20,15 @@ const {COMPILER_PATH, RUNTIME_VERSION, SDK_EXTENSIONS, cacheDir, flatpakCommand}
 // What flatpak-builder knows the build by, and locks it with.
 const WESTON_ID = 'io.github.react_native_gtk.Weston';
 
+// The driver's module's sources, in its package's weston-input/.
+const MODULE_SOURCES = ['input.c', 'capture.c', 'capture.h'];
 /**
- * The manifest that builds Weston and the driver's module.
+ * The manifest that builds Weston and the driver's module, from its sources
+ * in `moduleDir`.
  *
- * @param {string} moduleSource
+ * @param {string} moduleDir
  */
-function westonManifest(moduleSource) {
+function westonManifest(moduleDir) {
   const meson = (name, url, tag, configOpts = []) => ({
     name,
     buildsystem: 'meson',
@@ -102,10 +105,10 @@ function westonManifest(moduleSource) {
         buildsystem: 'simple',
         'build-options': {'append-path': COMPILER_PATH},
         'build-commands': [
-          'clang -shared -fPIC -Wall -Werror -o rngtk-weston-input.so input.c $(pkg-config --cflags --libs libweston-15 weston)',
+          'clang -shared -fPIC -Wall -Werror -o rngtk-weston-input.so input.c capture.c $(pkg-config --cflags --libs libweston-15 weston pixman-1 libpng)',
           'install -Dm644 rngtk-weston-input.so ${FLATPAK_DEST}/lib/rngtk-weston-input.so',
         ],
-        sources: [{type: 'file', path: moduleSource}],
+        sources: MODULE_SOURCES.map(source => ({type: 'file', path: path.join(moduleDir, source)})),
       },
     ],
   };
@@ -122,19 +125,20 @@ function westonManifest(moduleSource) {
  * @returns {Promise<{dir: string, weston: {executable: string, env: Record<string, string>}, inputModule: string}>}
  */
 async function westonForDriver(cwd, driverDir) {
-  const moduleSource = path.join(driverDir, 'weston-input/input.c');
-  const manifest = westonManifest(moduleSource);
+  const moduleDir = path.join(driverDir, 'weston-input');
+  const manifest = westonManifest(moduleDir);
   const dir = cacheDir('weston');
   // flatpak-builder's directory, with what it built in files/, as /app.
   const buildDir = path.join(dir, 'build');
   const files = path.join(buildDir, 'files');
   const executable = path.join(files, 'bin/weston');
   const builtPath = path.join(dir, 'built.json');
-  // What was built: the manifest, and the module's source, which it copies.
-  const built = JSON.stringify({
-    manifest,
-    module: crypto.createHash('sha256').update(fs.readFileSync(moduleSource)).digest('hex'),
-  });
+  // What was built: the manifest, and the module's sources, which it copies.
+  const moduleHash = crypto.createHash('sha256');
+  for (const source of MODULE_SOURCES) {
+    moduleHash.update(fs.readFileSync(path.join(moduleDir, source)));
+  }
+  const built = JSON.stringify({manifest, module: moduleHash.digest('hex')});
   if (
     !fs.existsSync(executable) ||
     !fs.existsSync(builtPath) ||

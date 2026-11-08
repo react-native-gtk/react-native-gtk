@@ -115,7 +115,7 @@ it('drives an app', () => {
   // what is new.
   const logs = succeeds('logs');
   assert.match(logs, /Running "Accessibility"/);
-  assert.doesNotMatch(logs, /RNGTK_SCREENSHOT/);
+  assert.doesNotMatch(logs, /RNGTK_DRIVEN/);
   assert.doesNotMatch(succeeds('logs'), /Running "Accessibility"/);
 
   succeeds('stop');

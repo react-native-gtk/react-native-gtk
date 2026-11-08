@@ -5,146 +5,18 @@
 
 #include "devsupport/AccessibilityTree.h"
 
-#include <cstdlib>
 #include <functional>
 #include <iostream>
 #include <memory>
-#include <optional>
 #include <string>
-#include <vector>
+#include <utility>
 
 namespace rngtk {
 
 namespace {
 
-constexpr guint kScreenshotDelayMs = 1000;
-constexpr guint kScreenshotRetryMs = 100;
-
 // What RNGTK_ACCESSIBILITY_TREE reads, from the start, for the announcements.
 std::unique_ptr<AccessibilityTree> accessibilityTree;
-
-// The dialog open over `window`, such as an alert's, or null.
-GtkWindow* openDialog(GtkWindow* window) {
-  GListModel* toplevels = gtk_window_get_toplevels();
-  GtkWindow* dialog = nullptr;
-  for (guint i = 0; i < g_list_model_get_n_items(toplevels); ++i) {
-    auto* toplevel = GTK_WINDOW(g_list_model_get_item(toplevels, i));
-    if (gtk_window_get_transient_for(toplevel) == window &&
-        gtk_widget_get_mapped(GTK_WIDGET(toplevel))) {
-      dialog = toplevel;
-    }
-    // The list keeps its own reference.
-    g_object_unref(toplevel);
-  }
-  return dialog;
-}
-
-// Adds to `popovers` the popovers open in `widget`, such as a menu
-// button's, outermost first.
-void collectOpenPopovers(GtkWidget* widget, std::vector<GtkWidget*>& popovers) {
-  for (GtkWidget* child = gtk_widget_get_first_child(widget); child != nullptr;
-       child = gtk_widget_get_next_sibling(child)) {
-    if (GTK_IS_POPOVER(child) && gtk_widget_get_mapped(child)) {
-      popovers.push_back(child);
-    }
-    collectOpenPopovers(child, popovers);
-  }
-}
-
-// Where `popover`'s top left corner is in `window`'s coordinates: its
-// surface's position, from its parent's, which the window's surface is or
-// holds, and where each widget is in its surface.
-std::optional<graphene_point_t> popoverPosition(
-    GtkWidget* popover,
-    GtkWindow* window) {
-  graphene_point_t position{0, 0};
-  GdkSurface* surface = gtk_native_get_surface(GTK_NATIVE(popover));
-  double x = 0;
-  double y = 0;
-  gtk_native_get_surface_transform(GTK_NATIVE(popover), &x, &y);
-  position.x += static_cast<float>(x);
-  position.y += static_cast<float>(y);
-  GdkSurface* windowSurface = gtk_native_get_surface(GTK_NATIVE(window));
-  while (surface != windowSurface) {
-    if (surface == nullptr || !GDK_IS_POPUP(surface)) {
-      return std::nullopt;
-    }
-    position.x +=
-        static_cast<float>(gdk_popup_get_position_x(GDK_POPUP(surface)));
-    position.y +=
-        static_cast<float>(gdk_popup_get_position_y(GDK_POPUP(surface)));
-    surface = gdk_popup_get_parent(GDK_POPUP(surface));
-  }
-  gtk_native_get_surface_transform(GTK_NATIVE(window), &x, &y);
-  position.x -= static_cast<float>(x);
-  position.y -= static_cast<float>(y);
-  return position;
-}
-
-// Saves the screenshot RNGTK_SCREENSHOT asks for. Returns false when the
-// window has not been drawn yet.
-bool saveScreenshot(GtkWidget* surfaceView) {
-  auto* window = GTK_WINDOW(gtk_widget_get_root(surfaceView));
-  // The window as it shows on the desktop, its title bar included, and its
-  // shadow left out: its bounds, which are its window geometry, so that a
-  // point of the screenshot is the window's. With the popovers open over it,
-  // such as a menu. A dialog open over the surface instead, as it is what
-  // shows.
-  GtkWindow* dialog = openDialog(window);
-  GtkWidget* drawn = GTK_WIDGET(dialog != nullptr ? dialog : window);
-  graphene_rect_t viewport;
-  if (!gtk_widget_compute_bounds(drawn, drawn, &viewport) ||
-      viewport.size.width <= 0 || viewport.size.height <= 0) {
-    std::cerr << "RNGTK_SCREENSHOT: nothing drawn yet, trying again\n";
-    return false;
-  }
-
-  GdkPaintable* paintable = gtk_widget_paintable_new(drawn);
-  GtkSnapshot* snapshot = gtk_snapshot_new();
-  gdk_paintable_snapshot(
-      paintable,
-      snapshot,
-      gtk_widget_get_width(drawn),
-      gtk_widget_get_height(drawn));
-  g_object_unref(paintable);
-  std::vector<GtkWidget*> popovers;
-  if (dialog == nullptr) {
-    collectOpenPopovers(drawn, popovers);
-  }
-  for (GtkWidget* popover : popovers) {
-    const auto position = popoverPosition(popover, window);
-    if (!position) {
-      std::cerr << "RNGTK_SCREENSHOT: a popover is not over the window\n";
-      continue;
-    }
-    GdkPaintable* popoverPaintable = gtk_widget_paintable_new(popover);
-    gtk_snapshot_save(snapshot);
-    gtk_snapshot_translate(snapshot, &*position);
-    gdk_paintable_snapshot(
-        popoverPaintable,
-        snapshot,
-        gtk_widget_get_width(popover),
-        gtk_widget_get_height(popover));
-    gtk_snapshot_restore(snapshot);
-    g_object_unref(popoverPaintable);
-  }
-  GskRenderNode* node = gtk_snapshot_free_to_node(snapshot);
-  if (node == nullptr) {
-    // The window has not been drawn yet, as can happen on a busy system.
-    std::cerr << "RNGTK_SCREENSHOT: nothing drawn yet, trying again\n";
-    return false;
-  }
-
-  GskRenderer* renderer = gtk_native_get_renderer(GTK_NATIVE(drawn));
-  GdkTexture* texture = gsk_renderer_render_texture(renderer, node, &viewport);
-  const char* path = g_getenv("RNGTK_SCREENSHOT");
-  if (!gdk_texture_save_to_png(texture, path)) {
-    std::cerr << "Could not save " << path << '\n';
-  }
-  g_object_unref(texture);
-  gsk_render_node_unref(node);
-  return true;
-}
 
 // Closes the dialog open over the window, if any, and destroys the window,
 // which ends the app. Destroyed, not closed, as libadwaita's windows close a
@@ -154,8 +26,15 @@ void closeWindows(GtkWidget* surfaceView) {
   if (window == nullptr) {
     return;
   }
-  if (GtkWindow* dialog = openDialog(window)) {
-    gtk_window_close(dialog);
+  GListModel* toplevels = gtk_window_get_toplevels();
+  for (guint i = 0; i < g_list_model_get_n_items(toplevels); ++i) {
+    auto* toplevel = GTK_WINDOW(g_list_model_get_item(toplevels, i));
+    if (gtk_window_get_transient_for(toplevel) == window &&
+        gtk_widget_get_mapped(GTK_WIDGET(toplevel))) {
+      gtk_window_close(toplevel);
+    }
+    // The list keeps its own reference.
+    g_object_unref(toplevel);
   }
   gtk_window_destroy(window);
 }
@@ -192,55 +71,14 @@ std::string cursorUnderPointer(GtkWidget* surfaceView) {
   return "";
 }
 
-// Saves the accessibility tree RNGTK_ACCESSIBILITY_TREE asks for, with the
-// cursor under the pointer, then calls `done`.
-void saveAccessibilityTree(GtkWidget* surfaceView, std::function<void()> done) {
-  g_object_ref(surfaceView);
-  accessibilityTree->save(
-      g_getenv("RNGTK_ACCESSIBILITY_TREE"),
-      cursorUnderPointer(surfaceView),
-      [surfaceView, done = std::move(done)] {
-        done();
-        g_object_unref(surfaceView);
-      });
-}
+using Task = std::function<void()>;
 
-// Once the app has settled: saves what RNGTK_SCREENSHOT and
-// RNGTK_ACCESSIBILITY_TREE ask for, then closes the window.
-gboolean finish(gpointer data) {
-  GtkWidget* surfaceView = GTK_WIDGET(data);
-  if (g_getenv("RNGTK_SCREENSHOT") != nullptr && !saveScreenshot(surfaceView)) {
-    g_timeout_add(kScreenshotRetryMs, finish, surfaceView);
-    return G_SOURCE_REMOVE;
-  }
-  if (accessibilityTree) {
-    saveAccessibilityTree(
-        surfaceView, [surfaceView] { closeWindows(surfaceView); });
-  } else {
-    closeWindows(surfaceView);
-  }
-  return G_SOURCE_REMOVE;
-}
-
-// Saves the screenshot once the window has been drawn, and says so.
-gboolean saveScreenshotOnceDrawn(gpointer data) {
-  GtkWidget* surfaceView = GTK_WIDGET(data);
-  if (!saveScreenshot(surfaceView)) {
-    g_timeout_add(kScreenshotRetryMs, saveScreenshotOnceDrawn, surfaceView);
-    return G_SOURCE_REMOVE;
-  }
-  std::cerr << "RNGTK_SCREENSHOT: saved\n";
-  return G_SOURCE_REMOVE;
-}
-
-// Calls `task` once, after the window's next frame, which a draw it queues
-// makes: what the app has committed until now has mounted, and has been laid
-// out and drawn, as the mounts queued before go first.
-void afterNextFrame(GtkWidget* surfaceView, std::function<void()> task) {
-  using Task = std::function<void()>;
+// Calls `task` once, on the first `signal` of the surface's frame clock from
+// now.
+void onNextClockSignal(GtkWidget* surfaceView, const char* signal, Task task) {
   g_signal_connect(
       gtk_widget_get_frame_clock(surfaceView),
-      "after-paint",
+      signal,
       G_CALLBACK(+[](GdkFrameClock* clock, gpointer data) {
         auto* task = static_cast<Task*>(data);
         g_signal_handlers_disconnect_by_data(clock, task);
@@ -248,25 +86,48 @@ void afterNextFrame(GtkWidget* surfaceView, std::function<void()> task) {
         delete task;
       }),
       new Task(std::move(task)));
+}
+
+// Calls `task` once, after the window's next frame, which a draw it queues
+// makes: what the app has committed until now has mounted, and has been laid
+// out and drawn, as the mounts queued before go first.
+void afterNextFrame(GtkWidget* surfaceView, Task task) {
+  onNextClockSignal(surfaceView, "after-paint", std::move(task));
   gtk_widget_queue_draw(surfaceView);
 }
 
-// SIGUSR1, with RNGTK_SCREENSHOT_ON_SIGNAL: saves the screenshot of what the
-// app has committed.
-gboolean saveScreenshotOnSignal(gpointer data) {
-  afterNextFrame(GTK_WIDGET(data), [data] { saveScreenshotOnceDrawn(data); });
+// Calls `task` once the window's next frame shows on the screen: when the
+// frame after it starts, which the frame clock holds until the compositor
+// has shown the one before.
+void onceNextFrameShows(GtkWidget* surfaceView, Task task) {
+  afterNextFrame(surfaceView, [surfaceView, task = std::move(task)]() mutable {
+    onNextClockSignal(surfaceView, "update", std::move(task));
+    gdk_frame_clock_request_phase(
+        gtk_widget_get_frame_clock(surfaceView), GDK_FRAME_CLOCK_PHASE_UPDATE);
+  });
+}
+
+// SIGUSR1: says once what the app has committed shows.
+gboolean drawOnSignal(gpointer data) {
+  onceNextFrameShows(
+      GTK_WIDGET(data), [] { std::cerr << "RNGTK_DRIVEN: drawn\n"; });
   return G_SOURCE_CONTINUE;
 }
 
-// SIGUSR2, with RNGTK_SCREENSHOT_ON_SIGNAL: saves the accessibility tree of
-// what the app has committed, and says so.
+// SIGUSR2: saves the accessibility tree of what the app has committed, with
+// the cursor under the pointer, and says so.
 gboolean saveAccessibilityTreeOnSignal(gpointer data) {
   if (accessibilityTree) {
     auto* surfaceView = GTK_WIDGET(data);
     afterNextFrame(surfaceView, [surfaceView] {
-      saveAccessibilityTree(surfaceView, [] {
-        std::cerr << "RNGTK_ACCESSIBILITY_TREE: saved\n";
-      });
+      g_object_ref(surfaceView);
+      accessibilityTree->save(
+          g_getenv("RNGTK_ACCESSIBILITY_TREE"),
+          cursorUnderPointer(surfaceView),
+          [surfaceView] {
+            std::cerr << "RNGTK_ACCESSIBILITY_TREE: saved\n";
+            g_object_unref(surfaceView);
+          });
     });
   }
   return G_SOURCE_CONTINUE;
@@ -275,7 +136,7 @@ gboolean saveAccessibilityTreeOnSignal(gpointer data) {
 // What whenFirstDrawn waits with.
 struct FirstDrawWatch {
   GtkWidget* surfaceView;
-  std::function<void()> drawn;
+  Task drawn;
   gulong realizeHandler{0};
 };
 
@@ -302,7 +163,7 @@ void watchFrameClock(FirstDrawWatch* watch) {
 
 // Calls `drawn` once, after the frame that first draws the surface's content,
 // the views of React's first mount.
-void whenFirstDrawn(GtkWidget* surfaceView, std::function<void()> drawn) {
+void whenFirstDrawn(GtkWidget* surfaceView, Task drawn) {
   auto* watch = new FirstDrawWatch{surfaceView, std::move(drawn)};
   if (gtk_widget_get_realized(surfaceView)) {
     watchFrameClock(watch);
@@ -317,43 +178,25 @@ void whenFirstDrawn(GtkWidget* surfaceView, std::function<void()> drawn) {
       watch);
 }
 
-// Starts the screenshot timer the environment asks for, counting from now, or
-// says the app is ready for what drives it.
-void scheduleAids(GtkWidget* surfaceView) {
-  if (g_getenv("RNGTK_SCREENSHOT_ON_SIGNAL") != nullptr) {
-    std::cerr << "RNGTK_SCREENSHOT_ON_SIGNAL: ready\n";
-  } else if (
-      g_getenv("RNGTK_SCREENSHOT") != nullptr ||
-      g_getenv("RNGTK_ACCESSIBILITY_TREE") != nullptr) {
-    const char* delay = g_getenv("RNGTK_SCREENSHOT_DELAY");
-    g_timeout_add(
-        delay != nullptr ? static_cast<guint>(std::strtoul(delay, nullptr, 10))
-                         : kScreenshotDelayMs,
-        finish,
-        surfaceView);
-  }
-}
-
 } // namespace
 
 void startDevelopmentAids(GtkWidget* surfaceView) {
+  if (g_getenv("RNGTK_DRIVEN") == nullptr) {
+    return;
+  }
   if (g_getenv("RNGTK_ACCESSIBILITY_TREE") != nullptr) {
     accessibilityTree = std::make_unique<AccessibilityTree>();
   }
-  if (g_getenv("RNGTK_SCREENSHOT_ON_SIGNAL") != nullptr) {
-    if (g_getenv("RNGTK_SCREENSHOT") != nullptr) {
-      g_unix_signal_add(SIGUSR1, saveScreenshotOnSignal, surfaceView);
-    }
-    g_unix_signal_add(SIGUSR2, saveAccessibilityTreeOnSignal, surfaceView);
-    g_unix_signal_add(
-        SIGTERM,
-        [](gpointer data) -> gboolean {
-          closeWindows(GTK_WIDGET(data));
-          return G_SOURCE_REMOVE;
-        },
-        surfaceView);
-  }
-  whenFirstDrawn(surfaceView, [surfaceView] { scheduleAids(surfaceView); });
+  g_unix_signal_add(SIGUSR1, drawOnSignal, surfaceView);
+  g_unix_signal_add(SIGUSR2, saveAccessibilityTreeOnSignal, surfaceView);
+  g_unix_signal_add(
+      SIGTERM,
+      [](gpointer data) -> gboolean {
+        closeWindows(GTK_WIDGET(data));
+        return G_SOURCE_REMOVE;
+      },
+      surfaceView);
+  whenFirstDrawn(surfaceView, [] { std::cerr << "RNGTK_DRIVEN: ready\n"; });
 }
 
 } // namespace rngtk

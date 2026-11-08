@@ -10,7 +10,7 @@ export {
   type CheckpointKind,
   App,
   LogWatcher,
-  captureEnv,
+  drivenEnv,
   killApp,
   runApp,
 } from './app.ts';

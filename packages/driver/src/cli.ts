@@ -219,7 +219,7 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
     .addHelpText(
       'after',
       "\nCoordinates are the window's, as its screenshots show it, in pixels from its top left " +
-        'corner, above any title bar; a dialog that has the keyboard focus has its own.',
+        'corner, above any title bar; a dialog shows over the window, in the same coordinates.',
     )
     .helpCommand(true)
     .showHelpAfterError()

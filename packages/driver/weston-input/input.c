@@ -4,6 +4,10 @@
  * RNGTK_INPUT_SOCKET names, and answers each with "ok", or "error" and why
  * for one it does not know or cannot run. What it sends reaches the app as a
  * person's input does, over Wayland, through GDK and GTK's event controllers.
+ * It also saves screenshots of the app's window (capture.c).
+ *
+ * The app's window is the one that had the keyboard focus when the last
+ * `focus` command answered, and dialogs and menus show over it.
  *
  *   move <x> <y>             moves the pointer there
  *   button <code> <0|1>      releases or presses a button (linux/input-event-codes.h)
@@ -12,15 +16,20 @@
  *   touch down <x> <y>       puts a finger down there
  *   touch move <x> <y>       moves it there
  *   touch up                 lifts it
- *   resize <width> <height>  resizes the window that has the keyboard focus to
- *                            that size, its title bar included, as dragging
- *                            its edge does, within its minimum and maximum
- *                            sizes; not one that fills the screen, as the
- *                            kiosk shell shows windows
- *   window                   answers with where the window that has the
- *                            keyboard focus is on the screen, its title bar
- *                            included and its shadow left out (its window
- *                            geometry): "ok <x> <y> <width> <height>"
+ *   resize <width> <height>  resizes the app's window to that size, its title
+ *                            bar included, as dragging its edge does, within
+ *                            its minimum and maximum sizes; not one that
+ *                            fills the screen, as the kiosk shell shows
+ *                            windows
+ *   window                   answers with where the app's window is on the
+ *                            screen, its title bar included and its shadow
+ *                            left out (its window geometry):
+ *                            "ok <x> <y> <width> <height>"
+ *   screenshot <file>        saves the app's window to that PNG, its title bar
+ *                            included and its shadow left out, with what of
+ *                            the app shows over it, such as a dialog, a menu
+ *                            or a tooltip, and transparent where they are,
+ *                            without the pointer's cursor
  *   focus <pid>              answers once the keyboard focus is on a surface
  *                            of that process, or of one it started, with the
  *                            pid of the surface's: "ok <pid>"
@@ -44,6 +53,8 @@
 #include <unistd.h>
 #include <wayland-server-core.h>
 #include <weston.h>
+
+#include "capture.h"
 
 /* Exported by libweston, for backends, with no public header. */
 void weston_seat_init(
@@ -98,8 +109,12 @@ struct test_input {
   /* The one client, if any. The source holds a copy of the descriptor. */
   int client_fd;
   struct wl_event_source* client_source;
-  char pending[256];
+  /* Room for a command with a file's path. */
+  char pending[4352];
   size_t pending_length;
+  /* The app's window, once a `focus` command has answered, until it goes. */
+  struct weston_surface* app_window;
+  struct wl_listener app_window_destroy_listener;
   /* The process whose focus a `focus` command waits for, or 0. The commands
    * after it wait in `pending`. */
   pid_t focus_pid;
@@ -153,9 +168,28 @@ static pid_t parent_of(pid_t pid) {
   return (pid_t)parent;
 }
 
+static void on_app_window_destroyed(struct wl_listener* listener, void* data) {
+  struct test_input* input =
+      wl_container_of(listener, input, app_window_destroy_listener);
+  wl_list_remove(&listener->link);
+  input->app_window = NULL;
+}
+
+/* Makes `window` the app's window. */
+static void set_app_window(struct test_input* input, struct weston_surface* window) {
+  if (input->app_window != NULL) {
+    wl_list_remove(&input->app_window_destroy_listener.link);
+  }
+  input->app_window = window;
+  if (window != NULL) {
+    input->app_window_destroy_listener.notify = on_app_window_destroyed;
+    wl_signal_add(&window->destroy_signal, &input->app_window_destroy_listener);
+  }
+}
+
 /* Whether the keyboard focus is on a surface of process `pid`, or of one it
  * started, such as the app a D-Bus session starts. If so, keeps the
- * surface's process in `focused_pid`. */
+ * surface's process in `focused_pid`, and the surface as the app's window. */
 static bool has_focus(struct test_input* input, pid_t pid) {
   struct weston_keyboard* keyboard = input->seat.keyboard_state;
   if (keyboard->focus == NULL || keyboard->focus->resource == NULL) {
@@ -168,6 +202,7 @@ static bool has_focus(struct test_input* input, pid_t pid) {
     if (process == pid) {
       input->focused_pid = client;
       input->focus_known = keyboard->focus;
+      set_app_window(input, keyboard->focus);
       return true;
     }
   }
@@ -182,17 +217,28 @@ static int32_t clamp_size(int32_t size, int32_t min, int32_t max) {
   return size < min ? min : size;
 }
 
-/* Resizes the window that has the keyboard focus, as the desktop shell does
- * while its edge is dragged: a configure of that size, within the sizes the
- * window allows, which the window draws at. Returns why it could not, or
- * NULL. */
-static const char* resize(struct test_input* input, int width, int height) {
-  struct weston_surface* focus = input->seat.keyboard_state->focus;
-  if (focus == NULL || !weston_surface_is_desktop_surface(focus)) {
-    return "no window has the keyboard focus";
+/* The app's window, as the desktop knows it, into `window`. Returns why
+ * there is none, or NULL. */
+static const char* app_window(
+    struct test_input* input,
+    struct weston_desktop_surface** window) {
+  if (input->app_window == NULL ||
+      !weston_surface_is_desktop_surface(input->app_window)) {
+    return "the app has no window";
   }
-  struct weston_desktop_surface* window =
-      weston_surface_get_desktop_surface(focus);
+  *window = weston_surface_get_desktop_surface(input->app_window);
+  return NULL;
+}
+
+/* Resizes the app's window, as the desktop shell does while its edge is
+ * dragged: a configure of that size, within the sizes the window allows,
+ * which the window draws at. Returns why it could not, or NULL. */
+static const char* resize(struct test_input* input, int width, int height) {
+  struct weston_desktop_surface* window;
+  const char* refusal = app_window(input, &window);
+  if (refusal != NULL) {
+    return refusal;
+  }
   if (weston_desktop_surface_get_fullscreen(window) ||
       weston_desktop_surface_get_maximized(window)) {
     return "the window fills the screen, as the kiosk shell shows it";
@@ -206,32 +252,31 @@ static const char* resize(struct test_input* input, int width, int height) {
   return NULL;
 }
 
-/* Writes where the window that has the keyboard focus is on the screen, its
- * window geometry, to `answer`. Returns why it could not, or NULL. */
-static const char* window_geometry(struct test_input* input, char* answer, size_t size) {
-  struct weston_surface* focus = input->seat.keyboard_state->focus;
-  if (focus == NULL || !weston_surface_is_desktop_surface(focus)) {
-    return "no window has the keyboard focus";
+/* Where the app's window is on the screen, its window geometry, into
+ * `region`. Returns why it could not, or NULL. */
+static const char* window_region(struct test_input* input, struct weston_geometry* region) {
+  struct weston_desktop_surface* window;
+  const char* refusal = app_window(input, &window);
+  if (refusal != NULL) {
+    return refusal;
   }
   struct weston_view* view;
-  wl_list_for_each(view, &focus->views, surface_link) {
+  wl_list_for_each(view, &input->app_window->views, surface_link) {
     if (weston_view_is_mapped(view)) {
       const struct weston_coord_global origin =
           weston_view_get_pos_offset_global(view);
-      const struct weston_geometry geometry = weston_desktop_surface_get_geometry(
-          weston_surface_get_desktop_surface(focus));
-      snprintf(
-          answer,
-          size,
-          "%d %d %d %d",
-          (int)origin.c.x + geometry.x,
-          (int)origin.c.y + geometry.y,
-          geometry.width,
-          geometry.height);
+      const struct weston_geometry geometry =
+          weston_desktop_surface_get_geometry(window);
+      *region = (struct weston_geometry){
+          .x = (int32_t)origin.c.x + geometry.x,
+          .y = (int32_t)origin.c.y + geometry.y,
+          .width = geometry.width,
+          .height = geometry.height,
+      };
       return NULL;
     }
   }
-  return "the window with the keyboard focus does not show";
+  return "the app's window does not show";
 }
 
 /* What running a command did. */
@@ -288,7 +333,29 @@ static enum command_result run_command(struct test_input* input, const char* lin
   } else if (strcmp(line, "touch up") == 0) {
     touch(input, &time, WL_TOUCH_UP, 0, 0);
   } else if (strcmp(line, "window") == 0) {
-    input->refusal = window_geometry(input, input->result, sizeof(input->result));
+    struct weston_geometry region;
+    input->refusal = window_region(input, &region);
+    if (input->refusal != NULL) {
+      return COMMAND_REFUSED;
+    }
+    snprintf(
+        input->result,
+        sizeof(input->result),
+        "%d %d %d %d",
+        region.x,
+        region.y,
+        region.width,
+        region.height);
+  } else if (strncmp(line, "screenshot ", strlen("screenshot ")) == 0) {
+    struct weston_geometry region;
+    input->refusal = window_region(input, &region);
+    if (input->refusal == NULL) {
+      input->refusal = capture_window(
+          seat->compositor,
+          wl_resource_get_client(input->app_window->resource),
+          region,
+          line + strlen("screenshot "));
+    }
     if (input->refusal != NULL) {
       return COMMAND_REFUSED;
     }
@@ -326,7 +393,7 @@ static void close_client(struct test_input* input) {
 
 /* Answers the command that ran, or "error" and why for one it refused. */
 static void answer(struct test_input* input, bool done) {
-  char line[128];
+  char line[512];
   int length =
       !done ? snprintf(line, sizeof(line), "error %s\n", input->refusal)
       : input->focused_pid != 0
@@ -336,12 +403,16 @@ static void answer(struct test_input* input, bool done) {
           : snprintf(line, sizeof(line), "ok\n");
   input->focused_pid = 0;
   input->result[0] = '\0';
+  if (length >= (int)sizeof(line)) {
+    length = sizeof(line) - 1;
+    line[length - 1] = '\n';
+  }
   if (write(input->client_fd, line, (size_t)length) != length) {
     weston_log("rngtk-test-input: could not answer\n");
   }
 }
 
-/* Runs the complete lines in `pending`, up to a focus command that waits. */
+/* Runs the complete lines in `pending`, up to a command that waits. */
 static void run_pending(struct test_input* input) {
   char* line = input->pending;
   char* end;
@@ -401,6 +472,7 @@ static int on_client_connected(int fd, uint32_t mask, void* data) {
     input->pending_length = 0;
     input->focus_pid = 0;
     input->waiting_focus_move = false;
+    set_app_window(input, NULL);
     input->client_fd = client;
     input->client_source = wl_event_loop_add_fd(
         input->loop, client, WL_EVENT_READABLE, on_client_data, input);

@@ -2,15 +2,15 @@
  * Tests the whole path a new app takes, from the packages as they'd be
  * published: creates an app with a native package of its own that needs a
  * Flatpak module, builds its Flatpak to share, then runs it in the SDK with
- * Metro and has it save its window, which it keeps in build/new-app.png, and
- * drives it as an agent does (drive-gtk), typing its name. It needs Flatpak
- * and a display. The prebuilt host is used if it's filled
- * (build-prebuilt.mts), and compiled if not.
+ * Metro until it starts, and drives it as an agent does (drive-gtk), keeping
+ * its window in build/new-app.png, and typing its name. It needs Flatpak and
+ * a display. The prebuilt host is used if it's filled (build-prebuilt.mts),
+ * and compiled if not.
  *
  * Usage: node test-new-app.mts
  */
 
-import {spawnSync} from 'node:child_process';
+import {spawn, spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -41,15 +41,46 @@ function output(command: string, args: string[], cwd: string): string {
   return result.stdout;
 }
 
-function run(command: string, args: string[], cwd: string, env: object = {}) {
+function run(command: string, args: string[], cwd: string) {
   console.log(`\n$ ${command} ${args.join(' ')}`);
-  const {status} = spawnSync(command, args, {
-    cwd,
-    stdio: 'inherit',
-    env: {...process.env, ...env},
-  });
+  const {status} = spawnSync(command, args, {cwd, stdio: 'inherit'});
   if (status !== 0) {
     throw new Error(`${command} ${args.join(' ')} failed.`);
+  }
+}
+
+// How long run-gtk may take to build the app and start it.
+const RUN_TIMEOUT_MS = 30 * 60_000;
+
+// Runs the app with run-gtk until it starts, as React Native logs, then
+// stops it, as Ctrl-C does.
+async function runUntilStarted(cwd: string) {
+  const args = ['--no-install', 'react-native', 'run-gtk'];
+  console.log(`\n$ npx ${args.join(' ')}`);
+  const child = spawn('npx', args, {cwd, detached: true, stdio: ['ignore', 'pipe', 'pipe']});
+  const exited = new Promise(resolve => child.once('exit', resolve));
+  let output = '';
+  const started = await new Promise<boolean>(resolve => {
+    const timer = setTimeout(() => resolve(false), RUN_TIMEOUT_MS);
+    void exited.then(() => resolve(false));
+    for (const stream of [child.stdout, child.stderr]) {
+      stream.setEncoding('utf8').on('data', (data: string) => {
+        process.stdout.write(data);
+        output += data;
+        if (output.includes('Running "')) {
+          clearTimeout(timer);
+          resolve(true);
+        }
+      });
+    }
+  });
+  // Ctrl-C reaches the whole process group.
+  try {
+    process.kill(-(child.pid ?? 0), 'SIGINT');
+  } catch {}
+  await exited;
+  if (!started) {
+    throw new Error("The app didn't start with run-gtk.");
   }
 }
 
@@ -110,27 +141,20 @@ try {
     '<!-- BEGIN:react-native-gtk -->\nOld advice.\n<!-- END:react-native-gtk -->\n\n# Our notes\n',
   );
 
-  const screenshot = path.join(app, 'window.png');
-  run('npx', ['--no-install', 'react-native', 'run-gtk'], app, {
-    RNGTK_SCREENSHOT: screenshot,
-    RNGTK_SCREENSHOT_DELAY: '3000',
-  });
-  if (!fs.existsSync(screenshot) || fs.statSync(screenshot).size === 0) {
-    throw new Error("The app didn't save its window.");
-  }
+  await runUntilStarted(app);
   if (fs.readFileSync(agentsFile, 'utf8') !== `${section}\n# Our notes\n`) {
     throw new Error("Running the app didn't refresh AGENTS.md's section, keeping the app's notes.");
   }
-  const kept = path.join(repository, 'build/new-app.png');
-  fs.mkdirSync(path.dirname(kept), {recursive: true});
-  fs.copyFileSync(screenshot, kept);
-  console.log(`\nIts window: ${kept}`);
 
   // Driven: the name typed into its field greets.
   const driveGtk = (...args: string[]) =>
     output('npx', ['--no-install', 'react-native', 'drive-gtk', ...args], app);
   try {
     driveGtk('start');
+    const window = path.join(repository, 'build/new-app.png');
+    fs.mkdirSync(path.dirname(window), {recursive: true});
+    driveGtk('screenshot', window);
+    console.log(`\nIts window: ${window}`);
     const tree = driveGtk('tree');
     if (!tree.includes('text box "Your name"')) {
       throw new Error(`The driven app has no name field:\n${tree}`);

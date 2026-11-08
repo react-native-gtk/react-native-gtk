@@ -143,7 +143,15 @@ export const ADWAITA_SCENARIOS = [
         'screenshot',
         'tree',
       ],
-      peek: [...click(100, 136), 'wait 200', ...text('ab'), 'wait 200', ...click(353, 136)],
+      peek: [
+        ...click(100, 136),
+        'wait 200',
+        ...text('ab'),
+        'wait 200',
+        ...click(353, 136),
+        // The button's tooltip, once it shows.
+        'wait 500',
+      ],
     },
   ),
   // Avatars: initials at several sizes, in the colors their names pick, icons,

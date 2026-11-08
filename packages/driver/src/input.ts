@@ -140,8 +140,8 @@ export const wheel = (x: number, y: number, steps: number): string[] => [
 ];
 
 /**
- * Resizes the window that has the keyboard focus, its title bar included, as
- * dragging its edge does, down to its minimum size. Only the desktop shell's
+ * Resizes the app's window, its title bar included, as dragging its edge
+ * does, down to its minimum size. Only the desktop shell's
  * windows resize: the kiosk shell shows them full screen.
  */
 export const resize = (width: number, height: number): string[] => [`resize ${width} ${height}`];

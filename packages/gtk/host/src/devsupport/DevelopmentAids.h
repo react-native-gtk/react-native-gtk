@@ -4,26 +4,21 @@
 
 namespace rngtk {
 
-// Development aids, to check the host without a person at the screen, in
-// development (Debug) builds only (RNGTK_DEV): they save what the app shows.
-// Input, and resizing the window, come from what drives the app, such as the
-// driver, through the compositor, as a person's do.
-// - RNGTK_SCREENSHOT=<file.png> saves the window as it shows, its title bar
-//   included and its shadow left out, with what shows over the surface, such
-//   as LogBox, to that file a second after it first draws React's first
-//   views, or the dialog open over it, then closes the window.
-//   RNGTK_SCREENSHOT_DELAY=<milliseconds> sets another time.
-// - RNGTK_ACCESSIBILITY_TREE=<file.txt> saves the accessibility tree of the
-//   app's windows to that file at the same time, as assistive technologies
-//   read it over AT-SPI, with what the app announced (AccessibilityTree) and
-//   the cursor under the pointer, then closes the window.
-// - RNGTK_SCREENSHOT_ON_SIGNAL=1 leaves when to what drives the app, such as
-//   the screenshot tests: the host logs "RNGTK_SCREENSHOT_ON_SIGNAL: ready"
-//   once the surface has drawn React's first views, then saves the screenshot
-//   on each SIGUSR1 and the tree on each SIGUSR2, after the next frame, so
-//   that they show what the app committed before the signal, logging
-//   "RNGTK_SCREENSHOT: saved" and "RNGTK_ACCESSIBILITY_TREE: saved" when each
-//   is written, and closes the window on SIGTERM.
+// Development aids, for what drives the app without a person at the screen,
+// such as the driver, in development (Debug) builds only (RNGTK_DEV). Input,
+// resizing the window and screenshots come through the compositor, as a
+// person's input and eyes do; the app says when what it committed shows, and
+// what assistive technologies read.
+// - RNGTK_DRIVEN=1: the host logs "RNGTK_DRIVEN: ready" once the surface has
+//   drawn React's first views. On each SIGUSR1, it draws what the app has
+//   committed, and logs "RNGTK_DRIVEN: drawn" once that frame is on the
+//   screen, for a screenshot of it. It closes the window on SIGTERM.
+// - RNGTK_ACCESSIBILITY_TREE=<file.txt>, with RNGTK_DRIVEN: on each SIGUSR2,
+//   the host saves the accessibility tree of the app's windows to that file,
+//   as assistive technologies read it over AT-SPI, with what the app
+//   announced (AccessibilityTree) and the cursor under the pointer, which
+//   screenshots leave out, after the next frame, and logs
+//   "RNGTK_ACCESSIBILITY_TREE: saved".
 //
 // Starts the aids the environment asks for. Call once the app's JavaScript
 // runs.

@@ -14,7 +14,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import {text} from 'node:stream/consumers';
 
-import {App, LogWatcher, captureEnv, killApp, runApp, withoutCheckpointLines} from './app.ts';
+import {App, LogWatcher, drivenEnv, killApp, runApp, withoutCheckpointLines} from './app.ts';
 import {type Weston, createDesktops} from './desktop.ts';
 import {InputClient} from './input.ts';
 
@@ -100,9 +100,8 @@ export async function isSessionRunning(): Promise<boolean> {
 }
 
 /**
- * Where the window that has the keyboard focus is on the screen, as the
- * module answers: the top left corner of its window geometry, which its
- * screenshots show.
+ * Where the app's window is on the screen, as the module answers: the top
+ * left corner of its window geometry, which its screenshots show.
  */
 async function windowOrigin(input: InputClient): Promise<[x: number, y: number]> {
   const [x, y] = (await input.send('window')).split(' ').slice(1).map(Number);
@@ -139,7 +138,8 @@ export async function runSession(
   const dir = sessionDir();
   fs.mkdirSync(dir, {recursive: true, mode: 0o700});
   fs.rmSync(socketPath(), {force: true});
-  const captures = {screenshot: path.join(dir, 'capture.png'), tree: path.join(dir, 'capture.txt')};
+  // Where the host saves the accessibility tree.
+  const treeCapture = path.join(dir, 'capture.txt');
 
   let desktops: Awaited<ReturnType<typeof createDesktops>>;
   try {
@@ -174,7 +174,7 @@ export async function runSession(
   const env = {
     ...desktop.env,
     ...desktop.settingsEnv({textScale: 1, colorScheme}),
-    ...captureEnv({...captures, accessibilityBus: desktop.accessibilityBus}),
+    ...drivenEnv({tree: treeCapture, accessibilityBus: desktop.accessibilityBus}),
   };
   const started = Promise.withResolvers<void>();
   void runApp(
@@ -184,10 +184,13 @@ export async function runSession(
     Infinity,
     spawned => {
       child = spawned;
-      App.attach(spawned, input, log, START_TIMEOUT_MS).then(attached => {
-        app = attached;
-        started.resolve();
-      }, started.reject);
+      App.attach(spawned, input, log, {tree: treeCapture, timeoutMs: START_TIMEOUT_MS}).then(
+        attached => {
+          app = attached;
+          started.resolve();
+        },
+        started.reject,
+      );
     },
     data => log.append(data),
   ).then(result => {
@@ -240,14 +243,15 @@ export async function runSession(
         await input.settle();
         return '';
       case 'screenshot': {
-        await app.checkpoint('screenshot');
         const file = path.join(dir, `screenshot-${++screenshots}.png`);
-        fs.copyFileSync(captures.screenshot, file);
+        await app.checkpoint('screenshot', file);
         return file;
       }
-      case 'tree':
-        await app.checkpoint('tree');
-        return fs.readFileSync(captures.tree, 'utf8');
+      case 'tree': {
+        const file = path.join(dir, 'tree.txt');
+        await app.checkpoint('tree', file);
+        return fs.readFileSync(file, 'utf8');
+      }
     }
     throw new Error(`there is no command "${(request as {command: unknown}).command}"`);
   };

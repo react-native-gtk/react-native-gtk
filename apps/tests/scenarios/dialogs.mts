@@ -58,8 +58,8 @@ export const DIALOGS_SCENARIOS = [
         ...keys('Escape'),
         'screenshot modal-escape',
       ],
-      // The focus stays in it.
-      focus: [...click(104, 100), ...keys('Tab', 'Tab', 'Tab')],
+      // The focus stays in it, once it shows and has taken it.
+      focus: [...click(104, 100), 'wait 300', ...keys('Tab', 'Tab', 'Tab')],
     },
   ),
 ];

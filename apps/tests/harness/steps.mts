@@ -3,7 +3,6 @@
 // first views, takes each checkpoint, and closes the app.
 
 import type childProcess from 'node:child_process';
-import fs from 'node:fs';
 
 import {
   App,
@@ -25,14 +24,15 @@ export type Checkpoint = {
 };
 
 // Runs `steps` on the app `child` starts, sending input through `input`,
-// then closes it. The host saves each checkpoint to `captures`, from which it
-// moves to `checkpointFile(name, repeat)`. Resolves to the checkpoints.
+// then closes it. The host saves accessibility trees to `tree`. Each
+// checkpoint is saved to `checkpointFile(name, repeat)`. Resolves to the
+// checkpoints.
 export async function runSteps(
   steps: string[],
   child: childProcess.ChildProcess,
   input: InputClient,
   log: LogWatcher,
-  captures: Record<CheckpointKind, string>,
+  tree: string | undefined,
   checkpointFile: (kind: CheckpointKind, name: string, repeat: boolean) => string,
 ): Promise<Checkpoint[]> {
   // The steps the harness runs itself, checked before any runs; the module
@@ -45,7 +45,7 @@ export async function runSteps(
       throw new Error(`there is no step "${step}"`);
     }
   }
-  const app = await App.attach(child, input, log);
+  const app = await App.attach(child, input, log, {tree});
   const checkpoints: Checkpoint[] = [];
   let untilFrom = 0;
   for (const step of steps) {
@@ -56,12 +56,11 @@ export async function runSteps(
     } else if (kind === 'until') {
       untilFrom = await log.waitFor(argument, untilFrom, UNTIL_TIMEOUT_MS);
     } else if (kind === 'screenshot' || kind === 'tree') {
-      await app.checkpoint(kind);
       const repeat = checkpoints.some(
         checkpoint => checkpoint.kind === kind && checkpoint.name === argument,
       );
       const file = checkpointFile(kind, argument, repeat);
-      fs.renameSync(captures[kind], file);
+      await app.checkpoint(kind, file);
       checkpoints.push({kind, name: argument, file, repeat});
     } else {
       await input.perform([step]);
