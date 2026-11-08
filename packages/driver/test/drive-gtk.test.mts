@@ -14,9 +14,10 @@ const DRIVE_GTK = path.join(REPOSITORY, 'packages/driver/src/bin/drive-gtk.ts');
 const TESTS_APP = path.join(REPOSITORY, 'build/host/tests/bin/host-tests');
 const TESTS_DIR = path.join(REPOSITORY, 'apps/tests');
 const BUNDLE = path.join(TESTS_DIR, 'build/index.gtk.bundle');
-// The Accessibility screen's Save button and text input.
-const SAVE: [number, number] = [104, 40];
-const NAME: [number, number] = [576, 80];
+// The Accessibility screen's Save button and text input, in the window,
+// below its title bar, 39 high.
+const SAVE: [number, number] = [104, 79];
+const NAME: [number, number] = [576, 119];
 
 // The session's directory, under XDG_RUNTIME_DIR, so the tests run beside a
 // session of the user's.
@@ -93,12 +94,22 @@ it('drives an app', () => {
     /text box "Your name" [^\n]*text="Ada \(1815\)!" selected="Ada \(1815\)!"/,
   );
 
-  // What the window shows, an 800 by 600 PNG.
-  const screenshot = path.join(outputDir, 'window.png');
-  assert.equal(succeeds('screenshot', screenshot).trim(), screenshot);
-  const png = fs.readFileSync(screenshot);
-  assert.equal(png.subarray(1, 4).toString(), 'PNG');
-  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [800, 600]);
+  // What the window shows, a PNG at the size the app opens its window at,
+  // then smaller, which the Save button stays in, then down to its minimum.
+  const screenshotSize = () => {
+    const screenshot = path.join(outputDir, 'window.png');
+    assert.equal(succeeds('screenshot', screenshot).trim(), screenshot);
+    const png = fs.readFileSync(screenshot);
+    assert.equal(png.subarray(1, 4).toString(), 'PNG');
+    return [png.readUInt32BE(16), png.readUInt32BE(20)];
+  };
+  assert.deepEqual(screenshotSize(), [640, 480]);
+  succeeds('resize', '420', '300');
+  assert.deepEqual(screenshotSize(), [420, 300]);
+  succeeds('click', ...SAVE.map(String));
+  assert.match(succeeds('tree'), /label "Pressed 2 times"/);
+  succeeds('resize', '100', '100');
+  assert.deepEqual(screenshotSize(), [360, 294]);
 
   // What the app logged, without the host's lines for the driver, then only
   // what is new.

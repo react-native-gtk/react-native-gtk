@@ -17,7 +17,18 @@ import {setTimeout as pause} from 'node:timers/promises';
 import {Argument, Command, CommanderError, InvalidArgumentError, Option} from 'commander';
 
 import type {Weston} from './desktop.ts';
-import {chord, click, drag, keys, longPress, rightClick, tap, text, wheel} from './input.ts';
+import {
+  chord,
+  click,
+  drag,
+  keys,
+  longPress,
+  resize,
+  rightClick,
+  tap,
+  text,
+  wheel,
+} from './input.ts';
 import {
   type Request,
   type SessionOptions,
@@ -205,7 +216,11 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
       'Runs an app on a headless desktop of its own, and drives it a command at a time, ' +
         'with real input. Each command returns once the app has settled.',
     )
-    .addHelpText('after', "\nCoordinates are the window's, in pixels from its top left corner.")
+    .addHelpText(
+      'after',
+      "\nCoordinates are the window's, as its screenshots show it, in pixels from its top left " +
+        'corner, above any title bar; a dialog that has the keyboard focus has its own.',
+    )
     .helpCommand(true)
     .showHelpAfterError()
     .exitOverride()
@@ -214,8 +229,8 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
   const startCommand = program
     .command('start')
     .description(
-      'Runs the app, a development build, on an 800 by 600 headless desktop, and returns once ' +
-        'it has drawn',
+      'Runs the app, a development build, in a window on an 800 by 600 headless desktop, and ' +
+        'returns once it has drawn',
     )
     .usage(context.app != null ? '[options]' : '[options] -- EXECUTABLE [ARGUMENT...]')
     .addOption(
@@ -303,6 +318,15 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
         }),
       ),
     );
+  program
+    .command('resize')
+    .description(
+      'Resizes the window, its title bar included, as dragging its edge does, down to its ' +
+        'minimum size',
+    )
+    .argument('<width>', 'its width', integer)
+    .argument('<height>', 'its height', integer)
+    .action((width: number, height: number) => input(resize(width, height)));
   program
     .command('logs')
     .description('Prints what the app logged since the last logs')

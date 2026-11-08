@@ -2,8 +2,9 @@
  * The Weston a development build is driven on (`drive-gtk`), with the driver's
  * Weston module: built once, in the GNOME SDK, into a cache of its own, which
  * every app's development builds share, and never into an app, as only
- * development builds can be driven. A headless Weston, with the kiosk shell
- * alone, and what it needs that the SDK lacks.
+ * development builds can be driven. A headless Weston, with the desktop shell
+ * alone, where the app's window has its own size, and what it needs that the
+ * SDK lacks.
  */
 
 'use strict';
@@ -79,8 +80,8 @@ function westonManifest(moduleSource) {
         '-Dsystemd=false',
         '-Dremoting=false',
         '-Dpipewire=false',
-        '-Dshell-desktop=false',
-        '-Dshell-kiosk=true',
+        '-Dshell-desktop=true',
+        '-Dshell-kiosk=false',
         '-Dshell-ivi=false',
         '-Dshell-lua=false',
         '-Ddeprecated-shell-fullscreen=false',
@@ -163,7 +164,8 @@ async function westonForDriver(cwd, driverDir) {
     fs.writeFileSync(builtPath, built);
   }
   // As built, for /app, which in a development build is the app's: its
-  // libraries, and its backend and shell, are found where the cache is.
+  // libraries, and its backend, its shell and the shell's client, are found
+  // where the cache is.
   const lib = path.join(files, 'lib');
   return {
     dir,
@@ -173,7 +175,8 @@ async function westonForDriver(cwd, driverDir) {
         LD_LIBRARY_PATH: `${lib}:${path.join(lib, 'weston')}`,
         WESTON_MODULE_MAP: [
           `headless-backend.so=${path.join(lib, 'libweston-15/headless-backend.so')}`,
-          `kiosk-shell.so=${path.join(lib, 'weston/kiosk-shell.so')}`,
+          `desktop-shell.so=${path.join(lib, 'weston/desktop-shell.so')}`,
+          `weston-desktop-shell=${path.join(files, 'libexec/weston-desktop-shell')}`,
         ].join(';'),
       },
     },

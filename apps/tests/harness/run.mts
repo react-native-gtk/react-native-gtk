@@ -121,6 +121,7 @@ async function main() {
   const devScenarios = scenarios.filter(scenario => scenario.dev === true);
   const queue = scenarios.filter(scenario => scenario.dev !== true);
   const {desktops, dispose} = await createDesktops(Math.max(1, Math.min(jobs, queue.length)), {
+    kiosk: scenarios.some(scenario => scenario.windowed !== true),
     windowed: scenarios.some(scenario => scenario.windowed === true),
     accessibility: scenarios.some(scenario =>
       referencesOf(scenario).some(file => file.endsWith('.txt')),

@@ -17,6 +17,10 @@
  *                            its edge does, within its minimum and maximum
  *                            sizes; not one that fills the screen, as the
  *                            kiosk shell shows windows
+ *   window                   answers with where the window that has the
+ *                            keyboard focus is on the screen, its title bar
+ *                            included and its shadow left out (its window
+ *                            geometry): "ok <x> <y> <width> <height>"
  *   focus <pid>              answers once the keyboard focus is on a surface
  *                            of that process, or of one it started, with the
  *                            pid of the surface's: "ok <pid>"
@@ -110,6 +114,8 @@ struct test_input {
   struct wl_listener keyboard_focus_listener;
   /* Why the last command was refused. */
   const char* refusal;
+  /* What the last command answers with, after "ok", if anything. */
+  char result[64];
 };
 
 static void now(struct timespec* time) {
@@ -200,6 +206,34 @@ static const char* resize(struct test_input* input, int width, int height) {
   return NULL;
 }
 
+/* Writes where the window that has the keyboard focus is on the screen, its
+ * window geometry, to `answer`. Returns why it could not, or NULL. */
+static const char* window_geometry(struct test_input* input, char* answer, size_t size) {
+  struct weston_surface* focus = input->seat.keyboard_state->focus;
+  if (focus == NULL || !weston_surface_is_desktop_surface(focus)) {
+    return "no window has the keyboard focus";
+  }
+  struct weston_view* view;
+  wl_list_for_each(view, &focus->views, surface_link) {
+    if (weston_view_is_mapped(view)) {
+      const struct weston_coord_global origin =
+          weston_view_get_pos_offset_global(view);
+      const struct weston_geometry geometry = weston_desktop_surface_get_geometry(
+          weston_surface_get_desktop_surface(focus));
+      snprintf(
+          answer,
+          size,
+          "%d %d %d %d",
+          (int)origin.c.x + geometry.x,
+          (int)origin.c.y + geometry.y,
+          geometry.width,
+          geometry.height);
+      return NULL;
+    }
+  }
+  return "the window with the keyboard focus does not show";
+}
+
 /* What running a command did. */
 enum command_result {
   COMMAND_DONE,
@@ -253,6 +287,11 @@ static enum command_result run_command(struct test_input* input, const char* lin
     touch(input, &time, WL_TOUCH_MOTION, x, y);
   } else if (strcmp(line, "touch up") == 0) {
     touch(input, &time, WL_TOUCH_UP, 0, 0);
+  } else if (strcmp(line, "window") == 0) {
+    input->refusal = window_geometry(input, input->result, sizeof(input->result));
+    if (input->refusal != NULL) {
+      return COMMAND_REFUSED;
+    }
   } else if (sscanf(line, "resize %d %d", &x, &y) == 2) {
     input->refusal = resize(input, x, y);
     if (input->refusal != NULL) {
@@ -292,8 +331,11 @@ static void answer(struct test_input* input, bool done) {
       !done ? snprintf(line, sizeof(line), "error %s\n", input->refusal)
       : input->focused_pid != 0
           ? snprintf(line, sizeof(line), "ok %d\n", (int)input->focused_pid)
+      : input->result[0] != '\0'
+          ? snprintf(line, sizeof(line), "ok %s\n", input->result)
           : snprintf(line, sizeof(line), "ok\n");
   input->focused_pid = 0;
+  input->result[0] = '\0';
   if (write(input->client_fd, line, (size_t)length) != length) {
     weston_log("rngtk-test-input: could not answer\n");
   }

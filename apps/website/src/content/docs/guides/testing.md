@@ -161,12 +161,17 @@ pnpm drive tree                                              # the accessibility
 pnpm drive click 82 202
 pnpm drive type 'Hello GTK'
 pnpm drive key Control+a Delete
+pnpm drive resize 360 600                                    # as dragging its edge does
 pnpm drive logs                                              # what the app logged since the last logs
 pnpm drive stop
 ```
 
-`hover`, `right-click`, `drag`, `scroll`, `tap` and `long-press` take a point, or two for a drag,
-in the window's pixels, 800 by 600, from its top left corner, and `scroll` then `up` or `down`;
+The app runs in a window, under Weston's desktop shell, on an 800 by 600 screen, so `resize`
+resizes it, its title bar included, down to its minimum size. `click`, `hover`, `right-click`,
+`drag`, `scroll`, `tap` and `long-press` take a point, or two for a drag, in the window's pixels,
+as its screenshots show it, from its top left corner, above any title bar, wherever the shell
+placed it; while a dialog has the keyboard focus, in the dialog's, as the screenshots show it then.
+`scroll` then takes `up` or `down`;
 `start --color-scheme=dark` runs the desktop dark. `pnpm drive help` lists them. A command fails with the app's log once the app
 has exited. The session keeps its screenshots and its log, `session.log`, in
 `$XDG_RUNTIME_DIR/rngtk-driver/`, until the next `start`. It needs what the tests need, and the
@@ -180,9 +185,9 @@ driver, as a person's do. Only development (Debug) builds have them, as Android 
 development tools to debug builds; a release build ignores the variables. Once the app has drawn
 its first views:
 
-- `RNGTK_SCREENSHOT=<file.png>` saves the window's content on its background, as it shows,
-  without its title bar, with the popovers open over it, such as a menu, or the open dialog,
-  then quits.
+- `RNGTK_SCREENSHOT=<file.png>` saves the window as it shows, its title bar included and its
+  shadow left out, with the popovers open over it, such as a menu, or the open dialog, then
+  quits.
   `RNGTK_SCREENSHOT_DELAY=<milliseconds>` sets when.
 - `RNGTK_ACCESSIBILITY_TREE=<file.txt>` saves the accessibility tree at the same time, as
   assistive technologies read it over AT-SPI: one line for each object, indented below its

@@ -35,11 +35,11 @@ gtk` stops and says how to get it.
 
 ## Driving it
 
-`npx react-native drive-gtk` runs the development build on a headless desktop of its own, 800 by
-600, and drives it with a person's mouse, keyboard and finger, a command at a time, as an AI agent
+`npx react-native drive-gtk` runs the development build in a window on a headless desktop of its
+own, 800 by 600, and drives it with a person's mouse, keyboard and finger, a command at a time, as an AI agent
 checking its work does: `start` builds it as `npm run gtk` does, starts Metro unless it runs, and
-returns once the app shows; `screenshot`, `tree`, `click`, `type`, `key`, `scroll` and the rest
-each return once the app has settled; `logs` prints what it logged; `stop` closes it, and the Metro
+returns once the app shows; `screenshot`, `tree`, `click`, `type`, `key`, `scroll`, `resize` and
+the rest each return once the app has settled; `logs` prints what it logged; `stop` closes it, and the Metro
 `start` started. `npx react-native drive-gtk help` lists them. Fast Refresh applies each edit while
 it runs.
 

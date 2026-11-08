@@ -32,16 +32,16 @@ export type Display = {waylandDisplay: string; inputSocket: string};
 
 /**
  * What the apps on one desktop run with: a Weston and a home of their own, as
- * the window's focus and the app's files are its own. `display` is the Weston
- * with the kiosk shell, which shows the window full screen; `windowedDisplay`,
- * if the desktop has one, the Weston with the desktop shell, where the window
- * takes its own size; `accessibilityBus`, if it has one, the address of its
+ * the window's focus and the app's files are its own. `display`, if the
+ * desktop has one, is the Weston with the kiosk shell, which shows the window
+ * full screen; `windowedDisplay`, if it has one, the Weston with the desktop
+ * shell, where the window takes its own size; `accessibilityBus`, if it has one, the address of its
  * accessibility bus. `settingsEnv` is the environment that gives an app some
  * desktop settings.
  */
 export type Desktop = {
   env: Record<string, string>;
-  display: Display;
+  display?: Display;
   windowedDisplay?: Display;
   accessibilityBus?: string;
   settingsEnv: (settings: DesktopSettings) => Record<string, string>;
@@ -49,6 +49,7 @@ export type Desktop = {
 
 /** What createDesktops starts the desktops with. */
 export type DesktopOptions = {
+  kiosk: boolean;
   windowed: boolean;
   accessibility: boolean;
   inputModule: string;
@@ -98,8 +99,9 @@ function findLavapipe(): string | null {
 }
 
 /**
- * Starts `count` desktops, each a headless Weston with `inputModule`, the
- * driver's Weston module, and another with the desktop shell if `windowed`,
+ * Starts `count` desktops, each with a headless Weston, with `inputModule`, the
+ * driver's Weston module, with the kiosk shell if `kiosk`, and the desktop
+ * shell if `windowed`,
  * and an accessibility bus if `accessibility`, with `weston`, or the system's,
  * and writes the configuration that makes the apps' rendering independent of
  * the machine, which the desktops share. Rejects, with what to install, if the
@@ -107,7 +109,7 @@ function findLavapipe(): string | null {
  */
 export async function createDesktops(
   count: number,
-  {windowed, accessibility, inputModule, weston}: DesktopOptions,
+  {kiosk, windowed, accessibility, inputModule, weston}: DesktopOptions,
 ): Promise<{desktops: Desktop[]; dispose: () => void}> {
   const westonExecutable = weston?.executable ?? 'weston';
   const westonEnv = {...process.env, ...weston?.env};
@@ -238,8 +240,12 @@ export async function createDesktops(
       }
       return {waylandDisplay: socket, inputSocket};
     };
-    const display = await startWeston('kiosk');
+    const display = kiosk ? await startWeston('kiosk') : undefined;
     const windowedDisplay = windowed ? await startWeston('desktop') : undefined;
+    const defaultDisplay = display ?? windowedDisplay;
+    if (defaultDisplay == null) {
+      throw new Error('a desktop needs the kiosk shell or the desktop shell');
+    }
     const accessibilityBus = accessibility ? await startAccessibilityBus(home, daemons) : undefined;
     return {
       accessibilityBus,
@@ -254,7 +260,7 @@ export async function createDesktops(
         LANG: 'C.UTF-8',
         XDG_RUNTIME_DIR: runtimeDir,
         ...settingsEnv({textScale: 1, colorScheme: 'light'}),
-        WAYLAND_DISPLAY: display.waylandDisplay,
+        WAYLAND_DISPLAY: defaultDisplay.waylandDisplay,
         GDK_BACKEND: 'wayland',
         // GTK's default renderer, on the software Vulkan driver, which draws
         // the same pixels on every machine, with a GPU or without.

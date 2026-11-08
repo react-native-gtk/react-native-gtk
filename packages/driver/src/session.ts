@@ -96,6 +96,27 @@ export async function isSessionRunning(): Promise<boolean> {
   return socket != null;
 }
 
+/**
+ * Where the window that has the keyboard focus is on the screen, as the
+ * module answers: the top left corner of its window geometry, which its
+ * screenshots show.
+ */
+async function windowOrigin(input: InputClient): Promise<[x: number, y: number]> {
+  const [x, y] = (await input.send('window')).split(' ').slice(1).map(Number);
+  return [x, y];
+}
+
+/**
+ * Input commands with their points in the window's coordinates, from its
+ * top left corner at `origin`, moved to the screen's, which the module takes.
+ */
+function inWindow(commands: string[], [x, y]: [number, number]): string[] {
+  return commands.map(command => {
+    const point = /^(move|touch down|touch move) (-?\d+) (-?\d+)$/.exec(command);
+    return point != null ? `${point[1]} ${x + Number(point[2])} ${y + Number(point[3])}` : command;
+  });
+}
+
 /** `reason` the app is not running, with the end of its log, `log`. */
 function withLogTail(reason: string, log: string) {
   const tail = withoutCheckpointLines(log).trimEnd().split('\n').slice(-LOG_TAIL_LINES).join('\n');
@@ -119,8 +140,10 @@ export async function runSession(
 
   let desktops: Awaited<ReturnType<typeof createDesktops>>;
   try {
+    // The desktop shell, where the window has its own size, which resizes.
     desktops = await createDesktops(1, {
-      windowed: false,
+      kiosk: false,
+      windowed: true,
       accessibility: true,
       inputModule,
       weston,
@@ -130,7 +153,12 @@ export async function runSession(
     return;
   }
   const [desktop] = desktops.desktops;
-  const input = await InputClient.connect(desktop.display.inputSocket);
+  const display = desktop.windowedDisplay;
+  if (display == null) {
+    onStarted('the desktop has no desktop shell');
+    return;
+  }
+  const input = await InputClient.connect(display.inputSocket);
   // The pointer starts in the screen's corner, before the window shows.
   await input.send('move 0 0');
 
@@ -204,7 +232,7 @@ export async function runSession(
     }
     switch (request.command) {
       case 'input':
-        await input.perform(request.commands);
+        await input.perform(inWindow(request.commands, await windowOrigin(input)));
         await input.settle();
         return '';
       case 'screenshot': {

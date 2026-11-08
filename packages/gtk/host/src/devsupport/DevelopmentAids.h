@@ -8,10 +8,10 @@ namespace rngtk {
 // development (Debug) builds only (RNGTK_DEV): they save what the app shows.
 // Input, and resizing the window, come from what drives the app, such as the
 // driver, through the compositor, as a person's do.
-// - RNGTK_SCREENSHOT=<file.png> saves the window's content, the surface and
-//   what shows over it, such as LogBox, to that file a second after it first
-//   draws React's first views, or the dialog open over it, then closes the
-//   window.
+// - RNGTK_SCREENSHOT=<file.png> saves the window as it shows, its title bar
+//   included and its shadow left out, with what shows over the surface, such
+//   as LogBox, to that file a second after it first draws React's first
+//   views, or the dialog open over it, then closes the window.
 //   RNGTK_SCREENSHOT_DELAY=<milliseconds> sets another time.
 // - RNGTK_ACCESSIBILITY_TREE=<file.txt> saves the accessibility tree of the
 //   app's windows to that file at the same time, as assistive technologies

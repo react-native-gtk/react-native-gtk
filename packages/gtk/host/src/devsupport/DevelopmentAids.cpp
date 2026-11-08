@@ -85,16 +85,16 @@ std::optional<graphene_point_t> popoverPosition(
 // window has not been drawn yet.
 bool saveScreenshot(GtkWidget* surfaceView) {
   auto* window = GTK_WINDOW(gtk_widget_get_root(surfaceView));
-  // The window's content, the surface and what shows over it, such as
-  // LogBox, on the window's background, as the window draws it: without its
-  // title bar and shadow, with the popovers open over it, such as a menu. A
-  // dialog open over the surface instead, as it is what shows.
+  // The window as it shows on the desktop, its title bar included, and its
+  // shadow left out: its bounds, which are its window geometry, so that a
+  // point of the screenshot is the window's. With the popovers open over it,
+  // such as a menu. A dialog open over the surface instead, as it is what
+  // shows.
   GtkWindow* dialog = openDialog(window);
   GtkWidget* drawn = GTK_WIDGET(dialog != nullptr ? dialog : window);
-  GtkWidget* content =
-      dialog != nullptr ? GTK_WIDGET(dialog) : gtk_window_get_child(window);
   graphene_rect_t viewport;
-  if (!gtk_widget_compute_bounds(content, drawn, &viewport)) {
+  if (!gtk_widget_compute_bounds(drawn, drawn, &viewport) ||
+      viewport.size.width <= 0 || viewport.size.height <= 0) {
     std::cerr << "RNGTK_SCREENSHOT: nothing drawn yet, trying again\n";
     return false;
   }
