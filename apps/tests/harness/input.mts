@@ -43,9 +43,9 @@ export const KEY_CODES: Record<string, number> = {
   ),
 };
 
-// Waits for the keyboard focus to move to another window than had it when
-// the last input came: a dialog's, which it opened, or back from one it
-// closed.
+// Waits for the keyboard focus to move to another window than had it the
+// last time the steps waited for it: a dialog's, which the input opened, or
+// back from one it closed.
 export const FOCUS_MOVED = 'focus-moved';
 
 // Moves the pointer to a point and clicks there.

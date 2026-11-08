@@ -2,6 +2,7 @@
 // each file.
 
 import type {Scenario} from '../harness/scenario.mts';
+import {DIALOGS_SCENARIOS} from './dialogs.mts';
 import {FOCUS_SCENARIOS} from './focus.mts';
 import {LEGACY_SCENARIOS} from './legacy.mts';
 import {POINTER_SCENARIOS} from './pointer.mts';
@@ -17,5 +18,6 @@ export const SCENARIOS: Scenario[] = [
   ...POINTER_SCENARIOS,
   ...FOCUS_SCENARIOS,
   ...SCROLL_SCENARIOS,
+  ...DIALOGS_SCENARIOS,
   ...LEGACY_SCENARIOS,
 ];

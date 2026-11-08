@@ -16,8 +16,9 @@
  *                            of that process, or of one it started, with the
  *                            pid of the surface's: "ok <pid>"
  *   focus-moved              answers once the keyboard focus is on another
- *                            surface than when the last input came, as when
- *                            it opens or closes a dialog's window
+ *                            surface than the last `focus` or `focus-moved`
+ *                            answered with, as when a dialog's window opens
+ *                            or closes
  */
 
 #define _GNU_SOURCE
@@ -96,9 +97,10 @@ struct test_input {
    * command, or 0. */
   pid_t focused_pid;
   /* Whether a `focus-moved` command waits, and the surface that had the focus
-   * when the last input came, which may have gone since: only compared. */
+   * when the last focus command answered, which may have gone since: only
+   * compared. */
   bool waiting_focus_move;
-  const struct weston_surface* focus_before;
+  const struct weston_surface* focus_known;
   struct wl_listener keyboard_focus_listener;
 };
 
@@ -151,6 +153,7 @@ static bool has_focus(struct test_input* input, pid_t pid) {
   for (pid_t process = client; process > 1; process = parent_of(process)) {
     if (process == pid) {
       input->focused_pid = client;
+      input->focus_known = keyboard->focus;
       return true;
     }
   }
@@ -164,9 +167,6 @@ static bool run_command(struct test_input* input, const char* line) {
   int x;
   int y;
   now(&time);
-  if (strncmp(line, "focus", 5) != 0) {
-    input->focus_before = seat->keyboard_state->focus;
-  }
   if (sscanf(line, "move %d %d", &x, &y) == 2) {
     struct weston_coord_global position;
     position.c = weston_coord(x, y);
@@ -206,10 +206,11 @@ static bool run_command(struct test_input* input, const char* line) {
     touch(input, &time, WL_TOUCH_UP, 0, 0);
   } else if (strcmp(line, "focus-moved") == 0) {
     const struct weston_surface* focus = seat->keyboard_state->focus;
-    if (focus == NULL || focus == input->focus_before) {
+    if (focus == NULL || focus == input->focus_known) {
       input->waiting_focus_move = true;
       return false;
     }
+    input->focus_known = focus;
   } else if (sscanf(line, "focus %d", &x) == 1) {
     if (!has_focus(input, x)) {
       input->focus_pid = x;
@@ -281,8 +282,9 @@ static void on_keyboard_focus(struct wl_listener* listener, void* data) {
     input->focus_pid = 0;
   } else if (
       input->waiting_focus_move && focus != NULL &&
-      focus != input->focus_before) {
+      focus != input->focus_known) {
     input->waiting_focus_move = false;
+    input->focus_known = focus;
   } else {
     return;
   }

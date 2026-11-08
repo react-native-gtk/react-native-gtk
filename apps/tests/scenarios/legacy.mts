@@ -42,34 +42,6 @@ const SPINNERS: [number, number, number, number][] = [
 
 // Coordinates are documented in each screen.
 export const LEGACY_SCENARIOS: Scenario[] = [
-  {name: 'alert', screen: 'Alerts', click: '104,44'},
-  {name: 'alert-prompt', screen: 'Alerts', click: '104,100'},
-  // OK, in the dialog.
-  {name: 'alert-prompt-ok', screen: 'Alerts', click: '104,100;170,170'},
-  {name: 'alert-choice', screen: 'Alerts', click: '104,44;200,110'},
-  // A full-screen modal that slides up, and its events once it closes.
-  {name: 'modal', screen: 'Modal', click: '104,44'},
-  {name: 'modal-dismissed', screen: 'Modal', click: '104,44;104,44'},
-  // A transparent modal over the screen, which takes the presses on what it
-  // covers, closes with Escape, and keeps the focus in it.
-  {
-    name: 'modal-transparent',
-    screen: 'Modal',
-    click: '104,100',
-    accessibility: true,
-  },
-  {
-    name: 'modal-escape',
-    screen: 'Modal',
-    click: '104,100;104,156',
-    focus: 'escape',
-  },
-  {
-    name: 'modal-focus',
-    screen: 'Modal',
-    click: '104,100',
-    focus: 'next;next;next',
-  },
   {name: 'appearance', screen: 'Appearance'},
   {name: 'appearance-chosen', screen: 'Appearance', click: '182,44'},
   // A desktop that prefers dark: the app starts dark, and follows it again
@@ -130,19 +102,6 @@ export const LEGACY_SCENARIOS: Scenario[] = [
     screen: 'ContextMenus',
     input: [...rightClick(...RECEIVED_MESSAGE), 'wait 500'],
     expectedErrors: POPUP_ERRORS,
-  },
-  // In Alert.prompt's dialog, typing replaces the default, and Return is OK.
-  {
-    name: 'input-prompt-return',
-    screen: 'Alerts',
-    // The dialog takes the keyboard once the compositor shows it.
-    input: [...click(104, 100), 'wait 2000', ...keys('o', 'k', 'Return')],
-  },
-  // Escape is Cancel, which leaves what was chosen.
-  {
-    name: 'input-prompt-escape',
-    screen: 'Alerts',
-    input: [...click(104, 100), 'wait 2000', ...keys('o', 'k', 'Escape')],
   },
   // What React Native shows while developing: LogBox's notifications of a
   // warning and an error, its inspector, over the app, for an uncaught
@@ -219,7 +178,6 @@ export const LEGACY_SCENARIOS: Scenario[] = [
     click: '182,44',
     app: 'adwaita',
   },
-  {name: 'adwaita-alert', screen: 'Alerts', click: '104,44', app: 'adwaita'},
   // libadwaita's typography, in the theme's colors and the desktop's fonts, as
   // its labels have them, in each color scheme and with Large Text, which
   // scales the line heights too.
