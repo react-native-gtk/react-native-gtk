@@ -7,7 +7,8 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 // 34 button at (6, 6). Below it, the first page has a 160 by 40 button at
 // (24, 70), which pushes the next page. The others have one there which pops
 // the page from JavaScript, and the one that pushes the next page below it,
-// at (24, 134). A blue border marks the button with the keyboard focus. Each
+// at (24, 134). A blue border marks the button with the keyboard focus, which
+// is logged, as "Navigation: push 1 focused". Each
 // page shows the last page the user popped, which onPopped reports.
 // Run with the Adwaita package.
 export default function NavigationScreen() {
@@ -15,7 +16,10 @@ export default function NavigationScreen() {
   const [popped, setPopped] = useState('none');
   const [focused, setFocused] = useState<string | null>(null);
   const focusable = (name: string) => ({
-    onFocus: () => setFocused(name),
+    onFocus: () => {
+      console.log(`Navigation: ${name} focused`);
+      setFocused(name);
+    },
     onBlur: () => setFocused(current => (current === name ? null : current)),
     style: [styles.button, focused === name && styles.focused],
   });

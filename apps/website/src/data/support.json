@@ -208,7 +208,7 @@
     "name": "React Navigation",
     "status": "supported",
     "notes": "@react-native-gtk/adwaita-navigation: a stack navigator on libadwaita's navigation view, with its header bars and back button, a tab navigator on its view stack and switchers, and a sidebar navigator on its navigation split view, with a view switcher sidebar or the app's own sidebar content",
-    "screenshot": "adwaita-stack-push"
+    "screenshot": "stack-push"
   },
   {
     "name": "Svg",

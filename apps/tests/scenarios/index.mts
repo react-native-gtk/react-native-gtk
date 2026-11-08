@@ -8,6 +8,7 @@ import {DEV_SCENARIOS} from './dev.mts';
 import {DIALOGS_SCENARIOS} from './dialogs.mts';
 import {FOCUS_SCENARIOS} from './focus.mts';
 import {LEGACY_SCENARIOS} from './legacy.mts';
+import {NAVIGATION_SCENARIOS} from './navigation.mts';
 import {POINTER_SCENARIOS} from './pointer.mts';
 import {SCROLL_SCENARIOS} from './scroll.mts';
 import {TEXT_INPUT_SCENARIOS} from './text-input.mts';
@@ -25,5 +26,6 @@ export const SCENARIOS: Scenario[] = [
   ...DESKTOP_SCENARIOS,
   ...DEV_SCENARIOS,
   ...ADWAITA_SCENARIOS,
+  ...NAVIGATION_SCENARIOS,
   ...LEGACY_SCENARIOS,
 ];
