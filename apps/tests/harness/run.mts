@@ -2,9 +2,9 @@
  * Runs the host's screenshot tests.
  *
  * Each scenario (scenarios/) runs one screen of a tests app, built from
- * its gtk/ project as any app's is, runs its steps on it (steps.mts), or has
- * the host's development aids drive it, and compares its screenshots and
- * accessibility trees with the references in references/. The tests app links the tests' native package; the Adwaita
+ * its gtk/ project as any app's is, runs its steps on it (steps.mts), and
+ * compares its screenshots and accessibility trees with the references in
+ * references/. The tests app links the tests' native package; the Adwaita
  * screens, and some of the tests app's in an Adwaita app, run in adwaita/,
  * which links the Adwaita package. The apps run on the desktop
  * environment.mts makes. Scenarios run side by side, each worker with a
@@ -40,7 +40,7 @@ import {InputClient} from './input.mts';
 import {METRO_PORT, sendMetroReload, startMetro} from './metro.mts';
 import {readPng} from './png.mts';
 import {fail, killApp, run, runApp} from './process.mts';
-import {type Scenario, referencesOf, stepsOf} from './scenario.mts';
+import {type Scenario, referencesOf} from './scenario.mts';
 import {startTestServer} from './server.mts';
 import {type Checkpoint, type CheckpointKind, LogWatcher, runSteps} from './steps.mts';
 
@@ -275,49 +275,25 @@ async function runHostOn(
   input: InputClient,
   logPath: string,
 ): Promise<{error: string | null; checkpoints: Checkpoint[]}> {
-  const steps = stepsOf(scenario);
-  // Where the host saves: each checkpoint's capture with steps, or the
-  // scenario's screenshot and tree.
-  const captures: Record<CheckpointKind, string> =
-    steps != null
-      ? {
-          screenshot: path.join(RESULTS_DIR, `${scenario.name}.capture.png`),
-          tree: path.join(RESULTS_DIR, `${scenario.name}.capture.txt`),
-        }
-      : {
-          screenshot: path.join(RESULTS_DIR, `${scenario.name}.png`),
-          tree: path.join(RESULTS_DIR, `${scenario.name}.txt`),
-        };
-  const trees =
-    steps != null ? steps.some(step => step.startsWith('tree ')) : scenario.accessibility === true;
+  const steps = scenario.steps;
+  // Where the host saves each checkpoint, before it moves to its name.
+  const captures: Record<CheckpointKind, string> = {
+    screenshot: path.join(RESULTS_DIR, `${scenario.name}.capture.png`),
+    tree: path.join(RESULTS_DIR, `${scenario.name}.capture.txt`),
+  };
+  const trees = steps.some(step => step.startsWith('tree '));
   const env: Record<string, string> = {
     ...environment.env,
+    ...scenario.environment,
     WAYLAND_DISPLAY: waylandDisplay,
     RNGTK_SCREENSHOT: captures.screenshot,
+    RNGTK_SCREENSHOT_ON_SIGNAL: '1',
   };
-  if (steps != null) {
-    env.RNGTK_SCREENSHOT_ON_SIGNAL = '1';
-  }
   if (scenario.resize != null) {
     env.RNGTK_RESIZE = scenario.resize;
   }
-  if (scenario.type != null) {
-    env.RNGTK_TYPE = scenario.type;
-  }
-  if (scenario.hover != null) {
-    env.RNGTK_HOVER = scenario.hover;
-  }
-  if (scenario.click != null) {
-    env.RNGTK_CLICK = scenario.click;
-  }
-  if (scenario.focus != null) {
-    env.RNGTK_FOCUS = scenario.focus;
-  }
   if (scenario.languages != null) {
     env.LANGUAGE = scenario.languages;
-  }
-  if (scenario.screenshotDelay != null) {
-    env.RNGTK_SCREENSHOT_DELAY = String(scenario.screenshotDelay);
   }
   if (trees) {
     env.GTK_A11Y = 'atspi';
@@ -364,9 +340,6 @@ async function runHostOn(
     env,
     SCENARIO_TIMEOUT_MS,
     child => {
-      if (steps == null) {
-        return;
-      }
       runSteps(steps, child, input, log, captures, (kind, name, repeat) =>
         path.join(
           RESULTS_DIR,
@@ -416,24 +389,7 @@ async function runHostOn(
   if (reloadAfter !== undefined && starts(result.log) < 2) {
     return failed("the app did not start again on Metro's reload");
   }
-  if (steps != null) {
-    return {error: null, checkpoints};
-  }
-  if (!fs.existsSync(captures.screenshot)) {
-    return failed('the host saved no screenshot');
-  }
-  if (trees && !fs.existsSync(captures.tree)) {
-    return failed('the host saved no accessibility tree');
-  }
-  return {
-    error: null,
-    checkpoints: [
-      {kind: 'screenshot', name: scenario.name, file: captures.screenshot, repeat: false},
-      ...(trees
-        ? [{kind: 'tree' as const, name: scenario.name, file: captures.tree, repeat: false}]
-        : []),
-    ],
-  };
+  return {error: null, checkpoints};
 }
 
 main().catch((error: unknown) =>

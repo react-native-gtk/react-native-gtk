@@ -133,9 +133,7 @@ accessibility tree, once the app has settled after the input before it, and comp
 `references/<name>.png` or `.txt`, so one run checks each moment of a path. Without a name, a
 checkpoint takes the scenario's, and a case without one ends with `'screenshot'`. A name the
 scenario used already must match what it saved then, as a round trip ends where it started.
-`text('Hello GTK')` types, with Shift for capitals. A scenario's
-`input` is the steps of one that checks only its end: a screenshot named as the scenario follows
-them, and its tree, with `accessibility`.
+`text('Hello GTK')` types, with Shift for capitals.
 
 The input commands go to a small Weston module, `apps/tests/weston-input`, which adds the seat to
 each worker's Westons, and reach the app over Wayland. The host takes each checkpoint on a signal
@@ -143,8 +141,10 @@ from the harness (`RNGTK_SCREENSHOT_ON_SIGNAL`). The module needs `libweston-dev
 
 ## Development aids
 
-The host simulates input from environment variables, which the tests use and which help when
-checking a change by hand. Only development (Debug) builds have them, as Android and iOS keep
+The host simulates input from environment variables, which help when checking a change by hand.
+The scenarios use real input instead; the `development-aids` scenarios keep the aids working, as
+each draws what the same real input does, and windowed scenarios resize with `RNGTK_RESIZE`
+(`resize`). Only development (Debug) builds have them, as Android and iOS keep
 their development tools to debug builds; a release build ignores the variables. Once the
 app has drawn its first views, they resize the window, then type, then hover, then click, then
 move the focus:
