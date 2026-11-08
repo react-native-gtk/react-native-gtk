@@ -54,8 +54,13 @@ const expectSegments = (expected: string[]) =>
     focusedSegments().filter(segment => segment !== 'index'),
     expected,
   );
+// The params, whatever order they are in.
+const sorted = (params: object | undefined) =>
+  params != null
+    ? Object.fromEntries(Object.entries(params).sort(([a], [b]) => a.localeCompare(b)))
+    : params;
 const expectParams = (expected: object) =>
-  expectEqual('params', focusedRoutes().at(-1)?.params, expected);
+  expectEqual('params', sorted(focusedRoutes().at(-1)?.params), sorted(expected));
 const expectCanGoBack = (expected: boolean) =>
   expectEqual('canGoBack', router.canGoBack(), expected);
 
@@ -474,6 +479,50 @@ const CASES: Case[] = [
       await act(() => router.push('/b' as Href));
       await act(() => router.dismissAll());
       expectPath('/');
+    },
+  },
+  {
+    name: 'takes params from an href, for the route and the query',
+    routes: {_layout: StackLayout, index: Page, 'notes/[id]': Page, 'docs/[...path]': Page},
+    run: async () => {
+      await act(() => router.push({pathname: '/notes/[id]', params: {id: 2, tag: 'work'}} as Href));
+      expectPath('/notes/2');
+      expectParams({id: '2', tag: 'work'});
+      await act(() => router.push('/docs/guides/first?tag=a&tag=b' as Href));
+      expectPath('/docs/guides/first');
+      expectParams({path: ['guides', 'first'], tag: ['a', 'b']});
+    },
+  },
+  {
+    name: 'setParams sets the params of the route in focus',
+    routes: {_layout: StackLayout, index: Page, 'notes/[id]': Page},
+    run: async () => {
+      await act(() => router.push('/notes/1' as Href));
+      await act(() => router.setParams({tag: 'set'}));
+      expectPath('/notes/1');
+      expectParams({id: '1', tag: 'set'});
+      expectCanGoBack(true);
+    },
+  },
+  {
+    name: 'leaves a tab only navigating leads to for another',
+    routes: {
+      _layout: () => (
+        <Tabs>
+          <Tabs.Screen name="index" />
+          <Tabs.Screen name="settings" />
+          <Tabs.Screen name="about" options={{tabBarHidden: true}} />
+        </Tabs>
+      ),
+      index: Page,
+      settings: Page,
+      about: Page,
+    },
+    run: async () => {
+      await act(() => router.navigate('/about' as Href));
+      expectPath('/about');
+      await act(() => router.navigate('/settings' as Href));
+      expectPath('/settings');
     },
   },
   {
