@@ -4,6 +4,7 @@ import {AppRegistry} from 'react-native';
 import Alerts from '../screens/Alerts';
 import Appearance from '../screens/Appearance';
 import Buttons from '../screens/Buttons';
+import ContextMenus from '../screens/ContextMenus';
 import Controls from '../screens/Controls';
 import Entries from '../screens/Entries';
 import MenuButtons from '../screens/MenuButtons';
@@ -81,6 +82,7 @@ const screens = {
   Appearance,
   Buttons,
   MenuButtons,
+  ContextMenus,
   Controls,
   Entries,
   PlatformColors,

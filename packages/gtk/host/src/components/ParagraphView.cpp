@@ -213,18 +213,6 @@ void paragraphViewStateFlagsChanged(
   }
 }
 
-void paragraphViewSizeAllocate(
-    GtkWidget* widget,
-    int width,
-    int height,
-    int baseline) {
-  GTK_WIDGET_CLASS(rngtk_paragraph_view_parent_class)
-      ->size_allocate(widget, width, height, baseline);
-  if (auto* paragraph = paragraphOf(widget)) {
-    paragraph->presentMenu();
-  }
-}
-
 void copyAction(GtkWidget* widget, const char* /*name*/, GVariant* /*target*/) {
   if (auto* paragraph = paragraphOf(widget)) {
     paragraph->copySelection();
@@ -292,7 +280,6 @@ static void rngtk_paragraph_view_class_init(RngtkParagraphViewClass* klass) {
   widgetClass->grab_focus = paragraphViewGrabFocus;
   widgetClass->focus = paragraphViewFocus;
   widgetClass->state_flags_changed = paragraphViewStateFlagsChanged;
-  widgetClass->size_allocate = paragraphViewSizeAllocate;
 
   gtk_widget_class_install_action(
       widgetClass, "clipboard.copy", nullptr, copyAction);

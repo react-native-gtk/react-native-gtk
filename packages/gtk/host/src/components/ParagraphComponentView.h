@@ -65,7 +65,6 @@ class ParagraphComponentView : public ComponentView {
   void selectAll();
   // At `point`, or under the selection's end without one.
   void showMenu(std::optional<graphene_point_t> point);
-  void presentMenu();
 
   // The view took the keyboard focus, unless a press gave it.
   void focusGrabbed();

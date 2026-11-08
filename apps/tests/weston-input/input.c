@@ -1,13 +1,17 @@
 /*
- * A Weston module for the screenshot tests: a seat with a mouse and a keyboard,
- * which a client drives with lines on the Unix socket RNGTK_INPUT_SOCKET names,
- * and answers each with "ok". What it sends reaches the app as a person's input
- * does, over Wayland, through GDK and GTK's event controllers.
+ * A Weston module for the screenshot tests: a seat with a mouse, a keyboard and
+ * a touchscreen, which a client drives with lines on the Unix socket
+ * RNGTK_INPUT_SOCKET names, and answers each with "ok". What it sends reaches
+ * the app as a person's input does, over Wayland, through GDK and GTK's event
+ * controllers.
  *
  *   move <x> <y>             moves the pointer there
  *   button <code> <0|1>      releases or presses a button (linux/input-event-codes.h)
  *   scroll <steps>           turns the wheel, down for positive steps
  *   key <code> <0|1>         releases or presses a key (linux/input-event-codes.h)
+ *   touch down <x> <y>       puts a finger down there
+ *   touch move <x> <y>       moves it there
+ *   touch up                 lifts it
  */
 
 #define _GNU_SOURCE
@@ -50,12 +54,27 @@ void notify_motion_absolute(
     const struct timespec* time,
     struct weston_coord_global pos);
 void notify_pointer_frame(struct weston_seat* seat);
+void weston_seat_init_touch(struct weston_seat* seat);
+struct weston_touch_device* weston_touch_create_touch_device(
+    struct weston_touch* touch,
+    const char* syspath,
+    void* backend_data,
+    const struct weston_touch_device_ops* ops);
+void notify_touch_normalized(
+    struct weston_touch_device* device,
+    const struct timespec* time,
+    int touch_id,
+    const struct weston_coord_global* pos,
+    const struct weston_point2d_device_normalized* norm,
+    int touch_type);
+void notify_touch_frame(struct weston_touch_device* device);
 
 /* One wheel step, as libinput reports a mouse's. */
 static const double scroll_step = 15;
 
 struct test_input {
   struct weston_seat seat;
+  struct weston_touch_device* touch;
   struct wl_event_loop* loop;
   /* The one client, if any. The source holds a copy of the descriptor. */
   int client_fd;
@@ -66,6 +85,16 @@ struct test_input {
 
 static void now(struct timespec* time) {
   weston_compositor_get_time(time);
+}
+
+/* Sends the one finger's event of `type` (WL_TOUCH_DOWN, _UP, _MOTION). */
+static void
+touch(struct test_input* input, const struct timespec* time, int type, int x, int y) {
+  struct weston_coord_global position;
+  position.c = weston_coord(x, y);
+  notify_touch_normalized(
+      input->touch, time, 0, type == WL_TOUCH_UP ? NULL : &position, NULL, type);
+  notify_touch_frame(input->touch);
 }
 
 static void run_command(struct test_input* input, const char* line) {
@@ -105,6 +134,12 @@ static void run_command(struct test_input* input, const char* line) {
         y != 0 ? WL_KEYBOARD_KEY_STATE_PRESSED
                : WL_KEYBOARD_KEY_STATE_RELEASED,
         STATE_UPDATE_AUTOMATIC);
+  } else if (sscanf(line, "touch down %d %d", &x, &y) == 2) {
+    touch(input, &time, WL_TOUCH_DOWN, x, y);
+  } else if (sscanf(line, "touch move %d %d", &x, &y) == 2) {
+    touch(input, &time, WL_TOUCH_MOTION, x, y);
+  } else if (strcmp(line, "touch up") == 0) {
+    touch(input, &time, WL_TOUCH_UP, 0, 0);
   } else {
     weston_log("rngtk-test-input: unknown command: %s\n", line);
   }
@@ -174,6 +209,12 @@ wet_module_init(struct weston_compositor* compositor, int* argc, char* argv[]) {
   weston_seat_init(&input->seat, compositor, "rngtk-test-seat");
   weston_seat_init_pointer(&input->seat);
   if (weston_seat_init_keyboard(&input->seat, NULL) < 0) {
+    return -1;
+  }
+  weston_seat_init_touch(&input->seat);
+  input->touch = weston_touch_create_touch_device(
+      input->seat.touch_state, "rngtk-test-touch", NULL, NULL);
+  if (input->touch == NULL) {
     return -1;
   }
 

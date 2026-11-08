@@ -6,6 +6,7 @@ import Animations from './screens/Animations';
 import Appearance from './screens/Appearance';
 import ChatLists from './screens/ChatLists';
 import Components from './screens/Components';
+import ContextMenus from './screens/ContextMenus';
 import Buttons from './screens/Buttons';
 import Controls from './screens/Controls';
 import Entries from './screens/Entries';
@@ -49,6 +50,7 @@ const screens = {
   Appearance,
   ChatLists,
   Components,
+  ContextMenus,
   Buttons,
   Controls,
   Entries,

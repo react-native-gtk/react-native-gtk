@@ -1,4 +1,5 @@
-# The Weston module that gives the screenshot tests a mouse and a keyboard.
+# The Weston module that gives the screenshot tests a mouse, a keyboard
+# and a touchscreen.
 # Scenarios with real input need it: dnf install libweston-devel.
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(LIBWESTON QUIET IMPORTED_TARGET libweston-15 weston)

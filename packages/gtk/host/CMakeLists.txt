@@ -78,6 +78,7 @@ add_library(rngtk_host STATIC
   src/blob/FileReaderModule.cpp
   src/components/ActivityIndicatorComponentView.cpp
   src/components/ButtonComponentView.cpp
+  src/components/ContextMenuComponentView.cpp
   src/components/ImageComponentView.cpp
   src/components/ModalHostViewComponentView.cpp
   src/components/ParagraphComponentView.cpp
@@ -86,6 +87,7 @@ add_library(rngtk_host STATIC
   src/components/ThemeColors.cpp
   src/components/ListBoxComponentView.cpp
   src/components/ListBoxRowComponentView.cpp
+  src/components/Menu.cpp
   src/components/MenuButtonComponentView.cpp
   src/components/SlotComponentView.cpp
   src/components/SvgComponentView.cpp

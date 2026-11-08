@@ -97,10 +97,11 @@ the cases are Expo Router's, whose behaviour the router follows.
 
 ## Real input
 
-A scenario's `input` sends a person's mouse and keyboard, so a test covers what GTK itself does
-with them: the wheel scrolling a `ScrollView`, Tab moving the focus, a drag selecting text. The
-development aids below call the host's handlers themselves, and do not: a widget that consumes a
-press on its way to them passes a simulated click and fails a person's.
+A scenario's `input` sends a person's mouse, keyboard and finger, so a test covers what GTK itself
+does with them: the wheel scrolling a `ScrollView`, Tab moving the focus, a drag selecting text, a
+long press opening a context menu. The development aids below call the host's handlers themselves,
+and do not: a widget that consumes a press on its way to them passes a simulated click and fails a
+person's.
 
 ```ts
 {name: 'input-wheel', screen: 'ScrollView', input: wheel(200, 300, 3)},
@@ -108,12 +109,12 @@ press on its way to them passes a simulated click and fails a person's.
 {name: 'input-typing', screen: 'TextInput', input: keys('h', 'i', 'Return')},
 ```
 
-`click`, `drag`, `wheel` and `keys` make the commands, and `'wait <ms>'` waits between them, as for
-a dialog to take the keyboard. They go to a small Weston module, `apps/tests/weston-input`, which
-adds a mouse and a keyboard to a Weston of their own, and reach the app over Wayland. Its window
-has the keyboard focus there, unlike other scenarios', and the harness has the app save its
-screenshot once it has settled after the last command (`RNGTK_SCREENSHOT_ON_SIGNAL`). The module
-needs `libweston-devel`.
+`click`, `rightClick`, `drag`, `wheel`, `keys`, `tap` and `longPress` make the commands, and
+`'wait <ms>'` waits between them, as for a dialog to take the keyboard. They go to a small Weston module,
+`apps/tests/weston-input`, which adds a mouse, a keyboard and a touchscreen to a Weston of their
+own, and reach the app over Wayland. Its window has the keyboard focus there, unlike other
+scenarios', and the harness has the app save its screenshot once it has settled after the last
+command (`RNGTK_SCREENSHOT_ON_SIGNAL`). The module needs `libweston-devel`.
 
 ## Development aids
 

@@ -1,0 +1,15 @@
+application "adwaita-tests" description="ContextMenus" [insensitive]
+  window "ContextMenus" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+              generic actions=menu.item-0,menu.item-4,menu.item-1,menu.item-3,menu.popup
+                label "Are we still on for tomorrow?"
+              generic actions=menu.item-0,menu.item-2,menu.item-1,menu.item-3,menu.popup
+                group "Yes, at noon!" [focusable] actions=view.activate
+                  label "Yes, at noon!"
+              label "Chosen: none"
+              label "Presses: 0"

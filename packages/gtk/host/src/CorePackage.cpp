@@ -6,6 +6,7 @@
 #include "blob/FileReaderModule.h"
 #include "components/ActivityIndicatorComponentView.h"
 #include "components/ButtonComponentView.h"
+#include "components/ContextMenuComponentView.h"
 #include "components/ImageComponentView.h"
 #include "components/ListBoxComponentView.h"
 #include "components/ListBoxRowComponentView.h"
@@ -264,6 +265,9 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
   ButtonShadowNode::setDefaultSize(naturalSizeOutOfWindow(gtk_button_new()));
   registry.add<ButtonComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ButtonComponentView>(view);
+  });
+  registry.add<ContextMenuComponentDescriptor>([](RngtkView* view) {
+    return std::make_shared<ContextMenuComponentView>(view);
   });
   registry.add<ImageComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ImageComponentView>(view);

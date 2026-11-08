@@ -146,6 +146,14 @@ void placeChildren(GtkWidget* widget, int width, int height) {
   for (const auto& layer : state->layers) {
     allocateChild(layer.widget, width, height, -1, nullptr);
   }
+  // A popover a component shows from the view, such as a context menu,
+  // follows it, as GTK's widgets present theirs as they are allocated.
+  for (GtkWidget* child = gtk_widget_get_first_child(widget); child != nullptr;
+       child = gtk_widget_get_next_sibling(child)) {
+    if (GTK_IS_POPOVER(child)) {
+      gtk_popover_present(GTK_POPOVER(child));
+    }
+  }
 #ifdef RNGTK_DEV
   --allocationDepth;
 #endif

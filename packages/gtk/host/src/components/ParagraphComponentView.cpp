@@ -802,12 +802,6 @@ void ParagraphComponentView::showMenu(std::optional<graphene_point_t> point) {
   gtk_popover_popup(GTK_POPOVER(menu_));
 }
 
-void ParagraphComponentView::presentMenu() {
-  if (menu_ != nullptr) {
-    gtk_popover_present(GTK_POPOVER(menu_));
-  }
-}
-
 void ParagraphComponentView::focusGrabbed() {
   if (!selectable_ || isPressFocusing_) {
     return;

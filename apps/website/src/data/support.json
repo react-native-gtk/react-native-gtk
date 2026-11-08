@@ -65,6 +65,12 @@
     "screenshot": "menu-button-check"
   },
   {
+    "name": "ContextMenu",
+    "status": "supported",
+    "notes": "`@react-native-gtk/gtk/context-menu`: a view whose menu, MenuButton's, opens in GTK's popover menu at the pointer on a right click or a long press, and below the view on the Menu key or Shift+F10",
+    "screenshot": "context-menu-open"
+  },
+  {
     "name": "ListBox and ListBoxFlatList",
     "status": "supported",
     "notes": "`@react-native-gtk/gtk/list-box`: a real GtkListBox in the theme's navigation sidebar, rich list or boxed list style, whose rows a person selects and activates with the pointer and the keys, which assistive technologies read as a list; ListBoxFlatList is a FlatList of its rows",

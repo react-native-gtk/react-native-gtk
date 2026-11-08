@@ -111,6 +111,35 @@ import {OpenMenuIcon} from '@react-native-gtk/icons';
 
 The menu's items have no keyboard shortcuts yet.
 
+## ContextMenu
+
+`ContextMenu`, from `@react-native-gtk/gtk/context-menu`, is a view, laid out as any, whose `menu`
+opens as GTK's context menus do: at the pointer on a right click or a long press of a finger, and
+below the view on the Menu key or Shift+F10 while the keyboard focus is in it. Its `menu` is
+[`MenuButton`'s](#menubutton). A press stays its children's, so a `Pressable` in it still takes a
+click, and a right click on a widget with a menu of its own, such as a `TextInput` or a selectable
+`Text`, opens that one.
+
+```tsx
+import {ContextMenu} from '@react-native-gtk/gtk/context-menu';
+
+<ContextMenu
+  menu={[
+    [
+      {label: 'Reply', onSelect: reply},
+      {label: 'Copy', onSelect: copy},
+    ],
+    [{label: 'Delete', onSelect: remove}],
+  ]}>
+  <MessageBubble message={message} />
+</ContextMenu>
+```
+
+<Screenshot name="context-menu-open" alt="A context menu open at the pointer over a message, with Reply and Copy, a Forward To submenu, and a disabled Delete" />
+
+A long press opens the menu instead of a `Pressable`'s `onLongPress`, which a view in a
+`ContextMenu` shouldn't also use.
+
 ## Entry
 
 `TextInput` is a real GTK editor without a frame, which draws what `StyleSheet` gives it, for a design

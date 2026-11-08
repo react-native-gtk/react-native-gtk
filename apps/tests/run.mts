@@ -72,8 +72,8 @@ type Scenario = {
   dbusActivated?: boolean;
   // The person's languages, as LANGUAGE lists them, which GLib reads first.
   languages?: string;
-  // Real input, a person's mouse and keyboard over Wayland, as click, drag,
-  // wheel and keys make it, with `wait <ms>` between, sent once the app runs. The app is captured when it
+  // Real input, a person's mouse, keyboard and finger over Wayland, as click,
+  // drag, wheel and keys make it, with `wait <ms>` between, sent once the app runs. The app is captured when it
   // has settled after the last, so this needs no screenshotDelay.
   input?: string[];
   // Errors the scenario causes, which the host's log may report: text in
@@ -110,8 +110,8 @@ type Environment = {
   // The worker's Weston with the desktop shell, for windowed scenarios, if
   // it has one.
   windowedDisplay?: string;
-  // The worker's Weston with a mouse and a keyboard, for scenarios with input,
-  // and the socket that drives them, if it has one.
+  // The worker's Weston with a mouse, a keyboard and a touchscreen, for
+  // scenarios with input, and the socket that drives them, if it has one.
   inputDisplay?: string;
   inputSocket?: string;
   // The address of the worker's accessibility bus, if it has one.
@@ -151,6 +151,8 @@ const KEY_CODES: Record<string, number> = {
   Right: 106,
   Down: 108,
   F10: 68,
+  // KEY_COMPOSE, which the keymap makes Menu.
+  Menu: 127,
   Page_Down: 109,
   ...Object.fromEntries(
     [
@@ -184,12 +186,39 @@ const drag = (from: [number, number], to: [number, number], steps = 5): string[]
   `button ${BUTTON_LEFT} 0`,
 ];
 
+// Holds a finger down at a point for `ms`, then lifts it.
+const longPress = (x: number, y: number, ms: number) => [
+  `touch down ${x} ${y}`,
+  `wait ${ms}`,
+  'touch up',
+];
+
+// Taps a finger at a point.
+const tap = (x: number, y: number) => [`touch down ${x} ${y}`, 'touch up'];
+
 // The menu button screen's main menu button, and where its menu shows its
 // items, once open: a point inside them, and the middle of each, top to
 // bottom.
 const MAIN_MENU: [number, number] = [759, 41];
 const MENU_X = 700;
 const MENU_ITEM_Y = [91, 123, 155, 200, 232, 277, 309];
+
+// Moves the pointer to a point and clicks the secondary button there.
+const rightClick = (x: number, y: number) => [
+  `move ${x} ${y}`,
+  `button ${BUTTON_RIGHT} 1`,
+  `button ${BUTTON_RIGHT} 0`,
+];
+
+// The context menu screen's messages, a point inside each, and where each
+// one's menu shows its items, once open there: a point inside them, and the
+// middle of each, top to bottom.
+const RECEIVED_MESSAGE: [number, number] = [120, 56];
+const RECEIVED_MENU_X = 160;
+const RECEIVED_MENU_ITEM_Y = [78, 110, 155, 200];
+const SENT_MESSAGE: [number, number] = [560, 144];
+const SENT_MENU_X = 600;
+const SENT_MENU_ITEM_Y = [166, 198, 230, 275];
 
 // How long the chat screen's normal list takes to reach its end.
 const CHAT_SETTLED_MS = 3000;
@@ -398,6 +427,13 @@ const SCENARIOS: Scenario[] = [
     name: 'menu-button-gtk',
     screen: 'MenuButtons',
     input: click(759, 41),
+    expectedErrors: POPUP_ERRORS,
+  },
+  // A context menu, as GTK's own theme styles it, open at the pointer.
+  {
+    name: 'context-menu-gtk',
+    screen: 'ContextMenus',
+    input: [...rightClick(...RECEIVED_MESSAGE), 'wait 500'],
     expectedErrors: POPUP_ERRORS,
   },
   // Real GtkEntries, as GTK's own theme styles them.
@@ -1486,6 +1522,66 @@ const SCENARIOS: Scenario[] = [
     app: 'adwaita',
     expectedErrors: POPUP_ERRORS,
     input: [...keys('F10'), 'wait 500', ...keys('Down', 'Return')],
+  },
+  // Context menus, as libadwaita styles them: closed; a person's right click,
+  // which opens one at the pointer; choosing an item, which closes it; the
+  // submenu; a click, which presses the message rather than opening its menu;
+  // a finger's long press, which opens the menu without pressing, then its tap
+  // on an item; and the Menu key while the focus is in the message, which
+  // opens the menu below it, then the keys, which move to its third item.
+  {name: 'context-menu', screen: 'ContextMenus', app: 'adwaita', accessibility: true},
+  {
+    name: 'context-menu-open',
+    screen: 'ContextMenus',
+    app: 'adwaita',
+    input: [...rightClick(...RECEIVED_MESSAGE), 'wait 500'],
+    expectedErrors: POPUP_ERRORS,
+  },
+  {
+    name: 'context-menu-choose',
+    screen: 'ContextMenus',
+    app: 'adwaita',
+    expectedErrors: POPUP_ERRORS,
+    input: [
+      ...rightClick(...RECEIVED_MESSAGE),
+      'wait 500',
+      ...click(RECEIVED_MENU_X, RECEIVED_MENU_ITEM_Y[0]),
+    ],
+  },
+  {
+    name: 'context-menu-submenu',
+    screen: 'ContextMenus',
+    app: 'adwaita',
+    expectedErrors: POPUP_ERRORS,
+    input: [
+      ...rightClick(...RECEIVED_MESSAGE),
+      'wait 500',
+      ...click(RECEIVED_MENU_X, RECEIVED_MENU_ITEM_Y[2]),
+    ],
+  },
+  {
+    name: 'context-menu-press',
+    screen: 'ContextMenus',
+    app: 'adwaita',
+    input: click(...SENT_MESSAGE),
+  },
+  {
+    name: 'context-menu-long-press',
+    screen: 'ContextMenus',
+    app: 'adwaita',
+    expectedErrors: POPUP_ERRORS,
+    input: [
+      ...longPress(...SENT_MESSAGE, 1000),
+      'wait 500',
+      ...tap(SENT_MENU_X, SENT_MENU_ITEM_Y[1]),
+    ],
+  },
+  {
+    name: 'context-menu-keys',
+    screen: 'ContextMenus',
+    app: 'adwaita',
+    expectedErrors: POPUP_ERRORS,
+    input: [...keys('Tab', 'Menu'), 'wait 500', ...keys('Down', 'Down')],
   },
   // Real GtkEntries, as libadwaita styles them, light and dark; a person's typing
   // and submitting, which GTK handles, with JavaScript controlling the text; and
