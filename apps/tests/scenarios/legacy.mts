@@ -57,65 +57,6 @@ export const LEGACY_SCENARIOS: Scenario[] = [
     input: [...rightClick(...RECEIVED_MESSAGE), 'wait 500'],
     expectedErrors: POPUP_ERRORS,
   },
-  // What React Native shows while developing: LogBox's notifications of a
-  // warning and an error, its inspector, over the app, for an uncaught
-  // error, and the loading banner.
-  {name: 'dev-warning', screen: 'DevSupport', click: '124,48', dev: true},
-  {
-    name: 'dev-error',
-    screen: 'DevSupport',
-    click: '124,112',
-    dev: true,
-    expectedErrors: ['An error from the test'],
-  },
-  {
-    name: 'dev-uncaught',
-    screen: 'DevSupport',
-    click: '124,176',
-    dev: true,
-    expectedErrors: [
-      'Thrown from the test',
-      // React Native's leak checker checks the surface stopped before the one
-      // that stops, which exit stops together, the app's and LogBox's, before
-      // React has unmounted the first.
-      '[LeakChecker] Surface with id: 1 has leaked',
-    ],
-  },
-  {name: 'dev-banner', screen: 'DevSupport', click: '124,240', dev: true},
-  // Pressed once, then reloaded: the app starts again, with no presses.
-  {
-    name: 'dev-reload',
-    screen: 'Reload',
-    click: '124,48;124,112',
-    dev: true,
-    screenshotDelay: 4000,
-  },
-  // Reloaded by Metro, as when r is pressed in its terminal: the app starts
-  // again.
-  {
-    name: 'dev-metro-reload',
-    screen: 'Reload',
-    dev: true,
-    metroReload: true,
-    screenshotDelay: 4000,
-    expectedErrors: [
-      // Reloaded as soon as it runs, the replaced instance is still running
-      // the task that starts it, which no reload waits for. Its network
-      // requests fail once the reload has taken the instance from React
-      // Native's debugger, as on iOS.
-      'React Native Runtime is shutting down',
-    ],
-  },
-  // Reloaded by Metro while its JavaScript never returns: the app starts
-  // again, and quits.
-  {
-    name: 'dev-metro-reload-hung',
-    screen: 'Reload',
-    click: '124,176',
-    dev: true,
-    metroReload: 'Reload screen: hanging',
-    screenshotDelay: 4000,
-  },
   // A toolbar view: a header bar, the content at the size GTK gives it, and
   // a bottom bar, hidden from assistive technologies, which stays hidden
   // once the press makes the toolbar view a landmark.

@@ -166,7 +166,7 @@
     "name": "Developer tools",
     "status": "supported",
     "notes": "In development builds: LogBox, the loading banner and the paused-in-debugger bar, over the app",
-    "screenshot": "dev-uncaught"
+    "screenshot": "dev-support-uncaught"
   },
   {
     "name": "Adwaita apps",
