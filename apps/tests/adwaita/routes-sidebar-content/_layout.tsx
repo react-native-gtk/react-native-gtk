@@ -4,7 +4,7 @@ import {router, Sidebar, usePathname} from '@react-native-gtk/router';
 import {use} from 'react';
 import {StyleSheet} from 'react-native';
 
-import {CollapsedWidthContext} from '../screens/CollapsedWidthContext';
+import {CollapsedWidthContext} from '../components/CollapsedWidthContext';
 
 const CHATS = ['Alice', 'Bob', 'Carol'];
 

@@ -1,6 +1,6 @@
 import {Stack, useLocalSearchParams, useRouter} from '@react-native-gtk/router';
 
-import {RouterButton, RouterLink, RouterPage} from '../../screens/RouterPage';
+import {RouterButton, RouterLink, RouterPage} from '../../components/RouterPage';
 
 // Sets its own title. Buttons at (24, 70), (208, 70), (392, 70), (576, 70), then
 // (24, 134), (208, 134), (392, 134), (576, 134): the next note, pushed; the next

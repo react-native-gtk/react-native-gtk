@@ -1,7 +1,7 @@
 import {Link} from '@react-native-gtk/router';
 import {StyleSheet} from 'react-native';
 
-import {RouterLink, RouterPage} from '../../screens/RouterPage';
+import {RouterLink, RouterPage} from '../../components/RouterPage';
 
 // Links, at (24, 70), (208, 70), (392, 70), (576, 70), then (24, 134),
 // (208, 134), (392, 134), (576, 134), and a text link at (24, 198).

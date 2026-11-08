@@ -1,4 +1,4 @@
-import {RouterLink, RouterPage} from '../screens/RouterPage';
+import {RouterLink, RouterPage} from '../components/RouterPage';
 
 // A link to a message, at (224, 70), beside the 200 wide sidebar.
 export default function Inbox() {

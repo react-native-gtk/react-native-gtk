@@ -15,6 +15,8 @@ const config = {
     path.join(workspaceRoot, 'packages/file-system'),
     path.join(workspaceRoot, 'packages/icons'),
   ],
+  // index.js registers the screens it finds.
+  transformer: {unstable_allowRequireContext: true},
 };
 
 module.exports = mergeConfig(getDefaultConfig(__dirname), config);
