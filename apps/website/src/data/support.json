@@ -15,7 +15,7 @@
     "name": "TextInput",
     "status": "supported",
     "notes": "Single-line and multiline, with GTK's editors: selection and cursor colors, input purposes and hints from keyboardType, autoCapitalize and spellCheck, and onContentSizeChange, for inputs that grow with their text",
-    "screenshot": "text-input-typing"
+    "screenshot": "text-input-typing-gtk"
   },
   {
     "name": "Image",
@@ -56,7 +56,7 @@
     "name": "Entry, SearchEntry and PasswordEntry",
     "status": "supported",
     "notes": "`@react-native-gtk/gtk/entry`: a real GtkEntry, GtkSearchEntry and GtkPasswordEntry, with TextInput's props, as the theme styles them",
-    "screenshot": "entries"
+    "screenshot": "entries-adwaita"
   },
   {
     "name": "MenuButton",

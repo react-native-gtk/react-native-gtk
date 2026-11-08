@@ -141,48 +141,9 @@ export const LEGACY_SCENARIOS: Scenario[] = [
     input: [...rightClick(...RECEIVED_MESSAGE), 'wait 500'],
     expectedErrors: POPUP_ERRORS,
   },
-  // Real GtkEntries, as GTK's own theme styles them.
-  {name: 'entries-gtk', screen: 'Entries'},
   {name: 'controls-toggle', screen: 'Controls', click: '44,44;44,44;44,44'},
   // A person's click on a GTK widget, which takes the press from the surface.
   {name: 'controls-input', screen: 'Controls', input: click(44, 44)},
-  {
-    name: 'text-input-multiline-selected',
-    screen: 'TextInput',
-    input: [...click(200, 150), ...keys('h', 'e', 'l', 'l', 'o'), ...chord('Control', 'a')],
-    expectedErrors: TEXT_VIEW_ERRORS,
-  },
-  {
-    name: 'text-input',
-    screen: 'TextInput',
-    expectedErrors: TEXT_VIEW_ERRORS,
-    accessibility: true,
-  },
-  {
-    name: 'text-input-typing',
-    screen: 'TextInput',
-    type: 'Hello GTK',
-    expectedErrors: TEXT_VIEW_ERRORS,
-  },
-  {
-    name: 'text-input-submit',
-    screen: 'TextInput',
-    type: 'Hello GTK\n',
-    expectedErrors: TEXT_VIEW_ERRORS,
-  },
-  {
-    name: 'text-input-large-text',
-    screen: 'TextInput',
-    textScale: 1.25,
-    expectedErrors: TEXT_VIEW_ERRORS,
-  },
-  {
-    name: 'text-input-clear',
-    screen: 'TextInput',
-    type: 'Hello GTK',
-    click: '372,44',
-    expectedErrors: TEXT_VIEW_ERRORS,
-  },
   {name: 'touch', screen: 'Touch', click: '124,48;124,48;124,120'},
   // Real clicks: the first button twice, through the overlay to the second,
   // and the first nested Text.
@@ -243,33 +204,6 @@ export const LEGACY_SCENARIOS: Scenario[] = [
     name: 'input-keyboard-focus',
     screen: 'Focus',
     input: keys('Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Return'),
-  },
-  // The content sizes of an input that grows with its text: its placeholder's
-  // line as it mounts, then each new line's, until its maximum height, whose
-  // scrolling text grows its content no more, as a layout must change for
-  // React Native to hear of one. A single-line input's as it mounts.
-  {
-    name: 'input-text-input-content-size',
-    screen: 'TextInputContentSize',
-    input: [
-      ...click(174, 44),
-      ...keys('a', 'Return', 'b', 'Return', 'c', 'Return', 'd', 'Return', 'e', 'Return', 'f'),
-    ],
-    expectedErrors: TEXT_VIEW_ERRORS,
-  },
-  // Typing, a correction, and Return, which submits.
-  {
-    name: 'input-typing',
-    screen: 'TextInput',
-    input: keys('h', 'e', 'l', 'p', 'Backspace', 'l', 'o', 'Return'),
-    expectedErrors: TEXT_VIEW_ERRORS,
-  },
-  // Dragging over text selects it, and typing replaces it.
-  {
-    name: 'input-text-selection',
-    screen: 'TextInput',
-    input: [...keys('h', 'e', 'l', 'l', 'o'), ...drag([40, 44], [300, 44]), ...keys('o', 'k')],
-    expectedErrors: TEXT_VIEW_ERRORS,
   },
   // A nested Text gets its own presses, and the paragraph its text's.
   {name: 'touch-text', screen: 'Touch', click: '40,182;40,210;40,238'},
@@ -569,13 +503,6 @@ export const LEGACY_SCENARIOS: Scenario[] = [
     resize:
       '700,500;640,420;760,520;600,400;720,480;660,440;780,540;620,410;740,500;680,450;800,600',
     app: 'adwaita',
-  },
-  {
-    name: 'adwaita-text-input',
-    screen: 'TextInput',
-    type: 'Hello GTK',
-    app: 'adwaita',
-    expectedErrors: TEXT_VIEW_ERRORS,
   },
   {
     name: 'adwaita-appearance-chosen',
@@ -1075,70 +1002,6 @@ export const LEGACY_SCENARIOS: Scenario[] = [
     app: 'adwaita',
     expectedErrors: POPUP_ERRORS,
     input: [...keys('Tab', 'Menu'), 'wait 500', ...keys('Down', 'Down')],
-  },
-  // Real GtkEntries, as libadwaita styles them, light and dark; a person's typing
-  // and submitting, which GTK handles, with JavaScript controlling the text; and
-  // JavaScript clearing it, which shows the placeholder again.
-  {
-    name: 'entries',
-    screen: 'Entries',
-    app: 'adwaita',
-    accessibility: true,
-  },
-  {
-    name: 'entries-dark',
-    screen: 'Entries',
-    app: 'adwaita',
-    colorScheme: 'dark',
-  },
-  {
-    name: 'entries-input',
-    screen: 'Entries',
-    app: 'adwaita',
-    input: [...click(100, 40), 'wait 200', ...keys('h', 'i', 'Return')],
-  },
-  {
-    name: 'entries-clear',
-    screen: 'Entries',
-    app: 'adwaita',
-    input: [...click(100, 40), 'wait 200', ...keys('h', 'i'), 'wait 200', ...click(60, 180)],
-  },
-  // Typing in a search entry, then its clear icon, which JavaScript hears of.
-  {
-    name: 'entries-search',
-    screen: 'Entries',
-    app: 'adwaita',
-    input: [...click(100, 225), 'wait 200', ...keys('h', 'i')],
-  },
-  {
-    name: 'entries-search-clear',
-    screen: 'Entries',
-    app: 'adwaita',
-    input: [...click(100, 225), 'wait 200', ...keys('h', 'i'), 'wait 200', ...click(306, 225)],
-  },
-  // A controlled password stays hidden as it rerenders, and shows when asked to,
-  // and stays so as it rerenders with another key.
-  {
-    name: 'entries-password',
-    screen: 'Entries',
-    app: 'adwaita',
-    input: [...click(100, 271), 'wait 200', ...keys('h', 'i')],
-  },
-  {
-    name: 'entries-password-peek',
-    screen: 'Entries',
-    app: 'adwaita',
-    input: [
-      ...click(100, 271),
-      'wait 200',
-      ...keys('h', 'i'),
-      'wait 200',
-      ...click(306, 271),
-      'wait 200',
-      ...click(100, 271),
-      'wait 200',
-      ...keys('o'),
-    ],
   },
   // Action rows, light and dark, with the pointer away from the rows.
   {

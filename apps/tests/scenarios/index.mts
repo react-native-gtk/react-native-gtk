@@ -3,7 +3,13 @@
 
 import type {Scenario} from '../harness/scenario.mts';
 import {LEGACY_SCENARIOS} from './legacy.mts';
+import {TEXT_INPUT_SCENARIOS} from './text-input.mts';
 import {TEXT_SCENARIOS} from './text.mts';
 import {VIEWS_SCENARIOS} from './views.mts';
 
-export const SCENARIOS: Scenario[] = [...VIEWS_SCENARIOS, ...TEXT_SCENARIOS, ...LEGACY_SCENARIOS];
+export const SCENARIOS: Scenario[] = [
+  ...VIEWS_SCENARIOS,
+  ...TEXT_SCENARIOS,
+  ...TEXT_INPUT_SCENARIOS,
+  ...LEGACY_SCENARIOS,
+];
