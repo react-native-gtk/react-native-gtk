@@ -102,3 +102,58 @@ export function referencesOf(scenario: Scenario): string[] {
     return kind === 'screenshot' ? [`${name}.png`] : kind === 'tree' ? [`${name}.txt`] : [];
   });
 }
+
+// What a screen's scenarios share: their settings, and `before`, the steps
+// each starts with. `name` is the first part of their names, the screen's
+// name in kebab case unless it says otherwise.
+type ScreenSettings = Omit<
+  Scenario,
+  | 'name'
+  | 'screen'
+  | 'steps'
+  | 'input'
+  | 'accessibility'
+  | 'type'
+  | 'hover'
+  | 'click'
+  | 'focus'
+  | 'screenshotDelay'
+> & {name?: string; before?: string[]};
+
+// A case of a screen: its steps, or its own settings with them.
+type Case = string[] | (Omit<ScreenSettings, 'name' | 'before'> & {steps: string[]});
+
+// The scenarios of `screen`, one for each case, named <name>-<case>, or
+// <name> for the case ''. Each runs `before`, then its steps. A bare
+// `screenshot` or `tree` checkpoint takes the scenario's name, and a case
+// with no checkpoint ends with `screenshot`. A case's expected errors add to
+// the screen's.
+export function screen(
+  screen: string,
+  {name: base, before = [], ...settings}: ScreenSettings,
+  cases: Record<string, Case>,
+): Scenario[] {
+  const prefix = base ?? screen.replace(/(?<=[a-z0-9])(?=[A-Z])/g, '-').toLowerCase();
+  return Object.entries(cases).map(([key, value]) => {
+    const name = key === '' ? prefix : `${prefix}-${key}`;
+    const {steps: caseSteps, ...caseSettings} = Array.isArray(value) ? {steps: value} : value;
+    const steps = [...before, ...caseSteps].map(step =>
+      step === 'screenshot' || step === 'tree' ? `${step} ${name}` : step,
+    );
+    if (!steps.some(step => /^(screenshot|tree) /.test(step))) {
+      steps.push(`screenshot ${name}`);
+    }
+    const expectedErrors = [
+      ...(settings.expectedErrors ?? []),
+      ...(caseSettings.expectedErrors ?? []),
+    ];
+    return {
+      ...settings,
+      ...caseSettings,
+      name,
+      screen,
+      steps,
+      ...(expectedErrors.length > 0 ? {expectedErrors} : {}),
+    };
+  });
+}

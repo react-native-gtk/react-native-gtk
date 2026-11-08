@@ -7,7 +7,8 @@ description: Check what the host renders, and how it responds to input.
 as any app is: the tests app, which links the tests' native package, and, in
 `apps/tests/adwaita`, the tests' Adwaita app, which links the Adwaita package, with the Adwaita
 screens and some of the tests app's. Each screen is an app the executable runs by name; each
-scenario, in `apps/tests/scenarios.mts`, runs a screen, sends it input, and compares its
+scenario, in `apps/tests/scenarios`, an area in each file, runs a screen, sends it input, and
+compares its
 screenshots with their references. The harness that runs them is in `apps/tests/harness`. A
 scenario can also compare the accessibility tree, as assistive technologies read it, with its
 reference, a text file.
@@ -15,6 +16,7 @@ reference, a text file.
 ```sh
 pnpm test:host                          # every scenario
 pnpm test:host text-input hover         # some of them
+pnpm test:host ListBox                  # a screen's
 pnpm test:host --update                 # new references for those that differ, after an intended change
 pnpm test:host --jobs=1                 # one scenario at a time
 ```
@@ -110,17 +112,15 @@ and do not: a widget that consumes a press on its way to them passes a simulated
 person's.
 
 ```ts
-{
-  name: 'scroll-view-wheel',
-  screen: 'ScrollView',
-  steps: [
-    ...wheel(200, 300, 3),
-    'screenshot scroll-view-wheel',
-    ...wheel(200, 300, -3),
-    'screenshot scroll-view',
-  ],
-},
+...screen('ScrollView', {}, {
+  '': [],
+  wheel: [...wheel(200, 300, 3), 'screenshot', ...wheel(200, 300, -3), 'screenshot scroll-view'],
+}),
 ```
+
+`screen()` declares a screen's scenarios, `scroll-view` and `scroll-view-wheel` here: one for
+each case, named after the screen and the case, with the settings they share, such as the app
+(`app: 'adwaita'`) and the errors they cause, and `before`, the steps each starts with.
 
 The steps start once the window has the keyboard focus and has drawn React's first views.
 `click`, `rightClick`, `drag`, `wheel`, `keys`, `tap` and `longPress` make the input commands,
@@ -128,8 +128,10 @@ and `'wait <ms>'` waits between them, for what takes time, such as a long press.
 waits for the app to log the text, as a screen does once its list has rendered.
 `'screenshot <name>'` and `'tree <name>'` are checkpoints: each saves the screenshot or the
 accessibility tree, once the app has settled after the input before it, and compares it with
-`references/<name>.png` or `.txt`, so one run checks each moment of a path. A name the scenario
-used already must match what it saved then, as a round trip ends where it started. A scenario's
+`references/<name>.png` or `.txt`, so one run checks each moment of a path. Without a name, a
+checkpoint takes the scenario's, and a case without one ends with `'screenshot'`. A name the
+scenario used already must match what it saved then, as a round trip ends where it started.
+`text('Hello GTK')` types, with Shift for capitals. A scenario's
 `input` is the steps of one that checks only its end: a screenshot named as the scenario follows
 them, and its tree, with `accessibility`.
 

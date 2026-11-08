@@ -9,11 +9,18 @@ const BUTTON_LEFT = 0x110;
 export const BUTTON_RIGHT = 0x111;
 export const KEY_CODES: Record<string, number> = {
   Escape: 1,
+  '-': 12,
+  '=': 13,
   Backspace: 14,
   Tab: 15,
   Return: 28,
   Control: 29,
+  ';': 39,
+  "'": 40,
   Shift: 42,
+  ',': 51,
+  '.': 52,
+  '/': 53,
   Space: 57,
   Up: 103,
   Page_Up: 104,
@@ -89,6 +96,35 @@ export const chord = (modifier: string, ...names: string[]) => [
   ...keys(...names),
   `key ${KEY_CODES[modifier]} 0`,
 ];
+
+// The keys of what text() types with Shift, on the US layout the tests'
+// Weston has.
+const SHIFTED: Record<string, string> = {
+  '!': '1',
+  '@': '2',
+  '?': '/',
+  ':': ';',
+  '"': "'",
+  _: '-',
+  '+': '=',
+};
+
+// Types `text` as a person does on the keyboard, with Shift for capitals and
+// the characters above, and Return for a newline.
+export const text = (value: string) =>
+  [...value].flatMap(character => {
+    if (character === ' ') {
+      return keys('Space');
+    }
+    if (character === '\n') {
+      return keys('Return');
+    }
+    const lower = SHIFTED[character] ?? character.toLowerCase();
+    if (KEY_CODES[lower] == null) {
+      throw new Error(`text() cannot type ${JSON.stringify(character)}`);
+    }
+    return lower !== character ? chord('Shift', lower) : keys(lower);
+  });
 
 // How long Weston's module may take to answer a command, and to give the app
 // the keyboard focus.

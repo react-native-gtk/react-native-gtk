@@ -36,7 +36,7 @@ scenarios and the development aids.
 | `packages/icons` | GNOME's symbolic icons, in JavaScript only: compiled GResources `scripts/generate.mts` generates from its Icon Development Kit, and the Babel plugin that keeps only those an app uses |
 | `packages/file-system` | Files and directories, with expo-file-system's API: the app's own directories so far |
 | `packages/router` | File-based routing on those navigators, with Expo Router's conventions |
-| `apps/playground`, `apps/tests` | The demo app, an Adwaita app, and the screenshot tests: their app, with the tests' native package, their Adwaita app (`apps/tests/adwaita`), their scenarios (`apps/tests/scenarios.mts`), the harness that runs them (`apps/tests/harness`), and the Weston module for real input (`apps/tests/weston-input`) |
+| `apps/playground`, `apps/tests` | The demo app, an Adwaita app, and the screenshot tests: their app, with the tests' native package, their Adwaita app (`apps/tests/adwaita`), their scenarios (`apps/tests/scenarios`, an area in each file), the harness that runs them (`apps/tests/harness`), and the Weston module for real input (`apps/tests/weston-input`) |
 | `CMakeLists.txt` | The repository's build: the host, and each app's `gtk/` project, built as any app's is |
 | `apps/website` | The website and docs |
 
@@ -112,7 +112,7 @@ use.
 
 1. Build the host (`pnpm build:host`), and run `pnpm typecheck`.
 2. Give each feature a screen in `apps/tests/screens` (`apps/tests/adwaita/screens` for the
-   Adwaita package's), or extend one, with scenarios for its input in `apps/tests/scenarios.mts`: real input (`input`) for what GTK handles itself, such as scrolling, dragging and keys, and for clicks inside a new GTK widget, as simulated ones skip GTK's event handling. Lay screens out at fixed positions, with the coordinates in
+   Adwaita package's), or extend one, with scenarios for its input in `apps/tests/scenarios`: real input (steps) for what GTK handles itself, such as scrolling, dragging and keys, and for clicks inside a new GTK widget, as simulated ones skip GTK's event handling. Lay screens out at fixed positions, with the coordinates in
    the screen's comment. A scenario lists the errors it causes in `expectedErrors`.
 3. Run `pnpm test:host`. Look at every new or changed reference before committing it: a
    reference that shows a bug makes the bug the expected result. Regenerate references

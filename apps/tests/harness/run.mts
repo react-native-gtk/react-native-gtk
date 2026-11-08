@@ -1,7 +1,7 @@
 /**
  * Runs the host's screenshot tests.
  *
- * Each scenario (scenarios.mts) runs one screen of a tests app, built from
+ * Each scenario (scenarios/) runs one screen of a tests app, built from
  * its gtk/ project as any app's is, runs its steps on it (steps.mts), or has
  * the host's development aids drive it, and compares its screenshots and
  * accessibility trees with the references in references/. The tests app links the tests' native package; the Adwaita
@@ -12,7 +12,9 @@
  * one at a time.
  *
  * Usage: node apps/tests/harness/run.mts [--update] [--no-bundle]
- *                                       [--build=DIR] [--jobs=N] [SCENARIO...]
+ *                                       [--build=DIR] [--jobs=N] [NAME...]
+ *
+ * NAME         A scenario's name, or a screen's, which runs its scenarios.
  *
  * --update     Saves the screenshots and trees that are new or differ from
  *              their references as the new references, instead of failing.
@@ -31,7 +33,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import {SCENARIOS} from '../scenarios.mts';
+import {SCENARIOS} from '../scenarios/index.mts';
 import {compareImages, compareTrees} from './compare.mts';
 import {type Environment, createEnvironments} from './environment.mts';
 import {InputClient} from './input.mts';
@@ -67,12 +69,14 @@ async function main() {
     buildArg != null ? buildArg.slice('--build='.length) : path.join(REPOSITORY_ROOT, 'build/host'),
   );
   const names = args.filter(arg => !arg.startsWith('--'));
-  const unknown = names.filter(name => !SCENARIOS.some(scenario => scenario.name === name));
+  const selects = (name: string, scenario: Scenario) =>
+    scenario.name === name || scenario.screen === name;
+  const unknown = names.filter(name => !SCENARIOS.some(scenario => selects(name, scenario)));
   if (unknown.length > 0) {
-    fail(`Unknown scenarios: ${unknown.join(', ')}`);
+    fail(`Unknown scenarios or screens: ${unknown.join(', ')}`);
   }
   const scenarios = SCENARIOS.filter(
-    scenario => names.length === 0 || names.includes(scenario.name),
+    scenario => names.length === 0 || names.some(name => selects(name, scenario)),
   );
   for (const executable of new Set(scenarios.map(scenario => appExecutable(buildDir, scenario)))) {
     if (!fs.existsSync(executable)) {

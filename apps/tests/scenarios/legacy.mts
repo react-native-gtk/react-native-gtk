@@ -1,4 +1,4 @@
-// The screenshot tests' scenarios, which harness/run.mts runs.
+// The scenarios not yet moved to an area's file, as the old table had them.
 
 import {
   BUTTON_RIGHT,
@@ -11,8 +11,8 @@ import {
   rightClick,
   tap,
   wheel,
-} from './harness/input.mts';
-import type {Scenario} from './harness/scenario.mts';
+} from '../harness/input.mts';
+import type {Scenario} from '../harness/scenario.mts';
 
 // The menu button screen's main menu button, and where its menu shows its
 // items, once open: a point inside them, and the middle of each, top to
@@ -55,7 +55,7 @@ const TEXT_VIEW_ERRORS = ['during size_allocate()'];
 const POPUP_ERRORS = ['gdk_frame_timings_presented'];
 
 // Coordinates are documented in each screen.
-export const SCENARIOS: Scenario[] = [
+export const LEGACY_SCENARIOS: Scenario[] = [
   {name: 'views', screen: 'Views'},
   {name: 'shadows', screen: 'Shadows'},
   {name: 'effects', screen: 'Effects'},
