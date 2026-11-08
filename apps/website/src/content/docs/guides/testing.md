@@ -99,7 +99,8 @@ the packages as they'd be published: it creates an app, builds its Flatpak to sh
 
 `pnpm test:router` tests how the router makes routes of files and matches hrefs, in Node. The
 `router-conformance` scenario tests how it navigates: its screen mounts routes from memory, case by
-case, on the Adwaita navigators, and shows how many passed, and each failure. `pnpm typecheck` runs
+case, on the Adwaita navigators, logs each failure as an error, which fails the scenario, and
+shows how many passed. `pnpm typecheck` runs
 `apps/tests/router-types`, whose `@ts-expect-error` lines are hrefs that must not type-check. Many of
 the cases are Expo Router's, whose behaviour the router follows.
 

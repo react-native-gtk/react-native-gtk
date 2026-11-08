@@ -575,8 +575,9 @@ export default function RouterConformanceScreen() {
         }
       }
       if (!cancelled) {
+        // The screenshot tests fail on each.
         for (const failure of failed) {
-          console.log(`FAILED ${failure}`);
+          console.error(`Router conformance: ${failure}`);
         }
         setCurrent(null);
         setFailures(failed);
@@ -586,6 +587,12 @@ export default function RouterConformanceScreen() {
       cancelled = true;
     };
   }, []);
+  // Once the summary shows, for the screenshot tests, which wait for it.
+  useEffect(() => {
+    if (failures != null) {
+      console.log('Router conformance: done');
+    }
+  }, [failures]);
   const running = current != null ? CASES[current] : null;
   return (
     <View style={styles.screen}>

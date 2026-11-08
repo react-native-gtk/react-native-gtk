@@ -1731,13 +1731,14 @@ export const LEGACY_SCENARIOS: Scenario[] = [
     app: 'adwaita',
     input: click(344, 346),
   },
-  // How the router navigates, case by case, which takes a while: the screen
-  // says how many passed, and each that failed.
+  // How the router navigates, case by case: the screen logs each case that
+  // fails as an error, which fails the scenario, then that it is done, and
+  // shows how many passed.
   {
     name: 'router-conformance',
     screen: 'RouterConformance',
     app: 'adwaita',
-    screenshotDelay: 45000,
+    steps: ['until Router conformance: done', 'screenshot router-conformance'],
   },
   // A person's click on a Link, through Wayland.
   {

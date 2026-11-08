@@ -542,18 +542,40 @@ gboolean saveScreenshotOnceDrawn(gpointer data) {
   return G_SOURCE_REMOVE;
 }
 
-// SIGUSR1, with RNGTK_SCREENSHOT_ON_SIGNAL: saves the screenshot.
+// Calls `task` once, after the window's next frame, which a draw it queues
+// makes: what the app has committed until now has mounted, and has been laid
+// out and drawn, as the mounts queued before go first.
+void afterNextFrame(GtkWidget* surfaceView, std::function<void()> task) {
+  using Task = std::function<void()>;
+  g_signal_connect(
+      gtk_widget_get_frame_clock(surfaceView),
+      "after-paint",
+      G_CALLBACK(+[](GdkFrameClock* clock, gpointer data) {
+        auto* task = static_cast<Task*>(data);
+        g_signal_handlers_disconnect_by_data(clock, task);
+        (*task)();
+        delete task;
+      }),
+      new Task(std::move(task)));
+  gtk_widget_queue_draw(surfaceView);
+}
+
+// SIGUSR1, with RNGTK_SCREENSHOT_ON_SIGNAL: saves the screenshot of what the
+// app has committed.
 gboolean saveScreenshotOnSignal(gpointer data) {
-  saveScreenshotOnceDrawn(data);
+  afterNextFrame(GTK_WIDGET(data), [data] { saveScreenshotOnceDrawn(data); });
   return G_SOURCE_CONTINUE;
 }
 
-// SIGUSR2, with RNGTK_SCREENSHOT_ON_SIGNAL: saves the accessibility tree, and
-// says so.
+// SIGUSR2, with RNGTK_SCREENSHOT_ON_SIGNAL: saves the accessibility tree of
+// what the app has committed, and says so.
 gboolean saveAccessibilityTreeOnSignal(gpointer data) {
   if (accessibilityTree) {
-    saveAccessibilityTree(GTK_WIDGET(data), [] {
-      std::cerr << "RNGTK_ACCESSIBILITY_TREE: saved\n";
+    auto* surfaceView = GTK_WIDGET(data);
+    afterNextFrame(surfaceView, [surfaceView] {
+      saveAccessibilityTree(surfaceView, [] {
+        std::cerr << "RNGTK_ACCESSIBILITY_TREE: saved\n";
+      });
     });
   }
   return G_SOURCE_CONTINUE;
