@@ -18,6 +18,8 @@ import {
   View,
 } from 'react-native';
 
+import {useLogWhenDone} from '../support/useLogWhenDone';
+
 // Which of react-native's exports throw when accessed: their native modules
 // are missing, so an app that uses one fails.
 function exportsThatThrow(): string[] {
@@ -37,11 +39,13 @@ function exportsThatThrow(): string[] {
 // the first counts its presses in the line at y 168. A Pressable, 40 by 40
 // at (300, 24), takes presses 20 outside its frame too, also counted there.
 // The list of exports that throw is at y 192, what Clipboard gives back at
-// y 216, and the other components are from y 240.
+// y 216, and the other components are from y 240. Logs "Components: clipboard
+// read" once Clipboard has answered.
 export default function Components() {
   const [presses, setPresses] = useState(0);
   const [throwing] = useState(exportsThatThrow);
   const [clipboard, setClipboard] = useState('');
+  useLogWhenDone('Components: clipboard read', clipboard !== '');
   useEffect(() => {
     StatusBar.setBarStyle('dark-content');
     StatusBar.setHidden(false);

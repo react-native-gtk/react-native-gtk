@@ -10,6 +10,8 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 
+import {useLogWhenDone} from '../support/useLogWhenDone';
+
 const ROWS = Array.from({length: 20}, (_, index) => index + 1);
 const TRAVEL = 160;
 const DURATION = 300;
@@ -26,6 +28,8 @@ const DURATION = 300;
 // - press: the button, 112 by 48 at (24, 280), turns the box at (152, 280)
 //   by 45 degrees.
 // Below them, at y = 344, whether the native module is there.
+// Logs "Animations: started ones ended" once the four that start with the
+// screen have, and "Animations: press ended" once the press's has.
 //
 // On the right, at x = 400: a button, 200 by 40 at (400, 24), that scrolls the
 // list below it, 360 by 200 at (400, 80), to 160, which moves the box below
@@ -41,18 +45,27 @@ export default function Animations() {
   const scrollViewRef = useRef<ScrollViewInstance>(null);
   const [timingFinished, setTimingFinished] = useState(false);
   const [sequenceFinished, setSequenceFinished] = useState(false);
+  const [startedEnded, setStartedEnded] = useState(0);
+  const [pressEnded, setPressEnded] = useState(false);
+  const ended = () => setStartedEnded(count => count + 1);
+  useLogWhenDone('Animations: started ones ended', startedEnded === 4);
+  useLogWhenDone('Animations: press ended', pressEnded);
 
   useEffect(() => {
     const config = {duration: DURATION, useNativeDriver: true};
-    Animated.timing(timing, {toValue: 1, ...config}).start(({finished}) =>
-      setTimingFinished(finished),
-    );
-    Animated.spring(spring, {toValue: 1, useNativeDriver: true}).start();
-    Animated.timing(color, {toValue: 1, ...config}).start();
+    Animated.timing(timing, {toValue: 1, ...config}).start(({finished}) => {
+      setTimingFinished(finished);
+      ended();
+    });
+    Animated.spring(spring, {toValue: 1, useNativeDriver: true}).start(ended);
+    Animated.timing(color, {toValue: 1, ...config}).start(ended);
     Animated.sequence([
       Animated.timing(sequenceMove, {toValue: 1, ...config}),
       Animated.timing(sequenceTurn, {toValue: 1, ...config}),
-    ]).start(({finished}) => setSequenceFinished(finished));
+    ]).start(({finished}) => {
+      setSequenceFinished(finished);
+      ended();
+    });
   }, [timing, spring, color, sequenceMove, sequenceTurn]);
 
   const moved = (value: Animated.Value) =>
@@ -138,7 +151,7 @@ export default function Animations() {
                 toValue: 1,
                 duration: DURATION,
                 useNativeDriver: true,
-              }).start()
+              }).start(() => setPressEnded(true))
             }
             style={styles.button}>
             <Text style={styles.buttonLabel}>Turn</Text>

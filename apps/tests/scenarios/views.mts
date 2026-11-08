@@ -1,0 +1,87 @@
+// Views and what they show: styles, effects, transforms, images, text from
+// the network, animations, and what the platform's modules and the linked
+// packages answer. Coordinates are documented in each screen.
+
+import {click} from '../harness/input.mts';
+import {screen} from '../harness/scenario.mts';
+
+// What the Components screen causes: the exports that throw, which it lists.
+const THROWING_EXPORTS = ["'DevMenu' could not be found", 'ProcessedError {'];
+
+export const VIEWS_SCENARIOS = [
+  ...screen(
+    'Views',
+    {},
+    {
+      '': [],
+      // Started as the desktop starts an app with DBusActivatable, by a
+      // session bus's Activate call. The session bus starts the desktop's
+      // portal, which warns of what the test's desktop lacks.
+      'dbus-activation': {
+        dbusActivated: true,
+        expectedErrors: ['xdg-desktop-portal'],
+        steps: [],
+      },
+    },
+  ),
+  ...screen('Shadows', {}, {'': []}),
+  ...screen('Effects', {}, {'': []}),
+  ...screen(
+    'Transforms',
+    {},
+    {
+      '': [],
+      // Inside each button's transformed shape, then inside its untransformed
+      // frame but outside the shape.
+      press: [...click(475, 410), ...click(570, 410), ...click(365, 365), ...click(530, 370)],
+      // The card turns over, on the native driver: its back shows, unmirrored,
+      // and its front does not.
+      flip: [...click(730, 410), 'until Transforms: card turned'],
+    },
+  ),
+  // Every image loaded or failed.
+  ...screen('Images', {}, {'': ['until Images: done']}),
+  // More images from a server than it has connections to it, and a request
+  // after them, which waits for nothing once the images are done.
+  ...screen('ManyImages', {}, {'': ['until Many images: done']}),
+  // What XMLHttpRequest, fetch and WebSocket send and get, from the harness's
+  // server.
+  ...screen('Network', {}, {'': ['until Network: done']}),
+  ...screen(
+    'Components',
+    {expectedErrors: THROWING_EXPORTS, before: ['until Components: clipboard read']},
+    {
+      '': [],
+      press: [...click(124, 40), ...click(124, 88), ...click(290, 44), ...click(270, 44)],
+    },
+  ),
+  // The locale I18nManager reports: none in the tests' C.UTF-8, and the
+  // first of the person's languages, without its codeset and modifier.
+  ...screen('Locale', {}, {'': [], language: {languages: 'sr_RS.UTF-8@latin:sr:en', steps: []}}),
+  ...screen('Linking', {}, {'': ['until Linking: done']}),
+  // Animations with the native driver: as the screen starts, after a press,
+  // and as a list scrolls.
+  ...screen(
+    'Animations',
+    {before: ['until Animations: started ones ended']},
+    {
+      '': [],
+      press: [...click(80, 304), 'until Animations: press ended'],
+      scroll: click(500, 44),
+    },
+  ),
+  // The tests' native package, which the app links, with the application's
+  // signals, and its shutdown, once React Native has stopped, with GTK still
+  // running; then its component, clicked twice.
+  ...screen(
+    'LinkedPackage',
+    {},
+    {
+      '': {expectedLog: ['TestPackage: shutdown, with GTK at work'], steps: []},
+      component: [...click(104, 44), 'wait 500', ...click(104, 44)],
+    },
+  ),
+  // The file system package: the app's directories, and directories made in
+  // them.
+  ...screen('FileSystem', {}, {'': []}),
+];

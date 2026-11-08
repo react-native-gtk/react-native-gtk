@@ -56,41 +56,6 @@ const POPUP_ERRORS = ['gdk_frame_timings_presented'];
 
 // Coordinates are documented in each screen.
 export const LEGACY_SCENARIOS: Scenario[] = [
-  {name: 'views', screen: 'Views'},
-  {name: 'shadows', screen: 'Shadows'},
-  {name: 'effects', screen: 'Effects'},
-  {name: 'transforms', screen: 'Transforms'},
-  // Late enough for every image to have loaded.
-  {name: 'images', screen: 'Images', screenshotDelay: 3000},
-  // More images from a server than it has connections to it, and a request
-  // after them, which wait for nothing once the images are done.
-  {name: 'many-images', screen: 'ManyImages', screenshotDelay: 3000},
-  // What XMLHttpRequest, fetch and WebSocket send and get, from the harness's
-  // server.
-  {name: 'network', screen: 'Network', screenshotDelay: 3000},
-  // The session bus starts the desktop's portal, which has no seat here.
-  {
-    name: 'dbus-activation',
-    screen: 'Views',
-    dbusActivated: true,
-    // The portal service, which D-Bus starts with the app, and warns of what
-    // the test's desktop lacks.
-    expectedErrors: ['xdg-desktop-portal'],
-  },
-  // The exports the screen finds throw, without native modules yet.
-  {
-    name: 'components',
-    screen: 'Components',
-    expectedErrors: ["'DevMenu' could not be found", 'ProcessedError {'],
-  },
-  {
-    name: 'components-press',
-    screen: 'Components',
-    // The first Button, the disabled one, and just outside the Pressable, in
-    // its hitSlop, and beyond that.
-    click: '124,40;124,88;290,44;270,44',
-    expectedErrors: ["'DevMenu' could not be found", 'ProcessedError {'],
-  },
   {name: 'controls', screen: 'Controls', accessibility: true},
   {name: 'alert', screen: 'Alerts', click: '104,44'},
   {name: 'alert-prompt', screen: 'Alerts', click: '104,100'},
@@ -120,10 +85,6 @@ export const LEGACY_SCENARIOS: Scenario[] = [
     click: '104,100',
     focus: 'next;next;next',
   },
-  // The locale I18nManager reports: none in the tests' C.UTF-8, and the
-  // first of the person's languages, without its codeset and modifier.
-  {name: 'locale', screen: 'Locale'},
-  {name: 'locale-language', screen: 'Locale', languages: 'sr_RS.UTF-8@latin:sr:en'},
   {name: 'appearance', screen: 'Appearance'},
   {name: 'appearance-chosen', screen: 'Appearance', click: '182,44'},
   // A desktop that prefers dark: the app starts dark, and follows it again
@@ -145,7 +106,6 @@ export const LEGACY_SCENARIOS: Scenario[] = [
     click: '104,40;104,160;480,280',
     accessibility: true,
   },
-  {name: 'linking', screen: 'Linking'},
   {name: 'window', screen: 'Window'},
   {name: 'window-large-text', screen: 'Window', textScale: 1.25},
   // The window resized, which lays the surface out at its new size.
@@ -193,21 +153,6 @@ export const LEGACY_SCENARIOS: Scenario[] = [
   {name: 'controls-toggle', screen: 'Controls', click: '44,44;44,44;44,44'},
   // A person's click on a GTK widget, which takes the press from the surface.
   {name: 'controls-input', screen: 'Controls', input: click(44, 44)},
-  // Inside each button's transformed shape, then inside its untransformed
-  // frame but outside the shape.
-  {
-    name: 'transforms-press',
-    screen: 'Transforms',
-    click: '475,410;570,410;365,365;530,370',
-  },
-  // The card turns over, on the native driver: its back shows, unmirrored, and
-  // its front does not.
-  {
-    name: 'transforms-flip',
-    screen: 'Transforms',
-    click: '730,410',
-    screenshotDelay: 1000,
-  },
   {name: 'text', screen: 'Text'},
   // Selecting doesn't change how the text looks until something is selected,
   // and assistive technologies read it, with its links.
@@ -766,38 +711,6 @@ export const LEGACY_SCENARIOS: Scenario[] = [
     screenshotDelay: SCROLLBAR_FADED_MS,
   },
   {name: 'scroll-view-scroll-to', screen: 'ScrollView', click: '124,44'},
-  // Animations with the native driver: as the screen starts, after a press,
-  // and as a list scrolls.
-  {name: 'animations', screen: 'Animations', screenshotDelay: 2000},
-  {
-    name: 'animations-press',
-    screen: 'Animations',
-    click: '80,304',
-    screenshotDelay: 2000,
-  },
-  {
-    name: 'animations-scroll',
-    screen: 'Animations',
-    click: '500,44',
-    screenshotDelay: 2000,
-  },
-  // The tests' native package, which the app links.
-  // With the application's signals, and its shutdown, once React Native has
-  // stopped, with GTK still running.
-  {
-    name: 'linked-package',
-    screen: 'LinkedPackage',
-    expectedLog: ['TestPackage: shutdown, with GTK at work'],
-  },
-  // The package's component, clicked twice.
-  {
-    name: 'linked-package-component',
-    screen: 'LinkedPackage',
-    click: '104,44;104,44',
-  },
-  // The file system package: the app's directories, and directories made in
-  // them.
-  {name: 'file-system', screen: 'FileSystem'},
   // An Adwaita app: GTK's widgets in libadwaita's style, and the color
   // scheme set through its style manager.
   {name: 'adwaita-controls', screen: 'Controls', app: 'adwaita'},

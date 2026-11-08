@@ -1,6 +1,8 @@
 import {useEffect, useState} from 'react';
 import {Image, StyleSheet, Text, View} from 'react-native';
 
+import {useLogWhenDone} from '../support/useLogWhenDone';
+
 // Served by the harness (harness/server.mts) while the tests run.
 const ORIGIN = 'http://127.0.0.1:47613';
 const SERVER = `${ORIGIN}/network`;
@@ -250,9 +252,15 @@ const CHECKS: Array<[string, () => Promise<string>]> = [
   ],
 ];
 
+// Logs "Network: done" once every check has answered, and the image shows.
 export default function Network() {
   const [results, setResults] = useState<string[]>([]);
   const [imageUri, setImageUri] = useState<string | null>(null);
+  const [imageEnded, setImageEnded] = useState(false);
+  useLogWhenDone(
+    'Network: done',
+    results.length === CHECKS.length && (imageUri == null || imageEnded),
+  );
   showImage = setImageUri;
   useEffect(() => {
     (async () => {
@@ -274,7 +282,13 @@ export default function Network() {
           {label}: {results[index] ?? 'pending'}
         </Text>
       ))}
-      {imageUri != null && <Image source={{uri: imageUri}} style={styles.image} />}
+      {imageUri != null && (
+        <Image
+          source={{uri: imageUri}}
+          style={styles.image}
+          onLoadEnd={() => setImageEnded(true)}
+        />
+      )}
     </View>
   );
 }

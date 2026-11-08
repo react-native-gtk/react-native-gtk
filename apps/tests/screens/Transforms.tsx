@@ -9,6 +9,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import {useLogWhenDone} from '../support/useLogWhenDone';
+
 // Each case is a 100 by 100 view over a gray square where it would be
 // untransformed. Cells are at x 40, 200, 360, 520 and 680, and y 40, 200 and
 // 360. The last row's two buttons count presses: a diamond (rotated 45
@@ -17,8 +19,11 @@ import {
 // backface is hidden, with its text, which draws nothing; one whose backface
 // is visible, which draws mirrored; and a card, centered at 730, 410, that
 // shows its front, with both faces' backfaces hidden, and turns over to show
-// its back when pressed, animated with the native driver.
+// its back when pressed, animated with the native driver, and logs
+// "Transforms: card turned".
 export default function Transforms() {
+  const [turned, setTurned] = useState(false);
+  useLogWhenDone('Transforms: card turned', turned);
   const [diamondPresses, setDiamondPresses] = useState(0);
   const [scaledPresses, setScaledPresses] = useState(0);
   const turn = useRef(new Animated.Value(0)).current;
@@ -65,7 +70,7 @@ export default function Transforms() {
               toValue: 1,
               duration: 300,
               useNativeDriver: true,
-            }).start()
+            }).start(() => setTurned(true))
           }>
           <CardFace turn={turn} from="0deg" to="180deg" label="Front" />
           <CardFace turn={turn} from="180deg" to="360deg" label="Back" style={styles.back} />

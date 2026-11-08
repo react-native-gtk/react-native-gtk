@@ -1,12 +1,16 @@
 import {useEffect, useState} from 'react';
 import {Linking, StyleSheet, Text, View} from 'react-native';
 
+import {useLogWhenDone} from '../support/useLogWhenDone';
+
 // What Linking answers for a scheme no app handles, so the answers are the
-// same on every machine, and for openSettings and getInitialURL.
+// same on every machine, and for openSettings and getInitialURL. Logs
+// "Linking: done" once all four have answered.
 const URL = 'rngtk-test-unknown:example';
 
 export default function LinkingScreen() {
   const [answers, setAnswers] = useState<string[]>([]);
+  useLogWhenDone('Linking: done', answers.length === 4);
   useEffect(() => {
     const answer = (line: string) => setAnswers(current => [...current, line]);
     (async () => {
