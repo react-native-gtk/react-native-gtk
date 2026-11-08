@@ -32,6 +32,8 @@ Each feature is a package of its own, with a JavaScript API like Expo's where th
 
 - **[File system](/guides/file-system/):** reading and writing files, then picking them with GTK's
   file dialog, which uses freedesktop's portal in Flatpak, with expo-file-system's API.
+- **Clipboard:** copying and pasting text and images on the display's clipboard, with
+  expo-clipboard's API.
 - **Portals:** notifications and running in the background, then the rest of freedesktop's portals.
 - **Secure storage**, through the system's secret service.
 - **Apps receiving URLs** through `Linking`.

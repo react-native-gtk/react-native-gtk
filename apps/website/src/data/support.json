@@ -82,6 +82,11 @@
     "notes": "Do nothing, as a desktop has no status bar and nothing to vibrate, so apps that use them run unchanged"
   },
   {
+    "name": "Clipboard",
+    "status": "planned",
+    "notes": "As a package of its own, with expo-clipboard's API. React Native's own Clipboard is deprecated and not implemented"
+  },
+  {
     "name": "I18nManager",
     "status": "supported",
     "notes": "localeIdentifier is the person's language, from GLib, such as pt_BR. Views are laid out left to right only, so isRTL is false",
