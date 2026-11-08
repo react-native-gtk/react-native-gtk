@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "bundle:gtk": "react-native bundle --platform gtk --dev false --entry-file index.js --bundle-output build/index.gtk.bundle --assets-dest build",
-    "test": "node run.mts",
+    "test": "node harness/run.mts",
     "typecheck": "tsc"
   },
   "dependencies": {

@@ -6,7 +6,7 @@ import {PlatformColor, StyleSheet, View} from 'react-native';
 // A view switcher sidebar, 260 wide on the left, beside the view stack it
 // switches: above its rows, the account it shows, and below them, a button
 // that adds a folder, a page of its own; GTK places both. Coordinates are in
-// run.mts' scenarios.
+// scenarios.mts.
 export default function SidebarSlotsScreen() {
   const [page, setPage] = useState('inbox');
   const [folders, setFolders] = useState(0);

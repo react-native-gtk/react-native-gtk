@@ -10,7 +10,7 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 // then a Folders section with Archive and Spam. Each screen shows the
 // focused route, and the inbox a 160 by 40 button that keeps the user from
 // picking the archive, or allows it again; the window then shows that it
-// prevented a pick. Coordinates are in run.mts' scenarios, as the layout
+// prevented a pick. Coordinates are in scenarios.mts, as the layout
 // follows the window's width. Run with the Adwaita package.
 type ParamList = {
   Inbox: undefined;

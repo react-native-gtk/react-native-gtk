@@ -12,12 +12,15 @@
     "strict": true,
     "noEmit": true,
     "erasableSyntaxOnly": true,
-    "verbatimModuleSyntax": true
+    "verbatimModuleSyntax": true,
+    // As Node imports them, by their own extension.
+    "allowImportingTsExtensions": true
   },
   "include": [
     "packages/gtk/scripts/*.mts",
     "packages/gtk/test/*.mts",
     "apps/tests/*.mts",
+    "apps/tests/harness/*.mts",
     "apps/website/scripts/*.ts"
   ]
 }

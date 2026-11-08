@@ -1,7 +1,7 @@
 import {useEffect, useState, type ReactNode} from 'react';
 import {Image, StyleSheet, Text, View, type ImageResizeMode} from 'react-native';
 
-// Served by run.mts while the tests run.
+// Served by the harness (harness/server.mts) while the tests run.
 const SERVER = 'http://127.0.0.1:47613';
 
 // A 4 by 4 checkerboard.

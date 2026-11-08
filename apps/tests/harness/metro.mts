@@ -1,0 +1,56 @@
+// Metro, which the development scenarios run from.
+
+import childProcess from 'node:child_process';
+import path from 'node:path';
+
+import {fail} from './process.mts';
+
+// The tests app, which Metro serves.
+const APP_DIR = path.resolve(import.meta.dirname, '..');
+// Where Metro serves development scenarios, apart from the default port.
+export const METRO_PORT = 48081;
+const METRO_TIMEOUT_MS = 120_000;
+
+// Sends Metro's reload to the apps connected to it, as its terminal does.
+export function sendMetroReload(): void {
+  const socket = new WebSocket(`ws://localhost:${METRO_PORT}/message`);
+  socket.onopen = () => {
+    socket.send(JSON.stringify({version: 2, method: 'reload'}));
+    socket.close();
+  };
+}
+
+// Starts Metro for the development scenarios, and waits until it serves
+// the bundle, which it builds once.
+export async function startMetro(): Promise<childProcess.ChildProcess> {
+  const metro = childProcess.spawn(
+    'pnpm',
+    ['exec', 'react-native', 'start', '--port', String(METRO_PORT), '--no-interactive'],
+    {cwd: APP_DIR, stdio: 'ignore', detached: true},
+  );
+  // pnpm runs Metro in a process of its own, which goes with the group.
+  const kill = metro.kill.bind(metro);
+  metro.kill = () => {
+    if (metro.pid != null) {
+      process.kill(-metro.pid, 'SIGTERM');
+    }
+    return kill();
+  };
+  const bundleUrl =
+    `http://localhost:${METRO_PORT}/index.bundle` + '?platform=gtk&dev=true&minify=false';
+  const deadline = Date.now() + METRO_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(bundleUrl);
+      if (response.ok) {
+        await response.arrayBuffer();
+        return metro;
+      }
+    } catch {
+      // Not listening yet.
+    }
+    await new Promise(resolve => setTimeout(resolve, 500));
+  }
+  metro.kill();
+  fail(`Metro did not serve the bundle on port ${METRO_PORT}`);
+}

@@ -27,7 +27,7 @@ React Native itself with a pull request to React Native.
 A change is complete with:
 
 - **A test.** Each feature has a screen in `apps/tests/screens`, or extends one, and scenarios
-  for its input in `run.mts`. Look at every new or changed reference before committing it.
+  for its input in `apps/tests/scenarios.mts`. Look at every new or changed reference before committing it.
 - **Its documentation.** Document what is specific to GTK, and link to reactnative.dev for
   React Native's shared API. `apps/website/src/data/support.json` lists what works.
 - **Checks.** The tests pass, `pnpm typecheck` passes, and the code is formatted.

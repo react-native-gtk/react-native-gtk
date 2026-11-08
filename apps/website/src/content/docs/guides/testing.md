@@ -6,14 +6,15 @@ description: Check what the host renders, and how it responds to input.
 `apps/tests` holds the host's screenshot tests, in two apps, built from their `gtk/` projects
 as any app is: the tests app, which links the tests' native package, and, in
 `apps/tests/adwaita`, the tests' Adwaita app, which links the Adwaita package, with the Adwaita
-screens and some of the tests app's. Each screen is an app the executable runs by name; each scenario runs a screen, simulates input, and compares a screenshot
-with its reference. An accessibility scenario (`accessibility`) also compares the
+screens and some of the tests app's. Each screen is an app the executable runs by name; each
+scenario, in `apps/tests/scenarios.mts`, runs a screen, simulates input, and compares a
+screenshot with its reference. The harness that runs them is in `apps/tests/harness`. An accessibility scenario (`accessibility`) also compares the
 accessibility tree, as assistive technologies read it, with its reference, a text file.
 
 ```sh
 pnpm test:host                          # every scenario
 pnpm test:host text-input hover         # some of them
-pnpm test:host --update                 # new references, after an intended change
+pnpm test:host --update                 # new references for those that differ, after an intended change
 pnpm test:host --jobs=1                 # one scenario at a time
 ```
 
@@ -49,8 +50,10 @@ spinner turns, a scenario leaves out of its comparison (`moving`), as rectangles
 shows what lays it out around them, such as an outline.
 
 A failed scenario leaves its screenshot, a diff image with the differing pixels in red, its
-accessibility tree, and the host's log in `apps/tests/build/results/`. Look at every new or changed reference before
-committing it: a reference that shows a bug makes the bug the expected result.
+accessibility tree, and the host's log in `apps/tests/build/results/`. With `--update`, a
+scenario whose screenshot or tree is new, or differs from its reference, makes it the reference
+instead, and the others' references stay as they are. Look at every new or changed reference
+before committing it: a reference that shows a bug makes the bug the expected result.
 
 ## Benchmarks
 
