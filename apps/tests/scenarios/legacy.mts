@@ -42,21 +42,6 @@ const SPINNERS: [number, number, number, number][] = [
 
 // Coordinates are documented in each screen.
 export const LEGACY_SCENARIOS: Scenario[] = [
-  // Real GtkMenuButtons, as GTK's own theme styles them, with the main menu
-  // open.
-  {
-    name: 'menu-button-gtk',
-    screen: 'MenuButtons',
-    input: click(759, 41),
-    expectedErrors: POPUP_ERRORS,
-  },
-  // A context menu, as GTK's own theme styles it, open at the pointer.
-  {
-    name: 'context-menu-gtk',
-    screen: 'ContextMenus',
-    input: [...rightClick(...RECEIVED_MESSAGE), 'wait 500'],
-    expectedErrors: POPUP_ERRORS,
-  },
   // A toolbar view: a header bar, the content at the size GTK gives it, and
   // a bottom bar, hidden from assistive technologies, which stays hidden
   // once the press makes the toolbar view a landmark.
@@ -420,112 +405,6 @@ export const LEGACY_SCENARIOS: Scenario[] = [
     name: 'router-start',
     screen: 'RouterStart',
     app: 'adwaita',
-  },
-  // Real GtkMenuButtons, as libadwaita styles them: closed; a person opening
-  // the main menu; choosing an item, which closes it; checking the check mark
-  // and opening the menu again; opening the submenu; and F10, which opens the
-  // main menu, then the keys, which choose its second item.
-  {name: 'menu-button', screen: 'MenuButtons', app: 'adwaita', accessibility: true},
-  {
-    name: 'menu-button-open',
-    screen: 'MenuButtons',
-    app: 'adwaita',
-    input: click(...MAIN_MENU),
-    expectedErrors: POPUP_ERRORS,
-  },
-  {
-    name: 'menu-button-choose',
-    screen: 'MenuButtons',
-    app: 'adwaita',
-    expectedErrors: POPUP_ERRORS,
-    input: [...click(...MAIN_MENU), 'wait 500', ...click(MENU_X, MENU_ITEM_Y[0])],
-  },
-  {
-    name: 'menu-button-check',
-    screen: 'MenuButtons',
-    app: 'adwaita',
-    expectedErrors: POPUP_ERRORS,
-    input: [
-      ...click(...MAIN_MENU),
-      'wait 500',
-      ...click(MENU_X, MENU_ITEM_Y[3]),
-      'wait 500',
-      ...click(...MAIN_MENU),
-    ],
-  },
-  {
-    name: 'menu-button-submenu',
-    screen: 'MenuButtons',
-    app: 'adwaita',
-    expectedErrors: POPUP_ERRORS,
-    input: [...click(...MAIN_MENU), 'wait 500', ...click(MENU_X, MENU_ITEM_Y[4])],
-  },
-  {
-    name: 'menu-button-keys',
-    screen: 'MenuButtons',
-    app: 'adwaita',
-    expectedErrors: POPUP_ERRORS,
-    input: [...keys('F10'), 'wait 500', ...keys('Down', 'Return')],
-  },
-  // Context menus, as libadwaita styles them: closed; a person's right click,
-  // which opens one at the pointer; choosing an item, which closes it; the
-  // submenu; a click, which presses the message rather than opening its menu;
-  // a finger's long press, which opens the menu without pressing, then its tap
-  // on an item; and the Menu key while the focus is in the message, which
-  // opens the menu below it, then the keys, which move to its third item.
-  {name: 'context-menu', screen: 'ContextMenus', app: 'adwaita', accessibility: true},
-  {
-    name: 'context-menu-open',
-    screen: 'ContextMenus',
-    app: 'adwaita',
-    input: [...rightClick(...RECEIVED_MESSAGE), 'wait 500'],
-    expectedErrors: POPUP_ERRORS,
-  },
-  {
-    name: 'context-menu-choose',
-    screen: 'ContextMenus',
-    app: 'adwaita',
-    expectedErrors: POPUP_ERRORS,
-    input: [
-      ...rightClick(...RECEIVED_MESSAGE),
-      'wait 500',
-      ...click(RECEIVED_MENU_X, RECEIVED_MENU_ITEM_Y[0]),
-    ],
-  },
-  {
-    name: 'context-menu-submenu',
-    screen: 'ContextMenus',
-    app: 'adwaita',
-    expectedErrors: POPUP_ERRORS,
-    input: [
-      ...rightClick(...RECEIVED_MESSAGE),
-      'wait 500',
-      ...click(RECEIVED_MENU_X, RECEIVED_MENU_ITEM_Y[2]),
-    ],
-  },
-  {
-    name: 'context-menu-press',
-    screen: 'ContextMenus',
-    app: 'adwaita',
-    input: click(...SENT_MESSAGE),
-  },
-  {
-    name: 'context-menu-long-press',
-    screen: 'ContextMenus',
-    app: 'adwaita',
-    expectedErrors: POPUP_ERRORS,
-    input: [
-      ...longPress(...SENT_MESSAGE, 1000),
-      'wait 500',
-      ...tap(SENT_MENU_X, SENT_MENU_ITEM_Y[1]),
-    ],
-  },
-  {
-    name: 'context-menu-keys',
-    screen: 'ContextMenus',
-    app: 'adwaita',
-    expectedErrors: POPUP_ERRORS,
-    input: [...keys('Tab', 'Menu'), 'wait 500', ...keys('Down', 'Down')],
   },
   // Action rows, light and dark, with the pointer away from the rows.
   {

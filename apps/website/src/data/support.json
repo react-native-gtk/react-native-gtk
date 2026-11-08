@@ -62,13 +62,13 @@
     "name": "MenuButton",
     "status": "supported",
     "notes": "`@react-native-gtk/gtk/menu-button`: a real GtkMenuButton with GTK's popover menu, in sections, with check marks, submenus and disabled items; primary for the window's main menu, which F10 opens. Items have no keyboard shortcuts yet",
-    "screenshot": "menu-button-check"
+    "screenshot": "menu-buttons-check"
   },
   {
     "name": "ContextMenu",
     "status": "supported",
     "notes": "`@react-native-gtk/gtk/context-menu`: a view whose menu, MenuButton's, opens in GTK's popover menu at the pointer on a right click or a long press, and below the view on the Menu key or Shift+F10",
-    "screenshot": "context-menu-open"
+    "screenshot": "context-menus-open-adwaita"
   },
   {
     "name": "ListBox and ListBoxFlatList",
