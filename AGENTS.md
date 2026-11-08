@@ -113,7 +113,7 @@ use.
 
 1. Build the host (`pnpm build:host`), and run `pnpm typecheck`.
 2. Give each feature a screen in `apps/tests/screens` (`apps/tests/adwaita/screens` for the
-   Adwaita package's), or extend one, with scenarios for its input in `apps/tests/scenarios`: real input (steps) for what GTK handles itself, such as scrolling, dragging and keys, and for clicks inside a new GTK widget, as simulated ones skip GTK's event handling. Lay screens out at fixed positions, with the coordinates in
+   Adwaita package's), or extend one, with scenarios for its input in `apps/tests/scenarios`: real input (steps). Lay screens out at fixed positions, with the coordinates in
    the screen's comment. A scenario lists the errors it causes in `expectedErrors`.
 3. Run `pnpm test:host`. Look at every new or changed reference before committing it: a
    reference that shows a bug makes the bug the expected result. Regenerate references
@@ -147,4 +147,4 @@ To upgrade React Native, follow `guides/contributing.md`.
 | `pnpm docs:dev` / `pnpm docs:build` | Preview the website, or build it |
 | `pnpm drive start -- ./build/host/playground/bin/Playground`, then `pnpm drive screenshot \| tree \| click <x> <y> \| type <text> \| key <keys> \| logs \| stop` | Run an app on a headless desktop and drive it with real input, a command at a time, while Fast Refresh applies edits. Use it to check a change in the running app (`guides/testing.md`); `pnpm test:driver` tests it |
 | `RNGTK_SCREENSHOT=out.png [RNGTK_SCREENSHOT_DELAY=<ms>] ./build/host/playground/bin/Playground …` | Save the window to a PNG, then quit. Use it to check rendering |
-| `RNGTK_RESIZE=<width>,<height>[;…] RNGTK_TYPE=<text> RNGTK_HOVER=<x>,<y>[;…] RNGTK_CLICK=<x>,<y>[,<ms>[,<button>]][;…] RNGTK_FOCUS=<next\|previous\|activate>[;…]` | Simulate resizing the window, then typing, hovering, clicking and focus moves, in development builds. Use it to check input and layout (`guides/testing.md`) |
+| `RNGTK_RESIZE=<width>,<height>[;…]` | Resize the window to those sizes, in development builds. Use it to check layout (`guides/testing.md`); use the driver for input |

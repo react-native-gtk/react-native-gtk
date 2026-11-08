@@ -174,12 +174,8 @@ class DebugDevSupportManager final
   }
 
   void onAppLoaded(ReactSurface& surface) override {
-    // Once the app runs, which input and screenshots are for.
-    startDevelopmentAids(
-        window_.window(),
-        surface.view(),
-        surface.touchHandler(),
-        surface.pointerHandler());
+    // Once the app runs, which resizes and screenshots are for.
+    startDevelopmentAids(window_.window(), surface.view());
   }
 
  private:

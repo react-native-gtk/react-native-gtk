@@ -112,9 +112,7 @@ the cases are Expo Router's, whose behaviour the router follows.
 
 A scenario's steps send a person's mouse, keyboard and finger, so a test covers what GTK itself
 does with them: the wheel scrolling a `ScrollView`, Tab moving the focus, a drag selecting text, a
-long press opening a context menu. The development aids below call the host's handlers themselves,
-and do not: a widget that consumes a press on its way to them passes a simulated click and fails a
-person's.
+long press opening a context menu.
 
 ```ts
 ...screen('ScrollView', {}, {
@@ -174,27 +172,15 @@ driver's Weston module from the repository's build. `pnpm test:driver` tests it 
 
 ## Development aids
 
-The host simulates input from environment variables, which help when checking a change by hand.
-The scenarios use real input instead; the `development-aids` scenarios keep the aids working, as
-each draws what the same real input does, and windowed scenarios resize with `RNGTK_RESIZE`
-(`resize`). Only development (Debug) builds have them, as Android and iOS keep
-their development tools to debug builds; a release build ignores the variables. Once the
-app has drawn its first views, they resize the window, then type, then hover, then click, then
-move the focus:
+The host resizes its window and saves its screenshots and accessibility trees from environment
+variables, which the driver and the screenshot tests run it with; windowed scenarios resize with
+`RNGTK_RESIZE` (`resize`). Input comes from the driver, as real input. Only development (Debug)
+builds have them, as Android and iOS keep their development tools to debug builds; a release
+build ignores the variables. Once the app has drawn its first views:
 
 - `RNGTK_RESIZE=<width>,<height>[;…]` resizes the window to those sizes, its title bar
   included, as the user would, down to its minimum size. A compositor that shows windows full
   screen, such as Weston's kiosk shell, keeps their size.
-- `RNGTK_TYPE=<text>` types into the focused text input; a newline presses Return.
-- `RNGTK_HOVER=<x>,<y>[;…]` moves the pointer through those points.
-- `RNGTK_CLICK=<x>,<y>[,<milliseconds>[,<button>]][;…]` clicks those points with the mouse,
-  with GDK's button number (1, the primary, by default; 3 is the secondary). A GTK widget there
-  that activates, such as a Switch's or a header bar's back button, is activated instead. While a dialog is open, such as an alert's, a
-  click activates its button at that point of the dialog.
-- `RNGTK_FOCUS=<next|previous|activate|escape>[;…]` moves the keyboard focus as Tab and
-  Shift+Tab do, activates the focused view or widget as Return does, or presses Escape, which
-  runs the Escape shortcut of the focused widget or its nearest ancestor that has one, such as
-  a modal's.
 - `RNGTK_SCREENSHOT=<file.png>` saves the window's content on its background, as it shows,
   without its title bar, with the popovers open over it, such as a menu, or the open dialog,
   then quits.

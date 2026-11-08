@@ -51,9 +51,6 @@ export type Scenario = {
   // What the host must log by its end, such as what a package does as the app
   // ends: text in a line.
   expectedLog?: string[];
-  // More of the host's environment, such as the development aids'
-  // variables (DevelopmentAids.h).
-  environment?: Record<string, string>;
   // What the screen draws differently each run whatever the desktop's
   // settings, as a spinner turns, which the comparison leaves out: rectangles,
   // as [x, y, width, height].

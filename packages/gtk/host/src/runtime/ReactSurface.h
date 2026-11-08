@@ -36,12 +36,6 @@ class ReactSurface : public WindowState::Observer {
   GtkWidget* view() const {
     return view_;
   }
-  SurfaceTouchHandler& touchHandler() {
-    return *touchHandler_;
-  }
-  SurfacePointerHandler& pointerHandler() {
-    return *pointerHandler_;
-  }
 
   // The React host the surface runs on.
   void attach(std::weak_ptr<ReactHost> reactHost);

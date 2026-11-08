@@ -95,8 +95,7 @@ widgets in views keep their ring: a `Switch`'s and a `TextInput`'s editor show t
 
 ## Testing
 
-`RNGTK_FOCUS`, a development aid, moves the focus as Tab and Shift+Tab do, activates the
-focused widget as Return does, and presses Escape. The `Focus` screen lists the focus and blur
+The scenarios press Tab, Shift+Tab, Return and Escape as a person does, with real input. The `Focus` screen lists the focus and blur
 events of focusable views, written in another order than they are placed, with a view that is
 not focusable, which a button gives the focus of assistive technologies, and a `Pressable`
 that counts its presses, and keeps the focus as it becomes a link. The `Modal` screen keeps the focus in

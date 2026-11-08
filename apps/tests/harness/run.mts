@@ -303,7 +303,6 @@ async function runHostOn(
   const trees = steps.some(step => step.startsWith('tree '));
   const env: Record<string, string> = {
     ...desktop.env,
-    ...scenario.environment,
     WAYLAND_DISPLAY: waylandDisplay,
     ...captureEnv({
       screenshot: captures.screenshot,
