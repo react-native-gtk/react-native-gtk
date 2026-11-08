@@ -1,9 +1,9 @@
 /*
  * The driver's Weston module: a seat with a mouse, a keyboard and
  * a touchscreen, which a client drives with lines on the Unix socket
- * RNGTK_INPUT_SOCKET names, and answers each with "ok", or "error" for a
- * command it does not know. What it sends reaches the app as a person's input
- * does, over Wayland, through GDK and GTK's event controllers.
+ * RNGTK_INPUT_SOCKET names, and answers each with "ok", or "error" and why
+ * for one it does not know or cannot run. What it sends reaches the app as a
+ * person's input does, over Wayland, through GDK and GTK's event controllers.
  *
  *   move <x> <y>             moves the pointer there
  *   button <code> <0|1>      releases or presses a button (linux/input-event-codes.h)
@@ -12,6 +12,11 @@
  *   touch down <x> <y>       puts a finger down there
  *   touch move <x> <y>       moves it there
  *   touch up                 lifts it
+ *   resize <width> <height>  resizes the window that has the keyboard focus to
+ *                            that size, its title bar included, as dragging
+ *                            its edge does, within its minimum and maximum
+ *                            sizes; not one that fills the screen, as the
+ *                            kiosk shell shows windows
  *   focus <pid>              answers once the keyboard focus is on a surface
  *                            of that process, or of one it started, with the
  *                            pid of the surface's: "ok <pid>"
@@ -23,6 +28,7 @@
 
 #define _GNU_SOURCE
 
+#include <libweston/desktop.h>
 #include <libweston/libweston.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -102,6 +108,8 @@ struct test_input {
   bool waiting_focus_move;
   const struct weston_surface* focus_known;
   struct wl_listener keyboard_focus_listener;
+  /* Why the last command was refused. */
+  const char* refusal;
 };
 
 static void now(struct timespec* time) {
@@ -160,12 +168,45 @@ static bool has_focus(struct test_input* input, pid_t pid) {
   return false;
 }
 
+/* Clamps `size` between `min` and `max`, either 0 for no bound. */
+static int32_t clamp_size(int32_t size, int32_t min, int32_t max) {
+  if (max > 0 && size > max) {
+    size = max;
+  }
+  return size < min ? min : size;
+}
+
+/* Resizes the window that has the keyboard focus, as the desktop shell does
+ * while its edge is dragged: a configure of that size, within the sizes the
+ * window allows, which the window draws at. Returns why it could not, or
+ * NULL. */
+static const char* resize(struct test_input* input, int width, int height) {
+  struct weston_surface* focus = input->seat.keyboard_state->focus;
+  if (focus == NULL || !weston_surface_is_desktop_surface(focus)) {
+    return "no window has the keyboard focus";
+  }
+  struct weston_desktop_surface* window =
+      weston_surface_get_desktop_surface(focus);
+  if (weston_desktop_surface_get_fullscreen(window) ||
+      weston_desktop_surface_get_maximized(window)) {
+    return "the window fills the screen, as the kiosk shell shows it";
+  }
+  const struct weston_size min = weston_desktop_surface_get_min_size(window);
+  const struct weston_size max = weston_desktop_surface_get_max_size(window);
+  weston_desktop_surface_set_size(
+      window,
+      clamp_size(width, min.width, max.width),
+      clamp_size(height, min.height, max.height));
+  return NULL;
+}
+
 /* What running a command did. */
 enum command_result {
   COMMAND_DONE,
   /* A `focus` or `focus-moved` command, which answers later. */
   COMMAND_WAITS,
-  COMMAND_UNKNOWN,
+  /* A command it does not know, or could not run, with why in `refusal`. */
+  COMMAND_REFUSED,
 };
 
 /* Runs the command on `line`. */
@@ -212,6 +253,11 @@ static enum command_result run_command(struct test_input* input, const char* lin
     touch(input, &time, WL_TOUCH_MOTION, x, y);
   } else if (strcmp(line, "touch up") == 0) {
     touch(input, &time, WL_TOUCH_UP, 0, 0);
+  } else if (sscanf(line, "resize %d %d", &x, &y) == 2) {
+    input->refusal = resize(input, x, y);
+    if (input->refusal != NULL) {
+      return COMMAND_REFUSED;
+    }
   } else if (strcmp(line, "focus-moved") == 0) {
     const struct weston_surface* focus = seat->keyboard_state->focus;
     if (focus == NULL || focus == input->focus_known) {
@@ -225,7 +271,8 @@ static enum command_result run_command(struct test_input* input, const char* lin
       return COMMAND_WAITS;
     }
   } else {
-    return COMMAND_UNKNOWN;
+    input->refusal = "there is no such command";
+    return COMMAND_REFUSED;
   }
   return COMMAND_DONE;
 }
@@ -238,13 +285,14 @@ static void close_client(struct test_input* input) {
   }
 }
 
-/* Answers the command that ran, or "error" for one it does not know. */
-static void answer(struct test_input* input, bool known) {
-  char line[32];
-  int length = !known ? snprintf(line, sizeof(line), "error\n")
-               : input->focused_pid != 0
-                   ? snprintf(line, sizeof(line), "ok %d\n", (int)input->focused_pid)
-                   : snprintf(line, sizeof(line), "ok\n");
+/* Answers the command that ran, or "error" and why for one it refused. */
+static void answer(struct test_input* input, bool done) {
+  char line[128];
+  int length =
+      !done ? snprintf(line, sizeof(line), "error %s\n", input->refusal)
+      : input->focused_pid != 0
+          ? snprintf(line, sizeof(line), "ok %d\n", (int)input->focused_pid)
+          : snprintf(line, sizeof(line), "ok\n");
   input->focused_pid = 0;
   if (write(input->client_fd, line, (size_t)length) != length) {
     weston_log("rngtk-test-input: could not answer\n");

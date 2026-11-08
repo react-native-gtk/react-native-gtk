@@ -310,9 +310,6 @@ async function runHostOn(
       accessibilityBus: desktop.accessibilityBus,
     }),
   };
-  if (scenario.resize != null) {
-    env.RNGTK_RESIZE = scenario.resize;
-  }
   if (scenario.languages != null) {
     env.LANGUAGE = scenario.languages;
   }

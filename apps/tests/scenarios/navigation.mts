@@ -2,7 +2,7 @@
 // stacks, view stacks, tabs and sidebars, with a person's clicks and keys.
 // Coordinates are documented in each screen, or here.
 
-import {click, keys} from '@react-native-gtk/driver';
+import {click, keys, resize} from '@react-native-gtk/driver';
 import {screen} from '../harness/scenario.mts';
 
 // The back button of a navigation view's page.
@@ -115,8 +115,8 @@ export const NAVIGATION_SCENARIOS = [
       // window where it likes, which keys don't mind.
       collapsed: {
         windowed: true,
-        resize: '360,500',
         steps: [
+          ...resize(360, 500),
           'screenshot',
           ...keys('Tab', 'Down', 'Return'),
           'screenshot sidebar-collapsed-pick',
@@ -124,7 +124,7 @@ export const NAVIGATION_SCENARIOS = [
           'screenshot sidebar-collapsed-back',
         ],
       },
-      'collapsed-focused': {windowed: true, resize: '360,500', steps: keys('Tab', 'Return')},
+      'collapsed-focused': {windowed: true, steps: [...resize(360, 500), ...keys('Tab', 'Return')]},
     },
   ),
   // A view switcher sidebar with what it shows above and below its rows, and
@@ -144,6 +144,6 @@ export const NAVIGATION_SCENARIOS = [
   ...screen(
     'SidebarWidth',
     {app: 'adwaita'},
-    {'': [], minimum: {windowed: true, resize: '600,500', steps: []}},
+    {'': [], minimum: {windowed: true, steps: resize(600, 500)}},
   ),
 ];

@@ -31,6 +31,7 @@ export {
   drag,
   keys,
   longPress,
+  resize,
   rightClick,
   tap,
   text,

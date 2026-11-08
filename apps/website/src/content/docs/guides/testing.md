@@ -31,8 +31,9 @@ keyboard and a touchscreen, as a person's desktop does, so the window has the ke
 the pointer starts in the screen's top left corner. The development scenarios
 then run one at a time, with nothing else running. Weston's kiosk shell shows the window full
 screen, 800 by 600, without its title bar; a windowed scenario (`windowed`) runs under its
-desktop shell instead, where the window takes its own size, with its title bar, and can
-resize it (`resize`). A scenario can set the desktop's text
+desktop shell instead, where the window takes its own size, with its title bar, and its steps
+can resize it (`resize(width, height)`), as dragging its edge does, down to its minimum size.
+A scenario can set the desktop's text
 scaling (`textScale`) and color scheme (`colorScheme`), which libadwaita takes from
 `ADW_DEBUG_COLOR_SCHEME` rather than from GTK's settings, and run a screen of the Adwaita app
 (`app: 'adwaita'`). A development scenario (`dev`) runs from Metro, which
@@ -112,7 +113,7 @@ the cases are Expo Router's, whose behaviour the router follows.
 
 A scenario's steps send a person's mouse, keyboard and finger, so a test covers what GTK itself
 does with them: the wheel scrolling a `ScrollView`, Tab moving the focus, a drag selecting text, a
-long press opening a context menu.
+long press opening a context menu, a window resized laying the app out again.
 
 ```ts
 ...screen('ScrollView', {}, {
@@ -126,7 +127,8 @@ each case, named after the screen and the case, with the settings they share, su
 (`app: 'adwaita'`) and the errors they cause, and `before`, the steps each starts with.
 
 The steps start once the window has the keyboard focus and has drawn React's first views.
-`click`, `rightClick`, `drag`, `wheel`, `keys`, `tap` and `longPress` make the input commands,
+`click`, `rightClick`, `drag`, `wheel`, `keys`, `tap`, `longPress` and, in a windowed scenario,
+`resize` make the input commands,
 and `'wait <ms>'` waits between them, for what takes time, such as a long press. `'until <text>'`
 waits for the app to log the text, as a screen does once its list has rendered, and `FOCUS_MOVED`
 for the keyboard focus to move to another window, as an alert's opens or closes.
@@ -172,15 +174,12 @@ driver's Weston module from the repository's build. `pnpm test:driver` tests it 
 
 ## Development aids
 
-The host resizes its window and saves its screenshots and accessibility trees from environment
-variables, which the driver and the screenshot tests run it with; windowed scenarios resize with
-`RNGTK_RESIZE` (`resize`). Input comes from the driver, as real input. Only development (Debug)
-builds have them, as Android and iOS keep their development tools to debug builds; a release
-build ignores the variables. Once the app has drawn its first views:
+The host saves its screenshots and accessibility trees from environment variables, which the
+driver and the screenshot tests run it with. Input, and resizing the window, come from the
+driver, as a person's do. Only development (Debug) builds have them, as Android and iOS keep their
+development tools to debug builds; a release build ignores the variables. Once the app has drawn
+its first views:
 
-- `RNGTK_RESIZE=<width>,<height>[;…]` resizes the window to those sizes, its title bar
-  included, as the user would, down to its minimum size. A compositor that shows windows full
-  screen, such as Weston's kiosk shell, keeps their size.
 - `RNGTK_SCREENSHOT=<file.png>` saves the window's content on its background, as it shows,
   without its title bar, with the popovers open over it, such as a menu, or the open dialog,
   then quits.

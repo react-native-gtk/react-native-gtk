@@ -28,11 +28,9 @@ export type Scenario = {
   // The desktop's color scheme.
   colorScheme?: 'light' | 'dark';
   // Runs the window at its own size, under Weston's desktop shell, rather
-  // than full screen, as the kiosk shell shows it, with its title bar.
+  // than full screen, as the kiosk shell shows it, with its title bar, which
+  // its steps can resize (resize()).
   windowed?: true;
-  // Resizes the window to these sizes, one after the other, before its
-  // steps: <width>,<height>[;...] (RNGTK_RESIZE). Needs windowed.
-  resize?: string;
   // The app whose screen it runs: this one, or the Adwaita tests' app.
   app?: 'adwaita';
   // Runs from Metro, as in development, with what React Native shows then.

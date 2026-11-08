@@ -5,8 +5,6 @@
 
 #include "devsupport/AccessibilityTree.h"
 
-#include <algorithm>
-#include <cstdio>
 #include <cstdlib>
 #include <functional>
 #include <iostream>
@@ -19,56 +17,11 @@ namespace rngtk {
 
 namespace {
 
-constexpr guint kResizeDelayMs = 400;
-constexpr guint kTimeBetweenResizesMs = 500;
 constexpr guint kScreenshotDelayMs = 1000;
-constexpr guint kSettleTimeMs = 600;
 constexpr guint kScreenshotRetryMs = 100;
 
 // What RNGTK_ACCESSIBILITY_TREE reads, from the start, for the announcements.
 std::unique_ptr<AccessibilityTree> accessibilityTree;
-
-void runAfter(guint delayMs, std::function<void()> task) {
-  using Task = std::function<void()>;
-  g_timeout_add_full(
-      G_PRIORITY_DEFAULT,
-      delayMs,
-      [](gpointer data) -> gboolean {
-        (*static_cast<Task*>(data))();
-        return G_SOURCE_REMOVE;
-      },
-      new Task(std::move(task)),
-      [](gpointer data) { delete static_cast<Task*>(data); });
-}
-
-// Starts resizing `start` milliseconds after the surface first draws. Returns
-// when the last resize happens.
-guint scheduleResizes(
-    GtkWindow* window,
-    const std::string& sizes,
-    guint start) {
-  guint time = start;
-  size_t position = 0;
-  while (position < sizes.size()) {
-    const size_t separator = std::min(sizes.find(';', position), sizes.size());
-    const std::string text = sizes.substr(position, separator - position);
-    position = separator + 1;
-    int width = 0;
-    int height = 0;
-    if (std::sscanf(text.c_str(), "%d,%d", &width, &height) != 2) {
-      std::cerr << "Sizes in RNGTK_RESIZE must be <width>,<height>, not "
-                << text << '\n';
-      continue;
-    }
-    // A shown window takes its new default size, as the user resizing it
-    // would, down to its minimum size.
-    runAfter(time, [window, width, height] {
-      gtk_window_set_default_size(window, width, height);
-    });
-    time += kTimeBetweenResizesMs;
-  }
-  return time - kTimeBetweenResizesMs;
-}
 
 // The dialog open over `window`, such as an alert's, or null.
 GtkWindow* openDialog(GtkWindow* window) {
@@ -364,34 +317,18 @@ void whenFirstDrawn(GtkWidget* surfaceView, std::function<void()> drawn) {
       watch);
 }
 
-// Starts the resizes the environment asks for, and the screenshot timer,
-// counting from now.
-void scheduleAids(GtkWindow* window, GtkWidget* surfaceView) {
-  guint lastResize = 0;
-  if (const char* sizes = g_getenv("RNGTK_RESIZE")) {
-    lastResize = scheduleResizes(window, sizes, kResizeDelayMs);
-  }
+// Starts the screenshot timer the environment asks for, counting from now, or
+// says the app is ready for what drives it.
+void scheduleAids(GtkWidget* surfaceView) {
   if (g_getenv("RNGTK_SCREENSHOT_ON_SIGNAL") != nullptr) {
-    // What drives the app takes its screenshots from now on, or once the
-    // window has settled at the size of its last resize.
-    const auto ready = [] {
-      std::cerr << "RNGTK_SCREENSHOT_ON_SIGNAL: ready\n";
-    };
-    if (lastResize == 0) {
-      ready();
-    } else {
-      runAfter(lastResize + kSettleTimeMs, [surfaceView, ready] {
-        afterNextFrame(surfaceView, ready);
-      });
-    }
+    std::cerr << "RNGTK_SCREENSHOT_ON_SIGNAL: ready\n";
   } else if (
       g_getenv("RNGTK_SCREENSHOT") != nullptr ||
       g_getenv("RNGTK_ACCESSIBILITY_TREE") != nullptr) {
     const char* delay = g_getenv("RNGTK_SCREENSHOT_DELAY");
     g_timeout_add(
-        delay != nullptr
-            ? static_cast<guint>(std::strtoul(delay, nullptr, 10))
-            : std::max(kScreenshotDelayMs, lastResize + kSettleTimeMs),
+        delay != nullptr ? static_cast<guint>(std::strtoul(delay, nullptr, 10))
+                         : kScreenshotDelayMs,
         finish,
         surfaceView);
   }
@@ -399,7 +336,7 @@ void scheduleAids(GtkWindow* window, GtkWidget* surfaceView) {
 
 } // namespace
 
-void startDevelopmentAids(GtkWindow* window, GtkWidget* surfaceView) {
+void startDevelopmentAids(GtkWidget* surfaceView) {
   if (g_getenv("RNGTK_ACCESSIBILITY_TREE") != nullptr) {
     accessibilityTree = std::make_unique<AccessibilityTree>();
   }
@@ -416,9 +353,7 @@ void startDevelopmentAids(GtkWindow* window, GtkWidget* surfaceView) {
         },
         surfaceView);
   }
-  whenFirstDrawn(surfaceView, [window, surfaceView] {
-    scheduleAids(window, surfaceView);
-  });
+  whenFirstDrawn(surfaceView, [surfaceView] { scheduleAids(surfaceView); });
 }
 
 } // namespace rngtk

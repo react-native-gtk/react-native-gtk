@@ -4,7 +4,7 @@
 // cases that run in both end in -gtk and -adwaita. Coordinates are
 // documented in each screen.
 
-import {click} from '@react-native-gtk/driver';
+import {click, resize} from '@react-native-gtk/driver';
 import {screen} from '../harness/scenario.mts';
 
 export const DESKTOP_SCENARIOS = [
@@ -15,11 +15,11 @@ export const DESKTOP_SCENARIOS = [
       '': [],
       'large-text': {textScale: 1.25, steps: []},
       // The window resized, which lays the surface out at its new size.
-      resized: {windowed: true, resize: '500,400', steps: []},
+      resized: {windowed: true, steps: resize(500, 400)},
       // The window at the size the app's app.json opens it at, then resized
       // below the minimum size it gives, which it stops at.
       'app-size': {windowed: true, steps: []},
-      'minimum-size': {windowed: true, resize: '200,150', steps: []},
+      'minimum-size': {windowed: true, steps: resize(200, 150)},
     },
   ),
   ...screen(
@@ -113,19 +113,32 @@ export const DESKTOP_SCENARIOS = [
   ...screen(
     'PlacedViews',
     {app: 'adwaita', before: ['until Placed views: measured']},
-    {'': [], resized: {windowed: true, resize: '500,400', steps: []}},
+    {'': [], resized: {windowed: true, steps: resize(500, 400)}},
   ),
-  // GTK sizing twelve views inside one another while the window resizes and
-  // JavaScript commits as fast as it can.
+  // GTK sizing twelve views inside one another while the window resizes, every
+  // half second, and JavaScript commits as fast as it can, for longer than the
+  // screen churns.
   ...screen(
     'LayoutChurn',
     {app: 'adwaita'},
     {
       '': {
         windowed: true,
-        resize:
-          '700,500;640,420;760,520;600,400;720,480;660,440;780,540;620,410;740,500;680,450;800,600',
-        steps: [],
+        steps: (
+          [
+            [700, 500],
+            [640, 420],
+            [760, 520],
+            [600, 400],
+            [720, 480],
+            [660, 440],
+            [780, 540],
+            [620, 410],
+            [740, 500],
+            [680, 450],
+            [800, 600],
+          ] as const
+        ).flatMap(([width, height]) => [...resize(width, height), 'wait 500']),
       },
     },
   ),

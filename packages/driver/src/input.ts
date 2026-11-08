@@ -1,7 +1,7 @@
 /**
  * Real input: the commands the driver's Weston module (weston-input/) turns
- * into a person's mouse, keyboard and finger, the helpers that make them, and
- * what sends them.
+ * into a person's mouse, keyboard and finger, and their resizing of the
+ * window, the helpers that make them, and what sends them.
  */
 
 import net from 'node:net';
@@ -139,6 +139,13 @@ export const wheel = (x: number, y: number, steps: number): string[] => [
   ...Array.from({length: Math.abs(steps)}, () => `scroll ${Math.sign(steps)}`),
 ];
 
+/**
+ * Resizes the window that has the keyboard focus, its title bar included, as
+ * dragging its edge does, down to its minimum size. Only the desktop shell's
+ * windows resize: the kiosk shell shows them full screen.
+ */
+export const resize = (width: number, height: number): string[] => [`resize ${width} ${height}`];
+
 /** A key's code, by its name in KEY_CODES. */
 function keyCode(name: string): number {
   const code = KEY_CODES.get(name);
@@ -216,8 +223,8 @@ export class InputClient {
 
   /**
    * Sends a command, and resolves to the module's answer once it has run it,
-   * or rejects if the module does not know it, or has not answered in
-   * `timeoutMs`.
+   * or rejects with why if the module does not know it or could not run it,
+   * or has not answered in `timeoutMs`.
    */
   send(
     command: string,
@@ -230,8 +237,8 @@ export class InputClient {
       );
       this.#answers.push(answer => {
         clearTimeout(timer);
-        if (answer === 'error') {
-          reject(new Error(`there is no input command "${command}"`));
+        if (answer === 'error' || answer.startsWith('error ')) {
+          reject(new Error(`${command}: ${answer.slice('error '.length)}`));
         } else {
           resolve(answer);
         }
