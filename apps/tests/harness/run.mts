@@ -263,6 +263,7 @@ async function runHost(
     await input.send('move 0 0');
     return await runHostOn(scenario, buildDir, environment, display.waylandDisplay, input, logPath);
   } finally {
+    await input.releaseAll();
     input.close();
   }
 }

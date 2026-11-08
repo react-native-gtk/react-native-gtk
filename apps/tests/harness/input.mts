@@ -62,8 +62,8 @@ export const drag = (from: [number, number], to: [number, number], steps = 5): s
   ...Array.from(
     {length: steps},
     (_, step) =>
-      `move ${from[0] + ((to[0] - from[0]) * (step + 1)) / steps} ` +
-      `${from[1] + ((to[1] - from[1]) * (step + 1)) / steps}`,
+      `move ${Math.round(from[0] + ((to[0] - from[0]) * (step + 1)) / steps)} ` +
+      `${Math.round(from[1] + ((to[1] - from[1]) * (step + 1)) / steps)}`,
   ),
   `button ${BUTTON_LEFT} 0`,
 ];
@@ -142,6 +142,8 @@ export class InputClient {
   #socket: net.Socket;
   #answers: ((answer: string) => void)[] = [];
   #received = '';
+  // What releases the buttons, keys and finger still pressed.
+  #releases = new Set<string>();
 
   private constructor(socket: net.Socket) {
     this.#socket = socket;
@@ -165,7 +167,8 @@ export class InputClient {
     return new InputClient(socket);
   }
 
-  // Sends a command, and resolves to the module's answer once it has run it.
+  // Sends a command, and resolves to the module's answer once it has run it,
+  // or rejects if the module does not know it.
   send(command: string): Promise<string> {
     const timeoutMs = command.startsWith('focus') ? FOCUS_TIMEOUT_MS : ANSWER_TIMEOUT_MS;
     return new Promise<string>((resolve, reject) => {
@@ -175,10 +178,35 @@ export class InputClient {
       );
       this.#answers.push(answer => {
         clearTimeout(timer);
-        resolve(answer);
+        if (answer === 'error') {
+          reject(new Error(`there is no step "${command}"`));
+        } else {
+          resolve(answer);
+        }
       });
       this.#socket.write(`${command}\n`);
+      const press = /^(button|key) (\d+) ([01])$/.exec(command);
+      if (press != null) {
+        const release = `${press[1]} ${press[2]} 0`;
+        if (press[3] === '1') {
+          this.#releases.add(release);
+        } else {
+          this.#releases.delete(release);
+        }
+      } else if (command.startsWith('touch down ')) {
+        this.#releases.add('touch up');
+      } else if (command === 'touch up') {
+        this.#releases.delete('touch up');
+      }
     });
+  }
+
+  // Releases what is still pressed, as when a scenario fails between a press
+  // and its release, so the next starts with nothing held.
+  async releaseAll() {
+    for (const release of [...this.#releases]) {
+      await this.send(release);
+    }
   }
 
   close() {

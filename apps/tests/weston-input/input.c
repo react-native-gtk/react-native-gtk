@@ -1,9 +1,9 @@
 /*
  * A Weston module for the screenshot tests: a seat with a mouse, a keyboard and
  * a touchscreen, which a client drives with lines on the Unix socket
- * RNGTK_INPUT_SOCKET names, and answers each with "ok". What it sends reaches
- * the app as a person's input does, over Wayland, through GDK and GTK's event
- * controllers.
+ * RNGTK_INPUT_SOCKET names, and answers each with "ok", or "error" for a
+ * command it does not know. What it sends reaches the app as a person's input
+ * does, over Wayland, through GDK and GTK's event controllers.
  *
  *   move <x> <y>             moves the pointer there
  *   button <code> <0|1>      releases or presses a button (linux/input-event-codes.h)
@@ -160,8 +160,16 @@ static bool has_focus(struct test_input* input, pid_t pid) {
   return false;
 }
 
-/* Runs the command on `line`. Returns false for a `focus` command that waits. */
-static bool run_command(struct test_input* input, const char* line) {
+/* What running a command did. */
+enum command_result {
+  COMMAND_DONE,
+  /* A `focus` or `focus-moved` command, which answers later. */
+  COMMAND_WAITS,
+  COMMAND_UNKNOWN,
+};
+
+/* Runs the command on `line`. */
+static enum command_result run_command(struct test_input* input, const char* line) {
   struct weston_seat* seat = &input->seat;
   struct timespec time;
   int x;
@@ -208,18 +216,18 @@ static bool run_command(struct test_input* input, const char* line) {
     const struct weston_surface* focus = seat->keyboard_state->focus;
     if (focus == NULL || focus == input->focus_known) {
       input->waiting_focus_move = true;
-      return false;
+      return COMMAND_WAITS;
     }
     input->focus_known = focus;
   } else if (sscanf(line, "focus %d", &x) == 1) {
     if (!has_focus(input, x)) {
       input->focus_pid = x;
-      return false;
+      return COMMAND_WAITS;
     }
   } else {
-    weston_log("rngtk-test-input: unknown command: %s\n", line);
+    return COMMAND_UNKNOWN;
   }
-  return true;
+  return COMMAND_DONE;
 }
 
 static void close_client(struct test_input* input) {
@@ -230,9 +238,11 @@ static void close_client(struct test_input* input) {
   }
 }
 
-static void answer(struct test_input* input) {
+/* Answers the command that ran, or "error" for one it does not know. */
+static void answer(struct test_input* input, bool known) {
   char line[32];
-  int length = input->focused_pid != 0
+  int length = !known ? snprintf(line, sizeof(line), "error\n")
+               : input->focused_pid != 0
                    ? snprintf(line, sizeof(line), "ok %d\n", (int)input->focused_pid)
                    : snprintf(line, sizeof(line), "ok\n");
   input->focused_pid = 0;
@@ -248,8 +258,9 @@ static void run_pending(struct test_input* input) {
   while (input->focus_pid == 0 && !input->waiting_focus_move &&
          (end = strchr(line, '\n')) != NULL) {
     *end = '\0';
-    if (run_command(input, line)) {
-      answer(input);
+    const enum command_result result = run_command(input, line);
+    if (result != COMMAND_WAITS) {
+      answer(input, result == COMMAND_DONE);
     }
     line = end + 1;
   }
@@ -288,7 +299,7 @@ static void on_keyboard_focus(struct wl_listener* listener, void* data) {
   } else {
     return;
   }
-  answer(input);
+  answer(input, true);
   run_pending(input);
 }
 

@@ -91,6 +91,16 @@ export async function runSteps(
   captures: Record<CheckpointKind, string>,
   checkpointFile: (kind: CheckpointKind, name: string, repeat: boolean) => string,
 ): Promise<Checkpoint[]> {
+  // The steps the harness runs itself, checked before any runs; the module
+  // answers the others, and fails what it does not know.
+  for (const step of steps) {
+    if (
+      /^(wait|until|screenshot|tree)\b/.test(step) &&
+      !/^(wait \d+|until .+|(screenshot|tree) [a-z0-9-]+)$/.test(step)
+    ) {
+      throw new Error(`there is no step "${step}"`);
+    }
+  }
   const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
   // The app's own process, which the module answers with: `child` or one it
   // started, as a D-Bus session starts the app.
