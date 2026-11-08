@@ -13,7 +13,8 @@
  *   touch move <x> <y>       moves it there
  *   touch up                 lifts it
  *   focus <pid>              answers once the keyboard focus is on a surface
- *                            of that process, or of one it started
+ *                            of that process, or of one it started, with the
+ *                            pid of the surface's: "ok <pid>"
  */
 
 #define _GNU_SOURCE
@@ -88,6 +89,9 @@ struct test_input {
   /* The process whose focus a `focus` command waits for, or 0. The commands
    * after it wait in `pending`. */
   pid_t focus_pid;
+  /* The process whose surface has the focus, which answers a `focus`
+   * command, or 0. */
+  pid_t focused_pid;
   struct wl_listener keyboard_focus_listener;
 };
 
@@ -127,7 +131,8 @@ static pid_t parent_of(pid_t pid) {
 }
 
 /* Whether the keyboard focus is on a surface of process `pid`, or of one it
- * started, such as the app a D-Bus session starts. */
+ * started, such as the app a D-Bus session starts. If so, keeps the
+ * surface's process in `focused_pid`. */
 static bool has_focus(struct test_input* input, pid_t pid) {
   struct weston_keyboard* keyboard = input->seat.keyboard_state;
   if (keyboard->focus == NULL || keyboard->focus->resource == NULL) {
@@ -136,8 +141,9 @@ static bool has_focus(struct test_input* input, pid_t pid) {
   pid_t client;
   wl_client_get_credentials(
       wl_resource_get_client(keyboard->focus->resource), &client, NULL, NULL);
-  for (; client > 1; client = parent_of(client)) {
-    if (client == pid) {
+  for (pid_t process = client; process > 1; process = parent_of(process)) {
+    if (process == pid) {
+      input->focused_pid = client;
       return true;
     }
   }
@@ -208,7 +214,12 @@ static void close_client(struct test_input* input) {
 }
 
 static void answer(struct test_input* input) {
-  if (write(input->client_fd, "ok\n", 3) != 3) {
+  char line[32];
+  int length = input->focused_pid != 0
+                   ? snprintf(line, sizeof(line), "ok %d\n", (int)input->focused_pid)
+                   : snprintf(line, sizeof(line), "ok\n");
+  input->focused_pid = 0;
+  if (write(input->client_fd, line, (size_t)length) != length) {
     weston_log("rngtk-test-input: could not answer\n");
   }
 }

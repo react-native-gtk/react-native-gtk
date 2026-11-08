@@ -9,10 +9,35 @@ type HostResult = {
   log: string;
 };
 
-// Runs an app's executable to its end, or kills it after `timeoutMs`.
-// Resolves to its exit status or signal, or the error that kept it from
-// running, and its output. `onSpawn` gets the process once it starts, and
-// `onOutput` its output as it comes.
+// The process groups of the apps running, which go when the run ends, as
+// when it is interrupted.
+const running = new Set<number>();
+process.on('exit', () => {
+  for (const group of running) {
+    killGroup(group);
+  }
+});
+process.on('SIGINT', () => process.exit(130));
+
+// Kills the process group `group`, which may have gone already.
+function killGroup(group: number) {
+  try {
+    process.kill(-group, 'SIGKILL');
+  } catch {}
+}
+
+// Kills an app and what it started, such as the app a D-Bus session starts.
+export function killApp(child: childProcess.ChildProcess) {
+  if (child.pid != null) {
+    killGroup(child.pid);
+  }
+}
+
+// Runs an app's executable to its end, or kills it, and what it started,
+// after `timeoutMs`. It runs in a process group of its own. Resolves to its
+// exit status or signal, or the error that kept it from running, and its
+// output. `onSpawn` gets the process once it starts, and `onOutput` its
+// output as it comes.
 export function runApp(
   executable: string,
   args: string[],
@@ -22,7 +47,7 @@ export function runApp(
   onOutput: (data: string) => void,
 ): Promise<HostResult> {
   return new Promise(resolve => {
-    const child = childProcess.spawn(executable, args, {env});
+    const child = childProcess.spawn(executable, args, {env, detached: true});
     let log = '';
     const append = (data: string) => {
       log += data;
@@ -32,17 +57,21 @@ export function runApp(
     child.stderr.setEncoding('utf8');
     child.stdout.on('data', append);
     child.stderr.on('data', append);
-    const timer = setTimeout(() => child.kill('SIGKILL'), timeoutMs);
+    const timer = setTimeout(() => killApp(child), timeoutMs);
     let settled = false;
     const settle = (result: Omit<HostResult, 'log'>) => {
       if (!settled) {
         settled = true;
         clearTimeout(timer);
+        running.delete(child.pid ?? 0);
         resolve({...result, log});
       }
     };
     child.on('error', error => settle({error}));
-    child.on('spawn', () => onSpawn(child));
+    child.on('spawn', () => {
+      running.add(child.pid ?? 0);
+      onSpawn(child);
+    });
     child.on('close', (status, signal) => settle({status, signal}));
   });
 }

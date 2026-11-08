@@ -135,14 +135,18 @@ const FOCUS_TIMEOUT_MS = 20_000;
 // each once the module has answered the one before.
 export class InputClient {
   #socket: net.Socket;
-  #answers: (() => void)[] = [];
+  #answers: ((answer: string) => void)[] = [];
+  #received = '';
 
   private constructor(socket: net.Socket) {
     this.#socket = socket;
     socket.setEncoding('utf8');
     socket.on('data', (data: string) => {
-      for (let count = data.split('\n').length - 1; count > 0; count--) {
-        this.#answers.shift()?.();
+      this.#received += data;
+      const lines = this.#received.split('\n');
+      this.#received = lines.pop() ?? '';
+      for (const line of lines) {
+        this.#answers.shift()?.(line);
       }
     });
   }
@@ -156,17 +160,17 @@ export class InputClient {
     return new InputClient(socket);
   }
 
-  // Sends a command, and resolves once the module has run it.
-  send(command: string): Promise<void> {
+  // Sends a command, and resolves to the module's answer once it has run it.
+  send(command: string): Promise<string> {
     const timeoutMs = command.startsWith('focus ') ? FOCUS_TIMEOUT_MS : ANSWER_TIMEOUT_MS;
-    return new Promise<void>((resolve, reject) => {
+    return new Promise<string>((resolve, reject) => {
       const timer = setTimeout(
         () => reject(new Error(`Weston did not answer ${command}`)),
         timeoutMs,
       );
-      this.#answers.push(() => {
+      this.#answers.push(answer => {
         clearTimeout(timer);
-        resolve();
+        resolve(answer);
       });
       this.#socket.write(`${command}\n`);
     });

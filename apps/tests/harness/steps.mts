@@ -80,8 +80,8 @@ export class LogWatcher {
   }
 }
 
-// Runs `steps` on the app `child`, sending input through `input`, then
-// closes it. The host saves each checkpoint to `captures`, from which it
+// Runs `steps` on the app `child` starts, sending input through `input`,
+// then closes it. The host saves each checkpoint to `captures`, from which it
 // moves to `checkpointFile(name, repeat)`. Resolves to the checkpoints.
 export async function runSteps(
   steps: string[],
@@ -92,7 +92,13 @@ export async function runSteps(
   checkpointFile: (kind: CheckpointKind, name: string, repeat: boolean) => string,
 ): Promise<Checkpoint[]> {
   const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-  await Promise.all([input.send(`focus ${child.pid}`), log.waitFor(READY, 0, READY_TIMEOUT_MS)]);
+  // The app's own process, which the module answers with: `child` or one it
+  // started, as a D-Bus session starts the app.
+  const [focused] = await Promise.all([
+    input.send(`focus ${child.pid}`),
+    log.waitFor(READY, 0, READY_TIMEOUT_MS),
+  ]);
+  const app = Number(focused.split(' ')[1]);
   const checkpoints: Checkpoint[] = [];
   let untilFrom = 0;
   const savedFrom = {screenshot: 0, tree: 0};
@@ -109,7 +115,7 @@ export async function runSteps(
         await pause(INPUT_SETTLE_MS);
         settled = true;
       }
-      child.kill(SIGNALS[kind]);
+      process.kill(app, SIGNALS[kind]);
       savedFrom[kind] = await log.waitFor(SAVED[kind], savedFrom[kind], READY_TIMEOUT_MS);
       const repeat = checkpoints.some(
         checkpoint => checkpoint.kind === kind && checkpoint.name === argument,
@@ -123,6 +129,6 @@ export async function runSteps(
       settled = false;
     }
   }
-  child.kill('SIGTERM');
+  process.kill(app, 'SIGTERM');
   return checkpoints;
 }

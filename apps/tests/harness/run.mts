@@ -39,7 +39,7 @@ import {type Environment, createEnvironments} from './environment.mts';
 import {InputClient} from './input.mts';
 import {METRO_PORT, sendMetroReload, startMetro} from './metro.mts';
 import {readPng} from './png.mts';
-import {fail, run, runApp} from './process.mts';
+import {fail, killApp, run, runApp} from './process.mts';
 import {type Scenario, referencesOf, stepsOf} from './scenario.mts';
 import {startTestServer} from './server.mts';
 import {type Checkpoint, type CheckpointKind, LogWatcher, runSteps} from './steps.mts';
@@ -378,7 +378,7 @@ async function runHostOn(
         },
         (error: Error) => {
           stepsError = error;
-          child.kill('SIGKILL');
+          killApp(child);
         },
       );
     },
