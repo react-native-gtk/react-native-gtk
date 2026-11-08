@@ -4,7 +4,7 @@
 // their cases that run in both end in -gtk and -adwaita. Coordinates are
 // documented in each screen.
 
-import {FOCUS_MOVED, click, keys, longPress, rightClick, tap} from '../harness/input.mts';
+import {FOCUS_MOVED, click, keys, longPress, rightClick, tap, text} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 import {POPUP_ERRORS} from './errors.mts';
 
@@ -33,6 +33,21 @@ const SENT_MENU_X = 600;
 const SENT_MENU_ITEM_Y = [166, 198, 230, 275];
 // Opens the received message's menu at the pointer.
 const OPEN_CONTEXT_MENU = [...rightClick(...RECEIVED_MESSAGE), FOCUS_MOVED, MENU_READY];
+
+// The pointer away from rows, which it would highlight.
+const AWAY = 'move 700 500';
+
+// How long the Avatar screen's photos take to load: Avatar says nothing of
+// its image's loading.
+const AVATAR_PHOTOS = 'wait 500';
+
+// Where the Spinner screen's spinners are, inside their outlines.
+const SPINNERS: [number, number, number, number][] = [
+  [41, 65, 16, 16],
+  [99, 57, 32, 32],
+  [157, 41, 64, 64],
+  [247, 25, 96, 96],
+];
 
 export const ADWAITA_SCENARIOS = [
   // Real GtkMenuButtons, as GTK's own theme styles them, with the main menu
@@ -89,6 +104,130 @@ export const ADWAITA_SCENARIOS = [
         FOCUS_MOVED,
       ],
       keys: [...keys('Tab', 'Menu'), FOCUS_MOVED, ...keys('Down', 'Down')],
+    },
+  ),
+  // Action rows, with the pointer away from them; a person's click on the
+  // activatable row, which shows a suffix before its arrow, and on the first
+  // row's button, which the row leaves to it; activated again, after the
+  // double-click time (a double click activates once, as GTK has it), it
+  // removes that suffix; and the keyboard: Tab to the first row, Down to the
+  // activatable one, and Space, which activates it. The inactive row ignores
+  // Return.
+  ...screen(
+    'ActionRow',
+    {app: 'adwaita'},
+    {
+      '': ['screenshot', 'tree'],
+      activate: [...click(200, 136), 'wait 200', ...click(333, 81), AWAY, 'screenshot', 'tree'],
+      'activate-twice': [...click(200, 136), 'wait 600', ...click(200, 136), AWAY],
+      keyboard: [AWAY, ...keys('Tab', 'Return', 'Down', 'Space')],
+    },
+  ),
+  // Boxed lists of entry rows; a person's typing in an entry row, with
+  // JavaScript controlling the text, and Return, which submits and leaves the
+  // row, as a TextInput does; a row shown above the focused one, which keeps
+  // the keyboard: the password's fifth character goes in it; and the
+  // password row's peek button, which shows the password.
+  ...screen(
+    'BoxedList',
+    {app: 'adwaita'},
+    {
+      '': ['screenshot', 'tree'],
+      input: [...click(100, 81), 'wait 200', ...text('555123\n')],
+      insert: [
+        ...click(100, 136),
+        'wait 200',
+        ...text('abcd'),
+        'wait 200',
+        ...text('e'),
+        'screenshot',
+        'tree',
+      ],
+      peek: [...click(100, 136), 'wait 200', ...text('ab'), 'wait 200', ...click(353, 136)],
+    },
+  ),
+  // Avatars: initials at several sizes, in the colors their names pick, icons,
+  // a photo, and one that fails to load; a person's click that removes the
+  // photo, after which its initials show.
+  ...screen(
+    'Avatar',
+    {app: 'adwaita', before: [AVATAR_PHOTOS]},
+    {'': ['screenshot', 'tree'], 'remove-photo': click(92, 217)},
+  ),
+  // libadwaita's spinners, at their own size and at others. They turn
+  // whatever the desktop's settings, so what is inside their outlines is left
+  // out: the outlines show their sizes.
+  ...screen('Spinner', {app: 'adwaita', moving: SPINNERS}, {'': ['screenshot', 'tree']}),
+  // A status page, and a person's clicks on the button it holds.
+  ...screen(
+    'StatusPage',
+    {app: 'adwaita'},
+    {'': ['screenshot', 'tree'], press: [...click(400, 424), 'wait 200', ...click(400, 424)]},
+  ),
+  // A toolbar view: a header bar, the content at the size GTK gives it, and a
+  // bottom bar, hidden from assistive technologies, which stays hidden once
+  // the press makes the toolbar view a landmark.
+  ...screen(
+    'Toolbar',
+    {app: 'adwaita'},
+    {
+      '': ['screenshot', 'tree'],
+      press: [...click(104, 91), 'screenshot', 'tree'],
+      'large-text': {textScale: 1.25, steps: []},
+    },
+  ),
+  // The switch adds a second top bar, which makes libadwaita's header bar
+  // shorter, then removes it, which makes it as tall again. The content's
+  // button, with the keyboard focus, adds the second bar, which moves the
+  // content and leaves it the focus: Enter again removes it.
+  ...screen(
+    'ToolbarBars',
+    {app: 'adwaita'},
+    {
+      '': [],
+      second: [
+        ...click(632, 23),
+        'screenshot',
+        ...click(632, 20),
+        'screenshot toolbar-bars-removed',
+      ],
+      focus: keys('Tab', 'Tab', 'Return', 'Return'),
+    },
+  ),
+  // A header bar with what it shows at its start and end, centered in it;
+  // presses on its start and end; the switch, which makes the start's button
+  // taller, and the header bar with it, then short again; and Tab through the
+  // start, then the end: the switch, then the button, which Enter presses.
+  ...screen(
+    'HeaderBar',
+    {app: 'adwaita'},
+    {
+      '': ['screenshot', 'tree'],
+      press: [...click(54, 23), ...click(632, 23)],
+      tall: [...click(555, 23), 'screenshot', ...click(555, 38), 'screenshot header-bar-short'],
+      focus: keys('Tab', 'Tab', 'Tab', 'Return'),
+    },
+  ),
+  // A title widget of React content, as large as it is, centered.
+  ...screen('HeaderBarTitle', {app: 'adwaita'}, {'': ['screenshot', 'tree']}),
+  // A switch alone in a header bar, which GTK measures where it is, with
+  // libadwaita's margins there, and one in the content, without them.
+  ...screen('HeaderBarSwitch', {app: 'adwaita'}, {'': []}),
+  // Each child of a header bar's start and end in a slot of its own, which
+  // libadwaita spaces. Enter on the toggle shows a box before it, which moves
+  // it, keeping the keyboard focus, and one before the end's box; Enter again
+  // hides them.
+  ...screen(
+    'HeaderBarSlots',
+    {app: 'adwaita'},
+    {
+      '': [],
+      add: [
+        ...keys('Tab', 'Return'),
+        'screenshot',
+        ...keys('Return'),
+        'screenshot header-bar-slots-remove',
+      ],
     },
   ),
 ];

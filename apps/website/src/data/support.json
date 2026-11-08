@@ -172,7 +172,7 @@
     "name": "Adwaita apps",
     "status": "supported",
     "notes": "@react-native-gtk/adwaita: libadwaita's style, accent color and color scheme, an AdwApplicationWindow, ToolbarView, HeaderBar with what it shows at its start and end and its title widget, NavigationView with its pages, ViewStack with its switchers, and NavigationSplitView, with its sidebar's width, and a ViewSwitcherSidebar; more components are planned",
-    "screenshot": "adwaita-toolbar"
+    "screenshot": "toolbar"
   },
   {
     "name": "Adwaita boxed lists",
