@@ -10,7 +10,7 @@ import path from 'node:path';
 import {after, before, it} from 'node:test';
 
 const REPOSITORY = path.resolve(import.meta.dirname, '../../..');
-const DRIVE_GTK = path.join(REPOSITORY, 'packages/driver/bin/drive-gtk.js');
+const DRIVE_GTK = path.join(REPOSITORY, 'packages/driver/src/bin/drive-gtk.ts');
 const TESTS_APP = path.join(REPOSITORY, 'build/host/tests/bin/host-tests');
 const TESTS_DIR = path.join(REPOSITORY, 'apps/tests');
 const BUNDLE = path.join(TESTS_DIR, 'build/index.gtk.bundle');
@@ -70,7 +70,7 @@ it('says what it cannot start', () => {
 });
 
 it('rejects input it cannot send', () => {
-  assert.match(fails('click', '1'), /expected 2 numbers/);
+  assert.match(fails('click', '1'), /missing required argument 'y'/);
   assert.match(fails('key', 'Hyper+a'), /there is no key "Hyper"/);
   assert.match(fails('type', 'é'), /cannot type "é"/);
 });

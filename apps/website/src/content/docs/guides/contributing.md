@@ -126,6 +126,9 @@ The package is only filled to publish, or to test this path, and git ignores wha
   namespaces or parameter properties. The apps follow React Native's app template.
 - **CommonJS.** The CLI's code (`cli/`, and each package's `react-native.config.js`) is plain
   CommonJS, as it runs from `node_modules`, where Node strips no types.
+- **The driver** (`packages/driver`) is TypeScript, as ES modules, which Node runs as they are
+  in the repository. Packing it compiles them to `dist/`, which its `publishConfig` points the
+  published package to, as Node strips no types in `node_modules`.
 - **The website** uses GNOME's design language under the project's own name, never GNOME's
   logo or branding. Its screenshots are the tests' references, copied when it is built.
   Design documents are pages under [Architecture](/architecture/overview/).

@@ -5,23 +5,23 @@
  * screenshot and its accessibility tree.
  */
 
-'use strict';
+import childProcess, {type ChildProcess} from 'node:child_process';
 
-const childProcess = require('node:child_process');
+import type {InputClient} from './input.ts';
 
 /**
  * How an app's run ended: its exit status or signal, or the error that kept
  * it from running, and its output.
- *
- * @typedef {{
- *   error?: Error,
- *   status?: number | null,
- *   signal?: NodeJS.Signals | null,
- *   log: string,
- * }} AppResult
  */
+export type AppResult = {
+  error?: Error;
+  status?: number | null;
+  signal?: NodeJS.Signals | null;
+  log: string;
+};
 
-/** @typedef {'screenshot' | 'tree'} CheckpointKind */
+/** What the host saves on a signal: the window's screenshot, or its accessibility tree. */
+export type CheckpointKind = 'screenshot' | 'tree';
 
 // How long the app may take to draw, unless App.attach is told, and to save a
 // checkpoint.
@@ -29,39 +29,30 @@ const READY_TIMEOUT_MS = 20_000;
 
 // What the host logs (DevelopmentAids.h).
 const READY = 'RNGTK_SCREENSHOT_ON_SIGNAL: ready';
-const SAVED = {
+const SAVED: Record<CheckpointKind, string> = {
   screenshot: 'RNGTK_SCREENSHOT: saved',
   tree: 'RNGTK_ACCESSIBILITY_TREE: saved',
 };
-const SIGNALS = /** @type {const} */ ({screenshot: 'SIGUSR1', tree: 'SIGUSR2'});
+const SIGNALS: Record<CheckpointKind, NodeJS.Signals> = {screenshot: 'SIGUSR1', tree: 'SIGUSR2'};
 
 // The process groups of the apps running, which go when the driver's process
 // ends.
-/** @type {Set<number>} */
-const running = new Set();
+const running = new Set<number>();
 process.on('exit', () => {
   for (const group of running) {
     killGroup(group);
   }
 });
 
-/**
- * Kills the process group `group`, which may have gone already.
- *
- * @param {number} group
- */
-function killGroup(group) {
+/** Kills the process group `group`, which may have gone already. */
+function killGroup(group: number) {
   try {
     process.kill(-group, 'SIGKILL');
   } catch {}
 }
 
-/**
- * Kills an app and what it started, such as the app a D-Bus session starts.
- *
- * @param {childProcess.ChildProcess} child
- */
-function killApp(child) {
+/** Kills an app and what it started, such as the app a D-Bus session starts. */
+export function killApp(child: ChildProcess): void {
   if (child.pid != null) {
     killGroup(child.pid);
   }
@@ -72,11 +63,16 @@ function killApp(child) {
  * and, with `tree`, its accessibility tree there, as read on
  * `accessibilityBus`, on the signals App's checkpoints send, rather than quit
  * after them.
- *
- * @param {{screenshot: string, tree?: string, accessibilityBus?: string}} captures
- * @returns {Record<string, string>}
  */
-function captureEnv({screenshot, tree, accessibilityBus}) {
+export function captureEnv({
+  screenshot,
+  tree,
+  accessibilityBus,
+}: {
+  screenshot: string;
+  tree?: string;
+  accessibilityBus?: string;
+}): Record<string, string> {
   return {
     RNGTK_SCREENSHOT: screenshot,
     RNGTK_SCREENSHOT_ON_SIGNAL: '1',
@@ -90,61 +86,59 @@ function captureEnv({screenshot, tree, accessibilityBus}) {
 
 /**
  * Runs an app's executable to its end, or kills it, and what it started,
- * after `timeoutMs`, if it is finite. It runs in a process group of its own. Resolves to how
- * its run ended. `onSpawn` gets the process once it starts, and `onOutput` its
- * output as it comes.
- *
- * @param {string} executable
- * @param {string[]} args
- * @param {Record<string, string>} env
- * @param {number} timeoutMs
- * @param {(child: childProcess.ChildProcess) => void} onSpawn
- * @param {(data: string) => void} onOutput
- * @returns {Promise<AppResult>}
+ * after `timeoutMs`, if it is finite. It runs in a process group of its own.
+ * Resolves to how its run ended. `onSpawn` gets the process once it starts,
+ * and `onOutput` its output as it comes.
  */
-function runApp(executable, args, env, timeoutMs, onSpawn, onOutput) {
-  return new Promise(resolve => {
-    const child = childProcess.spawn(executable, args, {env, detached: true});
-    let log = '';
-    /** @param {string} data */
-    const append = data => {
-      log += data;
-      onOutput(data);
-    };
-    child.stdout.setEncoding('utf8');
-    child.stderr.setEncoding('utf8');
-    child.stdout.on('data', append);
-    child.stderr.on('data', append);
-    const timer = Number.isFinite(timeoutMs) ? setTimeout(() => killApp(child), timeoutMs) : null;
-    let settled = false;
-    /** @param {Omit<AppResult, 'log'>} result */
-    const settle = result => {
-      if (!settled) {
-        settled = true;
-        if (timer != null) {
-          clearTimeout(timer);
-        }
-        running.delete(child.pid ?? 0);
-        resolve({...result, log});
-      }
-    };
-    child.on('error', error => settle({error}));
-    child.on('spawn', () => {
-      running.add(child.pid ?? 0);
-      onSpawn(child);
-    });
-    child.on('close', (status, signal) => settle({status, signal}));
+export function runApp(
+  executable: string,
+  args: string[],
+  env: Record<string, string>,
+  timeoutMs: number,
+  onSpawn: (child: ChildProcess) => void,
+  onOutput: (data: string) => void,
+): Promise<AppResult> {
+  const {promise, resolve} = Promise.withResolvers<AppResult>();
+  const child = childProcess.spawn(executable, args, {env, detached: true});
+  let log = '';
+  const append = (data: string) => {
+    log += data;
+    onOutput(data);
+  };
+  child.stdout.setEncoding('utf8').on('data', append);
+  child.stderr.setEncoding('utf8').on('data', append);
+  const timer = Number.isFinite(timeoutMs) ? setTimeout(() => killApp(child), timeoutMs) : null;
+  let settled = false;
+  const settle = (result: Omit<AppResult, 'log'>) => {
+    if (settled) {
+      return;
+    }
+    settled = true;
+    if (timer != null) {
+      clearTimeout(timer);
+    }
+    if (child.pid != null) {
+      running.delete(child.pid);
+    }
+    resolve({...result, log});
+  };
+  child.on('error', error => settle({error}));
+  child.on('spawn', () => {
+    if (child.pid != null) {
+      running.add(child.pid);
+    }
+    onSpawn(child);
   });
+  child.on('close', (status, signal) => settle({status, signal}));
+  return promise;
 }
 
 /**
  * `log` without what the host logs for App's checkpoints, which says nothing
  * of the app.
- *
- * @param {string} log
  */
-function withoutCheckpointLines(log) {
-  const lines = new Set([READY, SAVED.screenshot, SAVED.tree]);
+export function withoutCheckpointLines(log: string): string {
+  const lines = new Set([READY, ...Object.values(SAVED)]);
   return log
     .split('\n')
     .filter(line => !lines.has(line))
@@ -152,13 +146,11 @@ function withoutCheckpointLines(log) {
 }
 
 /** An app's log as it grows, which callers wait for text in. */
-class LogWatcher {
+export class LogWatcher {
   text = '';
-  /** @type {{text: string, from: number, found: (end: number) => void}[]} */
-  #waiters = [];
+  #waiters: {text: string; from: number; found: (end: number) => void}[] = [];
 
-  /** @param {string} data */
-  append(data) {
+  append(data: string): void {
     this.text += data;
     this.#waiters = this.#waiters.filter(waiter => {
       const end = this.#find(waiter.text, waiter.from);
@@ -170,15 +162,8 @@ class LogWatcher {
     });
   }
 
-  /**
-   * Resolves to where `text` ends, once the log has it after `from`.
-   *
-   * @param {string} text
-   * @param {number} from
-   * @param {number} timeoutMs
-   * @returns {Promise<number>}
-   */
-  waitFor(text, from, timeoutMs) {
+  /** Resolves to where `text` ends, once the log has it after `from`. */
+  waitFor(text: string, from: number, timeoutMs: number): Promise<number> {
     const end = this.#find(text, from);
     if (end >= 0) {
       return Promise.resolve(end);
@@ -191,19 +176,15 @@ class LogWatcher {
       this.#waiters.push({
         text,
         from,
-        found: end => {
+        found: found => {
           clearTimeout(timer);
-          resolve(end);
+          resolve(found);
         },
       });
     });
   }
 
-  /**
-   * @param {string} text
-   * @param {number} from
-   */
-  #find(text, from) {
+  #find(text: string, from: number) {
     const index = this.text.indexOf(text, from);
     return index < 0 ? -1 : index + text.length;
   }
@@ -214,22 +195,14 @@ class LogWatcher {
  * keyboard focus and has drawn React's first views, which takes checkpoints:
  * what the host saves on a signal.
  */
-class App {
-  /** @type {number} */
-  #pid;
-  /** @type {InputClient} */
-  #input;
-  /** @type {LogWatcher} */
-  #log;
+export class App {
+  #pid: number;
+  #input: InputClient;
+  #log: LogWatcher;
   // Where in the log each kind of checkpoint was last saved.
-  #savedFrom = {screenshot: 0, tree: 0};
+  #savedFrom: Record<CheckpointKind, number> = {screenshot: 0, tree: 0};
 
-  /**
-   * @param {number} pid
-   * @param {InputClient} input
-   * @param {LogWatcher} log
-   */
-  constructor(pid, input, log) {
+  constructor(pid: number, input: InputClient, log: LogWatcher) {
     this.#pid = pid;
     this.#input = input;
     this.#log = log;
@@ -241,13 +214,13 @@ class App {
    * `log` tells. Its process is `child` or one it started, as a D-Bus session
    * starts the app, which the module answers with. Rejects if it has not
    * drawn in `timeoutMs`.
-   *
-   * @param {childProcess.ChildProcess} child
-   * @param {InputClient} input
-   * @param {LogWatcher} log
-   * @returns {Promise<App>}
    */
-  static async attach(child, input, log, timeoutMs = READY_TIMEOUT_MS) {
+  static async attach(
+    child: ChildProcess,
+    input: InputClient,
+    log: LogWatcher,
+    timeoutMs = READY_TIMEOUT_MS,
+  ): Promise<App> {
     const [focused] = await Promise.all([
       input.send(`focus ${child.pid}`, timeoutMs).catch(() => {
         throw new Error(`the app's window did not show in ${timeoutMs / 1000} seconds`);
@@ -262,10 +235,8 @@ class App {
   /**
    * Resolves once the host has saved a checkpoint, after the input before it
    * has settled, to the file captureEnv named.
-   *
-   * @param {CheckpointKind} kind
    */
-  async checkpoint(kind) {
+  async checkpoint(kind: CheckpointKind): Promise<void> {
     await this.#input.settle();
     process.kill(this.#pid, SIGNALS[kind]);
     this.#savedFrom[kind] = await this.#log.waitFor(
@@ -276,11 +247,7 @@ class App {
   }
 
   /** Closes the app, as the desktop does. */
-  quit() {
+  quit(): void {
     process.kill(this.#pid, 'SIGTERM');
   }
 }
-
-/** @typedef {import('./input').InputClient} InputClient */
-
-module.exports = {App, LogWatcher, captureEnv, killApp, runApp, withoutCheckpointLines};

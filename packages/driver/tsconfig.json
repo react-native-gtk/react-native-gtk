@@ -1,11 +1,16 @@
 {
-  // The driver, in plain CommonJS, as Node doesn't strip types in node_modules,
-  // checked as the CLI is.
+  // The driver, in TypeScript, which Node runs as it is in the repository,
+  // stripping its types, and which is compiled to dist/ when it is packed, as
+  // Node doesn't strip types in node_modules. dist/ mirrors src/, so each
+  // module finds the package's files at the same place, and the driver's own
+  // command beside it.
   "extends": "../../tsconfig.json",
   "compilerOptions": {
-    "allowJs": true,
-    "checkJs": true,
-    "noImplicitAny": false
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": true,
+    "rewriteRelativeImportExtensions": true
   },
-  "include": ["index.js", "bin/*.js", "src/**/*.js"]
+  "include": ["src"]
 }

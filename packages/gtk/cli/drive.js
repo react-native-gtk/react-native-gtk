@@ -47,15 +47,17 @@ function stopMetro(dir) {
  */
 async function driveGtk([argv], ctx, args) {
   // The app's, which it develops with.
-  let driverPackage;
+  let driverManifest;
   try {
-    driverPackage = require.resolve('@react-native-gtk/driver', {paths: [ctx.root]});
+    driverManifest = require.resolve('@react-native-gtk/driver/package.json', {paths: [ctx.root]});
   } catch {
     fail('drive-gtk needs the driver: npm install --save-dev @react-native-gtk/driver');
   }
-  const driverDir = path.dirname(driverPackage);
+  const driverDir = path.dirname(driverManifest);
   /** @type {typeof import('@react-native-gtk/driver')} */
-  const {runCommand, sessionDir} = require(driverPackage);
+  const {runCommand, sessionDir} = require(
+    require.resolve('@react-native-gtk/driver', {paths: [ctx.root]}),
+  );
   const dir = sessionDir();
   /** @type {Parameters<typeof runCommand>[1]} */
   const context = {name: 'react-native drive-gtk'};
