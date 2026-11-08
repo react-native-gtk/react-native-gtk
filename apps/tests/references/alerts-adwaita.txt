@@ -1,0 +1,34 @@
+application "adwaita-tests" description="Alerts" [insensitive]
+  window "Alerts" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              group "Show alert" [focusable] actions=view.activate
+                label "Show alert"
+              group "Show prompt" [focusable] actions=view.activate
+                label "Show prompt"
+              label "Chosen: none"
+      alert dialog "Delete the draft?" actions=default.activate described-by="Its text will be lost."
+        generic
+          generic actions=sheet.close
+            generic
+            generic [focusable]
+              generic
+                generic
+                  generic
+                    generic
+                      generic [focusable]
+                        generic
+                          generic
+                            generic
+                              label "Delete the draft?" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                            label "Its text will be lost." actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                      generic
+                        button "Cancel" [focusable] actions=Click labelled-by="Cancel"
+                          label "Cancel" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Cancel"
+                        button "Keep" [focusable] actions=Click labelled-by="Keep"
+                          label "Keep" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Keep"
+                        button "Delete" [focusable, focused] actions=Click labelled-by="Delete"
+                          label "Delete" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Delete"

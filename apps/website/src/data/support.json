@@ -148,7 +148,7 @@
   {
     "name": "Alert",
     "status": "supported",
-    "notes": "Alert.alert as a GTK alert dialog, with any number of buttons, and Alert.prompt with a plain or secure text field; login-password is not supported",
+    "notes": "Alert.alert as a GTK alert dialog, or libadwaita's in an Adwaita app, with any number of buttons, and Alert.prompt with a plain or secure text field; login-password is not supported",
     "screenshot": "alerts-gtk"
   },
   {

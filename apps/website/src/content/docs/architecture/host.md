@@ -269,7 +269,9 @@ The host's modules are in its core package, `CorePackage.cpp`, by name, as iOS l
 modules, and in the folders of their features. Where upstream's JavaScript takes its Android path on
 `gtk`, as `Image` and `fetch` do, the host implements Android's spec, and where it takes its
 iOS path, as `Linking`, `Alert` and `AccessibilityInfo` do, iOS's. Dialogs and launchers take
-the app's window as their parent.
+the app's window as their parent. `Alert`'s module reads iOS's arguments into an `rngtk::Alert`
+(`include/rngtk/Alert.h`), which the application's `showAlert` hook shows: GTK's alert dialog, or
+libadwaita's in an Adwaita app.
 
 The networking modules follow Android's, with libsoup, on one session that opens up to 6 connections
 to a host, as browsers do. A request gives its connection back as soon as it ends:

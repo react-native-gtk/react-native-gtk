@@ -456,8 +456,9 @@ bool saveScreenshot(GtkWidget* surfaceView) {
   return true;
 }
 
-// Closes the dialog open over the window, if any, and the window, which ends
-// the app.
+// Closes the dialog open over the window, if any, and destroys the window,
+// which ends the app. Destroyed, not closed, as libadwaita's windows close a
+// dialog shown in them (AdwDialog) instead of themselves.
 void closeWindows(GtkWidget* surfaceView) {
   auto* window = GTK_WINDOW(gtk_widget_get_root(surfaceView));
   if (window == nullptr) {
@@ -466,7 +467,7 @@ void closeWindows(GtkWidget* surfaceView) {
   if (GtkWindow* dialog = openDialog(window)) {
     gtk_window_close(dialog);
   }
-  gtk_window_close(window);
+  gtk_window_destroy(window);
 }
 
 // The name of the cursor the window shows under the pointer, which screenshots

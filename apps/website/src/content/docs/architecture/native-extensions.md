@@ -314,6 +314,7 @@ What packages build on, under `rngtk/` and versioned with the platform:
   and slots, the React content a component's GTK widget holds (`Slot.h`);
 - TextInputs in a package's entries (`Entry.h`);
 - running on the main thread, for callbacks from other threads (`MainThread.h`);
+- what `Alert` asks to show, for a package's `showAlert` (`Alert.h`);
 - the app's own data and cache directories (`AppDirectories.h`);
 - React Native's own C++ API: shadow nodes, props, event emitters, state, TurboModules, and
   its image manager, which loads an image source as an `Image`'s, with the host's loader and
@@ -340,6 +341,10 @@ struct ApplicationConfig {
   // content, such as an AdwApplicationWindow. One package at most may set
   // it; without it, the host creates a GtkApplicationWindow.
   std::function<GtkWindow*(GtkApplication*, GtkWidget* content)> createWindow;
+  // Shows Alert.alert's and Alert.prompt's dialogs over the app's window,
+  // from what rngtk/Alert.h describes, such as with AdwAlertDialog. One
+  // package at most may set it; without it, the host shows GTK's alert dialog.
+  ShowAlert showAlert;
 };
 ```
 

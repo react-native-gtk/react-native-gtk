@@ -11,8 +11,8 @@ are. Without it, an app is a plain GTK app, and never loads libadwaita.
 ## What it does
 
 - The app is an `AdwApplication`, which loads libadwaita's stylesheet: GTK's widgets in the app,
-  such as a `Switch`'s, a `TextInput`'s and `Alert`'s dialogs, look as in GNOME's apps, in the
-  desktop's accent color.
+  such as a `Switch`'s and a `TextInput`'s, look as in GNOME's apps, in the desktop's accent
+  color.
 - The color scheme comes from libadwaita's style manager: `useColorScheme` reports it, and
   `Appearance.setColorScheme` sets it, so libadwaita's widgets follow the app's choice.
 - `PlatformColor` takes the names of libadwaita's
@@ -20,10 +20,15 @@ are. Without it, an app is a plain GTK app, and never loads libadwaita.
   without their dashes in front: `PlatformColor('accent-bg-color')`.
 - The window is an `AdwApplicationWindow`, which has no title bar of its own, as in GNOME's
   apps: the app's `HeaderBar` is its title bar.
+- `Alert.alert` and `Alert.prompt` show libadwaita's alert dialog, inside the window: a button
+  with `style: 'destructive'` is red, the one with `isPreferred` is the suggested one, and a
+  prompt's text field is in the dialog.
 
 <Screenshot name="controls-adwaita" alt="Switches in libadwaita's style" />
 
 <Screenshot name="appearance-chosen-adwaita" alt="An Adwaita app switched to the dark color scheme" />
+
+<Screenshot name="alerts-adwaita" alt="libadwaita's alert dialog in the window, with a red Delete button above Keep and Cancel" />
 
 ## Components
 

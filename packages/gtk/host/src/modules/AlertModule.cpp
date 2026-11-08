@@ -1,11 +1,9 @@
 #include "modules/AlertModule.h"
 
 #include "app/AppWindow.h"
-#include "modules/AlertPrompt.h"
 #include "runtime/MainThread.h"
 
 #include <glog/logging.h>
-#include <gtk/gtk.h>
 
 #include <cstdlib>
 #include <optional>
@@ -19,17 +17,6 @@ namespace jsi = facebook::jsi;
 
 namespace {
 
-struct AlertButton {
-  // What the callback reports.
-  int key;
-  std::string label;
-};
-
-struct AlertRequest {
-  std::vector<AlertButton> buttons;
-  AsyncCallback<int, std::string> callback;
-};
-
 std::optional<std::string>
 stringProperty(jsi::Runtime& rt, const jsi::Object& object, const char* name) {
   auto value = object.getProperty(rt, name);
@@ -37,16 +24,6 @@ stringProperty(jsi::Runtime& rt, const jsi::Object& object, const char* name) {
     return std::nullopt;
   }
   return value.getString(rt).utf8(rt);
-}
-
-void onChosen(GObject* dialog, GAsyncResult* result, gpointer data) {
-  std::unique_ptr<AlertRequest> request(static_cast<AlertRequest*>(data));
-  // An error when the dialog is dismissed without a cancel button.
-  const int index =
-      gtk_alert_dialog_choose_finish(GTK_ALERT_DIALOG(dialog), result, nullptr);
-  if (index >= 0 && index < static_cast<int>(request->buttons.size())) {
-    request->callback.call(request->buttons[index].key, std::string{});
-  }
 }
 
 } // namespace
@@ -61,10 +38,17 @@ void AlertModule::alertWithArgs(
     LOG(WARNING) << "Alert.prompt's login-password is not supported on GTK";
     return;
   }
-  const auto title = stringProperty(rt, args, "title").value_or("");
-  const auto message = stringProperty(rt, args, "message");
-  // Each button is an object with one property: its key, and its label.
-  std::vector<AlertButton> buttons;
+  Alert alert{
+      .title = stringProperty(rt, args, "title").value_or(""),
+      .message = stringProperty(rt, args, "message")};
+  if (type != "default") {
+    alert.textField = Alert::TextField{
+        .defaultValue = stringProperty(rt, args, "defaultValue").value_or(""),
+        .secure = type == "secure-text"};
+  }
+  // What the callback reports for each button. Each button is an object with
+  // one property: its key, and its label.
+  std::vector<int> keys;
   if (auto value = args.getProperty(rt, "buttons"); value.isObject()) {
     auto array = value.getObject(rt).getArray(rt);
     for (size_t i = 0; i < array.size(rt); ++i) {
@@ -74,95 +58,55 @@ void AlertModule::alertWithArgs(
         continue;
       }
       const auto key = names.getValueAtIndex(rt, 0).getString(rt).utf8(rt);
-      buttons.push_back(
-          AlertButton{
-              .key = std::atoi(key.c_str()),
-              .label =
-                  button.getProperty(rt, key.c_str()).getString(rt).utf8(rt)});
+      keys.push_back(std::atoi(key.c_str()));
+      alert.buttons.push_back(
+          button.getProperty(rt, key.c_str()).getString(rt).utf8(rt));
     }
   }
-  // As iOS: a prompt without buttons has Cancel and OK. OK is key 0, which
-  // Alert.prompt's callback takes.
-  bool defaultPromptButtons = false;
-  if (type != "default" && buttons.empty()) {
-    buttons = {
-        AlertButton{.key = 1, .label = "Cancel"},
-        AlertButton{.key = 0, .label = "OK"}};
-    defaultPromptButtons = true;
-  }
-  const auto indexOfKey = [&buttons](const std::optional<std::string>& key) {
-    for (size_t i = 0; key && i < buttons.size(); ++i) {
-      if (buttons[i].key == std::atoi(key->c_str())) {
+  const auto indexOfKey = [&keys](const std::optional<std::string>& key) {
+    for (size_t i = 0; key && i < keys.size(); ++i) {
+      if (keys[i] == std::atoi(key->c_str())) {
         return static_cast<int>(i);
       }
     }
     return -1;
   };
-  const int cancelButton = defaultPromptButtons
-      ? 0
-      : indexOfKey(stringProperty(rt, args, "cancelButtonKey"));
-  const int defaultButton = defaultPromptButtons
-      ? 1
-      : indexOfKey(stringProperty(rt, args, "preferredButtonKey"));
-  // GtkAlertDialog has no style for destructiveButtonKey's button.
-
-  if (type != "default") {
-    AlertPrompt prompt{
-        .title = title,
-        .message = message,
-        .defaultValue = stringProperty(rt, args, "defaultValue").value_or(""),
-        .secure = type == "secure-text",
-        .cancelButton = cancelButton,
-        .defaultButton = defaultButton};
-    std::vector<int> keys;
-    for (const auto& button : buttons) {
-      prompt.buttons.push_back(button.label);
-      keys.push_back(button.key);
+  if (alert.buttons.empty()) {
+    // As iOS: an alert without buttons has OK, which cancels it, and a prompt
+    // Cancel and OK, which is key 0, the one Alert.prompt's callback takes.
+    if (alert.textField) {
+      alert.buttons = {"Cancel", "OK"};
+      keys = {1, 0};
+      alert.cancelButton = 0;
+      alert.defaultButton = 1;
+    } else {
+      alert.buttons = {"OK"};
+      keys = {0};
+      alert.cancelButton = 0;
+      alert.defaultButton = 0;
     }
-    runOnMainThread([prompt = std::move(prompt),
-                     keys = std::move(keys),
-                     callback = std::move(callback)]() mutable {
-      showAlertPrompt(
-          prompt,
-          [keys = std::move(keys), callback = std::move(callback)](
-              int button, const std::string& text) mutable {
-            if (button >= 0 && button < static_cast<int>(keys.size())) {
-              callback.call(keys[button], text);
-            }
-          });
-    });
-    return;
+  } else {
+    alert.cancelButton =
+        indexOfKey(stringProperty(rt, args, "cancelButtonKey"));
+    alert.defaultButton =
+        indexOfKey(stringProperty(rt, args, "preferredButtonKey"));
+    alert.destructiveButton =
+        indexOfKey(stringProperty(rt, args, "destructiveButtonKey"));
   }
 
-  runOnMainThread([title,
-                   message,
-                   buttons = std::move(buttons),
-                   cancelButton,
-                   defaultButton,
+  runOnMainThread([showAlert = showAlert_,
+                   alert = std::move(alert),
+                   keys = std::move(keys),
                    callback = std::move(callback)]() mutable {
-    GtkAlertDialog* dialog = gtk_alert_dialog_new("%s", title.c_str());
-    if (message) {
-      gtk_alert_dialog_set_detail(dialog, message->c_str());
-    }
-    // Without buttons, GTK shows its own Close button.
-    if (!buttons.empty()) {
-      std::vector<const char*> labels;
-      for (const auto& button : buttons) {
-        labels.push_back(button.label.c_str());
-      }
-      labels.push_back(nullptr);
-      gtk_alert_dialog_set_buttons(dialog, labels.data());
-      gtk_alert_dialog_set_cancel_button(dialog, cancelButton);
-      gtk_alert_dialog_set_default_button(dialog, defaultButton);
-    }
-    gtk_alert_dialog_choose(
-        dialog,
+    showAlert(
         activeAppWindow(),
-        nullptr,
-        onChosen,
-        new AlertRequest{
-            .buttons = std::move(buttons), .callback = std::move(callback)});
-    g_object_unref(dialog);
+        alert,
+        [keys = std::move(keys), callback = std::move(callback)](
+            int button, const std::string& text) mutable {
+          if (button >= 0 && button < static_cast<int>(keys.size())) {
+            callback.call(keys[button], text);
+          }
+        });
   });
 }
 

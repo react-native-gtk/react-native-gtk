@@ -1,7 +1,8 @@
-// Dialogs and modals: alerts and prompts, in a window of GTK's or
-// libadwaita's dialog, and React Native's Modal, with a person's mouse and
-// keyboard. Alerts runs in both apps; its case that runs in both ends in -gtk
-// and -adwaita. Coordinates are documented in each screen.
+// Dialogs and modals: alerts and prompts, in GTK's dialogs, windows of their
+// own, or in libadwaita's alert dialog, in the window, and React Native's
+// Modal, with a person's mouse and keyboard. Alerts runs in both apps; the
+// Adwaita app's cases end in -adwaita. Coordinates are documented in each
+// screen.
 
 import {FOCUS_MOVED, click, keys, text} from '@react-native-gtk/driver';
 import {screen} from '../harness/scenario.mts';
@@ -11,6 +12,10 @@ import {screen} from '../harness/scenario.mts';
 const OPEN_ALERT = [...click(104, 44), FOCUS_MOVED];
 // Opens the prompt, in a window of its own, with its default text selected.
 const OPEN_PROMPT = [...click(104, 100), FOCUS_MOVED];
+// Open libadwaita's alert and prompt, in the window, once they have slid in
+// and take clicks.
+const OPEN_ADWAITA_ALERT = [...click(104, 44), 'wait 500'];
+const OPEN_ADWAITA_PROMPT = [...click(104, 100), 'wait 500'];
 
 export const DIALOGS_SCENARIOS = [
   ...screen(
@@ -32,8 +37,30 @@ export const DIALOGS_SCENARIOS = [
       'prompt-escape': [...OPEN_PROMPT, ...text('ok'), ...keys('Escape'), FOCUS_MOVED],
     },
   ),
-  // libadwaita's dialog, which shows in the window.
-  ...screen('Alerts', {app: 'adwaita'}, {adwaita: click(104, 44)}),
+  // libadwaita's alert dialog, which shows in the window, centered, its
+  // buttons stacked as they do not fit side by side: Delete, which is
+  // destructive, 252 by 44 from (274, 265), Keep from (274, 321) and Cancel
+  // from (274, 377).
+  ...screen(
+    'Alerts',
+    {app: 'adwaita'},
+    {
+      // And how assistive technologies see it.
+      adwaita: [...OPEN_ADWAITA_ALERT, 'screenshot', 'tree'],
+      // Delete, which the screen then shows was chosen.
+      'choice-adwaita': [...OPEN_ADWAITA_ALERT, ...click(400, 287)],
+      // The prompt's text field has the focus: typing replaces the default,
+      // and Return is OK.
+      'prompt-adwaita': [
+        ...OPEN_ADWAITA_PROMPT,
+        'screenshot',
+        ...text('ok\n'),
+        'screenshot alerts-prompt-return-adwaita',
+      ],
+      // Escape is Cancel, which leaves what was chosen.
+      'prompt-escape-adwaita': [...OPEN_ADWAITA_PROMPT, ...text('ok'), ...keys('Escape')],
+    },
+  ),
   ...screen(
     'Modal',
     {},

@@ -10,6 +10,7 @@
 #include "blob/BlobStore.h"
 #include "devsupport/DevSupportManager.h"
 #include "images/ImageLoader.h"
+#include "modules/AlertModule.h"
 #include "modules/AnimatedModule.h"
 #include "modules/AppearanceModule.h"
 #include "mounting/GtkMountingManager.h"
@@ -138,8 +139,8 @@ std::string interfaceFontFamily() {
 // What the host shares with React Native's C++ and with the core package's
 // components and modules (CorePackage), as React Native's platforms share
 // theirs: the default font, the image loader, the window's state and the
-// window, the Blobs, and the application's color scheme hook. The mounting
-// manager, which is created with it, adds itself.
+// window, the Blobs, and the application's color scheme and alert hooks. The
+// mounting manager, which is created with it, adds itself.
 std::shared_ptr<const ContextContainer> createContextContainer(
     const Host& host) {
   auto contextContainer = std::make_shared<const ContextContainer>();
@@ -156,6 +157,8 @@ std::shared_ptr<const ContextContainer> createContextContainer(
   contextContainer->insert(rngtk::BlobStore::kContextContainerKey, host.blobs);
   contextContainer->insert(
       rngtk::AppearanceModule::kSetColorSchemeKey, host.config.setColorScheme);
+  contextContainer->insert(
+      rngtk::AlertModule::kShowAlertKey, host.config.showAlert);
   return contextContainer;
 }
 

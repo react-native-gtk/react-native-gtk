@@ -135,7 +135,9 @@ const std::unordered_map<std::string_view, CreateModule>& coreModules() {
        }},
       {AlertModule::kModuleName,
        [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
-         return std::make_shared<AlertModule>(context.jsInvoker());
+         return std::make_shared<AlertModule>(
+             context.jsInvoker(),
+             fromContext<ShowAlert>(context, AlertModule::kShowAlertKey));
        }},
       {LinkingModule::kModuleName,
        [](const ReactContext& context) -> std::shared_ptr<TurboModule> {

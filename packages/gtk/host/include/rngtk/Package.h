@@ -8,6 +8,7 @@
 
 #include <ReactCommon/TurboModule.h>
 #include <gtk/gtk.h>
+#include <rngtk/Alert.h>
 #include <rngtk/ComponentRegistry.h>
 #include <rngtk/ReactContext.h>
 
@@ -33,6 +34,10 @@ struct ApplicationConfig {
   // GtkApplicationWindow.
   std::function<GtkWindow*(GtkApplication* application, GtkWidget* content)>
       createWindow;
+  // Shows Alert.alert's and Alert.prompt's dialogs, such as with
+  // AdwAlertDialog. Without it, the host shows GTK's alert dialog, and a
+  // dialog of its own for a prompt.
+  ShowAlert showAlert;
 };
 
 class Package {

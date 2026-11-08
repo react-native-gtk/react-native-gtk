@@ -1,27 +1,38 @@
 #pragma once
 
 #include <FBReactNativeSpec/FBReactNativeSpecJSI.h>
+#include <rngtk/Alert.h>
 
 #include <string>
 
 namespace rngtk {
 
-// Shows Alert.alert's dialogs as GTK's alert dialogs (GtkAlertDialog), which
-// take any number of buttons, a cancel button and a default one, as iOS's
+// Shows Alert.alert's and Alert.prompt's dialogs, which take any number of
+// buttons, a cancel button, a default one and a destructive one, as iOS's
 // alerts do: Alert takes its iOS path on GTK, so this implements iOS's spec.
-// The cancel button answers Escape and closing the dialog. Alert.prompt's
-// text fields are not supported yet.
+// The application's hook shows them (ApplicationConfig::showAlert), GTK's
+// alert dialog without a package's. The cancel button answers Escape and
+// closing the dialog. Alert.prompt's login-password is not supported.
 class AlertModule
     : public facebook::react::NativeAlertManagerCxxSpec<AlertModule> {
  public:
-  explicit AlertModule(std::shared_ptr<facebook::react::CallInvoker> jsInvoker)
-      : NativeAlertManagerCxxSpec(std::move(jsInvoker)) {}
+  // The context container's key for the ShowAlert that shows the dialogs.
+  static constexpr char kShowAlertKey[] = "RNGtkShowAlert";
 
-  // `callback` gets the key of the button chosen.
+  AlertModule(
+      std::shared_ptr<facebook::react::CallInvoker> jsInvoker,
+      ShowAlert showAlert)
+      : NativeAlertManagerCxxSpec(std::move(jsInvoker)),
+        showAlert_(std::move(showAlert)) {}
+
+  // `callback` gets the key of the button chosen, and the text field's text.
   void alertWithArgs(
       facebook::jsi::Runtime& rt,
       facebook::jsi::Object args,
       facebook::react::AsyncCallback<int, std::string> callback);
+
+ private:
+  ShowAlert showAlert_;
 };
 
 } // namespace rngtk

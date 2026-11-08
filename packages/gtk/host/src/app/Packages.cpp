@@ -1,6 +1,7 @@
 #include "app/Packages.h"
 
 #include "modules/AppearanceModule.h"
+#include "modules/GtkAlert.h"
 
 #include <iostream>
 #include <string>
@@ -40,6 +41,7 @@ std::optional<ApplicationConfig> configureApplication(
   std::string applicationTypeOwner;
   std::string setColorSchemeOwner;
   std::string createWindowOwner;
+  std::string showAlertOwner;
   for (const auto& package : packages) {
     ApplicationConfig config;
     package->configureApplication(config);
@@ -47,6 +49,7 @@ std::optional<ApplicationConfig> configureApplication(
         config.applicationType != GTK_TYPE_APPLICATION;
     const bool setsColorScheme = static_cast<bool>(config.setColorScheme);
     const bool createsWindow = static_cast<bool>(config.createWindow);
+    const bool showsAlerts = static_cast<bool>(config.showAlert);
     if (!takeHook(
             combined.applicationType,
             std::move(config.applicationType),
@@ -67,7 +70,14 @@ std::optional<ApplicationConfig> configureApplication(
             createsWindow,
             createWindowOwner,
             *package,
-            "the window")) {
+            "the window") ||
+        !takeHook(
+            combined.showAlert,
+            std::move(config.showAlert),
+            showsAlerts,
+            showAlertOwner,
+            *package,
+            "the alerts")) {
       return std::nullopt;
     }
   }
@@ -87,6 +97,9 @@ std::optional<ApplicationConfig> configureApplication(
       gtk_window_set_child(GTK_WINDOW(window), content);
       return GTK_WINDOW(window);
     };
+  }
+  if (!combined.showAlert) {
+    combined.showAlert = showGtkAlert;
   }
   return combined;
 }

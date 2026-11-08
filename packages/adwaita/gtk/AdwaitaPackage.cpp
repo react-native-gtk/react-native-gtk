@@ -1,6 +1,7 @@
 #include <rngtk-adwaita/AdwaitaPackage.h>
 
 #include "ActionRowComponentView.h"
+#include "AdwaitaAlert.h"
 #include "AdwaitaFontsModule.h"
 #include "AvatarComponentView.h"
 #include "HeaderBarComponentView.h"
@@ -175,6 +176,7 @@ class AdwaitaPackage : public Package {
       adw_style_manager_set_color_scheme(
           adw_style_manager_get_default(), adwaitaColorScheme(colorScheme));
     };
+    config.showAlert = showAdwaitaAlert;
   }
 
  private:

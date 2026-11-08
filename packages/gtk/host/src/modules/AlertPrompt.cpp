@@ -1,10 +1,9 @@
 #include "modules/AlertPrompt.h"
 
-#include "app/AppWindow.h"
-
 #include <gtk/gtk.h>
 
-#include <memory>
+#include <string>
+#include <utility>
 
 namespace rngtk {
 
@@ -14,7 +13,7 @@ struct PromptState {
   GtkWidget* window;
   GtkWidget* entry;
   int cancelButton;
-  std::function<void(int, const std::string&)> onChosen;
+  AlertChosen onChosen;
 };
 
 // Reports the choice once, and closes the dialog.
@@ -59,13 +58,14 @@ GtkWidget* newLabel(const std::string& text, const char* cssClass) {
 } // namespace
 
 void showAlertPrompt(
-    const AlertPrompt& prompt,
-    std::function<void(int, const std::string&)> onChosen) {
+    GtkWindow* parent,
+    const Alert& alert,
+    AlertChosen onChosen) {
   GtkWidget* window = gtk_window_new();
   gtk_window_set_modal(GTK_WINDOW(window), TRUE);
-  gtk_window_set_transient_for(GTK_WINDOW(window), activeAppWindow());
+  gtk_window_set_transient_for(GTK_WINDOW(window), parent);
   gtk_window_set_resizable(GTK_WINDOW(window), FALSE);
-  gtk_window_set_title(GTK_WINDOW(window), prompt.title.c_str());
+  gtk_window_set_title(GTK_WINDOW(window), alert.title.c_str());
   // The title goes in the dialog, as in GtkAlertDialog.
   gtk_window_set_decorated(GTK_WINDOW(window), FALSE);
 
@@ -74,19 +74,21 @@ void showAlertPrompt(
   gtk_widget_set_margin_bottom(box, 24);
   gtk_widget_set_margin_start(box, 24);
   gtk_widget_set_margin_end(box, 24);
-  gtk_box_append(GTK_BOX(box), newLabel(prompt.title, "title-2"));
-  if (prompt.message) {
-    gtk_box_append(GTK_BOX(box), newLabel(*prompt.message, nullptr));
+  gtk_box_append(GTK_BOX(box), newLabel(alert.title, "title-2"));
+  if (alert.message) {
+    gtk_box_append(GTK_BOX(box), newLabel(*alert.message, nullptr));
   }
 
-  GtkWidget* entry = prompt.secure ? gtk_password_entry_new() : gtk_entry_new();
-  gtk_editable_set_text(GTK_EDITABLE(entry), prompt.defaultValue.c_str());
+  GtkWidget* entry =
+      alert.textField->secure ? gtk_password_entry_new() : gtk_entry_new();
+  gtk_editable_set_text(
+      GTK_EDITABLE(entry), alert.textField->defaultValue.c_str());
   gtk_box_append(GTK_BOX(box), entry);
 
   auto* state = new PromptState{
       .window = window,
       .entry = entry,
-      .cancelButton = prompt.cancelButton,
+      .cancelButton = alert.cancelButton,
       .onChosen = std::move(onChosen)};
   g_object_set_data_full(
       G_OBJECT(window), "rngtk-prompt", state, [](gpointer data) {
@@ -96,17 +98,20 @@ void showAlertPrompt(
   GtkWidget* buttons = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
   gtk_box_set_homogeneous(GTK_BOX(buttons), TRUE);
   gtk_widget_set_margin_top(buttons, 12);
-  for (size_t index = 0; index < prompt.buttons.size(); ++index) {
-    GtkWidget* button =
-        gtk_button_new_with_label(prompt.buttons[index].c_str());
+  for (size_t index = 0; index < alert.buttons.size(); ++index) {
+    GtkWidget* button = gtk_button_new_with_label(alert.buttons[index].c_str());
     g_object_set_data(
         G_OBJECT(button),
         "rngtk-index",
         GINT_TO_POINTER(static_cast<int>(index)));
     g_signal_connect(button, "clicked", G_CALLBACK(onButtonClicked), state);
     gtk_box_append(GTK_BOX(buttons), button);
-    if (static_cast<int>(index) == prompt.defaultButton) {
+    if (static_cast<int>(index) == alert.destructiveButton) {
+      gtk_widget_add_css_class(button, "destructive-action");
+    } else if (static_cast<int>(index) == alert.defaultButton) {
       gtk_widget_add_css_class(button, "suggested-action");
+    }
+    if (static_cast<int>(index) == alert.defaultButton) {
       gtk_window_set_default_widget(GTK_WINDOW(window), button);
     }
   }
@@ -114,7 +119,7 @@ void showAlertPrompt(
   gtk_window_set_child(GTK_WINDOW(window), box);
 
   // Return in the field presses the default button.
-  if (prompt.secure) {
+  if (alert.textField->secure) {
     gtk_password_entry_set_show_peek_icon(GTK_PASSWORD_ENTRY(entry), TRUE);
     g_object_set(entry, "activates-default", TRUE, nullptr);
   } else {

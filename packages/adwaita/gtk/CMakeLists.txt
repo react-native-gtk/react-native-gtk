@@ -7,6 +7,7 @@ pkg_check_modules(ADWAITA REQUIRED IMPORTED_TARGET libadwaita-1>=1.10)
 
 add_library(rngtk_adwaita STATIC
   ActionRowComponentView.cpp
+  AdwaitaAlert.cpp
   AdwaitaFontsModule.cpp
   AdwaitaPackage.cpp
   AvatarComponentView.cpp
