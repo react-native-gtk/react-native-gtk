@@ -25,6 +25,14 @@ const path = require('node:path');
  */
 
 /**
+ * A Weston to run, other than the system's, as one built for GNOME's Flatpak
+ * SDK: its executable, and the environment it needs, such as where its
+ * libraries and modules are (WESTON_MODULE_MAP).
+ *
+ * @typedef {{executable: string, env: Record<string, string>}} Weston
+ */
+
+/**
  * A Weston, with the socket of its module, which drives its seat.
  *
  * @typedef {{waylandDisplay: string, inputSocket: string}} Display
@@ -55,36 +63,74 @@ const SCREEN_HEIGHT = 600;
 // AT-SPI's registry, which keeps the apps on an accessibility bus.
 const REGISTRY_DAEMON = '/usr/libexec/at-spi2-registryd';
 // The only fonts the apps see, GNOME's interface and monospace fonts,
-// whatever family text asks for.
-const FONT_DIRS = ['/usr/share/fonts/adwaita-sans-fonts', '/usr/share/fonts/adwaita-mono-fonts'];
-// Where Mesa's software Vulkan driver, lavapipe, registers itself.
-const VULKAN_DRIVERS_DIR = '/usr/share/vulkan/icd.d';
+// whatever family text asks for: where the system's packages put them, as
+// Fedora's do, or where GNOME's Flatpak runtime has them.
+const FONT_DIR_CHOICES = [
+  ['/usr/share/fonts/adwaita-sans-fonts', '/usr/share/fonts/adwaita-mono-fonts'],
+  ['/usr/share/fonts/Adwaita'],
+];
+
+/**
+ * Where Mesa's software Vulkan driver, lavapipe, registers itself: the
+ * system's driver, or the one of the Flatpak runtime's graphics extension,
+ * under its architecture's directory. Null without it.
+ *
+ * @returns {string | null}
+ */
+function findLavapipe() {
+  let architectures = [];
+  try {
+    architectures = fs.readdirSync('/usr/lib');
+  } catch {}
+  const dirs = [
+    '/usr/share/vulkan/icd.d',
+    ...architectures.map(architecture =>
+      path.join('/usr/lib', architecture, 'GL/default/vulkan/icd.d'),
+    ),
+  ];
+  for (const dir of dirs.filter(dir => fs.existsSync(dir))) {
+    const driver = fs.readdirSync(dir).find(file => /^lvp_icd\..*\.json$/.test(file));
+    if (driver != null) {
+      return path.join(dir, driver);
+    }
+  }
+  return null;
+}
 
 /**
  * Starts `count` desktops, each a headless Weston with `inputModule`, the
  * driver's Weston module, and another with the desktop shell if `windowed`,
- * and an accessibility bus if `accessibility`, and writes the configuration
+ * and an accessibility bus if `accessibility`, with `weston`, or the system's,
+ * and writes the configuration
  * that makes the apps' rendering independent of the machine, which the
  * desktops share. Rejects, with what to install, if the machine lacks what
  * they need.
  *
  * @param {number} count
- * @param {{windowed: boolean, accessibility: boolean, inputModule: string}} options
+ * @param {{
+ *   windowed: boolean,
+ *   accessibility: boolean,
+ *   inputModule: string,
+ *   weston?: Weston,
+ * }} options
  * @returns {Promise<{desktops: Desktop[], dispose: () => void}>}
  */
-async function createDesktops(count, {windowed, accessibility, inputModule}) {
-  const lavapipe = fs.existsSync(VULKAN_DRIVERS_DIR)
-    ? fs.readdirSync(VULKAN_DRIVERS_DIR).find(file => /^lvp_icd\..*\.json$/.test(file))
-    : null;
-  if (
-    childProcess.spawnSync('weston', ['--version']).error != null ||
-    !FONT_DIRS.every(dir => fs.existsSync(dir)) ||
-    lavapipe == null
-  ) {
+async function createDesktops(count, {windowed, accessibility, inputModule, weston}) {
+  const westonExecutable = weston?.executable ?? 'weston';
+  const westonEnv = {...process.env, ...weston?.env};
+  const lavapipe = findLavapipe();
+  const fontDirs = FONT_DIR_CHOICES.find(dirs => dirs.every(dir => fs.existsSync(dir)));
+  const missing = [
+    ...(childProcess.spawnSync(westonExecutable, ['--version'], {env: westonEnv}).status !== 0
+      ? [`Weston (${westonExecutable})`]
+      : []),
+    ...(fontDirs == null ? ['the Adwaita Sans and Mono fonts'] : []),
+    ...(lavapipe == null ? ["Mesa's software Vulkan driver"] : []),
+  ];
+  if (missing.length > 0 || fontDirs == null || lavapipe == null) {
     throw new Error(
-      "The driver needs Weston, the Adwaita Sans and Mono fonts and Mesa's " +
-        'Vulkan drivers: dnf install weston adwaita-sans-fonts adwaita-mono-fonts ' +
-        'mesa-vulkan-drivers',
+      `The driver needs ${missing.join(', ')}. On Fedora: dnf install weston ` +
+        'adwaita-sans-fonts adwaita-mono-fonts mesa-vulkan-drivers',
     );
   }
   if (!fs.existsSync(inputModule)) {
@@ -145,7 +191,7 @@ async function createDesktops(count, {windowed, accessibility, inputModule}) {
       '<?xml version="1.0"?>',
       '<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">',
       '<fontconfig>',
-      ...FONT_DIRS.map(dir => `  <dir>${dir}</dir>`),
+      ...fontDirs.map(dir => `  <dir>${dir}</dir>`),
       `  <cachedir>${path.join(directory, 'fontconfig')}</cachedir>`,
       '</fontconfig>',
       '',
@@ -178,8 +224,8 @@ async function createDesktops(count, {windowed, accessibility, inputModule}) {
       const socket = `wayland-rngtk-driver-${shell}`;
       const inputSocket = path.join(home, `input-${shell}.socket`);
       const log = path.join(home, `weston-${shell}.log`);
-      const weston = childProcess.spawn(
-        'weston',
+      const compositor = childProcess.spawn(
+        westonExecutable,
         [
           '--backend=headless',
           '--renderer=pixman',
@@ -193,18 +239,18 @@ async function createDesktops(count, {windowed, accessibility, inputModule}) {
         ],
         {
           env: {
-            ...process.env,
+            ...westonEnv,
             XDG_RUNTIME_DIR: runtimeDir,
             RNGTK_INPUT_SOCKET: inputSocket,
           },
           stdio: 'ignore',
         },
       );
-      daemons.push(weston);
+      daemons.push(compositor);
       const socketPath = path.join(runtimeDir, socket);
       const deadline = Date.now() + 10_000;
       while (!fs.existsSync(socketPath)) {
-        if (weston.exitCode != null || Date.now() > deadline) {
+        if (compositor.exitCode != null || Date.now() > deadline) {
           throw new Error(`Weston did not start:\n${fs.readFileSync(log, 'utf8')}`);
         }
         await new Promise(resolve => setTimeout(resolve, 100));
@@ -220,6 +266,9 @@ async function createDesktops(count, {windowed, accessibility, inputModule}) {
       windowedDisplay,
       env: {
         PATH: process.env.PATH ?? '',
+        // Where an app built in GNOME's Flatpak SDK finds the libraries the
+        // SDK's extensions have, such as the compiler's.
+        ...(process.env.LD_LIBRARY_PATH != null && {LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH}),
         HOME: home,
         LANG: 'C.UTF-8',
         XDG_RUNTIME_DIR: runtimeDir,
@@ -229,14 +278,15 @@ async function createDesktops(count, {windowed, accessibility, inputModule}) {
         // GTK's default renderer, on the software Vulkan driver, which draws
         // the same pixels on every machine, with a GPU or without.
         GSK_RENDERER: 'vulkan',
-        VK_DRIVER_FILES: path.join(VULKAN_DRIVERS_DIR, lavapipe),
+        VK_DRIVER_FILES: lavapipe,
         // Nor does GDK try OpenGL, which a headless Weston has no device
         // for, and Mesa would log so.
         GDK_DISABLE: 'gl',
         // Settings come from settings.ini alone: no desktop, portal or
         // accessibility bus, but for an app that saves accessibility trees
-        // (captureEnv).
+        // (captureEnv). GDK asks a Flatpak's portals otherwise.
         GSETTINGS_BACKEND: 'memory',
+        GDK_DEBUG: 'no-portals',
         GTK_A11Y: 'none',
         // GTK warns when sizes are asked for while it allocates, which the
         // views must not do.

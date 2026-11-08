@@ -249,8 +249,12 @@ class App {
    */
   static async attach(child, input, log, timeoutMs = READY_TIMEOUT_MS) {
     const [focused] = await Promise.all([
-      input.send(`focus ${child.pid}`, timeoutMs),
-      log.waitFor(READY, 0, timeoutMs),
+      input.send(`focus ${child.pid}`, timeoutMs).catch(() => {
+        throw new Error(`the app's window did not show in ${timeoutMs / 1000} seconds`);
+      }),
+      log.waitFor(READY, 0, timeoutMs).catch(() => {
+        throw new Error(`the app did not draw its first views in ${timeoutMs / 1000} seconds`);
+      }),
     ]);
     return new App(Number(focused.split(' ')[1]), input, log);
   }

@@ -23,6 +23,7 @@ module.exports = {
   commands: [
     require('./cli/autolink'),
     require('./cli/build'),
+    require('./cli/drive'),
     require('./cli/init'),
     require('./cli/run'),
   ],

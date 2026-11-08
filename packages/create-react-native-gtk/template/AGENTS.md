@@ -15,14 +15,27 @@ A native Linux app built with React Native GTK: real GTK and libadwaita widgets,
 
 ## Checking your work
 
-A development build can save what it shows, and simulate input, then quit:
+`npx react-native drive-gtk` runs the app's development build on an 800 by 600 headless desktop
+of its own, and drives it with a person's mouse and keyboard, a command at a time. The app keeps
+running between commands, and Fast Refresh applies each edit you make:
 
 ```sh
-RNGTK_SCREENSHOT=out.png RNGTK_SCREENSHOT_DELAY=2000 npm run gtk
-RNGTK_CLICK=120,80 RNGTK_SCREENSHOT=out.png npm run gtk
+npx react-native drive-gtk start              # builds and runs the app, with Metro; returns once it shows
+npx react-native drive-gtk screenshot         # prints the PNG's path: look at it
+npx react-native drive-gtk tree               # what the window holds, as a screen reader reads it
+npx react-native drive-gtk click 120 80       # the window's pixels, from its top left corner
+npx react-native drive-gtk type 'Hello'
+npx react-native drive-gtk key Tab Control+a Return
+npx react-native drive-gtk scroll 400 300 down 3
+npx react-native drive-gtk logs               # what the app logged since the last logs
+npx react-native drive-gtk stop               # closes the app, and the Metro start started
 ```
 
-Look at the screenshot to check what you changed.
+Each command returns once the app has settled, so a screenshot after a click shows its result.
+`npx react-native drive-gtk help` lists every command; `start --color-scheme dark` runs it dark.
+Each session starts with nothing stored. Take a screenshot after each visible change, and check
+`logs` for errors. The first `start` builds what the desktop needs, once, which takes a few
+minutes.
 
 ## Flatpak
 

@@ -2,8 +2,9 @@
  * Tests the whole path a new app takes, from the packages as they'd be
  * published: creates an app with a native package of its own that needs a
  * Flatpak module, builds its Flatpak to share, then runs it in the SDK with
- * Metro and has it save its window, which it keeps in build/new-app.png. It
- * needs Flatpak and a display. The prebuilt host is used if it's filled
+ * Metro and has it save its window, which it keeps in build/new-app.png, and
+ * drives it as an agent does (drive-gtk), typing its name. It needs Flatpak
+ * and a display. The prebuilt host is used if it's filled
  * (build-prebuilt.mts), and compiled if not.
  *
  * Usage: node test-new-app.mts
@@ -14,9 +15,31 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const PACKAGES = ['gtk', 'adwaita', 'adwaita-navigation', 'icons', 'router', 'host-linux-x64'];
+const PACKAGES = [
+  'gtk',
+  'adwaita',
+  'adwaita-navigation',
+  'driver',
+  'icons',
+  'router',
+  'host-linux-x64',
+];
 
 const repository = path.resolve(import.meta.dirname, '../../..');
+
+// Runs a command, and returns what it printed.
+function output(command: string, args: string[], cwd: string): string {
+  console.log(`\n$ ${command} ${args.join(' ')}`);
+  const result = spawnSync(command, args, {
+    cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  if (result.status !== 0) {
+    throw new Error(`${command} ${args.join(' ')} failed.`);
+  }
+  return result.stdout;
+}
 
 function run(command: string, args: string[], cwd: string, env: object = {}) {
   console.log(`\n$ ${command} ${args.join(' ')}`);
@@ -78,7 +101,32 @@ try {
   fs.mkdirSync(path.dirname(kept), {recursive: true});
   fs.copyFileSync(screenshot, kept);
   console.log(`\nIts window: ${kept}`);
-  console.log('\nThe new app builds, and runs.');
+
+  // Driven: the name typed into its field greets.
+  const driveGtk = (...args: string[]) =>
+    output('npx', ['--no-install', 'react-native', 'drive-gtk', ...args], app);
+  try {
+    driveGtk('start');
+    const tree = driveGtk('tree');
+    if (!tree.includes('text box "Your name"')) {
+      throw new Error(`The driven app has no name field:\n${tree}`);
+    }
+    // The middle of the field, where the template's first screen shows it.
+    driveGtk('click', '108', '170');
+    driveGtk('type', 'Ada');
+    if (!driveGtk('tree').includes('label "Hello, Ada!"')) {
+      throw new Error("Typing into the driven app didn't greet.");
+    }
+    const driven = path.join(repository, 'build/new-app-driven.png');
+    driveGtk('screenshot', driven);
+    console.log(`\nIts window, driven: ${driven}`);
+  } finally {
+    spawnSync('npx', ['--no-install', 'react-native', 'drive-gtk', 'stop'], {
+      cwd: app,
+      stdio: 'inherit',
+    });
+  }
+  console.log('\nThe new app builds, runs, and is driven.');
 } finally {
   fs.rmSync(directory, {recursive: true, force: true});
 }

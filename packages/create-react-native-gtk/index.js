@@ -211,8 +211,15 @@ function writePackageJson(directory, name, packagesDir) {
         tarballs[`@react-native-gtk/${packageName}`] = `file:${path.join(packagesDir, tarball)}`;
       }
     }
-    // All directly, as what's unpublished isn't found as a dependency's.
-    Object.assign(manifest.dependencies, tarballs);
+    // All directly, as what's unpublished isn't found as a dependency's, and
+    // what the app develops with as it does.
+    for (const [packageName, tarball] of Object.entries(tarballs)) {
+      const dependencies =
+        manifest.devDependencies?.[packageName] != null
+          ? manifest.devDependencies
+          : manifest.dependencies;
+      dependencies[packageName] = tarball;
+    }
     manifest.overrides = tarballs;
   }
   fs.writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);

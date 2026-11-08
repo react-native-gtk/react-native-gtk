@@ -147,7 +147,8 @@ on a signal from the driver (`RNGTK_SCREENSHOT_ON_SIGNAL`). The module needs `li
 
 `drive-gtk`, the driver's command, runs an app on a desktop of the tests' kind, with the same
 real input, a command at a time, as an agent checking a change does: it looks at the app, acts
-on it, and looks again. `start` runs the app, a development build, in a session that holds it
+on it, and looks again. An app runs it as `npx react-native drive-gtk`, in Flatpak
+([Driving it](/guides/flatpak/#driving-it)); the repository runs it on its own build. `start` runs the app, a development build, in a session that holds it
 until `stop`, and returns once the app has drawn its first views; each other command returns once
 the app has settled after it. An app from Metro keeps it, so Fast Refresh applies each edit while
 the session runs.
@@ -165,8 +166,8 @@ pnpm drive stop
 ```
 
 `hover`, `right-click`, `drag`, `scroll`, `tap` and `long-press` take a point, or two for a drag,
-in the window's pixels, 800 by 600, from its top left corner; `start --color-scheme=dark` runs
-the desktop dark. `pnpm drive help` lists them. A command fails with the app's log once the app
+in the window's pixels, 800 by 600, from its top left corner, and `scroll` then `up` or `down`;
+`start --color-scheme=dark` runs the desktop dark. `pnpm drive help` lists them. A command fails with the app's log once the app
 has exited. The session keeps its screenshots and its log, `session.log`, in
 `$XDG_RUNTIME_DIR/rngtk-driver/`, until the next `start`. It needs what the tests need, and the
 driver's Weston module from the repository's build. `pnpm test:driver` tests it on the tests app.

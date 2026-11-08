@@ -20,6 +20,7 @@
     "@babel/preset-env": "^7.25.3",
     "@babel/runtime": "^7.25.0",
     "@react-native-community/cli": "catalog:",
+    "@react-native-gtk/driver": "workspace:*",
     "@react-native/babel-preset": "catalog:",
     "@react-native/metro-config": "catalog:",
     "@react-native/typescript-config": "catalog:",

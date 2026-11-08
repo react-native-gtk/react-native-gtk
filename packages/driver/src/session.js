@@ -18,13 +18,15 @@ const {InputClient} = require('./input');
 
 /**
  * What a session runs: the app's executable and its arguments, the driver's
- * Weston module, and the desktop's color scheme.
+ * Weston module, the desktop's color scheme, and the Weston to run, if not the
+ * system's.
  *
  * @typedef {{
  *   executable: string,
  *   args: string[],
  *   inputModule: string,
  *   colorScheme: 'light' | 'dark',
+ *   weston?: import('./desktop').Weston,
  * }} SessionOptions
  */
 
@@ -34,7 +36,7 @@ const {InputClient} = require('./input');
  *
  * @typedef {(
  *   | {command: 'input', commands: string[]}
- *   | {command: 'screenshot', file?: string}
+ *   | {command: 'screenshot'}
  *   | {command: 'tree'}
  *   | {command: 'logs'}
  *   | {command: 'stop'}
@@ -121,7 +123,11 @@ function withLogTail(reason, log) {
  * @param {(error: string | null) => void} onStarted
  * @param {() => void} onStopped
  */
-async function runSession({executable, args, inputModule, colorScheme}, onStarted, onStopped) {
+async function runSession(
+  {executable, args, inputModule, colorScheme, weston},
+  onStarted,
+  onStopped,
+) {
   const dir = sessionDir();
   fs.mkdirSync(dir, {recursive: true, mode: 0o700});
   fs.rmSync(socketPath(), {force: true});
@@ -130,7 +136,12 @@ async function runSession({executable, args, inputModule, colorScheme}, onStarte
   /** @type {Awaited<ReturnType<typeof createDesktops>>} */
   let desktops;
   try {
-    desktops = await createDesktops(1, {windowed: false, accessibility: true, inputModule});
+    desktops = await createDesktops(1, {
+      windowed: false,
+      accessibility: true,
+      inputModule,
+      weston,
+    });
   } catch (error) {
     onStarted(/** @type {Error} */ (error).message);
     return;
@@ -222,7 +233,7 @@ async function runSession({executable, args, inputModule, colorScheme}, onStarte
     }
     if (request.command === 'screenshot') {
       await app.checkpoint('screenshot');
-      const file = request.file ?? path.join(dir, `screenshot-${++screenshots}.png`);
+      const file = path.join(dir, `screenshot-${++screenshots}.png`);
       fs.copyFileSync(captures.screenshot, file);
       return file;
     }

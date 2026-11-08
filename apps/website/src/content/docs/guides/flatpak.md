@@ -33,6 +33,24 @@ It also has the network, to reach Metro, which a Flatpak has only if it asks. Ch
 network with `--mode release`, which has the permissions people will get. Without Flatpak, `npm run
 gtk` stops and says how to get it.
 
+## Driving it
+
+`npx react-native drive-gtk` runs the development build on a headless desktop of its own, 800 by
+600, and drives it with a person's mouse, keyboard and finger, a command at a time, as an AI agent
+checking its work does: `start` builds it as `npm run gtk` does, starts Metro unless it runs, and
+returns once the app shows; `screenshot`, `tree`, `click`, `type`, `key`, `scroll` and the rest
+each return once the app has settled; `logs` prints what it logged; `stop` closes it, and the Metro
+`start` started. `npx react-native drive-gtk help` lists them. Fast Refresh applies each edit while
+it runs.
+
+The desktop is a headless Weston, in the SDK, with the app in its sandbox, GNOME's fonts and
+settings, Mesa's software renderer, and an accessibility bus of its own, so what the app shows
+depends on neither your desktop nor your GPU. It has no session bus, so the app reaches none of
+your desktop's portals or settings, and starts with nothing stored. The first `start` builds
+Weston, once, into `~/.cache/react-native-gtk/flatpak/<GNOME version>/weston`, which every app
+shares. Only development builds can be driven, and only they need Weston: no app ships it. The
+driver, `@react-native-gtk/driver`, is among a new app's development dependencies.
+
 ## Stopping a build
 
 Stopping the command, with Ctrl-C or a signal, stops its Flatpak build. Only one build of an app

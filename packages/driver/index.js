@@ -1,13 +1,16 @@
 /**
  * Runs React Native GTK apps on a headless desktop of their own (desktop.js),
  * drives them with a person's mouse, keyboard and finger (input.js), and takes
- * what they show: screenshots and accessibility trees (app.js).
+ * what they show: screenshots and accessibility trees (app.js), for tests, and
+ * a command at a time, for agents (cli.js, session.js).
  */
 
 'use strict';
 
 const {App, LogWatcher, captureEnv, killApp, runApp} = require('./src/app');
+const {run: runCommand} = require('./src/cli');
 const {createDesktops} = require('./src/desktop');
+const {sessionDir} = require('./src/session');
 const {
   FOCUS_MOVED,
   InputClient,
@@ -43,6 +46,8 @@ module.exports = {
   longPress,
   rightClick,
   runApp,
+  runCommand,
+  sessionDir,
   tap,
   text,
   wheel,

@@ -40,10 +40,11 @@ so if Flatpak is missing. Inside a container, such as a Toolbx one, it uses the 
 | --- | --- |
 | `npm run gtk` | Build the app and run it in the SDK, with Metro |
 | `npm run gtk -- --mode release` | Build its [Flatpak](/guides/flatpak/), install it and run it |
+| `npx react-native drive-gtk start` | Run it on a headless desktop, and [drive it](/guides/flatpak/#driving-it) a command at a time |
 | `npm run build` | Build its Flatpak to share |
 | `npm run typecheck` | Type-check the app |
 
-A new app's `AGENTS.md` tells AI agents these commands, and how to see what the app shows.
+A new app's `AGENTS.md` tells AI agents these commands, and how to drive the app to see what it shows.
 
 ## Metro and Babel
 
