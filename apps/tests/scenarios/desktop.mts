@@ -1,0 +1,132 @@
+// The desktop's settings and the window: its size, the color scheme, the
+// theme's colors and fonts, text scaling, icons, and what assistive
+// technologies read. Appearance and PlatformColors run in both apps; their
+// cases that run in both end in -gtk and -adwaita. Coordinates are
+// documented in each screen.
+
+import {click} from '../harness/input.mts';
+import {screen} from '../harness/scenario.mts';
+
+export const DESKTOP_SCENARIOS = [
+  ...screen(
+    'Window',
+    {},
+    {
+      '': [],
+      'large-text': {textScale: 1.25, steps: []},
+      // The window resized, which lays the surface out at its new size.
+      resized: {windowed: true, resize: '500,400', steps: []},
+      // The window at the size the app's app.json opens it at, then resized
+      // below the minimum size it gives, which it stops at.
+      'app-size': {windowed: true, steps: []},
+      'minimum-size': {windowed: true, resize: '200,150', steps: []},
+    },
+  ),
+  ...screen(
+    'Appearance',
+    {},
+    {
+      '': [],
+      // Dark, chosen in the app.
+      'chosen-gtk': click(182, 44),
+      // A desktop that prefers dark: the app starts dark, and follows it
+      // again after choosing light, then the system's.
+      dark: {
+        colorScheme: 'dark',
+        steps: [
+          'screenshot',
+          ...click(74, 44),
+          ...click(290, 44),
+          'screenshot appearance-chosen-system',
+        ],
+      },
+    },
+  ),
+  // Dark, chosen in an Adwaita app, through libadwaita's style manager.
+  ...screen('Appearance', {app: 'adwaita'}, {'chosen-adwaita': click(182, 44)}),
+  // What assistive technologies read, then after pressing Save, which a live
+  // region announces and which makes Help a link, the checkbox, which checks
+  // it, and Announce, which announces.
+  ...screen(
+    'Accessibility',
+    {},
+    {
+      '': ['screenshot', 'tree'],
+      press: [...click(104, 40), ...click(104, 160), ...click(480, 280), 'screenshot', 'tree'],
+    },
+  ),
+  ...screen('IconsGtk', {}, {'': []}),
+  // More colors, one after the other, than a stylesheet should keep: it ends
+  // showing the last ones, with earlier ones still in use.
+  ...screen('IconColors', {}, {'': ['until Icon colors: done']}),
+  // Theme colors in a GTK app without libadwaita, which has fewer, light and
+  // dark.
+  ...screen('PlatformColors', {}, {gtk: [], 'dark-gtk': {colorScheme: 'dark', steps: []}}),
+  // Theme colors, in libadwaita, light and dark; a change of color scheme
+  // while running, which must look as starting in it does, and back.
+  ...screen(
+    'PlatformColors',
+    {app: 'adwaita'},
+    {
+      adwaita: [],
+      'dark-adwaita': {colorScheme: 'dark', steps: []},
+      live: [
+        ...click(104, 364),
+        'screenshot platform-colors-dark-adwaita',
+        'wait 500',
+        ...click(104, 364),
+        'screenshot platform-colors-adwaita',
+      ],
+    },
+  ),
+  // libadwaita's typography, in the theme's colors and the desktop's fonts, as
+  // its labels have them, in each color scheme and with Large Text, which
+  // scales the line heights too.
+  ...screen(
+    'Typography',
+    {app: 'adwaita'},
+    {
+      '': [],
+      dark: {colorScheme: 'dark', steps: []},
+      'large-text': {textScale: 1.25, steps: []},
+    },
+  ),
+  // Icons: at each size, in colors, and in tabs by the icon theme's names; in
+  // a dark theme, which they follow without a color; and a person's click,
+  // which moves the star to its filled state; and a tab with an icon added
+  // once the theme has been read.
+  ...screen(
+    'Icons',
+    {app: 'adwaita'},
+    {
+      '': ['screenshot', 'tree'],
+      dark: {colorScheme: 'dark', steps: []},
+      state: click(104, 346),
+      'late-tab': click(344, 346),
+    },
+  ),
+  // Views GTK places, in a header bar and a status page, and an entry row a
+  // boxed list holds, are where GTK drew them to React Native, as
+  // measureInWindow says; and in a narrower window, where the header bar
+  // centers its title again, which moves it without resizing it, and the
+  // status page its button.
+  ...screen(
+    'PlacedViews',
+    {app: 'adwaita', before: ['until Placed views: measured']},
+    {'': [], resized: {windowed: true, resize: '500,400', steps: []}},
+  ),
+  // GTK sizing twelve views inside one another while the window resizes and
+  // JavaScript commits as fast as it can.
+  ...screen(
+    'LayoutChurn',
+    {app: 'adwaita'},
+    {
+      '': {
+        windowed: true,
+        resize:
+          '700,500;640,420;760,520;600,400;720,480;660,440;780,540;620,410;740,500;680,450;800,600',
+        steps: [],
+      },
+    },
+  ),
+];

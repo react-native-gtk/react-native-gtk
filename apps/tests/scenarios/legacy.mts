@@ -42,52 +42,6 @@ const SPINNERS: [number, number, number, number][] = [
 
 // Coordinates are documented in each screen.
 export const LEGACY_SCENARIOS: Scenario[] = [
-  {name: 'appearance', screen: 'Appearance'},
-  {name: 'appearance-chosen', screen: 'Appearance', click: '182,44'},
-  // A desktop that prefers dark: the app starts dark, and follows it again
-  // after choosing light.
-  {name: 'appearance-dark', screen: 'Appearance', colorScheme: 'dark'},
-  {
-    name: 'appearance-chosen-system',
-    screen: 'Appearance',
-    colorScheme: 'dark',
-    click: '74,44;290,44',
-  },
-  // What assistive technologies read, then after pressing Save, which a live
-  // region announces and which makes Help a link, the checkbox, which checks
-  // it, and Announce, which announces.
-  {name: 'accessibility', screen: 'Accessibility', accessibility: true},
-  {
-    name: 'accessibility-press',
-    screen: 'Accessibility',
-    click: '104,40;104,160;480,280',
-    accessibility: true,
-  },
-  {name: 'window', screen: 'Window'},
-  {name: 'window-large-text', screen: 'Window', textScale: 1.25},
-  // The window resized, which lays the surface out at its new size.
-  {name: 'window-resized', screen: 'Window', windowed: true, resize: '500,400'},
-  // The window at the size the app's app.json opens it at, then resized
-  // below the minimum size it gives, which it stops at.
-  {name: 'window-app-size', screen: 'Window', windowed: true},
-  {
-    name: 'window-minimum-size',
-    screen: 'Window',
-    windowed: true,
-    resize: '200,150',
-  },
-  // Toggles the controlled switch on, then off, then on.
-  {name: 'icons-gtk', screen: 'IconsGtk'},
-  // More colors, one after the other, than a stylesheet should keep: it ends
-  // showing the last ones, with earlier ones still in use.
-  {name: 'icons-many-colors', screen: 'IconColors', screenshotDelay: 2500},
-  // Theme colors in a GTK app without libadwaita, which has fewer.
-  {name: 'platform-colors-gtk', screen: 'PlatformColors'},
-  {
-    name: 'platform-colors-gtk-dark',
-    screen: 'PlatformColors',
-    colorScheme: 'dark',
-  },
   // Real GtkMenuButtons, as GTK's own theme styles them, with the main menu
   // open.
   {
@@ -162,28 +116,6 @@ export const LEGACY_SCENARIOS: Scenario[] = [
     metroReload: 'Reload screen: hanging',
     screenshotDelay: 4000,
   },
-  // GTK sizing twelve views inside one another while the window resizes and
-  // JavaScript commits as fast as it can.
-  {
-    name: 'adwaita-layout-churn',
-    screen: 'LayoutChurn',
-    windowed: true,
-    resize:
-      '700,500;640,420;760,520;600,400;720,480;660,440;780,540;620,410;740,500;680,450;800,600',
-    app: 'adwaita',
-  },
-  {
-    name: 'adwaita-appearance-chosen',
-    screen: 'Appearance',
-    click: '182,44',
-    app: 'adwaita',
-  },
-  // libadwaita's typography, in the theme's colors and the desktop's fonts, as
-  // its labels have them, in each color scheme and with Large Text, which
-  // scales the line heights too.
-  {name: 'adwaita-typography', screen: 'Typography', app: 'adwaita'},
-  {name: 'adwaita-typography-dark', screen: 'Typography', app: 'adwaita', colorScheme: 'dark'},
-  {name: 'adwaita-typography-large-text', screen: 'Typography', app: 'adwaita', textScale: 1.25},
   // A toolbar view: a header bar, the content at the size GTK gives it, and
   // a bottom bar, hidden from assistive technologies, which stays hidden
   // once the press makes the toolbar view a landmark.
@@ -738,25 +670,6 @@ export const LEGACY_SCENARIOS: Scenario[] = [
     app: 'adwaita',
     input: [...click(100, 136), 'wait 200', ...keys('a', 'b'), 'wait 200', ...click(353, 136)],
   },
-  // Views GTK places, in a header bar and a status page, and an entry row a
-  // boxed list holds, are where GTK drew them to React Native, as
-  // measureInWindow says.
-  {
-    name: 'placed-views',
-    screen: 'PlacedViews',
-    app: 'adwaita',
-    screenshotDelay: 1500,
-  },
-  // A narrower window: the header bar centers its title again, which moves it
-  // without resizing it, and the status page its button.
-  {
-    name: 'placed-views-resized',
-    screen: 'PlacedViews',
-    app: 'adwaita',
-    windowed: true,
-    resize: '500,400',
-    screenshotDelay: 1500,
-  },
   // Avatars: initials at several sizes, in the colors their names pick, icons,
   // a photo, and one that fails to load, light and dark; a person's click that
   // removes the photo, after which its initials show.
@@ -809,46 +722,6 @@ export const LEGACY_SCENARIOS: Scenario[] = [
     screen: 'StatusPage',
     app: 'adwaita',
     input: [...click(400, 424), 'wait 200', ...click(400, 424)],
-  },
-  // Theme colors, in libadwaita, light and dark; a change of color scheme while
-  // running, which must look as starting in it does, and back.
-  {name: 'platform-colors', screen: 'PlatformColors', app: 'adwaita'},
-  {
-    name: 'platform-colors-dark',
-    screen: 'PlatformColors',
-    app: 'adwaita',
-    colorScheme: 'dark',
-  },
-  {
-    name: 'platform-colors-live',
-    screen: 'PlatformColors',
-    app: 'adwaita',
-    input: click(104, 364),
-  },
-  {
-    name: 'platform-colors-live-back',
-    screen: 'PlatformColors',
-    app: 'adwaita',
-    input: [...click(104, 364), 'wait 500', ...click(104, 364)],
-  },
-  // Icons: at each size, in colors, and in tabs by the icon theme's names; in a
-  // dark theme, which they follow without a color; and a person's click, which
-  // moves the star to its filled state.
-  {name: 'icons', screen: 'Icons', app: 'adwaita', accessibility: true},
-  {name: 'icons-dark', screen: 'Icons', app: 'adwaita', colorScheme: 'dark'},
-  {
-    name: 'icons-state',
-    screen: 'Icons',
-    app: 'adwaita',
-    input: click(104, 346),
-    screenshotDelay: 1500,
-  },
-  // A tab with an icon added once the theme has been read.
-  {
-    name: 'icons-late-tab',
-    screen: 'Icons',
-    app: 'adwaita',
-    input: click(344, 346),
   },
   // How the router navigates, case by case: the screen logs each case that
   // fails as an error, which fails the scenario, then that it is done, and

@@ -2,6 +2,8 @@ import {StarIcon} from '@react-native-gtk/icons';
 import {useEffect, useState} from 'react';
 import {StyleSheet, View} from 'react-native';
 
+import {useLogWhenDone} from '../support/useLogWhenDone';
+
 const STEPS = 200;
 
 const color = (step: number) => `rgb(${step % 256}, ${(step * 3) % 256}, ${(step * 7) % 256})`;
@@ -9,9 +11,11 @@ const color = (step: number) => `rgb(${step % 256}, ${(step * 3) % 256}, ${(step
 // Icons of 32 by 32 in a row from (24, 24): one that keeps its color, one
 // that follows the theme, and one that goes through many colors, one a
 // millisecond or so, and ends red. So the stylesheet takes more styles than it
-// keeps, without losing those still in use.
+// keeps, without losing those still in use. Logs "Icon colors: done" once it
+// is red.
 export default function IconColors() {
   const [step, setStep] = useState(0);
+  useLogWhenDone('Icon colors: done', step === STEPS);
   useEffect(() => {
     if (step === STEPS) {
       return;

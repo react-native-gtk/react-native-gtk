@@ -41,7 +41,8 @@ namespace rngtk {
 //   the cursor under the pointer, then closes the window.
 // - RNGTK_SCREENSHOT_ON_SIGNAL=1 leaves when to what drives the app, such as
 //   the screenshot tests: the host logs "RNGTK_SCREENSHOT_ON_SIGNAL: ready"
-//   once the surface has drawn React's first views, then saves the screenshot
+//   once the surface has drawn React's first views, and the window has
+//   settled after RNGTK_RESIZE's resizes, then saves the screenshot
 //   on each SIGUSR1 and the tree on each SIGUSR2, after the next frame, so
 //   that they show what the app committed before the signal, logging
 //   "RNGTK_SCREENSHOT: saved" and "RNGTK_ACCESSIBILITY_TREE: saved" when each

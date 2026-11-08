@@ -657,8 +657,18 @@ void scheduleAids(
     lastInput = scheduleFocusMoves(window, moves, nextInputTime());
   }
   if (g_getenv("RNGTK_SCREENSHOT_ON_SIGNAL") != nullptr) {
-    // What drives the app takes its screenshots from now on.
-    std::cerr << "RNGTK_SCREENSHOT_ON_SIGNAL: ready\n";
+    // What drives the app takes its screenshots from now on, or once the
+    // window has settled at the size of its last resize.
+    const auto ready = [] {
+      std::cerr << "RNGTK_SCREENSHOT_ON_SIGNAL: ready\n";
+    };
+    if (lastInput == 0) {
+      ready();
+    } else {
+      runAfter(lastInput + kSettleTimeMs, [surfaceView, ready] {
+        afterNextFrame(surfaceView, ready);
+      });
+    }
   } else if (
       g_getenv("RNGTK_SCREENSHOT") != nullptr ||
       g_getenv("RNGTK_ACCESSIBILITY_TREE") != nullptr) {
