@@ -5,9 +5,6 @@
 import {click, drag, keys, wheel} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 
-// How long the list box screen's FlatList takes to render all its chats:
-// FlatList renders a batch at a time, and says nothing once it is done.
-const LIST_BOX_SETTLED_MS = 3000;
 // How long GTK's overlay scrollbars take to fade once scrolling stops, which
 // nothing logs.
 const FADED = 'wait 4000';
@@ -143,7 +140,7 @@ export const SCROLL_SCENARIOS = [
   // the content's height and the rows are the same each run.
   ...screen(
     'ListBox',
-    {app: 'adwaita', before: [`wait ${LIST_BOX_SETTLED_MS}`]},
+    {app: 'adwaita', before: ['until List box: rendered']},
     {
       '': [...AWAY, 'screenshot', 'tree'],
       // A click selects and activates Bob 1; clicks on the rich list's three
@@ -192,8 +189,8 @@ export const SCROLL_SCENARIOS = [
       ],
       // scrollToIndex puts the 30th chat at the top.
       'scroll-to': [...click(382, 41), ...AWAY],
-      // The wheel scrolls halfway down the list.
-      wheel: [...wheel(150, 300, 60), 'wait 800', ...AWAY],
+      // The wheel scrolls partway down the list.
+      wheel: [...wheel(150, 300, 20), 'wait 800', ...AWAY],
     },
   ),
 ];

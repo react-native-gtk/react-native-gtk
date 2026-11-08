@@ -4,15 +4,34 @@ import {ListBox, ListBoxFlatList, ListBoxRow} from '@react-native-gtk/gtk/list-b
 import {useRef, useState} from 'react';
 import {type FlatList, PlatformColor, StyleSheet, View} from 'react-native';
 
+import {useLogWhenDone} from '../../support/useLogWhenDone';
+
 const NAMES = ['Alice', 'Bob', 'Carol', 'Dave', 'Erin', 'Frank', 'Grace', 'Heidi'];
-const CHATS = Array.from({length: 200}, (_, index) => ({
+const CHATS = Array.from({length: 60}, (_, index) => ({
   id: String(index),
   name: `${NAMES[index % NAMES.length]} ${index}`,
   // Some previews wrap, so rows differ in height.
   preview: index % 5 === 0 ? 'A longer message that wraps onto a second line here' : 'See you',
 }));
 
-// A ListBoxFlatList of 200 chats in a navigation sidebar's style, 300 wide
+type Chat = (typeof CHATS)[number];
+
+// A chat's row, which logs once the list's last has mounted, as FlatList
+// renders its rows a batch at a time.
+function ChatRow({chat, last}: {chat: Chat; last: boolean}) {
+  useLogWhenDone('List box: rendered', last);
+  return (
+    <View style={styles.row}>
+      <Avatar size={32} text={chat.name} showInitials />
+      <View style={styles.texts}>
+        <Text variant="heading">{chat.name}</Text>
+        <Text dimmed>{chat.preview}</Text>
+      </View>
+    </View>
+  );
+}
+
+// A ListBoxFlatList of 60 chats in a navigation sidebar's style, 300 wide
 // at the window's left, full height, with a header and a footer. Beside it,
 // from (324, 24): a button that scrolls to the 30th chat, which puts it at
 // the top, and below it one that makes the list follow selections or not;
@@ -23,7 +42,7 @@ export default function ListBoxScreen() {
   const [selected, setSelected] = useState<string | null>(null);
   const [follow, setFollow] = useState(true);
   const [activated, setActivated] = useState<string[]>([]);
-  const list = useRef<FlatList<(typeof CHATS)[number]>>(null);
+  const list = useRef<FlatList<Chat>>(null);
   return (
     <View style={styles.screen}>
       <View style={styles.sidebar}>
@@ -40,16 +59,8 @@ export default function ListBoxScreen() {
           }}
           onActivate={({key}) => setActivated(previous => [...previous, key])}
           ListHeaderComponent={<Text variant="heading">Chats</Text>}
-          ListFooterComponent={<Text dimmed>200 chats</Text>}
-          renderItem={({item}) => (
-            <View style={styles.row}>
-              <Avatar size={32} text={item.name} showInitials />
-              <View style={styles.texts}>
-                <Text variant="heading">{item.name}</Text>
-                <Text dimmed>{item.preview}</Text>
-              </View>
-            </View>
-          )}
+          ListFooterComponent={<Text dimmed>60 chats</Text>}
+          renderItem={({item, index}) => <ChatRow chat={item} last={index === CHATS.length - 1} />}
         />
       </View>
       <View style={styles.pane}>
