@@ -45,3 +45,5 @@ application "adwaita-tests" description="BoxedList" [insensitive]
                         label "Address" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Address Address"
                         label "Address" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Address Address"
                         text box "Server address" [focusable, read-only] text="Not editable" actions=text.undo,text.redo,menu.popup,misc.toggle-visibility,misc.toggle-direction
+
+pointer cursor: text

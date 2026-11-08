@@ -2,9 +2,9 @@
  * Runs the host's screenshot tests.
  *
  * Each scenario (scenarios.mts) runs one screen of a tests app, built from
- * its gtk/ project as any app's is, sends it input, real or with the host's
- * development aids, and compares the screenshot with the reference in
- * references/. The tests app links the tests' native package; the Adwaita
+ * its gtk/ project as any app's is, runs its steps on it (steps.mts), or has
+ * the host's development aids drive it, and compares its screenshots and
+ * accessibility trees with the references in references/. The tests app links the tests' native package; the Adwaita
  * screens, and some of the tests app's in an Adwaita app, run in adwaita/,
  * which links the Adwaita package. The apps run on the desktop
  * environment.mts makes. Scenarios run side by side, each worker with a
@@ -34,12 +34,13 @@ import path from 'node:path';
 import {SCENARIOS} from '../scenarios.mts';
 import {compareImages, compareTrees} from './compare.mts';
 import {type Environment, createEnvironments} from './environment.mts';
-import {sendInput} from './input.mts';
+import {InputClient} from './input.mts';
 import {METRO_PORT, sendMetroReload, startMetro} from './metro.mts';
 import {readPng} from './png.mts';
 import {fail, run, runApp} from './process.mts';
-import type {Scenario} from './scenario.mts';
+import {type Scenario, referencesOf, stepsOf} from './scenario.mts';
 import {startTestServer} from './server.mts';
+import {type Checkpoint, type CheckpointKind, LogWatcher, runSteps} from './steps.mts';
 
 const APP_DIR = path.resolve(import.meta.dirname, '..');
 const REPOSITORY_ROOT = path.resolve(APP_DIR, '../..');
@@ -105,10 +106,8 @@ async function main() {
   const environments = await createEnvironments(
     Math.max(1, Math.min(jobs, queue.length)),
     scenarios.some(scenario => scenario.windowed === true),
-    scenarios.some(scenario => scenario.accessibility === true),
-    scenarios.some(scenario => scenario.input != null)
-      ? path.join(buildDir, 'tests-input/rngtk-test-input.so')
-      : null,
+    scenarios.some(scenario => referencesOf(scenario).some(file => file.endsWith('.txt'))),
+    path.join(buildDir, 'tests-input/rngtk-test-input.so'),
   );
   const testServer = await startTestServer();
   const metro = devScenarios.length > 0 ? await startMetro() : null;
@@ -142,14 +141,9 @@ async function main() {
     testServer.close();
     environments.dispose();
   }
+  const owned = new Set(SCENARIOS.flatMap(referencesOf));
   for (const file of fs.readdirSync(REFERENCES_DIR)) {
-    if (
-      !SCENARIOS.some(
-        scenario =>
-          `${scenario.name}.png` === file ||
-          (scenario.accessibility === true && `${scenario.name}.txt` === file),
-      )
-    ) {
+    if (!owned.has(file)) {
       console.warn(`warning: references/${file} belongs to no scenario`);
     }
   }
@@ -197,68 +191,107 @@ async function runScenario(
   environment: Environment,
   update: boolean,
 ): Promise<{error: string | null; updated: string[]}> {
-  const screenshot = path.join(RESULTS_DIR, `${scenario.name}.png`);
-  const tree = path.join(RESULTS_DIR, `${scenario.name}.txt`);
   const logPath = path.join(RESULTS_DIR, `${scenario.name}.log`);
-  const diffPath = path.join(RESULTS_DIR, `${scenario.name}.diff.png`);
-  const runError = await runHost(scenario, buildDir, environment, screenshot, tree, logPath);
+  const {error: runError, checkpoints} = await runHost(scenario, buildDir, environment, logPath);
   if (runError != null) {
     return {error: runError, updated: []};
   }
 
-  // Compares a saved file with its reference, or, with `update`, makes it the
-  // reference when the reference is missing or differs.
+  // Compares each saved file with its reference, or, with `update`, makes it
+  // the reference when the reference is missing or differs, unless the
+  // scenario saved one with its name already, which it must match.
   const updated: string[] = [];
-  const check = (saved: string, missing: string, compare: (reference: string) => string | null) => {
-    const reference = path.join(REFERENCES_DIR, path.basename(saved));
-    const error = fs.existsSync(reference)
-      ? compare(reference)
-      : `${missing}; create it with --update`;
-    if (error == null || !update) {
+  const diffs: string[] = [];
+  const check = (checkpoint: Checkpoint): string | null => {
+    const extension = checkpoint.kind === 'screenshot' ? 'png' : 'txt';
+    const reference = path.join(REFERENCES_DIR, `${checkpoint.name}.${extension}`);
+    const diff = checkpoint.file.replace(/\.png$/, '.diff.png');
+    diffs.push(diff);
+    const error = !fs.existsSync(reference)
+      ? `there is no ${checkpoint.kind === 'screenshot' ? 'reference' : 'accessibility tree reference'}; create it with --update`
+      : checkpoint.kind === 'screenshot'
+        ? compareImages(readPng(reference), readPng(checkpoint.file), diff, scenario.moving ?? [])
+        : compareTrees(
+            fs.readFileSync(reference, 'utf8'),
+            fs.readFileSync(checkpoint.file, 'utf8'),
+          );
+    if (error == null || !update || checkpoint.repeat) {
       return error;
     }
-    fs.copyFileSync(saved, reference);
+    fs.copyFileSync(checkpoint.file, reference);
     updated.push(path.basename(reference));
     return null;
   };
-  const error =
-    (scenario.accessibility === true
-      ? check(tree, 'there is no accessibility tree reference', reference =>
-          compareTrees(fs.readFileSync(reference, 'utf8'), fs.readFileSync(tree, 'utf8')),
-        )
-      : null) ??
-    check(screenshot, 'there is no reference', reference =>
-      compareImages(readPng(reference), readPng(screenshot), diffPath, scenario.moving ?? []),
-    );
-  if (error == null) {
-    fs.rmSync(screenshot);
-    fs.rmSync(logPath);
-    fs.rmSync(tree, {force: true});
-    fs.rmSync(diffPath, {force: true});
+  const errors = checkpoints.flatMap(checkpoint => {
+    const error = check(checkpoint);
+    if (error == null) {
+      return [];
+    }
+    return checkpoints.length > 1
+      ? [`${checkpoint.name}.${checkpoint.kind === 'screenshot' ? 'png' : 'txt'}: ${error}`]
+      : [error];
+  });
+  if (errors.length === 0) {
+    for (const file of [logPath, ...checkpoints.map(checkpoint => checkpoint.file), ...diffs]) {
+      fs.rmSync(file, {force: true});
+    }
   }
-  return {error, updated};
+  return {error: errors.length > 0 ? errors.join('\n      ') : null, updated};
 }
 
-// Runs a scenario's app to its end, saving its screenshot to `screenshot`, its
-// accessibility tree to `tree` and its log to `logPath`. Returns why it
-// failed, or null.
+// Runs a scenario's app to its end, on the display of `environment` it runs
+// on, with its steps, saving its log to `logPath`. Resolves to why it failed,
+// or null, and the checkpoints it saved.
 async function runHost(
   scenario: Scenario,
   buildDir: string,
   environment: Environment,
-  screenshot: string,
-  tree: string,
   logPath: string,
-): Promise<string | null> {
+): Promise<{error: string | null; checkpoints: Checkpoint[]}> {
+  const display = scenario.windowed === true ? environment.windowedDisplay : environment.display;
+  if (display == null) {
+    return {error: 'the worker has no display for it', checkpoints: []};
+  }
+  // The pointer starts in the screen's corner, wherever the last scenario
+  // left it, before the window shows.
+  const input = await InputClient.connect(display.inputSocket);
+  try {
+    await input.send('move 0 0');
+    return await runHostOn(scenario, buildDir, environment, display.waylandDisplay, input, logPath);
+  } finally {
+    input.close();
+  }
+}
+
+async function runHostOn(
+  scenario: Scenario,
+  buildDir: string,
+  environment: Environment,
+  waylandDisplay: string,
+  input: InputClient,
+  logPath: string,
+): Promise<{error: string | null; checkpoints: Checkpoint[]}> {
+  const steps = stepsOf(scenario);
+  // Where the host saves: each checkpoint's capture with steps, or the
+  // scenario's screenshot and tree.
+  const captures: Record<CheckpointKind, string> =
+    steps != null
+      ? {
+          screenshot: path.join(RESULTS_DIR, `${scenario.name}.capture.png`),
+          tree: path.join(RESULTS_DIR, `${scenario.name}.capture.txt`),
+        }
+      : {
+          screenshot: path.join(RESULTS_DIR, `${scenario.name}.png`),
+          tree: path.join(RESULTS_DIR, `${scenario.name}.txt`),
+        };
+  const trees =
+    steps != null ? steps.some(step => step.startsWith('tree ')) : scenario.accessibility === true;
   const env: Record<string, string> = {
     ...environment.env,
-    RNGTK_SCREENSHOT: screenshot,
+    WAYLAND_DISPLAY: waylandDisplay,
+    RNGTK_SCREENSHOT: captures.screenshot,
   };
-  if (scenario.windowed === true) {
-    env.WAYLAND_DISPLAY = environment.windowedDisplay ?? '';
-  }
-  if (scenario.input != null) {
-    env.WAYLAND_DISPLAY = environment.inputDisplay ?? '';
+  if (steps != null) {
     env.RNGTK_SCREENSHOT_ON_SIGNAL = '1';
   }
   if (scenario.resize != null) {
@@ -282,13 +315,10 @@ async function runHost(
   if (scenario.screenshotDelay != null) {
     env.RNGTK_SCREENSHOT_DELAY = String(scenario.screenshotDelay);
   }
-  if (scenario.accessibility === true) {
+  if (trees) {
     env.GTK_A11Y = 'atspi';
     env.AT_SPI_BUS_ADDRESS = environment.accessibilityBus ?? '';
-    env.RNGTK_ACCESSIBILITY_TREE = tree;
-    if (scenario.pointerCursor === true) {
-      env.RNGTK_POINTER_CURSOR = '1';
-    }
+    env.RNGTK_ACCESSIBILITY_TREE = captures.tree;
   }
   env.XDG_CONFIG_HOME = environment.configDir({
     textScale: scenario.textScale ?? 1,
@@ -303,9 +333,12 @@ async function runHost(
   const starting = `Running "${scenario.screen}"`;
   const starts = (log: string) => log.split(starting).length - 1;
   const reloadAfter = scenario.metroReload === true ? starting : scenario.metroReload;
-  let reloadSent = false;
-  let inputSent = false;
-  let inputError: Error | undefined;
+  const log = new LogWatcher();
+  if (reloadAfter !== undefined) {
+    void log.waitFor(reloadAfter, 0, SCENARIO_TIMEOUT_MS).then(sendMetroReload, () => {});
+  }
+  let checkpoints: Checkpoint[] = [];
+  let stepsError: Error | undefined;
   const appArguments = [
     scenario.dev === true
       ? `--dev-server=localhost:${METRO_PORT}`
@@ -326,61 +359,77 @@ async function runHost(
       : appArguments,
     env,
     SCENARIO_TIMEOUT_MS,
-    (log, child) => {
-      if (reloadAfter !== undefined && !reloadSent && log.includes(reloadAfter)) {
-        reloadSent = true;
-        sendMetroReload();
+    child => {
+      if (steps == null) {
+        return;
       }
-      if (scenario.input != null && !inputSent && log.includes(starting)) {
-        inputSent = true;
-        void sendInput(environment.inputSocket ?? '', scenario.input).then(
-          () => child.kill('SIGUSR1'),
-          (error: Error) => {
-            inputError = error;
-            child.kill('SIGKILL');
-          },
-        );
-      }
+      runSteps(steps, child, input, log, captures, (kind, name, repeat) =>
+        path.join(
+          RESULTS_DIR,
+          `${name}${repeat ? '.again' : ''}.${kind === 'screenshot' ? 'png' : 'txt'}`,
+        ),
+      ).then(
+        saved => {
+          checkpoints = saved;
+        },
+        (error: Error) => {
+          stepsError = error;
+          child.kill('SIGKILL');
+        },
+      );
     },
+    data => log.append(data),
   );
-  const log = result.log;
-  fs.writeFileSync(logPath, log);
+  fs.writeFileSync(logPath, result.log);
+  const failed = (error: string) => ({error, checkpoints: []});
 
-  if (inputError != null) {
-    return `the input was not sent: ${inputError.message}`;
+  if (stepsError != null) {
+    return failed(`the steps did not run: ${stepsError.message}`);
   }
   if (result.error != null) {
-    return `the host did not run: ${result.error.message}`;
+    return failed(`the host did not run: ${result.error.message}`);
   }
   if (result.status !== 0) {
-    return result.signal === 'SIGKILL'
-      ? `the host did not finish in ${SCENARIO_TIMEOUT_MS / 1000} seconds`
-      : `the host exited with status ${result.status ?? result.signal}`;
+    return failed(
+      result.signal === 'SIGKILL'
+        ? `the host did not finish in ${SCENARIO_TIMEOUT_MS / 1000} seconds`
+        : `the host exited with status ${result.status ?? result.signal}`,
+    );
   }
   // glog's errors and fatal errors, which include JavaScript errors, and GLib's
   // criticals and warnings, from GTK, libadwaita and the libraries under them.
-  const errors = log
+  const errors = result.log
     .split('\n')
     .filter(line => /^[EF]\d{4} |CRITICAL|-WARNING \*\*/.test(line))
     .filter(line => !(scenario.expectedErrors ?? []).some(expected => line.includes(expected)));
   if (errors.length > 0) {
-    return `the host reported errors:\n      ${errors.join('\n      ')}`;
+    return failed(`the host reported errors:\n      ${errors.join('\n      ')}`);
   }
-  const missing = (scenario.expectedLog ?? []).filter(text => !log.includes(text));
+  const missing = (scenario.expectedLog ?? []).filter(text => !result.log.includes(text));
   if (missing.length > 0) {
-    return `the host did not log: ${missing.join(', ')}`;
+    return failed(`the host did not log: ${missing.join(', ')}`);
   }
-  if (reloadAfter !== undefined && starts(log) < 2) {
-    return "the app did not start again on Metro's reload";
+  if (reloadAfter !== undefined && starts(result.log) < 2) {
+    return failed("the app did not start again on Metro's reload");
   }
-  if (!fs.existsSync(screenshot)) {
-    return 'the host saved no screenshot';
+  if (steps != null) {
+    return {error: null, checkpoints};
   }
-
-  if (scenario.accessibility === true && !fs.existsSync(tree)) {
-    return 'the host saved no accessibility tree';
+  if (!fs.existsSync(captures.screenshot)) {
+    return failed('the host saved no screenshot');
   }
-  return null;
+  if (trees && !fs.existsSync(captures.tree)) {
+    return failed('the host saved no accessibility tree');
+  }
+  return {
+    error: null,
+    checkpoints: [
+      {kind: 'screenshot', name: scenario.name, file: captures.screenshot, repeat: false},
+      ...(trees
+        ? [{kind: 'tree' as const, name: scenario.name, file: captures.tree, repeat: false}]
+        : []),
+    ],
+  };
 }
 
 main().catch((error: unknown) =>

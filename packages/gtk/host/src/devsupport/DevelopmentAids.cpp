@@ -46,8 +46,8 @@ void runAfter(guint delayMs, std::function<void()> task) {
       [](gpointer data) { delete static_cast<Task*>(data); });
 }
 
-// Starts resizing `start` milliseconds after the surface opens. Returns when
-// the last resize happens.
+// Starts resizing `start` milliseconds after the surface first draws. Returns
+// when the last resize happens.
 guint scheduleResizes(
     GtkWindow* window,
     const std::string& sizes,
@@ -89,8 +89,8 @@ const char* readPoint(const char* text, Point& point) {
   return end != y ? end : nullptr;
 }
 
-// Starts moving `start` milliseconds after the surface opens. Returns when
-// the last move happens.
+// Starts moving `start` milliseconds after the surface first draws. Returns
+// when the last move happens.
 guint scheduleHovers(
     SurfacePointerHandler& pointerHandler,
     const std::string& points,
@@ -165,8 +165,8 @@ void clickDialog(GtkWindow* dialog, Point point) {
             << " in the dialog\n";
 }
 
-// Starts clicking `start` milliseconds after the surface opens. Returns when
-// the last click ends.
+// Starts clicking `start` milliseconds after the surface first draws. Returns
+// when the last click ends.
 guint scheduleClicks(
     GtkWidget* surfaceView,
     SurfaceTouchHandler& touchHandler,
@@ -277,8 +277,8 @@ void pressEscape(GtkWindow* window) {
   std::cerr << "RNGTK_FOCUS: nothing handled escape\n";
 }
 
-// Starts moving `start` milliseconds after the surface opens. Returns when
-// the last move happens.
+// Starts moving `start` milliseconds after the surface first draws. Returns
+// when the last move happens.
 guint scheduleFocusMoves(
     GtkWindow* window,
     const std::string& moves,
@@ -501,6 +501,19 @@ std::string cursorUnderPointer(GtkWidget* surfaceView) {
   return "";
 }
 
+// Saves the accessibility tree RNGTK_ACCESSIBILITY_TREE asks for, with the
+// cursor under the pointer, then calls `done`.
+void saveAccessibilityTree(GtkWidget* surfaceView, std::function<void()> done) {
+  g_object_ref(surfaceView);
+  accessibilityTree->save(
+      g_getenv("RNGTK_ACCESSIBILITY_TREE"),
+      cursorUnderPointer(surfaceView),
+      [surfaceView, done = std::move(done)] {
+        done();
+        g_object_unref(surfaceView);
+      });
+}
+
 // Once the app has settled: saves what RNGTK_SCREENSHOT and
 // RNGTK_ACCESSIBILITY_TREE ask for, then closes the window.
 gboolean finish(gpointer data) {
@@ -510,32 +523,94 @@ gboolean finish(gpointer data) {
     return G_SOURCE_REMOVE;
   }
   if (accessibilityTree) {
-    g_object_ref(surfaceView);
-    accessibilityTree->save(
-        g_getenv("RNGTK_ACCESSIBILITY_TREE"),
-        g_getenv("RNGTK_POINTER_CURSOR") != nullptr
-            ? cursorUnderPointer(surfaceView)
-            : "",
-        [surfaceView] {
-          closeWindows(surfaceView);
-          g_object_unref(surfaceView);
-        });
+    saveAccessibilityTree(
+        surfaceView, [surfaceView] { closeWindows(surfaceView); });
   } else {
     closeWindows(surfaceView);
   }
   return G_SOURCE_REMOVE;
 }
 
-} // namespace
+// Saves the screenshot once the window has been drawn, and says so.
+gboolean saveScreenshotOnceDrawn(gpointer data) {
+  GtkWidget* surfaceView = GTK_WIDGET(data);
+  if (!saveScreenshot(surfaceView)) {
+    g_timeout_add(kScreenshotRetryMs, saveScreenshotOnceDrawn, surfaceView);
+    return G_SOURCE_REMOVE;
+  }
+  std::cerr << "RNGTK_SCREENSHOT: saved\n";
+  return G_SOURCE_REMOVE;
+}
 
-void startDevelopmentAids(
+// SIGUSR1, with RNGTK_SCREENSHOT_ON_SIGNAL: saves the screenshot.
+gboolean saveScreenshotOnSignal(gpointer data) {
+  saveScreenshotOnceDrawn(data);
+  return G_SOURCE_CONTINUE;
+}
+
+// SIGUSR2, with RNGTK_SCREENSHOT_ON_SIGNAL: saves the accessibility tree, and
+// says so.
+gboolean saveAccessibilityTreeOnSignal(gpointer data) {
+  if (accessibilityTree) {
+    saveAccessibilityTree(GTK_WIDGET(data), [] {
+      std::cerr << "RNGTK_ACCESSIBILITY_TREE: saved\n";
+    });
+  }
+  return G_SOURCE_CONTINUE;
+}
+
+// What whenFirstDrawn waits with.
+struct FirstDrawWatch {
+  GtkWidget* surfaceView;
+  std::function<void()> drawn;
+  gulong realizeHandler{0};
+};
+
+// Watches the surface's frame clock, once its window is realized, until a
+// frame has drawn the surface's content.
+void watchFrameClock(FirstDrawWatch* watch) {
+  if (watch->realizeHandler != 0) {
+    g_signal_handler_disconnect(watch->surfaceView, watch->realizeHandler);
+  }
+  g_signal_connect(
+      gtk_widget_get_frame_clock(watch->surfaceView),
+      "after-paint",
+      G_CALLBACK(+[](GdkFrameClock* clock, gpointer data) {
+        auto* watch = static_cast<FirstDrawWatch*>(data);
+        if (gtk_widget_get_first_child(watch->surfaceView) == nullptr) {
+          return;
+        }
+        g_signal_handlers_disconnect_by_data(clock, watch);
+        watch->drawn();
+        delete watch;
+      }),
+      watch);
+}
+
+// Calls `drawn` once, after the frame that first draws the surface's content,
+// the views of React's first mount.
+void whenFirstDrawn(GtkWidget* surfaceView, std::function<void()> drawn) {
+  auto* watch = new FirstDrawWatch{surfaceView, std::move(drawn)};
+  if (gtk_widget_get_realized(surfaceView)) {
+    watchFrameClock(watch);
+    return;
+  }
+  watch->realizeHandler = g_signal_connect(
+      surfaceView,
+      "realize",
+      G_CALLBACK(+[](GtkWidget* /*view*/, gpointer data) {
+        watchFrameClock(static_cast<FirstDrawWatch*>(data));
+      }),
+      watch);
+}
+
+// Starts the input the environment asks for, and the screenshot timer,
+// counting from now.
+void scheduleAids(
     GtkWindow* window,
     GtkWidget* surfaceView,
     SurfaceTouchHandler& touchHandler,
     SurfacePointerHandler& pointerHandler) {
-  if (g_getenv("RNGTK_ACCESSIBILITY_TREE") != nullptr) {
-    accessibilityTree = std::make_unique<AccessibilityTree>();
-  }
   guint lastInput = 0;
   const auto nextInputTime = [&lastInput] {
     return lastInput == 0 ? kInputDelayMs : lastInput + kTimeBetweenInputsMs;
@@ -559,9 +634,9 @@ void startDevelopmentAids(
   if (const char* moves = g_getenv("RNGTK_FOCUS")) {
     lastInput = scheduleFocusMoves(window, moves, nextInputTime());
   }
-  // When what drives the app says it has settled, with the signal.
   if (g_getenv("RNGTK_SCREENSHOT_ON_SIGNAL") != nullptr) {
-    g_unix_signal_add(SIGUSR1, finish, surfaceView);
+    // What drives the app takes its screenshots from now on.
+    std::cerr << "RNGTK_SCREENSHOT_ON_SIGNAL: ready\n";
   } else if (
       g_getenv("RNGTK_SCREENSHOT") != nullptr ||
       g_getenv("RNGTK_ACCESSIBILITY_TREE") != nullptr) {
@@ -573,6 +648,35 @@ void startDevelopmentAids(
         finish,
         surfaceView);
   }
+}
+
+} // namespace
+
+void startDevelopmentAids(
+    GtkWindow* window,
+    GtkWidget* surfaceView,
+    SurfaceTouchHandler& touchHandler,
+    SurfacePointerHandler& pointerHandler) {
+  if (g_getenv("RNGTK_ACCESSIBILITY_TREE") != nullptr) {
+    accessibilityTree = std::make_unique<AccessibilityTree>();
+  }
+  if (g_getenv("RNGTK_SCREENSHOT_ON_SIGNAL") != nullptr) {
+    if (g_getenv("RNGTK_SCREENSHOT") != nullptr) {
+      g_unix_signal_add(SIGUSR1, saveScreenshotOnSignal, surfaceView);
+    }
+    g_unix_signal_add(SIGUSR2, saveAccessibilityTreeOnSignal, surfaceView);
+    g_unix_signal_add(
+        SIGTERM,
+        [](gpointer data) -> gboolean {
+          closeWindows(GTK_WIDGET(data));
+          return G_SOURCE_REMOVE;
+        },
+        surfaceView);
+  }
+  whenFirstDrawn(
+      surfaceView, [window, surfaceView, &touchHandler, &pointerHandler] {
+        scheduleAids(window, surfaceView, touchHandler, pointerHandler);
+      });
 }
 
 } // namespace rngtk

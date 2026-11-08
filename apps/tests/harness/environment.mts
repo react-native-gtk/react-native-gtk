@@ -1,4 +1,5 @@
-// The desktop the apps run on: a headless Weston for each worker, with one
+// The desktop the apps run on: a headless Weston for each worker, with a
+// seat a person's mouse, keyboard and finger drive (weston-input/), one
 // font, fixed GTK settings, GTK's Vulkan renderer on Mesa's software driver
 // and, for the accessibility scenarios, an accessibility bus, so that
 // screenshots depend on neither the machine's desktop nor its GPU.
@@ -18,17 +19,22 @@ type DesktopSettings = {
   reducedMotion?: true;
 };
 
+// A Weston, with the socket of its module, which drives its seat.
+export type Display = {
+  waylandDisplay: string;
+  inputSocket: string;
+};
+
 // What one worker's hosts run with: a Weston and a home of its own, as the
 // window's focus and the host's files are its own.
 export type Environment = {
   env: Record<string, string>;
+  // The worker's Weston with the kiosk shell, which shows the window full
+  // screen.
+  display: Display;
   // The worker's Weston with the desktop shell, for windowed scenarios, if
   // it has one.
-  windowedDisplay?: string;
-  // The worker's Weston with a mouse, a keyboard and a touchscreen, for
-  // scenarios with input, and the socket that drives them, if it has one.
-  inputDisplay?: string;
-  inputSocket?: string;
+  windowedDisplay?: Display;
   // The address of the worker's accessibility bus, if it has one.
   accessibilityBus?: string;
   // GTK's configuration directory for some desktop settings.
@@ -52,16 +58,17 @@ const FONT_DIRS = ['/usr/share/fonts/adwaita-sans-fonts', '/usr/share/fonts/adwa
 // Where Mesa's software Vulkan driver, lavapipe, registers itself.
 const VULKAN_DRIVERS_DIR = '/usr/share/vulkan/icd.d';
 
-// Starts a headless Weston for each of `count` workers, with another with
-// the desktop shell if `windowed`, and an accessibility bus if
-// `accessibility`, and writes the configuration that
+// Starts a headless Weston for each of `count` workers, with `inputModule`,
+// the tests' Weston module, and another with the desktop shell if
+// `windowed`, and an accessibility bus if `accessibility`, and writes the
+// configuration that
 // makes the host's rendering independent of the machine, which the workers
 // share.
 export async function createEnvironments(
   count: number,
   windowed: boolean,
   accessibility: boolean,
-  inputModule: string | null,
+  inputModule: string,
 ): Promise<Environments> {
   const lavapipe = fs.existsSync(VULKAN_DRIVERS_DIR)
     ? fs.readdirSync(VULKAN_DRIVERS_DIR).find(file => /^lvp_icd\..*\.json$/.test(file))
@@ -77,9 +84,9 @@ export async function createEnvironments(
         'mesa-vulkan-drivers',
     );
   }
-  if (inputModule != null && !fs.existsSync(inputModule)) {
+  if (!fs.existsSync(inputModule)) {
     fail(
-      'The scenarios with real input need libweston: dnf install ' +
+      "The tests' Weston module needs libweston: dnf install " +
         'libweston-devel, and build the host again.',
     );
   }
@@ -150,12 +157,11 @@ export async function createEnvironments(
     const home = path.join(directory, `worker-${index}`);
     const runtimeDir = path.join(home, 'runtime');
     fs.mkdirSync(runtimeDir, {recursive: true, mode: 0o700});
-    // Resolves to the Wayland display of a Weston with `shell`.
-    const inputSocket = path.join(home, 'input.socket');
-    const startWeston = async (shell: 'kiosk' | 'desktop', module?: string) => {
-      const name = module != null ? 'input' : shell;
-      const socket = `wayland-rngtk-tests-${name}`;
-      const log = path.join(home, `weston-${name}.log`);
+    // Resolves to a Weston with `shell`.
+    const startWeston = async (shell: 'kiosk' | 'desktop'): Promise<Display> => {
+      const socket = `wayland-rngtk-tests-${shell}`;
+      const inputSocket = path.join(home, `input-${shell}.socket`);
+      const log = path.join(home, `weston-${shell}.log`);
       const weston = childProcess.spawn(
         'weston',
         [
@@ -167,7 +173,7 @@ export async function createEnvironments(
           `--socket=${socket}`,
           '--idle-time=0',
           `--log=${log}`,
-          ...(module != null ? [`--modules=${module}`] : []),
+          `--modules=${inputModule}`,
         ],
         {
           env: {
@@ -189,24 +195,22 @@ export async function createEnvironments(
         }
         await new Promise(resolve => setTimeout(resolve, 100));
       }
-      return socket;
+      return {waylandDisplay: socket, inputSocket};
     };
-    const socket = await startWeston('kiosk');
+    const display = await startWeston('kiosk');
     const windowedDisplay = windowed ? await startWeston('desktop') : undefined;
-    const inputDisplay = inputModule != null ? await startWeston('kiosk', inputModule) : undefined;
     const accessibilityBus = accessibility ? await startAccessibilityBus(home, daemons) : undefined;
     return {
       accessibilityBus,
+      display,
       windowedDisplay,
-      inputDisplay,
-      inputSocket: inputModule != null ? inputSocket : undefined,
       env: {
         PATH: process.env.PATH ?? '',
         HOME: home,
         LANG: 'C.UTF-8',
         XDG_RUNTIME_DIR: runtimeDir,
         XDG_CONFIG_HOME: configDir({textScale: 1, colorScheme: 'light'}),
-        WAYLAND_DISPLAY: socket,
+        WAYLAND_DISPLAY: display.waylandDisplay,
         GDK_BACKEND: 'wayland',
         // GTK's default renderer, on the software Vulkan driver, which draws
         // the same pixels on every machine, with a GPU or without.

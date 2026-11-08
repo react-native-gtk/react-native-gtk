@@ -11,21 +11,25 @@ type HostResult = {
 
 // Runs an app's executable to its end, or kills it after `timeoutMs`.
 // Resolves to its exit status or signal, or the error that kept it from
-// running, and its output. `onLog` gets the output so far as it grows.
+// running, and its output. `onSpawn` gets the process once it starts, and
+// `onOutput` its output as it comes.
 export function runApp(
   executable: string,
   args: string[],
   env: Record<string, string>,
   timeoutMs: number,
-  onLog?: (log: string, child: childProcess.ChildProcess) => void,
+  onSpawn: (child: childProcess.ChildProcess) => void,
+  onOutput: (data: string) => void,
 ): Promise<HostResult> {
   return new Promise(resolve => {
     const child = childProcess.spawn(executable, args, {env});
     let log = '';
-    const append = (data: Buffer) => {
+    const append = (data: string) => {
       log += data;
-      onLog?.(log, child);
+      onOutput(data);
     };
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
     child.stdout.on('data', append);
     child.stderr.on('data', append);
     const timer = setTimeout(() => child.kill('SIGKILL'), timeoutMs);
@@ -38,6 +42,7 @@ export function runApp(
       }
     };
     child.on('error', error => settle({error}));
+    child.on('spawn', () => onSpawn(child));
     child.on('close', (status, signal) => settle({status, signal}));
   });
 }

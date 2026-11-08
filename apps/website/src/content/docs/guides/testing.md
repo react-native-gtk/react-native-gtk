@@ -7,9 +7,10 @@ description: Check what the host renders, and how it responds to input.
 as any app is: the tests app, which links the tests' native package, and, in
 `apps/tests/adwaita`, the tests' Adwaita app, which links the Adwaita package, with the Adwaita
 screens and some of the tests app's. Each screen is an app the executable runs by name; each
-scenario, in `apps/tests/scenarios.mts`, runs a screen, simulates input, and compares a
-screenshot with its reference. The harness that runs them is in `apps/tests/harness`. An accessibility scenario (`accessibility`) also compares the
-accessibility tree, as assistive technologies read it, with its reference, a text file.
+scenario, in `apps/tests/scenarios.mts`, runs a screen, sends it input, and compares its
+screenshots with their references. The harness that runs them is in `apps/tests/harness`. A
+scenario can also compare the accessibility tree, as assistive technologies read it, with its
+reference, a text file.
 
 ```sh
 pnpm test:host                          # every scenario
@@ -21,7 +22,9 @@ pnpm test:host --jobs=1                 # one scenario at a time
 The host runs in a headless Weston, with one font, fixed GTK settings, and GTK's Vulkan
 renderer on Mesa's software driver, so screenshots depend on neither your desktop nor your GPU.
 Scenarios run side by side, half as many as the processors, up to 8 (`--jobs`), each worker
-with a Weston of its own, as the window's focus is the compositor's; the development scenarios
+with a Weston of its own, as the window's focus is the compositor's. Its seat has a mouse, a
+keyboard and a touchscreen, as a person's desktop does, so the window has the keyboard focus, and
+the pointer starts in the screen's top left corner. The development scenarios
 then run one at a time, with nothing else running. Weston's kiosk shell shows the window full
 screen, 800 by 600, without its title bar; a windowed scenario (`windowed`) runs under its
 desktop shell instead, where the window takes its own size, with its title bar, and can
@@ -100,31 +103,47 @@ the cases are Expo Router's, whose behaviour the router follows.
 
 ## Real input
 
-A scenario's `input` sends a person's mouse, keyboard and finger, so a test covers what GTK itself
+A scenario's steps send a person's mouse, keyboard and finger, so a test covers what GTK itself
 does with them: the wheel scrolling a `ScrollView`, Tab moving the focus, a drag selecting text, a
 long press opening a context menu. The development aids below call the host's handlers themselves,
 and do not: a widget that consumes a press on its way to them passes a simulated click and fails a
 person's.
 
 ```ts
-{name: 'input-wheel', screen: 'ScrollView', input: wheel(200, 300, 3)},
-{name: 'input-drag', screen: 'Drag', input: drag([60, 60], [360, 260])},
-{name: 'input-typing', screen: 'TextInput', input: keys('h', 'i', 'Return')},
+{
+  name: 'scroll-view-wheel',
+  screen: 'ScrollView',
+  steps: [
+    ...wheel(200, 300, 3),
+    'screenshot scroll-view-wheel',
+    ...wheel(200, 300, -3),
+    'screenshot scroll-view',
+  ],
+},
 ```
 
-`click`, `rightClick`, `drag`, `wheel`, `keys`, `tap` and `longPress` make the commands, and
-`'wait <ms>'` waits between them, as for a dialog to take the keyboard. They go to a small Weston module,
-`apps/tests/weston-input`, which adds a mouse, a keyboard and a touchscreen to a Weston of their
-own, and reach the app over Wayland. Its window has the keyboard focus there, unlike other
-scenarios', and the harness has the app save its screenshot once it has settled after the last
-command (`RNGTK_SCREENSHOT_ON_SIGNAL`). The module needs `libweston-devel`.
+The steps start once the window has the keyboard focus and has drawn React's first views.
+`click`, `rightClick`, `drag`, `wheel`, `keys`, `tap` and `longPress` make the input commands,
+and `'wait <ms>'` waits between them, for what takes time, such as a long press. `'until <text>'`
+waits for the app to log the text, as a screen does once its list has rendered.
+`'screenshot <name>'` and `'tree <name>'` are checkpoints: each saves the screenshot or the
+accessibility tree, once the app has settled after the input before it, and compares it with
+`references/<name>.png` or `.txt`, so one run checks each moment of a path. A name the scenario
+used already must match what it saved then, as a round trip ends where it started. A scenario's
+`input` is the steps of one that checks only its end: a screenshot named as the scenario follows
+them, and its tree, with `accessibility`.
+
+The input commands go to a small Weston module, `apps/tests/weston-input`, which adds the seat to
+each worker's Westons, and reach the app over Wayland. The host takes each checkpoint on a signal
+from the harness (`RNGTK_SCREENSHOT_ON_SIGNAL`). The module needs `libweston-devel`.
 
 ## Development aids
 
 The host simulates input from environment variables, which the tests use and which help when
 checking a change by hand. Only development (Debug) builds have them, as Android and iOS keep
-their development tools to debug builds; a release build ignores the variables. After the
-app opens, they resize the window, then type, then hover, then click, then move the focus:
+their development tools to debug builds; a release build ignores the variables. Once the
+app has drawn its first views, they resize the window, then type, then hover, then click, then
+move the focus:
 
 - `RNGTK_RESIZE=<width>,<height>[;…]` resizes the window to those sizes, its title bar
   included, as the user would, down to its minimum size. A compositor that shows windows full
@@ -139,8 +158,6 @@ app opens, they resize the window, then type, then hover, then click, then move 
   Shift+Tab do, activates the focused view or widget as Return does, or presses Escape, which
   runs the Escape shortcut of the focused widget or its nearest ancestor that has one, such as
   a modal's.
-- `RNGTK_POINTER_CURSOR=1` adds the cursor under the pointer to what `RNGTK_ACCESSIBILITY_TREE`
-  saves, as screenshots leave it out.
 - `RNGTK_SCREENSHOT=<file.png>` saves the window's content on its background, as it shows,
   without its title bar, with the popovers open over it, such as a menu, or the open dialog,
   then quits.
@@ -148,5 +165,6 @@ app opens, they resize the window, then type, then hover, then click, then move 
 - `RNGTK_ACCESSIBILITY_TREE=<file.txt>` saves the accessibility tree at the same time, as
   assistive technologies read it over AT-SPI: one line for each object, indented below its
   parent, with its role, name, description, states, placeholder, text, value, actions and
-  labels, then what the app announced. It reads the bus GTK connects to:
+  labels, then what the app announced, and the cursor under the pointer, which screenshots
+  leave out, unless it is the default. It reads the bus GTK connects to:
   `AT_SPI_BUS_ADDRESS`, or the desktop's.

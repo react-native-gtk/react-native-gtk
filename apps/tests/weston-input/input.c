@@ -12,15 +12,19 @@
  *   touch down <x> <y>       puts a finger down there
  *   touch move <x> <y>       moves it there
  *   touch up                 lifts it
+ *   focus <pid>              answers once the keyboard focus is on a surface
+ *                            of that process, or of one it started
  */
 
 #define _GNU_SOURCE
 
 #include <libweston/libweston.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/types.h>
 #include <sys/un.h>
 #include <unistd.h>
 #include <wayland-server-core.h>
@@ -81,6 +85,10 @@ struct test_input {
   struct wl_event_source* client_source;
   char pending[256];
   size_t pending_length;
+  /* The process whose focus a `focus` command waits for, or 0. The commands
+   * after it wait in `pending`. */
+  pid_t focus_pid;
+  struct wl_listener keyboard_focus_listener;
 };
 
 static void now(struct timespec* time) {
@@ -97,7 +105,47 @@ touch(struct test_input* input, const struct timespec* time, int type, int x, in
   notify_touch_frame(input->touch);
 }
 
-static void run_command(struct test_input* input, const char* line) {
+/* The parent of process `pid`, or 0, from the end of /proc/<pid>/stat's
+ * command name, which may hold spaces and parentheses. */
+static pid_t parent_of(pid_t pid) {
+  char path[64];
+  char stat[512];
+  snprintf(path, sizeof(path), "/proc/%d/stat", (int)pid);
+  FILE* file = fopen(path, "r");
+  if (file == NULL) {
+    return 0;
+  }
+  size_t length = fread(stat, 1, sizeof(stat) - 1, file);
+  fclose(file);
+  stat[length] = '\0';
+  const char* name_end = strrchr(stat, ')');
+  int parent = 0;
+  if (name_end == NULL || sscanf(name_end + 1, " %*c %d", &parent) != 1) {
+    return 0;
+  }
+  return (pid_t)parent;
+}
+
+/* Whether the keyboard focus is on a surface of process `pid`, or of one it
+ * started, such as the app a D-Bus session starts. */
+static bool has_focus(struct test_input* input, pid_t pid) {
+  struct weston_keyboard* keyboard = input->seat.keyboard_state;
+  if (keyboard->focus == NULL || keyboard->focus->resource == NULL) {
+    return false;
+  }
+  pid_t client;
+  wl_client_get_credentials(
+      wl_resource_get_client(keyboard->focus->resource), &client, NULL, NULL);
+  for (; client > 1; client = parent_of(client)) {
+    if (client == pid) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/* Runs the command on `line`. Returns false for a `focus` command that waits. */
+static bool run_command(struct test_input* input, const char* line) {
   struct weston_seat* seat = &input->seat;
   struct timespec time;
   int x;
@@ -140,9 +188,15 @@ static void run_command(struct test_input* input, const char* line) {
     touch(input, &time, WL_TOUCH_MOTION, x, y);
   } else if (strcmp(line, "touch up") == 0) {
     touch(input, &time, WL_TOUCH_UP, 0, 0);
+  } else if (sscanf(line, "focus %d", &x) == 1) {
+    if (!has_focus(input, x)) {
+      input->focus_pid = x;
+      return false;
+    }
   } else {
     weston_log("rngtk-test-input: unknown command: %s\n", line);
   }
+  return true;
 }
 
 static void close_client(struct test_input* input) {
@@ -151,6 +205,27 @@ static void close_client(struct test_input* input) {
     close(input->client_fd);
     input->client_source = NULL;
   }
+}
+
+static void answer(struct test_input* input) {
+  if (write(input->client_fd, "ok\n", 3) != 3) {
+    weston_log("rngtk-test-input: could not answer\n");
+  }
+}
+
+/* Runs the complete lines in `pending`, up to a `focus` command that waits. */
+static void run_pending(struct test_input* input) {
+  char* line = input->pending;
+  char* end;
+  while (input->focus_pid == 0 && (end = strchr(line, '\n')) != NULL) {
+    *end = '\0';
+    if (run_command(input, line)) {
+      answer(input);
+    }
+    line = end + 1;
+  }
+  input->pending_length = strlen(line);
+  memmove(input->pending, line, input->pending_length + 1);
 }
 
 static int on_client_data(int fd, uint32_t mask, void* data) {
@@ -163,19 +238,19 @@ static int on_client_data(int fd, uint32_t mask, void* data) {
   }
   input->pending_length += (size_t)count;
   input->pending[input->pending_length] = '\0';
-  char* line = input->pending;
-  char* end;
-  while ((end = strchr(line, '\n')) != NULL) {
-    *end = '\0';
-    run_command(input, line);
-    if (write(fd, "ok\n", 3) != 3) {
-      weston_log("rngtk-test-input: could not answer\n");
-    }
-    line = end + 1;
-  }
-  input->pending_length = strlen(line);
-  memmove(input->pending, line, input->pending_length + 1);
+  run_pending(input);
   return 1;
+}
+
+static void on_keyboard_focus(struct wl_listener* listener, void* data) {
+  struct test_input* input =
+      wl_container_of(listener, input, keyboard_focus_listener);
+  if (input->focus_pid != 0 && input->client_source != NULL &&
+      has_focus(input, input->focus_pid)) {
+    input->focus_pid = 0;
+    answer(input);
+    run_pending(input);
+  }
 }
 
 static int on_client_connected(int fd, uint32_t mask, void* data) {
@@ -184,6 +259,7 @@ static int on_client_connected(int fd, uint32_t mask, void* data) {
   if (client >= 0) {
     close_client(input);
     input->pending_length = 0;
+    input->focus_pid = 0;
     input->client_fd = client;
     input->client_source = wl_event_loop_add_fd(
         input->loop, client, WL_EVENT_READABLE, on_client_data, input);
@@ -211,6 +287,10 @@ wet_module_init(struct weston_compositor* compositor, int* argc, char* argv[]) {
   if (weston_seat_init_keyboard(&input->seat, NULL) < 0) {
     return -1;
   }
+  input->keyboard_focus_listener.notify = on_keyboard_focus;
+  wl_signal_add(
+      &input->seat.keyboard_state->focus_signal,
+      &input->keyboard_focus_listener);
   weston_seat_init_touch(&input->seat);
   input->touch = weston_touch_create_touch_device(
       input->seat.touch_state, "rngtk-test-touch", NULL, NULL);

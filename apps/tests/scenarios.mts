@@ -189,7 +189,7 @@ export const SCENARIOS: Scenario[] = [
     expectedErrors: POPUP_ERRORS,
   },
   // Real GtkEntries, as GTK's own theme styles them.
-  {name: 'entries-gtk', screen: 'Entries', input: ['wait 100']},
+  {name: 'entries-gtk', screen: 'Entries'},
   {name: 'controls-toggle', screen: 'Controls', click: '44,44;44,44;44,44'},
   // A person's click on a GTK widget, which takes the press from the surface.
   {name: 'controls-input', screen: 'Controls', input: click(44, 44)},
@@ -298,28 +298,24 @@ export const SCENARIOS: Scenario[] = [
     screen: 'TextSelection',
     input: ['move 90 138', 'wait 100'],
     accessibility: true,
-    pointerCursor: true,
   },
   {
     name: 'text-cursor-off-link',
     screen: 'TextSelection',
     input: ['move 90 138', 'wait 100', 'move 34 138', 'wait 100'],
     accessibility: true,
-    pointerCursor: true,
   },
   {
     name: 'text-cursor-selectable',
     screen: 'TextSelection',
     input: ['move 90 32', 'wait 100'],
     accessibility: true,
-    pointerCursor: true,
   },
   {
     name: 'text-cursor-selectable-link',
     screen: 'TextSelection',
     input: ['move 120 94', 'wait 100'],
     accessibility: true,
-    pointerCursor: true,
   },
   // Text selected in a text input shows as in selectable text, in GTK's own
   // theme and libadwaita's.
@@ -1338,21 +1334,17 @@ export const SCENARIOS: Scenario[] = [
   // Real GtkEntries, as libadwaita styles them, light and dark; a person's typing
   // and submitting, which GTK handles, with JavaScript controlling the text; and
   // JavaScript clearing it, which shows the placeholder again.
-  // A person's desktop has a keyboard, which only a scenario with input has: without
-  // one, GTK leaves a password entry's Caps Lock warning showing.
   {
     name: 'entries',
     screen: 'Entries',
     app: 'adwaita',
     accessibility: true,
-    input: ['wait 100'],
   },
   {
     name: 'entries-dark',
     screen: 'Entries',
     app: 'adwaita',
     colorScheme: 'dark',
-    input: ['wait 100'],
   },
   {
     name: 'entries-input',
@@ -1409,14 +1401,12 @@ export const SCENARIOS: Scenario[] = [
     screen: 'ActionRow',
     app: 'adwaita',
     accessibility: true,
-    input: ['move 700 500', 'wait 100'],
   },
   {
     name: 'action-row-dark',
     screen: 'ActionRow',
     app: 'adwaita',
     colorScheme: 'dark',
-    input: ['move 700 500', 'wait 100'],
   },
   // A person's click on the activatable row, which shows a suffix before its
   // arrow, and on the first row's button, which the row leaves to it.
@@ -1458,14 +1448,12 @@ export const SCENARIOS: Scenario[] = [
     screen: 'BoxedList',
     app: 'adwaita',
     accessibility: true,
-    input: ['move 700 500', 'wait 100'],
   },
   {
     name: 'boxed-list-dark',
     screen: 'BoxedList',
     app: 'adwaita',
     colorScheme: 'dark',
-    input: ['move 700 500', 'wait 100'],
   },
   // A person's typing in an entry row, with JavaScript controlling the text,
   // and Return, which submits and leaves the row, as a TextInput does.
@@ -1690,14 +1678,12 @@ export const SCENARIOS: Scenario[] = [
     screen: 'StatusPage',
     app: 'adwaita',
     accessibility: true,
-    input: ['move 700 550', 'wait 100'],
   },
   {
     name: 'status-page-dark',
     screen: 'StatusPage',
     app: 'adwaita',
     colorScheme: 'dark',
-    input: ['move 700 550', 'wait 100'],
   },
   {
     name: 'status-page-press',

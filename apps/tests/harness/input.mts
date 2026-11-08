@@ -1,4 +1,4 @@
-// Real input, as a scenario's `input` lists it: the commands the tests'
+// Real input, as a scenario's steps list it: the commands the tests'
 // Weston module (weston-input/) turns into a person's mouse, keyboard and
 // finger, the helpers that make them, and what sends them.
 
@@ -90,40 +90,53 @@ export const chord = (modifier: string, ...names: string[]) => [
   `key ${KEY_CODES[modifier]} 0`,
 ];
 
-// Before a scenario's input, between its events and after them.
-const INPUT_DELAY_MS = 400;
-const TIME_BETWEEN_EVENTS_MS = 30;
-const INPUT_SETTLE_MS = 600;
-const INPUT_ANSWER_TIMEOUT_MS = 5000;
+// How long Weston's module may take to answer a command, and to give the app
+// the keyboard focus.
+const ANSWER_TIMEOUT_MS = 5000;
+const FOCUS_TIMEOUT_MS = 20_000;
 
-// Sends a scenario's input to Weston's module, after the app has had the time
-// that the host's development aids give it, and waits for the app to settle.
-export async function sendInput(socketPath: string, commands: string[]) {
-  const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-  await pause(INPUT_DELAY_MS);
-  const socket = net.connect(socketPath);
-  await new Promise((resolve, reject) => {
-    socket.once('connect', resolve);
-    socket.once('error', reject);
-  });
-  for (const command of commands) {
-    if (command.startsWith('wait ')) {
-      await pause(Number(command.slice('wait '.length)));
-      continue;
-    }
-    await new Promise<void>((resolve, reject) => {
+// A connection to a Weston's module, which sends its commands one at a time,
+// each once the module has answered the one before.
+export class InputClient {
+  #socket: net.Socket;
+  #answers: (() => void)[] = [];
+
+  private constructor(socket: net.Socket) {
+    this.#socket = socket;
+    socket.setEncoding('utf8');
+    socket.on('data', (data: string) => {
+      for (let count = data.split('\n').length - 1; count > 0; count--) {
+        this.#answers.shift()?.();
+      }
+    });
+  }
+
+  static async connect(socketPath: string): Promise<InputClient> {
+    const socket = net.connect(socketPath);
+    await new Promise((resolve, reject) => {
+      socket.once('connect', resolve);
+      socket.once('error', reject);
+    });
+    return new InputClient(socket);
+  }
+
+  // Sends a command, and resolves once the module has run it.
+  send(command: string): Promise<void> {
+    const timeoutMs = command.startsWith('focus ') ? FOCUS_TIMEOUT_MS : ANSWER_TIMEOUT_MS;
+    return new Promise<void>((resolve, reject) => {
       const timer = setTimeout(
         () => reject(new Error(`Weston did not answer ${command}`)),
-        INPUT_ANSWER_TIMEOUT_MS,
+        timeoutMs,
       );
-      socket.once('data', () => {
+      this.#answers.push(() => {
         clearTimeout(timer);
         resolve();
       });
-      socket.write(`${command}\n`);
+      this.#socket.write(`${command}\n`);
     });
-    await pause(TIME_BETWEEN_EVENTS_MS);
   }
-  socket.destroy();
-  await pause(INPUT_SETTLE_MS);
+
+  close() {
+    this.#socket.destroy();
+  }
 }

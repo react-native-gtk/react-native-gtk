@@ -8,9 +8,9 @@
 namespace rngtk {
 
 // Development aids, to check the host without a person at the screen, in
-// development (Debug) builds only (RNGTK_DEV). After the surface
-// opens, they resize the window, then type, then hover, then click, then move
-// the focus:
+// development (Debug) builds only (RNGTK_DEV). Once the surface has drawn
+// React's first views, they resize the window, then type, then hover, then
+// click, then move the focus:
 // - RNGTK_RESIZE=<width>,<height>[;<width>,<height>...] resizes the window
 //   to those sizes, its title bar included, one after the other, as the user
 //   would, down to its minimum size. Only a compositor that lets windows
@@ -32,15 +32,22 @@ namespace rngtk {
 //   one after the other.
 // - RNGTK_SCREENSHOT=<file.png> saves the window's content, the surface and
 //   what shows over it, such as LogBox, to that file once it has settled (a
-//   second after it opens, or after the last input), or the dialog open over
-//   it, then closes the window.
+//   second after it first draws, or after the last input), or the dialog open
+//   over it, then closes the window.
 //   RNGTK_SCREENSHOT_DELAY=<milliseconds> sets another time.
 // - RNGTK_ACCESSIBILITY_TREE=<file.txt> saves the accessibility tree of the
 //   app's windows to that file at the same time, as assistive technologies
-//   read it over AT-SPI, with what the app announced (AccessibilityTree),
-//   then closes the window.
+//   read it over AT-SPI, with what the app announced (AccessibilityTree) and
+//   the cursor under the pointer, then closes the window.
+// - RNGTK_SCREENSHOT_ON_SIGNAL=1 leaves when to what drives the app, such as
+//   the screenshot tests: the host logs "RNGTK_SCREENSHOT_ON_SIGNAL: ready"
+//   once the surface has drawn React's first views, then saves the screenshot
+//   on each SIGUSR1 and the tree on each SIGUSR2, logging
+//   "RNGTK_SCREENSHOT: saved" and "RNGTK_ACCESSIBILITY_TREE: saved" when each
+//   is written, and closes the window on SIGTERM.
 //
-// Starts the aids the environment asks for. Call when the window is shown.
+// Starts the aids the environment asks for. Call once the app's JavaScript
+// runs.
 // The handlers must last until the window closes.
 void startDevelopmentAids(
     GtkWindow* window,
