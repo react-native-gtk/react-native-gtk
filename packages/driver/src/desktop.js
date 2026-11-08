@@ -36,7 +36,7 @@ const path = require('node:path');
  * with the kiosk shell, which shows the window full screen; `windowedDisplay`,
  * if the desktop has one, the Weston with the desktop shell, where the window
  * takes its own size; `accessibilityBus`, if it has one, the address of its
- * accessibility bus. `configDir` makes GTK's configuration directory for some
+ * accessibility bus. `settingsEnv` is the environment that gives an app some
  * desktop settings.
  *
  * @typedef {{
@@ -44,7 +44,7 @@ const path = require('node:path');
  *   display: Display,
  *   windowedDisplay?: Display,
  *   accessibilityBus?: string,
- *   configDir: (settings: DesktopSettings) => string,
+ *   settingsEnv: (settings: DesktopSettings) => Record<string, string>,
  * }} Desktop
  */
 
@@ -131,6 +131,13 @@ async function createDesktops(count, {windowed, accessibility, inputModule}) {
     }
     return dir;
   };
+  /** @param {DesktopSettings} settings */
+  const settingsEnv = settings => ({
+    XDG_CONFIG_HOME: configDir(settings),
+    // libadwaita takes the desktop's color scheme from its portal or its
+    // GSettings, not from GTK's settings, unless this says it.
+    ADW_DEBUG_COLOR_SCHEME: settings.colorScheme === 'dark' ? 'prefer-dark' : 'default',
+  });
   const fontsConfig = path.join(directory, 'fonts.conf');
   fs.writeFileSync(
     fontsConfig,
@@ -216,13 +223,16 @@ async function createDesktops(count, {windowed, accessibility, inputModule}) {
         HOME: home,
         LANG: 'C.UTF-8',
         XDG_RUNTIME_DIR: runtimeDir,
-        XDG_CONFIG_HOME: configDir({textScale: 1, colorScheme: 'light'}),
+        ...settingsEnv({textScale: 1, colorScheme: 'light'}),
         WAYLAND_DISPLAY: display.waylandDisplay,
         GDK_BACKEND: 'wayland',
         // GTK's default renderer, on the software Vulkan driver, which draws
         // the same pixels on every machine, with a GPU or without.
         GSK_RENDERER: 'vulkan',
         VK_DRIVER_FILES: path.join(VULKAN_DRIVERS_DIR, lavapipe),
+        // Nor does GDK try OpenGL, which a headless Weston has no device
+        // for, and Mesa would log so.
+        GDK_DISABLE: 'gl',
         // Settings come from settings.ini alone: no desktop, portal or
         // accessibility bus, but for an app that saves accessibility trees
         // (captureEnv).
@@ -233,7 +243,7 @@ async function createDesktops(count, {windowed, accessibility, inputModule}) {
         GTK_DEBUG: 'geometry',
         FONTCONFIG_FILE: fontsConfig,
       },
-      configDir,
+      settingsEnv,
     };
   };
   // Every desktop has started or failed before any goes, so none starts a

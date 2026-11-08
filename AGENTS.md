@@ -37,7 +37,7 @@ scenarios and the development aids.
 | `packages/file-system` | Files and directories, with expo-file-system's API: the app's own directories so far |
 | `packages/router` | File-based routing on those navigators, with Expo Router's conventions |
 | `apps/playground`, `apps/tests` | The demo app, an Adwaita app, and the screenshot tests: their app, with the tests' native package, their Adwaita app (`apps/tests/adwaita`), their scenarios (`apps/tests/scenarios`, an area in each file), and the harness that runs them (`apps/tests/harness`) |
-| `packages/driver` | The driver, in JavaScript and a Weston module: runs an app on a headless desktop of its own, drives it with real input (`weston-input`), and saves its screenshots and accessibility trees |
+| `packages/driver` | The driver, in JavaScript and a Weston module: runs an app on a headless desktop of its own, drives it with real input (`weston-input`), and saves its screenshots and accessibility trees, for the tests and, through its command, `drive-gtk` (`bin`), for agents |
 | `CMakeLists.txt` | The repository's build: the host, and each app's `gtk/` project, built as any app's is |
 | `apps/website` | The website and docs |
 
@@ -143,5 +143,6 @@ To upgrade React Native, follow `guides/contributing.md`.
 | `./build/host/playground/bin/Playground` | Run the playground, an Adwaita app, from Metro (`--bundle=<file>` for a bundle) |
 | `./build/host/tests/bin/host-tests <Screen>` | Run a screen of the tests app (`tests-adwaita/bin/adwaita-tests` for the Adwaita screens) |
 | `pnpm docs:dev` / `pnpm docs:build` | Preview the website, or build it |
+| `pnpm drive start -- ./build/host/playground/bin/Playground`, then `pnpm drive screenshot \| tree \| click <x> <y> \| type <text> \| key <keys> \| logs \| stop` | Run an app on a headless desktop and drive it with real input, a command at a time, while Fast Refresh applies edits. Use it to check a change in the running app (`guides/testing.md`); `pnpm test:driver` tests it |
 | `RNGTK_SCREENSHOT=out.png [RNGTK_SCREENSHOT_DELAY=<ms>] ./build/host/playground/bin/Playground …` | Save the window to a PNG, then quit. Use it to check rendering |
 | `RNGTK_RESIZE=<width>,<height>[;…] RNGTK_TYPE=<text> RNGTK_HOVER=<x>,<y>[;…] RNGTK_CLICK=<x>,<y>[,<ms>[,<button>]][;…] RNGTK_FOCUS=<next\|previous\|activate>[;…]` | Simulate resizing the window, then typing, hovering, clicking and focus moves, in development builds. Use it to check input and layout (`guides/testing.md`) |

@@ -18,24 +18,35 @@ const KEY_CODES = {
   '=': 13,
   Backspace: 14,
   Tab: 15,
+  '[': 26,
+  ']': 27,
   Return: 28,
   Control: 29,
   ';': 39,
   "'": 40,
+  '`': 41,
   Shift: 42,
+  '\\': 43,
   ',': 51,
   '.': 52,
   '/': 53,
+  Alt: 56,
   Space: 57,
+  Home: 102,
   Up: 103,
   Page_Up: 104,
   Left: 105,
   Right: 106,
+  End: 107,
   Down: 108,
-  F10: 68,
+  Page_Down: 109,
+  Delete: 111,
+  Super: 125,
   // KEY_COMPOSE, which the keymap makes Menu.
   Menu: 127,
-  Page_Down: 109,
+  ...Object.fromEntries(
+    Array.from({length: 12}, (_, index) => [`F${index + 1}`, index < 10 ? 59 + index : 77 + index]),
+  ),
   ...Object.fromEntries(
     [
       ['1234567890', 2],
@@ -130,7 +141,19 @@ const wheel = (x, y, steps) => [
  * @param {...string} names
  */
 const keys = (...names) =>
-  names.flatMap(name => [`key ${KEY_CODES[name]} 1`, `key ${KEY_CODES[name]} 0`]);
+  names.flatMap(name => [`key ${keyCode(name)} 1`, `key ${keyCode(name)} 0`]);
+
+/**
+ * A key's code, by its name in KEY_CODES.
+ *
+ * @param {string} name
+ */
+function keyCode(name) {
+  if (!Object.hasOwn(KEY_CODES, name)) {
+    throw new Error(`there is no key "${name}"; the keys are ${Object.keys(KEY_CODES).join(' ')}`);
+  }
+  return KEY_CODES[name];
+}
 
 /**
  * Presses keys while holding a modifier, by their names in KEY_CODES.
@@ -139,9 +162,9 @@ const keys = (...names) =>
  * @param {...string} names
  */
 const chord = (modifier, ...names) => [
-  `key ${KEY_CODES[modifier]} 1`,
+  `key ${keyCode(modifier)} 1`,
   ...keys(...names),
-  `key ${KEY_CODES[modifier]} 0`,
+  `key ${keyCode(modifier)} 0`,
 ];
 
 // The keys of what text() types with Shift, on the US layout the driver's
@@ -150,11 +173,25 @@ const chord = (modifier, ...names) => [
 const SHIFTED = {
   '!': '1',
   '@': '2',
-  '?': '/',
-  ':': ';',
-  '"': "'",
+  '#': '3',
+  $: '4',
+  '%': '5',
+  '^': '6',
+  '&': '7',
+  '*': '8',
+  '(': '9',
+  ')': '0',
   _: '-',
   '+': '=',
+  '{': '[',
+  '}': ']',
+  '|': '\\',
+  ':': ';',
+  '"': "'",
+  '~': '`',
+  '<': ',',
+  '>': '.',
+  '?': '/',
 };
 
 /**
@@ -241,10 +278,10 @@ class InputClient {
    * or rejects if the module does not know it.
    *
    * @param {string} command
+   * @param {number} [timeoutMs] how long the module may take to answer
    * @returns {Promise<string>}
    */
-  send(command) {
-    const timeoutMs = command.startsWith('focus') ? FOCUS_TIMEOUT_MS : ANSWER_TIMEOUT_MS;
+  send(command, timeoutMs = command.startsWith('focus') ? FOCUS_TIMEOUT_MS : ANSWER_TIMEOUT_MS) {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(
         () => reject(new Error(`Weston did not answer ${command}`)),
@@ -277,12 +314,18 @@ class InputClient {
 
   /**
    * Sends input commands as a person makes them, with time between them for
-   * the app to handle each.
+   * the app to handle each. `wait <ms>` waits between them, as in a long
+   * press.
    *
    * @param {string[]} commands
    */
   async perform(commands) {
     for (const command of commands) {
+      const wait = /^wait (\d+)$/.exec(command);
+      if (wait != null) {
+        await pause(Number(wait[1]));
+        continue;
+      }
       await this.send(command);
       await pause(TIME_BETWEEN_EVENTS_MS);
       this.#settled = false;

@@ -23,7 +23,8 @@ const childProcess = require('node:child_process');
 
 /** @typedef {'screenshot' | 'tree'} CheckpointKind */
 
-// How long the app may take to draw, and to save a checkpoint.
+// How long the app may take to draw, unless App.attach is told, and to save a
+// checkpoint.
 const READY_TIMEOUT_MS = 20_000;
 
 // What the host logs (DevelopmentAids.h).
@@ -89,7 +90,7 @@ function captureEnv({screenshot, tree, accessibilityBus}) {
 
 /**
  * Runs an app's executable to its end, or kills it, and what it started,
- * after `timeoutMs`. It runs in a process group of its own. Resolves to how
+ * after `timeoutMs`, if it is finite. It runs in a process group of its own. Resolves to how
  * its run ended. `onSpawn` gets the process once it starts, and `onOutput` its
  * output as it comes.
  *
@@ -114,13 +115,15 @@ function runApp(executable, args, env, timeoutMs, onSpawn, onOutput) {
     child.stderr.setEncoding('utf8');
     child.stdout.on('data', append);
     child.stderr.on('data', append);
-    const timer = setTimeout(() => killApp(child), timeoutMs);
+    const timer = Number.isFinite(timeoutMs) ? setTimeout(() => killApp(child), timeoutMs) : null;
     let settled = false;
     /** @param {Omit<AppResult, 'log'>} result */
     const settle = result => {
       if (!settled) {
         settled = true;
-        clearTimeout(timer);
+        if (timer != null) {
+          clearTimeout(timer);
+        }
         running.delete(child.pid ?? 0);
         resolve({...result, log});
       }
@@ -132,6 +135,20 @@ function runApp(executable, args, env, timeoutMs, onSpawn, onOutput) {
     });
     child.on('close', (status, signal) => settle({status, signal}));
   });
+}
+
+/**
+ * `log` without what the host logs for App's checkpoints, which says nothing
+ * of the app.
+ *
+ * @param {string} log
+ */
+function withoutCheckpointLines(log) {
+  const lines = new Set([READY, SAVED.screenshot, SAVED.tree]);
+  return log
+    .split('\n')
+    .filter(line => !lines.has(line))
+    .join('\n');
 }
 
 /** An app's log as it grows, which callers wait for text in. */
@@ -222,17 +239,18 @@ class App {
    * Resolves to the app `child` started, once its window has the keyboard
    * focus of the Weston `input` drives and has drawn React's first views, as
    * `log` tells. Its process is `child` or one it started, as a D-Bus session
-   * starts the app, which the module answers with.
+   * starts the app, which the module answers with. Rejects if it has not
+   * drawn in `timeoutMs`.
    *
    * @param {childProcess.ChildProcess} child
    * @param {InputClient} input
    * @param {LogWatcher} log
    * @returns {Promise<App>}
    */
-  static async attach(child, input, log) {
+  static async attach(child, input, log, timeoutMs = READY_TIMEOUT_MS) {
     const [focused] = await Promise.all([
-      input.send(`focus ${child.pid}`),
-      log.waitFor(READY, 0, READY_TIMEOUT_MS),
+      input.send(`focus ${child.pid}`, timeoutMs),
+      log.waitFor(READY, 0, timeoutMs),
     ]);
     return new App(Number(focused.split(' ')[1]), input, log);
   }
@@ -261,4 +279,4 @@ class App {
 
 /** @typedef {import('./input').InputClient} InputClient */
 
-module.exports = {App, LogWatcher, captureEnv, killApp, runApp};
+module.exports = {App, LogWatcher, captureEnv, killApp, runApp, withoutCheckpointLines};

@@ -19,6 +19,7 @@
   "include": [
     "packages/gtk/scripts/*.mts",
     "packages/gtk/test/*.mts",
+    "packages/driver/test/*.mts",
     "apps/tests/*.mts",
     "apps/tests/harness/*.mts",
     "apps/tests/scenarios/*.mts",

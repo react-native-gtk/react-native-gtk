@@ -317,15 +317,15 @@ async function runHostOn(
   if (scenario.languages != null) {
     env.LANGUAGE = scenario.languages;
   }
-  env.XDG_CONFIG_HOME = desktop.configDir({
-    textScale: scenario.textScale ?? 1,
-    colorScheme: scenario.colorScheme ?? 'light',
-    animations: scenario.animations,
-    reducedMotion: scenario.reducedMotion,
-  });
-  // libadwaita takes the desktop's color scheme from its portal or its
-  // GSettings, not from GTK's settings, unless this says it.
-  env.ADW_DEBUG_COLOR_SCHEME = scenario.colorScheme === 'dark' ? 'prefer-dark' : 'default';
+  Object.assign(
+    env,
+    desktop.settingsEnv({
+      textScale: scenario.textScale ?? 1,
+      colorScheme: scenario.colorScheme ?? 'light',
+      animations: scenario.animations,
+      reducedMotion: scenario.reducedMotion,
+    }),
+  );
   // How many times the app started, which React Native logs.
   const starting = `Running "${scenario.screen}"`;
   const starts = (log: string) => log.split(starting).length - 1;

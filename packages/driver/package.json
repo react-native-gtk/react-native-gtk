@@ -6,8 +6,12 @@
   "license": "MIT",
   "main": "index.js",
   "files": [
+    "bin",
     "index.js",
     "src",
     "weston-input"
-  ]
+  ],
+  "bin": {
+    "drive-gtk": "bin/drive-gtk.js"
+  }
 }

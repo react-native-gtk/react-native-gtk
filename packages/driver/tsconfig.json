@@ -7,5 +7,5 @@
     "checkJs": true,
     "noImplicitAny": false
   },
-  "include": ["index.js", "src/**/*.js"]
+  "include": ["index.js", "bin/*.js", "src/**/*.js"]
 }

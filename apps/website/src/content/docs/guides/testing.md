@@ -143,6 +143,34 @@ The input commands go to the driver's Weston module, `packages/driver/weston-inp
 the seat to each worker's Westons, and reach the app over Wayland. The host takes each checkpoint
 on a signal from the driver (`RNGTK_SCREENSHOT_ON_SIGNAL`). The module needs `libweston-devel`.
 
+## Driving an app
+
+`drive-gtk`, the driver's command, runs an app on a desktop of the tests' kind, with the same
+real input, a command at a time, as an agent checking a change does: it looks at the app, acts
+on it, and looks again. `start` runs the app, a development build, in a session that holds it
+until `stop`, and returns once the app has drawn its first views; each other command returns once
+the app has settled after it. An app from Metro keeps it, so Fast Refresh applies each edit while
+the session runs.
+
+```sh
+pnpm start                                                   # Metro, in another terminal
+pnpm drive start -- ./build/host/playground/bin/Playground   # or --bundle=<file>
+pnpm drive screenshot                                        # prints the PNG's file
+pnpm drive tree                                              # the accessibility tree
+pnpm drive click 82 202
+pnpm drive type 'Hello GTK'
+pnpm drive key Control+a Delete
+pnpm drive logs                                              # what the app logged since the last logs
+pnpm drive stop
+```
+
+`hover`, `right-click`, `drag`, `scroll`, `tap` and `long-press` take a point, or two for a drag,
+in the window's pixels, 800 by 600, from its top left corner; `start --color-scheme=dark` runs
+the desktop dark. `pnpm drive help` lists them. A command fails with the app's log once the app
+has exited. The session keeps its screenshots and its log, `session.log`, in
+`$XDG_RUNTIME_DIR/rngtk-driver/`, until the next `start`. It needs what the tests need, and the
+driver's Weston module from the repository's build. `pnpm test:driver` tests it on the tests app.
+
 ## Development aids
 
 The host simulates input from environment variables, which help when checking a change by hand.
