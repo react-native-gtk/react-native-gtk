@@ -2,10 +2,9 @@
  * React Native GTK's section of an app's AGENTS.md, which tells AI agents how
  * apps are written, where the docs of the version installed are, and how to
  * check their work, from this version's template, so it follows the platform
- * as the app upgrades: `init-gtk` writes it, `run-gtk` and `drive-gtk` refresh
- * it, and `agents-gtk` writes it again where it was removed. Only what is
- * between the section's markers is replaced; the rest is the app's own.
- * CLAUDE.md imports AGENTS.md, for Claude Code.
+ * as the app upgrades: `init-gtk` writes it, and `run-gtk` and `drive-gtk`
+ * refresh it. Only what is between the section's markers is replaced; the rest
+ * is the app's own. CLAUDE.md imports AGENTS.md, for Claude Code.
  */
 
 'use strict';

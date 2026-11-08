@@ -538,7 +538,7 @@ describe('init-gtk', () => {
   });
 });
 
-describe('agents-gtk', () => {
+describe("AGENTS.md's section", () => {
   const SECTION = fs.readFileSync(path.join(import.meta.dirname, '../template/AGENTS.md'), 'utf8');
   const OLD_SECTION = '<!-- BEGIN:react-native-gtk -->\nOld advice.\n<!-- END:react-native-gtk -->';
   const read = (root: string, file: string) => fs.readFileSync(path.join(root, file), 'utf8');

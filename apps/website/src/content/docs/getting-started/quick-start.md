@@ -51,7 +51,6 @@ package ships, for the version installed, in `node_modules/@react-native-gtk/gtk
 `BEGIN:react-native-gtk` and `END:react-native-gtk` markers; write the app's own below it.
 `npm run gtk` and `drive-gtk start` replace the section with the installed version's, so it follows
 an upgrade, and keep the rest. Remove the section to keep it out: they never add one.
-`npx react-native agents-gtk` adds it back.
 
 ## Metro and Babel
 
