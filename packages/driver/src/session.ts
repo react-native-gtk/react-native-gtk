@@ -119,6 +119,21 @@ function inWindow(commands: string[], [x, y]: [number, number]): string[] {
   });
 }
 
+/**
+ * The user's data, cache and state directories, as the session has them, so
+ * the app keeps what it stores where it does when it runs on its own: in
+ * Flatpak, the development build's `~/.var/app/<id>.Devel`. Its home and its
+ * configuration stay the desktop's, which hold its settings.
+ */
+function userDirectoriesEnv(): Record<string, string> {
+  const home = os.homedir();
+  return {
+    XDG_DATA_HOME: process.env.XDG_DATA_HOME ?? path.join(home, '.local/share'),
+    XDG_CACHE_HOME: process.env.XDG_CACHE_HOME ?? path.join(home, '.cache'),
+    XDG_STATE_HOME: process.env.XDG_STATE_HOME ?? path.join(home, '.local/state'),
+  };
+}
+
 /** `reason` the app is not running, with the end of its log, `log`. */
 function withLogTail(reason: string, log: string) {
   const tail = withoutCheckpointLines(log).trimEnd().split('\n').slice(-LOG_TAIL_LINES).join('\n');
@@ -173,6 +188,7 @@ export async function runSession(
   let ended: string | null = null;
   const env = {
     ...desktop.env,
+    ...userDirectoriesEnv(),
     ...desktop.settingsEnv({textScale: 1, colorScheme}),
     ...drivenEnv({tree: treeCapture, accessibilityBus: desktop.accessibilityBus}),
   };

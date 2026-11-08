@@ -177,7 +177,10 @@ resizes it, its title bar included, down to its minimum size. `click`, `hover`, 
 as its screenshots show it, from its top left corner, above any title bar, wherever the shell
 placed it; a dialog shows over the window, in the same coordinates.
 `scroll` then takes `up` or `down`;
-`start --color-scheme=dark` runs the desktop dark. `pnpm drive help` lists them. A command fails with the app's log once the app
+`start --color-scheme=dark` runs the desktop dark. `pnpm drive help` lists them. Unlike the
+tests' apps, which start with nothing stored, the driven app keeps what it stores in your data,
+cache and state directories (`XDG_DATA_HOME` and the rest), where it does when it runs on its own;
+its home and its settings are the desktop's. A command fails with the app's log once the app
 has exited. The session keeps its screenshots and its log, `session.log`, in
 `$XDG_RUNTIME_DIR/rngtk-driver/`, until the next `start`. It needs what the tests need, and the
 driver's Weston module from the repository's build. `pnpm test:driver` tests it on the tests app.
