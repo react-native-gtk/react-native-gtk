@@ -75,6 +75,9 @@ pub enum ErrorCode {
     Timeout,
     /// The app has no window showing.
     NoWindow,
+    /// An action can't be done, such as typing a character the keyboard's
+    /// layout has no key for.
+    InvalidAction,
     /// A surface of the app shows in a way screenshots don't composite, such
     /// as scaled or turned.
     UnsupportedSurface,
@@ -178,6 +181,112 @@ pub struct WindowGeometry {
     pub y: i32,
     pub width: i32,
     pub height: i32,
+}
+
+/// `act`'s parameters: what a person does, in order, and whether the points
+/// in it are the app's window's, from its top left corner, as its
+/// screenshots show it, or the screen's.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct ActParams {
+    pub actions: Vec<Action>,
+    pub space: Space,
+}
+
+/// Whose coordinates a point is in.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum Space {
+    /// The app's window's, from the top left corner of its window geometry.
+    Window,
+    /// The screen's.
+    Screen,
+}
+
+/// Something a person does with the mouse, the keyboard or a finger, or a
+/// wait between such things.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum Action {
+    /// Moves the pointer to a point.
+    Move { x: i32, y: i32 },
+    /// Presses or releases a mouse button where the pointer is.
+    Button { button: MouseButton, pressed: bool },
+    /// Turns the wheel, down for positive steps.
+    Wheel { steps: i32 },
+    /// Presses or releases a key, by its keysym's name, as `Return`, `a` or
+    /// `Shift_L`.
+    Key { key: String, pressed: bool },
+    /// Presses each combination of keys and releases it, its modifiers held
+    /// from the first: `Control+a`, `Shift+Tab`, `Return`.
+    Keys { combinations: Vec<String> },
+    /// Types text, with the keys the keyboard's layout types each character
+    /// with, Return for a newline.
+    Text { text: String },
+    /// Puts a finger down at a point.
+    TouchDown { finger: u32, x: i32, y: i32 },
+    /// Moves a finger that is down to a point.
+    TouchMove { finger: u32, x: i32, y: i32 },
+    /// Lifts a finger.
+    TouchUp { finger: u32 },
+    /// Resizes the app's window, its window geometry, as dragging its edge
+    /// does, within its minimum and maximum sizes.
+    Resize { width: i32, height: i32 },
+    /// Waits, for what takes time on purpose, such as a long press.
+    Wait { ms: u32 },
+    /// Waits for the keyboard's focus to move to another surface than had it
+    /// when the app's window showed or the last `focusMoved` was done, as a
+    /// dialog's window opens or closes.
+    FocusMoved,
+}
+
+/// A mouse button.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum MouseButton {
+    Left,
+    Right,
+    Middle,
+}
+
+/// The cursor the app shows under the pointer: a CSS cursor name, `none`
+/// for a hidden one, or `custom` for one it draws, or null when the pointer
+/// is over none of its surfaces.
+#[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct Cursor {
+    pub name: Option<String>,
+}
+
+/// `close`'s parameters: how long the app may take to exit once its windows
+/// are closed, 10 seconds unless given, after which it is killed.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct CloseParams {
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub timeout_ms: Option<u32>,
+}
+
+/// How the app exited: its exit code, or the signal that ended it, and
+/// whether the driver killed it, as it was still running when `close`'s time
+/// was up, as an app whose dialog keeps its window open is.
+#[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct Exited {
+    pub code: Option<i32>,
+    pub signal: Option<i32>,
+    pub killed: bool,
 }
 
 /// `logs`' parameters: where in the app's log to start, in bytes, as a
@@ -311,10 +420,17 @@ methods! {
     /// Starts a compositor, and the app on it, and replies once the app's
     /// window shows and has the keyboard focus.
     "launch" launch => Launch(LaunchParams) -> Launched;
+    /// Does what a person does, in order, and replies once it is done.
+    "act" act => Act(ActParams) -> Empty;
     /// Saves a screenshot.
     "screenshot" screenshot => Screenshot(ScreenshotParams) -> Empty;
+    /// The cursor the app shows under the pointer.
+    "cursor" cursor => Cursor(Empty) -> Cursor;
     /// Where the app's window is on the screen.
     "window" window => Window(Empty) -> WindowGeometry;
+    /// Closes the app's windows, as a person does, and replies once it has
+    /// exited.
+    "close" close => Close(CloseParams) -> Exited;
     /// What the app logged, from a point of its log on.
     "logs" logs => Logs(LogsParams) -> LogText;
     /// Stops the app, if it runs, and the driver, once it has replied.
@@ -375,6 +491,13 @@ mod tests {
             ScreenshotParams::decl(&cfg),
             ScreenshotArea::decl(&cfg),
             WindowGeometry::decl(&cfg),
+            ActParams::decl(&cfg),
+            Space::decl(&cfg),
+            Action::decl(&cfg),
+            MouseButton::decl(&cfg),
+            Cursor::decl(&cfg),
+            CloseParams::decl(&cfg),
+            Exited::decl(&cfg),
             LogsParams::decl(&cfg),
             LogText::decl(&cfg),
         ] {
@@ -411,11 +534,23 @@ mod tests {
             reply.fail(ErrorCode::Internal, "not recorded");
         }
 
+        fn act(&mut self, _params: ActParams, reply: Responder<Empty>) {
+            reply.fail(ErrorCode::Internal, "not recorded");
+        }
+
         fn screenshot(&mut self, _params: ScreenshotParams, reply: Responder<Empty>) {
             reply.fail(ErrorCode::Internal, "not recorded");
         }
 
+        fn cursor(&mut self, _params: Empty, reply: Responder<Cursor>) {
+            reply.fail(ErrorCode::Internal, "not recorded");
+        }
+
         fn window(&mut self, _params: Empty, reply: Responder<WindowGeometry>) {
+            reply.fail(ErrorCode::Internal, "not recorded");
+        }
+
+        fn close(&mut self, _params: CloseParams, reply: Responder<Exited>) {
             reply.fail(ErrorCode::Internal, "not recorded");
         }
 

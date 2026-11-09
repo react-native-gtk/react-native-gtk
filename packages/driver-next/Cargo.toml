@@ -24,7 +24,7 @@ default-features = false
 features = ["wayland_frontend", "desktop"]
 
 [dev-dependencies]
-ts-rs = { version = "12.0.1", features = ["serde-json-impl"] }
+ts-rs = { version = "12.0.1", features = ["serde-json-impl", "no-serde-warnings"] }
 # Shared memory for buffers, and a raw Wayland client, which the compositor's
 # tests drive it with.
 rustix = { version = "1.1", features = ["fs"] }

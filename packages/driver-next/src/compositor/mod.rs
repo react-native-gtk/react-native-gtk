@@ -13,6 +13,7 @@
 
 mod capture;
 mod frames;
+mod input;
 mod shell;
 mod shm;
 mod tearing;
@@ -92,6 +93,8 @@ pub struct Compositor {
     app_window: Option<Window>,
     /// The cursor the client under the pointer last set.
     pub cursor: CursorImageStatus,
+    /// What is pressed.
+    pressed: input::Pressed,
 
     surface_state: CompositorState,
     xdg_shell_state: XdgShellState,
@@ -153,6 +156,7 @@ impl Compositor {
             unmapped: Vec::new(),
             app_window: None,
             cursor: CursorImageStatus::default_named(),
+            pressed: input::Pressed::default(),
             surface_state: CompositorState::new::<Self>(dh),
             xdg_shell_state: shell::new_state(dh),
             shm_state: ShmState::new::<Self>(dh, Vec::new()),
@@ -181,6 +185,18 @@ impl Compositor {
     /// The app's window, as long as it shows.
     pub fn app_window(&self) -> Option<&Window> {
         self.app_window.as_ref()
+    }
+
+    /// The keymap the seat's keyboard sends clients.
+    pub fn keymap(&mut self) -> Option<String> {
+        let keyboard = self.seat.get_keyboard()?;
+        Some(keyboard.with_xkb_state(self, |context| {
+            context
+                .xkb()
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .keymap_as_string()
+        }))
     }
 }
 

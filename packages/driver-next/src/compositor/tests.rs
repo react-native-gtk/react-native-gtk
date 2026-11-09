@@ -10,10 +10,13 @@ use std::os::unix::net::UnixStream;
 
 use smithay::reexports::wayland_server::Display;
 use wayland_client::protocol::{
-    wl_buffer, wl_compositor, wl_keyboard, wl_registry, wl_seat, wl_shm, wl_shm_pool,
-    wl_subcompositor, wl_subsurface, wl_surface,
+    wl_buffer, wl_compositor, wl_keyboard, wl_pointer, wl_registry, wl_seat, wl_shm, wl_shm_pool,
+    wl_subcompositor, wl_subsurface, wl_surface, wl_touch,
 };
 use wayland_client::{Connection, Dispatch, EventQueue, Proxy, QueueHandle, WEnum, delegate_noop};
+use wayland_protocols::wp::cursor_shape::v1::client::{
+    wp_cursor_shape_device_v1, wp_cursor_shape_manager_v1,
+};
 use wayland_protocols::wp::tearing_control::v1::client::{
     wp_tearing_control_manager_v1, wp_tearing_control_v1,
 };
@@ -33,6 +36,16 @@ struct Events {
     popup_configures: HashMap<u32, Vec<(i32, i32, i32, i32)>>,
     /// The surface with the keyboard's focus.
     keyboard_focus: Option<u32>,
+    /// What the pointer, the keyboard and the touchscreen sent, in order, as
+    /// text.
+    input: Vec<String>,
+    /// The seat's pointer, and the serial of its last enter.
+    pointer: Option<wl_pointer::WlPointer>,
+    pointer_enter_serial: Option<u32>,
+    /// The serial of the last button event.
+    last_button_serial: Option<u32>,
+    /// The windows asked to close.
+    closed: Vec<u32>,
 }
 
 /// The compositor and a client of it.
@@ -42,6 +55,8 @@ struct Harness {
     connection: Connection,
     queue: EventQueue<Events>,
     events: Events,
+    /// The client's seat, whose pointer and keyboard it has.
+    seat: Option<wl_seat::WlSeat>,
 }
 
 impl Harness {
@@ -61,11 +76,12 @@ impl Harness {
             connection,
             queue,
             events: Events::default(),
+            seat: None,
         };
         let handle = harness.queue.handle();
         harness.connection.display().get_registry(&handle, ());
         harness.pump();
-        let _seat: wl_seat::WlSeat = harness.bind();
+        harness.seat = Some(harness.bind());
         harness.pump();
         harness
     }
@@ -402,6 +418,9 @@ impl Dispatch<xdg_toplevel::XdgToplevel, ()> for Events {
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
+        if let xdg_toplevel::Event::Close = event {
+            events.closed.push(toplevel.id().protocol_id());
+        }
         if let xdg_toplevel::Event::Configure {
             width,
             height,
@@ -456,7 +475,7 @@ impl Dispatch<xdg_popup::XdgPopup, ()> for Events {
 
 impl Dispatch<wl_seat::WlSeat, ()> for Events {
     fn event(
-        _: &mut Self,
+        events: &mut Self,
         seat: &wl_seat::WlSeat,
         event: wl_seat::Event,
         (): &(),
@@ -466,9 +485,16 @@ impl Dispatch<wl_seat::WlSeat, ()> for Events {
         if let wl_seat::Event::Capabilities {
             capabilities: WEnum::Value(capabilities),
         } = event
-            && capabilities.contains(wl_seat::Capability::Keyboard)
         {
-            seat.get_keyboard(handle, ());
+            if capabilities.contains(wl_seat::Capability::Keyboard) {
+                seat.get_keyboard(handle, ());
+            }
+            if capabilities.contains(wl_seat::Capability::Pointer) {
+                events.pointer = Some(seat.get_pointer(handle, ()));
+            }
+            if capabilities.contains(wl_seat::Capability::Touch) {
+                seat.get_touch(handle, ());
+            }
         }
     }
 }
@@ -487,12 +513,90 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for Events {
                 events.keyboard_focus = Some(surface.id().protocol_id());
             }
             wl_keyboard::Event::Leave { .. } => events.keyboard_focus = None,
+            wl_keyboard::Event::Key {
+                key,
+                state: WEnum::Value(state),
+                ..
+            } => events.input.push(format!("key {key} {state:?}")),
             _ => {}
         }
     }
 }
 
+impl Dispatch<wl_pointer::WlPointer, ()> for Events {
+    fn event(
+        events: &mut Self,
+        _: &wl_pointer::WlPointer,
+        event: wl_pointer::Event,
+        (): &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        let text = match event {
+            wl_pointer::Event::Enter {
+                serial,
+                surface_x,
+                surface_y,
+                ..
+            } => {
+                events.pointer_enter_serial = Some(serial);
+                format!("enter {surface_x} {surface_y}")
+            }
+            wl_pointer::Event::Leave { .. } => "leave".to_owned(),
+            wl_pointer::Event::Motion {
+                surface_x,
+                surface_y,
+                ..
+            } => format!("motion {surface_x} {surface_y}"),
+            wl_pointer::Event::Button {
+                serial,
+                button,
+                state: WEnum::Value(state),
+                ..
+            } => {
+                events.last_button_serial = Some(serial);
+                format!("button {button:#x} {state:?}")
+            }
+            wl_pointer::Event::Axis {
+                axis: WEnum::Value(axis),
+                value,
+                ..
+            } => format!("axis {axis:?} {value}"),
+            wl_pointer::Event::AxisValue120 {
+                axis: WEnum::Value(axis),
+                value120,
+            } => format!("axis_value120 {axis:?} {value120}"),
+            wl_pointer::Event::AxisSource {
+                axis_source: WEnum::Value(source),
+            } => format!("axis_source {source:?}"),
+            _ => return,
+        };
+        events.input.push(text);
+    }
+}
+
+impl Dispatch<wl_touch::WlTouch, ()> for Events {
+    fn event(
+        events: &mut Self,
+        _: &wl_touch::WlTouch,
+        event: wl_touch::Event,
+        (): &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        let text = match event {
+            wl_touch::Event::Down { id, x, y, .. } => format!("touch down {id} {x} {y}"),
+            wl_touch::Event::Motion { id, x, y, .. } => format!("touch motion {id} {x} {y}"),
+            wl_touch::Event::Up { id, .. } => format!("touch up {id}"),
+            _ => return,
+        };
+        events.input.push(text);
+    }
+}
+
 delegate_noop!(Events: ignore wl_compositor::WlCompositor);
+delegate_noop!(Events: ignore wp_cursor_shape_manager_v1::WpCursorShapeManagerV1);
+delegate_noop!(Events: ignore wp_cursor_shape_device_v1::WpCursorShapeDeviceV1);
 delegate_noop!(Events: ignore wl_surface::WlSurface);
 delegate_noop!(Events: ignore wl_subcompositor::WlSubcompositor);
 delegate_noop!(Events: ignore wl_subsurface::WlSubsurface);
@@ -502,3 +606,292 @@ delegate_noop!(Events: ignore wl_buffer::WlBuffer);
 delegate_noop!(Events: ignore xdg_positioner::XdgPositioner);
 delegate_noop!(Events: ignore wp_tearing_control_manager_v1::WpTearingControlManagerV1);
 delegate_noop!(Events: ignore wp_tearing_control_v1::WpTearingControlV1);
+
+/// Linux's codes for the left button and the A key.
+const BTN_LEFT: u32 = 0x110;
+const KEY_A: u32 = 30;
+
+#[test]
+fn the_pointer_moves_and_clicks_on_the_surface_under_it() {
+    let mut harness = Harness::new(800, 600, WindowMode::Windowed);
+    let (surface, _xdg_surface, _toplevel) = harness.window();
+    harness.show(&surface, 200, 100, 0xff00_0000);
+    harness.events.input.clear();
+
+    // The window is at (300, 250).
+    harness.compositor.pointer_move((310.0, 270.0).into());
+    harness.compositor.pointer_button(BTN_LEFT, true);
+    harness.compositor.pointer_button(BTN_LEFT, false);
+    harness.compositor.pointer_move((10.0, 10.0).into());
+    harness.pump();
+    assert_eq!(
+        harness.events.input,
+        [
+            "enter 10 20",
+            "button 0x110 Pressed",
+            "button 0x110 Released",
+            "leave"
+        ]
+    );
+}
+
+#[test]
+fn a_wheel_click_is_one_step() {
+    let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
+    let (surface, _xdg_surface, _toplevel) = harness.window();
+    harness.show(&surface, 800, 600, 0xff00_0000);
+    harness.compositor.pointer_move((100.0, 100.0).into());
+    harness.pump();
+    harness.events.input.clear();
+
+    harness.compositor.wheel(2);
+    harness.pump();
+    assert_eq!(
+        harness.events.input,
+        [
+            "axis_source Wheel",
+            "axis_value120 VerticalScroll 240",
+            "axis VerticalScroll 30"
+        ]
+    );
+}
+
+#[test]
+fn keys_go_to_the_focused_surface() {
+    let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
+    let (surface, _xdg_surface, _toplevel) = harness.window();
+    harness.show(&surface, 800, 600, 0xff00_0000);
+    harness.events.input.clear();
+
+    let a = smithay::input::keyboard::Keycode::new(KEY_A + 8);
+    harness.compositor.key(a, true);
+    harness.compositor.key(a, false);
+    harness.pump();
+    assert_eq!(harness.events.input, ["key 30 Pressed", "key 30 Released"]);
+}
+
+#[test]
+fn fingers_touch_the_surface_under_them() {
+    let mut harness = Harness::new(800, 600, WindowMode::Windowed);
+    let (surface, _xdg_surface, _toplevel) = harness.window();
+    harness.show(&surface, 200, 100, 0xff00_0000);
+    harness.events.input.clear();
+
+    harness.compositor.touch_down(0, (310.0, 260.0).into());
+    harness.compositor.touch_down(1, (320.0, 270.0).into());
+    harness.compositor.touch_move(1, (330.0, 280.0).into());
+    harness.compositor.touch_up(0);
+    harness.compositor.touch_up(1);
+    harness.pump();
+    assert_eq!(
+        harness.events.input,
+        [
+            "touch down 0 10 10",
+            "touch down 1 20 20",
+            "touch motion 1 30 30",
+            "touch up 0",
+            "touch up 1",
+        ]
+    );
+}
+
+#[test]
+fn input_left_pressed_is_released() {
+    let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
+    let (surface, _xdg_surface, _toplevel) = harness.window();
+    harness.show(&surface, 800, 600, 0xff00_0000);
+    harness.compositor.pointer_move((100.0, 100.0).into());
+    harness.compositor.pointer_button(BTN_LEFT, true);
+    harness
+        .compositor
+        .key(smithay::input::keyboard::Keycode::new(KEY_A + 8), true);
+    harness.pump();
+    harness.events.input.clear();
+
+    harness.compositor.release_all();
+    harness.pump();
+    assert_eq!(
+        harness.events.input,
+        ["button 0x110 Released", "key 30 Released"]
+    );
+}
+
+#[test]
+fn a_window_resizes_within_its_limits() {
+    let mut harness = Harness::new(800, 600, WindowMode::Windowed);
+    let (surface, _xdg_surface, toplevel) = harness.window();
+    toplevel.set_min_size(150, 100);
+    harness.show(&surface, 200, 100, 0xff00_0000);
+
+    harness
+        .compositor
+        .resize_app_window((400, 300).into())
+        .unwrap();
+    harness
+        .compositor
+        .resize_app_window((50, 50).into())
+        .unwrap();
+    harness.pump();
+    let configures = harness.configures(&toplevel);
+    assert_eq!(
+        configures[configures.len() - 2..],
+        [(400, 300, vec![Activated]), (150, 100, vec![Activated])]
+    );
+}
+
+#[test]
+fn a_window_that_fills_the_screen_does_not_resize() {
+    let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
+    let (surface, _xdg_surface, _toplevel) = harness.window();
+    harness.show(&surface, 800, 600, 0xff00_0000);
+    assert!(
+        harness
+            .compositor
+            .resize_app_window((400, 300).into())
+            .is_err()
+    );
+}
+
+#[test]
+fn a_press_on_a_window_activates_it() {
+    let mut harness = Harness::new(800, 600, WindowMode::Windowed);
+    let (first, _first_xdg, first_toplevel) = harness.window();
+    harness.show(&first, 800, 600, 0xff00_0000);
+    let (second, _second_xdg, _second_toplevel) = harness.window();
+    harness.show(&second, 100, 100, 0xff00_0000);
+    assert_eq!(
+        harness.events.keyboard_focus,
+        Some(second.id().protocol_id())
+    );
+
+    // The first fills the screen, and the second is at (350, 250).
+    harness.compositor.pointer_move((10.0, 10.0).into());
+    harness.compositor.pointer_button(BTN_LEFT, true);
+    harness.pump();
+    assert_eq!(
+        harness.events.keyboard_focus,
+        Some(first.id().protocol_id())
+    );
+    assert_eq!(
+        harness.configures(&first_toplevel).last(),
+        Some(&(0, 0, vec![Activated]))
+    );
+}
+
+#[test]
+fn the_cursor_is_the_one_the_surface_under_the_pointer_set() {
+    let mut harness = Harness::new(800, 600, WindowMode::Windowed);
+    let (surface, _xdg_surface, _toplevel) = harness.window();
+    harness.show(&surface, 200, 100, 0xff00_0000);
+    // The pointer, at the screen's corner, is over no surface.
+    assert_eq!(harness.compositor.cursor_name(), None);
+
+    // Over the window, at (300, 250), which set no cursor of its own.
+    harness.compositor.pointer_move((310.0, 260.0).into());
+    harness.pump();
+    assert_eq!(harness.compositor.cursor_name().as_deref(), Some("default"));
+    let enter = harness
+        .events
+        .pointer_enter_serial
+        .expect("the pointer entered the surface");
+    let manager: wp_cursor_shape_manager_v1::WpCursorShapeManagerV1 = harness.bind();
+    let pointer = harness
+        .events
+        .pointer
+        .clone()
+        .expect("the seat has a pointer");
+    let device = manager.get_pointer(&pointer, &harness.handle(), ());
+    device.set_shape(enter, wp_cursor_shape_device_v1::Shape::Pointer);
+    harness.pump();
+    assert_eq!(harness.compositor.cursor_name().as_deref(), Some("pointer"));
+}
+
+#[test]
+fn the_focus_goes_back_to_the_window_when_its_grabbing_popup_goes() {
+    let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
+    let (window, window_xdg, _toplevel) = harness.window();
+    harness.show(&window, 800, 600, 0xff00_0000);
+    harness.compositor.pointer_move((100.0, 100.0).into());
+    harness.compositor.pointer_button(BTN_LEFT, true);
+    harness.pump();
+    let press = harness
+        .events
+        .last_button_serial
+        .expect("the window got the press");
+
+    // A menu, which grabs the seat, opened by the press.
+    let wm_base: xdg_wm_base::XdgWmBase = harness.bind();
+    let compositor: wl_compositor::WlCompositor = harness.bind();
+    let positioner = wm_base.create_positioner(&harness.handle(), ());
+    positioner.set_size(100, 50);
+    positioner.set_anchor_rect(100, 100, 1, 1);
+    let menu = compositor.create_surface(&harness.handle(), ());
+    let menu_xdg = wm_base.get_xdg_surface(&menu, &harness.handle(), ());
+    let popup = menu_xdg.get_popup(Some(&window_xdg), &positioner, &harness.handle(), ());
+    popup.grab(harness.seat.as_ref().unwrap(), press);
+    harness.show(&menu, 100, 50, 0xff00_0000);
+    assert_eq!(harness.events.keyboard_focus, Some(menu.id().protocol_id()));
+
+    popup.destroy();
+    menu_xdg.destroy();
+    harness.pump();
+    assert_eq!(
+        harness.events.keyboard_focus,
+        Some(window.id().protocol_id())
+    );
+}
+
+#[test]
+fn the_pointer_moves_on_the_window_once_its_popup_goes() {
+    let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
+    let (window, window_xdg, _toplevel) = harness.window();
+    harness.show(&window, 800, 600, 0xff00_0000);
+    harness.compositor.pointer_move((100.0, 100.0).into());
+    harness.compositor.pointer_button(BTN_LEFT, true);
+    harness.pump();
+    let press = harness
+        .events
+        .last_button_serial
+        .expect("the window got the press");
+    harness.compositor.pointer_button(BTN_LEFT, false);
+
+    let wm_base: xdg_wm_base::XdgWmBase = harness.bind();
+    let compositor: wl_compositor::WlCompositor = harness.bind();
+    let positioner = wm_base.create_positioner(&harness.handle(), ());
+    positioner.set_size(100, 50);
+    positioner.set_anchor_rect(100, 100, 1, 1);
+    let menu = compositor.create_surface(&harness.handle(), ());
+    let menu_xdg = wm_base.get_xdg_surface(&menu, &harness.handle(), ());
+    let popup = menu_xdg.get_popup(Some(&window_xdg), &positioner, &harness.handle(), ());
+    popup.grab(harness.seat.as_ref().unwrap(), press);
+    harness.show(&menu, 100, 50, 0xff00_0000);
+    popup.destroy();
+    menu_xdg.destroy();
+    harness.pump();
+    harness.events.input.clear();
+
+    // The first move after the menu went reaches the window.
+    harness.compositor.pointer_move((300.0, 300.0).into());
+    harness.pump();
+    assert_eq!(harness.events.input, ["motion 300 300"]);
+}
+
+#[test]
+fn closing_asks_every_window_to_close() {
+    let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
+    let (window, _window_xdg, toplevel) = harness.window();
+    harness.show(&window, 800, 600, 0xff00_0000);
+    // A window that hasn't shown yet, too.
+    let (_dialog, _dialog_xdg, dialog_toplevel) = harness.window();
+    harness.pump();
+
+    harness.compositor.close_windows();
+    harness.pump();
+    assert_eq!(
+        harness.events.closed,
+        [
+            toplevel.id().protocol_id(),
+            dialog_toplevel.id().protocol_id()
+        ]
+    );
+}

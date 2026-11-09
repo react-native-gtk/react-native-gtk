@@ -9,15 +9,16 @@
 //! window that maps is activated and gets the keyboard focus, and when one
 //! goes, the window above the others gets them back.
 
+use smithay::backend::input::InputTime;
 use smithay::desktop::{
-    PopupKeyboardGrab, PopupKind, PopupPointerGrab, PopupUngrabStrategy, Window,
+    PopupKeyboardGrab, PopupKind, PopupManager, PopupPointerGrab, PopupUngrabStrategy, Window,
     find_popup_root_surface, get_popup_toplevel_coords,
 };
 use smithay::input::Seat;
 use smithay::input::pointer::Focus;
 use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel;
-use smithay::reexports::wayland_server::DisplayHandle;
 use smithay::reexports::wayland_server::protocol::{wl_output, wl_seat, wl_surface::WlSurface};
+use smithay::reexports::wayland_server::{DisplayHandle, Resource};
 use smithay::utils::{Logical, Point, Rectangle, SERIAL_COUNTER, Serial};
 use smithay::wayland::compositor::{self, with_states};
 use smithay::wayland::shell::xdg::{
@@ -152,6 +153,44 @@ impl XdgShellHandler for Compositor {
             state.size = None;
         });
         surface.send_pending_configure();
+    }
+
+    fn popup_destroyed(&mut self, surface: PopupSurface) {
+        // As Weston does, at once rather than on the next event, as Smithay's
+        // grabs would: once a window's last popup goes, its grab of the seat
+        // ends, so the pointer's next move reaches the surface under it; and
+        // the keyboard's focus goes back to the popup's parent, a menu or the
+        // window.
+        let (Some(keyboard), Some(pointer)) = (self.seat.get_keyboard(), self.seat.get_pointer())
+        else {
+            return;
+        };
+        self.popups.cleanup();
+        let had_focus = keyboard
+            .current_focus()
+            .is_none_or(|focus| &focus == surface.wl_surface() || !focus.is_alive());
+        let Some(parent) = surface.get_parent_surface().filter(Resource::is_alive) else {
+            return;
+        };
+        let mut root = parent.clone();
+        while let Some(popup) = self.popups.find_popup(&root) {
+            match find_popup_root_surface(&popup) {
+                Ok(surface) => root = surface,
+                Err(_) => break,
+            }
+        }
+        if PopupManager::popups_for_surface(&root).next().is_none() {
+            if pointer.is_grabbed() {
+                pointer.unset_grab(self, SERIAL_COUNTER.next_serial(), InputTime::now());
+            }
+            if keyboard.is_grabbed() {
+                keyboard.unset_grab(self);
+            }
+        }
+        if had_focus {
+            keyboard.set_focus(self, Some(parent), SERIAL_COUNTER.next_serial());
+        }
+        self.update_pointer_focus();
     }
 
     fn toplevel_destroyed(&mut self, surface: ToplevelSurface) {
@@ -320,6 +359,34 @@ impl Compositor {
             ))
         };
         origin + window.geometry().loc
+    }
+
+    /// Asks each window to close, as a person closing it does.
+    pub fn close_windows(&self) {
+        for window in self.space.elements().chain(&self.unmapped) {
+            if let Some(toplevel) = window.toplevel() {
+                toplevel.send_close();
+            }
+        }
+    }
+
+    /// Activates the window under `location`, if another is active, and gives
+    /// it the keyboard's focus, as a press on it does on a desktop.
+    pub(super) fn activate_at(&mut self, location: Point<f64, Logical>) {
+        let Some((window, _)) = self.space.element_under(location) else {
+            return;
+        };
+        let window = window.clone();
+        if self.space.elements().last() == Some(&window) {
+            return;
+        }
+        self.space.raise_element(&window, true);
+        self.focus(
+            window
+                .toplevel()
+                .map(|toplevel| toplevel.wl_surface().clone()),
+        );
+        self.send_pending_configures();
     }
 
     /// Gives the keyboard's focus to `surface`, or to nothing.

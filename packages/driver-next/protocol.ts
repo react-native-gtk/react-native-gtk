@@ -1,9 +1,9 @@
 // The driver's protocol (src/protocol.rs), which `cargo test` writes.
 // Don't edit it: run `UPDATE_PROTOCOL=1 cargo test` once the Rust changes.
 
-export type Request = { id: number, } & ({ "method": "launch", "params": LaunchParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "window", "params": Empty } | { "method": "logs", "params": LogsParams } | { "method": "shutdown", "params": Empty });
+export type Request = { id: number, } & ({ "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "cursor", "params": Empty } | { "method": "window", "params": Empty } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "shutdown", "params": Empty });
 
-export type Call = { "method": "launch", "params": LaunchParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "window", "params": Empty } | { "method": "logs", "params": LogsParams } | { "method": "shutdown", "params": Empty };
+export type Call = { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "cursor", "params": Empty } | { "method": "window", "params": Empty } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "shutdown", "params": Empty };
 
 export type Reply = { id: number | null, } & ({ "result": unknown } | { "error": Error });
 
@@ -11,7 +11,7 @@ export type Outcome = { "result": unknown } | { "error": Error };
 
 export type Error = { code: ErrorCode, message: string, };
 
-export type ErrorCode = "invalid-request" | "busy" | "not-running" | "app-exited" | "timeout" | "no-window" | "unsupported-surface" | "io" | "internal";
+export type ErrorCode = "invalid-request" | "busy" | "not-running" | "app-exited" | "timeout" | "no-window" | "invalid-action" | "unsupported-surface" | "io" | "internal";
 
 export type Empty = Record<symbol, never>;
 
@@ -29,6 +29,20 @@ export type ScreenshotArea = "window" | "screen";
 
 export type WindowGeometry = { x: number, y: number, width: number, height: number, };
 
+export type ActParams = { actions: Array<Action>, space: Space, };
+
+export type Space = "window" | "screen";
+
+export type Action = { "type": "move", x: number, y: number, } | { "type": "button", button: MouseButton, pressed: boolean, } | { "type": "wheel", steps: number, } | { "type": "key", key: string, pressed: boolean, } | { "type": "keys", combinations: Array<string>, } | { "type": "text", text: string, } | { "type": "touchDown", finger: number, x: number, y: number, } | { "type": "touchMove", finger: number, x: number, y: number, } | { "type": "touchUp", finger: number, } | { "type": "resize", width: number, height: number, } | { "type": "wait", ms: number, } | { "type": "focusMoved" };
+
+export type MouseButton = "left" | "right" | "middle";
+
+export type Cursor = { name: string | null, };
+
+export type CloseParams = { timeoutMs?: number, };
+
+export type Exited = { code: number | null, signal: number | null, killed: boolean, };
+
 export type LogsParams = { from: number, };
 
 export type LogText = { text: string, end: number, };
@@ -36,8 +50,11 @@ export type LogText = { text: string, end: number, };
 /** Each method's parameters and result. */
 export type Methods = {
   launch: {params: LaunchParams; result: Launched};
+  act: {params: ActParams; result: Empty};
   screenshot: {params: ScreenshotParams; result: Empty};
+  cursor: {params: Empty; result: Cursor};
   window: {params: Empty; result: WindowGeometry};
+  close: {params: CloseParams; result: Exited};
   logs: {params: LogsParams; result: LogText};
   shutdown: {params: Empty; result: Empty};
 };
