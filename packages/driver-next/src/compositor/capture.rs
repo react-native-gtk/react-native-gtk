@@ -1,0 +1,337 @@
+//! Screenshots: what the compositor shows, composited from the buffers its
+//! clients gave it, as a desktop takes a window's screenshot, onto a
+//! transparent image. The app's window's is its window geometry, with what of
+//! the app shows over it, such as a dialog, a menu or a tooltip, and without
+//! its shadow; the screen's is the whole output, every window on it.
+//!
+//! Buffers composite 1:1, a buffer pixel to a screen pixel, as GTK gives them
+//! at scale 1: a surface whose buffer is scaled, cropped or turned is refused
+//! rather than resampled. Compositing is pixman's OVER, to the bit, so
+//! screenshots match those Weston's pixman renderer gave.
+
+use smithay::backend::renderer::utils::RendererSurfaceStateUserData;
+use smithay::desktop::PopupManager;
+use smithay::reexports::wayland_server::Resource;
+use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
+use smithay::utils::{Logical, Point, Rectangle, Transform};
+use smithay::wayland::compositor::{TraversalAction, with_surface_tree_downward};
+use smithay::wayland::single_pixel_buffer::get_single_pixel_buffer;
+
+use super::{Compositor, shm};
+
+/// What a screenshot shows.
+#[derive(Debug, Clone, Copy)]
+pub enum Area {
+    /// The app's window, with what of the app shows over it.
+    Window,
+    /// The whole output.
+    Screen,
+}
+
+/// Why a screenshot couldn't be taken.
+#[derive(Debug)]
+pub enum CaptureError {
+    /// The app has no window showing.
+    NoWindow,
+    /// A surface shows in a way screenshots don't composite.
+    Unsupported(String),
+}
+
+/// An image: premultiplied `0xAARRGGBB` pixels, row after row.
+pub struct Image {
+    pub width: usize,
+    pub height: usize,
+    pub pixels: Vec<u32>,
+}
+
+/// Takes a screenshot of `area`.
+///
+/// # Errors
+///
+/// If the app has no window, or a surface shows scaled, cropped or turned.
+pub fn capture(compositor: &Compositor, area: Area) -> Result<Image, CaptureError> {
+    let (region, client) = match area {
+        Area::Window => {
+            let window = compositor.app_window().ok_or(CaptureError::NoWindow)?;
+            let region = compositor
+                .space
+                .element_geometry(window)
+                .ok_or(CaptureError::NoWindow)?;
+            let client = window
+                .toplevel()
+                .and_then(|toplevel| toplevel.wl_surface().client())
+                .map(|client| client.id());
+            (region, client)
+        }
+        Area::Screen => (compositor.output_geometry(), None),
+    };
+    let mut canvas = Canvas::new(region);
+    for window in compositor.space.elements() {
+        let Some(surface) = window
+            .toplevel()
+            .map(|toplevel| toplevel.wl_surface().clone())
+        else {
+            continue;
+        };
+        if client
+            .as_ref()
+            .is_some_and(|client| surface.client().map(|c| c.id()).as_ref() != Some(client))
+        {
+            continue;
+        }
+        let Some(location) = compositor.space.element_location(window) else {
+            continue;
+        };
+        let origin = location - window.geometry().loc;
+        draw_tree(&mut canvas, &surface, origin)?;
+        draw_popups(&mut canvas, &surface, origin)?;
+    }
+    Ok(canvas.into_image())
+}
+
+/// Draws a window's popups over it, each over its parent.
+fn draw_popups(
+    canvas: &mut Canvas,
+    surface: &WlSurface,
+    origin: Point<i32, Logical>,
+) -> Result<(), CaptureError> {
+    for (popup, offset) in PopupManager::popups_for_surface(surface) {
+        let popup_origin = origin + offset - popup.geometry().loc;
+        draw_tree(canvas, popup.wl_surface(), popup_origin)?;
+    }
+    Ok(())
+}
+
+/// What a surface of a tree shows, and where its origin is.
+struct Layer {
+    surface: WlSurface,
+    origin: Point<i32, Logical>,
+}
+
+/// Draws a surface and its subsurfaces, in their stacking order, with the
+/// surface's origin at `origin`.
+fn draw_tree(
+    canvas: &mut Canvas,
+    surface: &WlSurface,
+    origin: Point<i32, Logical>,
+) -> Result<(), CaptureError> {
+    // From the front to the back, as the tree is walked downward.
+    let mut layers = Vec::new();
+    with_surface_tree_downward(
+        surface,
+        origin,
+        |_, states, location| {
+            let view = states
+                .data_map
+                .get::<RendererSurfaceStateUserData>()
+                .and_then(|state| state.lock().ok()?.view());
+            match view {
+                Some(view) => TraversalAction::DoChildren(*location + view.offset),
+                // An unmapped surface hides its subsurfaces.
+                None => TraversalAction::SkipChildren,
+            }
+        },
+        |surface, states, location| {
+            let has_view = states
+                .data_map
+                .get::<RendererSurfaceStateUserData>()
+                .is_some_and(|state| state.lock().is_ok_and(|state| state.view().is_some()));
+            if has_view {
+                let offset = states
+                    .data_map
+                    .get::<RendererSurfaceStateUserData>()
+                    .and_then(|state| state.lock().ok()?.view())
+                    .map(|view| view.offset)
+                    .unwrap_or_default();
+                layers.push(Layer {
+                    surface: surface.clone(),
+                    origin: *location + offset,
+                });
+            }
+        },
+        |_, _, _| true,
+    );
+    for layer in layers.iter().rev() {
+        draw_surface(canvas, layer)?;
+    }
+    Ok(())
+}
+
+/// Draws one surface's buffer.
+fn draw_surface(canvas: &mut Canvas, layer: &Layer) -> Result<(), CaptureError> {
+    smithay::wayland::compositor::with_states(&layer.surface, |states| {
+        let Some(state) = states.data_map.get::<RendererSurfaceStateUserData>() else {
+            return Ok(());
+        };
+        let state = state
+            .lock()
+            .map_err(|_| CaptureError::Unsupported("a surface's state is poisoned".to_owned()))?;
+        let (Some(buffer), Some(view)) = (state.buffer(), state.view()) else {
+            return Ok(());
+        };
+        let destination = Rectangle::new(layer.origin, view.dst);
+        if let Ok(pixel) = get_single_pixel_buffer(buffer) {
+            canvas.fill(destination, single_pixel_color(pixel));
+            return Ok(());
+        }
+        let whole = view.src.loc == Point::from((0.0, 0.0))
+            && view.src.size.to_i32_round() == view.dst
+            && state.buffer_size() == Some(view.dst);
+        if state.buffer_scale() != 1 || state.buffer_transform() != Transform::Normal || !whole {
+            return Err(CaptureError::Unsupported(
+                "a surface of the app is scaled, cropped or turned".to_owned(),
+            ));
+        }
+        let pixels = shm::copy(buffer).map_err(CaptureError::Unsupported)?;
+        canvas.draw(destination.loc, &pixels);
+        Ok(())
+    })
+}
+
+/// A single-pixel buffer's color, premultiplied, as Weston's pixman renderer
+/// had it: each channel a fraction in single precision, then 16 bits, then
+/// the top 8.
+fn single_pixel_color(
+    pixel: &smithay::wayland::single_pixel_buffer::SinglePixelBufferUserData,
+) -> u32 {
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let channel = |value: u32| -> u32 {
+        let fraction = (f64::from(value) / f64::from(u32::MAX)) as f32;
+        u32::from((fraction * 65535.0) as u16 >> 8)
+    };
+    (channel(pixel.a) << 24) | (channel(pixel.r) << 16) | (channel(pixel.g) << 8) | channel(pixel.b)
+}
+
+/// The image a screenshot composites onto, which is `region` of the screen.
+struct Canvas {
+    region: Rectangle<i32, Logical>,
+    pixels: Vec<u32>,
+}
+
+impl Canvas {
+    fn new(region: Rectangle<i32, Logical>) -> Self {
+        let size = usize::try_from(region.size.w).unwrap_or(0)
+            * usize::try_from(region.size.h).unwrap_or(0);
+        Self {
+            region,
+            pixels: vec![0; size],
+        }
+    }
+
+    /// The part of `rectangle` the canvas has, in the canvas's coordinates.
+    fn clip(&self, rectangle: Rectangle<i32, Logical>) -> Option<Rectangle<i32, Logical>> {
+        let mut clipped = rectangle.intersection(self.region)?;
+        clipped.loc -= self.region.loc;
+        Some(clipped)
+    }
+
+    fn index(&self, x: i32, y: i32) -> usize {
+        let width = usize::try_from(self.region.size.w).unwrap_or(0);
+        usize::try_from(y).unwrap_or(0) * width + usize::try_from(x).unwrap_or(0)
+    }
+
+    /// Composites a color over a rectangle.
+    fn fill(&mut self, rectangle: Rectangle<i32, Logical>, color: u32) {
+        let Some(clipped) = self.clip(rectangle) else {
+            return;
+        };
+        for y in clipped.loc.y..clipped.loc.y + clipped.size.h {
+            for x in clipped.loc.x..clipped.loc.x + clipped.size.w {
+                let index = self.index(x, y);
+                self.pixels[index] = over(color, self.pixels[index]);
+            }
+        }
+    }
+
+    /// Composites a buffer's pixels with their top left corner at `origin`.
+    fn draw(&mut self, origin: Point<i32, Logical>, pixels: &shm::Pixels) {
+        let (Ok(width), Ok(height)) = (i32::try_from(pixels.width), i32::try_from(pixels.height))
+        else {
+            return;
+        };
+        let Some(clipped) = self.clip(Rectangle::new(origin, (width, height).into())) else {
+            return;
+        };
+        let source_origin = clipped.loc + self.region.loc - origin;
+        for y in 0..clipped.size.h {
+            for x in 0..clipped.size.w {
+                let source_x = usize::try_from(source_origin.x + x).unwrap_or(0);
+                let source_y = usize::try_from(source_origin.y + y).unwrap_or(0);
+                let mut source = pixels.words[source_y * pixels.width + source_x];
+                if !pixels.has_alpha {
+                    source |= 0xff00_0000;
+                }
+                let index = self.index(clipped.loc.x + x, clipped.loc.y + y);
+                self.pixels[index] = over(source, self.pixels[index]);
+            }
+        }
+    }
+
+    fn into_image(self) -> Image {
+        Image {
+            width: usize::try_from(self.region.size.w).unwrap_or(0),
+            height: usize::try_from(self.region.size.h).unwrap_or(0),
+            pixels: self.pixels,
+        }
+    }
+}
+
+/// `source` OVER `destination`, both premultiplied `0xAARRGGBB`, as pixman
+/// computes it: each destination channel times the source's inverse alpha,
+/// divided by 255 with pixman's rounding, plus the source's, saturated.
+fn over(source: u32, destination: u32) -> u32 {
+    let alpha = source >> 24;
+    if alpha == 0xff {
+        return source;
+    }
+    let inverse = 0xff - alpha;
+    let mut result = 0;
+    for shift in [0, 8, 16, 24] {
+        let d = (destination >> shift) & 0xff;
+        let s = (source >> shift) & 0xff;
+        let t = d * inverse + 0x80;
+        let scaled = ((t >> 8) + t) >> 8;
+        result |= (scaled + s).min(0xff) << shift;
+    }
+    result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_opaque_source_replaces_the_destination() {
+        assert_eq!(over(0xff12_3456, 0x8000_0000), 0xff12_3456);
+    }
+
+    #[test]
+    fn a_transparent_source_keeps_the_destination() {
+        assert_eq!(over(0x0000_0000, 0xff10_2030), 0xff10_2030);
+    }
+
+    #[test]
+    fn a_translucent_source_blends_as_pixman_does() {
+        // Half-transparent black over opaque white: 255 * 128 / 255, rounded.
+        assert_eq!(over(0x7f00_0000, 0xffff_ffff), 0xff80_8080);
+    }
+
+    #[test]
+    fn single_pixel_colors_take_the_top_bits_as_weston_did() {
+        let pixel = |r, g, b, a| smithay::wayland::single_pixel_buffer::SinglePixelBufferUserData {
+            r,
+            g,
+            b,
+            a,
+        };
+        assert_eq!(
+            single_pixel_color(&pixel(u32::MAX, 0, 0, u32::MAX)),
+            0xffff_0000
+        );
+        assert_eq!(single_pixel_color(&pixel(0, 0, 0, 0)), 0);
+        assert_eq!(
+            single_pixel_color(&pixel(0xfafa_fafa, 0xfafa_fafa, 0xfafa_fafa, u32::MAX)),
+            0xfffa_fafa
+        );
+    }
+}

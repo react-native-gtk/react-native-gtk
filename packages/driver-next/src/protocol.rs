@@ -11,6 +11,7 @@
 //! `cargo test` writes these types in TypeScript, in `protocol.ts`, for the
 //! tests' harness, and fails if that file is out of date.
 
+use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
@@ -64,6 +65,21 @@ pub enum ErrorCode {
     /// The request isn't JSON, or names no method the driver has, or its
     /// parameters aren't the method's.
     InvalidRequest,
+    /// An app runs already: the driver runs one at a time.
+    Busy,
+    /// No app runs.
+    NotRunning,
+    /// The app didn't start, or exited before its window showed.
+    AppExited,
+    /// What the request waits for didn't happen in time.
+    Timeout,
+    /// The app has no window showing.
+    NoWindow,
+    /// A surface of the app shows in a way screenshots don't composite, such
+    /// as scaled or turned.
+    UnsupportedSurface,
+    /// A file couldn't be read or written, or a process started.
+    Io,
     /// The driver failed in a way it shouldn't, which is the driver's bug.
     Internal,
 }
@@ -82,6 +98,105 @@ impl Error {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Empty {}
+
+/// `launch`'s parameters: the app's command, the environment it runs with
+/// (only this, and the compositor's `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR`),
+/// where it runs, how its windows show, the output's size, and how long its
+/// window may take to show, 20 seconds unless given.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct LaunchParams {
+    pub argv: Vec<String>,
+    pub env: BTreeMap<String, String>,
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub cwd: Option<String>,
+    pub window: WindowMode,
+    pub output: OutputSize,
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub timeout_ms: Option<u32>,
+}
+
+/// How the app's windows show.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum WindowMode {
+    /// A window without a parent fills the output, as a kiosk shows it; one
+    /// with a parent, such as a dialog's, takes its own size.
+    Fullscreen,
+    /// Each window takes its own size, with its title bar, as on a desktop.
+    Windowed,
+}
+
+/// The output's size, in pixels.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct OutputSize {
+    pub width: u16,
+    pub height: u16,
+}
+
+/// The app `launch` started.
+#[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct Launched {
+    pub pid: u32,
+}
+
+/// `screenshot`'s parameters: the PNG file to save, and what it shows.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct ScreenshotParams {
+    pub file: String,
+    pub area: ScreenshotArea,
+}
+
+/// What a screenshot shows.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum ScreenshotArea {
+    /// The app's window, its title bar included and its shadow left out,
+    /// with what of the app shows over it, such as a dialog or a menu, and
+    /// transparent where nothing does.
+    Window,
+    /// The whole screen.
+    Screen,
+}
+
+/// Where the app's window is on the screen: its window geometry, its title
+/// bar included and its shadow left out.
+#[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct WindowGeometry {
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+}
+
+/// `logs`' parameters: where in the app's log to start, in bytes, as a
+/// previous `logs` ended.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct LogsParams {
+    pub from: u32,
+}
+
+/// What the app logged, its standard output and error as they came, from
+/// where `logs` was asked to start, and where it ends.
+#[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct LogText {
+    pub text: String,
+    pub end: u32,
+}
 
 /// Where replies go: the line the server writes for each.
 pub type ReplySink = Rc<dyn Fn(&Reply)>;
@@ -114,6 +229,11 @@ impl<T: Serialize> Responder<T> {
             )),
         };
         self.send(outcome);
+    }
+
+    /// Replies with why the method failed.
+    pub fn fail(mut self, code: ErrorCode, message: impl Into<String>) {
+        self.send(Outcome::Error(Error::new(code, message)));
     }
 
     fn send(&mut self, outcome: Outcome) {
@@ -188,7 +308,16 @@ macro_rules! methods {
 }
 
 methods! {
-    /// Stops the driver, once it has replied.
+    /// Starts a compositor, and the app on it, and replies once the app's
+    /// window shows and has the keyboard focus.
+    "launch" launch => Launch(LaunchParams) -> Launched;
+    /// Saves a screenshot.
+    "screenshot" screenshot => Screenshot(ScreenshotParams) -> Empty;
+    /// Where the app's window is on the screen.
+    "window" window => Window(Empty) -> WindowGeometry;
+    /// What the app logged, from a point of its log on.
+    "logs" logs => Logs(LogsParams) -> LogText;
+    /// Stops the app, if it runs, and the driver, once it has replied.
     "shutdown" shutdown => Shutdown(Empty) -> Empty;
 }
 
@@ -239,6 +368,15 @@ mod tests {
             Error::decl(&cfg),
             ErrorCode::decl(&cfg),
             Empty::decl(&cfg),
+            LaunchParams::decl(&cfg),
+            WindowMode::decl(&cfg),
+            OutputSize::decl(&cfg),
+            Launched::decl(&cfg),
+            ScreenshotParams::decl(&cfg),
+            ScreenshotArea::decl(&cfg),
+            WindowGeometry::decl(&cfg),
+            LogsParams::decl(&cfg),
+            LogText::decl(&cfg),
         ] {
             typescript.push_str("export ");
             typescript.push_str(&declaration);
@@ -269,6 +407,22 @@ mod tests {
     }
 
     impl Handler for Recorder {
+        fn launch(&mut self, _params: LaunchParams, reply: Responder<Launched>) {
+            reply.fail(ErrorCode::Internal, "not recorded");
+        }
+
+        fn screenshot(&mut self, _params: ScreenshotParams, reply: Responder<Empty>) {
+            reply.fail(ErrorCode::Internal, "not recorded");
+        }
+
+        fn window(&mut self, _params: Empty, reply: Responder<WindowGeometry>) {
+            reply.fail(ErrorCode::Internal, "not recorded");
+        }
+
+        fn logs(&mut self, _params: LogsParams, reply: Responder<LogText>) {
+            reply.fail(ErrorCode::Internal, "not recorded");
+        }
+
         fn shutdown(&mut self, _params: Empty, reply: Responder<Empty>) {
             self.shutdowns += 1;
             reply.ok(&Empty {});

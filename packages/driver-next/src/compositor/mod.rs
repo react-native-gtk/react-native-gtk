@@ -1,0 +1,322 @@
+//! The compositor an app runs on: a headless Wayland compositor, one for each
+//! launch, with a virtual output and a seat. It offers the protocols GTK binds
+//! on Weston, at the versions Smithay has (BASELINE.md), and no others, so the
+//! app behaves as it did there:
+//!
+//! - shell.rs places, sizes, activates and focuses its windows and popups;
+//! - frames.rs paces its frames, as an output that refreshes at 60 Hz while
+//!   anything asks it to;
+//! - capture.rs composites what it shows, for screenshots;
+//! - tearing.rs answers the one protocol Smithay lacks.
+//!
+//! It never draws: it has no renderer, only the buffers clients give it.
+
+mod capture;
+mod frames;
+mod shell;
+mod shm;
+mod tearing;
+#[cfg(test)]
+mod tests;
+
+use std::sync::Arc;
+
+use smithay::desktop::{PopupManager, Space, Window};
+use smithay::input::dnd::{DnDGrab, DndGrabHandler, GrabType, Source};
+use smithay::input::keyboard::{XkbConfig, xkb};
+use smithay::input::pointer::{CursorImageStatus, Focus};
+use smithay::input::{Seat, SeatHandler, SeatState};
+use smithay::output::{Mode, Output, PhysicalProperties, Subpixel};
+use smithay::reexports::wayland_server::backend::{ClientData, ClientId, DisconnectReason};
+use smithay::reexports::wayland_server::protocol::wl_buffer::WlBuffer;
+use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
+use smithay::reexports::wayland_server::{Client, DisplayHandle, Resource};
+use smithay::utils::{Serial, Size};
+use smithay::wayland::buffer::BufferHandler;
+use smithay::wayland::commit_timing::CommitTimingManagerState;
+use smithay::wayland::compositor::{CompositorClientState, CompositorHandler, CompositorState};
+use smithay::wayland::cursor_shape::CursorShapeManagerState;
+use smithay::wayland::fifo::FifoManagerState;
+use smithay::wayland::output::{OutputHandler, OutputManagerState};
+use smithay::wayland::presentation::PresentationState;
+use smithay::wayland::selection::SelectionHandler;
+use smithay::wayland::selection::data_device::{
+    DataDeviceHandler, DataDeviceState, WaylandDndGrabHandler, set_data_device_focus,
+};
+use smithay::wayland::shell::xdg::XdgShellState;
+use smithay::wayland::shm::{ShmHandler, ShmState};
+use smithay::wayland::single_pixel_buffer::SinglePixelBufferState;
+use smithay::wayland::viewporter::ViewporterState;
+
+pub use capture::{Area, CaptureError, Image, capture};
+pub use frames::FrameClock;
+pub use shell::WindowMode;
+
+/// The output's refresh rate, in millihertz, as Weston's headless output has.
+const REFRESH_MILLIHERTZ: i32 = 60_000;
+/// The keyboard's repeat delay and rate, in milliseconds and keys a second,
+/// as Weston's.
+const REPEAT_DELAY_MS: i32 = 400;
+const REPEAT_RATE: i32 = 40;
+/// The presentation clock: the monotonic clock, which GDK's frame clock reads,
+/// as Mutter's.
+const PRESENTATION_CLOCK: u32 =
+    <smithay::utils::Monotonic as smithay::utils::ClockSource>::ID as u32;
+
+/// What the compositor knows of each client.
+#[derive(Default)]
+pub struct ClientState {
+    compositor_state: CompositorClientState,
+}
+
+impl ClientData for ClientState {
+    fn initialized(&self, _client_id: ClientId) {}
+    fn disconnected(&self, _client_id: ClientId, _reason: DisconnectReason) {}
+}
+
+/// The compositor's state, which Smithay's protocol handlers act on.
+pub struct Compositor {
+    pub display_handle: DisplayHandle,
+    pub space: Space<Window>,
+    pub popups: PopupManager,
+    pub seat: Seat<Self>,
+    pub output: Output,
+    pub frame_clock: FrameClock,
+    /// How the shell shows top-level windows.
+    mode: WindowMode,
+    /// Top-level windows whose surface has no buffer yet, which map once it
+    /// has one.
+    unmapped: Vec<Window>,
+    /// The app's window: the first top-level window without a parent that
+    /// mapped, until it goes.
+    app_window: Option<Window>,
+    /// The cursor the client under the pointer last set.
+    pub cursor: CursorImageStatus,
+
+    surface_state: CompositorState,
+    xdg_shell_state: XdgShellState,
+    shm_state: ShmState,
+    seat_state: SeatState<Self>,
+    data_device_state: DataDeviceState,
+    _output_manager_state: OutputManagerState,
+    _viewporter_state: ViewporterState,
+    _presentation_state: PresentationState,
+    _fifo_manager_state: FifoManagerState,
+    _commit_timing_manager_state: CommitTimingManagerState,
+    _single_pixel_buffer_state: SinglePixelBufferState,
+    _cursor_shape_manager_state: CursorShapeManagerState,
+    _tearing_control_manager: tearing::TearingControlManager,
+}
+
+impl Compositor {
+    /// A compositor on `display_handle`, with an output of `size` pixels, which
+    /// shows top-level windows as `mode` says.
+    ///
+    /// # Errors
+    ///
+    /// If the keyboard's keymap can't be compiled.
+    pub fn new(
+        display_handle: DisplayHandle,
+        size: Size<i32, smithay::utils::Physical>,
+        mode: WindowMode,
+    ) -> Result<Self, String> {
+        let dh = &display_handle;
+        let mut seat_state = SeatState::new();
+        let mut seat = seat_state.new_wl_seat(dh, "seat0");
+        // The keymap a US keyboard has, whatever the environment says.
+        seat.add_keyboard_with_context_flags(
+            XkbConfig {
+                rules: "evdev",
+                model: "pc105",
+                layout: "us",
+                variant: "",
+                options: None,
+            },
+            REPEAT_DELAY_MS,
+            REPEAT_RATE,
+            xkb::CONTEXT_NO_ENVIRONMENT_NAMES,
+        )
+        .map_err(|error| format!("the keyboard's keymap could not be compiled: {error}"))?;
+        seat.add_pointer();
+        seat.add_touch();
+
+        let output = new_output(dh, size);
+        let mut space = Space::default();
+        space.map_output(&output, (0, 0));
+
+        Ok(Self {
+            space,
+            popups: PopupManager::default(),
+            seat,
+            frame_clock: FrameClock::new(),
+            mode,
+            unmapped: Vec::new(),
+            app_window: None,
+            cursor: CursorImageStatus::default_named(),
+            surface_state: CompositorState::new::<Self>(dh),
+            xdg_shell_state: shell::new_state(dh),
+            shm_state: ShmState::new::<Self>(dh, Vec::new()),
+            seat_state,
+            data_device_state: DataDeviceState::new::<Self>(dh),
+            _output_manager_state: OutputManagerState::new(),
+            _viewporter_state: ViewporterState::new::<Self>(dh),
+            _presentation_state: PresentationState::new::<Self>(dh, PRESENTATION_CLOCK),
+            _fifo_manager_state: FifoManagerState::new::<Self>(dh),
+            _commit_timing_manager_state: CommitTimingManagerState::new::<Self>(dh),
+            _single_pixel_buffer_state: SinglePixelBufferState::new::<Self>(dh),
+            _cursor_shape_manager_state: CursorShapeManagerState::new::<Self>(dh),
+            _tearing_control_manager: tearing::TearingControlManager::new::<Self>(dh),
+            output,
+            display_handle,
+        })
+    }
+
+    /// The app's window, once it has mapped and has the keyboard focus.
+    pub fn focused_app_window(&self) -> Option<&Window> {
+        let window = self.app_window.as_ref()?;
+        let focus = self.seat.get_keyboard()?.current_focus()?;
+        (window.toplevel()?.wl_surface() == &focus).then_some(window)
+    }
+
+    /// The app's window, as long as it shows.
+    pub fn app_window(&self) -> Option<&Window> {
+        self.app_window.as_ref()
+    }
+}
+
+/// The virtual output: `size` pixels, at 60 Hz, at scale 1, named as Weston's
+/// headless output is, with its physical size in millimeters its size in
+/// pixels, as Weston gives it.
+fn new_output(dh: &DisplayHandle, size: Size<i32, smithay::utils::Physical>) -> Output {
+    let output = Output::new(
+        "headless".to_owned(),
+        PhysicalProperties {
+            size: (size.w, size.h).into(),
+            subpixel: Subpixel::Unknown,
+            make: "React Native GTK".to_owned(),
+            model: "headless".to_owned(),
+            serial_number: String::new(),
+        },
+    );
+    let mode = Mode {
+        size,
+        refresh: REFRESH_MILLIHERTZ,
+    };
+    output.change_current_state(Some(mode), None, None, Some((0, 0).into()));
+    output.set_preferred(mode);
+    output.create_global::<Compositor>(dh);
+    output
+}
+
+impl CompositorHandler for Compositor {
+    fn compositor_state(&mut self) -> &mut CompositorState {
+        &mut self.surface_state
+    }
+
+    fn client_compositor_state<'a>(&self, client: &'a Client) -> &'a CompositorClientState {
+        &client
+            .get_data::<ClientState>()
+            .expect("every client is inserted with its state")
+            .compositor_state
+    }
+
+    fn commit(&mut self, surface: &WlSurface) {
+        smithay::backend::renderer::utils::on_commit_buffer_handler::<Self>(surface);
+        self.handle_shell_commit(surface);
+        self.frame_clock.request_frame();
+    }
+}
+
+impl BufferHandler for Compositor {
+    fn buffer_destroyed(&mut self, _buffer: &WlBuffer) {}
+}
+
+impl ShmHandler for Compositor {
+    fn shm_state(&self) -> &ShmState {
+        &self.shm_state
+    }
+}
+
+impl SeatHandler for Compositor {
+    type KeyboardFocus = WlSurface;
+    type PointerFocus = WlSurface;
+    type TouchFocus = WlSurface;
+
+    fn seat_state(&mut self) -> &mut SeatState<Self> {
+        &mut self.seat_state
+    }
+
+    fn cursor_image(&mut self, _seat: &Seat<Self>, image: CursorImageStatus) {
+        self.cursor = image;
+    }
+
+    fn focus_changed(&mut self, seat: &Seat<Self>, focused: Option<&WlSurface>) {
+        let client = focused.and_then(|surface| self.display_handle.get_client(surface.id()).ok());
+        set_data_device_focus(&self.display_handle, seat, client);
+    }
+}
+
+impl SelectionHandler for Compositor {
+    type SelectionUserData = ();
+}
+
+impl DataDeviceHandler for Compositor {
+    fn data_device_state(&mut self) -> &mut DataDeviceState {
+        &mut self.data_device_state
+    }
+}
+
+impl DndGrabHandler for Compositor {}
+
+impl WaylandDndGrabHandler for Compositor {
+    fn dnd_requested<S: Source>(
+        &mut self,
+        source: S,
+        _icon: Option<WlSurface>,
+        seat: Seat<Self>,
+        serial: Serial,
+        grab_type: GrabType,
+    ) {
+        match grab_type {
+            GrabType::Pointer => {
+                let Some(pointer) = seat.get_pointer() else {
+                    source.cancel();
+                    return;
+                };
+                let Some(start) = pointer.grab_start_data() else {
+                    source.cancel();
+                    return;
+                };
+                let grab = DnDGrab::new_pointer(&self.display_handle, start, source, seat);
+                pointer.set_grab(self, grab, serial, Focus::Keep);
+            }
+            GrabType::Touch => {
+                let Some(touch) = seat.get_touch() else {
+                    source.cancel();
+                    return;
+                };
+                let Some(start) = touch.grab_start_data() else {
+                    source.cancel();
+                    return;
+                };
+                let grab = DnDGrab::new_touch(&self.display_handle, start, source, seat);
+                touch.set_grab(self, grab, serial);
+            }
+        }
+    }
+}
+
+impl OutputHandler for Compositor {}
+
+impl smithay::wayland::pointer_constraints::PointerConstraintsHandler for Compositor {}
+
+impl smithay::input::tablet::TabletSeatHandler for Compositor {
+    type ToolFocus = WlSurface;
+}
+
+smithay::delegate_dispatch2!(Compositor);
+
+/// The client state each client is inserted with.
+pub fn new_client_state() -> Arc<ClientState> {
+    Arc::new(ClientState::default())
+}

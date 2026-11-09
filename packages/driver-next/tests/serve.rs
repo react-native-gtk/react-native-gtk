@@ -60,3 +60,94 @@ fn it_exits_once_its_input_ends() {
     drop(child.stdin.take());
     assert!(child.wait().unwrap().success());
 }
+
+/// A `launch` request for a shell command, which never shows a window.
+fn launch_shell(id: u32, script: &str, timeout_ms: u32) -> String {
+    serde_json::json!({
+        "id": id,
+        "method": "launch",
+        "params": {
+            "argv": ["/bin/sh", "-c", script],
+            "env": {"PATH": "/usr/bin:/bin"},
+            "window": "fullscreen",
+            "output": {"width": 800, "height": 600},
+            "timeoutMs": timeout_ms,
+        },
+    })
+    .to_string()
+}
+
+/// A reply's error: its code and message.
+fn error_of(reply: &str) -> (String, String) {
+    let reply: serde_json::Value = serde_json::from_str(reply).unwrap();
+    let error = &reply["error"];
+    (
+        error["code"].as_str().unwrap().to_owned(),
+        error["message"].as_str().unwrap().to_owned(),
+    )
+}
+
+#[test]
+fn an_app_that_exits_before_its_window_fails_with_its_log() {
+    let (mut child, mut stdout) = serve();
+    let reply = request(
+        &mut child,
+        &mut stdout,
+        &launch_shell(1, "echo hello; exit 3", 20_000),
+    );
+    let (code, message) = error_of(&reply);
+    assert_eq!(code, "app-exited");
+    assert!(message.contains("exit status: 3"), "{message}");
+    assert!(message.ends_with("Its log ends:\nhello"), "{message}");
+    request(
+        &mut child,
+        &mut stdout,
+        r#"{"id": 2, "method": "shutdown", "params": {}}"#,
+    );
+    assert!(child.wait().unwrap().success());
+}
+
+#[test]
+fn an_app_whose_window_does_not_show_times_out_and_another_can_launch() {
+    let (mut child, mut stdout) = serve();
+    let reply = request(
+        &mut child,
+        &mut stdout,
+        &launch_shell(1, "echo waiting; sleep 30", 300),
+    );
+    let (code, message) = error_of(&reply);
+    assert_eq!(code, "timeout");
+    assert!(message.ends_with("Its log ends:\nwaiting"), "{message}");
+    // The first has gone with its compositor, so another can launch.
+    let reply = request(&mut child, &mut stdout, &launch_shell(2, "exit 0", 20_000));
+    assert_eq!(error_of(&reply).0, "app-exited");
+    request(
+        &mut child,
+        &mut stdout,
+        r#"{"id": 3, "method": "shutdown", "params": {}}"#,
+    );
+    assert!(child.wait().unwrap().success());
+}
+
+#[test]
+fn requests_for_the_app_fail_when_none_runs() {
+    let (mut child, mut stdout) = serve();
+    let reply = request(
+        &mut child,
+        &mut stdout,
+        r#"{"id": 1, "method": "screenshot", "params": {"file": "/dev/null", "area": "window"}}"#,
+    );
+    assert_eq!(error_of(&reply).0, "not-running");
+    let reply = request(
+        &mut child,
+        &mut stdout,
+        r#"{"id": 2, "method": "window", "params": {}}"#,
+    );
+    assert_eq!(error_of(&reply).0, "not-running");
+    request(
+        &mut child,
+        &mut stdout,
+        r#"{"id": 3, "method": "shutdown", "params": {}}"#,
+    );
+    assert!(child.wait().unwrap().success());
+}

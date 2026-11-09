@@ -3,6 +3,10 @@
 //! drive it through its protocol (protocol.rs), on standard input and output
 //! (`serve --stdio`).
 
+mod app;
+mod compositor;
+mod desktop;
+mod png;
 mod protocol;
 mod server;
 

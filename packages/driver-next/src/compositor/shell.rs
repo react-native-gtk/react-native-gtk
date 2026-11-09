@@ -1,0 +1,468 @@
+//! How the compositor shows windows (xdg-shell): where they go, at what size,
+//! which is active and has the keyboard, and where popups open.
+//!
+//! In `Fullscreen`, as Weston's kiosk shell, a window without a parent fills
+//! the output, and one with a parent, such as a dialog's, takes its own size;
+//! each is centered on the output. In `Windowed`, as Weston's desktop shell, a
+//! window takes its own size, centered on the output where it fits, and at its
+//! top left corner where it doesn't (Weston places it at random). In both, a
+//! window that maps is activated and gets the keyboard focus, and when one
+//! goes, the window above the others gets them back.
+
+use smithay::desktop::{
+    PopupKeyboardGrab, PopupKind, PopupPointerGrab, PopupUngrabStrategy, Window,
+    find_popup_root_surface, get_popup_toplevel_coords,
+};
+use smithay::input::Seat;
+use smithay::input::pointer::Focus;
+use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel;
+use smithay::reexports::wayland_server::DisplayHandle;
+use smithay::reexports::wayland_server::protocol::{wl_output, wl_seat, wl_surface::WlSurface};
+use smithay::utils::{Logical, Point, Rectangle, SERIAL_COUNTER, Serial};
+use smithay::wayland::compositor::{self, with_states};
+use smithay::wayland::shell::xdg::{
+    PopupSurface, PositionerState, ToplevelSurface, XdgShellHandler, XdgShellState,
+    XdgToplevelSurfaceData,
+};
+
+use super::Compositor;
+
+/// How top-level windows show.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WindowMode {
+    /// A window without a parent fills the output, as Weston's kiosk shell
+    /// shows it.
+    Fullscreen,
+    /// A window takes its own size, as on a desktop.
+    Windowed,
+}
+
+/// The xdg-shell global, offering what Weston's shells offer: maximizing,
+/// fullscreen and minimizing, and no window menu.
+pub fn new_state(dh: &DisplayHandle) -> XdgShellState {
+    XdgShellState::new_with_capabilities::<Compositor>(
+        dh,
+        [
+            xdg_toplevel::WmCapabilities::Maximize,
+            xdg_toplevel::WmCapabilities::Fullscreen,
+            xdg_toplevel::WmCapabilities::Minimize,
+        ],
+    )
+}
+
+impl XdgShellHandler for Compositor {
+    fn xdg_shell_state(&mut self) -> &mut XdgShellState {
+        &mut self.xdg_shell_state
+    }
+
+    fn new_toplevel(&mut self, surface: ToplevelSurface) {
+        self.unmapped.push(Window::new_wayland_window(surface));
+    }
+
+    fn new_popup(&mut self, surface: PopupSurface, _positioner: PositionerState) {
+        self.unconstrain_popup(&surface);
+        // A popup whose parent has gone is the client's error, which the
+        // protocol reports.
+        let _ = self.popups.track_popup(PopupKind::Xdg(surface));
+    }
+
+    fn reposition_request(
+        &mut self,
+        surface: PopupSurface,
+        positioner: PositionerState,
+        token: u32,
+    ) {
+        surface.with_pending_state(|state| {
+            state.geometry = positioner.get_geometry();
+            state.positioner = positioner;
+        });
+        self.unconstrain_popup(&surface);
+        surface.send_repositioned(token);
+    }
+
+    fn grab(&mut self, surface: PopupSurface, seat: wl_seat::WlSeat, serial: Serial) {
+        let Some(seat) = Seat::<Self>::from_resource(&seat) else {
+            return;
+        };
+        let kind = PopupKind::Xdg(surface);
+        let Ok(root) = find_popup_root_surface(&kind) else {
+            return;
+        };
+        let Ok(mut grab) = self.popups.grab_popup(root, kind, &seat, serial) else {
+            return;
+        };
+        if let Some(keyboard) = seat.get_keyboard() {
+            if keyboard.is_grabbed()
+                && !(keyboard.has_grab(serial)
+                    || keyboard.has_grab(grab.previous_serial().unwrap_or(serial)))
+            {
+                grab.ungrab(PopupUngrabStrategy::All);
+                return;
+            }
+            keyboard.set_focus(self, grab.current_grab(), serial);
+            keyboard.set_grab(self, PopupKeyboardGrab::new(&grab), serial);
+        }
+        if let Some(pointer) = seat.get_pointer() {
+            if pointer.is_grabbed()
+                && !(pointer.has_grab(serial)
+                    || pointer.has_grab(grab.previous_serial().unwrap_or_else(|| grab.serial())))
+            {
+                grab.ungrab(PopupUngrabStrategy::All);
+                return;
+            }
+            pointer.set_grab(self, PopupPointerGrab::new(&grab), serial, Focus::Keep);
+        }
+    }
+
+    fn maximize_request(&mut self, surface: ToplevelSurface) {
+        let size = self.output_geometry().size;
+        surface.with_pending_state(|state| {
+            state.states.set(xdg_toplevel::State::Maximized);
+            state.size = Some(size);
+        });
+        self.place_mapped(surface.wl_surface());
+        surface.send_pending_configure();
+    }
+
+    fn unmaximize_request(&mut self, surface: ToplevelSurface) {
+        surface.with_pending_state(|state| {
+            state.states.unset(xdg_toplevel::State::Maximized);
+            state.size = None;
+        });
+        surface.send_pending_configure();
+    }
+
+    fn fullscreen_request(
+        &mut self,
+        surface: ToplevelSurface,
+        _output: Option<wl_output::WlOutput>,
+    ) {
+        let size = self.output_geometry().size;
+        surface.with_pending_state(|state| {
+            state.states.set(xdg_toplevel::State::Fullscreen);
+            state.size = Some(size);
+        });
+        self.place_mapped(surface.wl_surface());
+        surface.send_pending_configure();
+    }
+
+    fn unfullscreen_request(&mut self, surface: ToplevelSurface) {
+        surface.with_pending_state(|state| {
+            state.states.unset(xdg_toplevel::State::Fullscreen);
+            state.size = None;
+        });
+        surface.send_pending_configure();
+    }
+
+    fn toplevel_destroyed(&mut self, surface: ToplevelSurface) {
+        self.unmapped
+            .retain(|window| window.toplevel() != Some(&surface));
+        let mapped = self
+            .space
+            .elements()
+            .find(|window| window.toplevel() == Some(&surface))
+            .cloned();
+        if let Some(window) = mapped {
+            self.unmap(&window);
+        }
+    }
+}
+
+impl Compositor {
+    /// Acts on a commit of `surface`, if it is a window's or a popup's: sends
+    /// a new window its first configure, maps it once it has a buffer, and
+    /// unmaps it once it has none.
+    pub(super) fn handle_shell_commit(&mut self, surface: &WlSurface) {
+        if let Some(index) = self
+            .unmapped
+            .iter()
+            .position(|window| window.toplevel().is_some_and(|t| t.wl_surface() == surface))
+        {
+            let window = self.unmapped[index].clone();
+            let toplevel = window
+                .toplevel()
+                .expect("windows here are top-level")
+                .clone();
+            if !initial_configure_sent(surface) {
+                self.size_for_mode(&toplevel);
+                toplevel.send_configure();
+            } else if has_buffer(surface) {
+                self.unmapped.remove(index);
+                window.on_commit();
+                self.map(window);
+            }
+        } else if let Some(window) = self.mapped_window(surface) {
+            if has_buffer(surface) {
+                window.on_commit();
+                self.place_mapped(surface);
+            } else {
+                // Unmapped by the client: it maps again as a new window does.
+                self.unmap(&window);
+                self.unmapped.push(window);
+            }
+        } else if let Some(window) = self.window_of_subsurface(surface) {
+            window.on_commit();
+        }
+
+        self.popups.commit(surface);
+        if let Some(PopupKind::Xdg(popup)) = self.popups.find_popup(surface)
+            && !popup.is_initial_configure_sent()
+        {
+            // The initial configure is always allowed.
+            let _ = popup.send_configure();
+        }
+    }
+
+    /// Gives a new window the state and size its mode gives it, before its
+    /// first configure: in `Fullscreen`, the output's size, if it has no
+    /// parent.
+    fn size_for_mode(&self, toplevel: &ToplevelSurface) {
+        if self.mode == WindowMode::Fullscreen && toplevel.parent().is_none() {
+            let size = self.output_geometry().size;
+            toplevel.with_pending_state(|state| {
+                state.states.set(xdg_toplevel::State::Fullscreen);
+                state.size = Some(size);
+            });
+        }
+    }
+
+    /// Maps a window that has its first buffer, where its mode places it, and
+    /// activates it, as Weston does: the keyboard's focus, the output's enter,
+    /// then the configure that says it is active.
+    fn map(&mut self, window: Window) {
+        let toplevel = window
+            .toplevel()
+            .expect("windows here are top-level")
+            .clone();
+        let location = self.placement(&window);
+        self.space.map_element(window.clone(), location, true);
+        if self.app_window.is_none() && toplevel.parent().is_none() {
+            self.app_window = Some(window);
+        }
+        self.focus(Some(toplevel.wl_surface().clone()));
+        self.space.refresh();
+        self.send_pending_configures();
+        self.update_pointer_focus();
+    }
+
+    /// Unmaps a window, and activates and focuses the window left above the
+    /// others.
+    fn unmap(&mut self, window: &Window) {
+        self.space.unmap_elem(window);
+        if self.app_window.as_ref() == Some(window) {
+            self.app_window = None;
+        }
+        let top = self.space.elements().last().cloned();
+        if let Some(top) = &top {
+            self.space.raise_element(top, true);
+        }
+        self.focus(top.and_then(|top| top.toplevel().map(|t| t.wl_surface().clone())));
+        self.space.refresh();
+        self.send_pending_configures();
+        self.update_pointer_focus();
+    }
+
+    /// The mapped window whose surface `surface` is.
+    fn mapped_window(&self, surface: &WlSurface) -> Option<Window> {
+        self.space
+            .elements()
+            .find(|window| window.toplevel().is_some_and(|t| t.wl_surface() == surface))
+            .cloned()
+    }
+
+    /// Places a mapped window again, if its mode places it by its size: a
+    /// window that fills the output, as its size changes.
+    fn place_mapped(&mut self, surface: &WlSurface) {
+        let Some(window) = self.mapped_window(surface) else {
+            return;
+        };
+        let fills_output = window.toplevel().is_some_and(|toplevel| {
+            toplevel.with_committed_state(|state| {
+                state.is_some_and(|state| {
+                    state.states.contains(xdg_toplevel::State::Fullscreen)
+                        || state.states.contains(xdg_toplevel::State::Maximized)
+                })
+            })
+        });
+        if fills_output {
+            let location = self.placement(&window);
+            if self.space.element_location(&window) != Some(location) {
+                self.space.map_element(window, location, false);
+                self.space.refresh();
+            }
+        }
+    }
+
+    /// Where a window goes, as its location in the space: its window
+    /// geometry's top left corner.
+    fn placement(&self, window: &Window) -> Point<i32, Logical> {
+        let output = self.output_geometry();
+        let surface = window
+            .toplevel()
+            .map(|toplevel| toplevel.wl_surface().clone())
+            .expect("windows here are top-level");
+        let origin = if self.mode == WindowMode::Fullscreen {
+            centered(output, &surface)
+        } else {
+            let size = surface_size(&surface);
+            // Centered on each axis where it fits, and at the output's edge
+            // where it doesn't.
+            let axis = |area: i32, size: i32| {
+                if area - size > 0 {
+                    (area - size) / 2
+                } else {
+                    0
+                }
+            };
+            Point::from((
+                output.loc.x + axis(output.size.w, size.w),
+                output.loc.y + axis(output.size.h, size.h),
+            ))
+        };
+        origin + window.geometry().loc
+    }
+
+    /// Gives the keyboard's focus to `surface`, or to nothing.
+    fn focus(&mut self, surface: Option<WlSurface>) {
+        if let Some(keyboard) = self.seat.get_keyboard() {
+            keyboard.set_focus(self, surface, SERIAL_COUNTER.next_serial());
+        }
+    }
+
+    /// Sends each window the configure its state changes call for, such as
+    /// being active or no longer.
+    fn send_pending_configures(&self) {
+        for window in self.space.elements() {
+            if let Some(toplevel) = window.toplevel()
+                && initial_configure_sent(toplevel.wl_surface())
+            {
+                toplevel.send_pending_configure();
+            }
+        }
+    }
+
+    /// Moves the pointer's focus to the surface under it, as windows map and
+    /// go under a pointer that stays still.
+    pub(super) fn update_pointer_focus(&mut self) {
+        let Some(pointer) = self.seat.get_pointer() else {
+            return;
+        };
+        let location = pointer.current_location();
+        let under = self.surface_under(location);
+        pointer.motion(
+            self,
+            under,
+            &smithay::input::pointer::MotionEvent {
+                location,
+                serial: SERIAL_COUNTER.next_serial(),
+                time: smithay::backend::input::InputTime::now(),
+            },
+        );
+        pointer.frame(self);
+    }
+
+    /// The surface under a point of the output, with its origin, above every
+    /// other: popups over their windows, windows in their stacking order.
+    pub(super) fn surface_under(
+        &self,
+        point: Point<f64, Logical>,
+    ) -> Option<(WlSurface, Point<f64, Logical>)> {
+        use smithay::desktop::WindowSurfaceType;
+        self.space
+            .element_under(point)
+            .and_then(|(window, location)| {
+                window
+                    .surface_under(point - location.to_f64(), WindowSurfaceType::ALL)
+                    .map(|(surface, origin)| (surface, (origin + location).to_f64()))
+            })
+    }
+
+    /// The window a subsurface belongs to, if it is a mapped window's.
+    fn window_of_subsurface(&self, surface: &WlSurface) -> Option<Window> {
+        let mut root = surface.clone();
+        while let Some(parent) = compositor::get_parent(&root) {
+            root = parent;
+        }
+        if &root == surface {
+            return None;
+        }
+        self.space
+            .elements()
+            .find(|window| window.toplevel().is_some_and(|t| t.wl_surface() == &root))
+            .cloned()
+    }
+
+    /// Where a popup goes: where its positioner says, moved and flipped to
+    /// stay on the output.
+    fn unconstrain_popup(&self, popup: &PopupSurface) {
+        let kind = PopupKind::Xdg(popup.clone());
+        let Ok(root) = find_popup_root_surface(&kind) else {
+            return;
+        };
+        let Some(window) = self
+            .space
+            .elements()
+            .find(|window| window.toplevel().is_some_and(|t| t.wl_surface() == &root))
+        else {
+            return;
+        };
+        let Some(window_geometry) = self.space.element_geometry(window) else {
+            return;
+        };
+        // The output, in the coordinates of the popup's parent's geometry.
+        let mut target = self.output_geometry();
+        target.loc -= get_popup_toplevel_coords(&kind);
+        target.loc -= window_geometry.loc;
+        popup.with_pending_state(|state| {
+            state.geometry = state.positioner.get_unconstrained_geometry(target);
+        });
+    }
+
+    /// The output's area.
+    pub(super) fn output_geometry(&self) -> Rectangle<i32, Logical> {
+        self.space
+            .output_geometry(&self.output)
+            .expect("the output is mapped from the start")
+    }
+}
+
+/// Where a surface's origin goes to center it on `output`, as Weston's kiosk
+/// shell centers it, by the box its subsurfaces make with it.
+fn centered(output: Rectangle<i32, Logical>, surface: &WlSurface) -> Point<i32, Logical> {
+    let bbox = smithay::desktop::utils::bbox_from_surface_tree(surface, (0, 0));
+    Point::from((
+        output.loc.x + (output.size.w - bbox.size.w) / 2 - bbox.loc.x / 2,
+        output.loc.y + (output.size.h - bbox.size.h) / 2 - bbox.loc.y / 2,
+    ))
+}
+
+/// The size of a surface alone, without its subsurfaces.
+fn surface_size(surface: &WlSurface) -> smithay::utils::Size<i32, Logical> {
+    with_states(surface, |states| {
+        states
+            .data_map
+            .get::<smithay::backend::renderer::utils::RendererSurfaceStateUserData>()
+            .and_then(|state| state.lock().ok()?.surface_size())
+            .unwrap_or_default()
+    })
+}
+
+/// Whether a surface has a buffer attached.
+fn has_buffer(surface: &WlSurface) -> bool {
+    with_states(surface, |states| {
+        states
+            .data_map
+            .get::<smithay::backend::renderer::utils::RendererSurfaceStateUserData>()
+            .is_some_and(|state| state.lock().is_ok_and(|state| state.buffer().is_some()))
+    })
+}
+
+/// Whether a window's first configure has gone.
+fn initial_configure_sent(surface: &WlSurface) -> bool {
+    with_states(surface, |states| {
+        states
+            .data_map
+            .get::<XdgToplevelSurfaceData>()
+            .is_some_and(|data| data.lock().is_ok_and(|data| data.initial_configure_sent))
+    })
+}
