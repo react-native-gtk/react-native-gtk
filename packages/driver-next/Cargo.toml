@@ -1,0 +1,23 @@
+[package]
+name = "rngtk-driver"
+version = "0.88.0-alpha.0"
+description = "Runs React Native GTK apps on a headless desktop of their own, and drives them with a person's mouse, keyboard and finger"
+license = "MIT"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+[dependencies]
+calloop = "0.14.5"
+clap = { version = "4.6.7", features = ["derive"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0.154"
+
+[dev-dependencies]
+ts-rs = { version = "12.0.1", features = ["serde-json-impl"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }

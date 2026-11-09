@@ -38,6 +38,7 @@ scenarios and the development aids.
 | `packages/router` | File-based routing on those navigators, with Expo Router's conventions |
 | `apps/playground`, `apps/tests` | The demo app, an Adwaita app, and the screenshot tests: their app, with the tests' native package, their Adwaita app (`apps/tests/adwaita`), their scenarios (`apps/tests/scenarios`, an area in each file), and the harness that runs them (`apps/tests/harness`) |
 | `packages/driver` | The driver, in TypeScript, compiled when it is packed, and a Weston module: runs an app on a headless desktop of its own, drives it with real input (`weston-input`), and saves its screenshots and accessibility trees, for the tests and, through its command, `drive-gtk` (`src/bin`), for agents |
+| `packages/driver-next` | The driver's next version, being written to replace `packages/driver`: one Rust binary on a headless compositor of its own (Smithay), which programs drive through its JSON protocol (`src/protocol.rs`, in TypeScript in `protocol.ts`) |
 | `CMakeLists.txt` | The repository's build: the host, and each app's `gtk/` project, built as any app's is |
 | `apps/website` | The website and docs |
 
@@ -118,7 +119,8 @@ use.
 3. Run `pnpm test:host`. Look at every new or changed reference before committing it: a
    reference that shows a bug makes the bug the expected result. Regenerate references
    (`--update`, which writes those that are new or differ) only for intended changes.
-4. Format the code: `pnpm format`, oxfmt for the JavaScript and TypeScript, clang-format for the C++.
+4. Format the code: `pnpm format`, oxfmt for the JavaScript and TypeScript, clang-format for the C++,
+   rustfmt for the Rust.
 5. Update the docs and `apps/website/src/data/support.json` in the same change. The docs'
    screenshots are the tests' references. The pages for apps also ship, as Markdown, in
    `@react-native-gtk/gtk` (`scripts/docs.mts` lists them), where apps' agents read them: write
@@ -132,13 +134,14 @@ To upgrade React Native, follow `guides/contributing.md`.
 | --- | --- |
 | `pnpm install` | Install dependencies and generate the platform package's JavaScript |
 | `pnpm sync` | Regenerate the platform package's JavaScript |
-| `pnpm typecheck` | Type-check the apps and the scripts |
-| `pnpm format` | Format the JavaScript and TypeScript (oxfmt) and the C++ (clang-format); `pnpm format:check` checks them |
+| `pnpm typecheck` | Type-check the apps and the scripts, and lint the Rust with Clippy |
+| `pnpm format` | Format the JavaScript and TypeScript (oxfmt), the C++ (clang-format) and the Rust (rustfmt); `pnpm format:check` checks them |
 | `pnpm build:host` | Configure the repository's build the first time, then build the host and the apps (`cmake --build build/host -- -k 0` shows every failure) |
 | `pnpm test:host [SCENARIO…]` | Run the screenshot tests in a headless Weston; `--update` regenerates references; failures leave screenshots, diffs and logs in `apps/tests/build/results/` |
 | `pnpm test:cli` | Test what the CLI makes of an app's files, its configuration and its Flatpak manifest, and what `npm create react-native-gtk` asks, in a real terminal |
 | `pnpm test:new-app` | Create an app from the packed packages, build its Flatpak and run it, which needs Flatpak and a display. Fill the prebuilt host first, or it compiles the host |
 | `pnpm test:icons` | Test the Babel plugin that keeps only the icons an app uses |
+| `pnpm test:driver-next` | Test the next driver (`cargo test`); `UPDATE_PROTOCOL=1` in `packages/driver-next` rewrites `protocol.ts` from the Rust |
 | `pnpm test:router` | Test how the router makes routes of files and matches hrefs; how it navigates is the `router-conformance` scenario |
 | `pnpm start` | Start Metro for the playground (`pnpm --filter playground exec react-native start --no-interactive` without a terminal) |
 | `pnpm bundle:gtk` | Bundle the playground into `apps/playground/build/` |

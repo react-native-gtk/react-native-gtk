@@ -36,9 +36,10 @@ A change is complete with:
 
 The code follows React Native's style: the JavaScript and TypeScript its Prettier options, which
 oxfmt applies (`.oxfmtrc.jsonc`), and the C++ its `.clang-format`, with clang-format (from
-`clang-tools-extra`). `pnpm format` formats both, and `pnpm format:check` checks them, as does
-`pnpm typecheck` the TypeScript. The Flow variants in `src-gtk/`, which oxfmt can't read, and the
-generated icons are left as they are.
+`clang-tools-extra`), and the Rust rustfmt's defaults. `pnpm format` formats all three, and
+`pnpm format:check` checks them, as does `pnpm typecheck` the TypeScript and, with Clippy, the
+Rust. The Flow variants in `src-gtk/`, which oxfmt can't read, and the generated icons are left
+as they are.
 
 CI (`.github/workflows/ci.yml`) checks all of it, builds the host and runs the screenshot tests in a
 Fedora 45 container, on every push to `main` and every pull request. It doesn't build for release

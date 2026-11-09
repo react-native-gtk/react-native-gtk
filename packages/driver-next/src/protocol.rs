@@ -1,0 +1,333 @@
+//! The driver's protocol, which everything that drives it speaks: JSON, a
+//! request on each line and a reply on each line, as `serve --stdio` reads
+//! and writes them.
+//!
+//! A request names a method, with its parameters:
+//! `{"id": 1, "method": "shutdown", "params": {}}`. Its reply carries its id,
+//! and its result or why it failed: `{"id": 1, "result": {}}`, or
+//! `{"id": 1, "error": {"code": "invalid-request", "message": "..."}}`. A
+//! request the driver can't read gets a reply with a null id.
+//!
+//! `cargo test` writes these types in TypeScript, in `protocol.ts`, for the
+//! tests' harness, and fails if that file is out of date.
+
+use std::rc::Rc;
+
+use serde::{Deserialize, Serialize};
+
+/// What tells a request's reply from the others'.
+pub type RequestId = u32;
+
+/// A request: its id, and the method it calls.
+#[derive(Debug, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct Request {
+    pub id: RequestId,
+    #[serde(flatten)]
+    pub call: Call,
+}
+
+/// The reply to a request, with the request's id, or none for a request the
+/// driver couldn't read.
+#[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct Reply {
+    pub id: Option<RequestId>,
+    #[serde(flatten)]
+    pub outcome: Outcome,
+}
+
+/// A method's result, or why it failed.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum Outcome {
+    /// The method's result, whose type `Methods` gives.
+    Result(#[cfg_attr(test, ts(type = "unknown"))] serde_json::Value),
+    Error(Error),
+}
+
+/// Why a request failed: what kind of failure, for the program that sent it,
+/// and what happened, for the person reading it.
+#[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct Error {
+    pub code: ErrorCode,
+    pub message: String,
+}
+
+/// What kind of failure.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum ErrorCode {
+    /// The request isn't JSON, or names no method the driver has, or its
+    /// parameters aren't the method's.
+    InvalidRequest,
+    /// The driver failed in a way it shouldn't, which is the driver's bug.
+    Internal,
+}
+
+impl Error {
+    pub fn new(code: ErrorCode, message: impl Into<String>) -> Self {
+        Self {
+            code,
+            message: message.into(),
+        }
+    }
+}
+
+/// The parameters or the result of a method that has none.
+#[derive(Debug, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct Empty {}
+
+/// Where replies go: the line the server writes for each.
+pub type ReplySink = Rc<dyn Fn(&Reply)>;
+
+/// What replies to one request, with a result of type `T`, now or later. If
+/// it's dropped without replying, it replies with an internal error, so a
+/// request is never left without its reply.
+pub struct Responder<T: Serialize> {
+    id: RequestId,
+    sink: Option<ReplySink>,
+    result: std::marker::PhantomData<T>,
+}
+
+impl<T: Serialize> Responder<T> {
+    fn new(id: RequestId, sink: ReplySink) -> Self {
+        Self {
+            id,
+            sink: Some(sink),
+            result: std::marker::PhantomData,
+        }
+    }
+
+    /// Replies with the method's result.
+    pub fn ok(mut self, result: &T) {
+        let outcome = match serde_json::to_value(result) {
+            Ok(value) => Outcome::Result(value),
+            Err(error) => Outcome::Error(Error::new(
+                ErrorCode::Internal,
+                format!("the result could not be written: {error}"),
+            )),
+        };
+        self.send(outcome);
+    }
+
+    fn send(&mut self, outcome: Outcome) {
+        if let Some(sink) = self.sink.take() {
+            sink(&Reply {
+                id: Some(self.id),
+                outcome,
+            });
+        }
+    }
+}
+
+impl<T: Serialize> Drop for Responder<T> {
+    fn drop(&mut self) {
+        self.send(Outcome::Error(Error::new(
+            ErrorCode::Internal,
+            "the driver dropped the request without replying",
+        )));
+    }
+}
+
+/// Declares the methods: the `Call` enum requests are read into, the
+/// `Handler` trait that answers them, `dispatch`, which calls the handler's
+/// method for a request, and, for tests, their TypeScript map.
+macro_rules! methods {
+    ($(
+        $(#[doc = $doc:literal])*
+        $name:literal $method:ident => $variant:ident($params:ty) -> $result:ty;
+    )*) => {
+        /// A method, with its parameters.
+        #[derive(Debug, Deserialize)]
+        #[serde(tag = "method", content = "params")]
+        #[cfg_attr(test, derive(ts_rs::TS))]
+        pub enum Call {
+            $($(#[doc = $doc])* #[serde(rename = $name)] $variant($params),)*
+        }
+
+        /// What answers each method, with its parameters, and what replies to
+        /// it, now or later.
+        pub trait Handler {
+            $($(#[doc = $doc])* fn $method(&mut self, params: $params, reply: Responder<$result>);)*
+        }
+
+        /// Calls the method `request` names on `handler`, which replies to
+        /// `sink`.
+        pub fn dispatch(handler: &mut impl Handler, request: Request, sink: &ReplySink) {
+            match request.call {
+                $(Call::$variant(params) => {
+                    handler.$method(params, Responder::new(request.id, sink.clone()));
+                })*
+            }
+        }
+
+        /// The methods' map, from each method's name to its parameters and
+        /// result, in TypeScript.
+        #[cfg(test)]
+        fn methods_typescript(cfg: &ts_rs::Config) -> String {
+            use ts_rs::TS;
+            let mut typescript = String::from(
+                "/** Each method's parameters and result. */\nexport type Methods = {\n",
+            );
+            $(typescript.push_str(&format!(
+                "  {}: {{params: {}; result: {}}};\n",
+                $name,
+                <$params as TS>::name(cfg),
+                <$result as TS>::name(cfg),
+            ));)*
+            typescript.push_str("};\n");
+            typescript
+        }
+    };
+}
+
+methods! {
+    /// Stops the driver, once it has replied.
+    "shutdown" shutdown => Shutdown(Empty) -> Empty;
+}
+
+/// Reads a line into a request, or into the reply that says why it can't be
+/// read: with the request's id if the line has one.
+///
+/// # Errors
+///
+/// The reply to send instead, when the line isn't a request the driver has.
+pub fn parse_request(line: &str) -> Result<Request, Reply> {
+    serde_json::from_str(line).map_err(|error| {
+        /// What a request's id can be read from, when the rest of it can't.
+        #[derive(Deserialize)]
+        struct WithId {
+            id: RequestId,
+        }
+        Reply {
+            id: serde_json::from_str::<WithId>(line)
+                .ok()
+                .map(|request| request.id),
+            outcome: Outcome::Error(Error::new(ErrorCode::InvalidRequest, error.to_string())),
+        }
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+
+    use ts_rs::TS;
+
+    use super::*;
+
+    const TYPESCRIPT_FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/protocol.ts");
+
+    /// The protocol in TypeScript, as `protocol.ts` has it.
+    fn typescript() -> String {
+        let cfg = ts_rs::Config::new().with_large_int("number");
+        let mut typescript = String::from(
+            "// The driver's protocol (src/protocol.rs), which `cargo test` writes.\n\
+             // Don't edit it: run `UPDATE_PROTOCOL=1 cargo test` once the Rust changes.\n\n",
+        );
+        for declaration in [
+            Request::decl(&cfg),
+            Call::decl(&cfg),
+            Reply::decl(&cfg),
+            Outcome::decl(&cfg),
+            Error::decl(&cfg),
+            ErrorCode::decl(&cfg),
+            Empty::decl(&cfg),
+        ] {
+            typescript.push_str("export ");
+            typescript.push_str(&declaration);
+            typescript.push_str("\n\n");
+        }
+        typescript.push_str(&methods_typescript(&cfg));
+        typescript
+    }
+
+    #[test]
+    fn typescript_is_current() {
+        let expected = typescript();
+        if std::env::var_os("UPDATE_PROTOCOL").is_some() {
+            std::fs::write(TYPESCRIPT_FILE, &expected).unwrap();
+            return;
+        }
+        let current = std::fs::read_to_string(TYPESCRIPT_FILE).unwrap_or_default();
+        assert!(
+            current == expected,
+            "protocol.ts is out of date: run `UPDATE_PROTOCOL=1 cargo test`"
+        );
+    }
+
+    /// A handler that keeps what it was called with.
+    #[derive(Default)]
+    struct Recorder {
+        shutdowns: usize,
+    }
+
+    impl Handler for Recorder {
+        fn shutdown(&mut self, _params: Empty, reply: Responder<Empty>) {
+            self.shutdowns += 1;
+            reply.ok(&Empty {});
+        }
+    }
+
+    /// The replies sent to a sink, as JSON.
+    fn recording_sink() -> (ReplySink, Rc<RefCell<Vec<String>>>) {
+        let replies = Rc::new(RefCell::new(Vec::new()));
+        let sink_replies = replies.clone();
+        let sink: ReplySink = Rc::new(move |reply: &Reply| {
+            sink_replies
+                .borrow_mut()
+                .push(serde_json::to_string(reply).unwrap());
+        });
+        (sink, replies)
+    }
+
+    #[test]
+    fn dispatches_a_request_and_replies_with_its_id() {
+        let (sink, replies) = recording_sink();
+        let mut handler = Recorder::default();
+        let request = parse_request(r#"{"id": 7, "method": "shutdown", "params": {}}"#).unwrap();
+        dispatch(&mut handler, request, &sink);
+        assert_eq!(handler.shutdowns, 1);
+        assert_eq!(*replies.borrow(), [r#"{"id":7,"result":{}}"#]);
+    }
+
+    #[test]
+    fn an_unknown_method_is_an_invalid_request_with_its_id() {
+        let reply = parse_request(r#"{"id": 3, "method": "dance", "params": {}}"#).unwrap_err();
+        assert_eq!(reply.id, Some(3));
+        assert!(matches!(
+            reply.outcome,
+            Outcome::Error(Error {
+                code: ErrorCode::InvalidRequest,
+                ..
+            })
+        ));
+    }
+
+    #[test]
+    fn a_line_that_is_not_json_is_an_invalid_request_without_an_id() {
+        let reply = parse_request("shutdown").unwrap_err();
+        assert_eq!(reply.id, None);
+    }
+
+    #[test]
+    fn unknown_parameters_are_an_invalid_request() {
+        let reply = parse_request(r#"{"id": 1, "method": "shutdown", "params": {"now": true}}"#)
+            .unwrap_err();
+        assert_eq!(reply.id, Some(1));
+    }
+
+    #[test]
+    fn a_dropped_responder_replies_with_an_internal_error() {
+        let (sink, replies) = recording_sink();
+        drop(Responder::<Empty>::new(4, sink));
+        assert_eq!(replies.borrow().len(), 1);
+        assert!(replies.borrow()[0].starts_with(r#"{"id":4,"error":{"code":"internal""#));
+    }
+}

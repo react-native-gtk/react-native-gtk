@@ -11,4 +11,6 @@ build/
 /packages/gtk/docs/
 # The driver, compiled when it is packed
 /packages/driver/dist/
+# Cargo's, when it runs without the build's --target-dir
+/packages/driver-next/target/
 .react-native-gtk/

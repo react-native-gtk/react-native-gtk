@@ -21,9 +21,16 @@ jobs:
       - name: Install dependencies
         run: >
           dnf install -y --setopt=install_weak_deps=False
-          clang-tools-extra git nodejs npm
+          clang-tools-extra git nodejs npm rustup
 
       - uses: actions/checkout@v7
+
+      - name: Install Rust
+        # rustup installs the Rust packages/driver-next/rust-toolchain.toml
+        # pins when cargo first runs there.
+        run: |
+          rustup-init -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
       - name: Install JavaScript dependencies
         # pnpm at the version package.json pins, through corepack.
@@ -47,6 +54,9 @@ jobs:
       - name: Test the icons' Babel plugin
         run: pnpm test:icons
 
+      - name: Test the next driver
+        run: pnpm test:driver-next
+
   host:
     name: Build and test the host
     runs-on: ubuntu-24.04
@@ -65,9 +75,16 @@ jobs:
           gtk4-devel libadwaita-devel libsoup3-devel glycin-devel glycin-gtk4-devel
           glycin-loaders bubblewrap libatomic libicu-devel
           readline-devel python3 nodejs npm weston adwaita-sans-fonts adwaita-mono-fonts
-          mesa-vulkan-drivers dbus-daemon libweston-devel libpng-devel
+          mesa-vulkan-drivers dbus-daemon libweston-devel libpng-devel rustup
 
       - uses: actions/checkout@v7
+
+      - name: Install Rust
+        # rustup installs the Rust packages/driver-next/rust-toolchain.toml
+        # pins when the build first runs cargo there.
+        run: |
+          rustup-init -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
       - name: Install JavaScript dependencies
         run: |
