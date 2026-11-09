@@ -1,15 +1,17 @@
 /**
  * The apps the driver runs: each in a process group of its own, which goes
  * when the driver's process ends, with its log as it grows, and their
- * checkpoints: the window's screenshot, which the driver's Weston module
- * saves once the host says what the app committed shows, and its
- * accessibility tree, which the host saves on a signal (DevelopmentAids.h).
+ * checkpoints, taken once the host says what the app committed shows
+ * (DevelopmentAids.h): the window's screenshot, which the driver's Weston
+ * module saves, and its accessibility tree, which the driver's accessibility
+ * reader saves, with the cursor under the pointer, which the module names.
  */
 
 import childProcess, {type ChildProcess} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import type {AccessibilityReader} from './accessibility.ts';
 import type {InputClient} from './input.ts';
 
 /**
@@ -31,14 +33,9 @@ export type CheckpointKind = 'screenshot' | 'tree';
 const READY_TIMEOUT_MS = 20_000;
 
 // What the host logs (DevelopmentAids.h): once it has drawn React's first
-// views, and, on each kind of checkpoint's signal, once what the app
-// committed shows, or once it has saved the tree.
+// views, and, on each SIGUSR1, once what the app committed shows.
 const READY = 'RNGTK_DRIVEN: ready';
-const ANSWERS: Record<CheckpointKind, string> = {
-  screenshot: 'RNGTK_DRIVEN: drawn',
-  tree: 'RNGTK_ACCESSIBILITY_TREE: saved',
-};
-const SIGNALS: Record<CheckpointKind, NodeJS.Signals> = {screenshot: 'SIGUSR1', tree: 'SIGUSR2'};
+const DRAWN = 'RNGTK_DRIVEN: drawn';
 
 // The process groups of the apps running, which go when the driver's process
 // ends.
@@ -64,24 +61,14 @@ export function killApp(child: ChildProcess): void {
 }
 
 /**
- * The environment that makes the host answer the signals App's checkpoints
- * send, and, with `tree`, save its accessibility tree there, as read on
- * `accessibilityBus`.
+ * The environment that makes the host answer the signal App's checkpoints
+ * send, and, with `accessibilityBus`, puts the app on that accessibility bus,
+ * for its trees.
  */
-export function drivenEnv({
-  tree,
-  accessibilityBus,
-}: {
-  tree?: string;
-  accessibilityBus?: string;
-}): Record<string, string> {
+export function drivenEnv({accessibilityBus}: {accessibilityBus?: string}): Record<string, string> {
   return {
     RNGTK_DRIVEN: '1',
-    ...(tree != null && {
-      GTK_A11Y: 'atspi',
-      AT_SPI_BUS_ADDRESS: accessibilityBus ?? '',
-      RNGTK_ACCESSIBILITY_TREE: tree,
-    }),
+    ...(accessibilityBus != null && {GTK_A11Y: 'atspi', AT_SPI_BUS_ADDRESS: accessibilityBus}),
   };
 }
 
@@ -139,7 +126,7 @@ export function runApp(
  * of the app.
  */
 export function withoutCheckpointLines(log: string): string {
-  const lines = new Set([READY, ...Object.values(ANSWERS)]);
+  const lines = new Set([READY, DRAWN]);
   return log
     .split('\n')
     .filter(line => !lines.has(line))
@@ -199,30 +186,38 @@ export class App {
   #pid: number;
   #input: InputClient;
   #log: LogWatcher;
-  #tree: string | undefined;
-  // Where in the log the host last answered each kind of checkpoint.
-  #answeredFrom: Record<CheckpointKind, number> = {screenshot: 0, tree: 0};
+  #accessibility: AccessibilityReader | undefined;
+  // Where in the log the host last said what the app committed shows.
+  #drawnFrom = 0;
 
-  constructor(pid: number, input: InputClient, log: LogWatcher, tree: string | undefined) {
+  constructor(
+    pid: number,
+    input: InputClient,
+    log: LogWatcher,
+    accessibility: AccessibilityReader | undefined,
+  ) {
     this.#pid = pid;
     this.#input = input;
     this.#log = log;
-    this.#tree = tree;
+    this.#accessibility = accessibility;
   }
 
   /**
    * Resolves to the app `child` started, once its window has the keyboard
    * focus of the Weston `input` drives and has drawn React's first views, as
    * `log` tells. Its process is `child` or one it started, as a D-Bus session
-   * starts the app, which the module answers with. Its accessibility trees
-   * are saved to `tree`, which drivenEnv was given. Rejects if it has not
-   * drawn in `timeoutMs`.
+   * starts the app, which the module answers with. `accessibility` reads its
+   * accessibility trees, on the bus drivenEnv was given. Rejects if it has
+   * not drawn in `timeoutMs`.
    */
   static async attach(
     child: ChildProcess,
     input: InputClient,
     log: LogWatcher,
-    {tree, timeoutMs = READY_TIMEOUT_MS}: {tree?: string; timeoutMs?: number} = {},
+    {
+      accessibility,
+      timeoutMs = READY_TIMEOUT_MS,
+    }: {accessibility?: AccessibilityReader; timeoutMs?: number} = {},
   ): Promise<App> {
     const [focused] = await Promise.all([
       input.send(`focus ${child.pid}`, timeoutMs).catch(() => {
@@ -232,29 +227,31 @@ export class App {
         throw new Error(`the app did not draw its first views in ${timeoutMs / 1000} seconds`);
       }),
     ]);
-    return new App(Number(focused.split(' ')[1]), input, log, tree);
+    return new App(Number(focused.split(' ')[1]), input, log, accessibility);
   }
 
   /**
    * Resolves once a checkpoint, taken after the input before it has settled,
    * is saved to `file`: the screenshot of the window, with what shows over
-   * it, such as a dialog or a menu, or the accessibility tree.
+   * it, such as a dialog or a menu, or the accessibility tree, with what
+   * the app announced, then the cursor under the pointer, unless it is the
+   * default.
    */
   async checkpoint(kind: CheckpointKind, file: string): Promise<void> {
-    if (kind === 'tree' && this.#tree == null) {
-      throw new Error('the app saves no accessibility trees');
+    if (kind === 'tree' && this.#accessibility == null) {
+      throw new Error('the app has no accessibility bus');
     }
     await this.#input.settle();
-    process.kill(this.#pid, SIGNALS[kind]);
-    this.#answeredFrom[kind] = await this.#log.waitFor(
-      ANSWERS[kind],
-      this.#answeredFrom[kind],
-      READY_TIMEOUT_MS,
-    );
+    process.kill(this.#pid, 'SIGUSR1');
+    this.#drawnFrom = await this.#log.waitFor(DRAWN, this.#drawnFrom, READY_TIMEOUT_MS);
     if (kind === 'screenshot') {
       await this.#input.send(`screenshot ${path.resolve(file)}`);
-    } else if (this.#tree != null) {
-      fs.renameSync(this.#tree, file);
+      return;
+    }
+    await this.#accessibility?.tree(this.#pid, path.resolve(file));
+    const cursor = (await this.#input.send('cursor')).slice('ok '.length);
+    if (cursor !== '' && cursor !== 'default') {
+      fs.appendFileSync(file, `\npointer cursor: ${cursor}\n`);
     }
   }
 

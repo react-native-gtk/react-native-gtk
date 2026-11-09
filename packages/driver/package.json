@@ -13,6 +13,7 @@
   },
   "files": [
     "dist",
+    "accessibility-reader",
     "weston-input"
   ],
   "scripts": {

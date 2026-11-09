@@ -43,8 +43,9 @@ import {
  * gives: `name`, the command as its user types it; `launch`, what runs the
  * session's own process, a Node script and its arguments, as `flatpak build`
  * runs it in an app's SDK, sharing sessionDir() at the same path; `app`, the
- * app's command when `start` is given none; `inputModule`, the driver's Weston
- * module; `weston`, the Weston to run; and `prepare`, what to do once the
+ * app's command when `start` is given none; `inputModule` and
+ * `accessibilityReader`, the driver's Weston module and accessibility reader;
+ * `weston`, the Weston to run; and `prepare`, what to do once the
  * session's directory is new, before the session starts, such as start the
  * app's Metro.
  */
@@ -54,6 +55,7 @@ export type Context = {
   prepare?: (dir: string) => Promise<void>;
   app?: string[];
   inputModule?: string;
+  accessibilityReader?: string;
   weston?: Weston;
 };
 
@@ -63,10 +65,14 @@ const DRIVE_GTK = path.join(
   import.meta.dirname,
   `bin/drive-gtk${path.extname(import.meta.filename)}`,
 );
-// The repository's build's Weston module.
+// The repository's build's Weston module and accessibility reader.
 const REPOSITORY_INPUT_MODULE = path.resolve(
   import.meta.dirname,
   '../../../build/host/driver-input/rngtk-weston-input.so',
+);
+const REPOSITORY_ACCESSIBILITY_READER = path.resolve(
+  import.meta.dirname,
+  '../../../build/host/driver-accessibility/rngtk-accessibility-reader',
 );
 const LONG_PRESS_MS = 800;
 // How long the session may take to start its desktop and its app, and how
@@ -98,7 +104,7 @@ function print(output: string) {
  */
 async function start(
   command: string[],
-  options: {colorScheme: 'light' | 'dark'; inputModule?: string},
+  options: {colorScheme: 'light' | 'dark'; inputModule?: string; accessibilityReader?: string},
   context: Context,
   name: string,
 ) {
@@ -114,6 +120,9 @@ async function start(
     args,
     inputModule:
       context.inputModule ?? path.resolve(options.inputModule ?? REPOSITORY_INPUT_MODULE),
+    accessibilityReader:
+      context.accessibilityReader ??
+      path.resolve(options.accessibilityReader ?? REPOSITORY_ACCESSIBILITY_READER),
     colorScheme: options.colorScheme,
     weston: context.weston,
   };
@@ -244,6 +253,9 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
     );
   if (context.inputModule == null) {
     startCommand.option('--input-module <file>', "the driver's Weston module");
+  }
+  if (context.accessibilityReader == null) {
+    startCommand.option('--accessibility-reader <file>', "the driver's accessibility reader");
   }
   program
     .command('screenshot')

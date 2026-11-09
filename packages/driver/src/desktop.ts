@@ -2,7 +2,7 @@
  * The desktop the apps run on: a headless Weston, with a seat a person's
  * mouse, keyboard and finger drive (weston-input/), one font, fixed GTK
  * settings, GTK's Vulkan renderer on Mesa's software driver and, if asked
- * for, an accessibility bus, so that what an app shows depends on neither the
+ * for, an accessibility bus, with the driver's reader on it, so that what an app shows depends on neither the
  * machine's desktop nor its GPU.
  */
 
@@ -11,6 +11,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {setTimeout as pause} from 'node:timers/promises';
+
+import {AccessibilityReader} from './accessibility.ts';
 
 /** The desktop settings an app runs with. */
 export type DesktopSettings = {
@@ -36,7 +38,7 @@ export type Display = {waylandDisplay: string; inputSocket: string};
  * desktop has one, is the Weston with the kiosk shell, which shows the window
  * full screen; `windowedDisplay`, if it has one, the Weston with the desktop
  * shell, where the window takes its own size; `accessibilityBus`, if it has one, the address of its
- * accessibility bus. `settingsEnv` is the environment that gives an app some
+ * accessibility bus, and `accessibilityReader` the reader on it. `settingsEnv` is the environment that gives an app some
  * desktop settings.
  */
 export type Desktop = {
@@ -44,6 +46,7 @@ export type Desktop = {
   display?: Display;
   windowedDisplay?: Display;
   accessibilityBus?: string;
+  accessibilityReader?: AccessibilityReader;
   settingsEnv: (settings: DesktopSettings) => Record<string, string>;
 };
 
@@ -52,13 +55,15 @@ export type ScreenSize = {width: number; height: number};
 
 /**
  * What createDesktops starts the desktops with. `screen` is the size of their
- * screens, SCREEN_SIZE unless given.
+ * screens, SCREEN_SIZE unless given. `accessibilityReader`, the driver's
+ * accessibility reader, is what `accessibility` needs.
  */
 export type DesktopOptions = {
   kiosk: boolean;
   windowed: boolean;
   accessibility: boolean;
   inputModule: string;
+  accessibilityReader?: string;
   weston?: Weston;
   screen?: ScreenSize;
 };
@@ -122,14 +127,23 @@ function findLavapipe(): string | null {
  * Starts `count` desktops, each with a headless Weston, with `inputModule`, the
  * driver's Weston module, with the kiosk shell if `kiosk`, and the desktop
  * shell if `windowed`,
- * and an accessibility bus if `accessibility`, with `weston`, or the system's,
+ * and an accessibility bus, with `accessibilityReader` on it, if
+ * `accessibility`, with `weston`, or the system's,
  * and writes the configuration that makes the apps' rendering independent of
  * the machine, which the desktops share. Rejects, with what to install, if the
  * machine lacks what they need.
  */
 export async function createDesktops(
   count: number,
-  {kiosk, windowed, accessibility, inputModule, weston, screen = SCREEN_SIZE}: DesktopOptions,
+  {
+    kiosk,
+    windowed,
+    accessibility,
+    inputModule,
+    accessibilityReader,
+    weston,
+    screen = SCREEN_SIZE,
+  }: DesktopOptions,
 ): Promise<{desktops: Desktop[]; dispose: () => void}> {
   const westonExecutable = weston?.executable ?? 'weston';
   const westonEnv = {...process.env, ...weston?.env};
@@ -150,8 +164,13 @@ export async function createDesktops(
   }
   if (!fs.existsSync(inputModule)) {
     throw new Error(
-      "The driver's Weston module needs libweston and libpng: dnf install libweston-devel " +
-        'libpng-devel, and build the host again.',
+      "The driver's Weston module needs libweston, libpng and wayland-protocols: dnf install " +
+        'libweston-devel libpng-devel wayland-protocols-devel, and build the host again.',
+    );
+  }
+  if (accessibility && (accessibilityReader == null || !fs.existsSync(accessibilityReader))) {
+    throw new Error(
+      "Accessibility trees need the driver's accessibility reader: build the host again.",
     );
   }
   if (
@@ -272,6 +291,10 @@ export async function createDesktops(
     const accessibilityBus = accessibility ? await startAccessibilityBus(home, daemons) : undefined;
     return {
       accessibilityBus,
+      accessibilityReader:
+        accessibilityBus != null && accessibilityReader != null
+          ? await AccessibilityReader.start(accessibilityReader, accessibilityBus, daemons)
+          : undefined,
       display,
       windowedDisplay,
       env: {
@@ -293,8 +316,8 @@ export async function createDesktops(
         // for, and Mesa would log so.
         GDK_DISABLE: 'gl',
         // Settings come from settings.ini alone: no desktop, portal or
-        // accessibility bus, but for an app that saves accessibility trees
-        // (captureEnv). GDK asks a Flatpak's portals otherwise.
+        // accessibility bus, but for an app whose accessibility trees are
+        // read (drivenEnv). GDK asks a Flatpak's portals otherwise.
         GSETTINGS_BACKEND: 'memory',
         GDK_DEBUG: 'no-portals',
         GTK_A11Y: 'none',
@@ -324,8 +347,8 @@ export async function createDesktops(
 
 /**
  * Starts a desktop's accessibility bus, in `home`, as at-spi-bus-launcher
- * starts the desktop's, with AT-SPI's registry on it, which the host
- * registers with. Adds the daemons to `daemons`. Resolves to its address.
+ * starts the desktop's, with AT-SPI's registry on it, which GTK registers
+ * the app with. Adds the daemons to `daemons`. Resolves to its address.
  */
 async function startAccessibilityBus(home: string, daemons: ChildProcess[]): Promise<string> {
   const socketPath = path.join(home, 'accessibility-bus');

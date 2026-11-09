@@ -150,7 +150,6 @@ add_library(rngtk::host ALIAS rngtk_host)
 # that RNGTK_* variables would drive.
 target_sources(rngtk_host
   PRIVATE
-    $<$<CONFIG:Debug>:src/devsupport/AccessibilityTree.cpp>
     $<$<CONFIG:Debug>:src/devsupport/DebugDevSupportManager.cpp>
     $<$<CONFIG:Debug>:src/devsupport/DevelopmentAids.cpp>
     $<$<CONFIG:Debug>:src/devsupport/DevServerHelper.cpp>

@@ -126,6 +126,7 @@ async function main() {
       referencesOf(scenario).some(file => file.endsWith('.txt')),
     ),
     inputModule: path.join(buildDir, 'driver-input/rngtk-weston-input.so'),
+    accessibilityReader: path.join(buildDir, 'driver-accessibility/rngtk-accessibility-reader'),
   }).catch((error: Error) => fail(error.message));
   const testServer = await startTestServer();
   const metro = devScenarios.length > 0 ? await startMetro() : null;
@@ -295,15 +296,14 @@ async function runHostOn(
   resultsDir: string,
 ): Promise<{error: string | null; checkpoints: Checkpoint[]}> {
   const steps = scenario.steps;
-  // Where the host saves the accessibility tree, before it moves to its
-  // checkpoint's name.
-  const tree = steps.some(step => step.startsWith('tree '))
-    ? path.join(resultsDir, 'capture.txt')
+  // What reads the accessibility trees, if the steps take any.
+  const accessibility = steps.some(step => step.startsWith('tree '))
+    ? desktop.accessibilityReader
     : undefined;
   const env: Record<string, string> = {
     ...desktop.env,
     WAYLAND_DISPLAY: waylandDisplay,
-    ...drivenEnv({tree, accessibilityBus: desktop.accessibilityBus}),
+    ...drivenEnv({accessibilityBus: accessibility != null ? desktop.accessibilityBus : undefined}),
   };
   if (scenario.languages != null) {
     env.LANGUAGE = scenario.languages;
@@ -348,7 +348,7 @@ async function runHostOn(
     env,
     SCENARIO_TIMEOUT_MS,
     child => {
-      runSteps(steps, child, input, log, tree, (kind, name, repeat) =>
+      runSteps(steps, child, input, log, accessibility, (kind, name, repeat) =>
         path.join(
           resultsDir,
           `${name}${repeat ? '.again' : ''}.${kind === 'screenshot' ? 'png' : 'txt'}`,

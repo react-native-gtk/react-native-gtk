@@ -50,7 +50,7 @@ warns about sizes asked for while it allocates. On Fedora, the tests
 need:
 
 ```sh
-sudo dnf install weston libweston-devel libpng-devel adwaita-sans-fonts adwaita-mono-fonts mesa-vulkan-drivers dbus-daemon at-spi2-core
+sudo dnf install weston libweston-devel libpng-devel wayland-protocols-devel adwaita-sans-fonts adwaita-mono-fonts mesa-vulkan-drivers dbus-daemon at-spi2-core
 ```
 
 What a screen draws differently each run whatever the desktop's settings, as libadwaita's
@@ -144,9 +144,12 @@ the seat to each worker's Westons, and reach the app over Wayland. The same modu
 screenshots, as a desktop takes a window's: it composites the buffers the app gave Weston, the
 window's and those of what shows over it, such as a dialog, a menu or a tooltip, as Weston
 stacks them, onto a transparent image of the window, its title bar included and its shadow left
-out, without the pointer's cursor, which the accessibility tree names. The host says when what
-the app committed shows, and saves the accessibility trees, on signals from the driver
-(`RNGTK_DRIVEN`). The module needs `libweston-devel` and `libpng-devel`.
+out, without the pointer's cursor, which the accessibility tree names. The module names it too:
+it offers cursor-shape-v1, as GNOME's compositor does, and keeps the shape the app last set. The
+driver's accessibility reader, `packages/driver/accessibility-reader`, reads the trees from a
+process of its own, over AT-SPI, on each worker's accessibility bus, as a screen reader does. The
+host says when what the app committed shows, on a signal from the driver (`RNGTK_DRIVEN`). The
+module needs `libweston-devel`, `libpng-devel` and `wayland-protocols-devel`.
 
 ## Driving an app
 
@@ -187,18 +190,18 @@ driver's Weston module from the repository's build. `pnpm test:driver` tests it 
 
 ## Development aids
 
-The host answers the driver and the screenshot tests, which run it with environment variables.
-Input, resizing the window and screenshots come through the compositor, as a person's hands and
-eyes do; the host says when what the app committed shows, and what assistive technologies read.
-Only development (Debug) builds have them, as Android and iOS keep their development tools to
-debug builds; a release build ignores the variables.
+The host answers the driver and the screenshot tests, which run it with an environment variable.
+Input, resizing the window, screenshots and the cursor come through the compositor, as a person's
+hands and eyes do, and the accessibility tree through the accessibility bus, as a screen reader
+reads it; the host says only when what the app committed shows, which only it knows. Only
+development (Debug) builds have it, as Android and iOS keep their development tools to debug
+builds; a release build ignores the variable.
 
 - `RNGTK_DRIVEN=1`: the host logs `RNGTK_DRIVEN: ready` once the app has drawn its first views.
   On each `SIGUSR1`, it draws what the app has committed, and logs `RNGTK_DRIVEN: drawn` once
-  that frame shows, for a screenshot of it. `SIGTERM` closes the window.
-- `RNGTK_ACCESSIBILITY_TREE=<file.txt>`, with `RNGTK_DRIVEN`: on each `SIGUSR2`, the host saves
-  the accessibility tree, as assistive technologies read it over AT-SPI, and logs
-  `RNGTK_ACCESSIBILITY_TREE: saved`: one line for each object, indented below its parent, with
-  its role, name, description, states, placeholder, text, value, actions and labels, then what
-  the app announced, and the cursor under the pointer, which screenshots leave out, unless it is
-  the default. It reads the bus GTK connects to: `AT_SPI_BUS_ADDRESS`, or the desktop's.
+  that frame shows, for a screenshot or an accessibility tree of it. `SIGTERM` closes the window.
+
+An accessibility tree has one line for each object, indented below its parent, with its role,
+name, description, states, placeholder, text, value, actions and labels, then what the app
+announced, and the cursor under the pointer, which screenshots leave out, unless it is the
+default.

@@ -72,10 +72,16 @@ async function driveGtk([argv], ctx, args) {
       console.log(`${refreshed}.`);
     }
     const {flatpak, sdkDir, executable, id} = await buildDevelopment(ctx, project);
-    const {dir: westonDir, weston, inputModule} = await westonForDriver(ctx.root, driverDir);
+    const {
+      dir: westonDir,
+      weston,
+      inputModule,
+      accessibilityReader,
+    } = await westonForDriver(ctx.root, driverDir);
     context.app = [executable];
     context.weston = weston;
     context.inputModule = inputModule;
+    context.accessibilityReader = accessibilityReader;
     // In the app's sandbox, which its Weston, the driver and the session's
     // directory are shared with, at the same paths.
     context.launch = sessionArgs => [

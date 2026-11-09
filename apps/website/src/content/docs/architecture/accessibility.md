@@ -100,8 +100,9 @@ Upstream's JavaScript takes its iOS path on `gtk`, so the host implements iOS's
 
 ## Testing
 
-`RNGTK_ACCESSIBILITY_TREE`, a [development aid](/guides/testing/#development-aids), saves
-the tree as assistive technologies read it over AT-SPI, with what the app announced. The
+The screenshot tests and `drive-gtk` save the [accessibility tree](/guides/testing/#development-aids)
+as assistive technologies read it over AT-SPI, from a process of their own, with what the app
+announced. The
 `Accessibility` screen covers roles, names from content, labels, states, values, actions,
 hidden views, live regions, announcements and `AccessibilityInfo`; the Controls, `TextInput`,
 `TextSelection` and `Modal` scenarios check their components' trees too.

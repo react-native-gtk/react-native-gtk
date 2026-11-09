@@ -20,13 +20,14 @@ import {InputClient} from './input.ts';
 
 /**
  * What a session runs: the app's executable and its arguments, the driver's
- * Weston module, the desktop's color scheme, and the Weston to run, if not the
- * system's.
+ * Weston module and accessibility reader, the desktop's color scheme, and the
+ * Weston to run, if not the system's.
  */
 export type SessionOptions = {
   executable: string;
   args: string[];
   inputModule: string;
+  accessibilityReader: string;
   colorScheme: 'light' | 'dark';
   weston?: Weston;
 };
@@ -146,16 +147,13 @@ function withLogTail(reason: string, log: string) {
  * requests until one stops it, and calls `onStopped` once it has answered.
  */
 export async function runSession(
-  {executable, args, inputModule, colorScheme, weston}: SessionOptions,
+  {executable, args, inputModule, accessibilityReader, colorScheme, weston}: SessionOptions,
   onStarted: (error: string | null) => void,
   onStopped: () => void,
 ): Promise<void> {
   const dir = sessionDir();
   fs.mkdirSync(dir, {recursive: true, mode: 0o700});
   fs.rmSync(socketPath(), {force: true});
-  // Where the host saves the accessibility tree.
-  const treeCapture = path.join(dir, 'capture.txt');
-
   let desktops: Awaited<ReturnType<typeof createDesktops>>;
   try {
     // The desktop shell, where the window has its own size, which resizes.
@@ -165,6 +163,7 @@ export async function runSession(
       screen: SCREEN,
       accessibility: true,
       inputModule,
+      accessibilityReader,
       weston,
     });
   } catch (error) {
@@ -190,7 +189,7 @@ export async function runSession(
     ...desktop.env,
     ...userDirectoriesEnv(),
     ...desktop.settingsEnv({textScale: 1, colorScheme}),
-    ...drivenEnv({tree: treeCapture, accessibilityBus: desktop.accessibilityBus}),
+    ...drivenEnv({accessibilityBus: desktop.accessibilityBus}),
   };
   const started = Promise.withResolvers<void>();
   void runApp(
@@ -200,13 +199,13 @@ export async function runSession(
     Infinity,
     spawned => {
       child = spawned;
-      App.attach(spawned, input, log, {tree: treeCapture, timeoutMs: START_TIMEOUT_MS}).then(
-        attached => {
-          app = attached;
-          started.resolve();
-        },
-        started.reject,
-      );
+      App.attach(spawned, input, log, {
+        accessibility: desktop.accessibilityReader,
+        timeoutMs: START_TIMEOUT_MS,
+      }).then(attached => {
+        app = attached;
+        started.resolve();
+      }, started.reject);
     },
     data => log.append(data),
   ).then(result => {

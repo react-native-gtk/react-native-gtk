@@ -1,6 +1,6 @@
 /**
  * The Weston a development build is driven on (`drive-gtk`), with the driver's
- * Weston module: built once, in the GNOME SDK, into a cache of its own, which
+ * Weston module and accessibility reader: built once, in the GNOME SDK, into a cache of its own, which
  * every app's development builds share, and never into an app, as only
  * development builds can be driven. A headless Weston, with the desktop shell
  * alone, where the app's window has its own size, and what it needs that the
@@ -20,15 +20,20 @@ const {COMPILER_PATH, RUNTIME_VERSION, SDK_EXTENSIONS, cacheDir, flatpakCommand}
 // What flatpak-builder knows the build by, and locks it with.
 const WESTON_ID = 'io.github.react_native_gtk.Weston';
 
-// The driver's module's sources, in its package's weston-input/.
-const MODULE_SOURCES = ['input.c', 'capture.c', 'capture.h'];
+// The sources of the driver's module, in its package's weston-input/, and of
+// its accessibility reader, in accessibility-reader/.
+const MODULE_SOURCES = ['input.c', 'capture.c', 'capture.h', 'cursor.c', 'cursor.h'];
+const READER_SOURCES = ['reader.c'];
+// The protocols the module offers, and refers to, from wayland-protocols.
+const PROTOCOLS = '$(pkg-config --variable=pkgdatadir wayland-protocols)';
 /**
- * The manifest that builds Weston and the driver's module, from its sources
- * in `moduleDir`.
+ * The manifest that builds Weston and the driver's module and accessibility
+ * reader, from their sources in `moduleDir` and `readerDir`.
  *
  * @param {string} moduleDir
+ * @param {string} readerDir
  */
-function westonManifest(moduleDir) {
+function westonManifest(moduleDir, readerDir) {
   const meson = (name, url, tag, configOpts = []) => ({
     name,
     buildsystem: 'meson',
@@ -105,38 +110,55 @@ function westonManifest(moduleDir) {
         buildsystem: 'simple',
         'build-options': {'append-path': COMPILER_PATH},
         'build-commands': [
-          'clang -shared -fPIC -Wall -Werror -o rngtk-weston-input.so input.c capture.c $(pkg-config --cflags --libs libweston-15 weston pixman-1 libpng)',
+          `wayland-scanner server-header ${PROTOCOLS}/staging/cursor-shape/cursor-shape-v1.xml cursor-shape-v1-server-protocol.h`,
+          `wayland-scanner private-code ${PROTOCOLS}/staging/cursor-shape/cursor-shape-v1.xml cursor-shape-v1-protocol.c`,
+          `wayland-scanner private-code ${PROTOCOLS}/stable/tablet/tablet-v2.xml tablet-v2-protocol.c`,
+          'clang -shared -fPIC -Wall -Werror -I. -o rngtk-weston-input.so input.c capture.c cursor.c cursor-shape-v1-protocol.c tablet-v2-protocol.c $(pkg-config --cflags --libs libweston-15 weston pixman-1 libpng)',
           'install -Dm644 rngtk-weston-input.so ${FLATPAK_DEST}/lib/rngtk-weston-input.so',
         ],
         sources: MODULE_SOURCES.map(source => ({type: 'file', path: path.join(moduleDir, source)})),
+      },
+      {
+        name: 'rngtk-accessibility-reader',
+        buildsystem: 'simple',
+        'build-options': {'append-path': COMPILER_PATH},
+        'build-commands': [
+          'clang -Wall -Werror -o rngtk-accessibility-reader reader.c $(pkg-config --cflags --libs gio-unix-2.0)',
+          'install -Dm755 rngtk-accessibility-reader ${FLATPAK_DEST}/bin/rngtk-accessibility-reader',
+        ],
+        sources: READER_SOURCES.map(source => ({type: 'file', path: path.join(readerDir, source)})),
       },
     ],
   };
 }
 
 /**
- * Builds Weston and the driver's module, from the driver's package in
- * `driverDir`, into their cache, unless they are there already, from this
- * manifest and this module. Returns the Weston to run in the SDK, and the
- * module.
+ * Builds Weston and the driver's module and accessibility reader, from the
+ * driver's package in `driverDir`, into their cache, unless they are there
+ * already, from this manifest and these sources. Returns the Weston to run in
+ * the SDK, the module and the reader.
  *
  * @param {string} cwd
  * @param {string} driverDir
- * @returns {Promise<{dir: string, weston: {executable: string, env: Record<string, string>}, inputModule: string}>}
+ * @returns {Promise<{dir: string, weston: {executable: string, env: Record<string, string>}, inputModule: string, accessibilityReader: string}>}
  */
 async function westonForDriver(cwd, driverDir) {
   const moduleDir = path.join(driverDir, 'weston-input');
-  const manifest = westonManifest(moduleDir);
+  const readerDir = path.join(driverDir, 'accessibility-reader');
+  const manifest = westonManifest(moduleDir, readerDir);
   const dir = cacheDir('weston');
   // flatpak-builder's directory, with what it built in files/, as /app.
   const buildDir = path.join(dir, 'build');
   const files = path.join(buildDir, 'files');
   const executable = path.join(files, 'bin/weston');
   const builtPath = path.join(dir, 'built.json');
-  // What was built: the manifest, and the module's sources, which it copies.
+  // What was built: the manifest, and the sources, which it copies.
   const moduleHash = crypto.createHash('sha256');
-  for (const source of MODULE_SOURCES) {
-    moduleHash.update(fs.readFileSync(path.join(moduleDir, source)));
+  for (const source of [
+    ...MODULE_SOURCES.map(source => path.join(moduleDir, source)),
+    ...READER_SOURCES.map(source => path.join(readerDir, source)),
+  ]) {
+    moduleHash.update(fs.readFileSync(source));
   }
   const built = JSON.stringify({manifest, module: moduleHash.digest('hex')});
   if (
@@ -185,6 +207,7 @@ async function westonForDriver(cwd, driverDir) {
       },
     },
     inputModule: path.join(lib, 'rngtk-weston-input.so'),
+    accessibilityReader: path.join(files, 'bin/rngtk-accessibility-reader'),
   };
 }
 

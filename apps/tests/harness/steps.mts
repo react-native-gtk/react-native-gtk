@@ -5,6 +5,7 @@
 import type childProcess from 'node:child_process';
 
 import {
+  type AccessibilityReader,
   App,
   type CheckpointKind,
   type InputClient,
@@ -24,7 +25,7 @@ export type Checkpoint = {
 };
 
 // Runs `steps` on the app `child` starts, sending input through `input`,
-// then closes it. The host saves accessibility trees to `tree`. Each
+// then closes it. `accessibility` reads its accessibility trees. Each
 // checkpoint is saved to `checkpointFile(name, repeat)`. Resolves to the
 // checkpoints.
 export async function runSteps(
@@ -32,7 +33,7 @@ export async function runSteps(
   child: childProcess.ChildProcess,
   input: InputClient,
   log: LogWatcher,
-  tree: string | undefined,
+  accessibility: AccessibilityReader | undefined,
   checkpointFile: (kind: CheckpointKind, name: string, repeat: boolean) => string,
 ): Promise<Checkpoint[]> {
   // The steps the harness runs itself, checked before any runs; the module
@@ -45,7 +46,7 @@ export async function runSteps(
       throw new Error(`there is no step "${step}"`);
     }
   }
-  const app = await App.attach(child, input, log, {tree});
+  const app = await App.attach(child, input, log, {accessibility});
   const checkpoints: Checkpoint[] = [];
   let untilFrom = 0;
   for (const step of steps) {

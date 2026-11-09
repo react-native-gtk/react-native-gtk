@@ -4,7 +4,8 @@
  * RNGTK_INPUT_SOCKET names, and answers each with "ok", or "error" and why
  * for one it does not know or cannot run. What it sends reaches the app as a
  * person's input does, over Wayland, through GDK and GTK's event controllers.
- * It also saves screenshots of the app's window (capture.c).
+ * It also saves screenshots of the app's window (capture.c), and names the
+ * cursor the app shows under the pointer (cursor.c).
  *
  * The app's window is the one that had the keyboard focus when the last
  * `focus` command answered, and dialogs and menus show over it.
@@ -30,6 +31,11 @@
  *                            the app shows over it, such as a dialog, a menu
  *                            or a tooltip, and transparent where they are,
  *                            without the pointer's cursor
+ *   cursor                   answers with the cursor the app shows under the
+ *                            pointer, which screenshots leave out: a CSS
+ *                            cursor name, "none" or "custom" (cursor.h):
+ *                            "ok <name>", or "ok" if the pointer is not over
+ *                            the app, or it set none
  *   focus <pid>              answers once the keyboard focus is on a surface
  *                            of that process, or of one it started, with the
  *                            pid of the surface's: "ok <pid>"
@@ -55,6 +61,7 @@
 #include <weston.h>
 
 #include "capture.h"
+#include "cursor.h"
 
 /* Exported by libweston, for backends, with no public header. */
 void weston_seat_init(
@@ -105,6 +112,7 @@ static const double scroll_step = 15;
 struct test_input {
   struct weston_seat seat;
   struct weston_touch_device* touch;
+  struct cursor_shapes* cursor_shapes;
   struct wl_event_loop* loop;
   /* The one client, if any. The source holds a copy of the descriptor. */
   int client_fd;
@@ -359,6 +367,14 @@ static enum command_result run_command(struct test_input* input, const char* lin
     if (input->refusal != NULL) {
       return COMMAND_REFUSED;
     }
+  } else if (strcmp(line, "cursor") == 0) {
+    if (input->app_window == NULL) {
+      input->refusal = "the app has no window";
+      return COMMAND_REFUSED;
+    }
+    const char* name = cursor_under_pointer(
+        input->cursor_shapes, wl_resource_get_client(input->app_window->resource));
+    snprintf(input->result, sizeof(input->result), "%s", name != NULL ? name : "");
   } else if (sscanf(line, "resize %d %d", &x, &y) == 2) {
     input->refusal = resize(input, x, y);
     if (input->refusal != NULL) {
@@ -508,6 +524,10 @@ wet_module_init(struct weston_compositor* compositor, int* argc, char* argv[]) {
   input->touch = weston_touch_create_touch_device(
       input->seat.touch_state, "rngtk-test-touch", NULL, NULL);
   if (input->touch == NULL) {
+    return -1;
+  }
+  input->cursor_shapes = cursor_shapes_create(compositor, &input->seat);
+  if (input->cursor_shapes == NULL) {
     return -1;
   }
 
