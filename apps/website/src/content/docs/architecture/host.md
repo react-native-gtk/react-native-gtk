@@ -234,13 +234,18 @@ capture phase, so the surface sees a press before the widgets under it, as a roo
 Android and iOS. They leave each press to GTK's widgets in the surface, which take it by claiming it, as a header bar does to
 drag the window and a scrolled window to scroll by touch: React Native's touch is then
 cancelled, as a native view intercepting a touch cancels it on Android. GTK denies the surface's
-gestures then, as they ran first, which ends them, so their end handlers check for it. A view
-that handles clicks (`onClick`, which `Pressable` and the touchables set) claims its presses
-itself, as a `GtkButton` does (`setViewHandlesClicks`): a click gesture of its own, in the bubble
-phase, claims each on release, once GTK's widgets in the view have had it and a scroll or a drag
-would have claimed it. That cancels the widgets around it, so a header bar's window handle
-doesn't count two quick clicks on a `Pressable` in it as its own double click, which would
-maximize the window and lose the second click. React Native derives enter, leave, over and out from these, and `Pressable` hovers with pointer events (the
+gestures then, as they ran first, which ends them, so their end handlers check for it.
+
+GTK's widgets that take presses claim them, and the widgets around them act only on presses none
+claimed: a header bar's window handle on a double click, an activatable list row on a click. A
+view that handles clicks takes part in that as a `GtkButton` does (`setViewHandlesClicks`): the
+views of all of React Native's press APIs (`Pressable`, the touchables, `Text` with `onPress`)
+have `onClick`, which Fabric gives the host with the view's props, and a click gesture of the
+view's own, in the bubble phase, claims each press on release, once GTK's widgets in the view
+have had it and a scroll or a drag would have claimed it. That cancels the gestures of the
+widgets around it: a row holding a `Pressable` doesn't activate as well, and a header bar doesn't
+count two quick clicks on one as its own double click. A disabled view (`accessibilityState`)
+claims none, as an insensitive `GtkButton` takes none. React Native derives enter, leave, over and out from these, and `Pressable` hovers with pointer events (the
 `shouldPressibilityUseW3CPointerEventsForHover` feature flag). Keyboard focus is described in
 [its own page](/architecture/focus/).
 

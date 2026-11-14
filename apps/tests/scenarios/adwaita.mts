@@ -123,6 +123,18 @@ export const ADWAITA_SCENARIOS = [
       keyboard: [AWAY, ...keys('Tab', 'Return', 'Down', 'Space')],
     },
   ),
+  // Pressables in an activatable row take their own clicks, as a GtkButton in
+  // one does, and the row doesn't activate; a disabled one takes none, and
+  // the row does, as it does for an insensitive GtkButton.
+  ...screen(
+    'PressableInRow',
+    {app: 'adwaita'},
+    {
+      '': ['screenshot'],
+      edit: [...click(256, 51), AWAY, 'screenshot'],
+      locked: [...click(334, 51), AWAY, 'screenshot'],
+    },
+  ),
   // Boxed lists of entry rows; a person's typing in an entry row, with
   // JavaScript controlling the text, and Return, which submits and leaves the
   // row, as a TextInput does; a row shown above the focused one, which keeps
