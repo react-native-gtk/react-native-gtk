@@ -18,11 +18,6 @@ import {
 import {screen} from '../harness/scenario.mts';
 import {POPUP_ERRORS} from './errors.mts';
 
-// A menu's items take a click only from some time after the menu opens:
-// clicks at 200 ms do nothing, at 300 ms they work. Neither GtkPopover,
-// GtkPopoverMenu nor GtkModelButton waits on purpose; why is still open.
-const MENU_READY = wait(300);
-
 // The menu button screen's main menu button, and where its menu shows its
 // items, once open: a point inside them, and the middle of each, top to
 // bottom.
@@ -30,7 +25,7 @@ const MAIN_MENU: [number, number] = [759, 41];
 const MENU_X = 700;
 const MENU_ITEM_Y = [91, 123, 155, 200, 232, 277, 309];
 // Opens the main menu, in a popup, which takes the keyboard.
-const OPEN_MENU = [...click(...MAIN_MENU), FOCUS_MOVED, MENU_READY];
+const OPEN_MENU = [...click(...MAIN_MENU), FOCUS_MOVED];
 
 // The context menu screen's messages, a point inside each, and where each
 // one's menu shows its items, once open there: a point inside them, and the
@@ -42,14 +37,10 @@ const SENT_MESSAGE: [number, number] = [560, 144];
 const SENT_MENU_X = 600;
 const SENT_MENU_ITEM_Y = [166, 198, 230, 275];
 // Opens the received message's menu at the pointer.
-const OPEN_CONTEXT_MENU = [...rightClick(...RECEIVED_MESSAGE), FOCUS_MOVED, MENU_READY];
+const OPEN_CONTEXT_MENU = [...rightClick(...RECEIVED_MESSAGE), FOCUS_MOVED];
 
 // The pointer away from rows, which it would highlight.
 const AWAY = move(700, 500);
-
-// How long the Avatar screen's photos take to load: Avatar says nothing of
-// its image's loading.
-const AVATAR_PHOTOS = wait(500);
 
 // Where the Spinner screen's spinners are, inside their outlines.
 const SPINNERS: [number, number, number, number][] = [
@@ -109,7 +100,6 @@ export const ADWAITA_SCENARIOS = [
       'long-press': [
         ...longPress(...SENT_MESSAGE, 1000),
         FOCUS_MOVED,
-        MENU_READY,
         ...tap(SENT_MENU_X, SENT_MENU_ITEM_Y[1]),
         FOCUS_MOVED,
       ],
@@ -128,7 +118,7 @@ export const ADWAITA_SCENARIOS = [
     {app: 'adwaita'},
     {
       '': ['screenshot', 'tree'],
-      activate: [...click(200, 136), wait(200), ...click(333, 81), AWAY, 'screenshot', 'tree'],
+      activate: [...click(200, 136), ...click(333, 81), AWAY, 'screenshot', 'tree'],
       'activate-twice': [...click(200, 136), wait(600), ...click(200, 136), AWAY],
       keyboard: [AWAY, ...keys('Tab', 'Return', 'Down', 'space')],
     },
@@ -155,23 +145,13 @@ export const ADWAITA_SCENARIOS = [
     {app: 'adwaita'},
     {
       '': ['screenshot', 'tree'],
-      input: [...click(100, 81), wait(200), ...text('555123\n')],
-      insert: [
-        ...click(100, 136),
-        wait(200),
-        ...text('abcd'),
-        wait(200),
-        ...text('e'),
-        'screenshot',
-        'tree',
-      ],
+      input: [...click(100, 81), ...text('555123\n')],
+      insert: [...click(100, 136), ...text('abcd'), ...text('e'), 'screenshot', 'tree'],
       peek: [
         ...click(100, 136),
-        wait(200),
         ...text('ab'),
-        wait(200),
         ...click(353, 136),
-        // The button's tooltip, once it shows.
+        // The button's tooltip, once it shows, after GTK's hover delay.
         wait(500),
       ],
     },
@@ -181,7 +161,7 @@ export const ADWAITA_SCENARIOS = [
   // photo, after which its initials show.
   ...screen(
     'Avatar',
-    {app: 'adwaita', before: [AVATAR_PHOTOS]},
+    {app: 'adwaita'},
     {'': ['screenshot', 'tree'], 'remove-photo': click(92, 217)},
   ),
   // libadwaita's spinners, at their own size and at others. They turn
@@ -192,7 +172,7 @@ export const ADWAITA_SCENARIOS = [
   ...screen(
     'StatusPage',
     {app: 'adwaita'},
-    {'': ['screenshot', 'tree'], press: [...click(400, 424), wait(200), ...click(400, 424)]},
+    {'': ['screenshot', 'tree'], press: [...click(400, 424), ...click(400, 424)]},
   ),
   // A toolbar view: a header bar, the content at the size GTK gives it, and a
   // bottom bar, hidden from assistive technologies, which stays hidden once

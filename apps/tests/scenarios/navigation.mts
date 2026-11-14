@@ -2,7 +2,7 @@
 // stacks, view stacks, tabs and sidebars, with a person's clicks and keys.
 // Coordinates are documented in each screen, or here.
 
-import {click, keys, resize, wait} from '../harness/input.mts';
+import {click, keys, resize} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 
 // The back button of a navigation view's page.
@@ -136,7 +136,7 @@ export const NAVIGATION_SCENARIOS = [
     {app: 'adwaita'},
     {
       '': ['screenshot', 'tree'],
-      add: [...click(129, 188), wait(300), ...click(129, 232), wait(300), ...click(100, 182)],
+      add: [...click(129, 188), ...click(129, 232), ...click(100, 182)],
     },
   ),
   // A split view's sidebar at the width its props give it: 0.4 of the

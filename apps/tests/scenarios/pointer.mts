@@ -83,7 +83,7 @@ export const POINTER_SCENARIOS = [
     {app: 'adwaita'},
     {
       adwaita: ['screenshot', 'tree'],
-      input: [...click(50, 40), wait(200), ...click(50, 86)],
+      input: [...click(50, 40), ...click(50, 86)],
       keyboard: keys('Tab', 'Return'),
     },
   ),

@@ -50,31 +50,26 @@ export const SCROLL_SCENARIOS = [
         expectedLog: ['Back to the newest from older messages'],
         steps: [
           move(381, 500),
-          wait(300),
           ...drag([381, 545], [381, 300]),
-          wait(500),
           ...click(210, 38),
           FADED,
           'screenshot chat-lists-to-newest',
         ],
       },
       // Page Up with the focus in the list shows older messages too.
-      keys: [...keys('Tab', 'Tab', 'Tab'), wait(300), ...keys('Page_Up'), FADED],
+      keys: [...keys('Tab', 'Tab', 'Tab'), ...keys('Page_Up'), FADED],
       // A press on a message, after scrolling the list.
-      press: [...wheel(200, 300, -2), wait(300), ...click(200, 420), FADED],
+      press: [...wheel(200, 300, -2), ...click(200, 420), FADED],
       // scrollToOffset(0) goes back to the newest, not the oldest.
-      'to-newest': [...wheel(200, 300, -6), wait(300), ...click(210, 38), FADED],
+      'to-newest': [...wheel(200, 300, -6), ...click(210, 38), FADED],
       // A new message at the bottom of the list.
       'new-message': [...click(80, 38), FADED],
       // Three new messages, reading older ones: what shows stays where it
       // is.
       'new-message-reading-older': [
         ...wheel(200, 300, -6),
-        wait(300),
         ...click(80, 38),
-        wait(300),
         ...click(80, 38),
-        wait(300),
         ...click(80, 38),
         FADED,
       ],
@@ -157,7 +152,6 @@ export const SCROLL_SCENARIOS = [
       // Ctrl and a click on the selected row leave none selected.
       unselect: [
         ...click(150, 98),
-        wait(200),
         keyDown('Control_L'),
         ...click(150, 98),
         keyUp('Control_L'),
@@ -167,7 +161,6 @@ export const SCROLL_SCENARIOS = [
       keys: [
         ...click(150, 50),
         move(700, 500),
-        wait(200),
         ...keys('Down', 'Down', 'Down', 'Return'),
         FADED,
         'screenshot',
@@ -178,26 +171,22 @@ export const SCROLL_SCENARIOS = [
       'keys-far': [
         ...click(150, 50),
         move(700, 500),
-        wait(200),
-        ...Array.from({length: 40}, () => [...keys('Down'), wait(30)]).flat(),
+        ...Array.from({length: 40}, () => keys('Down')).flat(),
         FADED,
       ],
       // Page Down twice, then Page Up, a page of rows at a time.
       page: [
         ...click(150, 50),
         move(700, 500),
-        wait(200),
         ...keys('Page_Down'),
-        wait(200),
         ...keys('Page_Down'),
-        wait(200),
         ...keys('Page_Up'),
         FADED,
       ],
       // scrollToIndex puts the 30th chat at the top.
       'scroll-to': [...click(382, 41), ...AWAY],
       // The wheel scrolls partway down the list.
-      wheel: [...wheel(150, 300, 20), wait(800), ...AWAY],
+      wheel: [...wheel(150, 300, 20), ...AWAY],
     },
   ),
 ];

@@ -3,7 +3,7 @@
 // that run in both end in -gtk and -adwaita. Coordinates are documented in
 // each screen.
 
-import {chord, click, drag, keys, move, rightClick, wait} from '../harness/input.mts';
+import {chord, click, drag, keys, move, rightClick} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 import {POPUP_ERRORS} from './errors.mts';
 
@@ -54,11 +54,9 @@ export const TEXT_SCENARIOS = [
         steps: [
           ...SELECT_LINE,
           ...rightClick(120, 32),
-          wait(500),
           'screenshot',
           'tree',
           ...keys('Return'),
-          wait(500),
           ...click(...INPUT),
           ...chord('Control', 'v'),
           'screenshot text-selection-menu-copy',

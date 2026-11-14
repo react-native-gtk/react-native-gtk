@@ -4,15 +4,14 @@
 // Adwaita app's cases end in -adwaita. Coordinates are documented in each
 // screen.
 
-import {FOCUS_MOVED, click, keys, wait} from '../harness/input.mts';
+import {FOCUS_MOVED, click, keys} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 
 // Opens the alert, a window of its own that the driver centers on the
 // screen, full screen: 240 by 131, from (280, 234).
 const OPEN_ALERT = [...click(104, 44), FOCUS_MOVED];
-// Opens libadwaita's alert, in the window, once it has slid in and takes
-// clicks.
-const OPEN_ADWAITA_ALERT = [...click(104, 44), wait(500)];
+// Opens libadwaita's alert, in the window.
+const OPEN_ADWAITA_ALERT = click(104, 44);
 
 export const DIALOGS_SCENARIOS = [
   ...screen(
@@ -60,7 +59,7 @@ export const DIALOGS_SCENARIOS = [
         'screenshot modal-escape',
       ],
       // The focus stays in it, once it shows and has taken it.
-      focus: [...click(104, 100), wait(300), ...keys('Tab', 'Tab', 'Tab')],
+      focus: [...click(104, 100), ...keys('Tab', 'Tab', 'Tab')],
     },
   ),
 ];

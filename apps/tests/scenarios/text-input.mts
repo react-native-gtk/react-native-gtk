@@ -3,7 +3,7 @@
 // and Entries run in both apps; their cases that run in both end in -gtk and
 // -adwaita. Coordinates are documented in each screen.
 
-import {chord, click, drag, keys, text, wait} from '../harness/input.mts';
+import {chord, click, drag, keys, text} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 import {TEXT_VIEW_ERRORS} from './errors.mts';
 
@@ -12,11 +12,7 @@ import {TEXT_VIEW_ERRORS} from './errors.mts';
 const CLEAR: [number, number] = [372, 44];
 
 // Clicks an entry of the Entries screen, then types into it.
-const typeInto = (x: number, y: number, value: string) => [
-  ...click(x, y),
-  wait(200),
-  ...text(value),
-];
+const typeInto = (x: number, y: number, value: string) => [...click(x, y), ...text(value)];
 
 export const TEXT_INPUT_SCENARIOS = [
   ...screen(
@@ -67,13 +63,12 @@ export const TEXT_INPUT_SCENARIOS = [
     {
       adwaita: ['screenshot', 'tree'],
       input: typeInto(100, 40, 'hi\n'),
-      clear: [...typeInto(100, 40, 'hi'), wait(200), ...click(60, 180)],
+      clear: [...typeInto(100, 40, 'hi'), ...click(60, 180)],
       // Typing in a search entry, then its clear icon, which JavaScript hears
       // of.
       search: [
         ...typeInto(100, 225, 'hi'),
         'screenshot',
-        wait(200),
         ...click(306, 225),
         'screenshot entries-search-clear',
       ],
@@ -82,7 +77,6 @@ export const TEXT_INPUT_SCENARIOS = [
       password: [
         ...typeInto(100, 271, 'hi'),
         'screenshot',
-        wait(200),
         ...click(306, 271),
         ...typeInto(100, 271, 'o'),
         'screenshot entries-password-peek',

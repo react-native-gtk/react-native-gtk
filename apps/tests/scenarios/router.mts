@@ -3,7 +3,7 @@
 // the conformance cases (RouterConformance), which check where each
 // navigation leads. Coordinates are documented in each route, or here.
 
-import {click, text, wait} from '../harness/input.mts';
+import {click, text} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 
 export const ROUTER_SCENARIOS = [
@@ -62,20 +62,12 @@ export const ROUTER_SCENARIOS = [
       pick: [
         ...click(100, 108),
         'screenshot',
-        wait(200),
         ...click(24, 23),
         'screenshot router-sidebar-content-collapsed-back',
-        wait(200),
         ...click(100, 108),
         'screenshot router-sidebar-content-collapsed-again',
       ],
-      'again-saved': [
-        ...click(100, 184),
-        wait(200),
-        ...click(24, 23),
-        wait(200),
-        ...click(100, 184),
-      ],
+      'again-saved': [...click(100, 184), ...click(24, 23), ...click(100, 184)],
     },
   ),
   // No root layout, so no header bar: a page, another, and its own
