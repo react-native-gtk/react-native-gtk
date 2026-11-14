@@ -108,13 +108,11 @@ struct DrivenClient::State : std::enable_shared_from_this<State> {
     stopWaiting();
     settle->commits = probes.commitCount();
     const uint64_t thisRound = round;
-    probes.runWhenJavaScriptIdle(
-        [weakState = weak_from_this(), thisRound] {
-          if (auto state = weakState.lock();
-              state && state->round == thisRound) {
-            state->afterJavaScript();
-          }
-        });
+    probes.runWhenJavaScriptIdle([weakState = weak_from_this(), thisRound] {
+      if (auto state = weakState.lock(); state && state->round == thisRound) {
+        state->afterJavaScript();
+      }
+    });
     waitThen(G_PRIORITY_DEFAULT, msUntilDeadline(), &State::onJavaScriptLate);
   }
 
@@ -204,7 +202,8 @@ struct DrivenClient::State : std::enable_shared_from_this<State> {
 
   guint msUntilDeadline() const {
     const gint64 left = settle->deadline - g_get_monotonic_time();
-    return static_cast<guint>(std::max<gint64>(left, 0) / G_TIME_SPAN_MILLISECOND);
+    return static_cast<guint>(
+        std::max<gint64>(left, 0) / G_TIME_SPAN_MILLISECOND);
   }
 };
 
