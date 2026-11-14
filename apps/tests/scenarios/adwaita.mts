@@ -185,9 +185,12 @@ export const ADWAITA_SCENARIOS = [
     },
   ),
   // The switch adds a second top bar, which makes libadwaita's header bar
-  // shorter, then removes it, which makes it as tall again. The content's
-  // button, with the keyboard focus, adds the second bar, which moves the
-  // content and leaves it the focus: Enter again removes it.
+  // shorter, then removes it, which makes it as tall again. Clicked twice
+  // within the double-click time, it takes both clicks, as a header bar's
+  // GtkButton does, where the header bar would take them as its own double
+  // click. The content's button, with the keyboard focus, adds the second
+  // bar, which moves the content and leaves it the focus: Enter again removes
+  // it.
   ...screen(
     'ToolbarBars',
     {app: 'adwaita'},
@@ -199,6 +202,7 @@ export const ADWAITA_SCENARIOS = [
         ...click(632, 20),
         'screenshot toolbar-bars-removed',
       ],
+      'double-click': [...click(632, 23), ...click(632, 20), 'screenshot toolbar-bars-removed'],
       focus: keys('Tab', 'Tab', 'Return', 'Return'),
     },
   ),

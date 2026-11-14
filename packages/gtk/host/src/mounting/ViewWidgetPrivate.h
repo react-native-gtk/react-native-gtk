@@ -29,6 +29,9 @@ struct ViewState {
   facebook::react::Tag tag{};
   facebook::react::PointerEventsMode pointerEvents{};
   facebook::react::EdgeInsets hitSlop{};
+  // While the view handles clicks, the gesture that claims their presses,
+  // which the widget owns.
+  GtkGesture* clickGesture{nullptr};
   ViewFocusHandlers focusHandlers;
   // Sends focusHandlers' onFocus and onBlur.
   std::unique_ptr<KeyboardFocusWatch> focusWatch;

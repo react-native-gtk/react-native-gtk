@@ -534,6 +534,40 @@ void setViewPointerEvents(
   stateOf(view)->pointerEvents = pointerEvents;
 }
 
+void setViewHandlesClicks(RngtkView* view, bool handlesClicks) {
+  auto* state = stateOf(view);
+  if ((state->clickGesture != nullptr) == handlesClicks) {
+    return;
+  }
+  auto* widget = GTK_WIDGET(view);
+  if (!handlesClicks) {
+    gtk_widget_remove_controller(
+        widget, GTK_EVENT_CONTROLLER(state->clickGesture));
+    state->clickGesture = nullptr;
+    return;
+  }
+  // As GtkButton's: in the bubble phase, after the widgets in the view, and
+  // claiming on release, so presses that move away stay a scroll's or a
+  // drag's.
+  auto* gesture = gtk_gesture_click_new();
+  gtk_gesture_single_set_button(
+      GTK_GESTURE_SINGLE(gesture), GDK_BUTTON_PRIMARY);
+  g_signal_connect(
+      gesture,
+      "released",
+      G_CALLBACK(+[](GtkGestureClick* gesture,
+                     int /*nPress*/,
+                     double /*x*/,
+                     double /*y*/,
+                     gpointer /*data*/) {
+        gtk_gesture_set_state(GTK_GESTURE(gesture), GTK_EVENT_SEQUENCE_CLAIMED);
+      }),
+      nullptr);
+  // The widget owns it.
+  gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(gesture));
+  state->clickGesture = GTK_GESTURE(gesture);
+}
+
 namespace {
 
 // Marks a widget that takes the keyboard focus only until it loses it.

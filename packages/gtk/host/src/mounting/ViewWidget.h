@@ -82,6 +82,14 @@ void setViewPointerEvents(
     RngtkView* view,
     facebook::react::PointerEventsMode pointerEvents);
 
+// Whether the view handles clicks (onClick), as Pressable's and the
+// touchables' do. Its presses of the primary button or a finger are then its
+// own, as a GtkButton's are: their release claims them, once GTK's widgets in
+// the view have had it, so the widgets around it don't count them too. A
+// header bar's window handle then takes no two quick clicks for a double
+// click, which would maximize the window and lose the second.
+void setViewHandlesClicks(RngtkView* view, bool handlesClicks);
+
 // What a view calls when it takes the keyboard focus, when it loses it, and
 // when Enter or Space activates it while it has it.
 struct ViewFocusHandlers {
