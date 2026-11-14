@@ -15,7 +15,7 @@ export type ErrorCode = "invalid-request" | "busy" | "not-running" | "app-exited
 
 export type Empty = Record<symbol, never>;
 
-export type LaunchParams = { argv: Array<string>, env: { [key in string]: string }, cwd?: string, window: WindowMode, output: OutputSize, settings?: Settings, accessibility?: boolean, timeoutMs?: number, };
+export type LaunchParams = { argv: Array<string>, env: { [key in string]: string }, cwd?: string, window: WindowMode, output: OutputSize, settings?: Settings, inherit?: Array<string>, accessibility?: boolean, timeoutMs?: number, };
 
 export type Settings = { textScale?: number, colorScheme?: ColorScheme, animations?: boolean, reducedMotion?: boolean, languages?: string, };
 
@@ -126,7 +126,7 @@ export type Exited = { code: number | null, signal: number | null, killed: boole
 
 export type LogsParams = { from: number, };
 
-export type LogText = { text: string, end: number, };
+export type LogText = { text: string, start: number, end: number, };
 
 export type WaitLogParams = { text: string, from: number, timeoutMs?: number, };
 

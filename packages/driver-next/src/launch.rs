@@ -305,6 +305,11 @@ impl Driver {
             .into_iter()
             .map(|(name, value)| (name.into(), value))
             .collect();
+        for name in params.inherit.iter().flatten() {
+            if let Some(value) = std::env::var_os(name) {
+                env.push((name.into(), value));
+            }
+        }
         env.extend(
             params
                 .env

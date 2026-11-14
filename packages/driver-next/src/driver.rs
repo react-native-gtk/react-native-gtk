@@ -77,7 +77,7 @@ pub struct Driver {
 struct LogWait {
     id: u64,
     text: String,
-    from: usize,
+    from: u64,
     reply: Responder<LogFound>,
     timer: RegistrationToken,
 }
@@ -593,9 +593,7 @@ impl Driver {
             if let Some(end) = self.log.find(&wait.text, wait.from) {
                 let wait = self.log_waits.remove(index);
                 self.handle.remove(wait.timer);
-                wait.reply.ok(&LogFound {
-                    end: u32::try_from(end).unwrap_or(u32::MAX),
-                });
+                wait.reply.ok(&LogFound { end });
             } else {
                 index += 1;
             }
@@ -790,19 +788,18 @@ impl Handler for Driver {
     }
 
     fn logs(&mut self, params: LogsParams, reply: Responder<LogText>) {
-        let from = usize::try_from(params.from).unwrap_or(usize::MAX);
+        let (text, start) = self.log.text_from(params.from);
         reply.ok(&LogText {
-            text: self.log.text_from(from),
-            end: u32::try_from(self.log.len()).unwrap_or(u32::MAX),
+            text,
+            start,
+            end: self.log.end(),
         });
     }
 
     fn wait_log(&mut self, params: WaitLogParams, reply: Responder<LogFound>) {
-        let from = usize::try_from(params.from).unwrap_or(usize::MAX);
+        let from = params.from;
         if let Some(end) = self.log.find(&params.text, from) {
-            reply.ok(&LogFound {
-                end: u32::try_from(end).unwrap_or(u32::MAX),
-            });
+            reply.ok(&LogFound { end });
             return;
         }
         if self.launch.is_none() {

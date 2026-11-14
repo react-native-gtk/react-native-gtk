@@ -337,3 +337,52 @@ fn a_killed_driver_leaves_no_app_running() {
     }
     panic!("the app outlived the driver");
 }
+
+#[test]
+fn a_session_answers_each_connection_on_its_socket_until_shutdown() {
+    use std::os::unix::net::UnixStream;
+    let dir = std::env::temp_dir().join(format!("rngtk-driver-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let socket = dir.join("session.socket");
+    let mut session = Command::new(env!("CARGO_BIN_EXE_rngtk-driver"))
+        .args(["serve", "--socket"])
+        .arg(&socket)
+        .spawn()
+        .unwrap();
+    let connect = || {
+        for _ in 0..200 {
+            if let Ok(stream) = UnixStream::connect(&socket) {
+                return stream;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        panic!("the session did not listen");
+    };
+    // Each connection is a command of its own, with its requests.
+    for id in 1..=2 {
+        let mut stream = connect();
+        writeln!(
+            stream,
+            r#"{{"id": {id}, "method": "hello", "params": {{}}}}"#
+        )
+        .unwrap();
+        let mut reply = String::new();
+        BufReader::new(&stream).read_line(&mut reply).unwrap();
+        assert!(
+            reply.starts_with(&format!(r#"{{"id":{id},"result":{{"#)),
+            "{reply}"
+        );
+    }
+    let mut stream = connect();
+    writeln!(
+        stream,
+        r#"{{"id": 3, "method": "shutdown", "params": {{}}}}"#
+    )
+    .unwrap();
+    let mut reply = String::new();
+    BufReader::new(&stream).read_line(&mut reply).unwrap();
+    assert_eq!(reply, "{\"id\":3,\"result\":{}}\n");
+    assert!(session.wait().unwrap().success());
+    assert!(!socket.exists(), "the socket outlived the session");
+    let _ = std::fs::remove_dir_all(&dir);
+}

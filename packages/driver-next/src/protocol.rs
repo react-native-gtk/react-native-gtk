@@ -128,8 +128,10 @@ pub struct Empty {}
 /// The app runs with the desktop's environment (desktop.rs): a home of its
 /// own, GTK's settings from `settings` alone, GNOME's fonts alone, GTK's
 /// Vulkan renderer on Mesa's software driver; then `env`, which may change
-/// it, as `PATH` is the caller's to give; then the compositor's
-/// `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR`.
+/// it, as `PATH` is the caller's to give, and the variables of the driver's
+/// own environment `inherit` names, as a session in an app's sandbox gives it
+/// the sandbox's `PATH`; then the compositor's `WAYLAND_DISPLAY` and
+/// `XDG_RUNTIME_DIR`.
 ///
 /// With `accessibility`, the app runs on an accessibility bus of its own,
 /// with AT-SPI's registry, as on a desktop with a screen reader:
@@ -148,6 +150,9 @@ pub struct LaunchParams {
     #[serde(default)]
     #[cfg_attr(test, ts(optional))]
     pub settings: Option<Settings>,
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub inherit: Option<Vec<String>>,
     #[serde(default)]
     #[cfg_attr(test, ts(optional))]
     pub accessibility: Option<bool>,
@@ -619,13 +624,13 @@ pub struct Exited {
     pub errors: Vec<String>,
 }
 
-/// `logs`' parameters: where in the app's log to start, in bytes, as a
-/// previous `logs` ended.
+/// `logs`' parameters: where in the app's log to start, in bytes from its
+/// start, as a previous `logs` ended.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct LogsParams {
-    pub from: u32,
+    pub from: u64,
 }
 
 /// `waitLog`'s parameters: the text to wait for, from where in the app's
@@ -636,7 +641,7 @@ pub struct LogsParams {
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct WaitLogParams {
     pub text: String,
-    pub from: u32,
+    pub from: u64,
     #[serde(default)]
     #[cfg_attr(test, ts(optional))]
     pub timeout_ms: Option<u32>,
@@ -646,16 +651,18 @@ pub struct WaitLogParams {
 #[derive(Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct LogFound {
-    pub end: u32,
+    pub end: u64,
 }
 
 /// What the app logged, its standard output and error as they came, from
-/// where `logs` was asked to start, and where it ends.
+/// `start`, where `logs` was asked to start unless what was there has gone,
+/// as the driver keeps the last 16 MiB or so, to `end`.
 #[derive(Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct LogText {
     pub text: String,
-    pub end: u32,
+    pub start: u64,
+    pub end: u64,
 }
 
 /// `hello`'s result: the protocol's version, the driver's, and the methods
