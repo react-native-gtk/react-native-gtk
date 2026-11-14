@@ -1,9 +1,9 @@
 // The driver's protocol (src/protocol.rs), which `cargo test` writes.
 // Don't edit it: run `UPDATE_PROTOCOL=1 cargo test` once the Rust changes.
 
-export type Request = { id: number, } & ({ "method": "hello", "params": Empty } | { "method": "subscribe", "params": SubscribeParams } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": Empty } | { "method": "window", "params": WindowParams } | { "method": "windows", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "shutdown", "params": Empty });
+export type Request = { id: number, } & ({ "method": "hello", "params": Empty } | { "method": "subscribe", "params": SubscribeParams } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": Empty } | { "method": "window", "params": WindowParams } | { "method": "windows", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "waitLog", "params": WaitLogParams } | { "method": "shutdown", "params": Empty });
 
-export type Call = { "method": "hello", "params": Empty } | { "method": "subscribe", "params": SubscribeParams } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": Empty } | { "method": "window", "params": WindowParams } | { "method": "windows", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "shutdown", "params": Empty };
+export type Call = { "method": "hello", "params": Empty } | { "method": "subscribe", "params": SubscribeParams } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": Empty } | { "method": "window", "params": WindowParams } | { "method": "windows", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "waitLog", "params": WaitLogParams } | { "method": "shutdown", "params": Empty };
 
 export type Reply = { id: number | null, } & ({ "result": unknown } | { "error": Error });
 
@@ -11,11 +11,15 @@ export type Outcome = { "result": unknown } | { "error": Error };
 
 export type Error = { code: ErrorCode, message: string, };
 
-export type ErrorCode = "invalid-request" | "busy" | "not-running" | "app-exited" | "timeout" | "no-window" | "invalid-action" | "unsupported-surface" | "accessibility" | "io" | "internal";
+export type ErrorCode = "invalid-request" | "busy" | "not-running" | "app-exited" | "timeout" | "no-window" | "invalid-action" | "unsupported-surface" | "desktop" | "accessibility" | "io" | "internal";
 
 export type Empty = Record<symbol, never>;
 
-export type LaunchParams = { argv: Array<string>, env: { [key in string]: string }, cwd?: string, window: WindowMode, output: OutputSize, accessibility?: boolean, timeoutMs?: number, };
+export type LaunchParams = { argv: Array<string>, env: { [key in string]: string }, cwd?: string, window: WindowMode, output: OutputSize, settings?: Settings, accessibility?: boolean, timeoutMs?: number, };
+
+export type Settings = { textScale?: number, colorScheme?: ColorScheme, animations?: boolean, reducedMotion?: boolean, languages?: string, };
+
+export type ColorScheme = "light" | "dark";
 
 export type WindowMode = "fullscreen" | "windowed";
 
@@ -27,7 +31,7 @@ export type WindowId = `w${number}`;
 
 export type SettleParams = { timeoutMs?: number, };
 
-export type Settlement = { settled: boolean, exact: boolean, pending: Array<Pending>, };
+export type Settlement = { settled: boolean, exact: boolean, pending: Array<Pending>, errors: Array<string>, };
 
 export type Pending = "configure" | "animation" | "javascript" | "timer" | "mounting" | "images" | "network";
 
@@ -118,11 +122,15 @@ export type Cursor = { name: string | null, };
 
 export type CloseParams = { timeoutMs?: number, };
 
-export type Exited = { code: number | null, signal: number | null, killed: boolean, };
+export type Exited = { code: number | null, signal: number | null, killed: boolean, errors: Array<string>, };
 
 export type LogsParams = { from: number, };
 
 export type LogText = { text: string, end: number, };
+
+export type WaitLogParams = { text: string, from: number, timeoutMs?: number, };
+
+export type LogFound = { end: number, };
 
 export type Hello = { protocol: number, driver: string, methods: Array<string>, };
 
@@ -148,5 +156,6 @@ export type Methods = {
   windows: {params: SettleParams; result: Windows};
   close: {params: CloseParams; result: Exited};
   logs: {params: LogsParams; result: LogText};
+  waitLog: {params: WaitLogParams; result: LogFound};
   shutdown: {params: Empty; result: Empty};
 };

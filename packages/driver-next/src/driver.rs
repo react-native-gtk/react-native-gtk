@@ -6,7 +6,8 @@
 //! run one after the other, in the order they came, as a person acts and
 //! then looks: an `act` that waits, for time, for a gesture's next point or
 //! for the keyboard's focus to move, holds back those after it. `hello`,
-//! `subscribe`, `logs` and `shutdown` answer at once.
+//! `subscribe`, `logs` and `shutdown` answer at once, and `waitLog` once the
+//! app logs what it waits for, while the others go on.
 //!
 //! It also sends the notifications a client subscribed to.
 
@@ -26,12 +27,13 @@ use crate::compositor::{self, Area, CaptureError, Compositor};
 use crate::desktop::Desktop;
 use crate::gestures::{self, Timed};
 use crate::launch::{Launch, Starting};
+use crate::log::Log;
 use crate::protocol::{
     self, ActParams, Action, CloseParams, Cursor, Empty, ErrorCode, EventName, Exited, Handler,
-    Hello, LaunchParams, Launched, LogText, LogsParams, Notification, NotificationSink, Responder,
-    Screenshot, ScreenshotArea, ScreenshotParams, SettleParams, Settlement, Space, SubscribeParams,
-    Tree, TreeFormat, TreeParams, WindowGeometry, WindowId, WindowInfo, WindowParams,
-    WindowUnmapped, Windows,
+    Hello, LaunchParams, Launched, LogFound, LogText, LogsParams, Notification, NotificationSink,
+    Responder, Screenshot, ScreenshotArea, ScreenshotParams, SettleParams, Settlement, Space,
+    SubscribeParams, Tree, TreeFormat, TreeParams, WaitLogParams, WindowGeometry, WindowId,
+    WindowInfo, WindowParams, WindowUnmapped, Windows,
 };
 use crate::settle::Settling;
 
@@ -39,6 +41,8 @@ use crate::settle::Settling;
 const FOCUS_MOVE_TIMEOUT: Duration = Duration::from_secs(20);
 /// How long `close` waits for the app to exit, unless it says.
 const CLOSE_TIMEOUT: Duration = Duration::from_secs(10);
+/// How long `waitLog` waits, unless it says.
+const WAIT_LOG_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// The driver, which answers the requests.
 pub struct Driver {
@@ -52,7 +56,10 @@ pub struct Driver {
     notify: NotificationSink,
     subscribed: BTreeSet<EventName>,
     /// The last launch's app's log, which outlives its launch.
-    pub(crate) log: Vec<u8>,
+    pub(crate) log: Log,
+    /// The `waitLog`s waiting, each with the timer that ends it, by id.
+    log_waits: Vec<LogWait>,
+    next_log_wait: u64,
     /// How many launches there were, which names their sockets.
     pub(crate) launches: u32,
     /// The requests that run in order, the first running.
@@ -64,6 +71,15 @@ pub struct Driver {
     /// How the last settling ended, for the first request, which settles
     /// before it runs.
     settled: Option<Settlement>,
+}
+
+/// A `waitLog` waiting for its text.
+struct LogWait {
+    id: u64,
+    text: String,
+    from: usize,
+    reply: Responder<LogFound>,
+    timer: RegistrationToken,
 }
 
 /// A request that runs in order.
@@ -123,7 +139,9 @@ impl Driver {
             starting: None,
             notify,
             subscribed: BTreeSet::new(),
-            log: Vec::new(),
+            log: Log::default(),
+            log_waits: Vec::new(),
+            next_log_wait: 0,
             launches: 0,
             queue: VecDeque::new(),
             waiting: None,
@@ -171,7 +189,11 @@ impl Driver {
                     return;
                 }
             }
-            let settled = self.settled.take();
+            // With what the app logged as errors until now.
+            let settled = self.settled.take().map(|mut settled| {
+                settled.errors = self.log.take_errors(false);
+                settled
+            });
             match request {
                 Ordered::Act {
                     mut steps,
@@ -562,6 +584,37 @@ impl Driver {
     }
 }
 
+impl Driver {
+    /// Answers the `waitLog`s whose text the app has logged.
+    pub(crate) fn check_log_waits(&mut self) {
+        let mut index = 0;
+        while index < self.log_waits.len() {
+            let wait = &self.log_waits[index];
+            if let Some(end) = self.log.find(&wait.text, wait.from) {
+                let wait = self.log_waits.remove(index);
+                self.handle.remove(wait.timer);
+                wait.reply.ok(&LogFound {
+                    end: u32::try_from(end).unwrap_or(u32::MAX),
+                });
+            } else {
+                index += 1;
+            }
+        }
+    }
+
+    /// Fails the `waitLog`s waiting, as the app has gone without logging
+    /// their text.
+    pub(crate) fn fail_log_waits(&mut self) {
+        for wait in self.log_waits.drain(..) {
+            self.handle.remove(wait.timer);
+            wait.reply.fail(
+                ErrorCode::AppExited,
+                format!("the app exited without logging \"{}\"", wait.text),
+            );
+        }
+    }
+}
+
 /// Replies to `tree` with the tree in the format asked for, or saves it to
 /// the file asked for.
 fn answer_tree(
@@ -737,13 +790,59 @@ impl Handler for Driver {
     }
 
     fn logs(&mut self, params: LogsParams, reply: Responder<LogText>) {
-        let from = usize::try_from(params.from)
-            .unwrap_or(usize::MAX)
-            .min(self.log.len());
+        let from = usize::try_from(params.from).unwrap_or(usize::MAX);
         reply.ok(&LogText {
-            text: String::from_utf8_lossy(&self.log[from..]).into_owned(),
+            text: self.log.text_from(from),
             end: u32::try_from(self.log.len()).unwrap_or(u32::MAX),
         });
+    }
+
+    fn wait_log(&mut self, params: WaitLogParams, reply: Responder<LogFound>) {
+        let from = usize::try_from(params.from).unwrap_or(usize::MAX);
+        if let Some(end) = self.log.find(&params.text, from) {
+            reply.ok(&LogFound {
+                end: u32::try_from(end).unwrap_or(u32::MAX),
+            });
+            return;
+        }
+        if self.launch.is_none() {
+            reply.fail(
+                ErrorCode::NotRunning,
+                format!("no app runs, and its log has no \"{}\"", params.text),
+            );
+            return;
+        }
+        let timeout = params
+            .timeout_ms
+            .map_or(WAIT_LOG_TIMEOUT, |ms| Duration::from_millis(u64::from(ms)));
+        let id = self.next_log_wait;
+        self.next_log_wait += 1;
+        let timer =
+            self.handle
+                .insert_source(Timer::from_duration(timeout), move |_, (), driver| {
+                    if let Some(index) = driver.log_waits.iter().position(|wait| wait.id == id) {
+                        let wait = driver.log_waits.remove(index);
+                        wait.reply.fail(
+                            ErrorCode::Timeout,
+                            format!(
+                                "the app did not log \"{}\" in {} seconds",
+                                wait.text,
+                                timeout.as_secs_f32()
+                            ),
+                        );
+                    }
+                    TimeoutAction::Drop
+                });
+        match timer {
+            Ok(timer) => self.log_waits.push(LogWait {
+                id,
+                text: params.text,
+                from,
+                reply,
+                timer,
+            }),
+            Err(error) => reply.fail(ErrorCode::Internal, error.error.to_string()),
+        }
     }
 
     fn shutdown(&mut self, _params: Empty, reply: Responder<Empty>) {

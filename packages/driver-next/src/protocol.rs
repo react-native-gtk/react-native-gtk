@@ -92,6 +92,9 @@ pub enum ErrorCode {
     /// A surface of the app shows in a way screenshots don't composite, such
     /// as scaled or turned.
     UnsupportedSurface,
+    /// The desktop lacks what apps need, such as their fonts or Mesa's
+    /// software Vulkan driver, or can't be made.
+    Desktop,
     /// The app's accessibility tree can't be read: it was launched without
     /// `accessibility`, its accessibility bus didn't start or has gone, or
     /// the app isn't on it.
@@ -117,11 +120,16 @@ impl Error {
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Empty {}
 
-/// `launch`'s parameters: the app's command, the environment it runs with
-/// (only this, and the compositor's `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR`),
-/// where it runs, how its windows show, the output's size, whether its
-/// accessibility tree is to be read, and how long its window may take to
-/// show, 20 seconds unless given.
+/// `launch`'s parameters: the app's command, its environment, where it
+/// runs, how its windows show, the output's size, the desktop's settings,
+/// whether its accessibility tree is to be read, and how long its window may
+/// take to show, 20 seconds unless given.
+///
+/// The app runs with the desktop's environment (desktop.rs): a home of its
+/// own, GTK's settings from `settings` alone, GNOME's fonts alone, GTK's
+/// Vulkan renderer on Mesa's software driver; then `env`, which may change
+/// it, as `PATH` is the caller's to give; then the compositor's
+/// `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR`.
 ///
 /// With `accessibility`, the app runs on an accessibility bus of its own,
 /// with AT-SPI's registry, as on a desktop with a screen reader:
@@ -139,10 +147,47 @@ pub struct LaunchParams {
     pub output: OutputSize,
     #[serde(default)]
     #[cfg_attr(test, ts(optional))]
+    pub settings: Option<Settings>,
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
     pub accessibility: Option<bool>,
     #[serde(default)]
     #[cfg_attr(test, ts(optional))]
     pub timeout_ms: Option<u32>,
+}
+
+/// The desktop's settings, as a person sets them in GNOME's settings: how
+/// much larger text is, 1.25 for Large Text, 1 unless given; the color
+/// scheme, light unless given; whether animations are on and motion is
+/// reduced, neither unless given, as animations draw differently each run;
+/// and the person's languages, as `LANGUAGE` lists them, `de:fr`.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct Settings {
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub text_scale: Option<f64>,
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub color_scheme: Option<ColorScheme>,
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub animations: Option<bool>,
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub reduced_motion: Option<bool>,
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub languages: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum ColorScheme {
+    Light,
+    Dark,
 }
 
 /// How the app's windows show.
@@ -218,13 +263,16 @@ pub struct SettleParams {
 /// the result, with nothing moving. `exact` says whether the app said so
 /// itself, as a development build of a React Native GTK app does, or the
 /// compositor only saw nothing change, as for any other app. When it didn't
-/// settle in time, `pending` says what it still waited for.
+/// settle in time, `pending` says what it still waited for. `errors` are the
+/// errors the app logged since the last reply that said them: JavaScript's,
+/// and GTK's and `GLib`'s criticals and warnings, a line each.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Settlement {
     pub settled: bool,
     pub exact: bool,
     pub pending: Vec<Pending>,
+    pub errors: Vec<String>,
 }
 
 /// What an app that hasn't settled still waits for.
@@ -556,15 +604,17 @@ pub struct CloseParams {
     pub timeout_ms: Option<u32>,
 }
 
-/// How the app exited: its exit code, or the signal that ended it, and
-/// whether the driver killed it, as it was still running when `close`'s time
-/// was up, as an app whose dialog keeps its window open is.
-#[derive(Debug, Serialize)]
+/// How the app exited: its exit code, or the signal that ended it, whether
+/// the driver killed it, as it was still running when `close`'s time was
+/// up, as an app whose dialog keeps its window open is, and the errors it
+/// logged since the last reply that said them, as `Settlement` says them.
+#[derive(Debug, Clone, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Exited {
     pub code: Option<i32>,
     pub signal: Option<i32>,
     pub killed: bool,
+    pub errors: Vec<String>,
 }
 
 /// `logs`' parameters: where in the app's log to start, in bytes, as a
@@ -574,6 +624,27 @@ pub struct Exited {
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct LogsParams {
     pub from: u32,
+}
+
+/// `waitLog`'s parameters: the text to wait for, from where in the app's
+/// log, in bytes, as `waitLog` or `logs` replied, and how long to wait, 30
+/// seconds unless given.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct WaitLogParams {
+    pub text: String,
+    pub from: u32,
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub timeout_ms: Option<u32>,
+}
+
+/// Where in the app's log the text `waitLog` waited for ends.
+#[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct LogFound {
+    pub end: u32,
 }
 
 /// What the app logged, its standard output and error as they came, from
@@ -797,6 +868,9 @@ methods! {
     "close" close => Close(CloseParams) -> Exited;
     /// What the app logged, from a point of its log on.
     "logs" logs => Logs(LogsParams) -> LogText;
+    /// Waits until the app logs a text, from a point of its log on, while
+    /// the requests that act and look go on.
+    "waitLog" wait_log => WaitLog(WaitLogParams) -> LogFound;
     /// Stops the app, if it runs, and the driver, once it has replied.
     "shutdown" shutdown => Shutdown(Empty) -> Empty;
 }
@@ -853,6 +927,8 @@ mod tests {
             ErrorCode::decl(&cfg),
             Empty::decl(&cfg),
             LaunchParams::decl(&cfg),
+            Settings::decl(&cfg),
+            ColorScheme::decl(&cfg),
             WindowMode::decl(&cfg),
             OutputSize::decl(&cfg),
             Launched::decl(&cfg),
@@ -892,6 +968,8 @@ mod tests {
             Exited::decl(&cfg),
             LogsParams::decl(&cfg),
             LogText::decl(&cfg),
+            WaitLogParams::decl(&cfg),
+            LogFound::decl(&cfg),
             Hello::decl(&cfg),
             SubscribeParams::decl(&cfg),
             EventName::decl(&cfg),
@@ -972,6 +1050,10 @@ mod tests {
         }
 
         fn logs(&mut self, _params: LogsParams, reply: Responder<LogText>) {
+            reply.fail(ErrorCode::Internal, "not recorded");
+        }
+
+        fn wait_log(&mut self, _params: WaitLogParams, reply: Responder<LogFound>) {
             reply.fail(ErrorCode::Internal, "not recorded");
         }
 

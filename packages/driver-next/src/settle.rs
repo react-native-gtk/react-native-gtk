@@ -17,7 +17,7 @@
 //! animations included, commits at each refresh.
 //!
 //! Settling waits for all that, or until its time is up, when it says what
-//! it still waited for. Network requests in flight are said, never waited
+//! it still waited for. The driver adds the errors the app logged. Network requests in flight are said, never waited
 //! for.
 
 use std::time::Duration;
@@ -70,6 +70,7 @@ impl Driver {
                 settled: false,
                 exact: false,
                 pending: Vec::new(),
+                errors: Vec::new(),
             });
         };
         let compositor = &mut launch.compositor;
@@ -151,6 +152,7 @@ impl Driver {
                 settled,
                 exact,
                 pending,
+                errors: Vec::new(),
             });
         }
         // The app's answer and a configure's acknowledgment come as changes
@@ -180,6 +182,7 @@ impl Driver {
                     settled: false,
                     exact,
                     pending,
+                    errors: Vec::new(),
                 })
             }
         }

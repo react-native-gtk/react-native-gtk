@@ -229,3 +229,111 @@ fn a_tree_fails_when_no_app_runs() {
     );
     assert!(child.wait().unwrap().success());
 }
+
+/// Writes a line of input without reading a reply.
+fn send(child: &mut Child, line: &str) {
+    writeln!(child.stdin.as_mut().unwrap(), "{line}").unwrap();
+}
+
+/// Reads the next line of output.
+fn read(stdout: &mut BufReader<ChildStdout>) -> serde_json::Value {
+    let mut line = String::new();
+    stdout.read_line(&mut line).unwrap();
+    serde_json::from_str(&line).unwrap()
+}
+
+#[test]
+fn an_app_runs_on_the_desktop_with_its_settings_and_the_callers_environment() {
+    let (mut child, mut stdout) = serve();
+    let script = "echo \"$GTK_A11Y $LANGUAGE $FOO\"; test -d \"$HOME\" && echo home; \
+                  grep -e dpi -e scheme \"$XDG_CONFIG_HOME/gtk-4.0/settings.ini\"";
+    let mut launch: serde_json::Value =
+        serde_json::from_str(&launch_shell(1, script, 20_000)).unwrap();
+    launch["params"]["env"]["FOO"] = "bar".into();
+    launch["params"]["settings"] =
+        serde_json::json!({"textScale": 1.5, "colorScheme": "dark", "languages": "de:fr"});
+    let reply = request(&mut child, &mut stdout, &launch.to_string());
+    let (code, message) = error_of(&reply);
+    assert_eq!(code, "app-exited");
+    assert!(
+        message.ends_with(
+            "Its log ends:\nnone de:fr bar\nhome\ngtk-xft-dpi=147456\ngtk-interface-color-scheme=dark"
+        ),
+        "{message}"
+    );
+    request(
+        &mut child,
+        &mut stdout,
+        r#"{"id": 2, "method": "shutdown", "params": {}}"#,
+    );
+    assert!(child.wait().unwrap().success());
+}
+
+#[test]
+fn wait_log_answers_once_the_app_logs_while_the_launch_waits() {
+    let (mut child, mut stdout) = serve();
+    send(
+        &mut child,
+        &launch_shell(1, "echo starting; sleep 0.3; echo ready; sleep 5", 2_000),
+    );
+    send(
+        &mut child,
+        r#"{"id": 2, "method": "waitLog", "params": {"text": "ready", "from": 0}}"#,
+    );
+    let found = read(&mut stdout);
+    assert_eq!(found["id"], 2);
+    assert_eq!(found["result"]["end"], "starting\nready".len());
+    // Not again after where it was found: the launch fails first, and the
+    // wait with it.
+    send(
+        &mut child,
+        r#"{"id": 3, "method": "waitLog", "params": {"text": "ready", "from": 14}}"#,
+    );
+    let launch = read(&mut stdout);
+    assert_eq!(launch["id"], 1);
+    assert_eq!(launch["error"]["code"], "timeout");
+    let wait = read(&mut stdout);
+    assert_eq!(wait["id"], 3);
+    assert_eq!(wait["error"]["code"], "app-exited");
+    request(
+        &mut child,
+        &mut stdout,
+        r#"{"id": 4, "method": "shutdown", "params": {}}"#,
+    );
+    assert!(child.wait().unwrap().success());
+}
+
+#[test]
+fn a_killed_driver_leaves_no_app_running() {
+    let (mut child, mut stdout) = serve();
+    send(
+        &mut child,
+        &launch_shell(1, "echo \"$$\"; exec sleep 30", 20_000),
+    );
+    let reply = request(
+        &mut child,
+        &mut stdout,
+        r#"{"id": 2, "method": "waitLog", "params": {"text": "\n", "from": 0}}"#,
+    );
+    assert!(reply.contains("\"result\""), "{reply}");
+    let logs = request(
+        &mut child,
+        &mut stdout,
+        r#"{"id": 3, "method": "logs", "params": {"from": 0}}"#,
+    );
+    let logs: serde_json::Value = serde_json::from_str(&logs).unwrap();
+    let pid = logs["result"]["text"].as_str().unwrap().trim().to_owned();
+    let app = std::path::PathBuf::from(format!("/proc/{pid}"));
+    assert!(app.exists());
+    child.kill().unwrap();
+    child.wait().unwrap();
+    for _ in 0..100 {
+        // Gone, or a zombie that init reaps.
+        let state = std::fs::read_to_string(app.join("stat")).unwrap_or_default();
+        if state.is_empty() || state.contains(") Z ") {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    panic!("the app outlived the driver");
+}

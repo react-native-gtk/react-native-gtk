@@ -1,7 +1,8 @@
 //! A launch's accessibility bus, as at-spi-bus-launcher starts a desktop's:
 //! D-Bus's daemon, with a bus of the accessibility type, and AT-SPI's
 //! registry on it, which GTK registers the app with as it starts. The
-//! daemons are killed once the launch drops them.
+//! daemons are killed once the launch drops them, or the accessibility
+//! thread ends (child.rs).
 
 use std::io::{self, BufRead, BufReader};
 use std::path::Path;
@@ -42,6 +43,7 @@ fn spawn(daemons: &SharedDaemons, command: &mut Command) -> io::Result<Option<Ch
     if daemons.stopped {
         return Err(io::Error::other("the launch has ended"));
     }
+    crate::child::dies_with_driver(command);
     let mut child = command.spawn().map_err(|error| {
         if error.kind() == io::ErrorKind::NotFound {
             io::Error::new(error.kind(), INSTALL_HINT)

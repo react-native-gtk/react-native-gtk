@@ -1,9 +1,9 @@
 //! The app the driver runs: started in a process group of its own, so it and
-//! what it starts go together, with its standard output and error on one
+//! what it starts go together, and killed if the driver dies (child.rs), with its standard output and error on one
 //! pipe, so its log keeps their order, read on a thread of its own. Its log
 //! and its exit come to the event loop as events.
 
-use std::collections::BTreeMap;
+use std::ffi::OsString;
 use std::fs::File;
 use std::io::{self, Read};
 use std::os::unix::process::CommandExt;
@@ -29,11 +29,11 @@ pub enum AppEvent {
     Exited(ExitStatus),
 }
 
-/// How the app starts: its command, the environment it runs with, alone, and
-/// where it runs.
+/// How the app starts: its command, the environment it runs with, alone, a
+/// variable given twice taking its last value, and where it runs.
 pub struct AppCommand<'a> {
     pub argv: &'a [String],
-    pub env: &'a BTreeMap<String, String>,
+    pub env: &'a [(OsString, OsString)],
     pub cwd: Option<&'a Path>,
 }
 
@@ -43,17 +43,12 @@ pub struct App {
 }
 
 impl App {
-    /// Starts the app, with `extra_env` added to its environment, and sends
-    /// what it does to `events`.
+    /// Starts the app, and sends what it does to `events`.
     ///
     /// # Errors
     ///
     /// If it couldn't start.
-    pub fn spawn(
-        command: &AppCommand<'_>,
-        extra_env: &[(&str, &std::ffi::OsStr)],
-        events: Sender<AppEvent>,
-    ) -> io::Result<Self> {
+    pub fn spawn(command: &AppCommand<'_>, events: Sender<AppEvent>) -> io::Result<Self> {
         let [program, args @ ..] = command.argv else {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -65,14 +60,12 @@ impl App {
         process
             .args(args)
             .env_clear()
-            .envs(command.env)
+            .envs(command.env.iter().map(|(name, value)| (name, value)))
             .stdin(Stdio::null())
             .stdout(Stdio::from(writer.try_clone()?))
             .stderr(Stdio::from(writer))
             .process_group(0);
-        for (name, value) in extra_env {
-            process.env(name, value);
-        }
+        crate::child::dies_with_driver(&mut process);
         if let Some(cwd) = command.cwd {
             process.current_dir(cwd);
         }

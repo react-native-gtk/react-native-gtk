@@ -5,7 +5,7 @@
 //! bus runs (accessibility/).
 
 use std::cell::RefCell;
-use std::ffi::OsStr;
+use std::ffi::OsString;
 use std::io;
 use std::os::unix::net::UnixListener;
 use std::os::unix::process::ExitStatusExt;
@@ -64,6 +64,8 @@ pub struct Launch {
     pub keys: Keys,
     pub app: App,
     socket: PathBuf,
+    /// The launch's own directory, with the app's home and configuration.
+    dir: PathBuf,
     /// The `launch` request, until the app's window shows.
     pub pending: Option<Responder<Launched>>,
     /// The `close` request, once the app's windows are asked to close.
@@ -221,24 +223,31 @@ impl Driver {
             }
         };
 
+        let dir = self
+            .desktop
+            .runtime_dir()
+            .join(format!("launch-{}", self.launches));
+        let env = match self.app_env(&dir, params, socket_name, bus.as_ref()) {
+            Ok(env) => env,
+            Err(error) => {
+                let _ = std::fs::remove_file(&socket);
+                let _ = std::fs::remove_dir_all(&dir);
+                reply.fail(ErrorCode::Desktop, error);
+                self.abandon_bus(bus);
+                return;
+            }
+        };
         let (events, app_events) = channel::channel();
         let command = AppCommand {
             argv: &params.argv,
-            env: &params.env,
+            env: &env,
             cwd: params.cwd.as_deref().map(Path::new),
         };
-        let mut extra_env: Vec<(&str, &OsStr)> = vec![
-            ("XDG_RUNTIME_DIR", self.desktop.runtime_dir().as_os_str()),
-            ("WAYLAND_DISPLAY", OsStr::new(&socket_name)),
-        ];
-        if let Some(bus) = &bus {
-            extra_env.push(("GTK_A11Y", OsStr::new("atspi")));
-            extra_env.push(("AT_SPI_BUS_ADDRESS", OsStr::new(&bus.address)));
-        }
-        let app = match App::spawn(&command, &extra_env, events) {
+        let app = match App::spawn(&command, events) {
             Ok(app) => app,
             Err(error) => {
                 let _ = std::fs::remove_file(&socket);
+                let _ = std::fs::remove_dir_all(&dir);
                 reply.fail(
                     ErrorCode::AppExited,
                     format!("the app could not start: {error}"),
@@ -256,6 +265,7 @@ impl Driver {
             keys,
             app,
             socket,
+            dir,
             pending: Some(reply),
             closing: None,
             killed: false,
@@ -276,6 +286,38 @@ impl Driver {
                 &format!("the launch could not be watched: {error}"),
             );
         }
+    }
+
+    /// The environment the app runs with, in `dir`: the desktop's, then the
+    /// caller's, then what the compositor, listening on `socket_name`, and
+    /// the accessibility bus, if it has one, say.
+    fn app_env(
+        &mut self,
+        dir: &Path,
+        params: &LaunchParams,
+        socket_name: String,
+        bus: Option<&Bus>,
+    ) -> Result<Vec<(OsString, OsString)>, String> {
+        let settings = params.settings.clone().unwrap_or_default();
+        let mut env: Vec<(OsString, OsString)> = self
+            .desktop
+            .environment(dir, &settings)?
+            .into_iter()
+            .map(|(name, value)| (name.into(), value))
+            .collect();
+        env.extend(
+            params
+                .env
+                .iter()
+                .map(|(name, value)| (name.into(), value.into())),
+        );
+        env.push(("XDG_RUNTIME_DIR".into(), self.desktop.runtime_dir().into()));
+        env.push(("WAYLAND_DISPLAY".into(), socket_name.into()));
+        if let Some(bus) = bus {
+            env.push(("GTK_A11Y".into(), "atspi".into()));
+            env.push(("AT_SPI_BUS_ADDRESS".into(), (&bus.address).into()));
+        }
+        Ok(env)
     }
 
     /// Stops the accessibility bus of a launch whose app didn't start.
@@ -411,7 +453,10 @@ impl Driver {
 
     fn on_app_event(&mut self, event: AppEvent) {
         match event {
-            AppEvent::Output(bytes) => self.log.extend_from_slice(&bytes),
+            AppEvent::Output(bytes) => {
+                self.log.append(&bytes);
+                self.check_log_waits();
+            }
             AppEvent::Exited(status) => {
                 let Some(launch) = &mut self.launch else {
                     return;
@@ -427,6 +472,7 @@ impl Driver {
                     code: status.code(),
                     signal: status.signal(),
                     killed: launch.killed,
+                    errors: self.log.take_errors(true),
                 };
                 if let Some(reply) = launch.closing.take() {
                     reply.ok(&exited);
@@ -474,9 +520,7 @@ impl Driver {
 
     /// The end of the app's log.
     pub(crate) fn log_tail(&self) -> String {
-        let log = String::from_utf8_lossy(&self.log);
-        let lines: Vec<&str> = log.trim_end().lines().collect();
-        lines[lines.len().saturating_sub(LOG_TAIL_LINES)..].join("\n")
+        self.log.tail(LOG_TAIL_LINES)
     }
 
     /// Kills the app, if it runs, and stops its compositor and its
@@ -498,6 +542,8 @@ impl Driver {
             self.handle.remove(token);
         }
         let _ = std::fs::remove_file(&launch.socket);
+        let _ = std::fs::remove_dir_all(&launch.dir);
+        self.fail_log_waits();
     }
 
     /// Sends the compositor's clients what it wrote to them.

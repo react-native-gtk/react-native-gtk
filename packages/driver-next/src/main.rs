@@ -6,12 +6,14 @@
 mod accessibility;
 mod actions;
 mod app;
+mod child;
 mod compositor;
 mod desktop;
 mod driver;
 mod gestures;
 mod keys;
 mod launch;
+mod log;
 mod png;
 mod protocol;
 mod server;
