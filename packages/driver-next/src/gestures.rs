@@ -1,14 +1,40 @@
 //! Gestures, made of the actions a device sends: a click is a move, a press
 //! and, a moment later, a release, a drag a press, moves and a release, a
-//! swipe a finger down, moved and lifted. Each comes out with the time it is meant for,
-//! from the gesture's start: a drag's and a swipe's moves one at each of the
-//! output's refreshes, on the line between their ends, so a gesture's speed
-//! is its own, however busy the machine that sends it.
+//! swipe a finger down, moved and lifted, a scroll the wheel's clicks one
+//! after the other. Each comes out with the time it is meant for, from the
+//! gesture's start: a drag's and a swipe's moves, and a scroll's clicks, one
+//! at each of the output's refreshes, a drag's on the line between its ends,
+//! so a gesture's speed is its own, however busy the machine that sends it.
 
 use std::time::Duration;
 
 use crate::compositor::REFRESH_PERIOD;
 use crate::protocol::{Action, MouseButton, Point};
+
+/// Moves the pointer to `point`, and turns the wheel there by `dx` and `dy`
+/// clicks, a click of each at each refresh, as a wheel sends each click as an
+/// event of its own.
+fn scroll(point: Point, dx: i32, dy: i32) -> Vec<Timed> {
+    let clicks = dx.unsigned_abs().max(dy.unsigned_abs());
+    let mut actions = vec![at(
+        Duration::ZERO,
+        Action::Move {
+            x: point.x,
+            y: point.y,
+        },
+    )];
+    actions.extend((0..clicks).map(|click| {
+        let step = |delta: i32| (click < delta.unsigned_abs()).then(|| delta.signum());
+        at(
+            REFRESH_PERIOD * click,
+            Action::Wheel {
+                dx: step(dx),
+                dy: step(dy),
+            },
+        )
+    }));
+    actions
+}
 
 /// How long a drag or a swipe takes, unless it says.
 const DEFAULT_DURATION: Duration = Duration::from_millis(300);
@@ -60,10 +86,7 @@ pub fn expand(action: &Action, finger: u32) -> Result<Option<Vec<Timed>>, String
             if dx.unwrap_or(0) == 0 && dy.unwrap_or(0) == 0 {
                 return Err("a scroll turns the wheel by at least one click".to_owned());
             }
-            vec![
-                at(Duration::ZERO, Action::Move { x: *x, y: *y }),
-                at(Duration::ZERO, Action::Wheel { dx: *dx, dy: *dy }),
-            ]
+            scroll(Point { x: *x, y: *y }, dx.unwrap_or(0), dy.unwrap_or(0))
         }
         Action::Tap { x, y } => vec![
             at(
@@ -292,6 +315,33 @@ mod tests {
             count: Some(0),
         };
         assert!(expand(&click, 0).is_err());
+    }
+
+    #[test]
+    fn a_scroll_turns_the_wheel_a_click_at_a_time() {
+        let scroll = Action::Scroll {
+            x: 4,
+            y: 5,
+            dx: Some(1),
+            dy: Some(-3),
+        };
+        let timed = expand(&scroll, 0).unwrap().unwrap();
+        assert!(matches!(timed[0].action, Action::Move { x: 4, y: 5 }));
+        let clicks: Vec<_> = timed[1..]
+            .iter()
+            .map(|timed| match timed.action {
+                Action::Wheel { dx, dy } => (timed.at, dx, dy),
+                _ => panic!("not a click: {:?}", timed.action),
+            })
+            .collect();
+        assert_eq!(
+            clicks,
+            [
+                (Duration::ZERO, Some(1), Some(-1)),
+                (REFRESH_PERIOD, None, Some(-1)),
+                (REFRESH_PERIOD * 2, None, Some(-1)),
+            ]
+        );
     }
 
     #[test]

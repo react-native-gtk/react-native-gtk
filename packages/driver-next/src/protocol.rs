@@ -504,7 +504,9 @@ pub enum Action {
         #[cfg_attr(test, ts(optional))]
         button: Option<MouseButton>,
     },
-    /// Moves the pointer to a point, and turns the wheel there.
+    /// Moves the pointer to a point, and turns the wheel there, a click at
+    /// each of the output's refreshes: down for a positive `dy`, right for a
+    /// positive `dx`.
     Scroll {
         x: i32,
         y: i32,
