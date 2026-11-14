@@ -29,6 +29,8 @@
 
 #include <gtk/gtk.h>
 
+#include <utility>
+
 namespace rngtk {
 
 using namespace facebook::react;
@@ -297,10 +299,24 @@ void ReactHost::runWhenJavaScriptIdle(std::function<void()> task) {
   if (!instance_) {
     return;
   }
+  // Runs the task once, when the scheduler runs it, or when it drops it,
+  // which destroys what the scheduled task holds.
+  struct Once {
+    std::function<void()> task;
+    void run() {
+      if (task) {
+        runOnMainThread(std::exchange(task, nullptr));
+      }
+    }
+    ~Once() {
+      run();
+    }
+  };
+  auto once = std::make_shared<Once>(std::move(task));
   instance_->reactInstance->getRuntimeScheduler()->scheduleTask(
       SchedulerPriority::IdlePriority,
-      [task = std::move(task)](facebook::jsi::Runtime& /*runtime*/) mutable {
-        runOnMainThread(std::move(task));
+      [once = std::move(once)](facebook::jsi::Runtime& /*runtime*/) {
+        once->run();
       });
 }
 

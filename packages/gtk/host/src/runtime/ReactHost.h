@@ -72,8 +72,10 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
   //
   // Runs `task` on the main thread once JavaScript has run what was queued
   // for it: at its runtime scheduler's lowest priority, after the events and
-  // the renders queued before, and after the mounts those committed. Without
-  // an instance, or if it is replaced first, never.
+  // the renders queued before, and after the mounts those committed; or once
+  // the scheduler drops it, as it drops every task queued when one throws,
+  // or as the instance goes, after which JavaScript runs nothing either.
+  // Without an instance, never.
   void runWhenJavaScriptIdle(std::function<void()> task);
   // When the instance's next JavaScript timer fires, on the monotonic clock,
   // or nothing if none waits.
