@@ -23,7 +23,7 @@ export default function BoxedListScreen() {
             value={phone}
             onChangeText={setPhone}
             inputMode="tel"
-            onSubmitEditing={() => setSubmitted(phone)}
+            onSubmitEditing={event => setSubmitted(event.nativeEvent.text)}
           />
           {password.length >= 4 && <EntryRow title="Code" inputMode="numeric" />}
           <PasswordEntryRow title="Password" value={password} onChangeText={setPassword} />

@@ -8,7 +8,6 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@react-native-gtk/driver": "workspace:*",
     "@react-native-gtk/file-system": "workspace:*",
     "@react-native-gtk/gtk": "workspace:*",
     "@react-native-gtk/icons": "workspace:*",

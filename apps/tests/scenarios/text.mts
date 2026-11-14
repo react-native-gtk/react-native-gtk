@@ -3,7 +3,7 @@
 // that run in both end in -gtk and -adwaita. Coordinates are documented in
 // each screen.
 
-import {chord, click, drag, keys, rightClick} from '@react-native-gtk/driver';
+import {chord, click, drag, keys, move, rightClick, wait} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 import {POPUP_ERRORS} from './errors.mts';
 
@@ -54,11 +54,11 @@ export const TEXT_SCENARIOS = [
         steps: [
           ...SELECT_LINE,
           ...rightClick(120, 32),
-          'wait 500',
+          wait(500),
           'screenshot',
           'tree',
           ...keys('Return'),
-          'wait 500',
+          wait(500),
           ...click(...INPUT),
           ...chord('Control', 'v'),
           'screenshot text-selection-menu-copy',
@@ -71,13 +71,13 @@ export const TEXT_SCENARIOS = [
       // The cursor over a link, then off it, over selectable text, and over a
       // link in it.
       cursors: [
-        'move 90 138',
+        move(90, 138),
         'cursor pointer',
-        'move 34 138',
+        move(34, 138),
         'cursor default',
-        'move 90 32',
+        move(90, 32),
         'cursor text',
-        'move 120 94',
+        move(120, 94),
         'cursor pointer',
       ],
       // Text selected in a text input shows as in selectable text.

@@ -6,9 +6,9 @@
  * compares its screenshots and accessibility trees with the references in
  * references/. The tests app links the tests' native package; the Adwaita
  * screens, and some of the tests app's in an Adwaita app, run in adwaita/,
- * which links the Adwaita package. The apps run on the driver's desktops
- * (@react-native-gtk/driver). Scenarios run side by side, each worker with a
- * desktop of its own, then the development scenarios, which run from Metro,
+ * which links the Adwaita package. The apps run on the driver's desktop
+ * (packages/driver-next). Scenarios run side by side, each worker with a
+ * driver of its own, then the development scenarios, which run from Metro,
  * one at a time.
  *
  * Usage: node apps/tests/harness/run.mts [--update] [--no-bundle]
@@ -33,18 +33,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import {
-  type Desktop,
-  InputClient,
-  LogWatcher,
-  createDesktops,
-  drivenEnv,
-  killApp,
-  runApp,
-} from '@react-native-gtk/driver';
-
 import {SCENARIOS} from '../scenarios/index.mts';
 import {compareImages, compareTrees} from './compare.mts';
+import {Driver, driverExecutable} from './driver.mts';
 import {METRO_PORT, sendMetroReload, startMetro} from './metro.mts';
 import {readPng} from './png.mts';
 import {fail, run} from './process.mts';
@@ -62,6 +53,11 @@ const TESTS_APPLICATION_PATH = '/io/github/react_native_gtk/Tests';
 const REFERENCES_DIR = path.join(APP_DIR, 'references');
 const RESULTS_DIR = path.join(APP_DIR, 'build/results');
 const SCENARIO_TIMEOUT_MS = 60_000;
+// The screen's size, which a full screen window fills.
+const SCREEN = {width: 800, height: 600};
+
+// A worker's driver, which a scenario that doesn't finish in time replaces.
+type Worker = {driver: Driver};
 
 // The references --update saved in this run, and the scenario that saved
 // each, as scenarios that share a reference must agree on it.
@@ -95,6 +91,10 @@ async function main() {
       fail(`${executable} does not exist. Build the host first.`);
     }
   }
+  const driver = driverExecutable(buildDir);
+  if (driver == null) {
+    fail(`${buildDir} has no driver. Build the host first.`);
+  }
 
   if (bundle) {
     for (const appDir of new Set(scenarios.map(appDirectory))) {
@@ -119,21 +119,15 @@ async function main() {
   // makes their screenshots early.
   const devScenarios = scenarios.filter(scenario => scenario.dev === true);
   const queue = scenarios.filter(scenario => scenario.dev !== true);
-  const {desktops, dispose} = await createDesktops(Math.max(1, Math.min(jobs, queue.length)), {
-    kiosk: scenarios.some(scenario => scenario.windowed !== true),
-    windowed: scenarios.some(scenario => scenario.windowed === true),
-    accessibility: scenarios.some(scenario =>
-      referencesOf(scenario).some(file => file.endsWith('.txt')),
-    ),
-    inputModule: path.join(buildDir, 'driver-input/rngtk-weston-input.so'),
-    accessibilityReader: path.join(buildDir, 'driver-accessibility/rngtk-accessibility-reader'),
-  }).catch((error: Error) => fail(error.message));
+  const workers: Worker[] = Array.from({length: Math.max(1, Math.min(jobs, queue.length))}, () => ({
+    driver: new Driver(driver),
+  }));
   const testServer = await startTestServer();
   const metro = devScenarios.length > 0 ? await startMetro() : null;
   let failures = 0;
   let updates = 0;
-  const runAndReport = async (scenario: Scenario, desktop: Desktop) => {
-    const {error, updated} = await runScenario(scenario, buildDir, desktop, update);
+  const runAndReport = async (scenario: Scenario, worker: Worker) => {
+    const {error, updated} = await runScenario(scenario, buildDir, worker, update);
     if (error != null) {
       console.log(`FAIL  ${scenario.name}: ${error}`);
       failures++;
@@ -146,19 +140,21 @@ async function main() {
   };
   try {
     await Promise.all(
-      desktops.map(async desktop => {
+      workers.map(async worker => {
         for (let scenario = queue.shift(); scenario != null; scenario = queue.shift()) {
-          await runAndReport(scenario, desktop);
+          await runAndReport(scenario, worker);
         }
       }),
     );
     for (const scenario of devScenarios) {
-      await runAndReport(scenario, desktops[0]);
+      await runAndReport(scenario, workers[0]);
     }
   } finally {
     metro?.kill();
     testServer.close();
-    dispose();
+    for (const worker of workers) {
+      worker.driver.kill();
+    }
   }
   const owned = new Set(SCENARIOS.flatMap(referencesOf));
   for (const file of fs.readdirSync(REFERENCES_DIR)) {
@@ -207,14 +203,14 @@ function appExecutable(buildDir: string, scenario: Scenario): string {
 async function runScenario(
   scenario: Scenario,
   buildDir: string,
-  desktop: Desktop,
+  worker: Worker,
   update: boolean,
 ): Promise<{error: string | null; updated: string[]}> {
   // What the scenario saves, kept if it fails: the host's log, and each
   // checkpoint, with a diff image if it differs from its reference.
   const resultsDir = path.join(RESULTS_DIR, scenario.name);
   fs.mkdirSync(resultsDir);
-  const {error: runError, checkpoints} = await runHost(scenario, buildDir, desktop, resultsDir);
+  const {error: runError, checkpoints} = await runHost(scenario, buildDir, worker, resultsDir);
   if (runError != null) {
     return {error: runError, updated: []};
   }
@@ -262,139 +258,152 @@ async function runScenario(
   return {error: errors.length > 0 ? errors.join('\n      ') : null, updated};
 }
 
-// Runs a scenario's app to its end, on the display of `desktop` it runs on,
-// with its steps, saving its log and checkpoints in `resultsDir`.
-// Resolves to why it failed, or null, and the checkpoints it saved.
+// Runs a scenario's app to its end, on the worker's driver, with its steps,
+// saving its log and checkpoints in `resultsDir`, or replaces the driver if
+// it doesn't end in time. Resolves to why it failed, or null, and the
+// checkpoints it saved.
 async function runHost(
   scenario: Scenario,
   buildDir: string,
-  desktop: Desktop,
+  worker: Worker,
   resultsDir: string,
 ): Promise<{error: string | null; checkpoints: Checkpoint[]}> {
-  const display = scenario.windowed === true ? desktop.windowedDisplay : desktop.display;
-  if (display == null) {
-    return {error: 'the worker has no display for it', checkpoints: []};
-  }
-  // The pointer starts in the screen's corner, wherever the last scenario
-  // left it, before the window shows.
-  const input = await InputClient.connect(display.inputSocket);
+  const {driver} = worker;
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<{error: string; checkpoints: Checkpoint[]}>(resolve => {
+    timer = setTimeout(() => {
+      driver.kill();
+      worker.driver = new Driver(driverExecutable(buildDir)!);
+      resolve({
+        error: `the host did not finish in ${SCENARIO_TIMEOUT_MS / 1000} seconds`,
+        checkpoints: [],
+      });
+    }, SCENARIO_TIMEOUT_MS);
+  });
   try {
-    await input.send('move 0 0');
-    return await runHostOn(scenario, buildDir, desktop, display.waylandDisplay, input, resultsDir);
+    return await Promise.race([runHostOn(scenario, buildDir, driver, resultsDir), timeout]);
   } finally {
-    await input.releaseAll();
-    input.close();
+    clearTimeout(timer);
   }
 }
 
 async function runHostOn(
   scenario: Scenario,
   buildDir: string,
-  desktop: Desktop,
-  waylandDisplay: string,
-  input: InputClient,
+  driver: Driver,
   resultsDir: string,
 ): Promise<{error: string | null; checkpoints: Checkpoint[]}> {
-  const steps = scenario.steps;
-  // What reads the accessibility trees, if the steps take any.
-  const accessibility = steps.some(step => step.startsWith('tree '))
-    ? desktop.accessibilityReader
-    : undefined;
-  const env: Record<string, string> = {
-    ...desktop.env,
-    WAYLAND_DISPLAY: waylandDisplay,
-    ...drivenEnv({accessibilityBus: accessibility != null ? desktop.accessibilityBus : undefined}),
+  const failed = (error: string) => ({error, checkpoints: []});
+  const saveLog = async () => {
+    const {text} = await driver.request('logs', {from: 0});
+    fs.writeFileSync(path.join(resultsDir, 'host.log'), text);
+    return text;
   };
-  if (scenario.languages != null) {
-    env.LANGUAGE = scenario.languages;
-  }
-  Object.assign(
-    env,
-    desktop.settingsEnv({
-      textScale: scenario.textScale ?? 1,
-      colorScheme: scenario.colorScheme ?? 'light',
-      animations: scenario.animations,
-      reducedMotion: scenario.reducedMotion,
-    }),
-  );
-  // How many times the app started, which React Native logs.
-  const starting = `Running "${scenario.screen}"`;
-  const starts = (log: string) => log.split(starting).length - 1;
-  const reloadAfter = scenario.metroReload === true ? starting : scenario.metroReload;
-  const log = new LogWatcher();
-  if (reloadAfter !== undefined) {
-    void log.waitFor(reloadAfter, 0, SCENARIO_TIMEOUT_MS).then(sendMetroReload, () => {});
-  }
-  let checkpoints: Checkpoint[] = [];
-  let stepsError: Error | undefined;
   const appArguments = [
     scenario.dev === true
       ? `--dev-server=localhost:${METRO_PORT}`
       : `--bundle=${path.join(appDirectory(scenario), 'build/index.gtk.bundle')}`,
     scenario.screen,
   ];
-  const result = await runApp(
-    scenario.dbusActivated === true ? 'dbus-run-session' : appExecutable(buildDir, scenario),
-    scenario.dbusActivated === true
-      ? [
-          '--',
-          'sh',
-          '-c',
-          `"$0" --gapplication-service "$@" & until gdbus call --session --dest ${TESTS_APPLICATION_ID} --object-path ${TESTS_APPLICATION_PATH} --method org.freedesktop.Application.Activate '{}' >/dev/null 2>&1; do sleep 0.1; done; wait`,
-          appExecutable(buildDir, scenario),
-          ...appArguments,
-        ]
-      : appArguments,
-    env,
-    SCENARIO_TIMEOUT_MS,
-    child => {
-      runSteps(steps, child, input, log, accessibility, (kind, name, repeat) =>
+  const executable = appExecutable(buildDir, scenario);
+  try {
+    await driver.request('launch', {
+      argv:
+        scenario.dbusActivated === true
+          ? [
+              'dbus-run-session',
+              '--',
+              'sh',
+              '-c',
+              `"$0" --gapplication-service "$@" & until gdbus call --session --dest ${TESTS_APPLICATION_ID} --object-path ${TESTS_APPLICATION_PATH} --method org.freedesktop.Application.Activate '{}' >/dev/null 2>&1; do sleep 0.1; done; wait`,
+              executable,
+              ...appArguments,
+            ]
+          : [executable, ...appArguments],
+      env: {
+        PATH: process.env.PATH ?? '',
+        // Where an app built in GNOME's Flatpak SDK finds the libraries the
+        // SDK's extensions have, such as the compiler's.
+        ...(process.env.LD_LIBRARY_PATH != null && {LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH}),
+        // GTK warns when sizes are asked for while it allocates, which the
+        // views must not do.
+        GTK_DEBUG: 'geometry',
+      },
+      window: scenario.windowed === true ? 'windowed' : 'fullscreen',
+      output: SCREEN,
+      settings: {
+        textScale: scenario.textScale,
+        colorScheme: scenario.colorScheme,
+        animations: scenario.animations,
+        reducedMotion: scenario.reducedMotion,
+        languages: scenario.languages,
+      },
+      accessibility: referencesOf(scenario).some(file => file.endsWith('.txt')),
+    });
+  } catch (error) {
+    await saveLog();
+    return failed(`the host did not run: ${(error as Error).message}`);
+  }
+
+  // How many times the app started, which React Native logs.
+  const starting = `Running "${scenario.screen}"`;
+  const reloadAfter = scenario.metroReload === true ? starting : scenario.metroReload;
+  if (reloadAfter !== undefined) {
+    driver
+      .request('waitLog', {text: reloadAfter, from: 0, timeoutMs: SCENARIO_TIMEOUT_MS})
+      .then(sendMetroReload, () => {});
+  }
+  let stepsError: string | null = null;
+  let checkpoints: Checkpoint[] = [];
+  const errors: string[] = [];
+  try {
+    const ran = await runSteps(
+      driver,
+      scenario.steps,
+      (scenario.moving ?? []).length > 0,
+      (kind, name, repeat) =>
         path.join(
           resultsDir,
           `${name}${repeat ? '.again' : ''}.${kind === 'screenshot' ? 'png' : 'txt'}`,
         ),
-      ).then(
-        saved => {
-          checkpoints = saved;
-        },
-        (error: Error) => {
-          stepsError = error;
-          killApp(child);
-        },
-      );
-    },
-    data => log.append(data),
-  );
-  fs.writeFileSync(path.join(resultsDir, 'host.log'), result.log);
-  const failed = (error: string) => ({error, checkpoints: []});
+    );
+    checkpoints = ran.checkpoints;
+    errors.push(...ran.errors);
+  } catch (error) {
+    stepsError = (error as Error).message;
+  }
+  // The app closes as a person closes its windows.
+  let exitError: string | null = null;
+  try {
+    const exited = await driver.request('close', {});
+    errors.push(...exited.errors);
+    if (exited.killed) {
+      exitError = 'the host did not exit once its windows were closed, and was killed';
+    } else if (exited.code !== 0) {
+      exitError = `the host exited with ${exited.code != null ? `status ${exited.code}` : `signal ${exited.signal}`}`;
+    }
+  } catch (error) {
+    exitError = `the host did not close: ${(error as Error).message}`;
+  }
+  const log = await saveLog();
 
   if (stepsError != null) {
-    return failed(`the steps did not run: ${stepsError.message}`);
+    return failed(`the steps did not run: ${stepsError}`);
   }
-  if (result.error != null) {
-    return failed(`the host did not run: ${result.error.message}`);
+  if (exitError != null) {
+    return failed(exitError);
   }
-  if (result.status !== 0) {
-    return failed(
-      result.signal === 'SIGKILL'
-        ? `the host did not finish in ${SCENARIO_TIMEOUT_MS / 1000} seconds`
-        : `the host exited with status ${result.status ?? result.signal}`,
-    );
+  const unexpected = errors.filter(
+    line => !(scenario.expectedErrors ?? []).some(expected => line.includes(expected)),
+  );
+  if (unexpected.length > 0) {
+    return failed(`the host reported errors:\n      ${unexpected.join('\n      ')}`);
   }
-  // glog's errors and fatal errors, which include JavaScript errors, and GLib's
-  // criticals and warnings, from GTK, libadwaita and the libraries under them.
-  const errors = result.log
-    .split('\n')
-    .filter(line => /^[EF]\d{4} |CRITICAL|-WARNING \*\*/.test(line))
-    .filter(line => !(scenario.expectedErrors ?? []).some(expected => line.includes(expected)));
-  if (errors.length > 0) {
-    return failed(`the host reported errors:\n      ${errors.join('\n      ')}`);
-  }
-  const missing = (scenario.expectedLog ?? []).filter(text => !result.log.includes(text));
+  const missing = (scenario.expectedLog ?? []).filter(text => !log.includes(text));
   if (missing.length > 0) {
     return failed(`the host did not log: ${missing.join(', ')}`);
   }
-  if (reloadAfter !== undefined && starts(result.log) < 2) {
+  if (reloadAfter !== undefined && log.split(starting).length - 1 < 2) {
     return failed("the app did not start again on Metro's reload");
   }
   return {error: null, checkpoints};

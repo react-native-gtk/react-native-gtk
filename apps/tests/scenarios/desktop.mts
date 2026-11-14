@@ -4,7 +4,7 @@
 // cases that run in both end in -gtk and -adwaita. Coordinates are
 // documented in each screen.
 
-import {click, resize} from '@react-native-gtk/driver';
+import {click, resize, wait} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 
 export const DESKTOP_SCENARIOS = [
@@ -73,7 +73,7 @@ export const DESKTOP_SCENARIOS = [
       live: [
         ...click(104, 364),
         'screenshot platform-colors-dark-adwaita',
-        'wait 500',
+        wait(500),
         ...click(104, 364),
         'screenshot platform-colors-adwaita',
       ],
@@ -138,7 +138,7 @@ export const DESKTOP_SCENARIOS = [
             [680, 450],
             [800, 600],
           ] as const
-        ).flatMap(([width, height]) => [...resize(width, height), 'wait 500']),
+        ).flatMap(([width, height]) => [...resize(width, height), wait(500)]),
       },
     },
   ),

@@ -349,9 +349,6 @@ importers:
 
   apps/tests:
     dependencies:
-      '@react-native-gtk/driver':
-        specifier: workspace:*
-        version: link:../../packages/driver
       '@react-native-gtk/file-system':
         specifier: workspace:*
         version: link:../../packages/file-system

@@ -3,7 +3,7 @@
 // and what keeps the focus while a dialog's window has it. Coordinates are
 // documented in each screen.
 
-import {FOCUS_MOVED, chord, click, keys, text} from '@react-native-gtk/driver';
+import {FOCUS_MOVED, chord, click, keys, text} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 
 export const FOCUS_SCENARIOS = [
@@ -25,7 +25,7 @@ export const FOCUS_SCENARIOS = [
       previous: chord('Shift', 'Tab', 'Tab', 'Tab'),
       // The button, focused, pressed as Return and Space press it: it becomes
       // a link, and keeps the focus, with no blur.
-      activate: [...chord('Shift', 'Tab'), ...keys('Return', 'Space')],
+      activate: [...chord('Shift', 'Tab'), ...keys('Return', 'space')],
       // The focus of assistive technologies, given to the view that is not
       // focusable, which keeps it until Tab moves on, and is no Tab stop
       // after.

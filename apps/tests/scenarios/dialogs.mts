@@ -4,15 +4,15 @@
 // Adwaita app's cases end in -adwaita. Coordinates are documented in each
 // screen.
 
-import {FOCUS_MOVED, click, keys} from '@react-native-gtk/driver';
+import {FOCUS_MOVED, click, keys, wait} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 
-// Opens the alert, a window of its own that Weston's kiosk shell centers on
-// the screen: 240 by 131, from (280, 234).
+// Opens the alert, a window of its own that the driver centers on the
+// screen, full screen: 240 by 131, from (280, 234).
 const OPEN_ALERT = [...click(104, 44), FOCUS_MOVED];
 // Opens libadwaita's alert, in the window, once it has slid in and takes
 // clicks.
-const OPEN_ADWAITA_ALERT = [...click(104, 44), 'wait 500'];
+const OPEN_ADWAITA_ALERT = [...click(104, 44), wait(500)];
 
 export const DIALOGS_SCENARIOS = [
   ...screen(
@@ -34,8 +34,9 @@ export const DIALOGS_SCENARIOS = [
     'Alerts',
     {app: 'adwaita'},
     {
-      // And how assistive technologies see it.
-      adwaita: [...OPEN_ADWAITA_ALERT, 'screenshot', 'tree'],
+      // And how assistive technologies see it. Escape then dismisses it, as
+      // closing the window would first close the alert, not the window.
+      adwaita: [...OPEN_ADWAITA_ALERT, 'screenshot', 'tree', ...keys('Escape')],
       // Delete, which the screen then shows was chosen.
       'choice-adwaita': [...OPEN_ADWAITA_ALERT, ...click(400, 287)],
       // Escape is Cancel.
@@ -59,7 +60,7 @@ export const DIALOGS_SCENARIOS = [
         'screenshot modal-escape',
       ],
       // The focus stays in it, once it shows and has taken it.
-      focus: [...click(104, 100), 'wait 300', ...keys('Tab', 'Tab', 'Tab')],
+      focus: [...click(104, 100), wait(300), ...keys('Tab', 'Tab', 'Tab')],
     },
   ),
 ];

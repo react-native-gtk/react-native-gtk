@@ -3,9 +3,10 @@
 //
 // Its steps run once the app's window has the keyboard focus and has drawn
 // React's first views, one after the other:
-// - a command of the driver's Weston module (its input helpers make them),
-//   which a person's mouse, keyboard and finger send over Wayland;
-// - `wait <ms>`, for what takes time, such as a long press;
+// - an action of the driver's (input.mts makes them), which it sends as a
+//   person's mouse, keyboard and finger, or a wait, for what takes time on
+//   purpose, such as a long press. A gesture, as a person's, waits for the
+//   app to settle (steps.mts);
 // - `until <text>`, which waits for the app to log the text, after where the
 //   last `until` found it;
 // - `screenshot <name>` and `tree <name>`, checkpoints, which save the
@@ -15,11 +16,14 @@
 //   name the scenario has already used must match what it saved then;
 // - `cursor <name>`, which checks, once the app has settled, that it shows
 //   the cursor CSS names so under the pointer, as screenshots leave it out.
-// The app then closes.
+// The app then closes, as a person closes its windows, and must exit
+// without errors but those the scenario expects.
+import type {Action} from '../../../packages/driver-next/protocol.ts';
+
 export type Scenario = {
   name: string;
   screen: string;
-  steps: string[];
+  steps: Step[];
   // The desktop's text scaling, as GNOME's Large Text sets it (1.25).
   textScale?: number;
   // Runs with the desktop's animations on, which draw differently each run, so
@@ -29,9 +33,8 @@ export type Scenario = {
   reducedMotion?: true;
   // The desktop's color scheme.
   colorScheme?: 'light' | 'dark';
-  // Runs the window at its own size, under Weston's desktop shell, rather
-  // than full screen, as the kiosk shell shows it, with its title bar, which
-  // its steps can resize (resize()).
+  // Runs the window at its own size, as on a desktop, with its title bar,
+  // which its steps can resize (resize()), rather than full screen.
   windowed?: true;
   // The app whose screen it runs: this one, or the Adwaita tests' app.
   app?: 'adwaita';
@@ -57,9 +60,22 @@ export type Scenario = {
   moving?: [number, number, number, number][];
 };
 
+// A step: an action, or what the harness does itself.
+export type Step =
+  | Action
+  | `until ${string}`
+  | `screenshot ${string}`
+  | `tree ${string}`
+  | `cursor ${string}`
+  | 'screenshot'
+  | 'tree';
+
 // The references the scenario compares with, as files in references/.
 export function referencesOf(scenario: Scenario): string[] {
   return scenario.steps.flatMap(step => {
+    if (typeof step !== 'string') {
+      return [];
+    }
     const [kind, name] = step.split(' ');
     return kind === 'screenshot' ? [`${name}.png`] : kind === 'tree' ? [`${name}.txt`] : [];
   });
@@ -70,11 +86,11 @@ export function referencesOf(scenario: Scenario): string[] {
 // name in kebab case unless it says otherwise.
 type ScreenSettings = Omit<Scenario, 'name' | 'screen' | 'steps'> & {
   name?: string;
-  before?: string[];
+  before?: Step[];
 };
 
 // A case of a screen: its steps, or its own settings with them.
-type Case = string[] | (Omit<ScreenSettings, 'name' | 'before'> & {steps: string[]});
+type Case = Step[] | (Omit<ScreenSettings, 'name' | 'before'> & {steps: Step[]});
 
 // The scenarios of `screen`, one for each case, named <name>-<case>, or
 // <name> for the case ''. Each runs `before`, then its steps. A bare
@@ -91,10 +107,10 @@ export function screen(
   return Object.entries(cases).map(([key, value]) => {
     const name = key === '' ? prefix : `${prefix}-${key}`;
     const {steps: caseSteps, ...caseSettings} = Array.isArray(value) ? {steps: value} : value;
-    const steps = [...before, ...caseSteps].map(step =>
+    const steps = [...before, ...caseSteps].map((step): Step =>
       step === 'screenshot' || step === 'tree' ? `${step} ${name}` : step,
     );
-    if (!steps.some(step => /^(screenshot|tree|cursor) /.test(step))) {
+    if (!steps.some(step => typeof step === 'string' && /^(screenshot|tree|cursor) /.test(step))) {
       steps.push(`screenshot ${name}`);
     }
     const expectedErrors = [

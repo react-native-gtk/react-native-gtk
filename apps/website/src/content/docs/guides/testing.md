@@ -10,8 +10,8 @@ screens and some of the tests app's. Each screen is an app the executable runs b
 scenario, in `apps/tests/scenarios`, an area in each file, runs a screen, sends it input, and
 compares its
 screenshots with their references. The harness that runs them is in `apps/tests/harness`, on
-`@react-native-gtk/driver` (`packages/driver`), which runs an app on a headless desktop of its
-own, drives it with real input, and saves what it shows. A
+the driver in `packages/driver-next`, which runs an app on a headless desktop of its own, drives
+it with real input, and saves what it shows. A
 scenario can also compare the accessibility tree, as assistive technologies read it, with its
 reference, a text file.
 
@@ -23,35 +23,36 @@ pnpm test:host --update                 # new references for those that differ, 
 pnpm test:host --jobs=1                 # one scenario at a time
 ```
 
-The host runs in a headless Weston, with one font, fixed GTK settings, and GTK's Vulkan
-renderer on Mesa's software driver, so screenshots depend on neither your desktop nor your GPU.
-Scenarios run side by side, half as many as the processors, up to 8 (`--jobs`), each worker
-with a Weston of its own, as the window's focus is the compositor's. Its seat has a mouse, a
-keyboard and a touchscreen, as a person's desktop does, so the window has the keyboard focus, and
-the pointer starts in the screen's top left corner. The development scenarios
-then run one at a time, with nothing else running. Weston's kiosk shell shows the window full
-screen, 800 by 600, without its title bar; a windowed scenario (`windowed`) runs under its
-desktop shell instead, with no panel, where the window takes its own size, with its title bar, and its steps
-can resize it (`resize(width, height)`), as dragging its edge does, down to its minimum size.
-A scenario can set the desktop's text
-scaling (`textScale`) and color scheme (`colorScheme`), which libadwaita takes from
-`ADW_DEBUG_COLOR_SCHEME` rather than from GTK's settings, and run a screen of the Adwaita app
+The host runs on the driver's headless compositor, with one font, fixed GTK settings, and GTK's
+Vulkan renderer on Mesa's software driver, so screenshots depend on neither your desktop nor your
+GPU. Each app gets a compositor of its own, with a home of its own. Scenarios run side by side,
+half as many as the processors, up to 8 (`--jobs`), each worker with a driver of its own. The
+compositor's seat has a mouse, a keyboard and a touchscreen, as a person's desktop does, so the
+window has the keyboard focus, and the pointer starts in the screen's top left corner. The
+development scenarios then run one at a time, with nothing else running. The window fills the
+screen, 800 by 600, without its title bar; in a windowed scenario (`windowed`), it takes its own
+size, with its title bar, and its steps can resize it (`resize(width, height)`), as dragging its
+edge does, down to its minimum size. A scenario can set the desktop's text scaling
+(`textScale`), color scheme (`colorScheme`), animations (`animations`), reduced motion
+(`reducedMotion`) and languages (`languages`), and run a screen of the Adwaita app
 (`app: 'adwaita'`). A development scenario (`dev`) runs from Metro, which
 the runner starts on port 48081, to check what React Native shows while developing, such as
 LogBox; with `metroReload`, the runner sends Metro's reload, as Metro's terminal does, once the
 app runs or once the host logs a given text, and expects the app to start again. Screens
 request what the runner serves on port 47613: the files in `assets/`, and the Network screen's
-endpoints under `/network/`, with a WebSocket that echoes. Each worker has an
-accessibility bus of its own, with AT-SPI's registry on it, for the accessibility scenarios;
-the others run with GTK's accessibility turned off. A host's log fails a scenario when
-it reports an error, or GLib reports a critical or a warning, as GTK and libadwaita do,
-unless the scenario causes it (`expectedErrors`). GTK runs with `GTK_DEBUG=geometry`, which
-warns about sizes asked for while it allocates. On Fedora, the tests
-need:
+endpoints under `/network/`, with a WebSocket that echoes. A scenario with accessibility trees
+runs its app on an accessibility bus of its own, with AT-SPI's registry on it; the others run
+with GTK's accessibility turned off. A scenario fails when the host logs an error, or GLib a
+critical or a warning, as GTK and libadwaita do, unless the scenario causes it
+(`expectedErrors`), and when the app doesn't exit, with status 0, once its windows are closed,
+as a person closes them. GTK runs with `GTK_DEBUG=geometry`, which warns about sizes asked for
+while it allocates. On Fedora, the tests need:
 
 ```sh
-sudo dnf install weston libweston-devel libpng-devel wayland-protocols-devel adwaita-sans-fonts adwaita-mono-fonts mesa-vulkan-drivers dbus-daemon at-spi2-core
+sudo dnf install adwaita-sans-fonts adwaita-mono-fonts mesa-vulkan-drivers dbus-daemon at-spi2-core
 ```
+
+and Rust, with rustup, which builds the driver with the host.
 
 What a screen draws differently each run whatever the desktop's settings, as libadwaita's
 spinner turns, a scenario leaves out of its comparison (`moving`), as rectangles; the screen
@@ -127,13 +128,19 @@ each case, named after the screen and the case, with the settings they share, su
 (`app: 'adwaita'`) and the errors they cause, and `before`, the steps each starts with.
 
 The steps start once the window has the keyboard focus and has drawn React's first views.
-`click`, `rightClick`, `drag`, `wheel`, `keys`, `tap`, `longPress` and, in a windowed scenario,
-`resize` make the input commands,
-and `'wait <ms>'` waits between them, for what takes time, such as a long press. `'until <text>'`
-waits for the app to log the text, as a screen does once its list has rendered, and `FOCUS_MOVED`
-for the keyboard focus to move to another window, as an alert's opens or closes.
+`click`, `rightClick`, `drag`, `wheel`, `keys`, `chord`, `text`, `tap`, `longPress` and, in a
+windowed scenario, `resize`, from `apps/tests/harness/input.mts`, make the driver's actions, at
+points in the window, from its top left corner, as its screenshots show it; keys are named as
+their keysyms are (`Return`, `space`, `BackSpace`). Before each gesture, a click, a drag, a
+wheel's turn, a tap or keys, the app settles, as a person looks before acting, so a click lands
+on what the last one showed. `move`, `keyDown` and `keyUp`, and `wait(ms)`, for what takes time,
+such as a long press, go as they come, for what acts while the app moves on purpose, such as the
+wheel stopping an animated scroll. `'until <text>'` waits for the app to log the text, as a
+screen does once its list has rendered, and `FOCUS_MOVED` for the keyboard focus to move to
+another window, as an alert's opens or closes.
 `'screenshot <name>'` and `'tree <name>'` are checkpoints: each saves the screenshot or the
-accessibility tree, once the app has settled after the input before it, and compares it with
+accessibility tree, once the app has settled after the input before it, which it must, unless
+the scenario has `moving` areas, and compares it with
 `references/<name>.png` or `.txt`, so one run checks each moment of a path. Without a name, a
 checkpoint takes the scenario's, and a case that checks nothing ends with `'screenshot'`. A name
 the scenario used already must match what it saved then, as a round trip ends where it started.
@@ -141,17 +148,15 @@ the scenario used already must match what it saved then, as a round trip ends wh
 as CSS names it (`pointer`, `text`, `default`), which screenshots leave out.
 `text('Hello GTK')` types, with Shift for capitals.
 
-The input commands go to the driver's Weston module, `packages/driver/weston-input`, which adds
-the seat to each worker's Westons, and reach the app over Wayland. The same module takes the
-screenshots, as a desktop takes a window's: it composites the buffers the app gave Weston, the
-window's and those of what shows over it, such as a dialog, a menu or a tooltip, as Weston
-stacks them, onto a transparent image of the window, its title bar included and its shadow left
-out, without the pointer's cursor, which the accessibility tree names. The module names it too:
-it offers cursor-shape-v1, as GNOME's compositor does, and keeps the shape the app last set. The
-driver's accessibility reader, `packages/driver/accessibility-reader`, reads the trees from a
-process of its own, over AT-SPI, on each worker's accessibility bus, as a screen reader does. The
-host says when what the app committed shows, on a signal from the driver (`RNGTK_DRIVEN`). The
-module needs `libweston-devel`, `libpng-devel` and `wayland-protocols-devel`.
+The harness drives the driver through its protocol (`apps/tests/harness/driver.mts`, typed by
+`packages/driver-next/protocol.ts`): the actions in a row go as one request, and reach the app
+over Wayland, as a person's. The driver takes the screenshots, as a desktop takes a window's: it
+composites the buffers the app gave its compositor, the window's and those of what shows over
+it, such as a dialog, a menu or a tooltip, onto a transparent image of the window, its title bar
+included and its shadow left out, without the pointer's cursor. It reads the accessibility
+trees over AT-SPI, as a screen reader does. Settling is exact: the host says, on a Wayland
+protocol of its own (`rngtk_driven_v1`, below), when it has handled the input and what it
+caused shows, and the compositor then waits until nothing of the app moves.
 
 ## Driving an app
 
@@ -187,26 +192,30 @@ tests' apps, which start with nothing stored, the driven app keeps what it store
 cache and state directories (`XDG_DATA_HOME` and the rest), where it does when it runs on its own;
 its home and its settings are the desktop's. A command fails with the app's log once the app
 has exited. The session keeps its screenshots and its log, `session.log`, in
-`$XDG_RUNTIME_DIR/rngtk-driver/`, until the next `start`. It needs what the tests need, and the
-driver's Weston module from the repository's build. `pnpm test:driver` tests it on the tests app.
+`$XDG_RUNTIME_DIR/rngtk-driver/`, until the next `start`. It runs on Weston, with a module of
+its own, `packages/driver/weston-input`, from the repository's build, so it needs, besides what
+the tests need, `weston`, `libweston-devel`, `libpng-devel` and `wayland-protocols-devel`.
+`pnpm test:driver` tests it on the tests app.
 
 ## Development aids
 
-The host answers the driver and the screenshot tests, which run it with an environment variable.
+The host answers the drivers, `drive-gtk`'s with an environment variable and the screenshot
+tests' with a Wayland protocol of its own.
 Input, resizing the window, screenshots and the cursor come through the compositor, as a person's
 hands and eyes do, and the accessibility tree through the accessibility bus, as a screen reader
 reads it; the host says only when what the app committed shows, which only it knows. Only
 development (Debug) builds have it, as Android and iOS keep their development tools to debug
-builds; a release build ignores the variable.
+builds; a release build ignores both.
 
 - `RNGTK_DRIVEN=1`: the host logs `RNGTK_DRIVEN: ready` once the app has drawn its first views.
   On each `SIGUSR1`, it draws what the app has committed, and logs `RNGTK_DRIVEN: drawn` once
   that frame shows, for a screenshot or an accessibility tree of it. `SIGTERM` closes the window.
 - `rngtk_driven_v1`, a Wayland protocol of the host's (`host/protocols/rngtk-driven-v1.xml`),
-  which only the next driver's compositor offers (`packages/driver-next`): the host binds it on
+  which only the tests' driver's compositor offers (`packages/driver-next`): the host binds it on
   GDK's connection before the window shows, and says on it when the app has drawn its first
   views and, asked after input, when it has settled. It waits in rounds: JavaScript runs what
-  was queued for it, events and the renders they cause, at its scheduler's lowest priority; then
+  was queued for it, events and the renders they cause, at its scheduler's lowest priority, or
+  drops it, as it drops what was queued when a task throws; then
   no JavaScript timer is due within 300 ms, no committed views wait to mount and no image loads,
   or it waits for them and starts again; then every window draws, and once that frame has
   reached the compositor, the round ends. A round in which React committed nothing is the last.

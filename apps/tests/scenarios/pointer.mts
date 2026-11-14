@@ -3,7 +3,7 @@
 // run in both end in -gtk and -adwaita. Coordinates are documented in each
 // screen.
 
-import {click, drag, keys, rightClick} from '@react-native-gtk/driver';
+import {click, drag, keys, move, rightClick, wait} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 
 export const POINTER_SCENARIOS = [
@@ -37,7 +37,7 @@ export const POINTER_SCENARIOS = [
       secondary: rightClick(96, 84),
       // A press and release that moved in between, as pointer events report
       // it.
-      drag: drag([80, 80], [100, 90], 2),
+      drag: drag([80, 80], [100, 90]),
     },
   ),
   // A drag moves a box through the responder system.
@@ -48,14 +48,14 @@ export const POINTER_SCENARIOS = [
     {},
     {
       '': [
-        'move 72 72',
+        move(72, 72),
         'until Hover: #e01b24 in',
-        'move 184 72',
+        move(184, 72),
         'until Hover: #33d17a in',
-        'move 296 72',
+        move(296, 72),
         'until Hover: #3584e4 in',
         'screenshot',
-        'move 600 400',
+        move(600, 400),
         'until Hover: #3584e4 out',
         'screenshot hover-leave',
       ],
@@ -68,7 +68,7 @@ export const POINTER_SCENARIOS = [
     {},
     {
       gtk: ['screenshot', 'tree'],
-      toggle: [...click(44, 44), 'wait 500', ...click(44, 44), 'wait 500', ...click(44, 44)],
+      toggle: [...click(44, 44), wait(500), ...click(44, 44), wait(500), ...click(44, 44)],
     },
   ),
   // GTK's widgets in libadwaita's style, and the color scheme set through
@@ -83,7 +83,7 @@ export const POINTER_SCENARIOS = [
     {app: 'adwaita'},
     {
       adwaita: ['screenshot', 'tree'],
-      input: [...click(50, 40), 'wait 200', ...click(50, 86)],
+      input: [...click(50, 40), wait(200), ...click(50, 86)],
       keyboard: keys('Tab', 'Return'),
     },
   ),

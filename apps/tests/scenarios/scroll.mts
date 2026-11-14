@@ -2,16 +2,16 @@
 // FlatLists and libadwaita's list boxes, and what JavaScript scrolls.
 // Coordinates are documented in each screen.
 
-import {click, drag, keys, wheel} from '@react-native-gtk/driver';
+import {click, drag, keyDown, keys, keyUp, move, wait, wheel} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 
 // How long GTK's overlay scrollbars take to fade once scrolling stops, which
 // nothing logs.
-const FADED = 'wait 4000';
+const FADED = wait(4000);
 
 // The list box screen's pointer, away from the rows, which it would
 // highlight, once the scrollbar has faded.
-const AWAY = ['move 700 500', FADED];
+const AWAY = [move(700, 500), FADED];
 
 export const SCROLL_SCENARIOS = [
   ...screen(
@@ -49,32 +49,32 @@ export const SCROLL_SCENARIOS = [
       'scrollbar-drag': {
         expectedLog: ['Back to the newest from older messages'],
         steps: [
-          'move 381 500',
-          'wait 300',
+          move(381, 500),
+          wait(300),
           ...drag([381, 545], [381, 300]),
-          'wait 500',
+          wait(500),
           ...click(210, 38),
           FADED,
           'screenshot chat-lists-to-newest',
         ],
       },
       // Page Up with the focus in the list shows older messages too.
-      keys: [...keys('Tab', 'Tab', 'Tab'), 'wait 300', ...keys('Page_Up'), FADED],
+      keys: [...keys('Tab', 'Tab', 'Tab'), wait(300), ...keys('Page_Up'), FADED],
       // A press on a message, after scrolling the list.
-      press: [...wheel(200, 300, -2), 'wait 300', ...click(200, 420), FADED],
+      press: [...wheel(200, 300, -2), wait(300), ...click(200, 420), FADED],
       // scrollToOffset(0) goes back to the newest, not the oldest.
-      'to-newest': [...wheel(200, 300, -6), 'wait 300', ...click(210, 38), FADED],
+      'to-newest': [...wheel(200, 300, -6), wait(300), ...click(210, 38), FADED],
       // A new message at the bottom of the list.
       'new-message': [...click(80, 38), FADED],
       // Three new messages, reading older ones: what shows stays where it
       // is.
       'new-message-reading-older': [
         ...wheel(200, 300, -6),
-        'wait 300',
+        wait(300),
         ...click(80, 38),
-        'wait 300',
+        wait(300),
         ...click(80, 38),
-        'wait 300',
+        wait(300),
         ...click(80, 38),
         FADED,
       ],
@@ -155,12 +155,19 @@ export const SCROLL_SCENARIOS = [
       // While the app ignores selections, a click leaves none selected.
       ignored: [...click(402, 87), ...click(150, 98), ...AWAY],
       // Ctrl and a click on the selected row leave none selected.
-      unselect: [...click(150, 98), 'wait 200', 'key 29 1', ...click(150, 98), 'key 29 0', ...AWAY],
+      unselect: [
+        ...click(150, 98),
+        wait(200),
+        keyDown('Control_L'),
+        ...click(150, 98),
+        keyUp('Control_L'),
+        ...AWAY,
+      ],
       // From Alice 0, the arrow keys select Dave 3, which Enter activates.
       keys: [
         ...click(150, 50),
-        'move 700 500',
-        'wait 200',
+        move(700, 500),
+        wait(200),
         ...keys('Down', 'Down', 'Down', 'Return'),
         FADED,
         'screenshot',
@@ -170,27 +177,27 @@ export const SCROLL_SCENARIOS = [
       // FlatList renders.
       'keys-far': [
         ...click(150, 50),
-        'move 700 500',
-        'wait 200',
-        ...Array.from({length: 40}, () => [...keys('Down'), 'wait 30']).flat(),
+        move(700, 500),
+        wait(200),
+        ...Array.from({length: 40}, () => [...keys('Down'), wait(30)]).flat(),
         FADED,
       ],
       // Page Down twice, then Page Up, a page of rows at a time.
       page: [
         ...click(150, 50),
-        'move 700 500',
-        'wait 200',
+        move(700, 500),
+        wait(200),
         ...keys('Page_Down'),
-        'wait 200',
+        wait(200),
         ...keys('Page_Down'),
-        'wait 200',
+        wait(200),
         ...keys('Page_Up'),
         FADED,
       ],
       // scrollToIndex puts the 30th chat at the top.
       'scroll-to': [...click(382, 41), ...AWAY],
       // The wheel scrolls partway down the list.
-      wheel: [...wheel(150, 300, 20), 'wait 800', ...AWAY],
+      wheel: [...wheel(150, 300, 20), wait(800), ...AWAY],
     },
   ),
 ];

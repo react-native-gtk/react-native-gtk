@@ -1,66 +1,89 @@
-// Runs a scenario's steps (scenario.mts) on its app, through the driver: it
-// starts them once the window has the keyboard focus and has drawn React's
-// first views, takes each checkpoint, and closes the app.
+// Runs a scenario's steps (scenario.mts) on its app, through the driver,
+// once the app runs. As a person looks before each gesture, a click, a drag,
+// a scroll, a tap, a swipe or keys, the app settles first, so a click lands
+// on what the last one showed; the actions a device sends, a move, a press
+// or a release of a button, a key or a finger, and waits, go as they come,
+// for what acts while the app moves on purpose. The checkpoints are taken
+// once the app has settled.
 
-import type childProcess from 'node:child_process';
-
-import {
-  type AccessibilityReader,
-  App,
-  type CheckpointKind,
-  type InputClient,
-  type LogWatcher,
-} from '@react-native-gtk/driver';
+import type {Action} from '../../../packages/driver-next/protocol.ts';
+import type {Driver} from './driver.mts';
+import type {Step} from './scenario.mts';
 
 // How long the app may take to log what `until` waits for.
 const UNTIL_TIMEOUT_MS = 30_000;
+// How long the app may take to settle: a correct app settles, as LogBox
+// does once it has handled an uncaught error, which takes seconds; one that
+// moves without end, as a spinner turns, never does, and is waited for less.
+const SETTLE_TIMEOUT_MS = 10_000;
+const MOVING_SETTLE_TIMEOUT_MS = 2000;
+// The actions a person looks before.
+const GESTURES = new Set<Action['type']>([
+  'click',
+  'drag',
+  'scroll',
+  'tap',
+  'swipe',
+  'keys',
+  'text',
+]);
 
 // A checkpoint the steps took: its reference's name, and the file it saved.
 export type Checkpoint = {
-  kind: CheckpointKind;
+  kind: 'screenshot' | 'tree';
   name: string;
   file: string;
   // Whether an earlier checkpoint of the scenario has the name.
   repeat: boolean;
 };
 
-// Runs `steps` on the app `child` starts, sending input through `input`,
-// then closes it. `accessibility` reads its accessibility trees. Each
-// checkpoint is saved to `checkpointFile(name, repeat)`. Resolves to the
-// checkpoints.
+// Runs `steps` on the app `driver` runs. Each checkpoint is saved to
+// `checkpointFile(kind, name, repeat)`, once the app has settled, which it
+// must, unless it `moves` without end, as a spinner turns. Resolves to the
+// checkpoints, and the errors the app logged while they were taken, or
+// rejects with why a step failed.
 export async function runSteps(
-  steps: string[],
-  child: childProcess.ChildProcess,
-  input: InputClient,
-  log: LogWatcher,
-  accessibility: AccessibilityReader | undefined,
-  checkpointFile: (kind: CheckpointKind, name: string, repeat: boolean) => string,
-): Promise<Checkpoint[]> {
-  // The steps the harness runs itself, checked before any runs; the module
-  // answers the others, and fails what it does not know.
-  for (const step of steps) {
-    if (
-      /^(wait|until|screenshot|tree|cursor)\b/.test(step) &&
-      !/^(wait \d+|until .+|(screenshot|tree) [a-z0-9-]+|cursor [a-z-]+)$/.test(step)
-    ) {
-      throw new Error(`there is no step "${step}"`);
-    }
-  }
-  const app = await App.attach(child, input, log, {accessibility});
+  driver: Driver,
+  steps: Step[],
+  moves: boolean,
+  checkpointFile: (kind: Checkpoint['kind'], name: string, repeat: boolean) => string,
+): Promise<{checkpoints: Checkpoint[]; errors: string[]}> {
+  const timeoutMs = moves ? MOVING_SETTLE_TIMEOUT_MS : SETTLE_TIMEOUT_MS;
   const checkpoints: Checkpoint[] = [];
+  const errors: string[] = [];
+  let actions: Action[] = [];
   let untilFrom = 0;
+  // Sends the actions in a row, once a step that isn't one comes.
+  const act = async () => {
+    if (actions.length > 0) {
+      await driver.request('act', {actions, space: 'window'});
+      actions = [];
+    }
+  };
   for (const step of steps) {
+    if (typeof step !== 'string') {
+      if (GESTURES.has(step.type)) {
+        await act();
+        errors.push(...(await driver.request('settle', {timeoutMs})).errors);
+      }
+      actions.push(step);
+      continue;
+    }
+    await act();
     const kind = step.split(' ', 1)[0];
     const argument = step.slice(kind.length + 1);
-    if (kind === 'wait') {
-      await new Promise(resolve => setTimeout(resolve, Number(argument)));
-    } else if (kind === 'until') {
-      untilFrom = await log.waitFor(argument, untilFrom, UNTIL_TIMEOUT_MS);
+    if (kind === 'until') {
+      ({end: untilFrom} = await driver.request('waitLog', {
+        text: argument,
+        from: untilFrom,
+        timeoutMs: UNTIL_TIMEOUT_MS,
+      }));
     } else if (kind === 'cursor') {
-      const cursor = await app.cursor();
-      if (cursor !== argument) {
+      errors.push(...(await driver.request('settle', {timeoutMs})).errors);
+      const {name} = await driver.request('cursor', {});
+      if (name !== argument) {
         throw new Error(
-          `the cursor under the pointer is ${cursor === '' ? "none of the app's" : `"${cursor}"`}, not "${argument}"`,
+          `the cursor under the pointer is ${name == null ? "over none of the app's surfaces" : `"${name}"`}, not "${argument}"`,
         );
       }
     } else if (kind === 'screenshot' || kind === 'tree') {
@@ -68,12 +91,21 @@ export async function runSteps(
         checkpoint => checkpoint.kind === kind && checkpoint.name === argument,
       );
       const file = checkpointFile(kind, argument, repeat);
-      await app.checkpoint(kind, file);
+      const {settle} =
+        kind === 'screenshot'
+          ? await driver.request('screenshot', {file, area: 'window', timeoutMs})
+          : await driver.request('tree', {format: 'text', file, timeoutMs});
+      errors.push(...settle.errors);
+      if (!settle.settled && !moves) {
+        throw new Error(
+          `${argument}: the app did not settle, waiting for ${settle.pending.join(', ')}`,
+        );
+      }
       checkpoints.push({kind, name: argument, file, repeat});
     } else {
-      await input.perform([step]);
+      throw new Error(`there is no step "${step}"`);
     }
   }
-  app.quit();
-  return checkpoints;
+  await act();
+  return {checkpoints, errors};
 }

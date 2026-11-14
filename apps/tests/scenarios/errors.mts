@@ -5,5 +5,6 @@
 // as it does in any GTK widget.
 export const TEXT_VIEW_ERRORS = ['during size_allocate()'];
 
-// What GDK says of a popup's first frames in the headless Weston.
+// What GDK says as a popup opens: its surface and its window's, which share
+// a frame clock, show at different refreshes.
 export const POPUP_ERRORS = ['gdk_frame_timings_presented'];

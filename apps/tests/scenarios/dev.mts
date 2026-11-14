@@ -1,7 +1,7 @@
 // What React Native shows while developing, from Metro: LogBox, the loading
 // banner, and reloading. Coordinates are documented in each screen.
 
-import {click} from '@react-native-gtk/driver';
+import {click} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 
 // The Reload screen once it has started, or started again, and React

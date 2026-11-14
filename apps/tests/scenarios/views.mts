@@ -2,7 +2,7 @@
 // the network, animations, and what the platform's modules and the linked
 // packages answer. Coordinates are documented in each screen.
 
-import {click} from '@react-native-gtk/driver';
+import {click, wait} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 
 // What the Components screen causes: the exports that throw, which it lists.
@@ -82,7 +82,7 @@ export const VIEWS_SCENARIOS = [
     {},
     {
       '': {expectedLog: ['TestPackage: shutdown, with GTK at work'], steps: []},
-      component: [...click(104, 44), 'wait 500', ...click(104, 44)],
+      component: [...click(104, 44), wait(500), ...click(104, 44)],
     },
   ),
   // The file system package: the app's directories, and directories made in

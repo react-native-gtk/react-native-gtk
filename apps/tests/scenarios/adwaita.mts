@@ -4,14 +4,24 @@
 // their cases that run in both end in -gtk and -adwaita. Coordinates are
 // documented in each screen.
 
-import {FOCUS_MOVED, click, keys, longPress, rightClick, tap, text} from '@react-native-gtk/driver';
+import {
+  FOCUS_MOVED,
+  click,
+  keys,
+  longPress,
+  move,
+  rightClick,
+  tap,
+  text,
+  wait,
+} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 import {POPUP_ERRORS} from './errors.mts';
 
 // A menu's items take a click only from some time after the menu opens:
 // clicks at 200 ms do nothing, at 300 ms they work. Neither GtkPopover,
 // GtkPopoverMenu nor GtkModelButton waits on purpose; why is still open.
-const MENU_READY = 'wait 300';
+const MENU_READY = wait(300);
 
 // The menu button screen's main menu button, and where its menu shows its
 // items, once open: a point inside them, and the middle of each, top to
@@ -35,11 +45,11 @@ const SENT_MENU_ITEM_Y = [166, 198, 230, 275];
 const OPEN_CONTEXT_MENU = [...rightClick(...RECEIVED_MESSAGE), FOCUS_MOVED, MENU_READY];
 
 // The pointer away from rows, which it would highlight.
-const AWAY = 'move 700 500';
+const AWAY = move(700, 500);
 
 // How long the Avatar screen's photos take to load: Avatar says nothing of
 // its image's loading.
-const AVATAR_PHOTOS = 'wait 500';
+const AVATAR_PHOTOS = wait(500);
 
 // Where the Spinner screen's spinners are, inside their outlines.
 const SPINNERS: [number, number, number, number][] = [
@@ -118,9 +128,9 @@ export const ADWAITA_SCENARIOS = [
     {app: 'adwaita'},
     {
       '': ['screenshot', 'tree'],
-      activate: [...click(200, 136), 'wait 200', ...click(333, 81), AWAY, 'screenshot', 'tree'],
-      'activate-twice': [...click(200, 136), 'wait 600', ...click(200, 136), AWAY],
-      keyboard: [AWAY, ...keys('Tab', 'Return', 'Down', 'Space')],
+      activate: [...click(200, 136), wait(200), ...click(333, 81), AWAY, 'screenshot', 'tree'],
+      'activate-twice': [...click(200, 136), wait(600), ...click(200, 136), AWAY],
+      keyboard: [AWAY, ...keys('Tab', 'Return', 'Down', 'space')],
     },
   ),
   // Pressables in an activatable row take their own clicks, as a GtkButton in
@@ -145,24 +155,24 @@ export const ADWAITA_SCENARIOS = [
     {app: 'adwaita'},
     {
       '': ['screenshot', 'tree'],
-      input: [...click(100, 81), 'wait 200', ...text('555123\n')],
+      input: [...click(100, 81), wait(200), ...text('555123\n')],
       insert: [
         ...click(100, 136),
-        'wait 200',
+        wait(200),
         ...text('abcd'),
-        'wait 200',
+        wait(200),
         ...text('e'),
         'screenshot',
         'tree',
       ],
       peek: [
         ...click(100, 136),
-        'wait 200',
+        wait(200),
         ...text('ab'),
-        'wait 200',
+        wait(200),
         ...click(353, 136),
         // The button's tooltip, once it shows.
-        'wait 500',
+        wait(500),
       ],
     },
   ),
@@ -182,7 +192,7 @@ export const ADWAITA_SCENARIOS = [
   ...screen(
     'StatusPage',
     {app: 'adwaita'},
-    {'': ['screenshot', 'tree'], press: [...click(400, 424), 'wait 200', ...click(400, 424)]},
+    {'': ['screenshot', 'tree'], press: [...click(400, 424), wait(200), ...click(400, 424)]},
   ),
   // A toolbar view: a header bar, the content at the size GTK gives it, and a
   // bottom bar, hidden from assistive technologies, which stays hidden once
