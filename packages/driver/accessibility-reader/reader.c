@@ -22,26 +22,28 @@
 
 static const int call_timeout_ms = 5000;
 
-/* AT-SPI's states (AtspiStateType) that the tree shows, in its order, and the
- * relations (AtspiRelationType). */
+/* AT-SPI's states (AtspiStateType) that the tree shows, in AT-SPI's order:
+ * "insensitive" where "sensitive" isn't set. Then the relations
+ * (AtspiRelationType). */
 static const struct {
   int state;
   const char* name;
+  gboolean unset;
 } shown_states[] = {
-    {11, "focusable"},
-    {12, "focused"},
-    {4, "checked"},
-    {32, "indeterminate"},
-    {20, "pressed"},
-    {23, "selected"},
-    {10, "expanded"},
-    {3, "busy"},
-    {7, "editable"},
-    {43, "read-only"},
-    {17, "multi-line"},
-    {16, "modal"},
+    {3, "busy", FALSE},
+    {4, "checked", FALSE},
+    {7, "editable", FALSE},
+    {10, "expanded", FALSE},
+    {11, "focusable", FALSE},
+    {12, "focused", FALSE},
+    {16, "modal", FALSE},
+    {17, "multi-line", FALSE},
+    {20, "pressed", FALSE},
+    {23, "selected", FALSE},
+    {24, "insensitive", TRUE},
+    {32, "indeterminate", FALSE},
+    {43, "read-only", FALSE},
 };
-static const int state_sensitive = 24;
 static const struct {
   guint32 type;
   const char* name;
@@ -192,11 +194,8 @@ static void append_states(GString* out, Object object) {
 #define IS_SET(state) ((bits[(state) / 32] & (1U << ((state) % 32))) != 0)
 
   GPtrArray* names = g_ptr_array_new();
-  if (!IS_SET(state_sensitive)) {
-    g_ptr_array_add(names, "insensitive");
-  }
   for (size_t i = 0; i < G_N_ELEMENTS(shown_states); ++i) {
-    if (IS_SET(shown_states[i].state)) {
+    if (IS_SET(shown_states[i].state) != shown_states[i].unset) {
       g_ptr_array_add(names, (gpointer)shown_states[i].name);
     }
   }

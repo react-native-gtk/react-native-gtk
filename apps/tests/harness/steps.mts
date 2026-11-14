@@ -40,8 +40,8 @@ export async function runSteps(
   // answers the others, and fails what it does not know.
   for (const step of steps) {
     if (
-      /^(wait|until|screenshot|tree)\b/.test(step) &&
-      !/^(wait \d+|until .+|(screenshot|tree) [a-z0-9-]+)$/.test(step)
+      /^(wait|until|screenshot|tree|cursor)\b/.test(step) &&
+      !/^(wait \d+|until .+|(screenshot|tree) [a-z0-9-]+|cursor [a-z-]+)$/.test(step)
     ) {
       throw new Error(`there is no step "${step}"`);
     }
@@ -56,6 +56,13 @@ export async function runSteps(
       await new Promise(resolve => setTimeout(resolve, Number(argument)));
     } else if (kind === 'until') {
       untilFrom = await log.waitFor(argument, untilFrom, UNTIL_TIMEOUT_MS);
+    } else if (kind === 'cursor') {
+      const cursor = await app.cursor();
+      if (cursor !== argument) {
+        throw new Error(
+          `the cursor under the pointer is ${cursor === '' ? "none of the app's" : `"${cursor}"`}, not "${argument}"`,
+        );
+      }
     } else if (kind === 'screenshot' || kind === 'tree') {
       const repeat = checkpoints.some(
         checkpoint => checkpoint.kind === kind && checkpoint.name === argument,

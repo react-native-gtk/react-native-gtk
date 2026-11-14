@@ -9,13 +9,13 @@ application "host-tests" description="Controls" [insensitive]
           switch [focusable] actions=Toggle
         label "Off"
         generic
-          switch [focusable, checked] actions=Toggle
+          switch [checked, focusable] actions=Toggle
         label "On"
         generic
-          switch [insensitive, focusable, checked] actions=Toggle
+          switch [checked, focusable, insensitive] actions=Toggle
         label "Disabled"
         generic
-          switch [focusable, checked] actions=Toggle
+          switch [checked, focusable] actions=Toggle
         label "Colors"
         generic
         generic

@@ -10,7 +10,7 @@ application "adwaita-tests" description="Buttons" [insensitive]
                 button "Press me" [focusable] actions=Click labelled-by="Press me"
                   label "Press me" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Press me"
               generic
-                button "Disabled" [insensitive, focusable] actions=Click labelled-by="Disabled"
+                button "Disabled" [focusable, insensitive] actions=Click labelled-by="Disabled"
                   label "Disabled" label-for="Disabled"
               generic
                 button "Colored" [focusable] actions=Click labelled-by="Colored"
@@ -38,7 +38,7 @@ application "adwaita-tests" description="Buttons" [insensitive]
               generic
                 button "Favorite" [focusable] actions=Click
               generic
-                button "Disabled" [insensitive, focusable] actions=Click labelled-by="Disabled"
+                button "Disabled" [focusable, insensitive] actions=Click labelled-by="Disabled"
                   label "Disabled" label-for="Disabled"
               generic
                 button "Suggested pill" [focusable] actions=Click labelled-by="Suggested pill"

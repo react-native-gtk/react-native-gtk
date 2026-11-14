@@ -69,16 +69,16 @@ export const TEXT_SCENARIOS = [
       'link-click': click(120, 92),
       'link-drag': drag([120, 92], [200, 92]),
       // The cursor over a link, then off it, over selectable text, and over a
-      // link in it, in the tree, as screenshots leave it out.
+      // link in it.
       cursors: [
         'move 90 138',
-        'tree text-selection-cursor-link',
+        'cursor pointer',
         'move 34 138',
-        'tree text-selection-cursor-off-link',
+        'cursor default',
         'move 90 32',
-        'tree text-selection-cursor-selectable',
+        'cursor text',
         'move 120 94',
-        'tree text-selection-cursor-selectable-link',
+        'cursor pointer',
       ],
       // Text selected in a text input shows as in selectable text.
       'input-selected-gtk': TYPE_AND_SELECT,

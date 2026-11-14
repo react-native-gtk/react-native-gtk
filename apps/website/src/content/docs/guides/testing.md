@@ -135,8 +135,10 @@ for the keyboard focus to move to another window, as an alert's opens or closes.
 `'screenshot <name>'` and `'tree <name>'` are checkpoints: each saves the screenshot or the
 accessibility tree, once the app has settled after the input before it, and compares it with
 `references/<name>.png` or `.txt`, so one run checks each moment of a path. Without a name, a
-checkpoint takes the scenario's, and a case without one ends with `'screenshot'`. A name the
-scenario used already must match what it saved then, as a round trip ends where it started.
+checkpoint takes the scenario's, and a case that checks nothing ends with `'screenshot'`. A name
+the scenario used already must match what it saved then, as a round trip ends where it started.
+`'cursor <name>'` checks, once the app has settled, that it shows that cursor under the pointer,
+as CSS names it (`pointer`, `text`, `default`), which screenshots leave out.
 `text('Hello GTK')` types, with Shift for capitals.
 
 The input commands go to the driver's Weston module, `packages/driver/weston-input`, which adds
@@ -213,6 +215,5 @@ builds; a release build ignores the variable.
   refreshes, as an animation commits at each.
 
 An accessibility tree has one line for each object, indented below its parent, with its role,
-name, description, states, placeholder, text, value, actions and labels, then what the app
-announced, and the cursor under the pointer, which screenshots leave out, unless it is the
-default.
+name, description, states (in AT-SPI's order), placeholder, text, value, actions and labels,
+then what the app announced.

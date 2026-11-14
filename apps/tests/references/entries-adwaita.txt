@@ -7,9 +7,9 @@ application "adwaita-tests" description="Entries" [insensitive]
             generic
               generic
               generic
-                text box "Name" [focusable, editable] placeholder="Type here" actions=Activate
+                text box "Name" [editable, focusable] placeholder="Type here" actions=Activate
               generic
-                text box [focusable, editable] text="Its own text" actions=Activate
+                text box [editable, focusable] text="Its own text" actions=Activate
               generic
                 text box [focusable, read-only] text="Not editable" actions=Activate
               generic
@@ -17,8 +17,8 @@ application "adwaita-tests" description="Entries" [insensitive]
                   label "Clear" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Clear"
               label "Text: , submitted: "
               generic
-                search box [focusable, editable] placeholder="Search" actions=Activate
+                search box [editable, focusable] placeholder="Search" actions=Activate
               generic
-                text box [focusable, editable] placeholder="Password" actions=Activate,Peek
+                text box [editable, focusable] placeholder="Password" actions=Activate,Peek
                   image "Show Text"
               label "Search: , password: "

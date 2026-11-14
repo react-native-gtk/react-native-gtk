@@ -8,7 +8,6 @@
  */
 
 import childProcess, {type ChildProcess} from 'node:child_process';
-import fs from 'node:fs';
 import path from 'node:path';
 
 import type {AccessibilityReader} from './accessibility.ts';
@@ -234,25 +233,35 @@ export class App {
    * Resolves once a checkpoint, taken after the input before it has settled,
    * is saved to `file`: the screenshot of the window, with what shows over
    * it, such as a dialog or a menu, or the accessibility tree, with what
-   * the app announced, then the cursor under the pointer, unless it is the
-   * default.
+   * the app announced.
    */
   async checkpoint(kind: CheckpointKind, file: string): Promise<void> {
     if (kind === 'tree' && this.#accessibility == null) {
       throw new Error('the app has no accessibility bus');
     }
-    await this.#input.settle();
-    process.kill(this.#pid, 'SIGUSR1');
-    this.#drawnFrom = await this.#log.waitFor(DRAWN, this.#drawnFrom, READY_TIMEOUT_MS);
+    await this.#settle();
     if (kind === 'screenshot') {
       await this.#input.send(`screenshot ${path.resolve(file)}`);
       return;
     }
     await this.#accessibility?.tree(this.#pid, path.resolve(file));
-    const cursor = (await this.#input.send('cursor')).slice('ok '.length);
-    if (cursor !== '' && cursor !== 'default') {
-      fs.appendFileSync(file, `\npointer cursor: ${cursor}\n`);
-    }
+  }
+
+  /**
+   * Resolves, once the input before has settled, to the name of the cursor
+   * the app shows under the pointer, as CSS names it, or to an empty string
+   * when the pointer is over none of its surfaces.
+   */
+  async cursor(): Promise<string> {
+    await this.#settle();
+    return (await this.#input.send('cursor')).slice('ok '.length);
+  }
+
+  /** Resolves once the input before has settled, and what it caused shows. */
+  async #settle(): Promise<void> {
+    await this.#input.settle();
+    process.kill(this.#pid, 'SIGUSR1');
+    this.#drawnFrom = await this.#log.waitFor(DRAWN, this.#drawnFrom, READY_TIMEOUT_MS);
   }
 
   /** Closes the app, as the desktop does. */

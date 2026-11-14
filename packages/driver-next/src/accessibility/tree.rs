@@ -84,62 +84,62 @@ impl Serialize for NodeRef {
 }
 
 /// A state an object is in, of those that say what a person can do with it
-/// and how it shows. `insensitive` is AT-SPI's `sensitive` left out.
+/// and how it shows, in AT-SPI's order (`AtspiStateType`). `insensitive` is
+/// AT-SPI's `sensitive` left out, in its place.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub enum State {
-    Insensitive,
+    Busy,
+    Checked,
+    Editable,
+    Expanded,
     Focusable,
     Focused,
-    Checked,
-    Indeterminate,
+    Modal,
+    MultiLine,
     Pressed,
     Selected,
-    Expanded,
-    Busy,
-    Editable,
+    Insensitive,
+    Indeterminate,
     ReadOnly,
-    MultiLine,
-    Modal,
 }
 
 impl State {
-    /// The states an object can be in, but `insensitive`, in the order they
-    /// are given, with AT-SPI's number for each (`AtspiStateType`).
-    pub const SET: [(State, u32); 12] = [
+    /// The states an object can be in, with AT-SPI's number for each, in
+    /// order: `insensitive`'s is `sensitive`'s, which it is set without.
+    pub const ALL: [(State, u32); 13] = [
+        (State::Busy, 3),
+        (State::Checked, 4),
+        (State::Editable, 7),
+        (State::Expanded, 10),
         (State::Focusable, 11),
         (State::Focused, 12),
-        (State::Checked, 4),
-        (State::Indeterminate, 32),
+        (State::Modal, 16),
+        (State::MultiLine, 17),
         (State::Pressed, 20),
         (State::Selected, 23),
-        (State::Expanded, 10),
-        (State::Busy, 3),
-        (State::Editable, 7),
+        (State::Insensitive, 24),
+        (State::Indeterminate, 32),
         (State::ReadOnly, 43),
-        (State::MultiLine, 17),
-        (State::Modal, 16),
     ];
-    /// AT-SPI's number for `sensitive`.
-    pub const SENSITIVE: u32 = 24;
 
     /// Its name, as AT-SPI writes it.
     pub fn name(self) -> &'static str {
         match self {
-            State::Insensitive => "insensitive",
+            State::Busy => "busy",
+            State::Checked => "checked",
+            State::Editable => "editable",
+            State::Expanded => "expanded",
             State::Focusable => "focusable",
             State::Focused => "focused",
-            State::Checked => "checked",
-            State::Indeterminate => "indeterminate",
+            State::Modal => "modal",
+            State::MultiLine => "multi-line",
             State::Pressed => "pressed",
             State::Selected => "selected",
-            State::Expanded => "expanded",
-            State::Busy => "busy",
-            State::Editable => "editable",
+            State::Insensitive => "insensitive",
+            State::Indeterminate => "indeterminate",
             State::ReadOnly => "read-only",
-            State::MultiLine => "multi-line",
-            State::Modal => "modal",
         }
     }
 }
@@ -252,15 +252,13 @@ pub enum Politeness {
     Assertive,
 }
 
-/// The app's tree, from its application object, what it announced since it
-/// started, in order, and the cursor it shows under the pointer, as `cursor`
-/// says it, which a screen reader's user doesn't see but a person does.
+/// The app's tree, from its application object, and what it announced since
+/// it started, in order.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct AccessibilityTree {
     pub application: Node,
     pub announcements: Vec<Announcement>,
-    pub cursor: Option<String>,
 }
 
 /// The refs a launch has given, to the objects they stand for.

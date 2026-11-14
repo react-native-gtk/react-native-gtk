@@ -43,7 +43,7 @@ export type TreeFormat = "json" | "text";
 
 export type Tree = { json?: AccessibilityTree, text?: string, settle: Settlement, };
 
-export type AccessibilityTree = { application: Node, announcements: Array<Announcement>, cursor: string | null, };
+export type AccessibilityTree = { application: Node, announcements: Array<Announcement>, };
 
 export type Node = { 
 /**
@@ -78,7 +78,7 @@ relations?: Array<Relation>, children?: Array<Node>, };
 
 export type NodeRef = `e${number}`;
 
-export type State = "insensitive" | "focusable" | "focused" | "checked" | "indeterminate" | "pressed" | "selected" | "expanded" | "busy" | "editable" | "read-only" | "multi-line" | "modal";
+export type State = "busy" | "checked" | "editable" | "expanded" | "focusable" | "focused" | "modal" | "multi-line" | "pressed" | "selected" | "insensitive" | "indeterminate" | "read-only";
 
 export type Text = { content: string, selection?: Selection, caret: number, wordAtCaret?: string, };
 

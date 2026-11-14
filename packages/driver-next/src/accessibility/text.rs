@@ -1,8 +1,7 @@
 //! The tree as the tests' references write it: a line for each object,
 //! indented two spaces below its parent, with its role, name, description,
 //! states, placeholder, text, value, actions and relations, then what the app
-//! announced, if anything, and the cursor under the pointer, unless it is
-//! the default one or the pointer is over none of the app's surfaces.
+//! announced, if anything.
 //!
 //! What would differ between two runs of the same app is left out: the
 //! refs, and `clipboard.paste`, which a text box offers or not as the
@@ -26,9 +25,6 @@ pub fn render(tree: &AccessibilityTree) -> String {
             push_quoted(&mut out, &announcement.text);
             out.push('\n');
         }
-    }
-    if let Some(cursor) = tree.cursor.as_deref().filter(|cursor| *cursor != "default") {
-        let _ = write!(out, "\npointer cursor: {cursor}\n");
     }
     out
 }
@@ -69,9 +65,7 @@ fn render_node(out: &mut String, node: &Node, depth: usize) {
         let _ = write!(
             out,
             " value={} [{}, {}]",
-            format_g(value.current),
-            format_g(value.minimum),
-            format_g(value.maximum)
+            value.current, value.minimum, value.maximum
         );
         push_field(out, "value-text=", value.text.as_deref());
     }
@@ -122,49 +116,6 @@ fn push_quoted(out: &mut String, value: &str) {
     out.push('"');
 }
 
-/// A number as C's `%g` writes it: 6 significant digits, without trailing
-/// zeros, in exponent form below 10⁻⁴ or from 10⁶.
-fn format_g(value: f64) -> String {
-    const PRECISION: i32 = 6;
-    if value.is_nan() {
-        return if value.is_sign_negative() {
-            "-nan"
-        } else {
-            "nan"
-        }
-        .to_owned();
-    }
-    if value.is_infinite() {
-        return if value < 0.0 { "-inf" } else { "inf" }.to_owned();
-    }
-    if value == 0.0 {
-        return if value.is_sign_negative() { "-0" } else { "0" }.to_owned();
-    }
-    // The exponent once rounded to the precision, as 9.999995 becomes 10.
-    let scientific = format!("{:.*e}", (PRECISION - 1).unsigned_abs() as usize, value);
-    let (mantissa, exponent) = scientific.split_once('e').expect("Rust writes an exponent");
-    let exponent: i32 = exponent.parse().expect("the exponent is a number");
-    if (-4..PRECISION).contains(&exponent) {
-        let decimals = usize::try_from(PRECISION - 1 - exponent).unwrap_or(0);
-        without_trailing_zeros(&format!("{value:.decimals$}")).to_owned()
-    } else {
-        let sign = if exponent < 0 { '-' } else { '+' };
-        format!(
-            "{}e{sign}{:02}",
-            without_trailing_zeros(mantissa),
-            exponent.unsigned_abs()
-        )
-    }
-}
-
-fn without_trailing_zeros(number: &str) -> &str {
-    if number.contains('.') {
-        number.trim_end_matches('0').trim_end_matches('.')
-    } else {
-        number
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::super::tree::{
@@ -191,41 +142,18 @@ mod tests {
     }
 
     #[test]
-    fn numbers_are_written_as_c_writes_them() {
-        for (value, expected) in [
-            (3.0, "3"),
-            (0.0, "0"),
-            (-0.0, "-0"),
-            (10.0, "10"),
-            (0.5, "0.5"),
-            (1.0 / 3.0, "0.333333"),
-            (100_000.0, "100000"),
-            (1_000_000.0, "1e+06"),
-            (1_234_567.0, "1.23457e+06"),
-            (999_999.5, "1e+06"),
-            (0.0001, "0.0001"),
-            (0.000_012_5, "1.25e-05"),
-            (-2.5, "-2.5"),
-            (9.999_995, "10"),
-            (f64::INFINITY, "inf"),
-        ] {
-            assert_eq!(format_g(value), expected, "{value}");
-        }
-    }
-
-    #[test]
     fn a_tree_is_written_as_the_references_are() {
         let mut slider = node("slider", Some("Volume"));
         slider.value = Some(Value {
             current: 3.0,
             minimum: 0.0,
-            maximum: 10.0,
+            maximum: 0.5,
             text: None,
         });
         slider.actions = Some(vec!["view.increment".into(), "view.decrement".into()]);
         slider.children.push(node("label", Some("Volume 3")));
         let mut entry = node("text box", Some("Your name"));
-        entry.states = vec![State::Focusable, State::Editable];
+        entry.states = vec![State::Editable, State::Focusable];
         entry.placeholder = Some("Name".into());
         entry.text = Some(Text {
             content: "Ada \"L\"".into(),
@@ -269,14 +197,13 @@ mod tests {
                     text: "Failed".into(),
                 },
             ],
-            cursor: Some("text".into()),
         };
         assert_eq!(
             render(&tree),
             "application \"host-tests\" description=\"Accessibility\" [insensitive]\n\
-             \x20 slider \"Volume\" value=3 [0, 10] actions=view.increment,view.decrement\n\
+             \x20 slider \"Volume\" value=3 [0, 0.5] actions=view.increment,view.decrement\n\
              \x20   label \"Volume 3\"\n\
-             \x20 text box \"Your name\" [focusable, editable] placeholder=\"Name\" \
+             \x20 text box \"Your name\" [editable, focusable] placeholder=\"Name\" \
              text=\"Ada \\\"L\\\"\" selected=\"Ada\" word-at-caret=\"Ada \" \
              actions=clipboard.copy labelled-by=\"Your name\"\n\
              \x20 label \"Line\\none\"\n\
@@ -284,9 +211,7 @@ mod tests {
              \n\
              announcements:\n\
              \x20 polite \"Saved\"\n\
-             \x20 assertive \"Failed\"\n\
-             \n\
-             pointer cursor: text\n"
+             \x20 assertive \"Failed\"\n"
         );
     }
 }

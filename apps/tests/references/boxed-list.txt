@@ -14,13 +14,13 @@ application "adwaita-tests" description="BoxedList" [insensitive]
                       generic
                         label "Phone Number" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Phone Number Phone Number"
                         label "Phone Number" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Phone Number Phone Number" label-for="Phone Number"
-                        text box "Phone Number" [focusable, editable] actions=text.undo,text.redo,clipboard.copy,selection.delete,text.clear,misc.insert-emoji,clipboard.cut,menu.popup,misc.toggle-visibility,misc.toggle-direction,selection.select-all labelled-by="Phone Number"
+                        text box "Phone Number" [editable, focusable] actions=text.undo,text.redo,clipboard.copy,selection.delete,text.clear,misc.insert-emoji,clipboard.cut,menu.popup,misc.toggle-visibility,misc.toggle-direction,selection.select-all labelled-by="Phone Number"
                   list item "Password Password" [focusable] labelled-by="Password" labelled-by="Password"
                     generic
                       generic
                         label "Password" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Password Password"
                         label "Password" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Password Password" label-for="Password"
-                        text box "Password" [focusable, editable] actions=text.undo,text.redo,text.clear,misc.insert-emoji,menu.popup,misc.toggle-visibility,misc.toggle-direction labelled-by="Password"
+                        text box "Password" [editable, focusable] actions=text.undo,text.redo,text.clear,misc.insert-emoji,menu.popup,misc.toggle-visibility,misc.toggle-direction labelled-by="Password"
                       generic
                         button "Show Password" [focusable] actions=Click
               label "Phone: , password: , submitted: "
@@ -32,7 +32,7 @@ application "adwaita-tests" description="BoxedList" [insensitive]
                       generic
                         label "Name" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Name Name"
                         label "Name" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Name Name" label-for="Name"
-                        text box "Name" [focusable, editable] text="Its own text" actions=text.undo,text.redo,clipboard.copy,selection.delete,text.clear,misc.insert-emoji,clipboard.cut,menu.popup,misc.toggle-visibility,misc.toggle-direction,selection.select-all labelled-by="Name"
+                        text box "Name" [editable, focusable] text="Its own text" actions=text.undo,text.redo,clipboard.copy,selection.delete,text.clear,misc.insert-emoji,clipboard.cut,menu.popup,misc.toggle-visibility,misc.toggle-direction,selection.select-all labelled-by="Name"
                   list item "Address Address" [focusable] text="Not editable" labelled-by="Address" labelled-by="Address"
                     generic
                       generic

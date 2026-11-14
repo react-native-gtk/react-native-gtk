@@ -520,7 +520,6 @@ impl Driver {
                     announcements: launch
                         .map(|launch| launch.announcements.clone())
                         .unwrap_or_default(),
-                    cursor: launch.and_then(|launch| launch.compositor.cursor_name()),
                 };
                 answer_tree(&params, tree, settle, reply);
             }

@@ -200,24 +200,18 @@ fn non_empty(text: Option<String>) -> Option<String> {
     text.filter(|text| !text.is_empty())
 }
 
-/// The states set in AT-SPI's bits, in the order `State::SET` gives, with
-/// `insensitive` first.
+/// The states AT-SPI's bits say, in its order: `insensitive` where
+/// `sensitive` isn't set.
 fn shown_states(bits: &[u32]) -> Vec<State> {
     let is_set = |state: u32| {
         bits.get(state as usize / 32)
             .is_some_and(|word| word & (1 << (state % 32)) != 0)
     };
-    let mut states = Vec::new();
-    if !is_set(State::SENSITIVE) {
-        states.push(State::Insensitive);
-    }
-    states.extend(
-        State::SET
-            .iter()
-            .filter(|(_, number)| is_set(*number))
-            .map(|(state, _)| *state),
-    );
-    states
+    State::ALL
+        .iter()
+        .filter(|&&(state, number)| is_set(number) != (state == State::Insensitive))
+        .map(|&(state, _)| state)
+        .collect()
 }
 
 async fn children(reader: &Reader<'_>, object: &Object) -> Vec<Object> {
