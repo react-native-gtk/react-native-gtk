@@ -12,11 +12,6 @@ import type {Step} from './scenario.mts';
 
 // How long the app may take to log what `until` waits for.
 const UNTIL_TIMEOUT_MS = 30_000;
-// How long the app may take to settle: a correct app settles, as LogBox
-// does once it has handled an uncaught error, which takes seconds; one that
-// moves without end, as a spinner turns, never does, and is waited for less.
-const SETTLE_TIMEOUT_MS = 10_000;
-const MOVING_SETTLE_TIMEOUT_MS = 2000;
 // The actions a person looks before.
 const GESTURES = new Set<Action['type']>([
   'click',
@@ -48,7 +43,6 @@ export async function runSteps(
   moves: boolean,
   checkpointFile: (kind: Checkpoint['kind'], name: string, repeat: boolean) => string,
 ): Promise<{checkpoints: Checkpoint[]; errors: string[]}> {
-  const timeoutMs = moves ? MOVING_SETTLE_TIMEOUT_MS : SETTLE_TIMEOUT_MS;
   const checkpoints: Checkpoint[] = [];
   const errors: string[] = [];
   let actions: Action[] = [];
@@ -64,7 +58,7 @@ export async function runSteps(
     if (typeof step !== 'string') {
       if (GESTURES.has(step.type)) {
         await act();
-        errors.push(...(await driver.request('settle', {timeoutMs})).errors);
+        errors.push(...(await driver.request('settle', {})).errors);
       }
       actions.push(step);
       continue;
@@ -79,7 +73,7 @@ export async function runSteps(
         timeoutMs: UNTIL_TIMEOUT_MS,
       }));
     } else if (kind === 'cursor') {
-      errors.push(...(await driver.request('settle', {timeoutMs})).errors);
+      errors.push(...(await driver.request('settle', {})).errors);
       const {name} = await driver.request('cursor', {});
       if (name !== argument) {
         throw new Error(
@@ -93,8 +87,8 @@ export async function runSteps(
       const file = checkpointFile(kind, argument, repeat);
       const {settle} =
         kind === 'screenshot'
-          ? await driver.request('screenshot', {file, area: 'window', timeoutMs})
-          : await driver.request('tree', {format: 'text', file, timeoutMs});
+          ? await driver.request('screenshot', {file, area: 'window'})
+          : await driver.request('tree', {format: 'text', file});
       errors.push(...settle.errors);
       if (!settle.settled && !moves) {
         throw new Error(
