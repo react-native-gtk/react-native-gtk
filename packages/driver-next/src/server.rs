@@ -1,7 +1,8 @@
 //! Serves the protocol (protocol.rs) on standard input and output, for the
 //! program that started the driver, such as the tests' harness: it reads a
 //! request from each line, on a thread of its own, has the driver answer it
-//! on the event loop (driver.rs), and writes each reply as a line. It stops
+//! on the event loop (driver.rs), and writes each reply, and each
+//! notification the driver sends, as a line. It stops
 //! on `shutdown`, or once its input ends, as when that program has gone.
 
 use std::io::{self, BufRead, Write};
@@ -13,7 +14,7 @@ use calloop::channel::{self, Channel, Event};
 
 use crate::desktop::Desktop;
 use crate::driver::Driver;
-use crate::protocol::{self, Reply, ReplySink};
+use crate::protocol::{self, Notification, NotificationSink, Reply, ReplySink};
 
 /// Serves the protocol on standard input and output, until `shutdown` or the
 /// end of the input.
@@ -28,6 +29,7 @@ pub fn serve_stdio() -> io::Result<()> {
         event_loop.get_signal(),
         event_loop.handle(),
         Desktop::new()?,
+        Rc::new(write_notification) as NotificationSink,
     );
     let sink: ReplySink = Rc::new(write_reply);
     event_loop
@@ -70,13 +72,22 @@ fn read_lines() -> Channel<String> {
 
 /// Writes a reply to standard output, as a line.
 fn write_reply(reply: &Reply) {
+    write_line(reply);
+}
+
+/// Writes a notification to standard output, as a line.
+fn write_notification(notification: &Notification) {
+    write_line(notification);
+}
+
+fn write_line(line: &impl serde::Serialize) {
     let mut stdout = io::stdout().lock();
-    let written = serde_json::to_writer(&mut stdout, reply)
+    let written = serde_json::to_writer(&mut stdout, line)
         .map_err(io::Error::from)
         .and_then(|()| stdout.write_all(b"\n"))
         .and_then(|()| stdout.flush());
     // The program reading the replies has gone; the input ends with it.
     if let Err(error) = written {
-        eprintln!("rngtk-driver: a reply could not be written: {error}");
+        eprintln!("rngtk-driver: a line could not be written: {error}");
     }
 }

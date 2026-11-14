@@ -51,7 +51,7 @@ impl App {
     /// If it couldn't start.
     pub fn spawn(
         command: &AppCommand<'_>,
-        extra_env: &[(&str, &Path)],
+        extra_env: &[(&str, &std::ffi::OsStr)],
         events: Sender<AppEvent>,
     ) -> io::Result<Self> {
         let [program, args @ ..] = command.argv else {

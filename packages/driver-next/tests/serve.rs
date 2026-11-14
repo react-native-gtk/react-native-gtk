@@ -157,3 +157,75 @@ fn requests_for_the_app_fail_when_none_runs() {
     );
     assert!(child.wait().unwrap().success());
 }
+
+#[test]
+fn hello_says_the_protocol_and_the_methods() {
+    let (mut child, mut stdout) = serve();
+    let reply = request(
+        &mut child,
+        &mut stdout,
+        r#"{"id": 1, "method": "hello", "params": {}}"#,
+    );
+    let reply: serde_json::Value = serde_json::from_str(&reply).unwrap();
+    assert_eq!(reply["result"]["protocol"], 1);
+    assert_eq!(reply["result"]["driver"], env!("CARGO_PKG_VERSION"));
+    let methods = reply["result"]["methods"].as_array().unwrap();
+    for method in ["hello", "subscribe", "launch", "tree", "shutdown"] {
+        assert!(methods.iter().any(|each| each == method), "{method}");
+    }
+    request(
+        &mut child,
+        &mut stdout,
+        r#"{"id": 2, "method": "shutdown", "params": {}}"#,
+    );
+    assert!(child.wait().unwrap().success());
+}
+
+#[test]
+fn an_app_launched_with_accessibility_runs_on_a_bus_with_the_registry() {
+    let (mut child, mut stdout) = serve();
+    // The app asks its bus whether the registry is on it, and exits.
+    let script = "echo \"$GTK_A11Y\"; gdbus call --address \"$AT_SPI_BUS_ADDRESS\" \
+                  --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
+                  --method org.freedesktop.DBus.NameHasOwner org.a11y.atspi.Registry";
+    let mut launch: serde_json::Value =
+        serde_json::from_str(&launch_shell(1, script, 20_000)).unwrap();
+    launch["params"]["accessibility"] = true.into();
+    let reply = request(&mut child, &mut stdout, &launch.to_string());
+    let (code, message) = error_of(&reply);
+    assert_eq!(code, "app-exited");
+    assert!(
+        message.ends_with("Its log ends:\natspi\n(true,)"),
+        "{message}"
+    );
+    // Its bus has gone with it: another launch starts one of its own.
+    let reply = request(
+        &mut child,
+        &mut stdout,
+        &launch.to_string().replace("\"id\":1", "\"id\":2"),
+    );
+    assert!(error_of(&reply).1.ends_with("(true,)"), "{reply}");
+    request(
+        &mut child,
+        &mut stdout,
+        r#"{"id": 3, "method": "shutdown", "params": {}}"#,
+    );
+    assert!(child.wait().unwrap().success());
+}
+
+#[test]
+fn a_tree_fails_when_no_app_runs() {
+    let (mut child, mut stdout) = serve();
+    let reply = request(
+        &mut child,
+        &mut stdout,
+        r#"{"id": 1, "method": "tree", "params": {"format": "text"}}"#,
+    );
+    assert_eq!(error_of(&reply).0, "not-running");
+    request(
+        &mut child,
+        &mut stdout,
+        r#"{"id": 2, "method": "shutdown", "params": {}}"#,
+    );
+    assert!(child.wait().unwrap().success());
+}

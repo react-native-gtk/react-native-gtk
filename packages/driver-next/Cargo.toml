@@ -18,6 +18,11 @@ serde_json = "1.0.154"
 # flags its bitfield is made into.
 wayland-scanner = "0.31.11"
 bitflags = "2.13.2"
+# AT-SPI, over the accessibility bus, on zbus's own runtime, on a thread of
+# its own (accessibility/).
+zbus = { version = "6.3.0", default-features = false, features = ["default-rt"] }
+futures-channel = "0.3.34"
+futures-util = "0.3.34"
 
 # Its main branch, which tracks each commit's acked configure; 0.7.0 dates from
 # June 2025. Upgraded on purpose, never by a bare `cargo update`.

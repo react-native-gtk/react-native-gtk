@@ -8,6 +8,11 @@
 //! `{"id": 1, "error": {"code": "invalid-request", "message": "..."}}`. A
 //! request the driver can't read gets a reply with a null id.
 //!
+//! The driver also sends notifications, lines without an id, of what
+//! happens on its own, such as the app's exit, once `subscribe` asks for
+//! them: `{"event": "exited", "params": {...}}`. A client starts with
+//! `hello`, which says the protocol's version.
+//!
 //! `cargo test` writes these types in TypeScript, in `protocol.ts`, for the
 //! tests' harness, and fails if that file is out of date.
 
@@ -15,6 +20,12 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
+
+pub use crate::accessibility::tree::{AccessibilityTree, Announcement};
+
+/// The protocol's version, which `hello` says, and which changes whenever
+/// a client written for the previous one would no longer work.
+pub const PROTOCOL_VERSION: u32 = 1;
 
 /// What tells a request's reply from the others'.
 pub type RequestId = u32;
@@ -81,6 +92,10 @@ pub enum ErrorCode {
     /// A surface of the app shows in a way screenshots don't composite, such
     /// as scaled or turned.
     UnsupportedSurface,
+    /// The app's accessibility tree can't be read: it was launched without
+    /// `accessibility`, its accessibility bus didn't start or has gone, or
+    /// the app isn't on it.
+    Accessibility,
     /// A file couldn't be read or written, or a process started.
     Io,
     /// The driver failed in a way it shouldn't, which is the driver's bug.
@@ -104,8 +119,13 @@ pub struct Empty {}
 
 /// `launch`'s parameters: the app's command, the environment it runs with
 /// (only this, and the compositor's `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR`),
-/// where it runs, how its windows show, the output's size, and how long its
-/// window may take to show, 20 seconds unless given.
+/// where it runs, how its windows show, the output's size, whether its
+/// accessibility tree is to be read, and how long its window may take to
+/// show, 20 seconds unless given.
+///
+/// With `accessibility`, the app runs on an accessibility bus of its own,
+/// with AT-SPI's registry, as on a desktop with a screen reader:
+/// `GTK_A11Y` and `AT_SPI_BUS_ADDRESS` are added to its environment.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -117,6 +137,9 @@ pub struct LaunchParams {
     pub cwd: Option<String>,
     pub window: WindowMode,
     pub output: OutputSize,
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub accessibility: Option<bool>,
     #[serde(default)]
     #[cfg_attr(test, ts(optional))]
     pub timeout_ms: Option<u32>,
@@ -265,6 +288,47 @@ pub enum ScreenshotArea {
     Window,
     /// The whole screen.
     Screen,
+}
+
+/// `tree`'s parameters: whether to reply with the tree as data or as the
+/// tests' references write it, the file to save it to instead, if any, and
+/// how long to wait for the app to settle first, as `settle` waits.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct TreeParams {
+    pub format: TreeFormat,
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub file: Option<String>,
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub timeout_ms: Option<u32>,
+}
+
+/// How `tree` writes the tree.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum TreeFormat {
+    /// As data: `AccessibilityTree`, in JSON.
+    Json,
+    /// As text, a line for each object, as the tests' references write it.
+    Text,
+}
+
+/// The app's accessibility tree, in the format asked for, unless it was
+/// saved to a file; and whether the app had settled when it was read.
+#[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct Tree {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub json: Option<AccessibilityTree>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub text: Option<String>,
+    pub settle: Settlement,
 }
 
 /// Where a window is on the screen: its window geometry, its title bar
@@ -521,8 +585,75 @@ pub struct LogText {
     pub end: u32,
 }
 
+/// `hello`'s result: the protocol's version, the driver's, and the methods
+/// it answers.
+#[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct Hello {
+    pub protocol: u32,
+    pub driver: String,
+    pub methods: Vec<String>,
+}
+
+/// `subscribe`'s parameters: the notifications to send from now on, in
+/// place of those asked for before.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct SubscribeParams {
+    pub events: Vec<EventName>,
+}
+
+/// A notification's kind.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum EventName {
+    Exited,
+    WindowMapped,
+    WindowUnmapped,
+    Announced,
+}
+
+/// What the driver says on its own, once `subscribe` has asked for it.
+#[derive(Debug, Serialize)]
+#[serde(tag = "event", content = "params", rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum Notification {
+    /// The app exited, on its own, once `close` closed its windows, or as
+    /// the driver killed it.
+    Exited(Exited),
+    /// A window of the app showed.
+    WindowMapped(WindowInfo),
+    /// A window of the app no longer shows.
+    WindowUnmapped(WindowUnmapped),
+    /// The app announced something to assistive technologies, as an app
+    /// launched with `accessibility` does.
+    Announced(Announcement),
+}
+
+impl Notification {
+    pub fn name(&self) -> EventName {
+        match self {
+            Notification::Exited(_) => EventName::Exited,
+            Notification::WindowMapped(_) => EventName::WindowMapped,
+            Notification::WindowUnmapped(_) => EventName::WindowUnmapped,
+            Notification::Announced(_) => EventName::Announced,
+        }
+    }
+}
+
+/// The window that no longer shows.
+#[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct WindowUnmapped {
+    pub id: WindowId,
+}
+
 /// Where replies go: the line the server writes for each.
 pub type ReplySink = Rc<dyn Fn(&Reply)>;
+/// Where notifications go: the line the server writes for each.
+pub type NotificationSink = Rc<dyn Fn(&Notification)>;
 
 /// What replies to one request, with a result of type `T`, now or later. If
 /// it's dropped without replying, it replies with an internal error, so a
@@ -600,6 +731,9 @@ macro_rules! methods {
             $($(#[doc = $doc])* fn $method(&mut self, params: $params, reply: Responder<$result>);)*
         }
 
+        /// The methods' names.
+        pub const METHODS: &[&str] = &[$($name),*];
+
         /// Calls the method `request` names on `handler`, which replies to
         /// `sink`.
         pub fn dispatch(handler: &mut impl Handler, request: Request, sink: &ReplySink) {
@@ -631,6 +765,10 @@ macro_rules! methods {
 }
 
 methods! {
+    /// The protocol's version, which a client checks before anything else.
+    "hello" hello => Hello(Empty) -> Hello;
+    /// Which notifications the driver sends from now on.
+    "subscribe" subscribe => Subscribe(SubscribeParams) -> Empty;
     /// Starts a compositor, and the app on it, and replies once the app's
     /// window shows and has the keyboard focus, and, for an app that says
     /// so, as a development build of a React Native GTK app does, once it
@@ -644,6 +782,10 @@ methods! {
     /// Waits until the app has settled, as `settle`, then saves a
     /// screenshot.
     "screenshot" screenshot => Screenshot(ScreenshotParams) -> Screenshot;
+    /// Waits until the app has settled, as `settle`, then reads its
+    /// accessibility tree, as assistive technologies read it, with what it
+    /// announced since it started.
+    "tree" tree => Tree(TreeParams) -> Tree;
     /// The cursor the app shows under the pointer.
     "cursor" cursor => Cursor(Empty) -> Cursor;
     /// Where a window of the app is on the screen, once it has settled.
@@ -688,6 +830,10 @@ mod tests {
     use ts_rs::TS;
 
     use super::*;
+    use crate::accessibility::tree::{
+        Node, NodeRef, Politeness, Relation, RelationKind, RelationTarget, Selection, State, Text,
+        Value,
+    };
 
     const TYPESCRIPT_FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/protocol.ts");
 
@@ -717,6 +863,21 @@ mod tests {
             ScreenshotParams::decl(&cfg),
             ScreenshotArea::decl(&cfg),
             Screenshot::decl(&cfg),
+            TreeParams::decl(&cfg),
+            TreeFormat::decl(&cfg),
+            Tree::decl(&cfg),
+            AccessibilityTree::decl(&cfg),
+            Node::decl(&cfg),
+            NodeRef::decl(&cfg),
+            State::decl(&cfg),
+            Text::decl(&cfg),
+            Selection::decl(&cfg),
+            Value::decl(&cfg),
+            Relation::decl(&cfg),
+            RelationKind::decl(&cfg),
+            RelationTarget::decl(&cfg),
+            Announcement::decl(&cfg),
+            Politeness::decl(&cfg),
             WindowGeometry::decl(&cfg),
             WindowParams::decl(&cfg),
             Windows::decl(&cfg),
@@ -731,6 +892,11 @@ mod tests {
             Exited::decl(&cfg),
             LogsParams::decl(&cfg),
             LogText::decl(&cfg),
+            Hello::decl(&cfg),
+            SubscribeParams::decl(&cfg),
+            EventName::decl(&cfg),
+            Notification::decl(&cfg),
+            WindowUnmapped::decl(&cfg),
         ] {
             typescript.push_str("export ");
             typescript.push_str(&declaration);
@@ -761,6 +927,18 @@ mod tests {
     }
 
     impl Handler for Recorder {
+        fn hello(&mut self, _params: Empty, reply: Responder<Hello>) {
+            reply.fail(ErrorCode::Internal, "not recorded");
+        }
+
+        fn subscribe(&mut self, _params: SubscribeParams, reply: Responder<Empty>) {
+            reply.fail(ErrorCode::Internal, "not recorded");
+        }
+
+        fn tree(&mut self, _params: TreeParams, reply: Responder<Tree>) {
+            reply.fail(ErrorCode::Internal, "not recorded");
+        }
+
         fn launch(&mut self, _params: LaunchParams, reply: Responder<Launched>) {
             reply.fail(ErrorCode::Internal, "not recorded");
         }
@@ -859,6 +1037,32 @@ mod tests {
         let reply = parse_request(r#"{"id": 2, "method": "window", "params": {"window": "12"}}"#)
             .unwrap_err();
         assert_eq!(reply.id, Some(2));
+    }
+
+    #[test]
+    fn notifications_are_lines_without_an_id() {
+        let notification = Notification::Announced(Announcement {
+            politeness: Politeness::Assertive,
+            text: "Saved".into(),
+        });
+        assert_eq!(notification.name(), EventName::Announced);
+        assert_eq!(
+            serde_json::to_string(&notification).unwrap(),
+            r#"{"event":"announced","params":{"politeness":"assertive","text":"Saved"}}"#
+        );
+        let notification = Notification::WindowUnmapped(WindowUnmapped { id: WindowId(2) });
+        assert_eq!(
+            serde_json::to_string(&notification).unwrap(),
+            r#"{"event":"windowUnmapped","params":{"id":"w2"}}"#
+        );
+        let request = parse_request(
+            r#"{"id": 1, "method": "subscribe", "params": {"events": ["exited", "announced"]}}"#,
+        )
+        .unwrap();
+        assert!(matches!(
+            request.call,
+            Call::Subscribe(SubscribeParams { events }) if events == [EventName::Exited, EventName::Announced]
+        ));
     }
 
     #[test]

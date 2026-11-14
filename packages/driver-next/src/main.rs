@@ -3,6 +3,7 @@
 //! drive it through its protocol (protocol.rs), on standard input and output
 //! (`serve --stdio`).
 
+mod accessibility;
 mod actions;
 mod app;
 mod compositor;

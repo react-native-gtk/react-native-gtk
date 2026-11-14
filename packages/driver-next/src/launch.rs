@@ -1,10 +1,14 @@
 //! A launch: a compositor, listening on a socket in the desktop's directory,
 //! the app on it, and the event loop's sources that run them, from `launch`
-//! until the app exits or another request ends it.
+//! until the app exits or another request ends it. A launch with
+//! `accessibility` starts its accessibility bus first, and the app once the
+//! bus runs (accessibility/).
 
 use std::cell::RefCell;
+use std::ffi::OsStr;
 use std::io;
 use std::os::unix::net::UnixListener;
+use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::Duration;
@@ -16,16 +20,41 @@ use calloop::{Interest, Mode, PostAction, RegistrationToken};
 use smithay::reexports::wayland_server::Display;
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 
+use crate::accessibility::tree::Announcement;
+use crate::accessibility::{self, Accessibility};
 use crate::app::{App, AppCommand, AppEvent};
 use crate::compositor::{self, Compositor, WindowMode};
 use crate::driver::Driver;
 use crate::keys::Keys;
-use crate::protocol::{self, ErrorCode, Exited, LaunchParams, Launched, Responder};
+use crate::protocol::{
+    self, ErrorCode, Exited, LaunchParams, Launched, Notification, Responder, WindowId,
+};
 
 /// How long the app's window may take to show, unless `launch` says.
 const LAUNCH_TIMEOUT: Duration = Duration::from_secs(20);
 /// How much of the end of its log an error about the app shows.
 const LOG_TAIL_LINES: usize = 30;
+/// How long the accessibility bus and its registry may take to start.
+const BUS_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// A launch's accessibility bus once it runs: the thread that reads it, its
+/// address, and the source of its events.
+struct Bus {
+    accessibility: Accessibility,
+    address: String,
+    events: RegistrationToken,
+}
+
+/// A launch whose accessibility bus is starting, before its app does.
+pub struct Starting {
+    params: LaunchParams,
+    reply: Responder<Launched>,
+    accessibility: Accessibility,
+    /// The source of the bus's events, which the launch keeps.
+    events: RegistrationToken,
+    /// The bus's deadline.
+    timer: RegistrationToken,
+}
 
 /// An app, and the compositor it runs on.
 pub struct Launch {
@@ -49,46 +78,127 @@ pub struct Launch {
     sources: Vec<RegistrationToken>,
     /// The output's refresh, while one is due.
     pub refresh: Option<RegistrationToken>,
+    /// The app's accessibility bus, for a launch with `accessibility`.
+    pub accessibility: Option<Accessibility>,
+    /// Why the accessibility bus has gone, if it has.
+    pub accessibility_failed: Option<String>,
+    /// What the app announced since it started, in order.
+    pub announcements: Vec<Announcement>,
+    /// The windows `windowMapped` has said show.
+    pub windows_known: Vec<WindowId>,
 }
 
 impl Driver {
-    /// Starts a compositor and the app on it, and keeps `reply` to answer
-    /// once the app's window shows.
-    pub(crate) fn start_launch(&mut self, params: &LaunchParams, reply: Responder<Launched>) {
-        let display = match Display::<Compositor>::new() {
-            Ok(display) => display,
-            Err(error) => {
+    /// Starts a launch, its accessibility bus first if it asks for one, and
+    /// keeps `reply` to answer once the app's window shows.
+    pub(crate) fn start_launch(&mut self, params: LaunchParams, reply: Responder<Launched>) {
+        if params.accessibility != Some(true) {
+            self.start_app(&params, reply, None);
+            return;
+        }
+        let (events, bus_events) = channel::channel();
+        let accessibility =
+            match Accessibility::start(self.desktop.runtime_dir().to_owned(), events) {
+                Ok(accessibility) => accessibility,
+                Err(error) => {
+                    reply.fail(
+                        ErrorCode::Internal,
+                        format!("the accessibility bus could not start: {error}"),
+                    );
+                    return;
+                }
+            };
+        let events = self
+            .handle
+            .insert_source(bus_events, |event, (), driver| {
+                if let Event::Msg(event) = event {
+                    driver.on_accessibility_event(event);
+                }
+            })
+            .map_err(|error| error.error);
+        let timer = self
+            .handle
+            .insert_source(Timer::from_duration(BUS_TIMEOUT), |_, (), driver| {
+                driver.fail_starting(&format!(
+                    "the accessibility bus did not start in {} seconds",
+                    BUS_TIMEOUT.as_secs()
+                ));
+                TimeoutAction::Drop
+            })
+            .map_err(|error| error.error);
+        match (events, timer) {
+            (Ok(events), Ok(timer)) => {
+                self.starting = Some(Starting {
+                    params,
+                    reply,
+                    accessibility,
+                    events,
+                    timer,
+                });
+            }
+            (events, timer) => {
+                for token in [events, timer].into_iter().flatten() {
+                    self.handle.remove(token);
+                }
                 reply.fail(
                     ErrorCode::Internal,
-                    format!("the compositor could not start: {error}"),
+                    "the accessibility bus could not be watched",
                 );
-                return;
             }
-        };
-        let mode = match params.window {
-            protocol::WindowMode::Fullscreen => WindowMode::Fullscreen,
-            protocol::WindowMode::Windowed => WindowMode::Windowed,
-        };
-        let size = (
-            i32::from(params.output.width),
-            i32::from(params.output.height),
-        )
-            .into();
-        let mut compositor = match Compositor::new(display.handle(), size, mode) {
-            Ok(compositor) => compositor,
+        }
+    }
+
+    /// Acts on what the accessibility bus says.
+    fn on_accessibility_event(&mut self, event: accessibility::Event) {
+        match event {
+            accessibility::Event::Ready { address } => {
+                let Some(starting) = self.starting.take() else {
+                    return;
+                };
+                self.handle.remove(starting.timer);
+                let bus = Bus {
+                    accessibility: starting.accessibility,
+                    address,
+                    events: starting.events,
+                };
+                self.start_app(&starting.params, starting.reply, Some(bus));
+            }
+            accessibility::Event::Failed(why) => {
+                if self.starting.is_some() {
+                    self.fail_starting(&why);
+                } else if let Some(launch) = &mut self.launch {
+                    launch.accessibility_failed = Some(why.clone());
+                    self.on_tree(Err(why));
+                }
+            }
+            accessibility::Event::Announced(announcement) => {
+                if let Some(launch) = &mut self.launch {
+                    launch.announcements.push(announcement.clone());
+                    self.notify(&Notification::Announced(announcement));
+                }
+            }
+            accessibility::Event::Tree(tree) => self.on_tree(tree),
+        }
+    }
+
+    /// Answers `launch` with why its accessibility bus didn't start, and
+    /// stops it.
+    fn fail_starting(&mut self, why: &str) {
+        if let Some(starting) = self.starting.take() {
+            self.handle.remove(starting.events);
+            self.handle.remove(starting.timer);
+            starting.reply.fail(ErrorCode::Accessibility, why);
+        }
+    }
+
+    /// Starts a compositor and the app on it, on its accessibility bus if it
+    /// has one, and keeps `reply` to answer once the app's window shows.
+    fn start_app(&mut self, params: &LaunchParams, reply: Responder<Launched>, bus: Option<Bus>) {
+        let (display, compositor, keys) = match new_compositor(params) {
+            Ok(started) => started,
             Err(error) => {
                 reply.fail(ErrorCode::Internal, error);
-                return;
-            }
-        };
-        let keys = match compositor
-            .keymap()
-            .ok_or_else(|| "the seat has no keyboard".to_owned())
-            .and_then(|keymap| Keys::new(&keymap))
-        {
-            Ok(keys) => keys,
-            Err(error) => {
-                reply.fail(ErrorCode::Internal, error);
+                self.abandon_bus(bus);
                 return;
             }
         };
@@ -106,6 +216,7 @@ impl Driver {
                     ErrorCode::Io,
                     format!("the compositor could not listen: {error}"),
                 );
+                self.abandon_bus(bus);
                 return;
             }
         };
@@ -116,14 +227,15 @@ impl Driver {
             env: &params.env,
             cwd: params.cwd.as_deref().map(Path::new),
         };
-        let app = match App::spawn(
-            &command,
-            &[
-                ("XDG_RUNTIME_DIR", self.desktop.runtime_dir()),
-                ("WAYLAND_DISPLAY", Path::new(&socket_name)),
-            ],
-            events,
-        ) {
+        let mut extra_env: Vec<(&str, &OsStr)> = vec![
+            ("XDG_RUNTIME_DIR", self.desktop.runtime_dir().as_os_str()),
+            ("WAYLAND_DISPLAY", OsStr::new(&socket_name)),
+        ];
+        if let Some(bus) = &bus {
+            extra_env.push(("GTK_A11Y", OsStr::new("atspi")));
+            extra_env.push(("AT_SPI_BUS_ADDRESS", OsStr::new(&bus.address)));
+        }
+        let app = match App::spawn(&command, &extra_env, events) {
             Ok(app) => app,
             Err(error) => {
                 let _ = std::fs::remove_file(&socket);
@@ -131,11 +243,13 @@ impl Driver {
                     ErrorCode::AppExited,
                     format!("the app could not start: {error}"),
                 );
+                self.abandon_bus(bus);
                 return;
             }
         };
 
         self.log.clear();
+        let (accessibility, bus_events) = bus.map(|bus| (bus.accessibility, bus.events)).unzip();
         self.launch = Some(Launch {
             display: Rc::new(RefCell::new(display)),
             compositor,
@@ -146,8 +260,12 @@ impl Driver {
             closing: None,
             killed: false,
             focus_known: None,
-            sources: Vec::new(),
+            sources: bus_events.into_iter().collect(),
             refresh: None,
+            accessibility,
+            accessibility_failed: None,
+            announcements: Vec::new(),
+            windows_known: Vec::new(),
         });
         let timeout = params
             .timeout_ms
@@ -157,6 +275,13 @@ impl Driver {
                 ErrorCode::Internal,
                 &format!("the launch could not be watched: {error}"),
             );
+        }
+    }
+
+    /// Stops the accessibility bus of a launch whose app didn't start.
+    fn abandon_bus(&mut self, bus: Option<Bus>) {
+        if let Some(bus) = bus {
+            self.handle.remove(bus.events);
         }
     }
 
@@ -298,15 +423,16 @@ impl Driver {
                     );
                     return;
                 }
+                let exited = Exited {
+                    code: status.code(),
+                    signal: status.signal(),
+                    killed: launch.killed,
+                };
                 if let Some(reply) = launch.closing.take() {
-                    use std::os::unix::process::ExitStatusExt;
-                    reply.ok(&Exited {
-                        code: status.code(),
-                        signal: status.signal(),
-                        killed: launch.killed,
-                    });
+                    reply.ok(&exited);
                 }
                 self.end_launch();
+                self.notify(&Notification::Exited(exited));
             }
         }
     }
@@ -353,8 +479,16 @@ impl Driver {
         lines[lines.len().saturating_sub(LOG_TAIL_LINES)..].join("\n")
     }
 
-    /// Kills the app, if it runs, and stops its compositor.
+    /// Kills the app, if it runs, and stops its compositor and its
+    /// accessibility bus.
     pub(crate) fn end_launch(&mut self) {
+        if let Some(starting) = self.starting.take() {
+            self.handle.remove(starting.events);
+            self.handle.remove(starting.timer);
+            starting
+                .reply
+                .fail(ErrorCode::NotRunning, "the launch was stopped");
+        }
         let Some(launch) = self.launch.take() else {
             return;
         };
@@ -372,4 +506,28 @@ impl Driver {
             let _ = launch.display.borrow_mut().flush_clients();
         }
     }
+}
+
+/// A launch's compositor, with its output's size and its windows' mode, and
+/// the keys of its seat's keyboard layout.
+fn new_compositor(
+    params: &LaunchParams,
+) -> Result<(Display<Compositor>, Compositor, Keys), String> {
+    let display = Display::<Compositor>::new()
+        .map_err(|error| format!("the compositor could not start: {error}"))?;
+    let mode = match params.window {
+        protocol::WindowMode::Fullscreen => WindowMode::Fullscreen,
+        protocol::WindowMode::Windowed => WindowMode::Windowed,
+    };
+    let size = (
+        i32::from(params.output.width),
+        i32::from(params.output.height),
+    )
+        .into();
+    let mut compositor = Compositor::new(display.handle(), size, mode)?;
+    let keys = compositor
+        .keymap()
+        .ok_or_else(|| "the seat has no keyboard".to_owned())
+        .and_then(|keymap| Keys::new(&keymap))?;
+    Ok((display, compositor, keys))
 }

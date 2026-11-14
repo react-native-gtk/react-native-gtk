@@ -2,12 +2,15 @@
 //! event loop, with the launch, if any (launch.rs).
 //!
 //! The requests about what the app shows and what is done to it (`act`,
-//! `screenshot`, `window`, `windows`, `cursor`) run one after the other, in
-//! the order they came, as a person acts and then looks: an `act` that waits,
-//! for time, for a gesture's next point or for the keyboard's focus to move,
-//! holds back those after it. `logs` and `shutdown` answer at once.
+//! `settle`, `screenshot`, `tree`, `window`, `windows`, `cursor`, `close`)
+//! run one after the other, in the order they came, as a person acts and
+//! then looks: an `act` that waits, for time, for a gesture's next point or
+//! for the keyboard's focus to move, holds back those after it. `hello`,
+//! `subscribe`, `logs` and `shutdown` answer at once.
+//!
+//! It also sends the notifications a client subscribed to.
 
-use std::collections::VecDeque;
+use std::collections::{BTreeSet, VecDeque};
 use std::path::Path;
 use std::time::Duration;
 
@@ -16,15 +19,19 @@ use calloop::{LoopHandle, LoopSignal, RegistrationToken};
 
 use smithay::desktop::Window;
 
+use crate::accessibility::text;
+use crate::accessibility::tree::{AccessibilityTree, Node};
 use crate::actions;
 use crate::compositor::{self, Area, CaptureError, Compositor};
 use crate::desktop::Desktop;
 use crate::gestures::{self, Timed};
-use crate::launch::Launch;
+use crate::launch::{Launch, Starting};
 use crate::protocol::{
-    ActParams, Action, CloseParams, Cursor, Empty, ErrorCode, Exited, Handler, LaunchParams,
-    Launched, LogText, LogsParams, Responder, Screenshot, ScreenshotArea, ScreenshotParams,
-    SettleParams, Settlement, Space, WindowGeometry, WindowId, WindowInfo, WindowParams, Windows,
+    self, ActParams, Action, CloseParams, Cursor, Empty, ErrorCode, EventName, Exited, Handler,
+    Hello, LaunchParams, Launched, LogText, LogsParams, Notification, NotificationSink, Responder,
+    Screenshot, ScreenshotArea, ScreenshotParams, SettleParams, Settlement, Space, SubscribeParams,
+    Tree, TreeFormat, TreeParams, WindowGeometry, WindowId, WindowInfo, WindowParams,
+    WindowUnmapped, Windows,
 };
 use crate::settle::Settling;
 
@@ -39,6 +46,11 @@ pub struct Driver {
     pub(crate) handle: LoopHandle<'static, Driver>,
     pub(crate) desktop: Desktop,
     pub(crate) launch: Option<Launch>,
+    /// The launch whose accessibility bus is starting, before its app does.
+    pub(crate) starting: Option<Starting>,
+    /// Where notifications go, and which a client asked for.
+    notify: NotificationSink,
+    subscribed: BTreeSet<EventName>,
     /// The last launch's app's log, which outlives its launch.
     pub(crate) log: Vec<u8>,
     /// How many launches there were, which names their sockets.
@@ -64,6 +76,7 @@ enum Ordered {
     },
     Settle(SettleParams, Responder<Settlement>),
     Screenshot(ScreenshotParams, Responder<Screenshot>),
+    Tree(TreeParams, Responder<Tree>),
     Window(WindowParams, Responder<WindowGeometry>),
     Windows(SettleParams, Responder<Windows>),
     Cursor(Responder<Cursor>),
@@ -86,21 +99,43 @@ enum Waiting {
     Exit(RegistrationToken),
     /// The app to settle (settle.rs).
     Settle,
+    /// The accessibility thread to read the tree, for `tree`, which the app
+    /// had settled for.
+    Tree {
+        params: TreeParams,
+        settle: Settlement,
+        reply: Responder<Tree>,
+    },
 }
 
 impl Driver {
-    pub fn new(signal: LoopSignal, handle: LoopHandle<'static, Driver>, desktop: Desktop) -> Self {
+    pub fn new(
+        signal: LoopSignal,
+        handle: LoopHandle<'static, Driver>,
+        desktop: Desktop,
+        notify: NotificationSink,
+    ) -> Self {
         Self {
             signal,
             handle,
             desktop,
             launch: None,
+            starting: None,
+            notify,
+            subscribed: BTreeSet::new(),
             log: Vec::new(),
             launches: 0,
             queue: VecDeque::new(),
             waiting: None,
             settling: None,
             settled: None,
+        }
+    }
+
+    /// Sends a notification, if a client subscribed to its kind.
+    pub(crate) fn notify(&self, notification: &Notification) {
+        if self.subscribed.contains(&notification.name()) {
+            (self.notify)(notification);
         }
     }
 
@@ -165,6 +200,9 @@ impl Driver {
                     settled.expect("a screenshot settles first"),
                     reply,
                 ),
+                Ordered::Tree(params, reply) => {
+                    self.tree_now(params, settled.expect("a tree settles first"), reply);
+                }
                 Ordered::Window(params, reply) => self.window_now(&params, reply),
                 Ordered::Windows(_, reply) => self.windows_now(reply),
                 Ordered::Cursor(reply) => self.cursor_now(reply),
@@ -296,15 +334,57 @@ impl Driver {
         if let Some(Waiting::Settle) = self.waiting {
             self.recheck_settle();
         }
+        self.notify_windows();
         self.schedule_refresh();
+    }
+
+    /// Says which of the app's windows showed and which went since it last
+    /// said.
+    fn notify_windows(&mut self) {
+        let Some(launch) = &mut self.launch else {
+            return;
+        };
+        let compositor = &launch.compositor;
+        let windows = compositor.windows();
+        let ids: Vec<WindowId> = windows
+            .iter()
+            .filter_map(|w| compositor::window_id(w))
+            .collect();
+        if ids == launch.windows_known {
+            return;
+        }
+        let mut notifications: Vec<Notification> = launch
+            .windows_known
+            .iter()
+            .filter(|id| !ids.contains(id))
+            .map(|&id| Notification::WindowUnmapped(WindowUnmapped { id }))
+            .collect();
+        notifications.extend(
+            windows
+                .into_iter()
+                .filter(|window| {
+                    compositor::window_id(window)
+                        .is_some_and(|id| !launch.windows_known.contains(&id))
+                })
+                .filter_map(|window| window_info(compositor, window))
+                .map(Notification::WindowMapped),
+        );
+        launch.windows_known = ids;
+        for notification in &notifications {
+            self.notify(notification);
+        }
     }
 
     /// Fails the requests waiting in order, as the app has gone.
     pub(crate) fn cancel_queue(&mut self) {
-        if let Some(Waiting::Time(token) | Waiting::FocusMove(token) | Waiting::Exit(token)) =
-            self.waiting.take()
-        {
-            self.handle.remove(token);
+        match self.waiting.take() {
+            Some(Waiting::Time(token) | Waiting::FocusMove(token) | Waiting::Exit(token)) => {
+                self.handle.remove(token);
+            }
+            Some(Waiting::Tree { reply, .. }) => {
+                reply.fail(ErrorCode::NotRunning, "the app has exited");
+            }
+            Some(Waiting::Settle) | None => {}
         }
         self.cancel_settle();
         self.settled = None;
@@ -388,6 +468,66 @@ impl Driver {
         }
     }
 
+    /// Asks the accessibility thread for the app's tree, which `on_tree`
+    /// answers with.
+    fn tree_now(&mut self, params: TreeParams, settle: Settlement, reply: Responder<Tree>) {
+        let Some(launch) = &self.launch else {
+            reply.fail(ErrorCode::NotRunning, "no app runs");
+            return;
+        };
+        let Some(accessibility) = &launch.accessibility else {
+            reply.fail(
+                ErrorCode::Accessibility,
+                "the app was launched without `accessibility`",
+            );
+            return;
+        };
+        if let Some(why) = &launch.accessibility_failed {
+            reply.fail(ErrorCode::Accessibility, why.clone());
+            return;
+        }
+        if !accessibility.read_tree(launch.app.pid()) {
+            reply.fail(ErrorCode::Accessibility, "the accessibility bus has gone");
+            return;
+        }
+        self.waiting = Some(Waiting::Tree {
+            params,
+            settle,
+            reply,
+        });
+    }
+
+    /// Answers the `tree` that waited for the accessibility thread, with
+    /// what it read, and goes on with the requests after it.
+    pub(crate) fn on_tree(&mut self, tree: Result<Box<Node>, String>) {
+        if !matches!(self.waiting, Some(Waiting::Tree { .. })) {
+            return;
+        }
+        let Some(Waiting::Tree {
+            params,
+            settle,
+            reply,
+        }) = self.waiting.take()
+        else {
+            return;
+        };
+        match tree {
+            Err(why) => reply.fail(ErrorCode::Accessibility, why),
+            Ok(application) => {
+                let launch = self.launch.as_ref();
+                let tree = AccessibilityTree {
+                    application: *application,
+                    announcements: launch
+                        .map(|launch| launch.announcements.clone())
+                        .unwrap_or_default(),
+                    cursor: launch.and_then(|launch| launch.compositor.cursor_name()),
+                };
+                answer_tree(&params, tree, settle, reply);
+            }
+        }
+        self.run_queue();
+    }
+
     fn window_now(&self, params: &WindowParams, reply: Responder<WindowGeometry>) {
         let Some(launch) = &self.launch else {
             reply.fail(ErrorCode::NotRunning, "no app runs");
@@ -408,17 +548,7 @@ impl Driver {
         let windows = compositor
             .windows()
             .into_iter()
-            .filter_map(|window| {
-                let (title, app_id) = compositor::title_and_app_id(window);
-                Some(WindowInfo {
-                    id: compositor::window_id(window)?,
-                    title,
-                    app_id,
-                    parent: compositor.parent_id(window),
-                    active: compositor::is_active(window),
-                    geometry: geometry(compositor, window),
-                })
-            })
+            .filter_map(|window| window_info(compositor, window))
             .collect();
         reply.ok(&Windows { windows });
     }
@@ -431,6 +561,58 @@ impl Driver {
                 .and_then(|launch| launch.compositor.cursor_name()),
         });
     }
+}
+
+/// Replies to `tree` with the tree in the format asked for, or saves it to
+/// the file asked for.
+fn answer_tree(
+    params: &TreeParams,
+    tree: AccessibilityTree,
+    settle: Settlement,
+    reply: Responder<Tree>,
+) {
+    let written = match params.format {
+        TreeFormat::Text => text::render(&tree),
+        TreeFormat::Json if params.file.is_some() => match serde_json::to_string_pretty(&tree) {
+            Ok(json) => json + "\n",
+            Err(error) => return reply.fail(ErrorCode::Internal, error.to_string()),
+        },
+        TreeFormat::Json => {
+            return reply.ok(&Tree {
+                json: Some(tree),
+                text: None,
+                settle,
+            });
+        }
+    };
+    match &params.file {
+        Some(file) => match std::fs::write(file, written) {
+            Ok(()) => reply.ok(&Tree {
+                json: None,
+                text: None,
+                settle,
+            }),
+            Err(error) => reply.fail(ErrorCode::Io, format!("{file}: {error}")),
+        },
+        None => reply.ok(&Tree {
+            json: None,
+            text: Some(written),
+            settle,
+        }),
+    }
+}
+
+/// A window of the app, as `windows` and `windowMapped` say it.
+fn window_info(compositor: &Compositor, window: &Window) -> Option<WindowInfo> {
+    let (title, app_id) = compositor::title_and_app_id(window);
+    Some(WindowInfo {
+        id: compositor::window_id(window)?,
+        title,
+        app_id,
+        parent: compositor.parent_id(window),
+        active: compositor::is_active(window),
+        geometry: geometry(compositor, window),
+    })
 }
 
 /// Where a window that shows is on the screen.
@@ -473,6 +655,7 @@ impl Ordered {
         match self {
             Ordered::Settle(params, _) | Ordered::Windows(params, _) => params.timeout_ms,
             Ordered::Screenshot(params, _) => params.timeout_ms,
+            Ordered::Tree(params, _) => params.timeout_ms,
             Ordered::Window(params, _) => params.timeout_ms,
             Ordered::Act { .. } | Ordered::Cursor(_) | Ordered::Close(..) => None,
         }
@@ -483,6 +666,7 @@ impl Ordered {
             Ordered::Act { reply, .. } => reply.fail(code, message),
             Ordered::Settle(_, reply) => reply.fail(code, message),
             Ordered::Screenshot(_, reply) => reply.fail(code, message),
+            Ordered::Tree(_, reply) => reply.fail(code, message),
             Ordered::Window(_, reply) => reply.fail(code, message),
             Ordered::Windows(_, reply) => reply.fail(code, message),
             Ordered::Cursor(reply) => reply.fail(code, message),
@@ -492,12 +676,28 @@ impl Ordered {
 }
 
 impl Handler for Driver {
+    fn hello(&mut self, _params: Empty, reply: Responder<Hello>) {
+        reply.ok(&Hello {
+            protocol: protocol::PROTOCOL_VERSION,
+            driver: env!("CARGO_PKG_VERSION").to_owned(),
+            methods: protocol::METHODS
+                .iter()
+                .map(|&name| name.to_owned())
+                .collect(),
+        });
+    }
+
+    fn subscribe(&mut self, params: SubscribeParams, reply: Responder<Empty>) {
+        self.subscribed = params.events.into_iter().collect();
+        reply.ok(&Empty {});
+    }
+
     fn launch(&mut self, params: LaunchParams, reply: Responder<Launched>) {
-        if self.launch.is_some() {
+        if self.launch.is_some() || self.starting.is_some() {
             reply.fail(ErrorCode::Busy, "an app runs already");
             return;
         }
-        self.start_launch(&params, reply);
+        self.start_launch(params, reply);
     }
 
     fn act(&mut self, params: ActParams, reply: Responder<Empty>) {
@@ -515,6 +715,10 @@ impl Handler for Driver {
 
     fn screenshot(&mut self, params: ScreenshotParams, reply: Responder<Screenshot>) {
         self.enqueue(Ordered::Screenshot(params, reply));
+    }
+
+    fn tree(&mut self, params: TreeParams, reply: Responder<Tree>) {
+        self.enqueue(Ordered::Tree(params, reply));
     }
 
     fn window(&mut self, params: WindowParams, reply: Responder<WindowGeometry>) {
