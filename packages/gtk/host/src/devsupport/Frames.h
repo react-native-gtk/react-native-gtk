@@ -7,7 +7,7 @@
 namespace rngtk {
 
 // When what a widget shows has reached the compositor, for what drives the
-// app (DevelopmentAids.cpp, DrivenClient.cpp), in development builds.
+// app (DrivenClient.cpp), in development builds.
 
 // Calls `drawn` once, after the frame that first draws the surface's
 // content, the views of React's first mount.

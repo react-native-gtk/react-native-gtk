@@ -73,7 +73,7 @@ idle CPU, and scrolling a long list, with and without images. Its Adwaita app, i
 `apps/benchmarks/adwaita`, mounts and resizes a settings page of action rows with switches, built
 with libadwaita's widgets and again in plain views: what it takes for GTK's layout and React
 Native's to agree, as the surface settles, is the difference. It resizes the window on each frame,
-under Weston's desktop shell, as a person dragging its edge does. It needs a release build:
+in a window of its own size on the driver's desktop, as a person dragging its edge does. It needs a release build:
 
 ```sh
 cmake -S . -B build/release -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release
@@ -207,29 +207,25 @@ built in GNOME's SDK (`@react-native-gtk/driver-linux-x64`, which
 
 ## Development aids
 
-The host answers the drivers, `drive-gtk`'s with an environment variable and the screenshot
-tests' with a Wayland protocol of its own.
+The host answers the driver, on a Wayland protocol of its own.
 Input, resizing the window, screenshots and the cursor come through the compositor, as a person's
 hands and eyes do, and the accessibility tree through the accessibility bus, as a screen reader
 reads it; the host says only when what the app committed shows, which only it knows. Only
 development (Debug) builds have it, as Android and iOS keep their development tools to debug
-builds; a release build ignores both.
+builds; a release build ignores it.
 
-- `RNGTK_DRIVEN=1`: the host logs `RNGTK_DRIVEN: ready` once the app has drawn its first views.
-  On each `SIGUSR1`, it draws what the app has committed, and logs `RNGTK_DRIVEN: drawn` once
-  that frame shows, for a screenshot or an accessibility tree of it. `SIGTERM` closes the window.
-- `rngtk_driven_v1`, a Wayland protocol of the host's (`host/protocols/rngtk-driven-v1.xml`),
-  which only the driver's compositor offers (`packages/driver`): the host binds it on
-  GDK's connection before the window shows, and says on it when the app has drawn its first
-  views and, asked after input, when it has settled. It waits in rounds: JavaScript runs what
-  was queued for it, events and the renders they cause, at its scheduler's lowest priority, or
-  drops it, as it drops what was queued when a task throws; then
-  no JavaScript timer is due within 300 ms, no committed views wait to mount and no image loads,
-  or it waits for them and starts again; then every window draws, and once that frame has
-  reached the compositor, the round ends. A round in which React committed nothing is the last.
-  When its time is up, it says what it still waited for; network requests in flight it says,
-  and never waits for. The compositor then waits until nothing of the app commits for two
-  refreshes, as an animation commits at each.
+`rngtk_driven_v1`, a Wayland protocol of the host's (`host/protocols/rngtk-driven-v1.xml`),
+which only the driver's compositor offers (`packages/driver`): the host binds it on
+GDK's connection before the window shows, and says on it when the app has drawn its first
+views and, asked after input, when it has settled. It waits in rounds: JavaScript runs what
+was queued for it, events and the renders they cause, at its scheduler's lowest priority, or
+drops it, as it drops what was queued when a task throws; then
+no JavaScript timer is due within 300 ms, no committed views wait to mount and no image loads,
+or it waits for them and starts again; then every window draws, and once that frame has
+reached the compositor, the round ends. A round in which React committed nothing is the last.
+When its time is up, it says what it still waited for; network requests in flight it says,
+and never waits for. The compositor then waits until nothing of the app commits for two
+refreshes, as an animation commits at each.
 
 An accessibility tree has one line for each object, indented below its parent, with its role,
 name, description, states (in AT-SPI's order), placeholder, text, value, actions and labels,

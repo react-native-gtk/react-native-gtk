@@ -177,7 +177,6 @@ add_library(rngtk::host ALIAS rngtk_host)
 target_sources(rngtk_host
   PRIVATE
     $<$<CONFIG:Debug>:src/devsupport/DebugDevSupportManager.cpp>
-    $<$<CONFIG:Debug>:src/devsupport/DevelopmentAids.cpp>
     $<$<CONFIG:Debug>:src/devsupport/DevServerHelper.cpp>
     $<$<CONFIG:Debug>:src/devsupport/DevServerWebSocket.cpp>
     $<$<CONFIG:Debug>:src/devsupport/DevUI.cpp>

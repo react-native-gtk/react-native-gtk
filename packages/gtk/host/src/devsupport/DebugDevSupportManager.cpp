@@ -4,7 +4,6 @@
 #include "devsupport/DevLoadingViewModule.h"
 #include "devsupport/DevServerHelper.h"
 #include "devsupport/DevUI.h"
-#include "devsupport/DevelopmentAids.h"
 #include "devsupport/DrivenClient.h"
 #include "devsupport/LogBoxModule.h"
 #include "devsupport/LogBoxSurface.h"
@@ -180,8 +179,7 @@ class DebugDevSupportManager final
   }
 
   void onAppLoaded(ReactSurface& surface) override {
-    // Once the app runs, which screenshots are for.
-    startDevelopmentAids(surface.view());
+    // Once the app runs, which the driver drives.
     driven_->start(surface.view());
   }
 
