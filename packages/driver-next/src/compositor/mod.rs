@@ -7,11 +7,13 @@
 //! - frames.rs paces its frames, as an output that refreshes at 60 Hz while
 //!   anything asks it to;
 //! - capture.rs composites what it shows, for screenshots;
-//! - tearing.rs answers the one protocol Smithay lacks.
+//! - tearing.rs answers the one protocol Smithay lacks;
+//! - driven.rs hears what a development build of the app says of itself.
 //!
 //! It never draws: it has no renderer, only the buffers clients give it.
 
 mod capture;
+mod driven;
 mod frames;
 mod input;
 mod shell;
@@ -96,6 +98,8 @@ pub struct Compositor {
     pub cursor: CursorImageStatus,
     /// What is pressed.
     pressed: input::Pressed,
+    /// What a development build of the app says (driven.rs).
+    pub driven: driven::Driven,
 
     surface_state: CompositorState,
     xdg_shell_state: XdgShellState,
@@ -159,6 +163,7 @@ impl Compositor {
             last_commit: std::time::Duration::ZERO,
             cursor: CursorImageStatus::default_named(),
             pressed: input::Pressed::default(),
+            driven: driven::Driven::new(dh),
             surface_state: CompositorState::new::<Self>(dh),
             xdg_shell_state: shell::new_state(dh),
             shm_state: ShmState::new::<Self>(dh, Vec::new()),

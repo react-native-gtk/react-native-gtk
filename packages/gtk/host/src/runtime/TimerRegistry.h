@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <unordered_map>
 
 namespace rngtk {
@@ -28,6 +29,10 @@ class TimerRegistry : public facebook::react::PlatformTimerRegistry {
   void quit() override;
   void setTimerManager(
       std::weak_ptr<facebook::react::TimerManager> timerManager) override;
+
+  // When the next timer fires, on the monotonic clock
+  // (g_get_monotonic_time), or nothing if none waits. Main thread only.
+  std::optional<gint64> nextFireTime() const;
 
   // What the main loop's timeouts work with. Main thread only.
   struct Timers {

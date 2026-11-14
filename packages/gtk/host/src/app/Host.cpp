@@ -194,6 +194,7 @@ void onActivate(GtkApplication* application, gpointer data) {
       .window = *host->window,
       .mountingManager = host->mountingManager,
       .windowState = host->windowState,
+      .imageLoader = host->imageLoader,
   });
   host->reactHost = std::make_shared<rngtk::ReactHost>(rngtk::ReactHost::Config{
       .options = options,

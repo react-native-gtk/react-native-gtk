@@ -2,6 +2,7 @@
 
 #include "network/NetworkThread.h"
 
+#include <atomic>
 #include <utility>
 
 namespace rngtk {
@@ -9,6 +10,9 @@ namespace rngtk {
 namespace {
 
 constexpr gsize kReadChunkSize = 64 * 1024;
+
+// The requests sent that haven't ended.
+std::atomic<int> requestsInFlight{0};
 
 std::string uriString(GUri* uri) {
   gchar* string = g_uri_to_string(uri);
@@ -54,6 +58,7 @@ HttpRequest::send(SoupMessage* message, guint timeoutMs, Callbacks callbacks) {
         request->timeoutSource_, g_main_context_get_thread_default());
   }
   request->self_ = request;
+  requestsInFlight.fetch_add(1, std::memory_order_relaxed);
   soup_session_send_async(
       NetworkThread::session(),
       message,
@@ -83,6 +88,10 @@ HttpRequest::~HttpRequest() {
 void HttpRequest::cancel() {
   cancelled_ = true;
   g_cancellable_cancel(cancellable_);
+}
+
+bool HttpRequest::anyInFlight() noexcept {
+  return requestsInFlight.load(std::memory_order_relaxed) > 0;
 }
 
 void HttpRequest::onSent(
@@ -158,6 +167,7 @@ void HttpRequest::complete(const std::string& error) {
   // request, and letting go of the callbacks whatever they hold, which often
   // holds this request.
   g_clear_object(&stream_);
+  requestsInFlight.fetch_sub(1, std::memory_order_relaxed);
   const Callbacks callbacks = std::exchange(callbacks_, {});
   if (!cancelled_) {
     callbacks.onComplete(

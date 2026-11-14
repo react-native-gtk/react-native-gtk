@@ -200,6 +200,17 @@ builds; a release build ignores the variable.
 - `RNGTK_DRIVEN=1`: the host logs `RNGTK_DRIVEN: ready` once the app has drawn its first views.
   On each `SIGUSR1`, it draws what the app has committed, and logs `RNGTK_DRIVEN: drawn` once
   that frame shows, for a screenshot or an accessibility tree of it. `SIGTERM` closes the window.
+- `rngtk_driven_v1`, a Wayland protocol of the host's (`host/protocols/rngtk-driven-v1.xml`),
+  which only the next driver's compositor offers (`packages/driver-next`): the host binds it on
+  GDK's connection before the window shows, and says on it when the app has drawn its first
+  views and, asked after input, when it has settled. It waits in rounds: JavaScript runs what
+  was queued for it, events and the renders they cause, at its scheduler's lowest priority; then
+  no JavaScript timer is due within 300 ms, no committed views wait to mount and no image loads,
+  or it waits for them and starts again; then every window draws, and once that frame has
+  reached the compositor, the round ends. A round in which React committed nothing is the last.
+  When its time is up, it says what it still waited for; network requests in flight it says,
+  and never waits for. The compositor then waits until nothing of the app commits for two
+  refreshes, as an animation commits at each.
 
 An accessibility tree has one line for each object, indented below its parent, with its role,
 name, description, states, placeholder, text, value, actions and labels, then what the app

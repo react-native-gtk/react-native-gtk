@@ -73,6 +73,22 @@ void TimerRegistry::quit() {
   });
 }
 
+std::optional<gint64> TimerRegistry::nextFireTime() const {
+  std::optional<gint64> next;
+  for (const auto& [timerId, sourceId] : timers_->sources) {
+    // A timeout's ready time is when it next fires.
+    GSource* source = g_main_context_find_source_by_id(nullptr, sourceId);
+    if (source == nullptr) {
+      continue;
+    }
+    const gint64 readyTime = g_source_get_ready_time(source);
+    if (readyTime >= 0 && (!next || readyTime < *next)) {
+      next = readyTime;
+    }
+  }
+  return next;
+}
+
 void TimerRegistry::setTimerManager(
     std::weak_ptr<facebook::react::TimerManager> timerManager) {
   runOnMainThread([weakTimers = std::weak_ptr(timers_),

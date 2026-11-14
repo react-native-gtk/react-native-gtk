@@ -386,6 +386,13 @@ bool ImageLoader::isCached(const std::string& uri) {
   return cacheIndex_.contains(uri);
 }
 
+bool ImageLoader::isLoading() {
+  std::scoped_lock lock(loadsMutex_);
+  // A load that has ended has no owner left.
+  return std::ranges::any_of(
+      loads_, [](const auto& entry) { return !entry.second.expired(); });
+}
+
 GtkImageLoader::Texture ImageLoader::cachedTexture(const std::string& uri) {
   std::scoped_lock lock(cacheMutex_);
   auto entry = cacheIndex_.find(uri);

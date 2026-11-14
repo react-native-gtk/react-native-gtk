@@ -67,6 +67,19 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
   void stopSurface(facebook::react::SurfaceId surfaceId);
   bool isSurfaceRunning(facebook::react::SurfaceId surfaceId) const;
 
+#ifdef RNGTK_DEV
+  // What the driver's settling reads (devsupport/DrivenClient.cpp).
+  //
+  // Runs `task` on the main thread once JavaScript has run what was queued
+  // for it: at its runtime scheduler's lowest priority, after the events and
+  // the renders queued before, and after the mounts those committed. Without
+  // an instance, or if it is replaced first, never.
+  void runWhenJavaScriptIdle(std::function<void()> task);
+  // When the instance's next JavaScript timer fires, on the monotonic clock,
+  // or nothing if none waits.
+  std::optional<gint64> nextTimerFireTime() const;
+#endif
+
  private:
   // A React instance: its JavaScript thread, the instance and its scheduler,
   // which go together.

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="rngtk_driven_v1">
+  <copyright>
+    Copyright (c) 2026 Marco Melorio. MIT License.
+  </copyright>
+
+  <description summary="what the app says to the compositor that drives it">
+    React Native GTK's driver runs an app on a compositor of its own and
+    drives it with real input, for tests and for agents. Only the app knows
+    when it has handled that input: when React has committed what it caused
+    and the frame showing it has reached the compositor. A development build
+    of the app binds this global, which only the driver's compositor offers,
+    and says so here, on the connection its input and its commits come on,
+    so the requests below arrive in order with its commits.
+  </description>
+
+  <interface name="rngtk_driven_v1" version="1">
+    <description summary="the app's side of settling">
+      The app binds it once, before its first window shows, which tells
+      the compositor it will say when it is ready and when it has settled.
+    </description>
+
+    <enum name="pending" bitfield="true">
+      <description summary="what the app still waits for">
+        What the app still waited for when it stopped waiting, as its time
+        was up.
+      </description>
+      <entry name="javascript" value="1"
+             summary="JavaScript is still handling what was done to the app"/>
+      <entry name="timer" value="2"
+             summary="a JavaScript timer is due soon, or repeats"/>
+      <entry name="mounting" value="4"
+             summary="views React committed are yet to show"/>
+      <entry name="images" value="8" summary="images are loading or decoding"/>
+      <entry name="network" value="16"
+             summary="network requests are in flight, which settling never waits for"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop saying anything more"/>
+    </request>
+
+    <request name="ready">
+      <description summary="the app has drawn its first views">
+        Sent once, after the commit of the first frame that shows the
+        views of React's first mount.
+      </description>
+    </request>
+
+    <event name="settle">
+      <description summary="say once the app has settled">
+        The compositor sends it after the input it has sent so far. Once the
+        app has handled that input, and what it caused has been committed
+        and drawn, the app answers with settled, with this serial, after
+        the commit of the frame that shows it. It waits at most timeout
+        milliseconds, then answers with what it still waits for.
+      </description>
+      <arg name="serial" type="uint" summary="what settled answers"/>
+      <arg name="timeout" type="uint" summary="how long to wait at most, in milliseconds"/>
+    </event>
+
+    <request name="settled">
+      <description summary="the app has settled, or stopped waiting">
+        Answers settle, after the commit of the frame that shows what the
+        app did. pending is empty when the app settled, and says what it
+        still waited for otherwise; network may be set either way, as
+        settling never waits for it.
+      </description>
+      <arg name="serial" type="uint" summary="the settle event's"/>
+      <arg name="pending" type="uint" enum="pending" summary="what it still waits for"/>
+    </request>
+  </interface>
+</protocol>

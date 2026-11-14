@@ -81,6 +81,8 @@ void overrideFeatureFlags() {
 struct ReactHost::Instance {
   std::shared_ptr<MessageThread> jsThread;
   std::unique_ptr<ReactInstance> reactInstance;
+  // The instance's timers, which its timer manager owns.
+  TimerRegistry* timers{nullptr};
   std::unique_ptr<GtkSchedulerDelegate> schedulerDelegate;
   std::unique_ptr<Scheduler> scheduler;
   std::unique_ptr<SurfaceManager> surfaceManager;
@@ -212,6 +214,7 @@ void ReactHost::createInstance() {
   instance.jsThread = std::make_shared<MessageThread>("JavaScript");
   auto timerRegistry = std::make_unique<TimerRegistry>();
   auto* timers = timerRegistry.get();
+  instance.timers = timers;
   auto timerManager = std::make_shared<TimerManager>(std::move(timerRegistry));
   timers->setTimerManager(timerManager);
   instance.reactInstance = std::make_unique<ReactInstance>(
@@ -288,6 +291,26 @@ void ReactHost::createInstance() {
             });
       });
 }
+
+#ifdef RNGTK_DEV
+void ReactHost::runWhenJavaScriptIdle(std::function<void()> task) {
+  if (!instance_) {
+    return;
+  }
+  instance_->reactInstance->getRuntimeScheduler()->scheduleTask(
+      SchedulerPriority::IdlePriority,
+      [task = std::move(task)](facebook::jsi::Runtime& /*runtime*/) mutable {
+        runOnMainThread(std::move(task));
+      });
+}
+
+std::optional<gint64> ReactHost::nextTimerFireTime() const {
+  if (!instance_) {
+    return std::nullopt;
+  }
+  return instance_->timers->nextFireTime();
+}
+#endif
 
 std::unique_ptr<ReactHost::Instance> ReactHost::detachInstance() {
   // Unregistering queues the debugger's cleanup on the JavaScript thread,

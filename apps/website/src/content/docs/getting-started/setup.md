@@ -11,7 +11,7 @@ sidebar:
   project pins.
 - To build the host: Clang (React Native's C++ does not build with GCC), CMake 3.25 or newer,
   Ninja, GTK 4.24 or newer (GNOME 51, Fedora 45), libadwaita 1.10 for the Adwaita package,
-  libsoup 3, glycin 2, and Python 3 for Hermes.
+  libsoup 3, glycin 2, Wayland's client library and wayland-scanner, and Python 3 for Hermes.
 - To build the driver, which the build includes: rustup, which installs the Rust the driver
   pins the first time it builds, a C linker (GCC's) and libxkbcommon.
 
@@ -19,8 +19,8 @@ On Fedora:
 
 ```sh
 sudo dnf install clang cmake ninja-build gtk4-devel libadwaita-devel libsoup3-devel \
-  glycin-devel glycin-gtk4-devel libatomic libicu-devel readline-devel python3 rustup gcc \
-  libxkbcommon-devel
+  glycin-devel glycin-gtk4-devel wayland-devel libatomic libicu-devel readline-devel python3 \
+  rustup gcc libxkbcommon-devel
 rustup-init -y --profile minimal --default-toolchain none
 ```
 

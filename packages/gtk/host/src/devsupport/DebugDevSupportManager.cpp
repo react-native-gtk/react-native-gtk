@@ -5,10 +5,13 @@
 #include "devsupport/DevServerHelper.h"
 #include "devsupport/DevUI.h"
 #include "devsupport/DevelopmentAids.h"
+#include "devsupport/DrivenClient.h"
 #include "devsupport/LogBoxModule.h"
 #include "devsupport/LogBoxSurface.h"
 #include "devsupport/ReactHostInspectorTarget.h"
+#include "images/ImageLoader.h"
 #include "modules/DevSettingsModule.h"
+#include "network/HttpRequest.h"
 #include "runtime/MainThread.h"
 #include "runtime/ReactHost.h"
 #include "runtime/ReactSurface.h"
@@ -45,7 +48,10 @@ class DebugDevSupportManager final
                 "LogBox",
                 params.mountingManager,
                 std::move(params.windowState))),
-        devUI_(DevUI::create(window_, devServerAddress().value_or("Metro"))) {
+        devUI_(DevUI::create(window_, devServerAddress().value_or("Metro"))),
+        // Before the window shows, which the driver's compositor then knows
+        // will say when it is ready.
+        driven_(std::make_unique<DrivenClient>(drivenProbes(params))) {
     gtk_widget_set_visible(logBoxSurface_->view(), FALSE);
     window_.addOverlay(logBoxSurface_->view());
     if (const auto& devServer = options_.devServer) {
@@ -176,9 +182,40 @@ class DebugDevSupportManager final
   void onAppLoaded(ReactSurface& surface) override {
     // Once the app runs, which screenshots are for.
     startDevelopmentAids(surface.view());
+    driven_->start(surface.view());
   }
 
  private:
+  // What the driver's settling reads of the app: its React instance's, as
+  // the host attaches it, its mounts', its images' and its network's.
+  DrivenClient::Probes drivenProbes(const Params& params) {
+    return {
+        .runWhenJavaScriptIdle =
+            [this](std::function<void()> task) {
+              if (auto host = host_.lock()) {
+                host->runWhenJavaScriptIdle(std::move(task));
+              }
+            },
+        .nextTimerFireTime = [this]() -> std::optional<gint64> {
+          auto host = host_.lock();
+          return host ? host->nextTimerFireTime() : std::nullopt;
+        },
+        .commitCount =
+            [mountingManager = params.mountingManager] {
+              return mountingManager->commitCount();
+            },
+        .hasPendingMounts =
+            [mountingManager = params.mountingManager] {
+              return mountingManager->hasPendingMounts();
+            },
+        .imagesLoading =
+            [imageLoader = params.imageLoader] {
+              return imageLoader->isLoading();
+            },
+        .networkInFlight = [] { return HttpRequest::anyInFlight(); },
+    };
+  }
+
   // Reloads the app from Metro, as Metro, React Native DevTools and
   // DevSettings.reload ask: on the main thread, if the host still runs then.
   // Any thread.
@@ -204,6 +241,8 @@ class DebugDevSupportManager final
   std::unique_ptr<ReactHostInspectorTarget> inspectorTarget_;
   // The React instance's LogBox.
   std::shared_ptr<LogBoxSurface> logBox_;
+  // What the app says to the driver's compositor, if it runs on one.
+  const std::unique_ptr<DrivenClient> driven_;
 };
 
 } // namespace

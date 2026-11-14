@@ -330,11 +330,21 @@ void GtkMountingManager::executeMount(
     pendingTransactions_.push_back(
         PendingTransaction{surfaceId, std::move(mountingTransaction)});
   }
+  commitCount_.fetch_add(1, std::memory_order_relaxed);
   runOnMainThread([weakThis = weak_from_this()] {
     if (auto strongThis = weakThis.lock()) {
       strongThis->mountPendingTransactions();
     }
   });
+}
+
+uint64_t GtkMountingManager::commitCount() const noexcept {
+  return commitCount_.load(std::memory_order_relaxed);
+}
+
+bool GtkMountingManager::hasPendingMounts() {
+  std::scoped_lock lock(pendingTransactionsMutex_);
+  return !pendingTransactions_.empty();
 }
 
 void GtkMountingManager::mountPendingTransactions() {

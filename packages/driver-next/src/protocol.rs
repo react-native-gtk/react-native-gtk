@@ -214,6 +214,17 @@ pub enum Pending {
     Configure,
     /// What shows keeps changing: an animation, or a spinner.
     Animation,
+    /// JavaScript is still handling what was done to the app.
+    Javascript,
+    /// A JavaScript timer is due soon, or repeats.
+    Timer,
+    /// Views React committed are yet to show.
+    Mounting,
+    /// Images are loading or decoding.
+    Images,
+    /// Network requests are in flight, which settling never waits for, only
+    /// reports.
+    Network,
 }
 
 /// `screenshot`'s parameters: the PNG file to save, what it shows, and, for
@@ -621,7 +632,9 @@ macro_rules! methods {
 
 methods! {
     /// Starts a compositor, and the app on it, and replies once the app's
-    /// window shows and has the keyboard focus.
+    /// window shows and has the keyboard focus, and, for an app that says
+    /// so, as a development build of a React Native GTK app does, once it
+    /// has drawn its first views.
     "launch" launch => Launch(LaunchParams) -> Launched;
     /// Does what a person does, in order, and replies once it is done.
     "act" act => Act(ActParams) -> Empty;

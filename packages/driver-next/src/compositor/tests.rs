@@ -27,7 +27,32 @@ use wayland_protocols::xdg::shell::client::{
 };
 
 use super::{Area, Compositor, WindowMode, capture};
-use crate::protocol::WindowId;
+use crate::protocol::{Pending, WindowId};
+
+/// `rngtk_driven_v1`'s client side, as the host's generated code is.
+#[allow(
+    dead_code,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_imports,
+    clippy::all,
+    clippy::pedantic
+)]
+mod driven_client {
+    use wayland_client;
+    use wayland_client::protocol::*;
+
+    pub mod __interfaces {
+        use wayland_client::backend as wayland_backend;
+        use wayland_client::protocol::__interfaces::*;
+        wayland_scanner::generate_interfaces!("../gtk/host/protocols/rngtk-driven-v1.xml");
+    }
+    use self::__interfaces::*;
+
+    wayland_scanner::generate_client_code!("../gtk/host/protocols/rngtk-driven-v1.xml");
+}
+
+use driven_client::rngtk_driven_v1::{self, RngtkDrivenV1};
 
 /// What the client heard.
 #[derive(Default)]
@@ -51,6 +76,8 @@ struct Events {
     closed: Vec<u32>,
     /// The times of the pointer's motions, in milliseconds.
     times: Vec<u32>,
+    /// The settle events `rngtk_driven_v1` sent: serial and timeout.
+    settles: Vec<(u32, u32)>,
 }
 
 /// The monotonic clock, now, which input times are on.
@@ -700,6 +727,68 @@ impl Dispatch<wl_touch::WlTouch, ()> for Events {
         };
         events.input.push(text);
     }
+}
+
+impl Dispatch<RngtkDrivenV1, ()> for Events {
+    fn event(
+        events: &mut Self,
+        _: &RngtkDrivenV1,
+        event: rngtk_driven_v1::Event,
+        (): &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        let rngtk_driven_v1::Event::Settle { serial, timeout } = event;
+        events.settles.push((serial, timeout));
+    }
+}
+
+#[test]
+fn an_app_that_binds_rngtk_driven_says_when_it_is_ready() {
+    let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
+    assert!(!harness.compositor.driven.is_bound());
+    let driven: RngtkDrivenV1 = harness.bind();
+    harness.pump();
+    assert!(harness.compositor.driven.is_bound());
+    assert!(!harness.compositor.driven.ready);
+
+    driven.ready();
+    harness.pump();
+    assert!(harness.compositor.driven.ready);
+
+    driven.destroy();
+    harness.pump();
+    assert!(!harness.compositor.driven.is_bound());
+}
+
+#[test]
+fn the_app_answers_settle_with_what_it_still_waits_for() {
+    let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
+    let driven: RngtkDrivenV1 = harness.bind();
+    harness.pump();
+
+    harness.compositor.driven.ask_settle(1750);
+    harness.pump();
+    let &[(serial, timeout)] = harness.events.settles.as_slice() else {
+        panic!("one settle: {:?}", harness.events.settles);
+    };
+    assert_eq!(timeout, 1750);
+    assert_eq!(harness.compositor.driven.settled, None);
+
+    // An answer to an earlier settle is no answer.
+    driven.settled(serial.wrapping_sub(1), rngtk_driven_v1::Pending::empty());
+    harness.pump();
+    assert_eq!(harness.compositor.driven.settled, None);
+
+    driven.settled(
+        serial,
+        rngtk_driven_v1::Pending::Images | rngtk_driven_v1::Pending::Network,
+    );
+    harness.pump();
+    assert_eq!(
+        harness.compositor.driven.settled,
+        Some(vec![Pending::Images, Pending::Network])
+    );
 }
 
 delegate_noop!(Events: ignore wl_compositor::WlCompositor);

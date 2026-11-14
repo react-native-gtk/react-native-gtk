@@ -21,6 +21,7 @@ namespace rngtk {
 
 class AppWindow;
 class GtkMountingManager;
+class ImageLoader;
 class ReactHost;
 class ReactSurface;
 class WindowState;
@@ -44,6 +45,8 @@ class DevSupportManager {
     AppWindow& window;
     std::shared_ptr<GtkMountingManager> mountingManager;
     std::shared_ptr<const WindowState> windowState;
+    // Whose loads the driver's settling waits for.
+    std::shared_ptr<ImageLoader> imageLoader;
   };
 
   // A script Metro gave, and the URL it came from.

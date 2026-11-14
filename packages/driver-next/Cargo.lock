@@ -527,6 +527,7 @@ dependencies = [
 name = "rngtk-driver"
 version = "0.88.0-alpha.0"
 dependencies = [
+ "bitflags",
  "calloop",
  "clap",
  "png",
@@ -537,6 +538,7 @@ dependencies = [
  "ts-rs",
  "wayland-client",
  "wayland-protocols",
+ "wayland-scanner",
 ]
 
 [[package]]

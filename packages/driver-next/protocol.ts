@@ -29,7 +29,7 @@ export type SettleParams = { timeoutMs?: number, };
 
 export type Settlement = { settled: boolean, exact: boolean, pending: Array<Pending>, };
 
-export type Pending = "configure" | "animation";
+export type Pending = "configure" | "animation" | "javascript" | "timer" | "mounting" | "images" | "network";
 
 export type ScreenshotParams = { file: string, area: ScreenshotArea, window?: WindowId, timeoutMs?: number, };
 

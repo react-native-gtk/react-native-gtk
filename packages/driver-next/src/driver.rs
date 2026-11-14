@@ -275,7 +275,11 @@ impl Driver {
         let Some(launch) = &mut self.launch else {
             return;
         };
-        if launch.pending.is_some() && launch.compositor.focused_main_window().is_some() {
+        // An app that says when it is ready, once it has drawn its first
+        // views, as a development build does; any other, as its main window
+        // shows with the focus.
+        let ready = !launch.compositor.driven.is_bound() || launch.compositor.driven.ready;
+        if launch.pending.is_some() && ready && launch.compositor.focused_main_window().is_some() {
             launch.focus_known = launch.compositor.keyboard_focus();
             let pid = launch.app.pid();
             if let Some(reply) = launch.pending.take() {

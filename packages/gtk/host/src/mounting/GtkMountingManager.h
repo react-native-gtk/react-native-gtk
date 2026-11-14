@@ -15,6 +15,7 @@
 #include <react/renderer/scheduler/Scheduler.h>
 #include <rngtk/Package.h>
 
+#include <atomic>
 #include <deque>
 #include <functional>
 #include <memory>
@@ -77,6 +78,12 @@ class GtkMountingManager
   void executeMount(
       facebook::react::SurfaceId surfaceId,
       facebook::react::MountingTransaction&& mountingTransaction);
+
+  // How many transactions have been committed so far, mounted or not. Any
+  // thread.
+  uint64_t commitCount() const noexcept;
+  // Whether committed transactions wait to mount. Any thread.
+  bool hasPendingMounts();
 
   void dispatchCommand(
       const facebook::react::ShadowView& shadowView,
@@ -161,6 +168,7 @@ class GtkMountingManager
   // Committed transactions not mounted yet, oldest first.
   std::deque<PendingTransaction> pendingTransactions_;
   std::mutex pendingTransactionsMutex_;
+  std::atomic<uint64_t> commitCount_{0};
   // Whether mountPendingTransactions is running. Main thread only.
   bool isMounting_{false};
 

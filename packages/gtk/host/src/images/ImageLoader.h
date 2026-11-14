@@ -43,6 +43,9 @@ class ImageLoader : public facebook::react::GtkImageLoader,
   // Whether the image is in the memory cache.
   bool isCached(const std::string& uri);
 
+  // Whether an image is loading or decoding. Any thread.
+  bool isLoading();
+
  private:
   using DecodedCallback =
       std::function<void(const std::shared_ptr<ImageLoad>&, GdkTexture*)>;

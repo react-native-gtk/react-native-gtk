@@ -48,6 +48,9 @@ class HttpRequest {
 
   void cancel();
 
+  // Whether a request has been sent and hasn't ended. Any thread.
+  static bool anyInFlight() noexcept;
+
  private:
   HttpRequest(SoupMessage* message, Callbacks callbacks);
 

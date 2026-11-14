@@ -23,7 +23,7 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 # <cstdint>, relying on other standard headers to provide them, which
 # libstdc++ 16 no longer does: in 0.88, ReactInstanceConfig.h (which the host
 # includes too), jsinspector-modern's HttpUtils.h and redbox's AnsiParser.h.
-add_compile_options("SHELL:-include cstdint")
+add_compile_options("SHELL:$<$<COMPILE_LANGUAGE:CXX>:-include cstdint>")
 
 # React Native's package, the one the app's JavaScript runs on, with the
 # sources of its C++.
@@ -56,6 +56,32 @@ set(RNGTK_LIBRARY_VERSION_DEFINITIONS
   GDK_VERSION_MAX_ALLOWED=GDK_VERSION_4_24
   SOUP_VERSION_MIN_REQUIRED=SOUP_VERSION_3_0
   SOUP_VERSION_MAX_ALLOWED=SOUP_VERSION_3_0)
+
+# The private Wayland protocol that development builds speak with the driver's
+# compositor (devsupport/DrivenClient.cpp), on GDK's connection.
+pkg_check_modules(WAYLAND_CLIENT REQUIRED IMPORTED_TARGET wayland-client)
+pkg_get_variable(WAYLAND_SCANNER wayland-scanner wayland_scanner)
+if(NOT WAYLAND_SCANNER)
+  message(FATAL_ERROR "wayland-scanner is required: install Wayland's development files")
+endif()
+set(RNGTK_PROTOCOLS_BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/protocols")
+set(driven_protocol "${CMAKE_CURRENT_SOURCE_DIR}/protocols/rngtk-driven-v1.xml")
+add_custom_command(
+  OUTPUT
+    "${RNGTK_PROTOCOLS_BINARY_DIR}/rngtk-driven-v1-client-protocol.h"
+    "${RNGTK_PROTOCOLS_BINARY_DIR}/rngtk-driven-v1-protocol.c"
+  COMMAND "${CMAKE_COMMAND}" -E make_directory "${RNGTK_PROTOCOLS_BINARY_DIR}"
+  COMMAND "${WAYLAND_SCANNER}" client-header "${driven_protocol}"
+    "${RNGTK_PROTOCOLS_BINARY_DIR}/rngtk-driven-v1-client-protocol.h"
+  COMMAND "${WAYLAND_SCANNER}" private-code "${driven_protocol}"
+    "${RNGTK_PROTOCOLS_BINARY_DIR}/rngtk-driven-v1-protocol.c"
+  DEPENDS "${driven_protocol}"
+  VERBATIM)
+# The protocol's interface, which wayland-scanner writes in C, apart from the
+# host and React Native's C++ flags.
+add_library(rngtk_driven_protocol OBJECT
+  "${RNGTK_PROTOCOLS_BINARY_DIR}/rngtk-driven-v1-protocol.c")
+target_link_libraries(rngtk_driven_protocol PRIVATE PkgConfig::WAYLAND_CLIENT)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(Dependencies)
@@ -159,9 +185,15 @@ target_sources(rngtk_host
     $<$<CONFIG:Debug>:src/devsupport/LogBoxSurface.cpp>
     $<$<CONFIG:Debug>:src/devsupport/PackagerConnection.cpp>
     $<$<CONFIG:Debug>:src/devsupport/ReactHostInspectorTarget.cpp>
+    $<$<CONFIG:Debug>:src/devsupport/DrivenClient.cpp>
+    $<$<CONFIG:Debug>:src/devsupport/Frames.cpp>
+    $<$<CONFIG:Debug>:${RNGTK_PROTOCOLS_BINARY_DIR}/rngtk-driven-v1-client-protocol.h>
+    $<$<CONFIG:Debug>:$<TARGET_OBJECTS:rngtk_driven_protocol>>
     # What release builds have in its place, which does nothing.
     $<$<NOT:$<CONFIG:Debug>>:src/devsupport/ReleaseDevSupportManager.cpp>)
 target_compile_definitions(rngtk_host PRIVATE $<$<CONFIG:Debug>:RNGTK_DEV>)
+target_include_directories(rngtk_host PRIVATE "${RNGTK_PROTOCOLS_BINARY_DIR}")
+target_link_libraries(rngtk_host PRIVATE $<$<CONFIG:Debug>:PkgConfig::WAYLAND_CLIENT>)
 target_include_directories(rngtk_host
   PUBLIC include
   # Sources include each other by their path from src.
