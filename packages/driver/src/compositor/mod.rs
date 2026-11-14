@@ -1,7 +1,7 @@
 //! The compositor an app runs on: a headless Wayland compositor, one for each
 //! launch, with a virtual output and a seat. It offers the protocols GTK binds
-//! on Weston, at the versions Smithay has (BASELINE.md), and no others, so the
-//! app behaves as it did there:
+//! on a desktop compositor, at the versions Smithay has, and no others, each
+//! one added on purpose, as each changes how GTK behaves:
 //!
 //! - shell.rs places, sizes, activates and focuses its windows and popups;
 //! - frames.rs paces its frames, as an output that refreshes at 60 Hz while
