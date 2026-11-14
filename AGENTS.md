@@ -37,8 +37,8 @@ scenarios and the development aids.
 | `packages/file-system` | Files and directories, with expo-file-system's API: the app's own directories so far |
 | `packages/router` | File-based routing on those navigators, with Expo Router's conventions |
 | `apps/playground`, `apps/tests` | The demo app, an Adwaita app, and the screenshot tests: their app, with the tests' native package, their Adwaita app (`apps/tests/adwaita`), their scenarios (`apps/tests/scenarios`, an area in each file), and the harness that runs them (`apps/tests/harness`) |
-| `packages/driver` | The driver, in TypeScript, compiled when it is packed, and a Weston module: runs an app on a headless desktop of its own, drives it with real input (`weston-input`), and saves its screenshots and accessibility trees, for agents, through its command, `drive-gtk` (`src/bin`) |
-| `packages/driver-next` | The driver's next version, being written to replace `packages/driver`: one Rust binary on a headless compositor of its own (Smithay), which programs drive through its JSON protocol (`src/protocol.rs`, in TypeScript in `protocol.ts`), as the screenshot tests' harness does |
+| `packages/driver` | The driver: one Rust binary on a headless compositor of its own (Smithay), which runs an app on a desktop of its own, drives it with real input, and reads its screenshots and accessibility trees, driven through its JSON protocol (`src/protocol.rs`, in TypeScript in `protocol.ts`), on standard input and output, as the screenshot tests' harness does, or on a session's socket; and its client, in TypeScript (`cli`): the protocol's client, and `drive-gtk`'s commands, for agents |
+| `packages/driver-linux-x64`, `packages/driver/scripts/build-prebuilt.mts` | The driver built in GNOME's SDK, which apps' sessions run there |
 | `CMakeLists.txt` | The repository's build: the host, and each app's `gtk/` project, built as any app's is |
 | `apps/website` | The website and docs |
 
@@ -137,11 +137,11 @@ To upgrade React Native, follow `guides/contributing.md`.
 | `pnpm typecheck` | Type-check the apps and the scripts, and lint the Rust with Clippy |
 | `pnpm format` | Format the JavaScript and TypeScript (oxfmt), the C++ (clang-format) and the Rust (rustfmt); `pnpm format:check` checks them |
 | `pnpm build:host` | Configure the repository's build the first time, then build the host and the apps (`cmake --build build/host -- -k 0` shows every failure) |
-| `pnpm test:host [SCENARIO…]` | Run the screenshot tests on the next driver's headless compositor; `--update` regenerates references; failures leave screenshots, diffs and logs in `apps/tests/build/results/` |
+| `pnpm test:host [SCENARIO…]` | Run the screenshot tests on the driver's headless compositor; `--update` regenerates references; failures leave screenshots, diffs and logs in `apps/tests/build/results/` |
 | `pnpm test:cli` | Test what the CLI makes of an app's files, its configuration and its Flatpak manifest, and what `npm create react-native-gtk` asks, in a real terminal |
-| `pnpm test:new-app` | Create an app from the packed packages, build its Flatpak and run it, which needs Flatpak and a display. Fill the prebuilt host first, or it compiles the host |
+| `pnpm test:new-app` | Create an app from the packed packages, build its Flatpak, run it and drive it, which needs Flatpak and a display. Fill the prebuilt host first, or it compiles the host; it fills the prebuilt driver if it's empty |
+| `pnpm test:driver` | Test the driver (`cargo test`), then `drive-gtk` on the tests app; `UPDATE_PROTOCOL=1` in `packages/driver` rewrites `protocol.ts` from the Rust |
 | `pnpm test:icons` | Test the Babel plugin that keeps only the icons an app uses |
-| `pnpm test:driver-next` | Test the next driver (`cargo test`); `UPDATE_PROTOCOL=1` in `packages/driver-next` rewrites `protocol.ts` from the Rust |
 | `pnpm test:router` | Test how the router makes routes of files and matches hrefs; how it navigates is the `router-conformance` scenario |
 | `pnpm start` | Start Metro for the playground (`pnpm --filter playground exec react-native start --no-interactive` without a terminal) |
 | `pnpm bundle:gtk` | Bundle the playground into `apps/playground/build/` |

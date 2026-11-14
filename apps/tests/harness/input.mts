@@ -1,10 +1,10 @@
 // What a person does in a scenario's steps: the driver's actions
-// (packages/driver-next/protocol.ts), which it sends as a person's mouse,
+// (@react-native-gtk/driver's protocol), which it sends as a person's mouse,
 // keyboard and finger, at points in the window, from its top left corner,
 // as its screenshots show it. Keys are named as their keysyms are: `Return`,
 // `space`, `BackSpace`, `a`.
 
-import type {Action} from '../../../packages/driver-next/protocol.ts';
+import type {Action} from '@react-native-gtk/driver';
 
 type Point = [x: number, y: number];
 

@@ -1,0 +1,440 @@
+/**
+ * `drive-gtk`'s commands: runs an app on a headless desktop of its own and
+ * drives it, a command at a time, as an agent developing it does: it looks at
+ * the app, acts on it with a person's mouse, keyboard and finger, and looks
+ * again. `start` starts a session, the driver serving on a socket
+ * (session.ts), which the other commands drive, until `stop`. Each command
+ * returns once the app has settled, and says what errors the app logged.
+ *
+ * The driver's own command runs them as they are; the platform's CLI runs them
+ * for an app (`react-native drive-gtk`), with how to start its session.
+ */
+
+import childProcess from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {setTimeout as pause} from 'node:timers/promises';
+
+import {Argument, Command, CommanderError, InvalidArgumentError, Option} from 'commander';
+
+import type {Action, Settlement} from '../protocol.ts';
+import {driverExecutable} from './executable.ts';
+import {Driver, DriverError} from './client.ts';
+import {DEFAULT_SESSION, runningSessions, sessionDir, socketPath} from './session.ts';
+
+/**
+ * How `start` runs a session, which a caller, such as the platform's CLI,
+ * gives: `name`, the command as its user types it; `driver`, the driver's
+ * executable; `launch`, what runs the driver's command, as `flatpak build`
+ * runs it in an app's SDK, sharing the session's directory at the same path;
+ * `app`, the app's command when `start` is given none; and `prepare`, what to
+ * do once the session's directory is new, before the session starts, such as
+ * start the app's Metro.
+ */
+export type Context = {
+  name?: string;
+  driver?: string;
+  launch?: (command: string[]) => string[];
+  prepare?: (dir: string) => Promise<void>;
+  app?: string[];
+};
+
+// The screen's size: a common desktop's, where a window at the host's default
+// size shows whole, with room to grow.
+const SCREEN = {width: 1920, height: 1080};
+const LONG_PRESS_MS = 800;
+// How long the driver may take to listen, as `flatpak build` starts it in an
+// SDK, and the app to draw React's first views, as from a Metro that bundles
+// it for the first time.
+const LISTEN_TIMEOUT_MS = 60_000;
+const LAUNCH_TIMEOUT_MS = 120_000;
+const POLL_MS = 50;
+// How much of the log a failure shows.
+const LOG_TAIL_LINES = 30;
+// The variables of the session's environment the app runs with: where it
+// finds programs and libraries, and the user's data, cache and state
+// directories, so it keeps what it stores where it does when it runs on its
+// own: in Flatpak, the development build's `~/.var/app/<id>.Devel`. Its home
+// and its configuration are the desktop's, which hold its settings.
+const INHERITED = ['PATH', 'LD_LIBRARY_PATH', 'XDG_DATA_HOME', 'XDG_CACHE_HOME', 'XDG_STATE_HOME'];
+
+/** A command's whole number. */
+function integer(value: string): number {
+  const number = Number(value);
+  if (!Number.isInteger(number)) {
+    throw new InvalidArgumentError('It is no whole number.');
+  }
+  return number;
+}
+
+/** Prints a command's output, as a line. */
+function print(output: string) {
+  if (output !== '') {
+    process.stdout.write(output.endsWith('\n') ? output : `${output}\n`);
+  }
+}
+
+/** Says the errors the app logged, as a settling reply gives them. */
+function reportErrors({errors}: Settlement) {
+  if (errors.length > 0) {
+    process.stderr.write(`The app logged errors:\n${errors.map(line => `  ${line}\n`).join('')}`);
+  }
+}
+
+/** The session's environment, with the user's directories where GLib finds them. */
+function sessionEnv(): NodeJS.ProcessEnv {
+  const home = os.homedir();
+  return {
+    ...process.env,
+    XDG_DATA_HOME: process.env.XDG_DATA_HOME ?? path.join(home, '.local/share'),
+    XDG_CACHE_HOME: process.env.XDG_CACHE_HOME ?? path.join(home, '.cache'),
+    XDG_STATE_HOME: process.env.XDG_STATE_HOME ?? path.join(home, '.local/state'),
+  };
+}
+
+/**
+ * Starts the session `session`, unless it runs, with the app's `command`, and
+ * returns once its app has drawn.
+ */
+async function start(
+  command: string[],
+  options: {colorScheme: 'light' | 'dark'; idleTimeout: number},
+  context: Context,
+  session: string,
+  name: string,
+) {
+  if (command.length === 0) {
+    throw new Error(`start needs the app's executable, after --: ${name} start -- EXECUTABLE`);
+  }
+  const dir = sessionDir(session);
+  const socket = socketPath(dir);
+  const running = await Driver.connect(socket);
+  if (running != null) {
+    running.close();
+    throw new Error(`the session "${session}" is running already: ${name} stop ends it`);
+  }
+  const driver = context.driver ?? driverExecutable();
+  const [executable, ...args] = command;
+
+  // What the last session saved goes.
+  fs.rmSync(dir, {recursive: true, force: true});
+  fs.mkdirSync(dir, {recursive: true, mode: 0o700});
+  await context.prepare?.(dir);
+  const logFile = path.join(dir, 'session.log');
+  const log = fs.openSync(logFile, 'w');
+  const launch = context.launch ?? (driverCommand => driverCommand);
+  const [program, ...programArgs] = launch([
+    driver,
+    'serve',
+    `--socket=${socket}`,
+    `--idle-timeout=${options.idleTimeout}`,
+  ]);
+  const child = childProcess.spawn(program, programArgs, {
+    detached: true,
+    env: sessionEnv(),
+    stdio: ['ignore', log, log],
+  });
+  fs.closeSync(log);
+  let exited = false;
+  child.once('exit', () => (exited = true));
+  child.once('error', () => (exited = true));
+  const ended = (what: string) => {
+    const output = fs.readFileSync(logFile, 'utf8').trimEnd();
+    return new Error(`the session ${what}${output !== '' ? `:\n${output}` : ''}`);
+  };
+
+  let connection: Driver | null = null;
+  const deadline = Date.now() + LISTEN_TIMEOUT_MS;
+  while (connection == null) {
+    if (exited) {
+      throw ended('ended');
+    }
+    if (Date.now() > deadline) {
+      child.kill();
+      throw ended('did not start');
+    }
+    await pause(POLL_MS);
+    connection = await Driver.connect(socket);
+  }
+  try {
+    await connection.request('launch', {
+      argv: [executable.includes('/') ? path.resolve(executable) : executable, ...args],
+      env: {},
+      inherit: INHERITED,
+      window: 'windowed',
+      output: SCREEN,
+      settings: {colorScheme: options.colorScheme},
+      accessibility: true,
+      timeoutMs: LAUNCH_TIMEOUT_MS,
+    });
+  } catch (error) {
+    await connection.request('shutdown', {}).catch(() => {});
+    connection.close();
+    throw error;
+  }
+  connection.close();
+  child.unref();
+}
+
+/**
+ * Runs `use` on a connection to the session `session`, and says, if the app
+ * has stopped, why, with the end of its log.
+ */
+async function withSession<T>(
+  session: string,
+  name: string,
+  use: (connection: Driver) => Promise<T>,
+): Promise<T> {
+  const connection = await Driver.connect(socketPath(sessionDir(session)));
+  if (connection == null) {
+    throw new Error(
+      `no session "${session}" runs: ${name} start${session !== DEFAULT_SESSION ? ` --session=${session}` : ''} runs one`,
+    );
+  }
+  try {
+    return await use(connection);
+  } catch (error) {
+    if (error instanceof DriverError && error.code === 'not-running') {
+      const {text} = await connection.request('logs', {from: 0}).catch(() => ({text: ''}));
+      const tail = text.trimEnd().split('\n').slice(-LOG_TAIL_LINES).join('\n');
+      throw new Error(`the app is not running${tail !== '' ? `. Its log ends:\n${tail}` : ''}`);
+    }
+    throw error;
+  } finally {
+    connection.close();
+  }
+}
+
+/**
+ * The commands, which write what goes wrong, with the usage, to `writeErr`
+ * rather than exit.
+ */
+function commands(context: Context, name: string, writeErr: (text: string) => void): Command {
+  const program = new Command(name)
+    .description(
+      'Runs an app on a headless desktop of its own, and drives it a command at a time, ' +
+        'with real input. Each command returns once the app has settled, and says what ' +
+        'errors the app logged.',
+    )
+    .addHelpText(
+      'after',
+      "\nCoordinates are the window's, as its screenshots show it, in pixels from its top left " +
+        'corner, above any title bar; a dialog shows over the window, in the same coordinates. ' +
+        'Keys are named as their keysyms are: Return, Tab, Escape, space, BackSpace, a.',
+    )
+    .option('--session <name>', 'which session, to drive several apps at once', DEFAULT_SESSION)
+    .helpCommand(true)
+    .showHelpAfterError()
+    .exitOverride()
+    .configureOutput({writeErr, outputError: writeErr});
+  const session = () => program.opts<{session: string}>().session;
+  const use = <T>(run: (connection: Driver) => Promise<T>) => withSession(session(), name, run);
+  // Sends the actions, then waits for the app to settle.
+  const act = (...actions: Action[]) =>
+    use(async connection => {
+      await connection.request('act', {actions, space: 'window'});
+      reportErrors(await connection.request('settle', {}));
+    });
+  const point = (command: Command) =>
+    command
+      .argument('<x>', "the window's x coordinate", integer)
+      .argument('<y>', "the window's y coordinate", integer);
+
+  program
+    .command('start')
+    .description(
+      'Runs the app, a development build, in a window on a 1920 by 1080 headless desktop, and ' +
+        'returns once it has drawn',
+    )
+    .usage(context.app != null ? '[options]' : '[options] -- EXECUTABLE [ARGUMENT...]')
+    .addOption(
+      new Option('--color-scheme <scheme>', "the desktop's color scheme")
+        .choices(['light', 'dark'])
+        .default('light'),
+    )
+    .addOption(
+      new Option(
+        '--idle-timeout <minutes>',
+        'how long the session runs without a command before it stops',
+      )
+        .argParser(integer)
+        .default(60),
+    )
+    .argument('[app...]', "the app's executable and its arguments")
+    .action((app: string[], options) =>
+      start(app.length > 0 ? app : (context.app ?? []), options, context, session(), name),
+    );
+  program
+    .command('screenshot')
+    .description('Saves what the window shows, with what shows over it, and prints the file')
+    .argument('[file]', 'where to save it')
+    .action((file?: string) =>
+      use(async connection => {
+        // In the session's directory, which a sandboxed session shares.
+        const dir = sessionDir(session());
+        const count = fs.readdirSync(dir).filter(each => each.startsWith('screenshot-')).length;
+        const saved = path.join(dir, `screenshot-${count + 1}.png`);
+        const {settle} = await connection.request('screenshot', {file: saved, area: 'window'});
+        reportErrors(settle);
+        if (file == null) {
+          print(saved);
+          return;
+        }
+        fs.copyFileSync(saved, path.resolve(file));
+        print(path.resolve(file));
+      }),
+    );
+  program
+    .command('tree')
+    .description('Prints the accessibility tree, as assistive technologies read it')
+    .option('--json', "as data, with each object's ref")
+    .action((options: {json?: boolean}) =>
+      use(async connection => {
+        const reply = await connection.request('tree', {format: options.json ? 'json' : 'text'});
+        reportErrors(reply.settle);
+        print(options.json ? JSON.stringify(reply.json, null, 2) : (reply.text ?? ''));
+      }),
+    );
+  program
+    .command('windows')
+    .description("Prints the app's windows: their ids, titles, places and sizes")
+    .action(() =>
+      use(async connection => {
+        const {windows} = await connection.request('windows', {});
+        print(
+          windows
+            .map(
+              ({id, title, geometry: {x, y, width, height}, active}) =>
+                `${id} ${JSON.stringify(title ?? '')} ${width}x${height} at ${x},${y}${active ? ' active' : ''}`,
+            )
+            .join('\n'),
+        );
+      }),
+    );
+  point(program.command('click'))
+    .description('Clicks with the primary button')
+    .action((x: number, y: number) => act({type: 'click', x, y}));
+  point(program.command('double-click'))
+    .description('Clicks twice with the primary button')
+    .action((x: number, y: number) => act({type: 'click', x, y, count: 2}));
+  point(program.command('right-click'))
+    .description('Clicks with the secondary button')
+    .action((x: number, y: number) => act({type: 'click', x, y, button: 'right'}));
+  point(program.command('hover'))
+    .description('Moves the pointer there')
+    .action((x: number, y: number) => act({type: 'move', x, y}));
+  program
+    .command('drag')
+    .description('Presses at one point, moves to the other, and releases')
+    .argument('<x1>', 'where it presses', integer)
+    .argument('<y1>', '', integer)
+    .argument('<x2>', 'where it releases', integer)
+    .argument('<y2>', '', integer)
+    .action((x1: number, y1: number, x2: number, y2: number) =>
+      act({type: 'drag', from: {x: x1, y: y1}, to: {x: x2, y: y2}}),
+    );
+  point(program.command('scroll'))
+    .description('Turns the wheel over a point')
+    .addArgument(new Argument('<direction>').choices(['up', 'down', 'left', 'right']))
+    .argument('[steps]', 'how many clicks', integer, 1)
+    .action((x: number, y: number, direction: string, steps: number) =>
+      act({
+        type: 'scroll',
+        x,
+        y,
+        ...(direction === 'up' || direction === 'down'
+          ? {dy: direction === 'down' ? steps : -steps}
+          : {dx: direction === 'right' ? steps : -steps}),
+      }),
+    );
+  point(program.command('tap'))
+    .description('Taps a finger there')
+    .action((x: number, y: number) => act({type: 'tap', x, y}));
+  point(program.command('long-press'))
+    .description('Holds a finger there')
+    .argument('[ms]', 'for how many milliseconds', integer, LONG_PRESS_MS)
+    .action((x: number, y: number, ms: number) =>
+      act({type: 'touchDown', finger: 0, x, y}, {type: 'wait', ms}, {type: 'touchUp', finger: 0}),
+    );
+  program
+    .command('type')
+    .description("Types the text with the keyboard's keys, Return for a newline")
+    .argument('<text>', 'the text, in quotes')
+    .action((text: string) => act({type: 'text', text}));
+  program
+    .command('key')
+    .description(
+      'Presses keys, with modifiers held: Tab, Return, Escape, Control+a, Shift+Tab, Alt+F4',
+    )
+    .argument('<keys...>', 'KEY[+KEY...]')
+    .action((combinations: string[]) => act({type: 'keys', combinations}));
+  program
+    .command('resize')
+    .description(
+      'Resizes the window, its title bar included, as dragging its edge does, down to its ' +
+        'minimum size',
+    )
+    .argument('<width>', 'its width', integer)
+    .argument('<height>', 'its height', integer)
+    .action((width: number, height: number) => act({type: 'resize', width, height}));
+  program
+    .command('logs')
+    .description('Prints what the app logged since the last logs')
+    .action(() =>
+      use(async connection => {
+        const fromFile = path.join(sessionDir(session()), 'logs-from');
+        const from = fs.existsSync(fromFile) ? Number(fs.readFileSync(fromFile, 'utf8')) : 0;
+        const {text, start, end} = await connection.request('logs', {from});
+        if (start > from) {
+          process.stderr.write(`(What the app logged before byte ${start} has gone.)\n`);
+        }
+        fs.writeFileSync(fromFile, String(end));
+        print(text);
+      }),
+    );
+  program
+    .command('stop')
+    .description('Closes the app, as a person closes its windows, and its desktop')
+    .action(async () => {
+      const connection = await Driver.connect(socketPath(sessionDir(session())));
+      if (connection == null) {
+        throw new Error(`no session "${session()}" runs`);
+      }
+      await connection.request('close', {timeoutMs: 5000}).catch(() => {});
+      await connection.request('shutdown', {});
+      connection.close();
+    });
+  program
+    .command('sessions')
+    .description('Prints the sessions that run')
+    .action(async () => print((await runningSessions()).join('\n')));
+  return program;
+}
+
+/**
+ * Runs a command, `argv`, printing what it gives. Rejects with why it failed,
+ * and the command's usage if it was given wrong.
+ */
+export async function run(argv: string[], context: Context = {}): Promise<void> {
+  let errors = '';
+  const program = commands(context, context.name ?? 'drive-gtk', text => {
+    errors += text;
+  });
+  if (argv.length === 0) {
+    program.outputHelp();
+    return;
+  }
+  try {
+    await program.parseAsync(argv, {from: 'user'});
+  } catch (error) {
+    if (!(error instanceof CommanderError)) {
+      throw error;
+    }
+    // Help, which it asked for.
+    if (error.exitCode === 0) {
+      return;
+    }
+    throw new Error(errors.replace(/^error: /, '').trimEnd());
+  }
+}

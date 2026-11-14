@@ -1,6 +1,7 @@
 /**
  * Measures a release build: startup, memory, the time to mount many views, idle
- * CPU and scrolling a long list, each in a new process, in a headless Weston.
+ * CPU and scrolling a long list, each in a new process, on the driver's
+ * headless desktop (@react-native-gtk/driver).
  * The benchmarks' Adwaita app (adwaita/) mounts and resizes a settings page,
  * with libadwaita's widgets and in plain views, which says what GTK's and React
  * Native's layouts agreeing costs.
@@ -17,8 +18,9 @@
  *             screenshot tests). Headless, so frame times are not a GPU's or a
  *             real display's: only --session's say what a person sees.
  * --session   Opens the windows on your desktop, with its GPU and GTK's own
- *             choice of renderer, rather than in a headless Weston. Keep them
- *             visible: a compositor doesn't draw hidden windows.
+ *             choice of renderer, rather than on the driver's headless
+ *             desktop. Keep them visible: a compositor doesn't draw hidden
+ *             windows.
  */
 
 import childProcess from 'node:child_process';
@@ -26,6 +28,8 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+
+import {Driver} from '@react-native-gtk/driver';
 
 const option = (name: string, fallback: string) =>
   process.argv.find(arg => arg.startsWith(`--${name}=`))?.split('=')[1] ?? fallback;
@@ -45,8 +49,8 @@ type Scenario = {
     | 'settingsViews';
   count: number;
   // What it does once mounted, for how long, recording each frame: the app
-  // scrolls, or resizes its window on each frame, under Weston's desktop
-  // shell, where the window has a size of its own.
+  // scrolls, or resizes its window on each frame, in a window of its own size
+  // rather than full screen.
   scrollMs?: number;
   resizeMs?: number;
 };
@@ -205,26 +209,83 @@ function frameResults(framesFile: string): Result {
   };
 }
 
+// A running app: its process, and how it stops.
+type App = {pid: number; stop: () => void};
+
+// Starts the app, `command`, on the driver's desktop, `driver`, full screen or
+// in a window of its own, or on the person's, without one, and calls `exited`
+// with its status if it exits on its own.
+async function startApp(
+  command: string[],
+  env: Record<string, string>,
+  windowed: boolean,
+  driver: Driver | null,
+  exited: (status: string) => void,
+): Promise<App> {
+  if (driver == null) {
+    const app = childProcess.spawn(command[0], command.slice(1), {
+      env: {...process.env, ...env},
+      stdio: 'ignore',
+    });
+    app.on('exit', code => {
+      if (code != null && code !== 0) {
+        exited(`status ${code}`);
+      }
+    });
+    return {pid: app.pid as number, stop: () => app.kill()};
+  }
+  const {pid} = await driver.request('launch', {
+    argv: command,
+    env,
+    window: windowed ? 'windowed' : 'fullscreen',
+    // Wider than the widest the window gets, as it resizes.
+    output: windowed ? {width: 1280, height: 800} : {width: 800, height: 600},
+    timeoutMs: 120_000,
+  });
+  let stopping = false;
+  // What never comes: it fails once the app has gone.
+  driver.request('waitLog', {text: '\0', from: 0, timeoutMs: 2 ** 31}).catch(() => {
+    if (!stopping) {
+      exited('an exit of its own');
+    }
+  });
+  return {
+    pid,
+    stop: () => {
+      stopping = true;
+      void driver.request('close', {timeoutMs: 2000}).catch(() => {});
+    },
+  };
+}
+
 function runScenario(
   executable: string,
   scenario: Scenario,
-  env: NodeJS.ProcessEnv,
+  env: Record<string, string>,
   framesFile: string,
   appArguments: string[],
+  driver: Driver | null,
 ): Promise<Result> {
   return new Promise((resolve, reject) => {
     const result: Result = {};
     const started = performance.now();
-    const app = childProcess.spawn(executable, appArguments, {
+    let app: App | null = null;
+    const appStarted = startApp(
+      [executable, ...appArguments],
       env,
-      stdio: 'ignore',
-    });
-    const pid = app.pid as number;
+      scenario.resizeMs != null,
+      driver,
+      status => reject(new Error(`${scenario.name} exited with ${status}`)),
+    ).then(running => {
+      app = running;
+      return running;
+    }, reject);
+    const pidOf = async () => (await appStarted)!.pid;
     const action =
       scenario.scrollMs != null ? 'scroll' : scenario.resizeMs != null ? 'resize' : 'none';
     const actionMs = scenario.scrollMs ?? scenario.resizeMs ?? 0;
     const timeout = setTimeout(() => {
-      app.kill('SIGKILL');
+      app?.stop();
       reject(new Error(`${scenario.name} did not finish`));
     }, 120_000 + actionMs);
     const server = http.createServer((request, response) => {
@@ -244,6 +305,7 @@ function runScenario(
           renderedAt = performance.now();
           reply({kind: scenario.kind, count: scenario.count});
         } else if (request.url === '/mounted') {
+          const pid = await pidOf();
           // JavaScript's frames don't wait for the main thread, so what it
           // has to mount is done when the process goes quiet.
           result.mountMs = await quietAfter(pid, renderedAt);
@@ -255,12 +317,13 @@ function runScenario(
           result.idleCpuPercent = ((total(threadCpu(pid)) - before) / IDLE_MS) * 100;
           if (action !== 'none') {
             actionBefore = threadCpu(pid);
-            app.kill('SIGUSR1');
+            process.kill(pid, 'SIGUSR1');
           }
           reply({action, actionMs});
         } else if (request.url === '/done') {
+          const pid = await pidOf();
           if (action !== 'none') {
-            app.kill('SIGUSR2');
+            process.kill(pid, 'SIGUSR2');
             const after = threadCpu(pid);
             for (const [name, cpu] of Object.entries(after)) {
               if ((cpu - (actionBefore[name] ?? 0)) / actionMs > 0.02) {
@@ -282,7 +345,7 @@ function runScenario(
           }
           reply({});
           clearTimeout(timeout);
-          app.kill();
+          app?.stop();
           server.close();
           server.closeAllConnections();
           resolve(result);
@@ -294,11 +357,6 @@ function runScenario(
     let actionBefore: Record<string, number> = {};
     let renderedAt = 0;
     server.listen(PORT, '127.0.0.1');
-    app.on('exit', code => {
-      if (code != null && code !== 0) {
-        reject(new Error(`${scenario.name} exited with ${code}`));
-      }
-    });
   });
 }
 
@@ -315,40 +373,32 @@ async function main() {
     .map(arg => arg);
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'rngtk-bench-'));
   const session = process.argv.includes('--session');
-  // The kiosk shell shows the window full screen, at the output's size; the
-  // desktop shell, at its own, which resizing it needs, on an output wider than
-  // the widest it gets.
-  const startWeston = (shell: string, width: number, height: number, socket: string) =>
-    childProcess.spawn(
-      session ? 'true' : 'weston',
-      [
-        '--backend=headless',
-        '--renderer=pixman',
-        `--shell=${shell}`,
-        `--width=${width}`,
-        `--height=${height}`,
-        `--socket=${socket}`,
-        '--idle-time=0',
-      ],
-      {env: {...process.env, XDG_RUNTIME_DIR: home}, stdio: 'ignore'},
-    );
-  const westons = [startWeston('kiosk', 800, 600, 'wayland-bench')];
-  if (SCENARIOS.some(scenario => scenario.resizeMs != null)) {
-    westons.push(startWeston('desktop', 1280, 800, 'wayland-bench-desktop'));
-  }
-  await pause(1500);
-  const env = {
-    PATH: process.env.PATH,
-    HOME: home,
-    LANG: 'C.UTF-8',
-    XDG_RUNTIME_DIR: session ? process.env.XDG_RUNTIME_DIR : home,
-    WAYLAND_DISPLAY: session ? process.env.WAYLAND_DISPLAY : 'wayland-bench',
-    GDK_BACKEND: 'wayland',
-    ...(session ? {} : {GSK_RENDERER: renderer}),
-    GSETTINGS_BACKEND: 'memory',
-    GTK_A11Y: 'none',
+  // The driver's desktop, unless the person's: the driver of the
+  // repository's build.
+  const driver = session
+    ? null
+    : Driver.spawn(
+        ['release', 'debug']
+          .map(profile => path.join(ROOT, 'build/host/cargo', profile, 'rngtk-driver'))
+          .find(file => fs.existsSync(file)) ?? 'rngtk-driver',
+      );
+  const env: Record<string, string> = {
+    PATH: process.env.PATH ?? '',
+    ...(session
+      ? {
+          HOME: home,
+          LANG: 'C.UTF-8',
+          XDG_RUNTIME_DIR: process.env.XDG_RUNTIME_DIR ?? '',
+          WAYLAND_DISPLAY: process.env.WAYLAND_DISPLAY ?? '',
+          GDK_BACKEND: 'wayland',
+          GSETTINGS_BACKEND: 'memory',
+          GTK_A11Y: 'none',
+        }
+      : {GSK_RENDERER: renderer}),
     BENCHMARK_FRAMES: path.join(home, 'frames'),
-    ...Object.fromEntries(Object.entries(process.env).filter(([key]) => key.startsWith('RNGTK_'))),
+    ...(Object.fromEntries(
+      Object.entries(process.env).filter(([key]) => key.startsWith('RNGTK_')),
+    ) as Record<string, string>),
   };
   const report: Record<string, Result> = {};
   try {
@@ -360,13 +410,10 @@ async function main() {
           await runScenario(
             executables[scenario.app ?? 'main'],
             scenario,
-            {
-              ...env,
-              ...(resizes && !session ? {WAYLAND_DISPLAY: 'wayland-bench-desktop'} : {}),
-              ...(resizes ? {BENCHMARK_RESIZE: '1'} : {}),
-            },
+            {...env, ...(resizes ? {BENCHMARK_RESIZE: '1'} : {})},
             env.BENCHMARK_FRAMES,
             scenario.app == null ? executableArguments : [],
+            driver,
           ),
         );
         await pause(300);
@@ -389,9 +436,7 @@ async function main() {
       console.log(scenario.name, JSON.stringify(report[scenario.name]));
     }
   } finally {
-    for (const weston of westons) {
-      weston.kill();
-    }
+    driver?.close();
     fs.rmSync(home, {recursive: true, force: true});
   }
 }

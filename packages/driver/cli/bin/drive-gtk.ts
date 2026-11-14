@@ -2,8 +2,7 @@
 /**
  * `drive-gtk`: runs an app on a headless desktop of its own and drives it, a
  * command at a time (cli.ts). Here, as the repository runs it, `start` takes
- * the app's executable, and the repository's build's Weston module, unless
- * --input-module says another.
+ * the app's executable, and runs the repository's build's driver.
  */
 
 import {run} from '../cli.ts';

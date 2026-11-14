@@ -66,7 +66,7 @@ npx react-native drive-gtk stop
 
 The driven app has what the development build stored, as `npm run gtk` runs it, such as a
 signed-in account: act on it as on the developer's own data. Each command returns once the app has
-settled. After each change, look at a screenshot and check
-`logs` for errors; before finishing, run `npm run typecheck`. `npx react-native drive-gtk help`
+settled, and prints the errors the app logged since the last. After each change, look at a
+screenshot and check `logs`; before finishing, run `npm run typecheck`. `npx react-native drive-gtk help`
 lists every command.
 <!-- END:react-native-gtk -->

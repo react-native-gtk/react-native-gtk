@@ -10,7 +10,7 @@ screens and some of the tests app's. Each screen is an app the executable runs b
 scenario, in `apps/tests/scenarios`, an area in each file, runs a screen, sends it input, and
 compares its
 screenshots with their references. The harness that runs them is in `apps/tests/harness`, on
-the driver in `packages/driver-next`, which runs an app on a headless desktop of its own, drives
+the driver in `packages/driver`, which runs an app on a headless desktop of its own, drives
 it with real input, and saves what it shows. A
 scenario can also compare the accessibility tree, as assistive technologies read it, with its
 reference, a text file.
@@ -25,7 +25,7 @@ pnpm test:host --jobs=1                 # one scenario at a time
 
 The host runs on the driver's headless compositor, with one font, fixed GTK settings, and GTK's
 Vulkan renderer on Mesa's software driver, so screenshots depend on neither your desktop nor your
-GPU. Each app gets a compositor of its own, with a home of its own. Scenarios run side by side,
+GPU. Each app gets a compositor of its own, with a home and a session bus of its own. Scenarios run side by side,
 one for each processor (`--jobs`), each worker with a driver of its own. The
 compositor's seat has a mouse, a keyboard and a touchscreen, as a person's desktop does, so the
 window has the keyboard focus, and the pointer starts in the screen's top left corner. The
@@ -149,7 +149,7 @@ as CSS names it (`pointer`, `text`, `default`), which screenshots leave out.
 `text('Hello GTK')` types, with Shift for capitals.
 
 The harness drives the driver through its protocol (`apps/tests/harness/driver.mts`, typed by
-`packages/driver-next/protocol.ts`): the actions in a row go as one request, and reach the app
+`packages/driver/protocol.ts`): the actions in a row go as one request, and reach the app
 over Wayland, as a person's. The driver takes the screenshots, as a desktop takes a window's: it
 composites the buffers the app gave its compositor, the window's and those of what shows over
 it, such as a dialog, a menu or a tooltip, onto a transparent image of the window, its title bar
@@ -181,21 +181,29 @@ pnpm drive logs                                              # what the app logg
 pnpm drive stop
 ```
 
-The app runs in a window, under Weston's desktop shell, on a 1920 by 1080 screen with no panel, so `resize`
-resizes it, its title bar included, down to its minimum size. `click`, `hover`, `right-click`,
-`drag`, `scroll`, `tap` and `long-press` take a point, or two for a drag, in the window's pixels,
-as its screenshots show it, from its top left corner, above any title bar, wherever the shell
-placed it; a dialog shows over the window, in the same coordinates.
-`scroll` then takes `up` or `down`;
-`start --color-scheme=dark` runs the desktop dark. `pnpm drive help` lists them. Unlike the
-tests' apps, which start with nothing stored, the driven app keeps what it stores in your data,
-cache and state directories (`XDG_DATA_HOME` and the rest), where it does when it runs on its own;
-its home and its settings are the desktop's. A command fails with the app's log once the app
-has exited. The session keeps its screenshots and its log, `session.log`, in
-`$XDG_RUNTIME_DIR/rngtk-driver/`, until the next `start`. It runs on Weston, with a module of
-its own, `packages/driver/weston-input`, from the repository's build, so it needs, besides what
-the tests need, `weston`, `libweston-devel`, `libpng-devel` and `wayland-protocols-devel`.
-`pnpm test:driver` tests it on the tests app.
+The app runs in a window on a 1920 by 1080 screen, so `resize` resizes it, its title bar
+included, down to its minimum size. `click`, `double-click`, `hover`, `right-click`, `drag`,
+`scroll`, `tap` and `long-press` take a point, or two for a drag, in the window's pixels, as its
+screenshots show it, from its top left corner, above any title bar, wherever it is on the
+screen; a dialog shows over the window, in the same coordinates. `scroll` then takes `up`,
+`down`, `left` or `right`; `key` takes keysyms' names, with modifiers (`Control+a`); `tree --json`
+prints the tree as data, each object with a ref; `windows` lists the app's windows;
+`start --color-scheme=dark` runs the desktop dark. `pnpm drive help` lists them. Each command
+prints the errors the app logged since the last.
+
+`start` starts a session: the driver serving its protocol on a socket (`rngtk-driver serve
+--socket`), which the other commands, in `packages/driver/cli`, connect to. A session nobody
+drives for an hour stops, and its app with it (`--idle-timeout=<minutes>`); `--session=<name>`
+runs another beside it, and `sessions` lists those running. Unlike the tests' apps, which start
+with nothing stored, the driven app keeps what it stores in your data, cache and state
+directories (`XDG_DATA_HOME` and the rest), where it does when it runs on its own; its home and
+its settings are the desktop's. A command fails with the app's log once the app has exited. The
+session keeps its screenshots and its log, `session.log`, in
+`$XDG_RUNTIME_DIR/rngtk-driver/<session>/`, until the next `start`. For an app,
+`react-native drive-gtk` runs the session in its development build's sandbox, with the driver
+built in GNOME's SDK (`@react-native-gtk/driver-linux-x64`, which
+`packages/driver/scripts/build-prebuilt.mts` fills). `pnpm test:driver` tests the driver, and
+`drive-gtk` on the tests app.
 
 ## Development aids
 
@@ -211,7 +219,7 @@ builds; a release build ignores both.
   On each `SIGUSR1`, it draws what the app has committed, and logs `RNGTK_DRIVEN: drawn` once
   that frame shows, for a screenshot or an accessibility tree of it. `SIGTERM` closes the window.
 - `rngtk_driven_v1`, a Wayland protocol of the host's (`host/protocols/rngtk-driven-v1.xml`),
-  which only the tests' driver's compositor offers (`packages/driver-next`): the host binds it on
+  which only the driver's compositor offers (`packages/driver`): the host binds it on
   GDK's connection before the window shows, and says on it when the app has drawn its first
   views and, asked after input, when it has settled. It waits in rounds: JavaScript runs what
   was queued for it, events and the renders they cause, at its scheduler's lowest priority, or

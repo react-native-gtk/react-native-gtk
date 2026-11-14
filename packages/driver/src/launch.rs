@@ -29,6 +29,7 @@ use crate::keys::Keys;
 use crate::protocol::{
     self, ErrorCode, Exited, LaunchParams, Launched, Notification, Responder, WindowId,
 };
+use crate::session_bus::SessionBus;
 
 /// How long the app's window may take to show, unless `launch` says.
 const LAUNCH_TIMEOUT: Duration = Duration::from_secs(20);
@@ -88,6 +89,8 @@ pub struct Launch {
     pub announcements: Vec<Announcement>,
     /// The windows `windowMapped` has said show.
     pub windows_known: Vec<WindowId>,
+    /// The app's session bus, which goes with the launch.
+    _session_bus: SessionBus,
 }
 
 impl Driver {
@@ -227,8 +230,8 @@ impl Driver {
             .desktop
             .runtime_dir()
             .join(format!("launch-{}", self.launches));
-        let env = match self.app_env(&dir, params, socket_name, bus.as_ref()) {
-            Ok(env) => env,
+        let (env, session_bus) = match self.app_env(&dir, params, socket_name, bus.as_ref()) {
+            Ok(started) => started,
             Err(error) => {
                 let _ = std::fs::remove_file(&socket);
                 let _ = std::fs::remove_dir_all(&dir);
@@ -274,6 +277,7 @@ impl Driver {
             refresh: None,
             accessibility,
             accessibility_failed: None,
+            _session_bus: session_bus,
             announcements: Vec::new(),
             windows_known: Vec::new(),
         });
@@ -288,7 +292,8 @@ impl Driver {
         }
     }
 
-    /// The environment the app runs with, in `dir`: the desktop's, then the
+    /// The environment the app runs with, in `dir`, and the session bus it
+    /// is on: the desktop's, with the session bus's address, then the
     /// caller's, then what the compositor, listening on `socket_name`, and
     /// the accessibility bus, if it has one, say.
     fn app_env(
@@ -297,7 +302,7 @@ impl Driver {
         params: &LaunchParams,
         socket_name: String,
         bus: Option<&Bus>,
-    ) -> Result<Vec<(OsString, OsString)>, String> {
+    ) -> Result<(Vec<(OsString, OsString)>, SessionBus), String> {
         let settings = params.settings.clone().unwrap_or_default();
         let mut env: Vec<(OsString, OsString)> = self
             .desktop
@@ -305,6 +310,11 @@ impl Driver {
             .into_iter()
             .map(|(name, value)| (name.into(), value))
             .collect();
+        let session_bus = SessionBus::start(dir).map_err(|error| error.to_string())?;
+        env.push((
+            "DBUS_SESSION_BUS_ADDRESS".into(),
+            session_bus.address().into(),
+        ));
         for name in params.inherit.iter().flatten() {
             if let Some(value) = std::env::var_os(name) {
                 env.push((name.into(), value));
@@ -322,7 +332,7 @@ impl Driver {
             env.push(("GTK_A11Y".into(), "atspi".into()));
             env.push(("AT_SPI_BUS_ADDRESS".into(), (&bus.address).into()));
         }
-        Ok(env)
+        Ok((env, session_bus))
     }
 
     /// Stops the accessibility bus of a launch whose app didn't start.

@@ -6,8 +6,8 @@
 // for what acts while the app moves on purpose. The checkpoints are taken
 // once the app has settled.
 
-import type {Action} from '../../../packages/driver-next/protocol.ts';
-import type {Driver} from './driver.mts';
+import type {Action} from '@react-native-gtk/driver';
+import type {Driver} from '@react-native-gtk/driver';
 import type {Step} from './scenario.mts';
 
 // How long the app may take to log what `until` waits for.

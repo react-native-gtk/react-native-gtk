@@ -18,6 +18,7 @@ mod log;
 mod png;
 mod protocol;
 mod server;
+mod session_bus;
 mod settle;
 
 use std::path::PathBuf;

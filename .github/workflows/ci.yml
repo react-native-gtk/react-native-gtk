@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install Rust
-        # rustup installs the Rust packages/driver-next/rust-toolchain.toml
+        # rustup installs the Rust packages/driver/rust-toolchain.toml
         # pins when cargo first runs there.
         run: |
           rustup-init -y --profile minimal --default-toolchain none
@@ -55,7 +55,7 @@ jobs:
         run: pnpm test:icons
 
       - name: Test the next driver
-        run: pnpm test:driver-next
+        run: pnpm test:driver
 
   host:
     name: Build and test the host
@@ -81,7 +81,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install Rust
-        # rustup installs the Rust packages/driver-next/rust-toolchain.toml
+        # rustup installs the Rust packages/driver/rust-toolchain.toml
         # pins when the build first runs cargo there.
         run: |
           rustup-init -y --profile minimal --default-toolchain none

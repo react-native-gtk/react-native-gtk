@@ -211,6 +211,9 @@ importers:
 
   apps/benchmarks:
     dependencies:
+      '@react-native-gtk/driver':
+        specifier: workspace:*
+        version: link:../../packages/driver
       '@react-native-gtk/gtk':
         specifier: workspace:*
         version: link:../../packages/gtk
@@ -349,6 +352,9 @@ importers:
 
   apps/tests:
     dependencies:
+      '@react-native-gtk/driver':
+        specifier: workspace:*
+        version: link:../../packages/driver
       '@react-native-gtk/file-system':
         specifier: workspace:*
         version: link:../../packages/file-system
@@ -548,6 +554,12 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
+    optionalDependencies:
+      '@react-native-gtk/driver-linux-x64':
+        specifier: workspace:*
+        version: link:../driver-linux-x64
+
+  packages/driver-linux-x64: {}
 
   packages/file-system:
     dependencies:

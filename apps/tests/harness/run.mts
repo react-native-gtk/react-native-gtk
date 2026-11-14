@@ -7,7 +7,7 @@
  * references/. The tests app links the tests' native package; the Adwaita
  * screens, and some of the tests app's in an Adwaita app, run in adwaita/,
  * which links the Adwaita package. The apps run on the driver's desktop
- * (packages/driver-next). Scenarios run side by side, each worker with a
+ * (packages/driver). Scenarios run side by side, each worker with a
  * driver of its own, then the development scenarios, which run from Metro,
  * one at a time.
  *
@@ -35,7 +35,7 @@ import path from 'node:path';
 
 import {SCENARIOS} from '../scenarios/index.mts';
 import {compareImages, compareTrees} from './compare.mts';
-import {Driver, driverExecutable} from './driver.mts';
+import {Driver} from '@react-native-gtk/driver';
 import {METRO_PORT, sendMetroReload, startMetro} from './metro.mts';
 import {readPng} from './png.mts';
 import {fail, run} from './process.mts';
@@ -120,7 +120,7 @@ async function main() {
   const devScenarios = scenarios.filter(scenario => scenario.dev === true);
   const queue = scenarios.filter(scenario => scenario.dev !== true);
   const workers: Worker[] = Array.from({length: Math.max(1, Math.min(jobs, queue.length))}, () => ({
-    driver: new Driver(driver),
+    driver: Driver.spawn(driver),
   }));
   const testServer = await startTestServer();
   const metro = devScenarios.length > 0 ? await startMetro() : null;
@@ -153,7 +153,7 @@ async function main() {
     metro?.kill();
     testServer.close();
     for (const worker of workers) {
-      worker.driver.kill();
+      worker.driver.close();
     }
   }
   const owned = new Set(SCENARIOS.flatMap(referencesOf));
@@ -182,6 +182,16 @@ async function main() {
 // busy the machine.
 function defaultJobs(): number {
   return os.availableParallelism();
+}
+
+// The driver in the repository's build, `buildDir`, as Debug or Release built
+// it.
+function driverExecutable(buildDir: string): string | null {
+  return (
+    ['debug', 'release']
+      .map(profile => path.join(buildDir, 'cargo', profile, 'rngtk-driver'))
+      .find(file => fs.existsSync(file)) ?? null
+  );
 }
 
 // The directory of the app whose screen `scenario` runs.
@@ -272,8 +282,8 @@ async function runHost(
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<{error: string; checkpoints: Checkpoint[]}>(resolve => {
     timer = setTimeout(() => {
-      driver.kill();
-      worker.driver = new Driver(driverExecutable(buildDir)!);
+      driver.close();
+      worker.driver = Driver.spawn(driverExecutable(buildDir)!);
       resolve({
         error: `the host did not finish in ${SCENARIO_TIMEOUT_MS / 1000} seconds`,
         checkpoints: [],

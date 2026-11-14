@@ -3,8 +3,9 @@
  * desktop of its own, and drives it a command at a time, as an agent
  * developing it does (@react-native-gtk/driver). `start` builds it as
  * `run-gtk` does, starts Metro unless it runs, and runs the driver's session
- * in the app's sandbox in the SDK, on a Weston built once for the driver
- * (flatpak/weston.js). `stop` ends the session, and the Metro `start` started.
+ * in the app's sandbox in the SDK, with the driver prebuilt there
+ * (@react-native-gtk/driver-linux-x64). `stop` ends the session, and the
+ * Metro `start` started.
  */
 
 'use strict';
@@ -17,7 +18,6 @@ const {flatpakProject} = require('./config');
 const {buildDevelopment, developmentSandbox, startMetro} = require('./development');
 const {fail} = require('./fail');
 const {sdkArgs} = require('./flatpak/sdk');
-const {westonForDriver} = require('./flatpak/weston');
 
 // The Metro `start` started, in the session's directory.
 const METRO_PID = 'metro.pid';
@@ -43,60 +43,62 @@ function stopMetro(dir) {
  * @param {[string[]]} commanderArgs The command's arguments, as commander
  *   gives the ones its name declares.
  * @param {import('@react-native-community/cli-types').Config} ctx
- * @param {{colorScheme?: string}} args
+ * @param {{session?: string, colorScheme?: string, idleTimeout?: string, json?: boolean}} args
  */
-async function driveGtk([argv], ctx, args) {
+async function driveGtk([commandArgs], ctx, args) {
+  // The driver's command line, with the options React Native's CLI took.
+  const argv = [
+    ...(args.session != null ? [`--session=${args.session}`] : []),
+    ...commandArgs,
+    ...(args.colorScheme != null ? [`--color-scheme=${args.colorScheme}`] : []),
+    ...(args.idleTimeout != null ? [`--idle-timeout=${args.idleTimeout}`] : []),
+    ...(args.json === true ? ['--json'] : []),
+  ];
   // The app's, which it develops with.
-  let driverManifest;
+  /** @type {typeof import('@react-native-gtk/driver')} */
+  let driver;
   try {
-    driverManifest = require.resolve('@react-native-gtk/driver/package.json', {paths: [ctx.root]});
+    driver = await import(require.resolve('@react-native-gtk/driver', {paths: [ctx.root]}));
   } catch {
     fail('drive-gtk needs the driver: npm install --save-dev @react-native-gtk/driver');
   }
-  const driverDir = path.dirname(driverManifest);
-  /** @type {typeof import('@react-native-gtk/driver')} */
-  const {runCommand, sessionDir} = require(
-    require.resolve('@react-native-gtk/driver', {paths: [ctx.root]}),
-  );
-  const dir = sessionDir();
-  /** @type {Parameters<typeof runCommand>[1]} */
+  const {PREBUILT_PACKAGE, prebuiltDriver, runCommand, sessionDir} = driver;
+  // The session the command names, whose Metro `stop` stops.
+  const dir = sessionDir(args.session);
+  /** @type {import('@react-native-gtk/driver').Context} */
   const context = {name: 'react-native drive-gtk'};
-  let commandArgv = argv;
-  if (argv[0] === 'start') {
-    if (argv.length > 1) {
-      fail(`start takes no arguments: it runs this app.`);
+  const start = commandArgs[0] === 'start';
+  if (start) {
+    if (commandArgs.length > 1) {
+      fail('start takes no arguments: it runs this app.');
+    }
+    const executable = prebuiltDriver();
+    if (executable == null) {
+      fail(
+        `drive-gtk needs the driver prebuilt for the SDK: npm install --save-dev ${PREBUILT_PACKAGE}`,
+      );
     }
     const project = flatpakProject(ctx);
     const refreshed = refreshAgentsSection(ctx.root);
     if (refreshed != null) {
       console.log(`${refreshed}.`);
     }
-    const {flatpak, sdkDir, executable, id} = await buildDevelopment(ctx, project);
-    const {
-      dir: westonDir,
-      weston,
-      inputModule,
-      accessibilityReader,
-    } = await westonForDriver(ctx.root, driverDir);
-    context.app = [executable];
-    context.weston = weston;
-    context.inputModule = inputModule;
-    context.accessibilityReader = accessibilityReader;
-    // In the app's sandbox, which its Weston, the driver and the session's
-    // directory are shared with, at the same paths.
-    context.launch = sessionArgs => [
+    const {flatpak, sdkDir, executable: app, id} = await buildDevelopment(ctx, project);
+    context.app = [app];
+    context.driver = executable;
+    // In the app's sandbox, which the driver and the session's directory
+    // are shared with, at the same paths.
+    context.launch = command => [
       ...flatpak,
       ...sdkArgs(
         sdkDir,
         ctx.root,
         developmentSandbox(ctx, project, id, [
-          `--filesystem=${westonDir}:ro`,
-          `--filesystem=${fs.realpathSync(driverDir)}:ro`,
+          `--filesystem=${path.dirname(fs.realpathSync(executable))}:ro`,
           `--filesystem=${dir}`,
         ]),
       ),
-      'node',
-      ...sessionArgs,
+      ...command,
     ];
     context.prepare = async sessionDirectory => {
       const log = fs.openSync(path.join(sessionDirectory, 'metro.log'), 'w');
@@ -107,20 +109,16 @@ async function driveGtk([argv], ctx, args) {
         metro.unref();
       }
     };
-    commandArgv = [
-      'start',
-      ...(args.colorScheme != null ? [`--color-scheme=${args.colorScheme}`] : []),
-    ];
   }
   try {
-    await runCommand(commandArgv, context);
+    await runCommand(argv, context);
   } catch (error) {
-    if (argv[0] === 'start') {
+    if (start) {
       stopMetro(dir);
     }
     fail(/** @type {Error} */ (error).message);
   } finally {
-    if (argv[0] === 'stop') {
+    if (commandArgs[0] === 'stop') {
       stopMetro(dir);
     }
   }
@@ -132,10 +130,14 @@ module.exports = {
   description:
     "Runs the app's development build on a headless desktop of its own, and drives it a command at a time, with real input, as an agent developing it does: start, screenshot, tree, click, type, key, logs, stop. Run it with help for every command.",
   func: driveGtk,
+  // The driver's, which it passes on.
   options: [
+    {name: '--session <name>', description: 'which session, to drive several apps at once'},
+    {name: '--color-scheme <scheme>', description: "start's desktop light, by default, or dark"},
     {
-      name: '--color-scheme <scheme>',
-      description: "start's desktop light, by default, or dark",
+      name: '--idle-timeout <minutes>',
+      description: "how long start's session runs without a command, 60 by default",
     },
+    {name: '--json', description: "tree's objects as data, with their refs"},
   ],
 };

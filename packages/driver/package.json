@@ -5,16 +5,14 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
+    ".": "./cli/index.ts",
     "./package.json": "./package.json"
   },
   "bin": {
-    "drive-gtk": "src/bin/drive-gtk.ts"
+    "drive-gtk": "cli/bin/drive-gtk.ts"
   },
   "files": [
-    "dist",
-    "accessibility-reader",
-    "weston-input"
+    "dist"
   ],
   "scripts": {
     "build": "rm -rf dist && tsc",
@@ -23,17 +21,20 @@
   "publishConfig": {
     "exports": {
       ".": {
-        "types": "./dist/index.d.ts",
-        "default": "./dist/index.js"
+        "types": "./dist/cli/index.d.ts",
+        "default": "./dist/cli/index.js"
       },
       "./package.json": "./package.json"
     },
     "bin": {
-      "drive-gtk": "dist/bin/drive-gtk.js"
+      "drive-gtk": "dist/cli/bin/drive-gtk.js"
     }
   },
   "dependencies": {
     "commander": "^15.0.0"
+  },
+  "optionalDependencies": {
+    "@react-native-gtk/driver-linux-x64": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",

@@ -43,15 +43,17 @@ the rest each return once the app has settled; `logs` prints what it logged; `st
 `start` started. `npx react-native drive-gtk help` lists them. Fast Refresh applies each edit while
 it runs.
 
-The desktop is a headless Weston, in the SDK, with the app in its sandbox, GNOME's fonts and
-settings, Mesa's software renderer, and an accessibility bus of its own, so what the app shows
-depends on neither your desktop nor your GPU. It has no session bus, so the app reaches none of
-your desktop's portals or settings. It keeps what it stores in `~/.var/app/<id>.Devel`, as `npm run
-gtk` does, so the driven app has the data you left in it, such as a signed-in account. Stop the app
-`npm run gtk` runs before `start`, as two instances would share those files. The first `start` builds
-Weston, once, into `~/.cache/react-native-gtk/flatpak/<GNOME version>/weston`, which every app
-shares. Only development builds can be driven, and only they need Weston: no app ships it. The
-driver, `@react-native-gtk/driver`, is among a new app's development dependencies.
+The desktop is the driver's own headless compositor, in the SDK, with the app in its sandbox,
+GNOME's fonts and settings, Mesa's software renderer, and a session bus and an accessibility bus
+of its own, so what the app shows depends on neither your desktop nor your GPU, and the app
+reaches none of your desktop's portals or settings. Each command says the errors the app logged
+since the last. It keeps what it stores in `~/.var/app/<id>.Devel`, as `npm run gtk` does, so the
+driven app has the data you left in it, such as a signed-in account. Stop the app `npm run gtk`
+runs before `start`, as two instances would share those files. A session nobody drives for an hour
+stops, and its app with it (`start --idle-timeout=<minutes>`); `--session=<name>` drives another
+app beside it. Only development builds can be driven. The driver, `@react-native-gtk/driver`, is
+among a new app's development dependencies, with `@react-native-gtk/driver-linux-x64`, the
+driver built in the SDK, which it runs there.
 
 ## Stopping a build
 

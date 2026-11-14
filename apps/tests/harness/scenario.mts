@@ -18,7 +18,7 @@
 //   the cursor CSS names so under the pointer, as screenshots leave it out.
 // The app then closes, as a person closes its windows, and must exit
 // without errors but those the scenario expects.
-import type {Action} from '../../../packages/driver-next/protocol.ts';
+import type {Action} from '@react-native-gtk/driver';
 
 export type Scenario = {
   name: string;

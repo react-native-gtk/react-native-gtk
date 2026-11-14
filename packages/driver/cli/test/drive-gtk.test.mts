@@ -1,7 +1,7 @@
 // What `drive-gtk` does with a real app: the tests app's Accessibility screen
 // (apps/tests/screens/Accessibility.tsx), from its bundle, in the
 // repository's build, which it starts, reads, clicks, types into, and stops,
-// in a session directory of its own.
+// in a runtime directory of its own.
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
@@ -9,8 +9,8 @@ import os from 'node:os';
 import path from 'node:path';
 import {after, before, it} from 'node:test';
 
-const REPOSITORY = path.resolve(import.meta.dirname, '../../..');
-const DRIVE_GTK = path.join(REPOSITORY, 'packages/driver/src/bin/drive-gtk.ts');
+const REPOSITORY = path.resolve(import.meta.dirname, '../../../..');
+const DRIVE_GTK = path.join(REPOSITORY, 'packages/driver/cli/bin/drive-gtk.ts');
 const TESTS_APP = path.join(REPOSITORY, 'build/host/tests/bin/host-tests');
 const TESTS_DIR = path.join(REPOSITORY, 'apps/tests');
 const BUNDLE = path.join(TESTS_DIR, 'build/index.gtk.bundle');
@@ -19,7 +19,7 @@ const BUNDLE = path.join(TESTS_DIR, 'build/index.gtk.bundle');
 const SAVE: [number, number] = [104, 79];
 const NAME: [number, number] = [576, 119];
 
-// The session's directory, under XDG_RUNTIME_DIR, so the tests run beside a
+// The sessions' directory, under XDG_RUNTIME_DIR, so the tests run beside a
 // session of the user's.
 const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rngtk-drive-gtk-test-'));
 const outputDir = path.join(runtimeDir, 'output');
@@ -58,33 +58,41 @@ before(() => {
 
 after(() => {
   driveGtk('stop');
+  driveGtk('--session=second', 'stop');
   fs.rmSync(runtimeDir, {recursive: true, force: true});
 });
 
 it('says when no session runs', () => {
-  assert.match(fails('click', '1', '2'), /no session runs/);
+  assert.match(fails('click', '1', '2'), /no session "default" runs/);
 });
 
 it('says what it cannot start', () => {
-  assert.match(fails('start', '--', './no-such-app'), /the app did not run: .*ENOENT/);
-  assert.match(fails('start', '--', 'sh', '-c', 'echo goodbye; exit 3'), /status 3.*\n.*goodbye/);
+  assert.match(fails('start', '--', './no-such-app'), /the app could not start: .*No such file/);
+  assert.match(
+    fails('start', '--', 'sh', '-c', 'echo goodbye; exit 3'),
+    /exit status: 3.*\n.*goodbye/,
+  );
 });
 
 it('rejects input it cannot send', () => {
+  succeeds('start', '--', TESTS_APP, `--bundle=${BUNDLE}`, 'Accessibility');
   assert.match(fails('click', '1'), /missing required argument 'y'/);
-  assert.match(fails('key', 'Hyper+a'), /there is no key "Hyper"/);
-  assert.match(fails('type', 'é'), /cannot type "é"/);
+  assert.match(fails('key', 'Hyper+a'), /Hyper in "Hyper\+a" is no modifier/);
+  assert.match(fails('key', 'NoSuchKey'), /NoSuchKey/);
+  succeeds('stop');
 });
 
 it('drives an app', () => {
   succeeds('start', '--', TESTS_APP, `--bundle=${BUNDLE}`, 'Accessibility');
-  assert.match(fails('start', '--', TESTS_APP), /a session is running already/);
+  assert.match(fails('start', '--', TESTS_APP), /the session "default" is running already/);
 
   assert.match(succeeds('tree'), /label "Pressed 0 times"/);
   succeeds('click', ...SAVE.map(String));
   const tree = succeeds('tree');
   assert.match(tree, /label "Pressed 1 time"/);
   assert.match(tree, /polite "Pressed 1 time"/);
+  const data = JSON.parse(succeeds('tree', '--json')) as {application: {ref: string}};
+  assert.match(data.application.ref, /^e\d+$/);
 
   succeeds('click', ...NAME.map(String));
   succeeds('type', 'Ada (1815)!');
@@ -110,14 +118,18 @@ it('drives an app', () => {
   assert.match(succeeds('tree'), /label "Pressed 2 times"/);
   succeeds('resize', '100', '100');
   assert.deepEqual(screenshotSize(), [360, 294]);
+  assert.match(succeeds('windows'), /^w1 "Accessibility" 360x294 at \d+,\d+ active$/m);
 
-  // What the app logged, without the host's lines for the driver, then only
-  // what is new.
-  const logs = succeeds('logs');
-  assert.match(logs, /Running "Accessibility"/);
-  assert.doesNotMatch(logs, /RNGTK_DRIVEN/);
+  // What the app logged, then only what is new.
+  assert.match(succeeds('logs'), /Running "Accessibility"/);
   assert.doesNotMatch(succeeds('logs'), /Running "Accessibility"/);
 
+  // A second session, beside the first.
+  succeeds('--session=second', 'start', '--', TESTS_APP, `--bundle=${BUNDLE}`, 'Accessibility');
+  assert.deepEqual(succeeds('sessions').trim().split('\n').sort(), ['default', 'second']);
+  assert.match(succeeds('--session=second', 'tree'), /label "Pressed 0 times"/);
+  succeeds('--session=second', 'stop');
+
   succeeds('stop');
-  assert.match(fails('tree'), /no session runs/);
+  assert.match(fails('tree'), /no session "default" runs/);
 });

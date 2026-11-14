@@ -19,7 +19,8 @@
   "include": [
     "packages/gtk/scripts/*.mts",
     "packages/gtk/test/*.mts",
-    "packages/driver/test/*.mts",
+    "packages/driver/cli/test/*.mts",
+    "packages/driver/scripts/*.mts",
     "apps/tests/*.mts",
     "apps/tests/harness/*.mts",
     "apps/tests/scenarios/*.mts",
