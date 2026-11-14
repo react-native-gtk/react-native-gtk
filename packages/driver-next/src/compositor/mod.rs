@@ -51,7 +51,7 @@ use smithay::wayland::viewporter::ViewporterState;
 
 pub use capture::{Area, CaptureError, Image, capture};
 pub use frames::FrameClock;
-pub use shell::WindowMode;
+pub use shell::{WindowMode, is_active, title_and_app_id, window_id};
 
 /// The output's refresh rate, in millihertz, as Weston's headless output has.
 const REFRESH_MILLIHERTZ: i32 = 60_000;
@@ -88,9 +88,8 @@ pub struct Compositor {
     /// Top-level windows whose surface has no buffer yet, which map once it
     /// has one.
     unmapped: Vec<Window>,
-    /// The app's window: the first top-level window without a parent that
-    /// mapped, until it goes.
-    app_window: Option<Window>,
+    /// The id the next window to map gets.
+    next_window_id: u32,
     /// The cursor the client under the pointer last set.
     pub cursor: CursorImageStatus,
     /// What is pressed.
@@ -154,7 +153,7 @@ impl Compositor {
             frame_clock: FrameClock::new(),
             mode,
             unmapped: Vec::new(),
-            app_window: None,
+            next_window_id: 1,
             cursor: CursorImageStatus::default_named(),
             pressed: input::Pressed::default(),
             surface_state: CompositorState::new::<Self>(dh),
@@ -173,18 +172,6 @@ impl Compositor {
             output,
             display_handle,
         })
-    }
-
-    /// The app's window, once it has mapped and has the keyboard focus.
-    pub fn focused_app_window(&self) -> Option<&Window> {
-        let window = self.app_window.as_ref()?;
-        let focus = self.seat.get_keyboard()?.current_focus()?;
-        (window.toplevel()?.wl_surface() == &focus).then_some(window)
-    }
-
-    /// The app's window, as long as it shows.
-    pub fn app_window(&self) -> Option<&Window> {
-        self.app_window.as_ref()
     }
 
     /// The keymap the seat's keyboard sends clients.

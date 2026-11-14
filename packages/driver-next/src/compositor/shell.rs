@@ -1,5 +1,8 @@
 //! How the compositor shows windows (xdg-shell): where they go, at what size,
-//! which is active and has the keyboard, and where popups open.
+//! which is active and has the keyboard, and where popups open. Each window
+//! gets an id as it first maps, `w1`, `w2`, which is how requests name it;
+//! the app's main window is the first of those without a parent that still
+//! shows.
 //!
 //! In `Fullscreen`, as Weston's kiosk shell, a window without a parent fills
 //! the output, and one with a parent, such as a dialog's, takes its own size;
@@ -27,6 +30,7 @@ use smithay::wayland::shell::xdg::{
 };
 
 use super::Compositor;
+use crate::protocol::WindowId;
 
 /// How top-level windows show.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -273,11 +277,13 @@ impl Compositor {
             .toplevel()
             .expect("windows here are top-level")
             .clone();
-        let location = self.placement(&window);
-        self.space.map_element(window.clone(), location, true);
-        if self.app_window.is_none() && toplevel.parent().is_none() {
-            self.app_window = Some(window);
+        // A window the client unmapped and maps again keeps its id.
+        let id = WindowId(self.next_window_id);
+        if window.user_data().insert_if_missing(|| id) {
+            self.next_window_id += 1;
         }
+        let location = self.placement(&window);
+        self.space.map_element(window, location, true);
         self.focus(Some(toplevel.wl_surface().clone()));
         self.space.refresh();
         self.send_pending_configures();
@@ -288,9 +294,6 @@ impl Compositor {
     /// others.
     fn unmap(&mut self, window: &Window) {
         self.space.unmap_elem(window);
-        if self.app_window.as_ref() == Some(window) {
-            self.app_window = None;
-        }
         let top = self.space.elements().last().cloned();
         if let Some(top) = &top {
             self.space.raise_element(top, true);
@@ -299,6 +302,57 @@ impl Compositor {
         self.space.refresh();
         self.send_pending_configures();
         self.update_pointer_focus();
+    }
+
+    /// The windows that show, in the order they first showed.
+    pub fn windows(&self) -> Vec<&Window> {
+        let mut windows: Vec<&Window> = self.space.elements().collect();
+        windows.sort_by_key(|window| window_id(window));
+        windows
+    }
+
+    /// The window with the id `id`, if it shows.
+    pub fn window(&self, id: WindowId) -> Option<&Window> {
+        self.space
+            .elements()
+            .find(|window| window_id(window) == Some(id))
+    }
+
+    /// The app's main window: of the windows without a parent that show, the
+    /// first to have shown.
+    pub fn main_window(&self) -> Option<&Window> {
+        self.windows()
+            .into_iter()
+            .find(|window| window.toplevel().is_some_and(|t| t.parent().is_none()))
+    }
+
+    /// The window `id` names, or the app's main window without one.
+    ///
+    /// # Errors
+    ///
+    /// What to say when that window doesn't show.
+    pub fn window_or_main(&self, id: Option<WindowId>) -> Result<&Window, String> {
+        match id {
+            Some(id) => self
+                .window(id)
+                .ok_or_else(|| format!("the app has no window {id}")),
+            None => self
+                .main_window()
+                .ok_or_else(|| "the app has no window".to_owned()),
+        }
+    }
+
+    /// The app's main window, once it shows and has the keyboard focus.
+    pub fn focused_main_window(&self) -> Option<&Window> {
+        let window = self.main_window()?;
+        let focus = self.seat.get_keyboard()?.current_focus()?;
+        (window.toplevel()?.wl_surface() == &focus).then_some(window)
+    }
+
+    /// The id of the window a window is a dialog of, if that one shows.
+    pub fn parent_id(&self, window: &Window) -> Option<WindowId> {
+        let parent = window.toplevel()?.parent()?;
+        self.mapped_window(&parent).as_ref().and_then(window_id)
     }
 
     /// The mapped window whose surface `surface` is.
@@ -491,6 +545,33 @@ impl Compositor {
             .output_geometry(&self.output)
             .expect("the output is mapped from the start")
     }
+}
+
+/// A window's id, which it gets as it first maps.
+pub fn window_id(window: &Window) -> Option<WindowId> {
+    window.user_data().get::<WindowId>().copied()
+}
+
+/// A window's title and app id, as its client last set them.
+pub fn title_and_app_id(window: &Window) -> (Option<String>, Option<String>) {
+    let Some(toplevel) = window.toplevel() else {
+        return (None, None);
+    };
+    with_states(toplevel.wl_surface(), |states| {
+        states
+            .data_map
+            .get::<XdgToplevelSurfaceData>()
+            .and_then(|data| data.lock().ok())
+            .map(|data| (data.title.clone(), data.app_id.clone()))
+            .unwrap_or_default()
+    })
+}
+
+/// Whether a window is the active one, as the compositor last configured it.
+pub fn is_active(window: &Window) -> bool {
+    window.toplevel().is_some_and(|toplevel| {
+        toplevel.with_pending_state(|state| state.states.contains(xdg_toplevel::State::Activated))
+    })
 }
 
 /// Where a surface's origin goes to center it on `output`, as Weston's kiosk

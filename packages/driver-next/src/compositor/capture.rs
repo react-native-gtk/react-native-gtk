@@ -1,7 +1,7 @@
 //! Screenshots: what the compositor shows, composited from the buffers its
 //! clients gave it, as a desktop takes a window's screenshot, onto a
-//! transparent image. The app's window's is its window geometry, with what of
-//! the app shows over it, such as a dialog, a menu or a tooltip, and without
+//! transparent image. A window's is its window geometry, with what of its
+//! app shows over it, such as a dialog, a menu or a tooltip, and without
 //! its shadow; the screen's is the whole output, every window on it.
 //!
 //! Buffers composite 1:1, a buffer pixel to a screen pixel, as GTK gives them
@@ -10,7 +10,7 @@
 //! screenshots match those Weston's pixman renderer gave.
 
 use smithay::backend::renderer::utils::RendererSurfaceStateUserData;
-use smithay::desktop::PopupManager;
+use smithay::desktop::{PopupManager, Window};
 use smithay::reexports::wayland_server::Resource;
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::utils::{Logical, Point, Rectangle, Transform};
@@ -21,9 +21,9 @@ use super::{Compositor, shm};
 
 /// What a screenshot shows.
 #[derive(Debug, Clone, Copy)]
-pub enum Area {
-    /// The app's window, with what of the app shows over it.
-    Window,
+pub enum Area<'a> {
+    /// A window, with what of its app shows over it.
+    Window(&'a Window),
     /// The whole output.
     Screen,
 }
@@ -31,7 +31,7 @@ pub enum Area {
 /// Why a screenshot couldn't be taken.
 #[derive(Debug)]
 pub enum CaptureError {
-    /// The app has no window showing.
+    /// The window doesn't show.
     NoWindow,
     /// A surface shows in a way screenshots don't composite.
     Unsupported(String),
@@ -48,11 +48,10 @@ pub struct Image {
 ///
 /// # Errors
 ///
-/// If the app has no window, or a surface shows scaled, cropped or turned.
+/// If the window doesn't show, or a surface shows scaled, cropped or turned.
 pub fn capture(compositor: &Compositor, area: Area) -> Result<Image, CaptureError> {
     let (region, client) = match area {
-        Area::Window => {
-            let window = compositor.app_window().ok_or(CaptureError::NoWindow)?;
+        Area::Window(window) => {
             let region = compositor
                 .space
                 .element_geometry(window)

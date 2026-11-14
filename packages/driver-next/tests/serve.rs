@@ -144,10 +144,16 @@ fn requests_for_the_app_fail_when_none_runs() {
         r#"{"id": 2, "method": "window", "params": {}}"#,
     );
     assert_eq!(error_of(&reply).0, "not-running");
+    let reply = request(
+        &mut child,
+        &mut stdout,
+        r#"{"id": 3, "method": "windows", "params": {}}"#,
+    );
+    assert_eq!(error_of(&reply).0, "not-running");
     request(
         &mut child,
         &mut stdout,
-        r#"{"id": 3, "method": "shutdown", "params": {}}"#,
+        r#"{"id": 4, "method": "shutdown", "params": {}}"#,
     );
     assert!(child.wait().unwrap().success());
 }

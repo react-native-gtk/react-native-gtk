@@ -6,6 +6,7 @@
 //! when input stops halfway.
 
 use smithay::backend::input::{Axis, AxisSource, ButtonState, InputTime, KeyState};
+use smithay::desktop::Window;
 use smithay::input::keyboard::{FilterResult, Keycode};
 use smithay::input::pointer::{AxisFrame, ButtonEvent, CursorImageStatus, MotionEvent};
 use smithay::input::touch::{DownEvent, MotionEvent as TouchMotionEvent, UpEvent};
@@ -186,18 +187,14 @@ impl Compositor {
         }
     }
 
-    /// Resizes the app's window to `size`, its window geometry, as dragging
-    /// its edge does: a configure of that size, within its minimum and
-    /// maximum sizes.
+    /// Resizes `window` to `size`, its window geometry, as dragging its edge
+    /// does: a configure of that size, within its minimum and maximum sizes.
     ///
     /// # Errors
     ///
-    /// If the app has no window, or it fills the screen.
-    pub fn resize_app_window(&mut self, size: Size<i32, Logical>) -> Result<(), String> {
-        let toplevel = self
-            .app_window()
-            .and_then(|window| window.toplevel().cloned())
-            .ok_or("the app has no window")?;
+    /// If the window fills the screen.
+    pub fn resize_window(window: &Window, size: Size<i32, Logical>) -> Result<(), String> {
+        let toplevel = window.toplevel().ok_or("the window is no top-level")?;
         let fills_screen = toplevel.with_committed_state(|state| {
             state.is_some_and(|state| {
                 state.states.contains(xdg_toplevel::State::Fullscreen)

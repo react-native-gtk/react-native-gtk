@@ -73,7 +73,7 @@ pub enum ErrorCode {
     AppExited,
     /// What the request waits for didn't happen in time.
     Timeout,
-    /// The app has no window showing.
+    /// The app has no window showing, or none with the id asked for.
     NoWindow,
     /// An action can't be done, such as typing a character the keyboard's
     /// layout has no key for.
@@ -150,21 +150,55 @@ pub struct Launched {
     pub pid: u32,
 }
 
-/// `screenshot`'s parameters: the PNG file to save, and what it shows.
+/// A window of the app, as `w1`, `w2`: numbered in the order they first
+/// showed, from the launch's start, and never given to another.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(type = "`w${number}`"))]
+pub struct WindowId(pub u32);
+
+impl std::fmt::Display for WindowId {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "w{}", self.0)
+    }
+}
+
+impl Serialize for WindowId {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+
+impl<'de> Deserialize<'de> for WindowId {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let text = String::deserialize(deserializer)?;
+        text.strip_prefix('w')
+            .and_then(|number| number.parse().ok())
+            .map(WindowId)
+            .ok_or_else(|| {
+                serde::de::Error::custom(format!("\"{text}\" is no window: windows are w1, w2..."))
+            })
+    }
+}
+
+/// `screenshot`'s parameters: the PNG file to save, what it shows, and, for
+/// a window's, which window, the app's main window unless given.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct ScreenshotParams {
     pub file: String,
     pub area: ScreenshotArea,
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub window: Option<WindowId>,
 }
 
 /// What a screenshot shows.
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub enum ScreenshotArea {
-    /// The app's window, its title bar included and its shadow left out,
+    /// A window of the app, its title bar included and its shadow left out,
     /// with what of the app shows over it, such as a dialog or a menu, and
     /// transparent where nothing does.
     Window,
@@ -172,8 +206,8 @@ pub enum ScreenshotArea {
     Screen,
 }
 
-/// Where the app's window is on the screen: its window geometry, its title
-/// bar included and its shadow left out.
+/// Where a window is on the screen: its window geometry, its title bar
+/// included and its shadow left out.
 #[derive(Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct WindowGeometry {
@@ -183,15 +217,51 @@ pub struct WindowGeometry {
     pub height: i32,
 }
 
-/// `act`'s parameters: what a person does, in order, and whether the points
-/// in it are the app's window's, from its top left corner, as its
-/// screenshots show it, or the screen's.
+/// `window`'s parameters: which window, the app's main window unless given.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct WindowParams {
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub window: Option<WindowId>,
+}
+
+/// The app's windows that show, in the order they first showed.
+#[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct Windows {
+    pub windows: Vec<WindowInfo>,
+}
+
+/// A window of the app: its id, its title and app id as it set them, the
+/// window it is a dialog of, if any, whether it is the active window, and
+/// where it is.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct WindowInfo {
+    pub id: WindowId,
+    pub title: Option<String>,
+    pub app_id: Option<String>,
+    pub parent: Option<WindowId>,
+    pub active: bool,
+    pub geometry: WindowGeometry,
+}
+
+/// `act`'s parameters: what a person does, in order; whether the points in
+/// it are a window's, from its top left corner, as its screenshots show it,
+/// or the screen's; and which window they and `resize` mean, the app's main
+/// window unless given.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct ActParams {
     pub actions: Vec<Action>,
     pub space: Space,
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub window: Option<WindowId>,
 }
 
 /// Whose coordinates a point is in.
@@ -199,7 +269,7 @@ pub struct ActParams {
 #[serde(rename_all = "kebab-case")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub enum Space {
-    /// The app's window's, from the top left corner of its window geometry.
+    /// A window's, from the top left corner of its window geometry.
     Window,
     /// The screen's.
     Screen,
@@ -237,8 +307,8 @@ pub enum Action {
     TouchMove { finger: u32, x: i32, y: i32 },
     /// Lifts a finger.
     TouchUp { finger: u32 },
-    /// Resizes the app's window, its window geometry, as dragging its edge
-    /// does, within its minimum and maximum sizes.
+    /// Resizes a window, its window geometry, as dragging its edge does,
+    /// within its minimum and maximum sizes.
     Resize { width: i32, height: i32 },
     /// Waits, for what takes time on purpose, such as a long press.
     Wait { ms: u32 },
@@ -426,8 +496,10 @@ methods! {
     "screenshot" screenshot => Screenshot(ScreenshotParams) -> Empty;
     /// The cursor the app shows under the pointer.
     "cursor" cursor => Cursor(Empty) -> Cursor;
-    /// Where the app's window is on the screen.
-    "window" window => Window(Empty) -> WindowGeometry;
+    /// Where a window of the app is on the screen.
+    "window" window => Window(WindowParams) -> WindowGeometry;
+    /// The app's windows that show.
+    "windows" windows => Windows(Empty) -> Windows;
     /// Closes the app's windows, as a person does, and replies once it has
     /// exited.
     "close" close => Close(CloseParams) -> Exited;
@@ -488,9 +560,13 @@ mod tests {
             WindowMode::decl(&cfg),
             OutputSize::decl(&cfg),
             Launched::decl(&cfg),
+            WindowId::decl(&cfg),
             ScreenshotParams::decl(&cfg),
             ScreenshotArea::decl(&cfg),
             WindowGeometry::decl(&cfg),
+            WindowParams::decl(&cfg),
+            Windows::decl(&cfg),
+            WindowInfo::decl(&cfg),
             ActParams::decl(&cfg),
             Space::decl(&cfg),
             Action::decl(&cfg),
@@ -546,7 +622,11 @@ mod tests {
             reply.fail(ErrorCode::Internal, "not recorded");
         }
 
-        fn window(&mut self, _params: Empty, reply: Responder<WindowGeometry>) {
+        fn window(&mut self, _params: WindowParams, reply: Responder<WindowGeometry>) {
+            reply.fail(ErrorCode::Internal, "not recorded");
+        }
+
+        fn windows(&mut self, _params: Empty, reply: Responder<Windows>) {
             reply.fail(ErrorCode::Internal, "not recorded");
         }
 
@@ -603,6 +683,22 @@ mod tests {
     fn a_line_that_is_not_json_is_an_invalid_request_without_an_id() {
         let reply = parse_request("shutdown").unwrap_err();
         assert_eq!(reply.id, None);
+    }
+
+    #[test]
+    fn windows_are_read_and_written_by_their_ids() {
+        let request =
+            parse_request(r#"{"id": 1, "method": "window", "params": {"window": "w12"}}"#).unwrap();
+        assert!(matches!(
+            request.call,
+            Call::Window(WindowParams {
+                window: Some(WindowId(12))
+            })
+        ));
+        assert_eq!(serde_json::to_string(&WindowId(3)).unwrap(), r#""w3""#);
+        let reply = parse_request(r#"{"id": 2, "method": "window", "params": {"window": "12"}}"#)
+            .unwrap_err();
+        assert_eq!(reply.id, Some(2));
     }
 
     #[test]

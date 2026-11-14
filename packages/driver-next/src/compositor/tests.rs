@@ -25,6 +25,7 @@ use wayland_protocols::xdg::shell::client::{
 };
 
 use super::{Area, Compositor, WindowMode, capture};
+use crate::protocol::WindowId;
 
 /// What the client heard.
 #[derive(Default)]
@@ -179,6 +180,28 @@ impl Harness {
         &self.events.configures[&toplevel.id().protocol_id()]
     }
 
+    /// Resizes the app's main window, as dragging its edge does.
+    fn resize_main(&self, width: i32, height: i32) -> Result<(), String> {
+        let window = self.compositor.main_window().ok_or("no main window")?;
+        Compositor::resize_window(window, (width, height).into())
+    }
+
+    /// The id of the window whose surface `surface` is.
+    fn id_of(&self, surface: &wl_surface::WlSurface) -> WindowId {
+        self.compositor
+            .windows()
+            .into_iter()
+            .find(|window| {
+                window.toplevel().is_some_and(|toplevel| {
+                    smithay::reexports::wayland_server::Resource::id(toplevel.wl_surface())
+                        .protocol_id()
+                        == surface.id().protocol_id()
+                })
+            })
+            .and_then(super::window_id)
+            .expect("the window is mapped")
+    }
+
     /// Where a window is on the screen: its location in the space.
     fn location(&self, surface: &wl_surface::WlSurface) -> (i32, i32) {
         let window = self
@@ -217,7 +240,7 @@ fn a_window_fills_the_output_then_is_activated() {
         Some(surface.id().protocol_id())
     );
     assert_eq!(harness.location(&surface), (0, 0));
-    assert!(harness.compositor.focused_app_window().is_some());
+    assert!(harness.compositor.focused_main_window().is_some());
 }
 
 #[test]
@@ -274,8 +297,80 @@ fn a_dialog_takes_its_own_size_and_gives_the_focus_back() {
         harness.configures(&parent_toplevel).last(),
         Some(&(800, 600, vec![Fullscreen, Activated]))
     );
-    // The app's window is the parent's still.
-    assert!(harness.compositor.focused_app_window().is_some());
+    // The app's main window is the parent still.
+    assert!(harness.compositor.focused_main_window().is_some());
+}
+
+#[test]
+fn windows_are_numbered_as_they_show_and_the_main_window_moves_on() {
+    let mut harness = Harness::new(800, 600, WindowMode::Windowed);
+    let (first, _first_xdg, first_toplevel) = harness.window();
+    harness.show(&first, 200, 100, 0xff00_0000);
+    let (second, _second_xdg, _second_toplevel) = harness.window();
+    harness.show(&second, 300, 100, 0xff00_0000);
+    assert_eq!(harness.id_of(&first), WindowId(1));
+    assert_eq!(harness.id_of(&second), WindowId(2));
+    let main = |harness: &Harness| harness.compositor.main_window().and_then(super::window_id);
+    assert_eq!(main(&harness), Some(WindowId(1)));
+
+    // Once the first goes, the second is the main window, and the next to
+    // show gets a new id.
+    first_toplevel.destroy();
+    harness.pump();
+    assert_eq!(main(&harness), Some(WindowId(2)));
+    assert!(harness.compositor.window(WindowId(1)).is_none());
+    let (third, _third_xdg, _third_toplevel) = harness.window();
+    harness.show(&third, 100, 100, 0xff00_0000);
+    assert_eq!(harness.id_of(&third), WindowId(3));
+    assert_eq!(main(&harness), Some(WindowId(2)));
+}
+
+#[test]
+fn a_window_the_client_unmaps_keeps_its_id() {
+    let mut harness = Harness::new(800, 600, WindowMode::Windowed);
+    let (surface, _xdg_surface, _toplevel) = harness.window();
+    harness.show(&surface, 200, 100, 0xff00_0000);
+    surface.attach(None, 0, 0);
+    surface.commit();
+    harness.pump();
+    assert_eq!(harness.compositor.windows().len(), 0);
+    harness.show(&surface, 200, 100, 0xff00_0000);
+    assert_eq!(harness.id_of(&surface), WindowId(1));
+}
+
+#[test]
+fn a_dialog_is_addressed_by_its_id() {
+    let mut harness = Harness::new(800, 600, WindowMode::Windowed);
+    let (parent, _parent_xdg, parent_toplevel) = harness.window();
+    parent_toplevel.set_title("Main".to_owned());
+    parent_toplevel.set_app_id("org.example.App".to_owned());
+    harness.show(&parent, 400, 300, 0xff00_0000);
+    let (dialog, _dialog_xdg, dialog_toplevel) = harness.window();
+    dialog_toplevel.set_parent(Some(&parent_toplevel));
+    harness.show(&dialog, 200, 100, 0xffff_ffff);
+
+    let compositor = &harness.compositor;
+    let window = compositor.window(WindowId(2)).unwrap();
+    assert_eq!(compositor.parent_id(window), Some(WindowId(1)));
+    assert!(super::is_active(window));
+    let main = compositor.main_window().unwrap();
+    assert_eq!(super::window_id(main), Some(WindowId(1)));
+    assert_eq!(
+        super::title_and_app_id(main),
+        (Some("Main".to_owned()), Some("org.example.App".to_owned()))
+    );
+    assert!(!super::is_active(main));
+
+    // Its screenshot is its own geometry, and it resizes on its own.
+    let image = capture(compositor, Area::Window(window)).unwrap();
+    assert_eq!((image.width, image.height), (200, 100));
+    assert!(image.pixels.iter().all(|&pixel| pixel == 0xffff_ffff));
+    Compositor::resize_window(window, (250, 150).into()).unwrap();
+    harness.pump();
+    assert_eq!(
+        harness.configures(&dialog_toplevel).last(),
+        Some(&(250, 150, vec![Activated]))
+    );
 }
 
 #[test]
@@ -323,7 +418,8 @@ fn screenshots_composite_buffers_exactly() {
     surface.commit();
     harness.pump();
 
-    let image = capture(&harness.compositor, Area::Window).unwrap();
+    let window = harness.compositor.main_window().unwrap();
+    let image = capture(&harness.compositor, Area::Window(window)).unwrap();
     let red = 0xffff_0000;
     // Red under half-transparent black: 255 * 128 / 255, rounded, is 128.
     let shaded = 0xff80_0000;
@@ -723,14 +819,8 @@ fn a_window_resizes_within_its_limits() {
     toplevel.set_min_size(150, 100);
     harness.show(&surface, 200, 100, 0xff00_0000);
 
-    harness
-        .compositor
-        .resize_app_window((400, 300).into())
-        .unwrap();
-    harness
-        .compositor
-        .resize_app_window((50, 50).into())
-        .unwrap();
+    harness.resize_main(400, 300).unwrap();
+    harness.resize_main(50, 50).unwrap();
     harness.pump();
     let configures = harness.configures(&toplevel);
     assert_eq!(
@@ -744,12 +834,7 @@ fn a_window_that_fills_the_screen_does_not_resize() {
     let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
     let (surface, _xdg_surface, _toplevel) = harness.window();
     harness.show(&surface, 800, 600, 0xff00_0000);
-    assert!(
-        harness
-            .compositor
-            .resize_app_window((400, 300).into())
-            .is_err()
-    );
+    assert!(harness.resize_main(400, 300).is_err());
 }
 
 #[test]

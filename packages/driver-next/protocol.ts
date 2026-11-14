@@ -1,9 +1,9 @@
 // The driver's protocol (src/protocol.rs), which `cargo test` writes.
 // Don't edit it: run `UPDATE_PROTOCOL=1 cargo test` once the Rust changes.
 
-export type Request = { id: number, } & ({ "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "cursor", "params": Empty } | { "method": "window", "params": Empty } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "shutdown", "params": Empty });
+export type Request = { id: number, } & ({ "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "cursor", "params": Empty } | { "method": "window", "params": WindowParams } | { "method": "windows", "params": Empty } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "shutdown", "params": Empty });
 
-export type Call = { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "cursor", "params": Empty } | { "method": "window", "params": Empty } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "shutdown", "params": Empty };
+export type Call = { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "cursor", "params": Empty } | { "method": "window", "params": WindowParams } | { "method": "windows", "params": Empty } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "shutdown", "params": Empty };
 
 export type Reply = { id: number | null, } & ({ "result": unknown } | { "error": Error });
 
@@ -23,13 +23,21 @@ export type OutputSize = { width: number, height: number, };
 
 export type Launched = { pid: number, };
 
-export type ScreenshotParams = { file: string, area: ScreenshotArea, };
+export type WindowId = `w${number}`;
+
+export type ScreenshotParams = { file: string, area: ScreenshotArea, window?: WindowId, };
 
 export type ScreenshotArea = "window" | "screen";
 
 export type WindowGeometry = { x: number, y: number, width: number, height: number, };
 
-export type ActParams = { actions: Array<Action>, space: Space, };
+export type WindowParams = { window?: WindowId, };
+
+export type Windows = { windows: Array<WindowInfo>, };
+
+export type WindowInfo = { id: WindowId, title: string | null, appId: string | null, parent: WindowId | null, active: boolean, geometry: WindowGeometry, };
+
+export type ActParams = { actions: Array<Action>, space: Space, window?: WindowId, };
 
 export type Space = "window" | "screen";
 
@@ -53,7 +61,8 @@ export type Methods = {
   act: {params: ActParams; result: Empty};
   screenshot: {params: ScreenshotParams; result: Empty};
   cursor: {params: Empty; result: Cursor};
-  window: {params: Empty; result: WindowGeometry};
+  window: {params: WindowParams; result: WindowGeometry};
+  windows: {params: Empty; result: Windows};
   close: {params: CloseParams; result: Exited};
   logs: {params: LogsParams; result: LogText};
   shutdown: {params: Empty; result: Empty};

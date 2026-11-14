@@ -2,7 +2,7 @@
 //! event loop, with the launch, if any (launch.rs).
 //!
 //! The requests about what the app shows and what is done to it (`act`,
-//! `screenshot`, `window`, `cursor`) run one after the other, in the order
+//! `screenshot`, `window`, `windows`, `cursor`) run one after the other, in the order
 //! they came, as a person acts and then looks: an `act` that waits, for time
 //! or for the keyboard's focus to move, holds back those after it. `logs`
 //! and `shutdown` answer at once.
@@ -14,14 +14,16 @@ use std::time::Duration;
 use calloop::timer::{TimeoutAction, Timer};
 use calloop::{LoopHandle, LoopSignal, RegistrationToken};
 
+use smithay::desktop::Window;
+
 use crate::actions;
-use crate::compositor::{self, Area, CaptureError};
+use crate::compositor::{self, Area, CaptureError, Compositor};
 use crate::desktop::Desktop;
 use crate::launch::Launch;
 use crate::protocol::{
     ActParams, Action, CloseParams, Cursor, Empty, ErrorCode, Exited, Handler, LaunchParams,
     Launched, LogText, LogsParams, Responder, ScreenshotArea, ScreenshotParams, Space,
-    WindowGeometry,
+    WindowGeometry, WindowId, WindowInfo, WindowParams, Windows,
 };
 
 /// How long `focusMoved` waits for the keyboard's focus to move.
@@ -50,10 +52,12 @@ enum Ordered {
     Act {
         actions: VecDeque<Action>,
         space: Space,
+        window: Option<WindowId>,
         reply: Responder<Empty>,
     },
     Screenshot(ScreenshotParams, Responder<Empty>),
-    Window(Responder<WindowGeometry>),
+    Window(WindowParams, Responder<WindowGeometry>),
+    Windows(Responder<Windows>),
     Cursor(Responder<Cursor>),
     Close(CloseParams, Responder<Exited>),
 }
@@ -99,13 +103,15 @@ impl Driver {
                 Ordered::Act {
                     mut actions,
                     space,
+                    window,
                     reply,
-                } => match self.run_actions(&mut actions, space) {
+                } => match self.run_actions(&mut actions, space, window) {
                     Ok(true) => reply.ok(&Empty {}),
                     // It waits: it stays first.
                     Ok(false) => self.queue.push_front(Ordered::Act {
                         actions,
                         space,
+                        window,
                         reply,
                     }),
                     Err((code, message)) => {
@@ -114,7 +120,8 @@ impl Driver {
                     }
                 },
                 Ordered::Screenshot(params, reply) => self.screenshot_now(&params, reply),
-                Ordered::Window(reply) => self.window_now(reply),
+                Ordered::Window(params, reply) => self.window_now(&params, reply),
+                Ordered::Windows(reply) => self.windows_now(reply),
                 Ordered::Cursor(reply) => self.cursor_now(reply),
                 Ordered::Close(params, reply) => self.close_now(&params, reply),
             }
@@ -127,6 +134,7 @@ impl Driver {
         &mut self,
         actions: &mut VecDeque<Action>,
         space: Space,
+        window: Option<WindowId>,
     ) -> Result<bool, actions::ActionError> {
         while let Some(action) = actions.pop_front() {
             let Some(launch) = &mut self.launch else {
@@ -173,7 +181,7 @@ impl Driver {
                     self.waiting = Some(Waiting::FocusMove(token));
                     return Ok(false);
                 }
-                action => actions::perform(launch, &action, space)?,
+                action => actions::perform(launch, &action, space, window)?,
             }
         }
         Ok(true)
@@ -194,7 +202,7 @@ impl Driver {
         let Some(launch) = &mut self.launch else {
             return;
         };
-        if launch.pending.is_some() && launch.compositor.focused_app_window().is_some() {
+        if launch.pending.is_some() && launch.compositor.focused_main_window().is_some() {
             launch.focus_known = launch.compositor.keyboard_focus();
             let pid = launch.app.pid();
             if let Some(reply) = launch.pending.take() {
@@ -265,34 +273,63 @@ impl Driver {
             reply.fail(ErrorCode::NotRunning, "no app runs");
             return;
         };
+        let compositor = &launch.compositor;
         let area = match params.area {
-            ScreenshotArea::Window => Area::Window,
+            ScreenshotArea::Window => match compositor.window_or_main(params.window) {
+                Ok(window) => Area::Window(window),
+                Err(message) => return reply.fail(ErrorCode::NoWindow, message),
+            },
+            ScreenshotArea::Screen if params.window.is_some() => {
+                return reply.fail(
+                    ErrorCode::InvalidRequest,
+                    "a screenshot of the screen shows every window: `window` is for `area: window`",
+                );
+            }
             ScreenshotArea::Screen => Area::Screen,
         };
-        match compositor::capture(&launch.compositor, area) {
+        match compositor::capture(compositor, area) {
             Ok(image) => match crate::png::save(&image, Path::new(&params.file)) {
                 Ok(()) => reply.ok(&Empty {}),
                 Err(error) => reply.fail(ErrorCode::Io, format!("{}: {error}", params.file)),
             },
-            Err(CaptureError::NoWindow) => reply.fail(ErrorCode::NoWindow, "the app has no window"),
+            Err(CaptureError::NoWindow) => reply.fail(ErrorCode::NoWindow, "the window has gone"),
             Err(CaptureError::Unsupported(why)) => reply.fail(ErrorCode::UnsupportedSurface, why),
         }
     }
 
-    fn window_now(&self, reply: Responder<WindowGeometry>) {
-        let geometry = self.launch.as_ref().and_then(|launch| {
-            let window = launch.compositor.app_window()?;
-            launch.compositor.space.element_geometry(window)
-        });
-        match geometry {
-            Some(geometry) => reply.ok(&WindowGeometry {
-                x: geometry.loc.x,
-                y: geometry.loc.y,
-                width: geometry.size.w,
-                height: geometry.size.h,
-            }),
-            None => reply.fail(ErrorCode::NoWindow, "the app has no window"),
+    fn window_now(&self, params: &WindowParams, reply: Responder<WindowGeometry>) {
+        let Some(launch) = &self.launch else {
+            reply.fail(ErrorCode::NotRunning, "no app runs");
+            return;
+        };
+        match launch.compositor.window_or_main(params.window) {
+            Ok(window) => reply.ok(&geometry(&launch.compositor, window)),
+            Err(message) => reply.fail(ErrorCode::NoWindow, message),
         }
+    }
+
+    fn windows_now(&self, reply: Responder<Windows>) {
+        let Some(launch) = &self.launch else {
+            reply.fail(ErrorCode::NotRunning, "no app runs");
+            return;
+        };
+        let compositor = &launch.compositor;
+        let windows = compositor
+            .windows()
+            .into_iter()
+            .filter_map(|window| {
+                let (title, app_id) = compositor::title_and_app_id(window);
+                Some(WindowInfo {
+                    id: compositor::window_id(window)?,
+                    title,
+                    app_id,
+                    parent: compositor.parent_id(window),
+                    active: compositor::is_active(window),
+                    geometry: geometry(compositor, window),
+                })
+            })
+            .collect();
+        reply.ok(&Windows { windows });
     }
 
     fn cursor_now(&self, reply: Responder<Cursor>) {
@@ -302,6 +339,20 @@ impl Driver {
                 .as_ref()
                 .and_then(|launch| launch.compositor.cursor_name()),
         });
+    }
+}
+
+/// Where a window that shows is on the screen.
+fn geometry(compositor: &Compositor, window: &Window) -> WindowGeometry {
+    let geometry = compositor
+        .space
+        .element_geometry(window)
+        .unwrap_or_default();
+    WindowGeometry {
+        x: geometry.loc.x,
+        y: geometry.loc.y,
+        width: geometry.size.w,
+        height: geometry.size.h,
     }
 }
 
@@ -320,7 +371,8 @@ impl Ordered {
     fn fail(self, code: ErrorCode, message: &str) {
         match self {
             Ordered::Act { reply, .. } | Ordered::Screenshot(_, reply) => reply.fail(code, message),
-            Ordered::Window(reply) => reply.fail(code, message),
+            Ordered::Window(_, reply) => reply.fail(code, message),
+            Ordered::Windows(reply) => reply.fail(code, message),
             Ordered::Cursor(reply) => reply.fail(code, message),
             Ordered::Close(_, reply) => reply.fail(code, message),
         }
@@ -340,6 +392,7 @@ impl Handler for Driver {
         self.enqueue(Ordered::Act {
             actions: params.actions.into(),
             space: params.space,
+            window: params.window,
             reply,
         });
     }
@@ -348,8 +401,12 @@ impl Handler for Driver {
         self.enqueue(Ordered::Screenshot(params, reply));
     }
 
-    fn window(&mut self, _params: Empty, reply: Responder<WindowGeometry>) {
-        self.enqueue(Ordered::Window(reply));
+    fn window(&mut self, params: WindowParams, reply: Responder<WindowGeometry>) {
+        self.enqueue(Ordered::Window(params, reply));
+    }
+
+    fn windows(&mut self, _params: Empty, reply: Responder<Windows>) {
+        self.enqueue(Ordered::Windows(reply));
     }
 
     fn cursor(&mut self, _params: Empty, reply: Responder<Cursor>) {
