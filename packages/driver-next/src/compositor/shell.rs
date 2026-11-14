@@ -24,8 +24,8 @@ use smithay::reexports::wayland_server::{DisplayHandle, Resource};
 use smithay::utils::{Logical, Point, Rectangle, SERIAL_COUNTER, Serial};
 use smithay::wayland::compositor::{self, with_states};
 use smithay::wayland::shell::xdg::{
-    PopupSurface, PositionerState, ToplevelSurface, XdgShellHandler, XdgShellState,
-    XdgToplevelSurfaceData,
+    PopupSurface, PositionerState, ToplevelSurface, XdgPopupSurfaceData, XdgShellHandler,
+    XdgShellState, XdgToplevelSurfaceData,
 };
 
 use super::Compositor;
@@ -347,6 +347,40 @@ impl Compositor {
         let window = self.main_window()?;
         let focus = self.seat.get_keyboard()?.current_focus()?;
         (window.toplevel()?.wl_surface() == &focus).then_some(window)
+    }
+
+    /// Whether a window or a popup has yet to acknowledge a configure the
+    /// compositor sent it: it hasn't taken the size or the state it was
+    /// given.
+    pub fn awaits_configure_ack(&self) -> bool {
+        let windows = self
+            .space
+            .elements()
+            .chain(&self.unmapped)
+            .filter_map(Window::toplevel)
+            .any(|toplevel| {
+                with_states(toplevel.wl_surface(), |states| {
+                    states
+                        .data_map
+                        .get::<XdgToplevelSurfaceData>()
+                        .and_then(|data| data.lock().ok())
+                        .is_some_and(|data| !data.pending_configures().is_empty())
+                })
+            });
+        windows
+            || self.space.elements().any(|window| {
+                window.toplevel().is_some_and(|toplevel| {
+                    PopupManager::popups_for_surface(toplevel.wl_surface()).any(|(popup, _)| {
+                        with_states(popup.wl_surface(), |states| {
+                            states
+                                .data_map
+                                .get::<XdgPopupSurfaceData>()
+                                .and_then(|data| data.lock().ok())
+                                .is_some_and(|data| !data.pending_configures().is_empty())
+                        })
+                    })
+                })
+            })
     }
 
     /// The id of the window a window is a dialog of, if that one shows.

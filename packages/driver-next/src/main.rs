@@ -14,6 +14,7 @@ mod launch;
 mod png;
 mod protocol;
 mod server;
+mod settle;
 
 use std::process::ExitCode;
 

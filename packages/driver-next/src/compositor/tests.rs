@@ -979,6 +979,34 @@ fn a_window_resizes_within_its_limits() {
 }
 
 #[test]
+fn a_configure_awaits_its_ack_until_the_client_sends_it() {
+    let mut harness = Harness::new(800, 600, WindowMode::Windowed);
+    let (surface, _xdg_surface, _toplevel) = harness.window();
+    harness.show(&surface, 200, 100, 0xff00_0000);
+    assert!(!harness.compositor.awaits_configure_ack());
+
+    // Sent, and not yet read by the client, which acknowledges each.
+    harness.resize_main(300, 200).unwrap();
+    assert!(harness.compositor.awaits_configure_ack());
+    harness.pump();
+    assert!(!harness.compositor.awaits_configure_ack());
+}
+
+#[test]
+fn the_compositor_knows_when_a_surface_last_committed() {
+    let mut harness = Harness::new(800, 600, WindowMode::Windowed);
+    let (surface, _xdg_surface, _toplevel) = harness.window();
+    harness.show(&surface, 200, 100, 0xff00_0000);
+    let shown = harness.compositor.last_commit;
+    assert!(shown > Duration::ZERO);
+
+    std::thread::sleep(Duration::from_millis(2));
+    surface.commit();
+    harness.pump();
+    assert!(harness.compositor.last_commit > shown);
+}
+
+#[test]
 fn a_window_that_fills_the_screen_does_not_resize() {
     let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
     let (surface, _xdg_surface, _toplevel) = harness.window();

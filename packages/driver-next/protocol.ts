@@ -1,9 +1,9 @@
 // The driver's protocol (src/protocol.rs), which `cargo test` writes.
 // Don't edit it: run `UPDATE_PROTOCOL=1 cargo test` once the Rust changes.
 
-export type Request = { id: number, } & ({ "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "cursor", "params": Empty } | { "method": "window", "params": WindowParams } | { "method": "windows", "params": Empty } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "shutdown", "params": Empty });
+export type Request = { id: number, } & ({ "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "cursor", "params": Empty } | { "method": "window", "params": WindowParams } | { "method": "windows", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "shutdown", "params": Empty });
 
-export type Call = { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "cursor", "params": Empty } | { "method": "window", "params": WindowParams } | { "method": "windows", "params": Empty } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "shutdown", "params": Empty };
+export type Call = { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "cursor", "params": Empty } | { "method": "window", "params": WindowParams } | { "method": "windows", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "shutdown", "params": Empty };
 
 export type Reply = { id: number | null, } & ({ "result": unknown } | { "error": Error });
 
@@ -25,13 +25,21 @@ export type Launched = { pid: number, };
 
 export type WindowId = `w${number}`;
 
-export type ScreenshotParams = { file: string, area: ScreenshotArea, window?: WindowId, };
+export type SettleParams = { timeoutMs?: number, };
+
+export type Settlement = { settled: boolean, exact: boolean, pending: Array<Pending>, };
+
+export type Pending = "configure" | "animation";
+
+export type ScreenshotParams = { file: string, area: ScreenshotArea, window?: WindowId, timeoutMs?: number, };
 
 export type ScreenshotArea = "window" | "screen";
 
+export type Screenshot = { width: number, height: number, settle: Settlement, };
+
 export type WindowGeometry = { x: number, y: number, width: number, height: number, };
 
-export type WindowParams = { window?: WindowId, };
+export type WindowParams = { window?: WindowId, timeoutMs?: number, };
 
 export type Windows = { windows: Array<WindowInfo>, };
 
@@ -61,10 +69,11 @@ export type LogText = { text: string, end: number, };
 export type Methods = {
   launch: {params: LaunchParams; result: Launched};
   act: {params: ActParams; result: Empty};
-  screenshot: {params: ScreenshotParams; result: Empty};
+  settle: {params: SettleParams; result: Settlement};
+  screenshot: {params: ScreenshotParams; result: Screenshot};
   cursor: {params: Empty; result: Cursor};
   window: {params: WindowParams; result: WindowGeometry};
-  windows: {params: Empty; result: Windows};
+  windows: {params: SettleParams; result: Windows};
   close: {params: CloseParams; result: Exited};
   logs: {params: LogsParams; result: LogText};
   shutdown: {params: Empty; result: Empty};

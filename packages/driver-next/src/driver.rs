@@ -23,9 +23,10 @@ use crate::gestures::{self, Timed};
 use crate::launch::Launch;
 use crate::protocol::{
     ActParams, Action, CloseParams, Cursor, Empty, ErrorCode, Exited, Handler, LaunchParams,
-    Launched, LogText, LogsParams, Responder, ScreenshotArea, ScreenshotParams, Space,
-    WindowGeometry, WindowId, WindowInfo, WindowParams, Windows,
+    Launched, LogText, LogsParams, Responder, Screenshot, ScreenshotArea, ScreenshotParams,
+    SettleParams, Settlement, Space, WindowGeometry, WindowId, WindowInfo, WindowParams, Windows,
 };
+use crate::settle::Settling;
 
 /// How long `focusMoved` waits for the keyboard's focus to move.
 const FOCUS_MOVE_TIMEOUT: Duration = Duration::from_secs(20);
@@ -46,6 +47,11 @@ pub struct Driver {
     queue: VecDeque<Ordered>,
     /// What the first request waits for, if anything.
     waiting: Option<Waiting>,
+    /// The settling the first request waits for, while it lasts.
+    pub(crate) settling: Option<Settling>,
+    /// How the last settling ended, for the first request, which settles
+    /// before it runs.
+    settled: Option<Settlement>,
 }
 
 /// A request that runs in order.
@@ -56,9 +62,10 @@ enum Ordered {
         window: Option<WindowId>,
         reply: Responder<Empty>,
     },
-    Screenshot(ScreenshotParams, Responder<Empty>),
+    Settle(SettleParams, Responder<Settlement>),
+    Screenshot(ScreenshotParams, Responder<Screenshot>),
     Window(WindowParams, Responder<WindowGeometry>),
-    Windows(Responder<Windows>),
+    Windows(SettleParams, Responder<Windows>),
     Cursor(Responder<Cursor>),
     Close(CloseParams, Responder<Exited>),
 }
@@ -77,6 +84,8 @@ enum Waiting {
     Time(RegistrationToken),
     FocusMove(RegistrationToken),
     Exit(RegistrationToken),
+    /// The app to settle (settle.rs).
+    Settle,
 }
 
 impl Driver {
@@ -90,7 +99,16 @@ impl Driver {
             launches: 0,
             queue: VecDeque::new(),
             waiting: None,
+            settling: None,
+            settled: None,
         }
+    }
+
+    /// Goes on with the request that waited for the app to settle.
+    pub(crate) fn on_settled(&mut self, settled: Settlement) {
+        self.settled = Some(settled);
+        self.waiting = None;
+        self.run_queue();
     }
 
     /// Queues a request that runs in order, if an app runs, and runs what can.
@@ -109,6 +127,16 @@ impl Driver {
             let Some(request) = self.queue.pop_front() else {
                 return;
             };
+            // A request that looks at the app settles it first.
+            if request.settles() && self.settled.is_none() {
+                self.settled = self.start_settle(request.settle_timeout_ms());
+                if self.settled.is_none() {
+                    self.queue.push_front(request);
+                    self.waiting = Some(Waiting::Settle);
+                    return;
+                }
+            }
+            let settled = self.settled.take();
             match request {
                 Ordered::Act {
                     mut steps,
@@ -129,9 +157,16 @@ impl Driver {
                         reply.fail(code, message);
                     }
                 },
-                Ordered::Screenshot(params, reply) => self.screenshot_now(&params, reply),
+                Ordered::Settle(_, reply) => {
+                    reply.ok(&settled.expect("a settle request settles first"));
+                }
+                Ordered::Screenshot(params, reply) => self.screenshot_now(
+                    &params,
+                    settled.expect("a screenshot settles first"),
+                    reply,
+                ),
                 Ordered::Window(params, reply) => self.window_now(&params, reply),
-                Ordered::Windows(reply) => self.windows_now(reply),
+                Ordered::Windows(_, reply) => self.windows_now(reply),
                 Ordered::Cursor(reply) => self.cursor_now(reply),
                 Ordered::Close(params, reply) => self.close_now(&params, reply),
             }
@@ -254,6 +289,9 @@ impl Driver {
             self.waiting = None;
             self.run_queue();
         }
+        if let Some(Waiting::Settle) = self.waiting {
+            self.recheck_settle();
+        }
         self.schedule_refresh();
     }
 
@@ -264,6 +302,8 @@ impl Driver {
         {
             self.handle.remove(token);
         }
+        self.cancel_settle();
+        self.settled = None;
         for request in self.queue.drain(..) {
             request.fail(ErrorCode::NotRunning, "the app has exited");
         }
@@ -306,7 +346,12 @@ impl Driver {
         }
     }
 
-    fn screenshot_now(&mut self, params: &ScreenshotParams, reply: Responder<Empty>) {
+    fn screenshot_now(
+        &mut self,
+        params: &ScreenshotParams,
+        settle: Settlement,
+        reply: Responder<Screenshot>,
+    ) {
         let Some(launch) = &self.launch else {
             reply.fail(ErrorCode::NotRunning, "no app runs");
             return;
@@ -327,7 +372,11 @@ impl Driver {
         };
         match compositor::capture(compositor, area) {
             Ok(image) => match crate::png::save(&image, Path::new(&params.file)) {
-                Ok(()) => reply.ok(&Empty {}),
+                Ok(()) => reply.ok(&Screenshot {
+                    width: u32::try_from(image.width).unwrap_or(u32::MAX),
+                    height: u32::try_from(image.height).unwrap_or(u32::MAX),
+                    settle,
+                }),
                 Err(error) => reply.fail(ErrorCode::Io, format!("{}: {error}", params.file)),
             },
             Err(CaptureError::NoWindow) => reply.fail(ErrorCode::NoWindow, "the window has gone"),
@@ -406,11 +455,32 @@ fn take_focus_move(launch: &mut Launch) -> bool {
 }
 
 impl Ordered {
+    /// Whether the request settles the app before it runs, as it looks at
+    /// it.
+    fn settles(&self) -> bool {
+        !matches!(
+            self,
+            Ordered::Act { .. } | Ordered::Cursor(_) | Ordered::Close(..)
+        )
+    }
+
+    /// How long the request may wait for the app to settle, if it says.
+    fn settle_timeout_ms(&self) -> Option<u32> {
+        match self {
+            Ordered::Settle(params, _) | Ordered::Windows(params, _) => params.timeout_ms,
+            Ordered::Screenshot(params, _) => params.timeout_ms,
+            Ordered::Window(params, _) => params.timeout_ms,
+            Ordered::Act { .. } | Ordered::Cursor(_) | Ordered::Close(..) => None,
+        }
+    }
+
     fn fail(self, code: ErrorCode, message: &str) {
         match self {
-            Ordered::Act { reply, .. } | Ordered::Screenshot(_, reply) => reply.fail(code, message),
+            Ordered::Act { reply, .. } => reply.fail(code, message),
+            Ordered::Settle(_, reply) => reply.fail(code, message),
+            Ordered::Screenshot(_, reply) => reply.fail(code, message),
             Ordered::Window(_, reply) => reply.fail(code, message),
-            Ordered::Windows(reply) => reply.fail(code, message),
+            Ordered::Windows(_, reply) => reply.fail(code, message),
             Ordered::Cursor(reply) => reply.fail(code, message),
             Ordered::Close(_, reply) => reply.fail(code, message),
         }
@@ -435,7 +505,11 @@ impl Handler for Driver {
         });
     }
 
-    fn screenshot(&mut self, params: ScreenshotParams, reply: Responder<Empty>) {
+    fn settle(&mut self, params: SettleParams, reply: Responder<Settlement>) {
+        self.enqueue(Ordered::Settle(params, reply));
+    }
+
+    fn screenshot(&mut self, params: ScreenshotParams, reply: Responder<Screenshot>) {
         self.enqueue(Ordered::Screenshot(params, reply));
     }
 
@@ -443,8 +517,8 @@ impl Handler for Driver {
         self.enqueue(Ordered::Window(params, reply));
     }
 
-    fn windows(&mut self, _params: Empty, reply: Responder<Windows>) {
-        self.enqueue(Ordered::Windows(reply));
+    fn windows(&mut self, params: SettleParams, reply: Responder<Windows>) {
+        self.enqueue(Ordered::Windows(params, reply));
     }
 
     fn cursor(&mut self, _params: Empty, reply: Responder<Cursor>) {

@@ -90,6 +90,8 @@ pub struct Compositor {
     unmapped: Vec<Window>,
     /// The id the next window to map gets.
     next_window_id: u32,
+    /// When a surface last committed, on the monotonic clock.
+    pub last_commit: std::time::Duration,
     /// The cursor the client under the pointer last set.
     pub cursor: CursorImageStatus,
     /// What is pressed.
@@ -154,6 +156,7 @@ impl Compositor {
             mode,
             unmapped: Vec::new(),
             next_window_id: 1,
+            last_commit: std::time::Duration::ZERO,
             cursor: CursorImageStatus::default_named(),
             pressed: input::Pressed::default(),
             surface_state: CompositorState::new::<Self>(dh),
@@ -227,6 +230,7 @@ impl CompositorHandler for Compositor {
         smithay::backend::renderer::utils::on_commit_buffer_handler::<Self>(surface);
         self.handle_shell_commit(surface);
         self.frame_clock.request_frame();
+        self.last_commit = self.now();
     }
 }
 

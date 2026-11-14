@@ -180,10 +180,47 @@ impl<'de> Deserialize<'de> for WindowId {
     }
 }
 
+/// `settle`'s parameters: how long to wait at most for the app to settle, 2
+/// seconds unless given; 0 waits not at all, and says whether it has.
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct SettleParams {
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub timeout_ms: Option<u32>,
+}
+
+/// Whether the app settled: it has handled what was done to it, and shows
+/// the result, with nothing moving. `exact` says whether the app said so
+/// itself, as a development build of a React Native GTK app does, or the
+/// compositor only saw nothing change, as for any other app. When it didn't
+/// settle in time, `pending` says what it still waited for.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct Settlement {
+    pub settled: bool,
+    pub exact: bool,
+    pub pending: Vec<Pending>,
+}
+
+/// What an app that hasn't settled still waits for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum Pending {
+    /// A window or a popup has yet to take the size or the state the
+    /// compositor gave it.
+    Configure,
+    /// What shows keeps changing: an animation, or a spinner.
+    Animation,
+}
+
 /// `screenshot`'s parameters: the PNG file to save, what it shows, and, for
-/// a window's, which window, the app's main window unless given.
+/// a window's, which window, the app's main window unless given; and how
+/// long to wait for the app to settle first, as `settle` waits.
 #[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct ScreenshotParams {
     pub file: String,
@@ -191,6 +228,19 @@ pub struct ScreenshotParams {
     #[serde(default)]
     #[cfg_attr(test, ts(optional))]
     pub window: Option<WindowId>,
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub timeout_ms: Option<u32>,
+}
+
+/// A screenshot saved: its size in pixels, and whether the app had settled
+/// when it was taken.
+#[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct Screenshot {
+    pub width: u32,
+    pub height: u32,
+    pub settle: Settlement,
 }
 
 /// What a screenshot shows.
@@ -217,14 +267,18 @@ pub struct WindowGeometry {
     pub height: i32,
 }
 
-/// `window`'s parameters: which window, the app's main window unless given.
+/// `window`'s parameters: which window, the app's main window unless given,
+/// and how long to wait for the app to settle first, as `settle` waits.
 #[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct WindowParams {
     #[serde(default)]
     #[cfg_attr(test, ts(optional))]
     pub window: Option<WindowId>,
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
+    pub timeout_ms: Option<u32>,
 }
 
 /// The app's windows that show, in the order they first showed.
@@ -571,14 +625,18 @@ methods! {
     "launch" launch => Launch(LaunchParams) -> Launched;
     /// Does what a person does, in order, and replies once it is done.
     "act" act => Act(ActParams) -> Empty;
-    /// Saves a screenshot.
-    "screenshot" screenshot => Screenshot(ScreenshotParams) -> Empty;
+    /// Waits until the app has settled, or until its time is up, and says
+    /// whether it has.
+    "settle" settle => Settle(SettleParams) -> Settlement;
+    /// Waits until the app has settled, as `settle`, then saves a
+    /// screenshot.
+    "screenshot" screenshot => Screenshot(ScreenshotParams) -> Screenshot;
     /// The cursor the app shows under the pointer.
     "cursor" cursor => Cursor(Empty) -> Cursor;
-    /// Where a window of the app is on the screen.
+    /// Where a window of the app is on the screen, once it has settled.
     "window" window => Window(WindowParams) -> WindowGeometry;
-    /// The app's windows that show.
-    "windows" windows => Windows(Empty) -> Windows;
+    /// The app's windows that show, once it has settled.
+    "windows" windows => Windows(SettleParams) -> Windows;
     /// Closes the app's windows, as a person does, and replies once it has
     /// exited.
     "close" close => Close(CloseParams) -> Exited;
@@ -640,8 +698,12 @@ mod tests {
             OutputSize::decl(&cfg),
             Launched::decl(&cfg),
             WindowId::decl(&cfg),
+            SettleParams::decl(&cfg),
+            Settlement::decl(&cfg),
+            Pending::decl(&cfg),
             ScreenshotParams::decl(&cfg),
             ScreenshotArea::decl(&cfg),
+            Screenshot::decl(&cfg),
             WindowGeometry::decl(&cfg),
             WindowParams::decl(&cfg),
             Windows::decl(&cfg),
@@ -694,7 +756,11 @@ mod tests {
             reply.fail(ErrorCode::Internal, "not recorded");
         }
 
-        fn screenshot(&mut self, _params: ScreenshotParams, reply: Responder<Empty>) {
+        fn settle(&mut self, _params: SettleParams, reply: Responder<Settlement>) {
+            reply.fail(ErrorCode::Internal, "not recorded");
+        }
+
+        fn screenshot(&mut self, _params: ScreenshotParams, reply: Responder<Screenshot>) {
             reply.fail(ErrorCode::Internal, "not recorded");
         }
 
@@ -706,7 +772,7 @@ mod tests {
             reply.fail(ErrorCode::Internal, "not recorded");
         }
 
-        fn windows(&mut self, _params: Empty, reply: Responder<Windows>) {
+        fn windows(&mut self, _params: SettleParams, reply: Responder<Windows>) {
             reply.fail(ErrorCode::Internal, "not recorded");
         }
 
@@ -772,7 +838,8 @@ mod tests {
         assert!(matches!(
             request.call,
             Call::Window(WindowParams {
-                window: Some(WindowId(12))
+                window: Some(WindowId(12)),
+                ..
             })
         ));
         assert_eq!(serde_json::to_string(&WindowId(3)).unwrap(), r#""w3""#);
