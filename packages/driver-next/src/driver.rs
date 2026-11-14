@@ -2,10 +2,10 @@
 //! event loop, with the launch, if any (launch.rs).
 //!
 //! The requests about what the app shows and what is done to it (`act`,
-//! `screenshot`, `window`, `windows`, `cursor`) run one after the other, in the order
-//! they came, as a person acts and then looks: an `act` that waits, for time
-//! or for the keyboard's focus to move, holds back those after it. `logs`
-//! and `shutdown` answer at once.
+//! `screenshot`, `window`, `windows`, `cursor`) run one after the other, in
+//! the order they came, as a person acts and then looks: an `act` that waits,
+//! for time, for a gesture's next point or for the keyboard's focus to move,
+//! holds back those after it. `logs` and `shutdown` answer at once.
 
 use std::collections::VecDeque;
 use std::path::Path;
@@ -19,6 +19,7 @@ use smithay::desktop::Window;
 use crate::actions;
 use crate::compositor::{self, Area, CaptureError, Compositor};
 use crate::desktop::Desktop;
+use crate::gestures::{self, Timed};
 use crate::launch::Launch;
 use crate::protocol::{
     ActParams, Action, CloseParams, Cursor, Empty, ErrorCode, Exited, Handler, LaunchParams,
@@ -50,7 +51,7 @@ pub struct Driver {
 /// A request that runs in order.
 enum Ordered {
     Act {
-        actions: VecDeque<Action>,
+        steps: VecDeque<Step>,
         space: Space,
         window: Option<WindowId>,
         reply: Responder<Empty>,
@@ -60,6 +61,15 @@ enum Ordered {
     Windows(Responder<Windows>),
     Cursor(Responder<Cursor>),
     Close(CloseParams, Responder<Exited>),
+}
+
+/// What an `act` has left to do.
+enum Step {
+    /// An action as `act` gave it, done once it is reached.
+    Action(Action),
+    /// An action a gesture is made of, done at its time on the monotonic
+    /// clock.
+    At(Duration, Action),
 }
 
 /// What the first request waits for, with the timer that ends the wait.
@@ -101,15 +111,15 @@ impl Driver {
             };
             match request {
                 Ordered::Act {
-                    mut actions,
+                    mut steps,
                     space,
                     window,
                     reply,
-                } => match self.run_actions(&mut actions, space, window) {
+                } => match self.run_actions(&mut steps, space, window) {
                     Ok(true) => reply.ok(&Empty {}),
                     // It waits: it stays first.
                     Ok(false) => self.queue.push_front(Ordered::Act {
-                        actions,
+                        steps,
                         space,
                         window,
                         reply,
@@ -128,63 +138,91 @@ impl Driver {
         }
     }
 
-    /// Does `actions`, in order, until one waits. Returns whether all are
-    /// done.
+    /// Does `steps`, in order, until one waits. Returns whether all are done.
+    /// A gesture becomes its actions, each done once its time has come and
+    /// stamped with that time, not the time it is done at.
     fn run_actions(
         &mut self,
-        actions: &mut VecDeque<Action>,
+        steps: &mut VecDeque<Step>,
         space: Space,
         window: Option<WindowId>,
     ) -> Result<bool, actions::ActionError> {
-        while let Some(action) = actions.pop_front() {
+        while let Some(step) = steps.pop_front() {
             let Some(launch) = &mut self.launch else {
                 return Err((ErrorCode::NotRunning, "the app has exited".to_owned()));
             };
-            match action {
-                Action::Wait { ms } => {
-                    let token = self
-                        .handle
-                        .insert_source(
-                            Timer::from_duration(Duration::from_millis(u64::from(ms))),
-                            |_, (), driver| {
-                                driver.waiting = None;
-                                driver.run_queue();
-                                TimeoutAction::Drop
-                            },
-                        )
-                        .map_err(|error| (ErrorCode::Internal, error.error.to_string()))?;
-                    self.waiting = Some(Waiting::Time(token));
+            let now = launch.compositor.now();
+            match step {
+                Step::Action(Action::Wait { ms }) => {
+                    let duration = Duration::from_millis(u64::from(ms));
+                    self.wait_for(duration, Waiting::Time, Driver::run_queue)?;
                     return Ok(false);
                 }
-                Action::FocusMoved => {
+                Step::Action(Action::FocusMoved) => {
                     if take_focus_move(launch) {
                         continue;
                     }
-                    let token = self
-                        .handle
-                        .insert_source(Timer::from_duration(FOCUS_MOVE_TIMEOUT), |_, (), driver| {
-                            driver.waiting = None;
-                            if let Some(Ordered::Act { reply, .. }) = driver.queue.pop_front() {
-                                driver.release_all();
-                                reply.fail(
-                                    ErrorCode::Timeout,
-                                    format!(
-                                        "the keyboard's focus did not move in {} seconds",
-                                        FOCUS_MOVE_TIMEOUT.as_secs()
-                                    ),
-                                );
-                            }
-                            driver.run_queue();
-                            TimeoutAction::Drop
-                        })
-                        .map_err(|error| (ErrorCode::Internal, error.error.to_string()))?;
-                    self.waiting = Some(Waiting::FocusMove(token));
+                    self.wait_for(FOCUS_MOVE_TIMEOUT, Waiting::FocusMove, |driver| {
+                        if let Some(Ordered::Act { reply, .. }) = driver.queue.pop_front() {
+                            driver.release_all();
+                            reply.fail(
+                                ErrorCode::Timeout,
+                                format!(
+                                    "the keyboard's focus did not move in {} seconds",
+                                    FOCUS_MOVE_TIMEOUT.as_secs()
+                                ),
+                            );
+                        }
+                        driver.run_queue();
+                    })?;
                     return Ok(false);
                 }
-                action => actions::perform(launch, &action, space, window)?,
+                Step::Action(action) => {
+                    let finger = launch.compositor.free_finger();
+                    match gestures::expand(&action, finger)
+                        .map_err(|message| (ErrorCode::InvalidAction, message))?
+                    {
+                        Some(timed) => {
+                            for Timed { at, action } in timed.into_iter().rev() {
+                                steps.push_front(Step::At(now + at, action));
+                            }
+                        }
+                        None => actions::perform(launch, &action, space, window, now)?,
+                    }
+                }
+                Step::At(time, action) => {
+                    match time.checked_sub(now).filter(|wait| !wait.is_zero()) {
+                        Some(wait) => {
+                            steps.push_front(Step::At(time, action));
+                            self.wait_for(wait, Waiting::Time, Driver::run_queue)?;
+                            return Ok(false);
+                        }
+                        None => actions::perform(launch, &action, space, window, time)?,
+                    }
+                }
             }
         }
         Ok(true)
+    }
+
+    /// Makes the first request wait `duration`, for what `waiting` says,
+    /// then calls `then`.
+    fn wait_for(
+        &mut self,
+        duration: Duration,
+        waiting: fn(RegistrationToken) -> Waiting,
+        then: fn(&mut Driver),
+    ) -> Result<(), actions::ActionError> {
+        let token = self
+            .handle
+            .insert_source(Timer::from_duration(duration), move |_, (), driver| {
+                driver.waiting = None;
+                then(driver);
+                TimeoutAction::Drop
+            })
+            .map_err(|error| (ErrorCode::Internal, error.error.to_string()))?;
+        self.waiting = Some(waiting(token));
+        Ok(())
     }
 
     /// Releases what input left pressed.
@@ -390,7 +428,7 @@ impl Handler for Driver {
 
     fn act(&mut self, params: ActParams, reply: Responder<Empty>) {
         self.enqueue(Ordered::Act {
-            actions: params.actions.into(),
+            steps: params.actions.into_iter().map(Step::Action).collect(),
             space: params.space,
             window: params.window,
             reply,

@@ -12,7 +12,6 @@
 //! window that maps is activated and gets the keyboard focus, and when one
 //! goes, the window above the others gets them back.
 
-use smithay::backend::input::InputTime;
 use smithay::desktop::{
     PopupKeyboardGrab, PopupKind, PopupManager, PopupPointerGrab, PopupUngrabStrategy, Window,
     find_popup_root_surface, get_popup_toplevel_coords,
@@ -185,7 +184,8 @@ impl XdgShellHandler for Compositor {
         }
         if PopupManager::popups_for_surface(&root).next().is_none() {
             if pointer.is_grabbed() {
-                pointer.unset_grab(self, SERIAL_COUNTER.next_serial(), InputTime::now());
+                let time = self.stamp(self.now());
+                pointer.unset_grab(self, SERIAL_COUNTER.next_serial(), time);
             }
             if keyboard.is_grabbed() {
                 keyboard.unset_grab(self);
@@ -470,13 +470,14 @@ impl Compositor {
         };
         let location = pointer.current_location();
         let under = self.surface_under(location);
+        let time = self.stamp(self.now());
         pointer.motion(
             self,
             under,
             &smithay::input::pointer::MotionEvent {
                 location,
                 serial: SERIAL_COUNTER.next_serial(),
-                time: smithay::backend::input::InputTime::now(),
+                time,
             },
         );
         pointer.frame(self);

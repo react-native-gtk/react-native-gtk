@@ -4,6 +4,13 @@
 //! device's would. A press on a window that isn't active activates it, as
 //! Weston's shells do. The compositor keeps what is pressed, to release it
 //! when input stops halfway.
+//!
+//! Each event carries the time it is meant for, on the monotonic clock, as a
+//! device's carries the time it happened: a gesture's points their times
+//! along it, everything else the time it is sent. Times never go back: an
+//! event meant for before the last one sent gets that one's time.
+
+use std::time::Duration;
 
 use smithay::backend::input::{Axis, AxisSource, ButtonState, InputTime, KeyState};
 use smithay::desktop::Window;
@@ -23,28 +30,44 @@ use super::Compositor;
 const WHEEL_STEP: f64 = 15.0;
 const WHEEL_STEP_V120: i32 = 120;
 
-/// What is pressed, which `release_all` releases.
+/// What is pressed, which `release_all` releases, and the time of the last
+/// event sent.
 #[derive(Default)]
 pub struct Pressed {
     buttons: Vec<u32>,
     keys: Vec<Keycode>,
     touches: Vec<u32>,
+    last_time: Duration,
 }
 
 impl Compositor {
+    /// The monotonic clock, now, which input times are on.
+    pub fn now(&self) -> Duration {
+        self.frame_clock.now().into()
+    }
+
+    /// The time to stamp an event meant for `time` with: no earlier than the
+    /// last one's.
+    pub(super) fn stamp(&mut self, time: Duration) -> InputTime {
+        let time = time.max(self.pressed.last_time);
+        self.pressed.last_time = time;
+        InputTime::from_micros(u64::try_from(time.as_micros()).unwrap_or(u64::MAX))
+    }
+
     /// Moves the pointer to `location`, on the screen.
-    pub fn pointer_move(&mut self, location: Point<f64, Logical>) {
+    pub fn pointer_move(&mut self, location: Point<f64, Logical>, time: Duration) {
         let Some(pointer) = self.seat.get_pointer() else {
             return;
         };
         let under = self.surface_under(location);
+        let time = self.stamp(time);
         pointer.motion(
             self,
             under,
             &MotionEvent {
                 location,
                 serial: SERIAL_COUNTER.next_serial(),
-                time: InputTime::now(),
+                time,
             },
         );
         pointer.frame(self);
@@ -52,7 +75,7 @@ impl Compositor {
 
     /// Presses or releases a button (Linux's code, as `BTN_LEFT`), where the
     /// pointer is. A press activates the window under it.
-    pub fn pointer_button(&mut self, button: u32, pressed: bool) {
+    pub fn pointer_button(&mut self, button: u32, pressed: bool, time: Duration) {
         let Some(pointer) = self.seat.get_pointer() else {
             return;
         };
@@ -62,11 +85,12 @@ impl Compositor {
         } else {
             self.pressed.buttons.retain(|&held| held != button);
         }
+        let time = self.stamp(time);
         pointer.button(
             self,
             &ButtonEvent {
                 serial: SERIAL_COUNTER.next_serial(),
-                time: InputTime::now(),
+                time,
                 button,
                 state: if pressed {
                     ButtonState::Pressed
@@ -78,22 +102,27 @@ impl Compositor {
         pointer.frame(self);
     }
 
-    /// Turns the wheel `steps` clicks, down for positive steps.
-    pub fn wheel(&mut self, steps: i32) {
+    /// Turns the wheel `dx` clicks right and `dy` clicks down, in one frame.
+    pub fn wheel(&mut self, dx: i32, dy: i32, time: Duration) {
         let Some(pointer) = self.seat.get_pointer() else {
             return;
         };
-        let frame = AxisFrame::new(InputTime::now())
-            .source(AxisSource::Wheel)
-            .value(Axis::Vertical, WHEEL_STEP * f64::from(steps))
-            .v120(Axis::Vertical, WHEEL_STEP_V120 * steps);
+        let time = self.stamp(time);
+        let mut frame = AxisFrame::new(time).source(AxisSource::Wheel);
+        for (axis, steps) in [(Axis::Horizontal, dx), (Axis::Vertical, dy)] {
+            if steps != 0 {
+                frame = frame
+                    .value(axis, WHEEL_STEP * f64::from(steps))
+                    .v120(axis, WHEEL_STEP_V120 * steps);
+            }
+        }
         pointer.axis(self, frame);
         pointer.frame(self);
     }
 
     /// Presses or releases a key, by its xkb keycode, for the surface with
     /// the keyboard's focus.
-    pub fn key(&mut self, key: Keycode, pressed: bool) {
+    pub fn key(&mut self, key: Keycode, pressed: bool, time: Duration) {
         let Some(keyboard) = self.seat.get_keyboard() else {
             return;
         };
@@ -102,6 +131,7 @@ impl Compositor {
         } else {
             self.pressed.keys.retain(|&held| held != key);
         }
+        let time = self.stamp(time);
         keyboard.input::<(), _>(
             self,
             key,
@@ -111,20 +141,21 @@ impl Compositor {
                 KeyState::Released
             },
             SERIAL_COUNTER.next_serial(),
-            InputTime::now(),
+            time,
             |_, _, _| FilterResult::Forward,
         );
     }
 
     /// Puts finger `slot` down at `location`, on the screen. It activates the
     /// window under it.
-    pub fn touch_down(&mut self, slot: u32, location: Point<f64, Logical>) {
+    pub fn touch_down(&mut self, slot: u32, location: Point<f64, Logical>, time: Duration) {
         let Some(touch) = self.seat.get_touch() else {
             return;
         };
         self.activate_at(location);
         self.pressed.touches.push(slot);
         let under = self.surface_under(location);
+        let time = self.stamp(time);
         touch.down(
             self,
             under,
@@ -132,58 +163,68 @@ impl Compositor {
                 slot: Some(slot).into(),
                 location,
                 serial: SERIAL_COUNTER.next_serial(),
-                time: InputTime::now(),
+                time,
             },
         );
         touch.frame(self);
     }
 
     /// Moves finger `slot` to `location`, on the screen.
-    pub fn touch_move(&mut self, slot: u32, location: Point<f64, Logical>) {
+    pub fn touch_move(&mut self, slot: u32, location: Point<f64, Logical>, time: Duration) {
         let Some(touch) = self.seat.get_touch() else {
             return;
         };
         let under = self.surface_under(location);
+        let time = self.stamp(time);
         touch.motion(
             self,
             under,
             &TouchMotionEvent {
                 slot: Some(slot).into(),
                 location,
-                time: InputTime::now(),
+                time,
             },
         );
         touch.frame(self);
     }
 
     /// Lifts finger `slot`.
-    pub fn touch_up(&mut self, slot: u32) {
+    pub fn touch_up(&mut self, slot: u32, time: Duration) {
         let Some(touch) = self.seat.get_touch() else {
             return;
         };
         self.pressed.touches.retain(|&held| held != slot);
+        let time = self.stamp(time);
         touch.up(
             self,
             &UpEvent {
                 slot: Some(slot).into(),
                 serial: SERIAL_COUNTER.next_serial(),
-                time: InputTime::now(),
+                time,
             },
         );
         touch.frame(self);
     }
 
-    /// Releases whatever is still pressed, as when input stops between a
-    /// press and its release.
+    /// The lowest finger that isn't down.
+    pub fn free_finger(&self) -> u32 {
+        (0..=u32::MAX)
+            .find(|slot| !self.pressed.touches.contains(slot))
+            .unwrap_or_default()
+    }
+
+    /// Releases whatever is still pressed, now, as when input stops between
+    /// a press and its release.
     pub fn release_all(&mut self) {
+        let now = self.now();
         for button in std::mem::take(&mut self.pressed.buttons) {
-            self.pointer_button(button, false);
+            self.pointer_button(button, false, now);
         }
         for key in std::mem::take(&mut self.pressed.keys) {
-            self.key(key, false);
+            self.key(key, false, now);
         }
         for slot in std::mem::take(&mut self.pressed.touches) {
-            self.touch_up(slot);
+            self.touch_up(slot, now);
         }
     }
 

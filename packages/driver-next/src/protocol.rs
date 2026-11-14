@@ -275,8 +275,23 @@ pub enum Space {
     Screen,
 }
 
+/// A point, in the coordinates `act`'s `space` says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct Point {
+    pub x: i32,
+    pub y: i32,
+}
+
 /// Something a person does with the mouse, the keyboard or a finger, or a
 /// wait between such things.
+///
+/// The gestures, `click`, `drag`, `scroll`, `tap` and `swipe`, are made of the
+/// others. A drag and a swipe move through the points between their ends, a
+/// point at each of the output's refreshes, and each event is stamped with
+/// the time it is meant for, from the gesture's start, however late the
+/// driver sends it.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(
     tag = "type",
@@ -286,12 +301,73 @@ pub enum Space {
 )]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub enum Action {
+    /// Moves the pointer to a point, and clicks a button there, `count`
+    /// times, 2 for a double click: the left button, once, unless given.
+    /// Each click holds the button for 50 ms, as a person's quick click
+    /// does, and a double click's clicks are 50 ms apart.
+    Click {
+        x: i32,
+        y: i32,
+        #[serde(default)]
+        #[cfg_attr(test, ts(optional))]
+        button: Option<MouseButton>,
+        #[serde(default)]
+        #[cfg_attr(test, ts(optional))]
+        count: Option<u32>,
+    },
+    /// Presses a button at `from`, moves the pointer to `to` in `durationMs`,
+    /// and releases it there: the left button, in 300 ms, unless given.
+    Drag {
+        from: Point,
+        to: Point,
+        #[serde(default)]
+        #[cfg_attr(test, ts(optional))]
+        duration_ms: Option<u32>,
+        #[serde(default)]
+        #[cfg_attr(test, ts(optional))]
+        button: Option<MouseButton>,
+    },
+    /// Moves the pointer to a point, and turns the wheel there.
+    Scroll {
+        x: i32,
+        y: i32,
+        #[serde(default)]
+        #[cfg_attr(test, ts(optional))]
+        dx: Option<i32>,
+        #[serde(default)]
+        #[cfg_attr(test, ts(optional))]
+        dy: Option<i32>,
+    },
+    /// Touches a point with a finger not down already, and lifts it 50 ms
+    /// later.
+    Tap { x: i32, y: i32 },
+    /// Puts a finger down at `from`, moves it to `to` in `durationMs`, and
+    /// lifts it there: in 300 ms, unless given, with a finger not down
+    /// already, unless `finger` says which.
+    Swipe {
+        from: Point,
+        to: Point,
+        #[serde(default)]
+        #[cfg_attr(test, ts(optional))]
+        duration_ms: Option<u32>,
+        #[serde(default)]
+        #[cfg_attr(test, ts(optional))]
+        finger: Option<u32>,
+    },
     /// Moves the pointer to a point.
     Move { x: i32, y: i32 },
     /// Presses or releases a mouse button where the pointer is.
     Button { button: MouseButton, pressed: bool },
-    /// Turns the wheel, down for positive steps.
-    Wheel { steps: i32 },
+    /// Turns the wheel, in clicks: down for a positive `dy`, right for a
+    /// positive `dx`.
+    Wheel {
+        #[serde(default)]
+        #[cfg_attr(test, ts(optional))]
+        dx: Option<i32>,
+        #[serde(default)]
+        #[cfg_attr(test, ts(optional))]
+        dy: Option<i32>,
+    },
     /// Presses or releases a key, by its keysym's name, as `Return`, `a` or
     /// `Shift_L`.
     Key { key: String, pressed: bool },
@@ -318,7 +394,8 @@ pub enum Action {
     FocusMoved,
 }
 
-/// A mouse button.
+/// A mouse button: `back` and `forward` are the side buttons that browse
+/// back and forward.
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -326,6 +403,8 @@ pub enum MouseButton {
     Left,
     Right,
     Middle,
+    Back,
+    Forward,
 }
 
 /// The cursor the app shows under the pointer: a CSS cursor name, `none`
@@ -569,6 +648,7 @@ mod tests {
             WindowInfo::decl(&cfg),
             ActParams::decl(&cfg),
             Space::decl(&cfg),
+            Point::decl(&cfg),
             Action::decl(&cfg),
             MouseButton::decl(&cfg),
             Cursor::decl(&cfg),

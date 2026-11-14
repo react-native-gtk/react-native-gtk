@@ -8,6 +8,7 @@ mod app;
 mod compositor;
 mod desktop;
 mod driver;
+mod gestures;
 mod keys;
 mod launch;
 mod png;

@@ -50,7 +50,7 @@ use smithay::wayland::single_pixel_buffer::SinglePixelBufferState;
 use smithay::wayland::viewporter::ViewporterState;
 
 pub use capture::{Area, CaptureError, Image, capture};
-pub use frames::FrameClock;
+pub use frames::{FrameClock, REFRESH_PERIOD};
 pub use shell::{WindowMode, is_active, title_and_app_id, window_id};
 
 /// The output's refresh rate, in millihertz, as Weston's headless output has.

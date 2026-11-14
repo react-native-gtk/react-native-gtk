@@ -7,8 +7,10 @@ use std::fs::File;
 use std::io::Write as _;
 use std::os::fd::AsFd;
 use std::os::unix::net::UnixStream;
+use std::time::Duration;
 
 use smithay::reexports::wayland_server::Display;
+use smithay::utils::{Clock, Monotonic};
 use wayland_client::protocol::{
     wl_buffer, wl_compositor, wl_keyboard, wl_pointer, wl_registry, wl_seat, wl_shm, wl_shm_pool,
     wl_subcompositor, wl_subsurface, wl_surface, wl_touch,
@@ -47,6 +49,13 @@ struct Events {
     last_button_serial: Option<u32>,
     /// The windows asked to close.
     closed: Vec<u32>,
+    /// The times of the pointer's motions, in milliseconds.
+    times: Vec<u32>,
+}
+
+/// The monotonic clock, now, which input times are on.
+fn now() -> Duration {
+    Clock::<Monotonic>::new().now().into()
 }
 
 /// The compositor and a client of it.
@@ -640,10 +649,13 @@ impl Dispatch<wl_pointer::WlPointer, ()> for Events {
             }
             wl_pointer::Event::Leave { .. } => "leave".to_owned(),
             wl_pointer::Event::Motion {
+                time,
                 surface_x,
                 surface_y,
-                ..
-            } => format!("motion {surface_x} {surface_y}"),
+            } => {
+                events.times.push(time);
+                format!("motion {surface_x} {surface_y}")
+            }
             wl_pointer::Event::Button {
                 serial,
                 button,
@@ -715,10 +727,12 @@ fn the_pointer_moves_and_clicks_on_the_surface_under_it() {
     harness.events.input.clear();
 
     // The window is at (300, 250).
-    harness.compositor.pointer_move((310.0, 270.0).into());
-    harness.compositor.pointer_button(BTN_LEFT, true);
-    harness.compositor.pointer_button(BTN_LEFT, false);
-    harness.compositor.pointer_move((10.0, 10.0).into());
+    harness
+        .compositor
+        .pointer_move((310.0, 270.0).into(), now());
+    harness.compositor.pointer_button(BTN_LEFT, true, now());
+    harness.compositor.pointer_button(BTN_LEFT, false, now());
+    harness.compositor.pointer_move((10.0, 10.0).into(), now());
     harness.pump();
     assert_eq!(
         harness.events.input,
@@ -736,11 +750,13 @@ fn a_wheel_click_is_one_step() {
     let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
     let (surface, _xdg_surface, _toplevel) = harness.window();
     harness.show(&surface, 800, 600, 0xff00_0000);
-    harness.compositor.pointer_move((100.0, 100.0).into());
+    harness
+        .compositor
+        .pointer_move((100.0, 100.0).into(), now());
     harness.pump();
     harness.events.input.clear();
 
-    harness.compositor.wheel(2);
+    harness.compositor.wheel(0, 2, now());
     harness.pump();
     assert_eq!(
         harness.events.input,
@@ -753,6 +769,129 @@ fn a_wheel_click_is_one_step() {
 }
 
 #[test]
+fn the_wheel_turns_on_both_axes_in_one_frame() {
+    let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
+    let (surface, _xdg_surface, _toplevel) = harness.window();
+    harness.show(&surface, 800, 600, 0xff00_0000);
+    harness
+        .compositor
+        .pointer_move((100.0, 100.0).into(), now());
+    harness.pump();
+    harness.events.input.clear();
+
+    harness.compositor.wheel(-1, 3, now());
+    harness.pump();
+    assert_eq!(
+        harness.events.input,
+        [
+            "axis_source Wheel",
+            "axis_value120 HorizontalScroll -120",
+            "axis_value120 VerticalScroll 360",
+            "axis HorizontalScroll -15",
+            "axis VerticalScroll 45",
+        ]
+    );
+}
+
+#[test]
+fn a_drag_presses_moves_at_each_refresh_and_releases() {
+    use crate::gestures::{Timed, expand};
+    use crate::protocol::{Action, Point};
+
+    let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
+    let (surface, _xdg_surface, _toplevel) = harness.window();
+    harness.show(&surface, 800, 600, 0xff00_0000);
+    harness.compositor.pointer_move((0.0, 0.0).into(), now());
+    harness.pump();
+    harness.events.input.clear();
+    harness.events.times.clear();
+
+    let drag = Action::Drag {
+        from: Point { x: 100, y: 100 },
+        to: Point { x: 200, y: 100 },
+        duration_ms: Some(100),
+        button: None,
+    };
+    let start = harness.compositor.now();
+    for Timed { at, action } in expand(&drag, 0).unwrap().unwrap() {
+        let time = start + at;
+        match action {
+            Action::Move { x, y } => harness
+                .compositor
+                .pointer_move((f64::from(x), f64::from(y)).into(), time),
+            Action::Button { pressed, .. } => {
+                harness.compositor.pointer_button(BTN_LEFT, pressed, time);
+            }
+            action => panic!("a drag is no {action:?}"),
+        }
+    }
+    harness.pump();
+
+    // 100 ms is six refreshes: a move at each, 100 / 6 px apart.
+    assert_eq!(
+        harness.events.input,
+        [
+            "motion 100 100",
+            "button 0x110 Pressed",
+            "motion 117 100",
+            "motion 133 100",
+            "motion 150 100",
+            "motion 167 100",
+            "motion 183 100",
+            "motion 200 100",
+            "button 0x110 Released",
+        ]
+    );
+    let start_ms = u32::try_from(start.as_millis()).unwrap();
+    let offsets: Vec<u32> = harness
+        .events
+        .times
+        .iter()
+        .map(|time| time - start_ms)
+        .collect();
+    // Each 16 or 17 ms after the last, as the milliseconds round.
+    assert_eq!(offsets.len(), 7);
+    assert_eq!(offsets[0], 0);
+    assert!(
+        offsets
+            .windows(2)
+            .all(|pair| (16..=17).contains(&(pair[1] - pair[0]))),
+        "{offsets:?}"
+    );
+    assert_eq!(offsets[6], 100);
+}
+
+#[test]
+fn events_carry_the_times_they_are_meant_for_and_never_go_back() {
+    let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
+    let (surface, _xdg_surface, _toplevel) = harness.window();
+    harness.show(&surface, 800, 600, 0xff00_0000);
+    harness
+        .compositor
+        .pointer_move((100.0, 100.0).into(), now());
+    harness.pump();
+    harness.events.times.clear();
+
+    let start = harness.compositor.now() + Duration::from_secs(1);
+    harness
+        .compositor
+        .pointer_move((110.0, 100.0).into(), start);
+    harness
+        .compositor
+        .pointer_move((120.0, 100.0).into(), start + Duration::from_millis(17));
+    // Meant for before the last, it goes at the last's time.
+    harness
+        .compositor
+        .pointer_move((130.0, 100.0).into(), start + Duration::from_millis(5));
+    harness.pump();
+    let start_ms = u32::try_from(start.as_millis()).unwrap();
+    assert_eq!(
+        harness.events.times,
+        [start_ms, start_ms + 17, start_ms + 17]
+    );
+}
+
+#[test]
 fn keys_go_to_the_focused_surface() {
     let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
     let (surface, _xdg_surface, _toplevel) = harness.window();
@@ -760,8 +899,8 @@ fn keys_go_to_the_focused_surface() {
     harness.events.input.clear();
 
     let a = smithay::input::keyboard::Keycode::new(KEY_A + 8);
-    harness.compositor.key(a, true);
-    harness.compositor.key(a, false);
+    harness.compositor.key(a, true, now());
+    harness.compositor.key(a, false, now());
     harness.pump();
     assert_eq!(harness.events.input, ["key 30 Pressed", "key 30 Released"]);
 }
@@ -773,11 +912,17 @@ fn fingers_touch_the_surface_under_them() {
     harness.show(&surface, 200, 100, 0xff00_0000);
     harness.events.input.clear();
 
-    harness.compositor.touch_down(0, (310.0, 260.0).into());
-    harness.compositor.touch_down(1, (320.0, 270.0).into());
-    harness.compositor.touch_move(1, (330.0, 280.0).into());
-    harness.compositor.touch_up(0);
-    harness.compositor.touch_up(1);
+    harness
+        .compositor
+        .touch_down(0, (310.0, 260.0).into(), now());
+    harness
+        .compositor
+        .touch_down(1, (320.0, 270.0).into(), now());
+    harness
+        .compositor
+        .touch_move(1, (330.0, 280.0).into(), now());
+    harness.compositor.touch_up(0, now());
+    harness.compositor.touch_up(1, now());
     harness.pump();
     assert_eq!(
         harness.events.input,
@@ -796,11 +941,15 @@ fn input_left_pressed_is_released() {
     let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
     let (surface, _xdg_surface, _toplevel) = harness.window();
     harness.show(&surface, 800, 600, 0xff00_0000);
-    harness.compositor.pointer_move((100.0, 100.0).into());
-    harness.compositor.pointer_button(BTN_LEFT, true);
     harness
         .compositor
-        .key(smithay::input::keyboard::Keycode::new(KEY_A + 8), true);
+        .pointer_move((100.0, 100.0).into(), now());
+    harness.compositor.pointer_button(BTN_LEFT, true, now());
+    harness.compositor.key(
+        smithay::input::keyboard::Keycode::new(KEY_A + 8),
+        true,
+        now(),
+    );
     harness.pump();
     harness.events.input.clear();
 
@@ -850,8 +999,8 @@ fn a_press_on_a_window_activates_it() {
     );
 
     // The first fills the screen, and the second is at (350, 250).
-    harness.compositor.pointer_move((10.0, 10.0).into());
-    harness.compositor.pointer_button(BTN_LEFT, true);
+    harness.compositor.pointer_move((10.0, 10.0).into(), now());
+    harness.compositor.pointer_button(BTN_LEFT, true, now());
     harness.pump();
     assert_eq!(
         harness.events.keyboard_focus,
@@ -872,7 +1021,9 @@ fn the_cursor_is_the_one_the_surface_under_the_pointer_set() {
     assert_eq!(harness.compositor.cursor_name(), None);
 
     // Over the window, at (300, 250), which set no cursor of its own.
-    harness.compositor.pointer_move((310.0, 260.0).into());
+    harness
+        .compositor
+        .pointer_move((310.0, 260.0).into(), now());
     harness.pump();
     assert_eq!(harness.compositor.cursor_name().as_deref(), Some("default"));
     let enter = harness
@@ -896,8 +1047,10 @@ fn the_focus_goes_back_to_the_window_when_its_grabbing_popup_goes() {
     let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
     let (window, window_xdg, _toplevel) = harness.window();
     harness.show(&window, 800, 600, 0xff00_0000);
-    harness.compositor.pointer_move((100.0, 100.0).into());
-    harness.compositor.pointer_button(BTN_LEFT, true);
+    harness
+        .compositor
+        .pointer_move((100.0, 100.0).into(), now());
+    harness.compositor.pointer_button(BTN_LEFT, true, now());
     harness.pump();
     let press = harness
         .events
@@ -931,14 +1084,16 @@ fn the_pointer_moves_on_the_window_once_its_popup_goes() {
     let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
     let (window, window_xdg, _toplevel) = harness.window();
     harness.show(&window, 800, 600, 0xff00_0000);
-    harness.compositor.pointer_move((100.0, 100.0).into());
-    harness.compositor.pointer_button(BTN_LEFT, true);
+    harness
+        .compositor
+        .pointer_move((100.0, 100.0).into(), now());
+    harness.compositor.pointer_button(BTN_LEFT, true, now());
     harness.pump();
     let press = harness
         .events
         .last_button_serial
         .expect("the window got the press");
-    harness.compositor.pointer_button(BTN_LEFT, false);
+    harness.compositor.pointer_button(BTN_LEFT, false, now());
 
     let wm_base: xdg_wm_base::XdgWmBase = harness.bind();
     let compositor: wl_compositor::WlCompositor = harness.bind();
@@ -956,7 +1111,9 @@ fn the_pointer_moves_on_the_window_once_its_popup_goes() {
     harness.events.input.clear();
 
     // The first move after the menu went reaches the window.
-    harness.compositor.pointer_move((300.0, 300.0).into());
+    harness
+        .compositor
+        .pointer_move((300.0, 300.0).into(), now());
     harness.pump();
     assert_eq!(harness.events.input, ["motion 300 300"]);
 }
