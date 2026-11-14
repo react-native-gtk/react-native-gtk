@@ -82,6 +82,10 @@ class ListBoxRowComponentView : public ComponentView {
 
   // Selects the row in its list, or not, as its props say.
   void applySelected();
+  // Whether its props say it is selected.
+  bool isSelectedByProps() const {
+    return selectedByProps_;
+  }
   void reportExtent(float offset, float length);
   void selected();
   void activated();

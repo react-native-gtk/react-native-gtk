@@ -294,13 +294,23 @@ void ListBoxComponentView::onRowSelected(
   if (list->isApplyingSelection_) {
     return;
   }
+  // Only a selection other than the props', a person's: a row applying its
+  // props selects itself too, which the app must not hear of as a person's,
+  // or the two go back and forth while a person's selections are on their
+  // way to it.
   if (row == nullptr) {
-    if (const auto* emitter = list->eventEmitterAs<ListBoxEventEmitter>()) {
+    const bool selectedByProps =
+        std::ranges::any_of(list->children_, [](const Child& child) {
+          return child.rowView != nullptr && child.rowView->isSelectedByProps();
+        });
+    if (const auto* emitter = list->eventEmitterAs<ListBoxEventEmitter>();
+        emitter != nullptr && selectedByProps) {
       emitter->onUnselect();
     }
     return;
   }
-  if (auto* rowView = list->rowViewOf(row)) {
+  if (auto* rowView = list->rowViewOf(row);
+      rowView != nullptr && !rowView->isSelectedByProps()) {
     rowView->selected();
   }
 }
