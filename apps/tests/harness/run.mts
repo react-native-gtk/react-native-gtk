@@ -20,8 +20,8 @@
  *              their references as the new references, instead of failing.
  *              Review the changed references before committing.
  * --no-bundle  Uses the apps' existing bundles, build/index.gtk.bundle.
- * --jobs=N     Runs N scenarios at a time (default: half the processors, up
- *              to 8).
+ * --jobs=N     Runs N scenarios at a time (default: one for each
+ *              processor).
  * --build=DIR  The repository's build, with the apps' executables
  *              (default: build/host at the repository root).
  *
@@ -178,10 +178,10 @@ async function main() {
   );
 }
 
-// Half the processors, as each scenario's host runs JavaScript, GTK and a
-// software renderer, and timing-sensitive scenarios need them free, up to 8.
+// One for each processor: settling waits for what each app does, however
+// busy the machine.
 function defaultJobs(): number {
-  return Math.max(1, Math.min(8, Math.floor(os.availableParallelism() / 2)));
+  return os.availableParallelism();
 }
 
 // The directory of the app whose screen `scenario` runs.

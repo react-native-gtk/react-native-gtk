@@ -26,7 +26,7 @@ pnpm test:host --jobs=1                 # one scenario at a time
 The host runs on the driver's headless compositor, with one font, fixed GTK settings, and GTK's
 Vulkan renderer on Mesa's software driver, so screenshots depend on neither your desktop nor your
 GPU. Each app gets a compositor of its own, with a home of its own. Scenarios run side by side,
-half as many as the processors, up to 8 (`--jobs`), each worker with a driver of its own. The
+one for each processor (`--jobs`), each worker with a driver of its own. The
 compositor's seat has a mouse, a keyboard and a touchscreen, as a person's desktop does, so the
 window has the keyboard focus, and the pointer starts in the screen's top left corner. The
 development scenarios then run one at a time, with nothing else running. The window fills the
