@@ -19,6 +19,10 @@ use crate::protocol::{ColorScheme, Settings};
 /// configuration.
 const FONTS_CONF: &str = include_str!("fonts.conf");
 
+/// GNOME's interface font, as `org.gnome.desktop.interface`'s `font-name`
+/// has it by default.
+const INTERFACE_FONT: &str = "Adwaita Sans 11";
+
 pub struct Desktop {
     runtime_dir: PathBuf,
 }
@@ -121,8 +125,12 @@ fn settings_ini(settings: &Settings) -> String {
     // 1024ths, is no scaling. The caret doesn't blink, so it always shows.
     #[allow(clippy::cast_possible_truncation)]
     let dpi = (96.0 * 1024.0 * text_scale).round() as i64;
+    // GNOME's interface font, its schema's default, which GTK reads from
+    // GNOME's settings only through the portal, which the apps have none of:
+    // without it, GTK takes its own, Sans 10.
     format!(
         "[Settings]\n\
+         gtk-font-name={INTERFACE_FONT}\n\
          gtk-xft-dpi={dpi}\n\
          gtk-interface-color-scheme={color_scheme}\n\
          gtk-cursor-blink=false\n\
@@ -146,7 +154,7 @@ mod tests {
         };
         assert_eq!(
             settings_ini(&settings),
-            "[Settings]\ngtk-xft-dpi=122880\n\
+            "[Settings]\ngtk-font-name=Adwaita Sans 11\ngtk-xft-dpi=122880\n\
              gtk-interface-color-scheme=dark\ngtk-cursor-blink=false\n\
              gtk-enable-animations=true\ngtk-interface-reduced-motion=reduce\n"
         );

@@ -41,8 +41,7 @@ DialogComponentView::DialogComponentView(RngtkView* view)
   // Closing is JavaScript's to decide, as a Modal's is: the user's ways to
   // close it ask it to.
   adw_dialog_set_can_close(dialog_, FALSE);
-  g_signal_connect(
-      dialog_, "close-attempt", G_CALLBACK(onCloseAttempt), this);
+  g_signal_connect(dialog_, "close-attempt", G_CALLBACK(onCloseAttempt), this);
   g_signal_connect(dialog_, "closed", G_CALLBACK(onClosed), this);
   // It shows nothing where React Native puts it.
   gtk_widget_set_can_target(GTK_WIDGET(view_), FALSE);
@@ -98,8 +97,7 @@ void DialogComponentView::updateProps(
   // Each size it has none of follows what it holds.
   adw_dialog_set_content_width(
       dialog_,
-      newProps.contentWidth > 0 ? static_cast<int>(newProps.contentWidth)
-                                : -1);
+      newProps.contentWidth > 0 ? static_cast<int>(newProps.contentWidth) : -1);
   adw_dialog_set_content_height(
       dialog_,
       newProps.contentHeight > 0 ? static_cast<int>(newProps.contentHeight)
@@ -142,12 +140,9 @@ void DialogComponentView::onViewMapped(GtkWidget* /*view*/, gpointer self) {
   static_cast<DialogComponentView*>(self)->updatePresentation();
 }
 
-void DialogComponentView::onCloseAttempt(
-    AdwDialog* /*dialog*/,
-    gpointer self) {
-  if (const auto* emitter =
-          static_cast<DialogComponentView*>(self)
-              ->eventEmitterAs<AdwDialogEventEmitter>()) {
+void DialogComponentView::onCloseAttempt(AdwDialog* /*dialog*/, gpointer self) {
+  if (const auto* emitter = static_cast<DialogComponentView*>(self)
+                                ->eventEmitterAs<AdwDialogEventEmitter>()) {
     emitter->onRequestClose({});
   }
 }

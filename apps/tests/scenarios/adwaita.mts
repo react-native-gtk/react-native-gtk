@@ -210,11 +210,11 @@ export const ADWAITA_SCENARIOS = [
       '': ['screenshot', 'tree'],
       // The user makes Month active, which the group keeps, as the app
       // follows, or not, as it does not: Week is active again.
-      switch: click(450, 22),
-      ignored: [...click(104, 295), ...click(450, 22)],
+      switch: click(453, 22),
+      ignored: [...click(104, 295), ...click(453, 22)],
       // Grid, in the flat group, which the vertical one follows; the
       // disabled Large, which stays off; and Medium size.
-      toggles: [...click(78, 87), ...click(300, 144), ...click(190, 144)],
+      toggles: [...click(78, 87), ...click(320, 144), ...click(202, 144)],
     },
   ),
   // A status page, and a person's clicks on the button it holds.

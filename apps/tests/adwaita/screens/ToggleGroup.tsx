@@ -4,10 +4,10 @@ import {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 
 // Toggle groups: one of labels, Day, Week and Month, as the header bar's
-// title widget, with Month at (450, 22), and, in the content, from the top, a
+// title widget, with Month at (453, 22), and, in the content, from the top, a
 // flat one of icons, List and Grid, with tooltips, Grid at (78, 87), a round,
-// homogeneous one, Medium size at (190, 144) and Large, disabled, at
-// (300, 144), and a vertical one of the same icons as the flat one's. Below
+// homogeneous one, Medium size at (202, 144) and Large, disabled, at
+// (320, 144), and a vertical one of the same icons as the flat one's. Below
 // them, at (24, 275), a 160 by 40 button makes the header bar's group follow
 // the user's switches or not, and the text shows the active toggles and the
 // one switched to last in the header bar.
