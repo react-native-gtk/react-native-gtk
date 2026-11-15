@@ -193,6 +193,12 @@
     "screenshot": "spinner"
   },
   {
+    "name": "Adwaita dialogs",
+    "status": "supported",
+    "notes": "@react-native-gtk/adwaita's Dialog: an AdwDialog over the window, floating or a bottom sheet, with React content, its title, its size or its content's, and Modal's visible, onRequestClose and onDismiss",
+    "screenshot": "dialog-sized"
+  },
+  {
     "name": "Adwaita toggle groups",
     "status": "supported",
     "notes": "@react-native-gtk/adwaita's ToggleGroup: an AdwToggleGroup of toggles with labels, icons, tooltips and disabled ones, the active one controlled by the app, homogeneous, vertical, flat and round",

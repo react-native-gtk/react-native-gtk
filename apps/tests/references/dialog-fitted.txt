@@ -1,0 +1,24 @@
+application "adwaita-tests" description="Dialog" [insensitive]
+  window "Dialog" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              group "Open sized" [focusable] actions=view.activate
+                label "Open sized"
+              group "Open fitted" [focusable] actions=view.activate
+                label "Open fitted"
+              label "Presses: 0, requests: 0, dismissed: 0"
+              generic
+              generic
+      dialog "Fitted" actions=default.activate
+        generic
+          generic actions=sheet.close
+            generic
+            generic [focusable]
+              generic
+                generic
+                  label "As large as what it holds"
+                  group "Close" [focusable, focused] actions=view.activate
+                    label "Close"

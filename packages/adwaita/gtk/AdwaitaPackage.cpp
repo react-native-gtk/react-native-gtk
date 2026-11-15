@@ -4,6 +4,7 @@
 #include "AdwaitaAlert.h"
 #include "AdwaitaFontsModule.h"
 #include "AvatarComponentView.h"
+#include "DialogComponentView.h"
 #include "HeaderBarComponentView.h"
 #include "NavigationPageComponentView.h"
 #include "NavigationSplitViewComponentView.h"
@@ -72,6 +73,9 @@ class AdwaitaPackage : public Package {
              registry.contextContainer())](RngtkView* view) {
           return std::make_shared<AvatarComponentView>(view, imageManager);
         });
+    registry.add<AdwDialogComponentDescriptor>([](RngtkView* view) {
+      return std::make_shared<DialogComponentView>(view);
+    });
     registry.add<ActionRowComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<ActionRowComponentView>(view);
     });

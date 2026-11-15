@@ -3,6 +3,8 @@
 // What the host does with the view widget, beyond what component views do
 // with it (rngtk/View.h).
 
+#include "input/SurfacePointerHandler.h"
+#include "input/SurfaceTouchHandler.h"
 #include "mounting/ViewDrawing.h"
 
 #include <gtk/gtk.h>
@@ -12,6 +14,7 @@
 #include <rngtk/View.h>
 
 #include <functional>
+#include <optional>
 
 namespace rngtk {
 
@@ -66,6 +69,19 @@ using ViewContentSnapshot = std::function<
 void setViewContentSnapshot(
     RngtkView* view,
     ViewContentSnapshot snapshotContent);
+
+// Finds the view a touch or the pointer at `point`, in the coordinates of
+// `from`, a view of the surface, goes to, from those in `from`.
+using FindSurfaceTouchTarget = std::function<
+    std::optional<TouchTarget>(RngtkView* from, facebook::react::Point point)>;
+
+// What a surface's root finds touch targets with, for the views GTK widgets
+// hold outside its widgets that take its input (setViewTakesSurfaceInput),
+// as the surface's own input handlers find them.
+void setSurfaceTouchTargets(
+    RngtkView* root,
+    FindSurfaceTouchTarget findTouchTarget,
+    SurfacePointerHandler::IsViewInside isViewInside);
 
 #ifdef RNGTK_DEV
 // Whether a view is placing its children, which nothing may change the views

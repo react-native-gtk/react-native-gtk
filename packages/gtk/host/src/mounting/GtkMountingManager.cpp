@@ -237,6 +237,19 @@ GtkWidget* GtkMountingManager::createSurfaceView(
           self->commitSizedByGtk(surfaceId, std::move(updates));
         }
       });
+  setSurfaceTouchTargets(
+      view,
+      [weakThis = weak_from_this()](
+          RngtkView* from, Point point) -> std::optional<TouchTarget> {
+        if (auto self = weakThis.lock()) {
+          return self->findTouchTarget(from, point);
+        }
+        return std::nullopt;
+      },
+      [weakThis = weak_from_this()](Tag tag, Tag ancestor) {
+        auto self = weakThis.lock();
+        return self && self->isViewInside(tag, ancestor);
+      });
   return GTK_WIDGET(view);
 }
 
@@ -291,19 +304,22 @@ std::optional<TouchTarget> GtkMountingManager::findTouchTarget(
   if (root == nullptr) {
     return std::nullopt;
   }
-  auto hit = hitTestView(root->view, point);
-  // The surface's root view is no React component, so React Native has no
-  // one to deliver its events to.
-  if (!hit || hit->tag == surfaceId) {
+  return findTouchTarget(root->view, point);
+}
+
+std::optional<TouchTarget> GtkMountingManager::findTouchTarget(
+    RngtkView* from,
+    Point point) const {
+  auto hit = hitTestView(from, point);
+  const auto* descriptor = hit ? registry_.find(hit->tag) : nullptr;
+  // A surface's root view, whose tag is its surface's ID, is no React
+  // component, so React Native has no one to deliver its events to.
+  if (descriptor == nullptr || hit->tag == descriptor->surfaceId) {
     return std::nullopt;
   }
   // The view's component may send events to a part of it, as a paragraph
   // does to the nested Text under the point; the target stays the view, as
   // on iOS.
-  const auto* descriptor = registry_.find(hit->tag);
-  if (descriptor == nullptr) {
-    return std::nullopt;
-  }
   return TouchTarget{
       .tag = hit->tag,
       .point = hit->point,

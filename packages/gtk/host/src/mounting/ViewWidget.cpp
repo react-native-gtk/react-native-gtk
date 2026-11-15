@@ -160,12 +160,22 @@ void placeChildren(GtkWidget* widget, int width, int height) {
 }
 
 RngtkView* surfaceRootOf(GtkWidget* widget) {
+  // The outermost view on the way, which a GTK widget may hold outside the
+  // surface's widgets, as a dialog holds its content.
+  RngtkView* outermost = nullptr;
   for (; widget != nullptr; widget = gtk_widget_get_parent(widget)) {
-    if (RNGTK_IS_VIEW(widget) && stateOf(widget)->isSurfaceRoot) {
+    if (!RNGTK_IS_VIEW(widget)) {
+      continue;
+    }
+    if (stateOf(widget)->isSurfaceRoot) {
       return RNGTK_VIEW(widget);
     }
+    outermost = RNGTK_VIEW(widget);
   }
-  return nullptr;
+  // Then its surface is its React parent's.
+  RngtkView* parent =
+      outermost != nullptr ? stateOf(outermost)->reactParent : nullptr;
+  return parent != nullptr ? surfaceRootOf(GTK_WIDGET(parent)) : nullptr;
 }
 
 } // namespace rngtk
@@ -820,6 +830,47 @@ void setViewNativeChildLayout(
   } else {
     gtk_widget_queue_allocate(GTK_WIDGET(view));
   }
+}
+
+void setSurfaceTouchTargets(
+    RngtkView* root,
+    FindSurfaceTouchTarget findTouchTarget,
+    SurfacePointerHandler::IsViewInside isViewInside) {
+  auto* state = stateOf(root);
+  state->findTouchTarget = std::move(findTouchTarget);
+  state->isViewInside = std::move(isViewInside);
+}
+
+void setViewTakesSurfaceInput(RngtkView* view, bool takesInput) {
+  auto* state = stateOf(view);
+  if (!takesInput) {
+    state->pointerHandler.reset();
+    state->touchHandler.reset();
+    return;
+  }
+  if (state->touchHandler) {
+    return;
+  }
+  // From the surface the view is in when the input comes, which a view
+  // finds through its React parent.
+  const auto findTarget =
+      [view](facebook::react::Point point) -> std::optional<TouchTarget> {
+    RngtkView* root = surfaceRootOf(GTK_WIDGET(view));
+    if (root == nullptr || !stateOf(root)->findTouchTarget) {
+      return std::nullopt;
+    }
+    return stateOf(root)->findTouchTarget(view, point);
+  };
+  const auto isViewInside =
+      [view](facebook::react::Tag tag, facebook::react::Tag ancestor) {
+        RngtkView* root = surfaceRootOf(GTK_WIDGET(view));
+        return root != nullptr && stateOf(root)->isViewInside &&
+            stateOf(root)->isViewInside(tag, ancestor);
+      };
+  state->touchHandler =
+      std::make_unique<SurfaceTouchHandler>(GTK_WIDGET(view), findTarget);
+  state->pointerHandler = std::make_unique<SurfacePointerHandler>(
+      GTK_WIDGET(view), *state->touchHandler, findTarget, isViewInside);
 }
 
 bool showSurfaceLayer(RngtkView* view, GtkWidget* layer) {

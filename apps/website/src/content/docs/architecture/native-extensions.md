@@ -161,9 +161,14 @@ Text, TextInput's placeholder), which the view draws in CSS's order with its bac
 shadows and border. It can draw its native child itself there
 (`setViewNativeChildDrawnByComponent`), as Text clips its selection's. A component that shows its content over everything, as Modal does, shows
 a layer over the view's surface (`showSurfaceLayer`), which then alone takes input and the
-keyboard focus. `ComponentView`, `ComponentRegistry` and what component views do with the
-view widget (`<rngtk/View.h>`: the native child, its layout, surface layers, the view's tag
-and its component view) and the components GTK sizes (`<rngtk/SizedByGtk.h>`) are public
+keyboard focus. One whose GTK widget holds React content outside the surface's widgets, as
+libadwaita's dialog holds its content in the window, beside the surface, has the view it holds
+there take the surface's input (`setViewTakesSurfaceInput`), as iOS's modals take their own:
+presses, touches and the pointer on it reach the views in it as they reach the surface's, and
+those views are of the surface wherever GTK puts them. `ComponentView`, `ComponentRegistry`
+and what component views do with the view widget (`<rngtk/View.h>`: the native child, its
+layout, surface layers, views that take the surface's input outside it, the view's tag and
+its component view) and the components GTK sizes (`<rngtk/SizedByGtk.h>`) are public
 API; the rest of the view widget stays the host's.
 
 The host describes every view to assistive technologies from its accessibility props, as
@@ -309,7 +314,8 @@ What packages build on, under `rngtk/` and versioned with the platform:
 
 - `Package`, `ComponentView`, `ComponentRegistry`, `ReactContext` and `ApplicationConfig`;
 - what component views do with the view widget (`View.h`): its tag, the native child with its
-  layout, layers over its surface, and its component view;
+  layout, layers over its surface, views that take the surface's input outside its widgets,
+  and its component view;
 - the shadow node, state and component view part of a component GTK sizes (`SizedByGtk.h`),
   and slots, the React content a component's GTK widget holds (`Slot.h`);
 - TextInputs in a package's entries (`Entry.h`);

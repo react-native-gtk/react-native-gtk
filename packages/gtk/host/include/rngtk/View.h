@@ -67,4 +67,13 @@ bool showSurfaceLayer(RngtkView* view, GtkWidget* layer);
 // where it was when the layer showed, if the layer was the topmost one.
 void hideSurfaceLayer(GtkWidget* layer);
 
+// Whether `view` takes its surface's input while a GTK widget holds it
+// outside the surface's widgets, as a dialog holds its content: presses,
+// touches and the pointer on it then reach the views in it as they reach
+// the surface's, in its coordinates, as iOS's modals take their own. The
+// views in it are of its React parent's surface wherever GTK puts them. A
+// component sets it once its widget holds the view there, and unsets it
+// before it lets the view go.
+void setViewTakesSurfaceInput(RngtkView* view, bool takesInput);
+
 } // namespace rngtk

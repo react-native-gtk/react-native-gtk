@@ -15,9 +15,8 @@ bool sameToggles(
     const std::vector<AdwToggleGroupTogglesStruct>& a,
     const std::vector<AdwToggleGroupTogglesStruct>& b) {
   return std::ranges::equal(a, b, [](const auto& x, const auto& y) {
-    return x.name == y.name && x.label == y.label &&
-        x.iconName == y.iconName && x.tooltip == y.tooltip &&
-        x.disabled == y.disabled;
+    return x.name == y.name && x.label == y.label && x.iconName == y.iconName &&
+        x.tooltip == y.tooltip && x.disabled == y.disabled;
   });
 }
 
@@ -36,10 +35,8 @@ void setClass(GtkWidget* widget, const char* name, bool set) {
 } // namespace
 
 ToggleGroupComponentView::ToggleGroupComponentView(RngtkView* view)
-    : ComponentView(view),
-      group_(ADW_TOGGLE_GROUP(adw_toggle_group_new())) {
-  g_signal_connect(
-      group_, "notify::active", G_CALLBACK(onActiveChanged), this);
+    : ComponentView(view), group_(ADW_TOGGLE_GROUP(adw_toggle_group_new())) {
+  g_signal_connect(group_, "notify::active", G_CALLBACK(onActiveChanged), this);
   setViewNativeChild(view_, GTK_WIDGET(group_));
 }
 
@@ -90,8 +87,7 @@ void ToggleGroupComponentView::updateState(
   sizedByGtk_.updateState(state);
 }
 
-void ToggleGroupComponentView::updateToggles(
-    const AdwToggleGroupProps& props) {
+void ToggleGroupComponentView::updateToggles(const AdwToggleGroupProps& props) {
   changing_ = true;
   adw_toggle_group_remove_all(group_);
   for (const auto& toggle : props.toggles) {
@@ -110,8 +106,7 @@ void ToggleGroupComponentView::updateToggles(
 void ToggleGroupComponentView::showActive() {
   changing_ = true;
   if (!active_.empty() &&
-      adw_toggle_group_get_toggle_by_name(group_, active_.c_str()) !=
-          nullptr) {
+      adw_toggle_group_get_toggle_by_name(group_, active_.c_str()) != nullptr) {
     adw_toggle_group_set_active_name(group_, active_.c_str());
   } else {
     adw_toggle_group_set_active(group_, GTK_INVALID_LIST_POSITION);

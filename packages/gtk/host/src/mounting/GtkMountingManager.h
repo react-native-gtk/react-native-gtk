@@ -67,6 +67,10 @@ class GtkMountingManager
   std::optional<TouchTarget> findTouchTarget(
       facebook::react::SurfaceId surfaceId,
       facebook::react::Point point) const;
+  // From the views in `from`, at `point` in its coordinates.
+  std::optional<TouchTarget> findTouchTarget(
+      RngtkView* from,
+      facebook::react::Point point) const;
 
   // Whether the view `tag` is `ancestor` or inside it. Call on the main
   // thread.

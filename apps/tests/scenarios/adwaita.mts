@@ -169,6 +169,39 @@ export const ADWAITA_SCENARIOS = [
   // out: the outlines show their sizes.
   ...screen('Spinner', {app: 'adwaita', moving: SPINNERS}, {'': ['screenshot', 'tree']}),
   ...screen(
+    'Dialog',
+    {app: 'adwaita'},
+    {
+      // Each ends with its dialog closed, once the app has settled: closing
+      // the window would first ask to close an open dialog, as libadwaita
+      // has it, and leave the window open.
+      // The sized dialog, then a press in it, then Escape, which asks to
+      // close it: the screen closes it.
+      sized: [
+        ...click(104, 44),
+        'screenshot',
+        'tree',
+        ...click(324, 270),
+        ...keys('Escape'),
+        'screenshot dialog-sized-closed',
+      ],
+      // Its close button asks too; its Done button closes it.
+      'close-button': [...click(104, 44), ...click(557, 202)],
+      done: [...click(104, 44), ...click(324, 334)],
+      // The dialog as large as what it holds, which the screen keeps open
+      // when Escape asks to close it, until its Close button.
+      fitted: [
+        ...click(104, 108),
+        'screenshot',
+        'tree',
+        ...keys('Escape'),
+        'screenshot dialog-fitted-kept',
+        ...click(392, 322),
+        'screenshot dialog-fitted-closed',
+      ],
+    },
+  ),
+  ...screen(
     'ToggleGroup',
     {app: 'adwaita'},
     {

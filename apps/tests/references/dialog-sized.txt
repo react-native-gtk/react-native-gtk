@@ -1,0 +1,45 @@
+application "adwaita-tests" description="Dialog" [insensitive]
+  window "Dialog" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              group "Open sized" [focusable] actions=view.activate
+                label "Open sized"
+              group "Open fitted" [focusable] actions=view.activate
+                label "Open fitted"
+              label "Presses: 0, requests: 0, dismissed: 0"
+              generic
+              generic
+      dialog "Settings" actions=default.activate
+        generic
+          generic actions=sheet.close
+            generic
+            generic [focusable]
+              generic
+                generic
+                  generic
+                    group
+                      generic
+                        group "Press" [focusable, focused] actions=view.activate
+                          label "Press"
+                        group "Done" [focusable] actions=view.activate
+                          label "Done"
+                      group
+                        generic
+                          generic
+                            generic
+                              group
+                                generic
+                                  generic
+                                    generic
+                                    generic
+                                      label "Settings" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                    generic
+                                      generic
+                                        group
+                                          button "Close" description="Close the window" [focusable] actions=Click
+                      group
+                        generic
+                          generic

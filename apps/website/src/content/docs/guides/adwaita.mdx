@@ -323,6 +323,44 @@ import {ChatBubbleIcon} from '@react-native-gtk/icons';
 
 <Screenshot name="status-page" alt="A status page with a chat bubble icon, the title No Chats, a description and a Start a Chat button" />
 
+## Dialogs
+
+**`Dialog`**, an `AdwDialog`, shows what it holds over the window while `visible`, as a
+floating dialog, or a bottom sheet on narrow windows. It takes `Modal`'s names for what it
+shares with it: Escape, its close button, a swipe down of a bottom sheet and closing the window
+send `onRequestClose`, and it stays until the app sets `visible` to false, as a `Modal` does on
+Android; once it has hidden, it sends `onDismiss`. It takes no room where it is rendered.
+
+Its `title` is what a `HeaderBar` in it shows, with a close button and no other window
+buttons, and what assistive technologies name it by. With `contentWidth` and `contentHeight`,
+what it holds fills it at that size, which libadwaita shrinks to fit the window. Along a size it
+is not given, it is as large as what it holds, and follows it as it changes. `presentationMode`
+makes it `'floating'` or a `'bottom-sheet'` whatever the window's size, rather than
+`'auto'`.
+
+```tsx
+import {Dialog, HeaderBar, ToolbarView} from '@react-native-gtk/adwaita';
+
+<Dialog
+  visible={editing}
+  title="Edit Contact"
+  contentWidth={360}
+  contentHeight={480}
+  onRequestClose={() => setEditing(false)}>
+  <ToolbarView topBar={<HeaderBar />}>
+    <ContactForm onDone={() => setEditing(false)} />
+  </ToolbarView>
+</Dialog>
+```
+
+While a dialog shows, the window takes no input but the dialog's: closing the window asks to
+close the dialog first, as libadwaita has it. React Native's `Modal` stays as on every
+platform, a layer over the whole window.
+
+<Screenshot name="dialog-sized" alt="A dialog titled Settings over the window, with a header bar and its close button, and two buttons" />
+
+<Screenshot name="dialog-fitted" alt="A dialog as large as what it holds, a line of text and a Close button" />
+
 ## Toggle groups
 
 **`ToggleGroup`**, an `AdwToggleGroup`, is a row of exclusive toggles, for a choice between

@@ -6,6 +6,8 @@
 // widget's private header to the files of that widget.
 
 #include "input/KeyboardFocus.h"
+#include "input/SurfacePointerHandler.h"
+#include "input/SurfaceTouchHandler.h"
 #include "mounting/SurfaceSettling.h"
 #include "mounting/ViewWidget.h"
 
@@ -56,6 +58,15 @@ struct ViewState {
   bool isSurfaceRoot{false};
   // The layers shown over the surface, the topmost last.
   std::vector<SurfaceLayer> layers;
+  // For a surface's root: what finds the views touches and the pointer go
+  // to (setSurfaceTouchTargets).
+  FindSurfaceTouchTarget findTouchTarget;
+  SurfacePointerHandler::IsViewInside isViewInside;
+  // For a view a GTK widget holds outside its surface's widgets, while it
+  // takes the input on it (setViewTakesSurfaceInput). The pointer handler
+  // uses the touch handler, so it goes first.
+  std::unique_ptr<SurfaceTouchHandler> touchHandler;
+  std::unique_ptr<SurfacePointerHandler> pointerHandler;
 
   // What its surface's settling keeps (SurfaceSettling.cpp).
 
