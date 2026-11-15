@@ -1,53 +1,41 @@
 // The driver's protocol (src/protocol.rs), which `cargo test` writes.
 // Don't edit it: run `UPDATE_PROTOCOL=1 cargo test` once the Rust changes.
 
-export type Request = { id: number, } & ({ "method": "hello", "params": Empty } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": Empty } | { "method": "windows", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "waitLog", "params": WaitLogParams } | { "method": "shutdown", "params": Empty });
+export type AccessibilityTree = { application: Node, announcements: Array<Announcement>, };
 
-export type Call = { "method": "hello", "params": Empty } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": Empty } | { "method": "windows", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "waitLog", "params": WaitLogParams } | { "method": "shutdown", "params": Empty };
+export type ActParams = { actions: Array<Action>, window?: WindowId, };
 
-export type Reply = { id: number | null, } & ({ "result": unknown } | { "error": Error });
+export type Action = { "type": "click", x: number, y: number, button?: MouseButton, count?: number, } | { "type": "drag", from: Point, to: Point, durationMs?: number, button?: MouseButton, } | { "type": "scroll", x: number, y: number, dx?: number, dy?: number, } | { "type": "tap", x: number, y: number, } | { "type": "swipe", from: Point, to: Point, durationMs?: number, finger?: number, } | { "type": "move", x: number, y: number, } | { "type": "button", button: MouseButton, pressed: boolean, } | { "type": "wheel", dx?: number, dy?: number, } | { "type": "key", key: string, pressed: boolean, } | { "type": "keys", combinations: Array<string>, } | { "type": "text", text: string, } | { "type": "touchDown", finger: number, x: number, y: number, } | { "type": "touchMove", finger: number, x: number, y: number, } | { "type": "touchUp", finger: number, } | { "type": "resize", width: number, height: number, } | { "type": "wait", ms: number, } | { "type": "focusMoved" };
 
-export type Outcome = { "result": unknown } | { "error": Error };
+export type Announcement = { politeness: Politeness, text: string, };
+
+export type CloseParams = { timeoutMs?: number, };
+
+export type ColorScheme = "light" | "dark";
+
+export type Cursor = { name: string | null, };
+
+export type Empty = Record<symbol, never>;
 
 export type Error = { code: ErrorCode, message: string, };
 
 export type ErrorCode = "invalid-request" | "busy" | "not-running" | "app-exited" | "timeout" | "no-window" | "invalid-action" | "unsupported-surface" | "desktop" | "accessibility" | "io" | "internal";
 
-export type Empty = Record<symbol, never>;
+export type Exited = { code: number | null, signal: number | null, killed: boolean, errors: Array<string>, };
+
+export type Hello = { protocol: number, driver: string, };
 
 export type LaunchParams = { argv: Array<string>, env: { [key in string]: string }, cwd?: string, window: WindowMode, output: OutputSize, settings?: Settings, inherit?: Array<string>, accessibility?: boolean, timeoutMs?: number, };
 
-export type Settings = { textScale?: number, colorScheme?: ColorScheme, animations?: boolean, reducedMotion?: boolean, languages?: string, };
-
-export type ColorScheme = "light" | "dark";
-
-export type WindowMode = "fullscreen" | "windowed";
-
-export type OutputSize = { width: number, height: number, };
-
 export type Launched = { pid: number, };
 
-export type WindowId = `w${number}`;
+export type LogFound = { end: number, };
 
-export type SettleParams = { timeoutMs?: number, };
+export type LogText = { text: string, start: number, end: number, };
 
-export type Settlement = { settled: boolean, exact: boolean, pending: Array<Pending>, errors: Array<string>, };
+export type LogsParams = { from: number, };
 
-export type Pending = "configure" | "animation" | "javascript" | "timer" | "mounting" | "images" | "network";
-
-export type ScreenshotParams = { file: string, area: ScreenshotArea, window?: WindowId, timeoutMs?: number, };
-
-export type ScreenshotArea = "window" | "screen";
-
-export type Screenshot = { width: number, height: number, settle: Settlement, };
-
-export type TreeParams = { format: TreeFormat, file?: string, timeoutMs?: number, };
-
-export type TreeFormat = "json" | "text";
-
-export type Tree = { json?: AccessibilityTree, text?: string, settle: Settlement, };
-
-export type AccessibilityTree = { application: Node, announcements: Array<Announcement>, };
+export type MouseButton = "left" | "right" | "middle" | "back" | "forward";
 
 export type Node = { 
 /**
@@ -82,13 +70,13 @@ relations?: Array<Relation>, children?: Array<Node>, };
 
 export type NodeRef = `e${number}`;
 
-export type State = "busy" | "checked" | "editable" | "expanded" | "focusable" | "focused" | "modal" | "multi-line" | "pressed" | "selected" | "insensitive" | "indeterminate" | "read-only";
+export type OutputSize = { width: number, height: number, };
 
-export type Text = { content: string, selection?: Selection, caret: number, wordAtCaret?: string, };
+export type Pending = "configure" | "animation" | "javascript" | "timer" | "mounting" | "images" | "network";
 
-export type Selection = { start: number, end: number, text: string, };
+export type Point = { x: number, y: number, };
 
-export type Value = { current: number, minimum: number, maximum: number, text?: string, };
+export type Politeness = "polite" | "assertive";
 
 export type Relation = { kind: RelationKind, targets: Array<RelationTarget>, };
 
@@ -96,39 +84,47 @@ export type RelationKind = "labelled-by" | "label-for" | "described-by";
 
 export type RelationTarget = { ref: NodeRef, name?: string, };
 
-export type Announcement = { politeness: Politeness, text: string, };
+export type Reply = { id: number | null, } & ({ "result": unknown } | { "error": Error });
 
-export type Politeness = "polite" | "assertive";
+export type Request = { id: number, } & ({ "method": "hello", "params": Empty } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": Empty } | { "method": "windows", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "waitLog", "params": WaitLogParams } | { "method": "shutdown", "params": Empty });
 
-export type WindowGeometry = { x: number, y: number, width: number, height: number, };
+export type Screenshot = { width: number, height: number, settle: Settlement, };
 
-export type Windows = { windows: Array<WindowInfo>, };
+export type ScreenshotArea = "window" | "screen";
 
-export type WindowInfo = { id: WindowId, title: string | null, appId: string | null, parent: WindowId | null, active: boolean, geometry: WindowGeometry, };
+export type ScreenshotParams = { file: string, area: ScreenshotArea, window?: WindowId, timeoutMs?: number, };
 
-export type ActParams = { actions: Array<Action>, window?: WindowId, };
+export type Selection = { start: number, end: number, text: string, };
 
-export type Point = { x: number, y: number, };
+export type Settings = { textScale?: number, colorScheme?: ColorScheme, animations?: boolean, reducedMotion?: boolean, languages?: string, };
 
-export type Action = { "type": "click", x: number, y: number, button?: MouseButton, count?: number, } | { "type": "drag", from: Point, to: Point, durationMs?: number, button?: MouseButton, } | { "type": "scroll", x: number, y: number, dx?: number, dy?: number, } | { "type": "tap", x: number, y: number, } | { "type": "swipe", from: Point, to: Point, durationMs?: number, finger?: number, } | { "type": "move", x: number, y: number, } | { "type": "button", button: MouseButton, pressed: boolean, } | { "type": "wheel", dx?: number, dy?: number, } | { "type": "key", key: string, pressed: boolean, } | { "type": "keys", combinations: Array<string>, } | { "type": "text", text: string, } | { "type": "touchDown", finger: number, x: number, y: number, } | { "type": "touchMove", finger: number, x: number, y: number, } | { "type": "touchUp", finger: number, } | { "type": "resize", width: number, height: number, } | { "type": "wait", ms: number, } | { "type": "focusMoved" };
+export type SettleParams = { timeoutMs?: number, };
 
-export type MouseButton = "left" | "right" | "middle" | "back" | "forward";
+export type Settlement = { settled: boolean, exact: boolean, pending: Array<Pending>, errors: Array<string>, };
 
-export type Cursor = { name: string | null, };
+export type State = "busy" | "checked" | "editable" | "expanded" | "focusable" | "focused" | "modal" | "multi-line" | "pressed" | "selected" | "insensitive" | "indeterminate" | "read-only";
 
-export type CloseParams = { timeoutMs?: number, };
+export type Text = { content: string, selection?: Selection, caret: number, wordAtCaret?: string, };
 
-export type Exited = { code: number | null, signal: number | null, killed: boolean, errors: Array<string>, };
+export type Tree = { json?: AccessibilityTree, text?: string, settle: Settlement, };
 
-export type LogsParams = { from: number, };
+export type TreeFormat = "json" | "text";
 
-export type LogText = { text: string, start: number, end: number, };
+export type TreeParams = { format: TreeFormat, file?: string, timeoutMs?: number, };
+
+export type Value = { current: number, minimum: number, maximum: number, text?: string, };
 
 export type WaitLogParams = { text: string, from: number, timeoutMs?: number, };
 
-export type LogFound = { end: number, };
+export type WindowGeometry = { x: number, y: number, width: number, height: number, };
 
-export type Hello = { protocol: number, driver: string, };
+export type WindowId = `w${number}`;
+
+export type WindowInfo = { id: WindowId, title: string | null, appId: string | null, parent: WindowId | null, active: boolean, geometry: WindowGeometry, };
+
+export type WindowMode = "fullscreen" | "windowed";
+
+export type Windows = { windows: Array<WindowInfo>, };
 
 /** Each method's parameters and result. */
 export type Methods = {

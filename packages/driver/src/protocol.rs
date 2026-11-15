@@ -135,26 +135,16 @@ pub struct Empty {}
 /// `GTK_A11Y` and `AT_SPI_BUS_ADDRESS` are added to its environment.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
 pub struct LaunchParams {
     pub argv: Vec<String>,
     pub env: BTreeMap<String, String>,
-    #[serde(default)]
-    #[cfg_attr(test, ts(optional))]
     pub cwd: Option<String>,
     pub window: WindowMode,
     pub output: OutputSize,
-    #[serde(default)]
-    #[cfg_attr(test, ts(optional))]
     pub settings: Option<Settings>,
-    #[serde(default)]
-    #[cfg_attr(test, ts(optional))]
     pub inherit: Option<Vec<String>>,
-    #[serde(default)]
-    #[cfg_attr(test, ts(optional))]
     pub accessibility: Option<bool>,
-    #[serde(default)]
-    #[cfg_attr(test, ts(optional))]
     pub timeout_ms: Option<u32>,
 }
 
@@ -165,22 +155,12 @@ pub struct LaunchParams {
 /// and the person's languages, as `LANGUAGE` lists them, `de:fr`.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
 pub struct Settings {
-    #[serde(default)]
-    #[cfg_attr(test, ts(optional))]
     pub text_scale: Option<f64>,
-    #[serde(default)]
-    #[cfg_attr(test, ts(optional))]
     pub color_scheme: Option<ColorScheme>,
-    #[serde(default)]
-    #[cfg_attr(test, ts(optional))]
     pub animations: Option<bool>,
-    #[serde(default)]
-    #[cfg_attr(test, ts(optional))]
     pub reduced_motion: Option<bool>,
-    #[serde(default)]
-    #[cfg_attr(test, ts(optional))]
     pub languages: Option<String>,
 }
 
@@ -254,10 +234,8 @@ impl<'de> Deserialize<'de> for WindowId {
 /// seconds unless given; 0 waits not at all, and says whether it has.
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
 pub struct SettleParams {
-    #[serde(default)]
-    #[cfg_attr(test, ts(optional))]
     pub timeout_ms: Option<u32>,
 }
 
@@ -305,15 +283,11 @@ pub enum Pending {
 /// long to wait for the app to settle first, as `settle` waits.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
 pub struct ScreenshotParams {
     pub file: String,
     pub area: ScreenshotArea,
-    #[serde(default)]
-    #[cfg_attr(test, ts(optional))]
     pub window: Option<WindowId>,
-    #[serde(default)]
-    #[cfg_attr(test, ts(optional))]
     pub timeout_ms: Option<u32>,
 }
 
@@ -345,14 +319,10 @@ pub enum ScreenshotArea {
 /// how long to wait for the app to settle first, as `settle` waits.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
 pub struct TreeParams {
     pub format: TreeFormat,
-    #[serde(default)]
-    #[cfg_attr(test, ts(optional))]
     pub file: Option<String>,
-    #[serde(default)]
-    #[cfg_attr(test, ts(optional))]
     pub timeout_ms: Option<u32>,
 }
 
@@ -420,11 +390,9 @@ pub struct WindowInfo {
 /// screenshots show it.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
 pub struct ActParams {
     pub actions: Vec<Action>,
-    #[serde(default)]
-    #[cfg_attr(test, ts(optional))]
     pub window: Option<WindowId>,
 }
 
@@ -452,7 +420,7 @@ pub struct Point {
     rename_all_fields = "camelCase",
     deny_unknown_fields
 )]
-#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
 pub enum Action {
     /// Moves the pointer to a point, and clicks a button there, `count`
     /// times, 2 for a double click: the left button, once, unless given.
@@ -461,11 +429,7 @@ pub enum Action {
     Click {
         x: i32,
         y: i32,
-        #[serde(default)]
-        #[cfg_attr(test, ts(optional))]
         button: Option<MouseButton>,
-        #[serde(default)]
-        #[cfg_attr(test, ts(optional))]
         count: Option<u32>,
     },
     /// Presses a button at `from`, moves the pointer to `to` in `durationMs`,
@@ -473,11 +437,7 @@ pub enum Action {
     Drag {
         from: Point,
         to: Point,
-        #[serde(default)]
-        #[cfg_attr(test, ts(optional))]
         duration_ms: Option<u32>,
-        #[serde(default)]
-        #[cfg_attr(test, ts(optional))]
         button: Option<MouseButton>,
     },
     /// Moves the pointer to a point, and turns the wheel there, a click at
@@ -486,11 +446,7 @@ pub enum Action {
     Scroll {
         x: i32,
         y: i32,
-        #[serde(default)]
-        #[cfg_attr(test, ts(optional))]
         dx: Option<i32>,
-        #[serde(default)]
-        #[cfg_attr(test, ts(optional))]
         dy: Option<i32>,
     },
     /// Touches a point with a finger not down already, and lifts it 50 ms
@@ -502,11 +458,7 @@ pub enum Action {
     Swipe {
         from: Point,
         to: Point,
-        #[serde(default)]
-        #[cfg_attr(test, ts(optional))]
         duration_ms: Option<u32>,
-        #[serde(default)]
-        #[cfg_attr(test, ts(optional))]
         finger: Option<u32>,
     },
     /// Moves the pointer to a point.
@@ -515,14 +467,7 @@ pub enum Action {
     Button { button: MouseButton, pressed: bool },
     /// Turns the wheel, in clicks: down for a positive `dy`, right for a
     /// positive `dx`.
-    Wheel {
-        #[serde(default)]
-        #[cfg_attr(test, ts(optional))]
-        dx: Option<i32>,
-        #[serde(default)]
-        #[cfg_attr(test, ts(optional))]
-        dy: Option<i32>,
-    },
+    Wheel { dx: Option<i32>, dy: Option<i32> },
     /// Presses or releases a key, by its keysym's name, as `Return`, `a` or
     /// `Shift_L`.
     Key { key: String, pressed: bool },
@@ -575,10 +520,8 @@ pub struct Cursor {
 /// are closed, 10 seconds unless given, after which it is killed.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
 pub struct CloseParams {
-    #[serde(default)]
-    #[cfg_attr(test, ts(optional))]
     pub timeout_ms: Option<u32>,
 }
 
@@ -609,12 +552,10 @@ pub struct LogsParams {
 /// seconds unless given.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
 pub struct WaitLogParams {
     pub text: String,
     pub from: u64,
-    #[serde(default)]
-    #[cfg_attr(test, ts(optional))]
     pub timeout_ms: Option<u32>,
 }
 
@@ -716,6 +657,13 @@ macro_rules! methods {
             $($(#[doc = $doc])* #[serde(rename = $name)] $variant($params),)*
         }
 
+        /// Visits each method's result, which `Request` and `Reply` don't
+        /// name, as `Reply` holds it as JSON.
+        #[cfg(test)]
+        fn visit_results(visitor: &mut impl ts_rs::TypeVisitor) {
+            $(visitor.visit::<$result>();)*
+        }
+
         /// The methods' map, from each method's name to its parameters and
         /// result, in TypeScript.
         #[cfg(test)]
@@ -796,15 +744,36 @@ pub fn parse_request(line: &str) -> Result<Request, Reply> {
 
 #[cfg(test)]
 mod tests {
+    use std::any::TypeId;
     use std::cell::RefCell;
+    use std::collections::HashSet;
 
-    use ts_rs::TS;
+    use ts_rs::{TS, TypeVisitor};
 
     use super::*;
-    use crate::accessibility::tree::{
-        Announcement, Node, NodeRef, Politeness, Relation, RelationKind, RelationTarget, Selection,
-        State, Text, Value,
-    };
+
+    /// The declarations of a type and every type it names, once each, by
+    /// name, as ts-rs visits a type's dependencies in no set order.
+    struct Declarations<'a> {
+        cfg: &'a ts_rs::Config,
+        seen: HashSet<TypeId>,
+        typescript: BTreeMap<String, String>,
+    }
+
+    impl TypeVisitor for Declarations<'_> {
+        fn visit<T: TS + 'static + ?Sized>(&mut self) {
+            if !self.seen.insert(TypeId::of::<T>()) {
+                return;
+            }
+            // Only declared types have a file of their own; `Option`,
+            // `Vec` and the primitives are written where they are used.
+            if T::output_path().is_some() {
+                self.typescript.insert(T::name(self.cfg), T::decl(self.cfg));
+            }
+            T::visit_dependencies(self);
+            T::visit_generics(self);
+        }
+    }
 
     const TYPESCRIPT_FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/protocol.ts");
 
@@ -815,60 +784,17 @@ mod tests {
             "// The driver's protocol (src/protocol.rs), which `cargo test` writes.\n\
              // Don't edit it: run `UPDATE_PROTOCOL=1 cargo test` once the Rust changes.\n\n",
         );
-        for declaration in [
-            Request::decl(&cfg),
-            Call::decl(&cfg),
-            Reply::decl(&cfg),
-            Outcome::decl(&cfg),
-            Error::decl(&cfg),
-            ErrorCode::decl(&cfg),
-            Empty::decl(&cfg),
-            LaunchParams::decl(&cfg),
-            Settings::decl(&cfg),
-            ColorScheme::decl(&cfg),
-            WindowMode::decl(&cfg),
-            OutputSize::decl(&cfg),
-            Launched::decl(&cfg),
-            WindowId::decl(&cfg),
-            SettleParams::decl(&cfg),
-            Settlement::decl(&cfg),
-            Pending::decl(&cfg),
-            ScreenshotParams::decl(&cfg),
-            ScreenshotArea::decl(&cfg),
-            Screenshot::decl(&cfg),
-            TreeParams::decl(&cfg),
-            TreeFormat::decl(&cfg),
-            Tree::decl(&cfg),
-            AccessibilityTree::decl(&cfg),
-            Node::decl(&cfg),
-            NodeRef::decl(&cfg),
-            State::decl(&cfg),
-            Text::decl(&cfg),
-            Selection::decl(&cfg),
-            Value::decl(&cfg),
-            Relation::decl(&cfg),
-            RelationKind::decl(&cfg),
-            RelationTarget::decl(&cfg),
-            Announcement::decl(&cfg),
-            Politeness::decl(&cfg),
-            WindowGeometry::decl(&cfg),
-            Windows::decl(&cfg),
-            WindowInfo::decl(&cfg),
-            ActParams::decl(&cfg),
-            Point::decl(&cfg),
-            Action::decl(&cfg),
-            MouseButton::decl(&cfg),
-            Cursor::decl(&cfg),
-            CloseParams::decl(&cfg),
-            Exited::decl(&cfg),
-            LogsParams::decl(&cfg),
-            LogText::decl(&cfg),
-            WaitLogParams::decl(&cfg),
-            LogFound::decl(&cfg),
-            Hello::decl(&cfg),
-        ] {
+        let mut declarations = Declarations {
+            cfg: &cfg,
+            seen: HashSet::new(),
+            typescript: BTreeMap::new(),
+        };
+        declarations.visit::<Request>();
+        declarations.visit::<Reply>();
+        visit_results(&mut declarations);
+        for declaration in declarations.typescript.values() {
             typescript.push_str("export ");
-            typescript.push_str(&declaration);
+            typescript.push_str(declaration);
             typescript.push_str("\n\n");
         }
         typescript.push_str(&methods_typescript(&cfg));
