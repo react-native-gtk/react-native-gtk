@@ -7,7 +7,6 @@
 //! - frames.rs paces its frames, as an output that refreshes at 60 Hz while
 //!   anything asks it to;
 //! - capture.rs composites what it shows, for screenshots;
-//! - tearing.rs answers the one protocol Smithay lacks;
 //! - driven.rs hears what a development build of the app says of itself.
 //!
 //! It never draws: it has no renderer, only the buffers clients give it.
@@ -18,7 +17,6 @@ mod frames;
 mod input;
 mod shell;
 mod shm;
-mod tearing;
 #[cfg(test)]
 mod tests;
 
@@ -113,7 +111,6 @@ pub struct Compositor {
     _commit_timing_manager_state: CommitTimingManagerState,
     _single_pixel_buffer_state: SinglePixelBufferState,
     _cursor_shape_manager_state: CursorShapeManagerState,
-    _tearing_control_manager: tearing::TearingControlManager,
 }
 
 impl Compositor {
@@ -176,7 +173,6 @@ impl Compositor {
             _commit_timing_manager_state: CommitTimingManagerState::new::<Self>(dh),
             _single_pixel_buffer_state: SinglePixelBufferState::new::<Self>(dh),
             _cursor_shape_manager_state: CursorShapeManagerState::new::<Self>(dh),
-            _tearing_control_manager: tearing::TearingControlManager::new::<Self>(dh),
             output,
             display_handle,
         })

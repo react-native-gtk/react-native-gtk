@@ -19,9 +19,6 @@ use wayland_client::{Connection, Dispatch, EventQueue, Proxy, QueueHandle, WEnum
 use wayland_protocols::wp::cursor_shape::v1::client::{
     wp_cursor_shape_device_v1, wp_cursor_shape_manager_v1,
 };
-use wayland_protocols::wp::tearing_control::v1::client::{
-    wp_tearing_control_manager_v1, wp_tearing_control_v1,
-};
 use wayland_protocols::xdg::shell::client::{
     xdg_popup, xdg_positioner, xdg_surface, xdg_toplevel, xdg_wm_base,
 };
@@ -470,27 +467,6 @@ fn screenshots_composite_buffers_exactly() {
     );
 }
 
-#[test]
-fn a_surface_has_one_tearing_control() {
-    let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
-    let compositor: wl_compositor::WlCompositor = harness.bind();
-    let manager: wp_tearing_control_manager_v1::WpTearingControlManagerV1 = harness.bind();
-    let surface = compositor.create_surface(&harness.handle(), ());
-    let control = manager.get_tearing_control(&surface, &harness.handle(), ());
-    control.set_presentation_hint(wp_tearing_control_v1::PresentationHint::Async);
-    harness.pump();
-    assert!(harness.connection.protocol_error().is_none());
-
-    // Destroyed, it can have another; a second at once is the client's error.
-    control.destroy();
-    manager.get_tearing_control(&surface, &harness.handle(), ());
-    harness.pump();
-    assert!(harness.connection.protocol_error().is_none());
-    manager.get_tearing_control(&surface, &harness.handle(), ());
-    harness.pump();
-    assert!(harness.connection.protocol_error().is_some());
-}
-
 impl Dispatch<wl_registry::WlRegistry, ()> for Events {
     fn event(
         events: &mut Self,
@@ -801,8 +777,6 @@ delegate_noop!(Events: ignore wl_shm::WlShm);
 delegate_noop!(Events: ignore wl_shm_pool::WlShmPool);
 delegate_noop!(Events: ignore wl_buffer::WlBuffer);
 delegate_noop!(Events: ignore xdg_positioner::XdgPositioner);
-delegate_noop!(Events: ignore wp_tearing_control_manager_v1::WpTearingControlManagerV1);
-delegate_noop!(Events: ignore wp_tearing_control_v1::WpTearingControlV1);
 
 /// Linux's codes for the left button and the A key.
 const BTN_LEFT: u32 = 0x110;

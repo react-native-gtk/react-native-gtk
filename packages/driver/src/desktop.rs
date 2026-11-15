@@ -24,8 +24,6 @@ const FONT_DIR_CHOICES: [&[&str]; 2] = [
     ],
     &["/usr/share/fonts/Adwaita"],
 ];
-/// What to install when the desktop lacks what it needs, on Fedora.
-const INSTALL_HINT: &str = "dnf install adwaita-sans-fonts adwaita-mono-fonts mesa-vulkan-drivers";
 
 pub struct Desktop {
     runtime_dir: PathBuf,
@@ -134,10 +132,7 @@ impl Desktop {
                 if lavapipe.is_none() {
                     missing.push("Mesa's software Vulkan driver");
                 }
-                return Err(format!(
-                    "the desktop needs {}: {INSTALL_HINT}",
-                    missing.join(" and ")
-                ));
+                return Err(format!("the desktop needs {}", missing.join(" and ")));
             };
             let fonts_config = self.runtime_dir.join("fonts.conf");
             let dirs: String = font_dirs

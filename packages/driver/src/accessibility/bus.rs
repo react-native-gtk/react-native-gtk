@@ -11,8 +11,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 /// AT-SPI's registry, which keeps the apps on an accessibility bus.
 const REGISTRY_DAEMON: &str = "/usr/libexec/at-spi2-registryd";
-/// What a system without the daemons is told to install.
-const INSTALL_HINT: &str = "accessibility needs D-Bus's daemon and AT-SPI's registry: dnf install dbus-daemon at-spi2-core";
+/// What a system without the daemons lacks.
+const MISSING: &str =
+    "accessibility needs D-Bus's daemon, dbus-daemon, and AT-SPI's registry, at-spi2-registryd";
 
 /// The daemons a bus runs, shared by the launch, which kills them, and the
 /// accessibility thread, which starts them.
@@ -46,7 +47,7 @@ fn spawn(daemons: &SharedDaemons, command: &mut Command) -> io::Result<Option<Ch
     crate::child::dies_with_driver(command);
     let mut child = command.spawn().map_err(|error| {
         if error.kind() == io::ErrorKind::NotFound {
-            io::Error::new(error.kind(), INSTALL_HINT)
+            io::Error::new(error.kind(), MISSING)
         } else {
             error
         }

@@ -4,13 +4,11 @@
 //! `accessibility` starts its accessibility bus first, and the app once the
 //! bus runs (accessibility/).
 
-use std::cell::RefCell;
 use std::ffi::OsString;
 use std::io;
 use std::os::unix::net::UnixListener;
 use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
 use std::time::Duration;
 
 use calloop::channel::{self, Channel, Event};
@@ -57,7 +55,7 @@ pub struct Starting {
 
 /// An app, and the compositor it runs on.
 pub struct Launch {
-    pub display: Rc<RefCell<Display<Compositor>>>,
+    pub display: Display<Compositor>,
     pub compositor: Compositor,
     /// The keys of the seat's keyboard layout.
     pub keys: Keys,
@@ -258,7 +256,7 @@ impl Driver {
         self.log.clear();
         let (accessibility, bus_events) = bus.map(|bus| (bus.accessibility, bus.events)).unzip();
         self.launch = Some(Launch {
-            display: Rc::new(RefCell::new(display)),
+            display,
             compositor,
             keys,
             app,
@@ -347,12 +345,7 @@ impl Driver {
         let Some(launch) = &mut self.launch else {
             return Ok(());
         };
-        let poll_fd = launch
-            .display
-            .borrow_mut()
-            .backend()
-            .poll_fd()
-            .try_clone_to_owned()?;
+        let poll_fd = launch.display.backend().poll_fd().try_clone_to_owned()?;
         let tokens = [
             self.handle
                 .insert_source(
@@ -414,11 +407,7 @@ impl Driver {
         let Some(launch) = &mut self.launch else {
             return;
         };
-        if let Err(error) = launch
-            .display
-            .borrow_mut()
-            .dispatch_clients(&mut launch.compositor)
-        {
+        if let Err(error) = launch.display.dispatch_clients(&mut launch.compositor) {
             eprintln!("rngtk-driver: the compositor could not dispatch: {error}");
         }
         self.after_compositor_change();
@@ -450,7 +439,7 @@ impl Driver {
             return TimeoutAction::Drop;
         };
         let again = launch.compositor.refresh();
-        let _ = launch.display.borrow_mut().flush_clients();
+        let _ = launch.display.flush_clients();
         if again {
             TimeoutAction::ToDuration(launch.compositor.frame_clock.until_next_refresh())
         } else {
@@ -557,7 +546,7 @@ impl Driver {
     /// Sends the compositor's clients what it wrote to them.
     pub(crate) fn flush(&mut self) {
         if let Some(launch) = &mut self.launch {
-            let _ = launch.display.borrow_mut().flush_clients();
+            let _ = launch.display.flush_clients();
         }
     }
 }

@@ -41,7 +41,7 @@ impl SessionBus {
             if error.kind() == io::ErrorKind::NotFound {
                 io::Error::new(
                     error.kind(),
-                    "the desktop needs D-Bus's daemon: dnf install dbus-daemon",
+                    "the desktop needs D-Bus's daemon, dbus-daemon",
                 )
             } else {
                 error
