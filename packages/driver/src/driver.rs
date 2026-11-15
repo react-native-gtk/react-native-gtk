@@ -24,7 +24,7 @@ use crate::actions;
 use crate::compositor::{self, Area, CaptureError, Compositor};
 use crate::desktop::Desktop;
 use crate::gestures::{self, Timed};
-use crate::launch::{Launch, Starting};
+use crate::launch::Launch;
 use crate::log::Log;
 use crate::protocol::{
     self, ActParams, Action, Call, CloseParams, Cursor, Empty, ErrorCode, Exited, Hello,
@@ -47,8 +47,6 @@ pub struct Driver {
     pub(crate) handle: LoopHandle<'static, Driver>,
     pub(crate) desktop: Desktop,
     pub(crate) launch: Option<Launch>,
-    /// The launch whose accessibility bus is starting, before its app does.
-    pub(crate) starting: Option<Starting>,
     /// The last launch's app's log, which outlives its launch.
     pub(crate) log: Log,
     /// The `waitLog`s waiting, each with the timer that ends it, by id.
@@ -123,7 +121,6 @@ impl Driver {
             handle,
             desktop,
             launch: None,
-            starting: None,
             log: Log::default(),
             log_waits: Vec::new(),
             next_log_wait: 0,
@@ -655,7 +652,7 @@ impl Driver {
         let sink = sink.clone();
         match request.call {
             Call::Hello(_) => hello(Responder::new(id, sink)),
-            Call::Launch(params) => self.launch(params, Responder::new(id, sink)),
+            Call::Launch(params) => self.launch(&params, Responder::new(id, sink)),
             Call::Act(params) => self.act(params, Responder::new(id, sink)),
             Call::Settle(params) => self.enqueue(Ordered::Settle(params, Responder::new(id, sink))),
             Call::Screenshot(params) => {
@@ -673,8 +670,8 @@ impl Driver {
         }
     }
 
-    fn launch(&mut self, params: LaunchParams, reply: Responder<Launched>) {
-        if self.launch.is_some() || self.starting.is_some() {
+    fn launch(&mut self, params: &LaunchParams, reply: Responder<Launched>) {
+        if self.launch.is_some() {
             reply.fail(ErrorCode::Busy, "an app runs already");
             return;
         }

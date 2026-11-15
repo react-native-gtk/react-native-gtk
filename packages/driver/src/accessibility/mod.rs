@@ -1,18 +1,15 @@
-//! Accessibility: a launch's own accessibility bus, which the app is started
-//! on, and what reads it as assistive technologies do, over AT-SPI, on a
-//! thread of its own (bus.rs, reader.rs). The thread starts the bus and its
-//! registry, records what the app announces from then on, and reads the
-//! app's tree when asked; what it has to say comes to the event loop as
-//! events. The bus is one launch's alone, so whatever is announced on it is
-//! the app's.
+//! Accessibility: what reads a launch's accessibility bus (bus.rs) as
+//! assistive technologies do, over AT-SPI, on a thread of its own
+//! (reader.rs). The thread records what the app announces, from before the
+//! app starts, and reads the app's tree when asked; what it has to say
+//! comes to the event loop as events. The bus is one launch's alone, so
+//! whatever is announced on it is the app's.
 
-mod bus;
 mod reader;
 pub mod text;
 pub mod tree;
 
-use std::io;
-use std::path::PathBuf;
+use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
@@ -22,21 +19,16 @@ use futures_util::{FutureExt, StreamExt, pin_mut, select};
 use zbus::message::Type as MessageType;
 use zbus::{Connection, MatchRule, Message, MessageStream, OwnedVariant};
 
-use bus::SharedDaemons;
+use crate::bus::Bus;
 use tree::{Announcement, Node, Politeness, Refs};
 
 /// How long an object may take to answer a call, after which it is read
 /// without what it didn't say.
 const CALL_TIMEOUT: Duration = Duration::from_secs(5);
-/// The registry's name on the bus.
-const REGISTRY: &str = "org.a11y.atspi.Registry";
 
 /// What the accessibility thread has to say.
 pub enum Event {
-    /// The bus and its registry run, at this address, and what the app
-    /// announces is recorded.
-    Ready { address: String },
-    /// The bus didn't start, or has gone.
+    /// The bus has gone.
     Failed(String),
     /// The app announced something.
     Announced(Announcement),
@@ -45,32 +37,52 @@ pub enum Event {
 }
 
 /// A launch's accessibility bus, and the thread that reads it. Dropped, it
-/// stops its daemons, and the thread ends with them.
+/// stops the thread, then the bus.
 pub struct Accessibility {
     requests: UnboundedSender<u32>,
-    daemons: SharedDaemons,
+    bus: Bus,
 }
 
 impl Accessibility {
-    /// Starts the bus, listening in `dir`, on a thread that sends what it
-    /// has to say to `events`: `Ready` first, or `Failed`.
+    /// Reads `bus` on a thread that sends what it has to say to `events`,
+    /// and returns once what the app announces is recorded.
     ///
     /// # Errors
     ///
-    /// If the thread can't start.
-    pub fn start(dir: PathBuf, events: Sender<Event>) -> io::Result<Self> {
-        let daemons = SharedDaemons::default();
+    /// If the thread can't start, or connect to the bus.
+    pub fn start(bus: Bus, events: Sender<Event>) -> Result<Self, String> {
         let (requests, requested) = unbounded();
-        let thread_daemons = daemons.clone();
+        let (connected, has_connected) = mpsc::sync_channel(1);
+        let address = bus.address().to_owned();
         thread::Builder::new()
             .name("accessibility".to_owned())
             .spawn(move || {
-                let result = zbus::block_on(run(&dir, &thread_daemons, &events, requested));
-                if let Err(error) = result {
-                    let _ = events.send(Event::Failed(error));
-                }
-            })?;
-        Ok(Self { requests, daemons })
+                zbus::block_on(async {
+                    match connect(&address).await {
+                        Ok((connection, announcements)) => {
+                            let _ = connected.send(Ok(()));
+                            if let Err(error) =
+                                serve(&connection, announcements, requested, &events).await
+                            {
+                                let _ = events.send(Event::Failed(error));
+                            }
+                        }
+                        Err(error) => {
+                            let _ = connected.send(Err(error));
+                        }
+                    }
+                });
+            })
+            .map_err(|error| format!("the accessibility thread could not start: {error}"))?;
+        has_connected
+            .recv()
+            .map_err(|_| "the accessibility thread has ended".to_owned())??;
+        Ok(Self { requests, bus })
+    }
+
+    /// The bus's address, as `AT_SPI_BUS_ADDRESS`.
+    pub fn address(&self) -> &str {
+        self.bus.address()
     }
 
     /// Asks for the tree of the app process `pid` started, which comes as
@@ -80,28 +92,14 @@ impl Accessibility {
     }
 }
 
-impl Drop for Accessibility {
-    fn drop(&mut self) {
-        bus::stop(&self.daemons);
-    }
-}
-
-/// Starts the bus and its registry, says so, then reads the trees asked
-/// for, and forwards what the app announces, until the launch ends.
-async fn run(
-    dir: &std::path::Path,
-    daemons: &SharedDaemons,
-    events: &Sender<Event>,
-    requests: UnboundedReceiver<u32>,
-) -> Result<(), String> {
-    let address = bus::start_daemon(dir, daemons).map_err(|error| error.to_string())?;
+/// Connects to the bus at `address`, and listens for what is announced.
+async fn connect(address: &str) -> Result<(Connection, MessageStream), String> {
     let failed = |error: zbus::Error| format!("the accessibility bus failed: {error}");
-    let connection = zbus::connection::Builder::address(address.as_str())
+    let connection = zbus::connection::Builder::address(address)
         .method_timeout(CALL_TIMEOUT)
         .build()
         .await
         .map_err(failed)?;
-    start_registry(&connection, &address, daemons).await?;
     let announcements = MessageStream::for_match_rule(
         MatchRule::builder()
             .msg_type(MessageType::Signal)
@@ -114,59 +112,7 @@ async fn run(
     )
     .await
     .map_err(failed)?;
-    if events.send(Event::Ready { address }).is_err() {
-        return Ok(());
-    }
-    serve(&connection, announcements, requests, events).await
-}
-
-/// Starts AT-SPI's registry on the bus, and returns once it has its name,
-/// as the bus says.
-async fn start_registry(
-    connection: &Connection,
-    address: &str,
-    daemons: &SharedDaemons,
-) -> Result<(), String> {
-    let failed = |error: zbus::Error| format!("AT-SPI's registry did not start: {error}");
-    let owners = MessageStream::for_match_rule(
-        MatchRule::builder()
-            .msg_type(MessageType::Signal)
-            .sender("org.freedesktop.DBus")
-            .interface("org.freedesktop.DBus")
-            .member("NameOwnerChanged")
-            .arg(0, REGISTRY)
-            .build()
-            .map_err(failed)?,
-        connection,
-        None,
-    )
-    .await
-    .map_err(failed)?;
-    bus::start_registry(address, daemons).map_err(|error| error.to_string())?;
-    let has_owner: bool = connection
-        .call_method(
-            Some("org.freedesktop.DBus"),
-            "/org/freedesktop/DBus",
-            Some("org.freedesktop.DBus"),
-            "NameHasOwner",
-            &(REGISTRY,),
-        )
-        .await
-        .and_then(|reply| reply.body().deserialize())
-        .map_err(failed)?;
-    if has_owner {
-        return Ok(());
-    }
-    pin_mut!(owners);
-    while let Some(message) = owners.next().await {
-        let (_, _, owner): (String, String, String) = message
-            .and_then(|message| message.body().deserialize())
-            .map_err(failed)?;
-        if !owner.is_empty() {
-            return Ok(());
-        }
-    }
-    Err("the accessibility bus has gone".to_owned())
+    Ok((connection, announcements))
 }
 
 /// Reads the trees asked for, one at a time, and forwards what the app
@@ -187,8 +133,8 @@ async fn serve(
             request = requests.next() => {
                 // The launch has ended.
                 let Some(pid) = request else { return Ok(()) };
-                let reader = reader::Reader::new(connection);
-                let tree = reader::read_tree(&reader, pid).fuse();
+
+                let tree = reader::read_tree(connection, pid).fuse();
                 pin_mut!(tree);
                 let mut tree = loop {
                     select! {

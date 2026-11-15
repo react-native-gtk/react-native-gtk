@@ -180,27 +180,24 @@ fn hello_says_the_protocol_and_the_driver() {
 #[test]
 fn an_app_launched_with_accessibility_runs_on_a_bus_with_the_registry() {
     let (mut child, mut stdout) = serve();
-    // The app asks its bus whether the registry is on it, and exits.
+    // The app calls the registry, which its bus starts, and exits.
     let script = "echo \"$GTK_A11Y\"; gdbus call --address \"$AT_SPI_BUS_ADDRESS\" \
-                  --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
-                  --method org.freedesktop.DBus.NameHasOwner org.a11y.atspi.Registry";
+                  --dest org.a11y.atspi.Registry --object-path /org/a11y/atspi/registry \
+                  --method org.freedesktop.DBus.Peer.Ping";
     let mut launch: serde_json::Value =
         serde_json::from_str(&launch_shell(1, script, 20_000)).unwrap();
     launch["params"]["accessibility"] = true.into();
     let reply = request(&mut child, &mut stdout, &launch.to_string());
     let (code, message) = error_of(&reply);
     assert_eq!(code, "app-exited");
-    assert!(
-        message.ends_with("Its log ends:\natspi\n(true,)"),
-        "{message}"
-    );
+    assert!(message.ends_with("Its log ends:\natspi\n()"), "{message}");
     // Its bus has gone with it: another launch starts one of its own.
     let reply = request(
         &mut child,
         &mut stdout,
         &launch.to_string().replace("\"id\":1", "\"id\":2"),
     );
-    assert!(error_of(&reply).1.ends_with("(true,)"), "{reply}");
+    assert!(error_of(&reply).1.ends_with("atspi\n()"), "{reply}");
     request(
         &mut child,
         &mut stdout,

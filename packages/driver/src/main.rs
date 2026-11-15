@@ -7,6 +7,7 @@
 mod accessibility;
 mod actions;
 mod app;
+mod bus;
 mod child;
 mod compositor;
 mod desktop;
@@ -18,7 +19,6 @@ mod log;
 mod png;
 mod protocol;
 mod server;
-mod session_bus;
 mod settle;
 
 use std::path::PathBuf;
