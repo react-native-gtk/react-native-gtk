@@ -168,6 +168,22 @@ export const ADWAITA_SCENARIOS = [
   // whatever the desktop's settings, so what is inside their outlines is left
   // out: the outlines show their sizes.
   ...screen('Spinner', {app: 'adwaita', moving: SPINNERS}, {'': ['screenshot', 'tree']}),
+  ...screen(
+    'ToggleGroup',
+    {app: 'adwaita'},
+    {
+      // Toggle groups: labels in the header bar, flat icons, round toggles,
+      // one of them disabled, and a vertical group.
+      '': ['screenshot', 'tree'],
+      // The user makes Month active, which the group keeps, as the app
+      // follows, or not, as it does not: Week is active again.
+      switch: click(450, 22),
+      ignored: [...click(104, 295), ...click(450, 22)],
+      // Grid, in the flat group, which the vertical one follows; the
+      // disabled Large, which stays off; and Medium size.
+      toggles: [...click(78, 87), ...click(300, 144), ...click(190, 144)],
+    },
+  ),
   // A status page, and a person's clicks on the button it holds.
   ...screen(
     'StatusPage',

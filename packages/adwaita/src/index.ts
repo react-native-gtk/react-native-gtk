@@ -13,6 +13,7 @@ export {default as NavigationView, type NavigationViewProps} from './NavigationV
 export {default as Spinner, type NativeProps as SpinnerProps} from './SpinnerNativeComponent';
 export {default as StatusPage, type StatusPageProps} from './StatusPage';
 export {default as Text, type TextProps, type TextVariant} from './Text';
+export {default as ToggleGroup, type Toggle, type ToggleGroupProps} from './ToggleGroup';
 export {default as ToolbarView, type ToolbarViewProps} from './ToolbarView';
 export {default as ViewStack, type ViewStackProps} from './ViewStack';
 export {

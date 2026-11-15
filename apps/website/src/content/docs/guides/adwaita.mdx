@@ -323,6 +323,40 @@ import {ChatBubbleIcon} from '@react-native-gtk/icons';
 
 <Screenshot name="status-page" alt="A status page with a chat bubble icon, the title No Chats, a description and a Start a Chat button" />
 
+## Toggle groups
+
+**`ToggleGroup`**, an `AdwToggleGroup`, is a row of exclusive toggles, for a choice between
+views or modes, such as a list or a grid, or a header bar's day, week and month. Each of its
+`toggles` has a `name`, a `label`, an `icon` (from `@react-native-gtk/icons`, or an `iconName`)
+or both, a `tooltip`, which assistive technologies read, as a toggle with an icon alone needs,
+and can be `disabled`. `active` names the toggle that is on, or none. When the user makes
+another one active, it sends `onActiveChange` with its name, and makes `active`'s active again
+unless the app changes it to that toggle, as a `Switch` does with its value.
+
+`homogeneous` makes every toggle as wide as the widest, and `canShrink`, true unless set,
+ellipsizes labels where the group is too narrow. `orientation` lays the toggles out
+`'horizontal'`ly or `'vertical'`ly, mostly for icons. `appearance="flat"` drops its background,
+as in a toolbar, and `shape="round"` rounds it and its toggles. GTK sizes it, as a header bar's
+`titleWidget` or in a view.
+
+```tsx
+import {ToggleGroup} from '@react-native-gtk/adwaita';
+import {ViewGridIcon, ViewListIcon} from '@react-native-gtk/icons';
+
+<ToggleGroup
+  toggles={[
+    {name: 'list', icon: ViewListIcon, tooltip: 'List'},
+    {name: 'grid', icon: ViewGridIcon, tooltip: 'Grid'},
+  ]}
+  active={view}
+  onActiveChange={setView}
+/>
+```
+
+Assistive technologies read the group as radio buttons, each by its label or its tooltip.
+
+<Screenshot name="toggle-group" alt="Toggle groups: Day, Week and Month in the header bar, flat list and grid icons, round toggles with Large disabled, and a vertical group" />
+
 ## Avatars
 
 **`Avatar`**, an `AdwAvatar`, is a person's or a group's picture in a circle `size` pixels across

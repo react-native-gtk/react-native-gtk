@@ -10,6 +10,7 @@
 #include "NavigationViewComponentView.h"
 #include "SpinnerComponentView.h"
 #include "StatusPageComponentView.h"
+#include "ToggleGroupComponentView.h"
 #include "ToolbarViewComponentView.h"
 #include "ToolbarViewShadowNode.h"
 #include "ViewStackComponentView.h"
@@ -105,6 +106,12 @@ class AdwaitaPackage : public Package {
     });
     registry.add<AdwStatusPageComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<StatusPageComponentView>(view);
+    });
+    // What a ToggleGroup measures as until GTK has measured its own.
+    ToggleGroupShadowNode::setDefaultSize(
+        naturalSizeOutOfWindow(adw_toggle_group_new()));
+    registry.add<ToggleGroupComponentDescriptor>([](RngtkView* view) {
+      return std::make_shared<ToggleGroupComponentView>(view);
     });
     registry.add<ToolbarViewComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<ToolbarViewComponentView>(view);

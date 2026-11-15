@@ -1,0 +1,63 @@
+application "adwaita-tests" description="ToggleGroup" [insensitive]
+  window "ToggleGroup" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+                group
+                  generic
+                    generic
+                      radio group
+                        radio "List" [checked, focusable, pressed] actions=Click
+                        separator
+                        radio "Grid" [focusable] actions=Click
+                    generic
+                      radio group
+                        radio "Small" [checked, focusable, pressed] actions=Click labelled-by="Small"
+                          label "Small" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Small"
+                        separator
+                        radio "Medium size" [focusable] actions=Click labelled-by="Medium size"
+                          label "Medium size" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Medium size"
+                        separator
+                        radio "Large" [focusable, insensitive] actions=Click labelled-by="Large"
+                          label "Large" label-for="Large"
+                    generic
+                      radio group
+                        radio "List" [checked, focusable, pressed] actions=Click
+                        separator
+                        radio "Grid" [focusable] actions=Click
+                    group "Ignore switches" [focusable] actions=view.activate
+                      label "Ignore switches"
+                    label "Active: week, list, small"
+                    label "Switched to: none"
+                  group
+                    generic
+                      generic
+                        generic
+                          group
+                            generic
+                              generic
+                                generic
+                                generic
+                                  generic
+                                    generic
+                                      radio group
+                                        radio "Day" [focusable] actions=Click labelled-by="Day"
+                                          label "Day" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Day"
+                                        separator
+                                        radio "Week" [checked, focusable, pressed] actions=Click labelled-by="Week"
+                                          label "Week" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Week"
+                                        separator
+                                        radio "Month" [focusable] actions=Click labelled-by="Month"
+                                          label "Month" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Month"
+                                generic
+                                  generic
+                                    group
+                                      button "Minimize" description="Minimize the window" [focusable] actions=Click
+                                      button "Maximize" description="Maximize the window" [focusable] actions=Click
+                                      button "Close" description="Close the window" [focusable] actions=Click
+                  group
+                    generic
+                      generic

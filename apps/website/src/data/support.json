@@ -193,6 +193,12 @@
     "screenshot": "spinner"
   },
   {
+    "name": "Adwaita toggle groups",
+    "status": "supported",
+    "notes": "@react-native-gtk/adwaita's ToggleGroup: an AdwToggleGroup of toggles with labels, icons, tooltips and disabled ones, the active one controlled by the app, homogeneous, vertical, flat and round",
+    "screenshot": "toggle-group"
+  },
+  {
     "name": "Adwaita status pages",
     "status": "supported",
     "notes": "@react-native-gtk/adwaita's StatusPage: an AdwStatusPage with its icon, title and description, and what it holds below them",
