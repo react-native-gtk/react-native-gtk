@@ -22,6 +22,7 @@ use crate::accessibility::tree::Announcement;
 use crate::accessibility::{self, Accessibility};
 use crate::app::{App, AppCommand, AppEvent};
 use crate::compositor::{self, Compositor, WindowMode};
+use crate::desktop;
 use crate::driver::Driver;
 use crate::keys::Keys;
 use crate::protocol::{self, ErrorCode, Exited, LaunchParams, Launched, Responder};
@@ -296,9 +297,7 @@ impl Driver {
         bus: Option<&Bus>,
     ) -> Result<(Vec<(OsString, OsString)>, SessionBus), String> {
         let settings = params.settings.clone().unwrap_or_default();
-        let mut env: Vec<(OsString, OsString)> = self
-            .desktop
-            .environment(dir, &settings)?
+        let mut env: Vec<(OsString, OsString)> = desktop::environment(dir, &settings)?
             .into_iter()
             .map(|(name, value)| (name.into(), value))
             .collect();

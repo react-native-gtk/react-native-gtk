@@ -1,7 +1,8 @@
 //! The desktop the driver's apps run on, so that what an app shows depends
 //! on neither the machine's desktop nor its GPU: a directory of its own, the
 //! apps' `XDG_RUNTIME_DIR`, where each launch's compositor listens; GNOME's
-//! two fonts alone; GTK's Vulkan renderer on Mesa's software driver;
+//! two fonts alone, of the system's (fonts.conf); GTK's Vulkan renderer on
+//! Mesa's software driver;
 //! settings from GTK's settings file alone, with no portal, `GSettings` or
 //! accessibility bus, but a launch's own; and a home for each launch. It
 //! goes when the driver does.
@@ -14,27 +15,12 @@ use std::path::{Path, PathBuf};
 
 use crate::protocol::{ColorScheme, Settings};
 
-/// GNOME's interface and monospace fonts, which are the only fonts the apps
-/// see: where Fedora's packages put them, or where GNOME's Flatpak runtime
-/// has them.
-const FONT_DIR_CHOICES: [&[&str]; 2] = [
-    &[
-        "/usr/share/fonts/adwaita-sans-fonts",
-        "/usr/share/fonts/adwaita-mono-fonts",
-    ],
-    &["/usr/share/fonts/Adwaita"],
-];
+/// Which of the system's fonts the apps see, in fontconfig's user
+/// configuration.
+const FONTS_CONF: &str = include_str!("fonts.conf");
 
 pub struct Desktop {
     runtime_dir: PathBuf,
-    /// What the apps run with whatever their launch: the fonts' configuration
-    /// and the Vulkan driver, once found.
-    found: Option<Found>,
-}
-
-struct Found {
-    fonts_config: PathBuf,
-    lavapipe: PathBuf,
 }
 
 impl Desktop {
@@ -55,107 +41,61 @@ impl Desktop {
             .recursive(true)
             .mode(0o700)
             .create(&runtime_dir)?;
-        Ok(Self {
-            runtime_dir,
-            found: None,
-        })
+        Ok(Self { runtime_dir })
     }
 
     /// The apps' `XDG_RUNTIME_DIR`.
     pub fn runtime_dir(&self) -> &Path {
         &self.runtime_dir
     }
+}
 
-    /// The environment launch `number` runs its app with, with `settings`:
-    /// a home and a configuration of its own, made now, in `dir`.
-    ///
-    /// # Errors
-    ///
-    /// What the desktop lacks, and how to install it, or why a file couldn't
-    /// be written.
-    pub fn environment(
-        &mut self,
-        dir: &Path,
-        settings: &Settings,
-    ) -> Result<Vec<(&'static str, OsString)>, String> {
-        let found = self.find()?;
-        let (fonts_config, lavapipe) = (found.fonts_config.clone(), found.lavapipe.clone());
-        let home = dir.join("home");
-        let config = dir.join("config");
-        let written = fs::create_dir_all(&home)
-            .and_then(|()| fs::create_dir_all(config.join("gtk-4.0")))
-            .and_then(|()| fs::write(config.join("gtk-4.0/settings.ini"), settings_ini(settings)));
-        written.map_err(|error| format!("the app's home could not be made: {error}"))?;
-        let dark = settings.color_scheme == Some(ColorScheme::Dark);
-        let mut env: Vec<(&'static str, OsString)> = vec![
-            ("HOME", home.into()),
-            ("XDG_CONFIG_HOME", config.into()),
-            ("LANG", "C.UTF-8".into()),
-            ("GDK_BACKEND", "wayland".into()),
-            // GTK's default renderer, on the software Vulkan driver, which
-            // draws the same pixels on every machine, with a GPU or without,
-            // and without OpenGL, which there is no device for.
-            ("GSK_RENDERER", "vulkan".into()),
-            ("VK_DRIVER_FILES", lavapipe.into()),
-            ("GDK_DISABLE", "gl".into()),
-            // Settings from settings.ini alone: no portal or GSettings, and
-            // no accessibility bus, but for a launch with its own.
-            ("GSETTINGS_BACKEND", "memory".into()),
-            ("GDK_DEBUG", "no-portals".into()),
-            ("GTK_A11Y", "none".into()),
-            // libadwaita takes the color scheme from its portal or its
-            // GSettings, not from GTK's settings, unless this says it.
-            (
-                "ADW_DEBUG_COLOR_SCHEME",
-                if dark { "prefer-dark" } else { "default" }.into(),
-            ),
-            ("FONTCONFIG_FILE", fonts_config.into()),
-        ];
-        if let Some(languages) = &settings.languages {
-            env.push(("LANGUAGE", languages.into()));
-        }
-        Ok(env)
+/// The environment launch `number` runs its app with, with `settings`:
+/// a home and a configuration of its own, made now, in `dir`.
+///
+/// # Errors
+///
+/// Why a file couldn't be written.
+pub fn environment(
+    dir: &Path,
+    settings: &Settings,
+) -> Result<Vec<(&'static str, OsString)>, String> {
+    let home = dir.join("home");
+    let config = dir.join("config");
+    let written = fs::create_dir_all(&home)
+        .and_then(|()| fs::create_dir_all(config.join("gtk-4.0")))
+        .and_then(|()| fs::write(config.join("gtk-4.0/settings.ini"), settings_ini(settings)))
+        .and_then(|()| fs::create_dir_all(config.join("fontconfig")))
+        .and_then(|()| fs::write(config.join("fontconfig/fonts.conf"), FONTS_CONF));
+    written.map_err(|error| format!("the app's home could not be made: {error}"))?;
+    let dark = settings.color_scheme == Some(ColorScheme::Dark);
+    let mut env: Vec<(&'static str, OsString)> = vec![
+        ("HOME", home.into()),
+        ("XDG_CONFIG_HOME", config.into()),
+        ("LANG", "C.UTF-8".into()),
+        ("GDK_BACKEND", "wayland".into()),
+        // GTK's default renderer, on the software Vulkan driver, which
+        // draws the same pixels on every machine, with a GPU or without,
+        // and without OpenGL, which there is no device for.
+        ("GSK_RENDERER", "vulkan".into()),
+        ("VK_LOADER_DRIVERS_SELECT", "lvp_icd.*".into()),
+        ("GDK_DISABLE", "gl".into()),
+        // Settings from settings.ini alone: no portal or GSettings, and
+        // no accessibility bus, but for a launch with its own.
+        ("GSETTINGS_BACKEND", "memory".into()),
+        ("GDK_DEBUG", "no-portals".into()),
+        ("GTK_A11Y", "none".into()),
+        // libadwaita takes the color scheme from its portal or its
+        // GSettings, not from GTK's settings, unless this says it.
+        (
+            "ADW_DEBUG_COLOR_SCHEME",
+            if dark { "prefer-dark" } else { "default" }.into(),
+        ),
+    ];
+    if let Some(languages) = &settings.languages {
+        env.push(("LANGUAGE", languages.into()));
     }
-
-    /// The fonts and the Vulkan driver, found the first time they are needed.
-    fn find(&mut self) -> Result<&Found, String> {
-        if self.found.is_none() {
-            let font_dirs = FONT_DIR_CHOICES
-                .iter()
-                .find(|dirs| dirs.iter().all(|dir| Path::new(dir).is_dir()));
-            let lavapipe = find_lavapipe();
-            let (Some(font_dirs), Some(lavapipe)) = (font_dirs, lavapipe.clone()) else {
-                let mut missing = Vec::new();
-                if font_dirs.is_none() {
-                    missing.push("the Adwaita Sans and Mono fonts");
-                }
-                if lavapipe.is_none() {
-                    missing.push("Mesa's software Vulkan driver");
-                }
-                return Err(format!("the desktop needs {}", missing.join(" and ")));
-            };
-            let fonts_config = self.runtime_dir.join("fonts.conf");
-            let dirs: String = font_dirs
-                .iter()
-                .map(|dir| ["  <dir>", dir, "</dir>\n"].concat())
-                .collect();
-            fs::write(
-                &fonts_config,
-                format!(
-                    "<?xml version=\"1.0\"?>\n\
-                     <!DOCTYPE fontconfig SYSTEM \"urn:fontconfig:fonts.dtd\">\n\
-                     <fontconfig>\n{dirs}  <cachedir>{}</cachedir>\n</fontconfig>\n",
-                    self.runtime_dir.join("fontconfig").display()
-                ),
-            )
-            .map_err(|error| format!("the fonts' configuration could not be written: {error}"))?;
-            self.found = Some(Found {
-                fonts_config,
-                lavapipe,
-            });
-        }
-        Ok(self.found.as_ref().expect("found above"))
-    }
+    Ok(env)
 }
 
 impl Drop for Desktop {
@@ -190,30 +130,6 @@ fn settings_ini(settings: &Settings) -> String {
          gtk-enable-animations={animations}\n\
          gtk-interface-reduced-motion={reduced_motion}\n"
     )
-}
-
-/// Where Mesa's software Vulkan driver, lavapipe, registers itself: the
-/// system's driver, or that of the Flatpak runtime's graphics extension,
-/// under its architecture's directory.
-fn find_lavapipe() -> Option<PathBuf> {
-    let mut dirs = vec![PathBuf::from("/usr/share/vulkan/icd.d")];
-    if let Ok(architectures) = fs::read_dir("/usr/lib") {
-        dirs.extend(
-            architectures
-                .flatten()
-                .map(|entry| entry.path().join("GL/default/vulkan/icd.d")),
-        );
-    }
-    dirs.into_iter().find_map(|dir| {
-        fs::read_dir(&dir).ok()?.flatten().find_map(|entry| {
-            let name = entry.file_name();
-            let name = name.to_str()?;
-            let json = Path::new(name)
-                .extension()
-                .is_some_and(|extension| extension.eq_ignore_ascii_case("json"));
-            (name.starts_with("lvp_icd.") && json).then(|| entry.path())
-        })
-    })
 }
 
 #[cfg(test)]
