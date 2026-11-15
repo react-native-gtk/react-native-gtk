@@ -11,6 +11,7 @@
 #include <react/renderer/textlayoutmanager/TextMeasureCache.h>
 #include <react/utils/ContextContainer.h>
 
+#include <cairo.h>
 #include <pango/pango.h>
 
 #include <memory>
@@ -22,6 +23,18 @@ namespace facebook::react {
 // Context container key for the font family of text that sets none, as a
 // std::string. The host sets it to GTK's interface font.
 inline constexpr char DefaultFontFamilyKey[] = "RNGtkDefaultFontFamily";
+
+// How text renders, as GTK renders a widget's: its font options (hinting,
+// antialiasing) and whether glyph positions are rounded to whole pixels.
+struct FontRendering {
+  std::shared_ptr<const cairo_font_options_t> options;
+  bool roundGlyphPositions = false;
+};
+
+// Context container key for the font rendering of every text, as a
+// FontRendering. The host sets it to its window's, which GTK's settings
+// decide.
+inline constexpr char FontRenderingKey[] = "RNGtkFontRendering";
 
 struct PangoLayoutDeleter {
   void operator()(PangoLayout* layout) const noexcept {
@@ -86,6 +99,7 @@ class TextLayoutManager {
   TextMeasureCache textMeasureCache_;
   LineMeasureCache lineMeasureCache_;
   std::string defaultFontFamily_;
+  FontRendering fontRendering_;
 };
 
 } // namespace facebook::react

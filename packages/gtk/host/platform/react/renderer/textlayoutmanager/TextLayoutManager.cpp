@@ -29,24 +29,23 @@ guint16 toPangoColorComponent(float component) {
   return static_cast<guint16>(std::lround(component * 65535));
 }
 
-PangoContext* createPangoContext() {
+PangoContext* createPangoContext(const FontRendering& rendering) {
   // Pango's default font map is per thread.
   PangoContext* context =
       pango_font_map_create_context(pango_cairo_font_map_get_default());
-  // Lay text out as GTK 4 does: unhinted metrics and fractional positions.
-  cairo_font_options_t* options = cairo_font_options_create();
-  cairo_font_options_set_hint_metrics(options, CAIRO_HINT_METRICS_OFF);
-  pango_cairo_context_set_font_options(context, options);
-  cairo_font_options_destroy(options);
-  pango_context_set_round_glyph_positions(context, FALSE);
+  // Lay text out and draw it as GTK does its widgets' text.
+  pango_cairo_context_set_font_options(context, rendering.options.get());
+  pango_context_set_round_glyph_positions(
+      context, rendering.roundGlyphPositions);
   return context;
 }
 
 // Pango contexts are not thread-safe. Text is measured on React Native's
-// threads and drawn on the main thread, so each thread gets its own.
-PangoContext* pangoContextForCurrentThread() {
+// threads and drawn on the main thread, so each thread gets its own, with
+// the rendering of the first layout made on it, as an app's never changes.
+PangoContext* pangoContextForCurrentThread(const FontRendering& rendering) {
   thread_local std::unique_ptr<PangoContext, void (*)(gpointer)> context{
-      createPangoContext(), g_object_unref};
+      createPangoContext(rendering), g_object_unref};
   return context.get();
 }
 
@@ -448,8 +447,10 @@ PangoLayoutPtr buildLayout(
     const ParagraphAttributes& paragraphAttributes,
     Float width,
     const std::string& defaultFontFamily,
+    const FontRendering& fontRendering,
     std::vector<InlineView>* inlineViews) {
-  PangoLayoutPtr layout{pango_layout_new(pangoContextForCurrentThread())};
+  PangoLayoutPtr layout{
+      pango_layout_new(pangoContextForCurrentThread(fontRendering))};
   PangoAttrList* attributes = pango_attr_list_new();
   std::string text;
   std::optional<TextAlignment> alignment =
@@ -528,7 +529,9 @@ TextLayoutManager::TextLayoutManager(
       lineMeasureCache_(kSimpleThreadSafeCacheSizeCap),
       defaultFontFamily_(
           contextContainer->find<std::string>(DefaultFontFamilyKey)
-              .value_or("Sans")) {}
+              .value_or("Sans")),
+      fontRendering_(contextContainer->find<FontRendering>(FontRenderingKey)
+                         .value_or(FontRendering{})) {}
 
 PangoLayoutPtr TextLayoutManager::createLayout(
     const AttributedString& attributedString,
@@ -539,6 +542,7 @@ PangoLayoutPtr TextLayoutManager::createLayout(
       paragraphAttributes,
       width,
       defaultFontFamily_,
+      fontRendering_,
       /*inlineViews=*/nullptr);
 }
 
@@ -609,6 +613,7 @@ TextMeasurement TextLayoutManager::measure(
             paragraphAttributes,
             layoutConstraints.maximumSize.width,
             defaultFontFamily_,
+            fontRendering_,
             &inlineViews);
         auto size = internal_roundTextMeasurementToPixelGrid(
             measureLayout(layout.get(), paragraphAttributes),

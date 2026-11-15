@@ -20,6 +20,7 @@
 
 #include <glog/logging.h>
 #include <gtk/gtk.h>
+#include <pango/pangocairo.h>
 #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
 #include <react/utils/ContextContainer.h>
 
@@ -136,15 +137,33 @@ std::string interfaceFontFamily() {
   return result;
 }
 
+// How GTK renders the window's text, from the Pango context it sets up for
+// the window as for each widget, which GTK's settings decide.
+FontRendering windowFontRendering(GtkWindow* window) {
+  PangoContext* context = gtk_widget_get_pango_context(GTK_WIDGET(window));
+  const cairo_font_options_t* options =
+      pango_cairo_context_get_font_options(context);
+  return {
+      .options = options != nullptr
+          ? std::shared_ptr<const cairo_font_options_t>(
+                cairo_font_options_copy(options), cairo_font_options_destroy)
+          : nullptr,
+      .roundGlyphPositions =
+          pango_context_get_round_glyph_positions(context) != FALSE,
+  };
+}
+
 // What the host shares with React Native's C++ and with the core package's
 // components and modules (CorePackage), as React Native's platforms share
-// theirs: the default font, the image loader, the window's state and the
-// window, the Blobs, and the application's color scheme and alert hooks. The
-// mounting manager, which is created with it, adds itself.
+// theirs: the default font and how text renders, the image loader, the window's
+// state and the window, the Blobs, and the application's color scheme and alert
+// hooks. The mounting manager, which is created with it, adds itself.
 std::shared_ptr<const ContextContainer> createContextContainer(
     const Host& host) {
   auto contextContainer = std::make_shared<const ContextContainer>();
   contextContainer->insert(DefaultFontFamilyKey, interfaceFontFamily());
+  contextContainer->insert(
+      FontRenderingKey, windowFontRendering(host.window->window()));
   contextContainer->insert(
       GtkImageLoaderKey, std::shared_ptr<GtkImageLoader>(host.imageLoader));
   contextContainer->insert(
