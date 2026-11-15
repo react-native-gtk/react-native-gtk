@@ -123,7 +123,6 @@ fn settings_ini(settings: &Settings) -> String {
     let dpi = (96.0 * 1024.0 * text_scale).round() as i64;
     format!(
         "[Settings]\n\
-         gtk-font-name=Adwaita Sans 11\n\
          gtk-xft-dpi={dpi}\n\
          gtk-interface-color-scheme={color_scheme}\n\
          gtk-cursor-blink=false\n\
@@ -147,7 +146,7 @@ mod tests {
         };
         assert_eq!(
             settings_ini(&settings),
-            "[Settings]\ngtk-font-name=Adwaita Sans 11\ngtk-xft-dpi=122880\n\
+            "[Settings]\ngtk-xft-dpi=122880\n\
              gtk-interface-color-scheme=dark\ngtk-cursor-blink=false\n\
              gtk-enable-animations=true\ngtk-interface-reduced-motion=reduce\n"
         );
