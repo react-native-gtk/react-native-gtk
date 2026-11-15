@@ -123,7 +123,7 @@ pub struct Empty {}
 /// take to show, 20 seconds unless given.
 ///
 /// The app runs with the desktop's environment (desktop.rs): a home of its
-/// own, GTK's settings from `settings` alone, GNOME's fonts alone, GTK's
+/// own, GTK's settings from `settings` alone, GNOME's fonts and emoji alone, GTK's
 /// Vulkan renderer on Mesa's software driver; then `env`, which may change
 /// it, as `PATH` is the caller's to give, and the variables of the driver's
 /// own environment `inherit` names, as a session in an app's sandbox gives it

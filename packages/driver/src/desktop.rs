@@ -1,8 +1,8 @@
 //! The desktop the driver's apps run on, so that what an app shows depends
 //! on neither the machine's desktop nor its GPU: a directory of its own, the
 //! apps' `XDG_RUNTIME_DIR`, where each launch's compositor listens; GNOME's
-//! two fonts alone, of the system's (fonts.conf); GTK's Vulkan renderer on
-//! Mesa's software driver;
+//! two fonts and its emoji alone, of the system's (fonts.conf); GTK's
+//! Vulkan renderer on Mesa's software driver;
 //! settings from GTK's settings file alone, with no portal, `GSettings` or
 //! accessibility bus, but a launch's own; and a home for each launch. It
 //! goes when the driver does.

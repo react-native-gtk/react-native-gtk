@@ -44,7 +44,7 @@ the rest each return once the app has settled; `logs` prints what it logged; `st
 it runs.
 
 The desktop is the driver's own headless compositor, in the SDK, with the app in its sandbox,
-GNOME's fonts and settings, Mesa's software renderer, and a session bus and an accessibility bus
+GNOME's fonts, its emoji and its settings, Mesa's software renderer, and a session bus and an accessibility bus
 of its own, so what the app shows depends on neither your desktop nor your GPU, and the app
 reaches none of your desktop's portals or settings. Each command says the errors the app logged
 since the last. It keeps what it stores in `~/.var/app/<id>.Devel`, as `npm run gtk` does, so the

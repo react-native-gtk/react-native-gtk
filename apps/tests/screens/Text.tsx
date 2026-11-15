@@ -1,6 +1,7 @@
 import {StyleSheet, Text, View} from 'react-native';
 
-// Text styles, wrapping, alignment, truncation, inline views and baselines.
+// Text styles, wrapping, alignment, truncation, inline views, baselines and
+// emoji.
 export default function TextScreen() {
   return (
     <View style={styles.screen}>
@@ -33,6 +34,7 @@ export default function TextScreen() {
         Line height 28: a paragraph whose lines are spaced further apart than its font size alone
         would make them.
       </Text>
+      <Text style={styles.body}>Emoji, in color, among the words: 👋 🎉 ❤️ 👩🏽‍💻 🇮🇹</Text>
     </View>
   );
 }
