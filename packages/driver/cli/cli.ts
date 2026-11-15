@@ -233,7 +233,7 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
   // Sends the actions, then waits for the app to settle.
   const act = (...actions: Action[]) =>
     use(async connection => {
-      await connection.request('act', {actions, space: 'window'});
+      await connection.request('act', {actions});
       reportErrors(await connection.request('settle', {}));
     });
   const point = (command: Command) =>

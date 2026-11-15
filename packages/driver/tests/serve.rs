@@ -141,7 +141,7 @@ fn requests_for_the_app_fail_when_none_runs() {
     let reply = request(
         &mut child,
         &mut stdout,
-        r#"{"id": 2, "method": "window", "params": {}}"#,
+        r#"{"id": 2, "method": "act", "params": {"actions": []}}"#,
     );
     assert_eq!(error_of(&reply).0, "not-running");
     let reply = request(
@@ -159,7 +159,7 @@ fn requests_for_the_app_fail_when_none_runs() {
 }
 
 #[test]
-fn hello_says_the_protocol_and_the_methods() {
+fn hello_says_the_protocol_and_the_driver() {
     let (mut child, mut stdout) = serve();
     let reply = request(
         &mut child,
@@ -169,10 +169,6 @@ fn hello_says_the_protocol_and_the_methods() {
     let reply: serde_json::Value = serde_json::from_str(&reply).unwrap();
     assert_eq!(reply["result"]["protocol"], 1);
     assert_eq!(reply["result"]["driver"], env!("CARGO_PKG_VERSION"));
-    let methods = reply["result"]["methods"].as_array().unwrap();
-    for method in ["hello", "subscribe", "launch", "tree", "shutdown"] {
-        assert!(methods.iter().any(|each| each == method), "{method}");
-    }
     request(
         &mut child,
         &mut stdout,

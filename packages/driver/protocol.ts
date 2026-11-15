@@ -1,9 +1,9 @@
 // The driver's protocol (src/protocol.rs), which `cargo test` writes.
 // Don't edit it: run `UPDATE_PROTOCOL=1 cargo test` once the Rust changes.
 
-export type Request = { id: number, } & ({ "method": "hello", "params": Empty } | { "method": "subscribe", "params": SubscribeParams } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": Empty } | { "method": "window", "params": WindowParams } | { "method": "windows", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "waitLog", "params": WaitLogParams } | { "method": "shutdown", "params": Empty });
+export type Request = { id: number, } & ({ "method": "hello", "params": Empty } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": Empty } | { "method": "windows", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "waitLog", "params": WaitLogParams } | { "method": "shutdown", "params": Empty });
 
-export type Call = { "method": "hello", "params": Empty } | { "method": "subscribe", "params": SubscribeParams } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": Empty } | { "method": "window", "params": WindowParams } | { "method": "windows", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "waitLog", "params": WaitLogParams } | { "method": "shutdown", "params": Empty };
+export type Call = { "method": "hello", "params": Empty } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": Empty } | { "method": "windows", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "waitLog", "params": WaitLogParams } | { "method": "shutdown", "params": Empty };
 
 export type Reply = { id: number | null, } & ({ "result": unknown } | { "error": Error });
 
@@ -102,15 +102,11 @@ export type Politeness = "polite" | "assertive";
 
 export type WindowGeometry = { x: number, y: number, width: number, height: number, };
 
-export type WindowParams = { window?: WindowId, timeoutMs?: number, };
-
 export type Windows = { windows: Array<WindowInfo>, };
 
 export type WindowInfo = { id: WindowId, title: string | null, appId: string | null, parent: WindowId | null, active: boolean, geometry: WindowGeometry, };
 
-export type ActParams = { actions: Array<Action>, space: Space, window?: WindowId, };
-
-export type Space = "window" | "screen";
+export type ActParams = { actions: Array<Action>, window?: WindowId, };
 
 export type Point = { x: number, y: number, };
 
@@ -132,27 +128,17 @@ export type WaitLogParams = { text: string, from: number, timeoutMs?: number, };
 
 export type LogFound = { end: number, };
 
-export type Hello = { protocol: number, driver: string, methods: Array<string>, };
-
-export type SubscribeParams = { events: Array<EventName>, };
-
-export type EventName = "exited" | "windowMapped" | "windowUnmapped" | "announced";
-
-export type Notification = { "event": "exited", "params": Exited } | { "event": "windowMapped", "params": WindowInfo } | { "event": "windowUnmapped", "params": WindowUnmapped } | { "event": "announced", "params": Announcement };
-
-export type WindowUnmapped = { id: WindowId, };
+export type Hello = { protocol: number, driver: string, };
 
 /** Each method's parameters and result. */
 export type Methods = {
   hello: {params: Empty; result: Hello};
-  subscribe: {params: SubscribeParams; result: Empty};
   launch: {params: LaunchParams; result: Launched};
   act: {params: ActParams; result: Empty};
   settle: {params: SettleParams; result: Settlement};
   screenshot: {params: ScreenshotParams; result: Screenshot};
   tree: {params: TreeParams; result: Tree};
   cursor: {params: Empty; result: Cursor};
-  window: {params: WindowParams; result: WindowGeometry};
   windows: {params: SettleParams; result: Windows};
   close: {params: CloseParams; result: Exited};
   logs: {params: LogsParams; result: LogText};

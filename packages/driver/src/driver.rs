@@ -2,16 +2,14 @@
 //! event loop, with the launch, if any (launch.rs).
 //!
 //! The requests about what the app shows and what is done to it (`act`,
-//! `settle`, `screenshot`, `tree`, `window`, `windows`, `cursor`, `close`)
+//! `settle`, `screenshot`, `tree`, `windows`, `cursor`, `close`)
 //! run one after the other, in the order they came, as a person acts and
 //! then looks: an `act` that waits, for time, for a gesture's next point or
 //! for the keyboard's focus to move, holds back those after it. `hello`,
-//! `subscribe`, `logs` and `shutdown` answer at once, and `waitLog` once the
-//! app logs what it waits for, while the others go on.
-//!
-//! It also sends the notifications a client subscribed to.
+//! `logs` and `shutdown` answer at once, and `waitLog` once the app logs
+//! what it waits for, while the others go on.
 
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::VecDeque;
 use std::path::Path;
 use std::time::Duration;
 
@@ -29,11 +27,10 @@ use crate::gestures::{self, Timed};
 use crate::launch::{Launch, Starting};
 use crate::log::Log;
 use crate::protocol::{
-    self, ActParams, Action, CloseParams, Cursor, Empty, ErrorCode, EventName, Exited, Handler,
-    Hello, LaunchParams, Launched, LogFound, LogText, LogsParams, Notification, NotificationSink,
-    Responder, Screenshot, ScreenshotArea, ScreenshotParams, SettleParams, Settlement, Space,
-    SubscribeParams, Tree, TreeFormat, TreeParams, WaitLogParams, WindowGeometry, WindowId,
-    WindowInfo, WindowParams, WindowUnmapped, Windows,
+    self, ActParams, Action, Call, CloseParams, Cursor, Empty, ErrorCode, Exited, Hello,
+    LaunchParams, Launched, LogFound, LogText, LogsParams, ReplySink, Request, Responder,
+    Screenshot, ScreenshotArea, ScreenshotParams, SettleParams, Settlement, Tree, TreeFormat,
+    TreeParams, WaitLogParams, WindowGeometry, WindowId, WindowInfo, Windows,
 };
 use crate::settle::Settling;
 
@@ -52,9 +49,6 @@ pub struct Driver {
     pub(crate) launch: Option<Launch>,
     /// The launch whose accessibility bus is starting, before its app does.
     pub(crate) starting: Option<Starting>,
-    /// Where notifications go, and which a client asked for.
-    notify: NotificationSink,
-    subscribed: BTreeSet<EventName>,
     /// The last launch's app's log, which outlives its launch.
     pub(crate) log: Log,
     /// The `waitLog`s waiting, each with the timer that ends it, by id.
@@ -86,14 +80,12 @@ struct LogWait {
 enum Ordered {
     Act {
         steps: VecDeque<Step>,
-        space: Space,
         window: Option<WindowId>,
         reply: Responder<Empty>,
     },
     Settle(SettleParams, Responder<Settlement>),
     Screenshot(ScreenshotParams, Responder<Screenshot>),
     Tree(TreeParams, Responder<Tree>),
-    Window(WindowParams, Responder<WindowGeometry>),
     Windows(SettleParams, Responder<Windows>),
     Cursor(Responder<Cursor>),
     Close(CloseParams, Responder<Exited>),
@@ -125,20 +117,13 @@ enum Waiting {
 }
 
 impl Driver {
-    pub fn new(
-        signal: LoopSignal,
-        handle: LoopHandle<'static, Driver>,
-        desktop: Desktop,
-        notify: NotificationSink,
-    ) -> Self {
+    pub fn new(signal: LoopSignal, handle: LoopHandle<'static, Driver>, desktop: Desktop) -> Self {
         Self {
             signal,
             handle,
             desktop,
             launch: None,
             starting: None,
-            notify,
-            subscribed: BTreeSet::new(),
             log: Log::default(),
             log_waits: Vec::new(),
             next_log_wait: 0,
@@ -147,13 +132,6 @@ impl Driver {
             waiting: None,
             settling: None,
             settled: None,
-        }
-    }
-
-    /// Sends a notification, if a client subscribed to its kind.
-    pub(crate) fn notify(&self, notification: &Notification) {
-        if self.subscribed.contains(&notification.name()) {
-            (self.notify)(notification);
         }
     }
 
@@ -197,15 +175,13 @@ impl Driver {
             match request {
                 Ordered::Act {
                     mut steps,
-                    space,
                     window,
                     reply,
-                } => match self.run_actions(&mut steps, space, window) {
+                } => match self.run_actions(&mut steps, window) {
                     Ok(true) => reply.ok(&Empty {}),
                     // It waits: it stays first.
                     Ok(false) => self.queue.push_front(Ordered::Act {
                         steps,
-                        space,
                         window,
                         reply,
                     }),
@@ -225,7 +201,6 @@ impl Driver {
                 Ordered::Tree(params, reply) => {
                     self.tree_now(params, settled.expect("a tree settles first"), reply);
                 }
-                Ordered::Window(params, reply) => self.window_now(&params, reply),
                 Ordered::Windows(_, reply) => self.windows_now(reply),
                 Ordered::Cursor(reply) => self.cursor_now(reply),
                 Ordered::Close(params, reply) => self.close_now(&params, reply),
@@ -239,7 +214,6 @@ impl Driver {
     fn run_actions(
         &mut self,
         steps: &mut VecDeque<Step>,
-        space: Space,
         window: Option<WindowId>,
     ) -> Result<bool, actions::ActionError> {
         while let Some(step) = steps.pop_front() {
@@ -282,7 +256,7 @@ impl Driver {
                                 steps.push_front(Step::At(now + at, action));
                             }
                         }
-                        None => actions::perform(launch, &action, space, window, now)?,
+                        None => actions::perform(launch, &action, window, now)?,
                     }
                 }
                 Step::At(time, action) => {
@@ -292,7 +266,7 @@ impl Driver {
                             self.wait_for(wait, Waiting::Time, Driver::run_queue)?;
                             return Ok(false);
                         }
-                        None => actions::perform(launch, &action, space, window, time)?,
+                        None => actions::perform(launch, &action, window, time)?,
                     }
                 }
             }
@@ -356,45 +330,7 @@ impl Driver {
         if let Some(Waiting::Settle) = self.waiting {
             self.recheck_settle();
         }
-        self.notify_windows();
         self.schedule_refresh();
-    }
-
-    /// Says which of the app's windows showed and which went since it last
-    /// said.
-    fn notify_windows(&mut self) {
-        let Some(launch) = &mut self.launch else {
-            return;
-        };
-        let compositor = &launch.compositor;
-        let windows = compositor.windows();
-        let ids: Vec<WindowId> = windows
-            .iter()
-            .filter_map(|w| compositor::window_id(w))
-            .collect();
-        if ids == launch.windows_known {
-            return;
-        }
-        let mut notifications: Vec<Notification> = launch
-            .windows_known
-            .iter()
-            .filter(|id| !ids.contains(id))
-            .map(|&id| Notification::WindowUnmapped(WindowUnmapped { id }))
-            .collect();
-        notifications.extend(
-            windows
-                .into_iter()
-                .filter(|window| {
-                    compositor::window_id(window)
-                        .is_some_and(|id| !launch.windows_known.contains(&id))
-                })
-                .filter_map(|window| window_info(compositor, window))
-                .map(Notification::WindowMapped),
-        );
-        launch.windows_known = ids;
-        for notification in &notifications {
-            self.notify(notification);
-        }
     }
 
     /// Fails the requests waiting in order, as the app has gone.
@@ -549,17 +485,6 @@ impl Driver {
         self.run_queue();
     }
 
-    fn window_now(&self, params: &WindowParams, reply: Responder<WindowGeometry>) {
-        let Some(launch) = &self.launch else {
-            reply.fail(ErrorCode::NotRunning, "no app runs");
-            return;
-        };
-        match launch.compositor.window_or_main(params.window) {
-            Ok(window) => reply.ok(&geometry(&launch.compositor, window)),
-            Err(message) => reply.fail(ErrorCode::NoWindow, message),
-        }
-    }
-
     fn windows_now(&self, reply: Responder<Windows>) {
         let Some(launch) = &self.launch else {
             reply.fail(ErrorCode::NotRunning, "no app runs");
@@ -652,7 +577,7 @@ fn answer_tree(
     }
 }
 
-/// A window of the app, as `windows` and `windowMapped` say it.
+/// A window of the app, as `windows` says it.
 fn window_info(compositor: &Compositor, window: &Window) -> Option<WindowInfo> {
     let (title, app_id) = compositor::title_and_app_id(window);
     Some(WindowInfo {
@@ -706,7 +631,6 @@ impl Ordered {
             Ordered::Settle(params, _) | Ordered::Windows(params, _) => params.timeout_ms,
             Ordered::Screenshot(params, _) => params.timeout_ms,
             Ordered::Tree(params, _) => params.timeout_ms,
-            Ordered::Window(params, _) => params.timeout_ms,
             Ordered::Act { .. } | Ordered::Cursor(_) | Ordered::Close(..) => None,
         }
     }
@@ -717,7 +641,6 @@ impl Ordered {
             Ordered::Settle(_, reply) => reply.fail(code, message),
             Ordered::Screenshot(_, reply) => reply.fail(code, message),
             Ordered::Tree(_, reply) => reply.fail(code, message),
-            Ordered::Window(_, reply) => reply.fail(code, message),
             Ordered::Windows(_, reply) => reply.fail(code, message),
             Ordered::Cursor(reply) => reply.fail(code, message),
             Ordered::Close(_, reply) => reply.fail(code, message),
@@ -725,21 +648,29 @@ impl Ordered {
     }
 }
 
-impl Handler for Driver {
-    fn hello(&mut self, _params: Empty, reply: Responder<Hello>) {
-        reply.ok(&Hello {
-            protocol: protocol::PROTOCOL_VERSION,
-            driver: env!("CARGO_PKG_VERSION").to_owned(),
-            methods: protocol::METHODS
-                .iter()
-                .map(|&name| name.to_owned())
-                .collect(),
-        });
-    }
-
-    fn subscribe(&mut self, params: SubscribeParams, reply: Responder<Empty>) {
-        self.subscribed = params.events.into_iter().collect();
-        reply.ok(&Empty {});
+impl Driver {
+    /// Answers a request, now or later, with replies to `sink`.
+    pub fn answer(&mut self, request: Request, sink: &ReplySink) {
+        let id = request.id;
+        let sink = sink.clone();
+        match request.call {
+            Call::Hello(_) => hello(Responder::new(id, sink)),
+            Call::Launch(params) => self.launch(params, Responder::new(id, sink)),
+            Call::Act(params) => self.act(params, Responder::new(id, sink)),
+            Call::Settle(params) => self.enqueue(Ordered::Settle(params, Responder::new(id, sink))),
+            Call::Screenshot(params) => {
+                self.enqueue(Ordered::Screenshot(params, Responder::new(id, sink)));
+            }
+            Call::Tree(params) => self.enqueue(Ordered::Tree(params, Responder::new(id, sink))),
+            Call::Windows(params) => {
+                self.enqueue(Ordered::Windows(params, Responder::new(id, sink)));
+            }
+            Call::Cursor(_) => self.enqueue(Ordered::Cursor(Responder::new(id, sink))),
+            Call::Close(params) => self.enqueue(Ordered::Close(params, Responder::new(id, sink))),
+            Call::Logs(params) => self.logs(&params, Responder::new(id, sink)),
+            Call::WaitLog(params) => self.wait_log(params, Responder::new(id, sink)),
+            Call::Shutdown(_) => self.shutdown(Responder::new(id, sink)),
+        }
     }
 
     fn launch(&mut self, params: LaunchParams, reply: Responder<Launched>) {
@@ -753,41 +684,12 @@ impl Handler for Driver {
     fn act(&mut self, params: ActParams, reply: Responder<Empty>) {
         self.enqueue(Ordered::Act {
             steps: params.actions.into_iter().map(Step::Action).collect(),
-            space: params.space,
             window: params.window,
             reply,
         });
     }
 
-    fn settle(&mut self, params: SettleParams, reply: Responder<Settlement>) {
-        self.enqueue(Ordered::Settle(params, reply));
-    }
-
-    fn screenshot(&mut self, params: ScreenshotParams, reply: Responder<Screenshot>) {
-        self.enqueue(Ordered::Screenshot(params, reply));
-    }
-
-    fn tree(&mut self, params: TreeParams, reply: Responder<Tree>) {
-        self.enqueue(Ordered::Tree(params, reply));
-    }
-
-    fn window(&mut self, params: WindowParams, reply: Responder<WindowGeometry>) {
-        self.enqueue(Ordered::Window(params, reply));
-    }
-
-    fn windows(&mut self, params: SettleParams, reply: Responder<Windows>) {
-        self.enqueue(Ordered::Windows(params, reply));
-    }
-
-    fn cursor(&mut self, _params: Empty, reply: Responder<Cursor>) {
-        self.enqueue(Ordered::Cursor(reply));
-    }
-
-    fn close(&mut self, params: CloseParams, reply: Responder<Exited>) {
-        self.enqueue(Ordered::Close(params, reply));
-    }
-
-    fn logs(&mut self, params: LogsParams, reply: Responder<LogText>) {
+    fn logs(&self, params: &LogsParams, reply: Responder<LogText>) {
         let (text, start) = self.log.text_from(params.from);
         reply.ok(&LogText {
             text,
@@ -842,9 +744,17 @@ impl Handler for Driver {
         }
     }
 
-    fn shutdown(&mut self, _params: Empty, reply: Responder<Empty>) {
+    fn shutdown(&mut self, reply: Responder<Empty>) {
         self.end_launch();
         reply.ok(&Empty {});
         self.signal.stop();
     }
+}
+
+/// Says the protocol's version, and the driver's.
+fn hello(reply: Responder<Hello>) {
+    reply.ok(&Hello {
+        protocol: protocol::PROTOCOL_VERSION,
+        driver: env!("CARGO_PKG_VERSION").to_owned(),
+    });
 }

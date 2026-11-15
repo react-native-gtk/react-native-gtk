@@ -8,10 +8,7 @@
 //! `{"id": 1, "error": {"code": "invalid-request", "message": "..."}}`. A
 //! request the driver can't read gets a reply with a null id.
 //!
-//! The driver also sends notifications, lines without an id, of what
-//! happens on its own, such as the app's exit, once `subscribe` asks for
-//! them: `{"event": "exited", "params": {...}}`. A client starts with
-//! `hello`, which says the protocol's version.
+//! A client starts with `hello`, which says the protocol's version.
 //!
 //! `cargo test` writes these types in TypeScript, in `protocol.ts`, for the
 //! tests' harness, and fails if that file is out of date.
@@ -21,7 +18,7 @@ use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
 
-pub use crate::accessibility::tree::{AccessibilityTree, Announcement};
+pub use crate::accessibility::tree::AccessibilityTree;
 
 /// The protocol's version, which `hello` says, and which changes whenever
 /// a client written for the previous one would no longer work.
@@ -395,20 +392,6 @@ pub struct WindowGeometry {
     pub height: i32,
 }
 
-/// `window`'s parameters: which window, the app's main window unless given,
-/// and how long to wait for the app to settle first, as `settle` waits.
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(test, derive(ts_rs::TS))]
-pub struct WindowParams {
-    #[serde(default)]
-    #[cfg_attr(test, ts(optional))]
-    pub window: Option<WindowId>,
-    #[serde(default)]
-    #[cfg_attr(test, ts(optional))]
-    pub timeout_ms: Option<u32>,
-}
-
 /// The app's windows that show, in the order they first showed.
 #[derive(Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -431,33 +414,21 @@ pub struct WindowInfo {
     pub geometry: WindowGeometry,
 }
 
-/// `act`'s parameters: what a person does, in order; whether the points in
-/// it are a window's, from its top left corner, as its screenshots show it,
-/// or the screen's; and which window they and `resize` mean, the app's main
-/// window unless given.
+/// `act`'s parameters: what a person does, in order, and which window its
+/// points and `resize` mean, the app's main window unless given. A point is
+/// the window's, from the top left corner of its window geometry, as its
+/// screenshots show it.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct ActParams {
     pub actions: Vec<Action>,
-    pub space: Space,
     #[serde(default)]
     #[cfg_attr(test, ts(optional))]
     pub window: Option<WindowId>,
 }
 
-/// Whose coordinates a point is in.
-#[derive(Debug, Clone, Copy, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-#[cfg_attr(test, derive(ts_rs::TS))]
-pub enum Space {
-    /// A window's, from the top left corner of its window geometry.
-    Window,
-    /// The screen's.
-    Screen,
-}
-
-/// A point, in the coordinates `act`'s `space` says.
+/// A point, in a window's coordinates.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -665,75 +636,16 @@ pub struct LogText {
     pub end: u64,
 }
 
-/// `hello`'s result: the protocol's version, the driver's, and the methods
-/// it answers.
+/// `hello`'s result: the protocol's version, and the driver's.
 #[derive(Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Hello {
     pub protocol: u32,
     pub driver: String,
-    pub methods: Vec<String>,
-}
-
-/// `subscribe`'s parameters: the notifications to send from now on, in
-/// place of those asked for before.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(test, derive(ts_rs::TS))]
-pub struct SubscribeParams {
-    pub events: Vec<EventName>,
-}
-
-/// A notification's kind.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS))]
-pub enum EventName {
-    Exited,
-    WindowMapped,
-    WindowUnmapped,
-    Announced,
-}
-
-/// What the driver says on its own, once `subscribe` has asked for it.
-#[derive(Debug, Serialize)]
-#[serde(tag = "event", content = "params", rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS))]
-pub enum Notification {
-    /// The app exited, on its own, once `close` closed its windows, or as
-    /// the driver killed it.
-    Exited(Exited),
-    /// A window of the app showed.
-    WindowMapped(WindowInfo),
-    /// A window of the app no longer shows.
-    WindowUnmapped(WindowUnmapped),
-    /// The app announced something to assistive technologies, as an app
-    /// launched with `accessibility` does.
-    Announced(Announcement),
-}
-
-impl Notification {
-    pub fn name(&self) -> EventName {
-        match self {
-            Notification::Exited(_) => EventName::Exited,
-            Notification::WindowMapped(_) => EventName::WindowMapped,
-            Notification::WindowUnmapped(_) => EventName::WindowUnmapped,
-            Notification::Announced(_) => EventName::Announced,
-        }
-    }
-}
-
-/// The window that no longer shows.
-#[derive(Debug, Serialize)]
-#[cfg_attr(test, derive(ts_rs::TS))]
-pub struct WindowUnmapped {
-    pub id: WindowId,
 }
 
 /// Where replies go: the line the server writes for each.
 pub type ReplySink = Rc<dyn Fn(&Reply)>;
-/// Where notifications go: the line the server writes for each.
-pub type NotificationSink = Rc<dyn Fn(&Notification)>;
 
 /// What replies to one request, with a result of type `T`, now or later. If
 /// it's dropped without replying, it replies with an internal error, so a
@@ -745,7 +657,7 @@ pub struct Responder<T: Serialize> {
 }
 
 impl<T: Serialize> Responder<T> {
-    fn new(id: RequestId, sink: ReplySink) -> Self {
+    pub fn new(id: RequestId, sink: ReplySink) -> Self {
         Self {
             id,
             sink: Some(sink),
@@ -789,9 +701,8 @@ impl<T: Serialize> Drop for Responder<T> {
     }
 }
 
-/// Declares the methods: the `Call` enum requests are read into, the
-/// `Handler` trait that answers them, `dispatch`, which calls the handler's
-/// method for a request, and, for tests, their TypeScript map.
+/// Declares the methods: the `Call` enum requests are read into, and, for
+/// tests, their TypeScript map.
 macro_rules! methods {
     ($(
         $(#[doc = $doc:literal])*
@@ -803,25 +714,6 @@ macro_rules! methods {
         #[cfg_attr(test, derive(ts_rs::TS))]
         pub enum Call {
             $($(#[doc = $doc])* #[serde(rename = $name)] $variant($params),)*
-        }
-
-        /// What answers each method, with its parameters, and what replies to
-        /// it, now or later.
-        pub trait Handler {
-            $($(#[doc = $doc])* fn $method(&mut self, params: $params, reply: Responder<$result>);)*
-        }
-
-        /// The methods' names.
-        pub const METHODS: &[&str] = &[$($name),*];
-
-        /// Calls the method `request` names on `handler`, which replies to
-        /// `sink`.
-        pub fn dispatch(handler: &mut impl Handler, request: Request, sink: &ReplySink) {
-            match request.call {
-                $(Call::$variant(params) => {
-                    handler.$method(params, Responder::new(request.id, sink.clone()));
-                })*
-            }
         }
 
         /// The methods' map, from each method's name to its parameters and
@@ -847,8 +739,6 @@ macro_rules! methods {
 methods! {
     /// The protocol's version, which a client checks before anything else.
     "hello" hello => Hello(Empty) -> Hello;
-    /// Which notifications the driver sends from now on.
-    "subscribe" subscribe => Subscribe(SubscribeParams) -> Empty;
     /// Starts a compositor, and the app on it, and replies once the app's
     /// window shows and has the keyboard focus, and, for an app that says
     /// so, as a development build of a React Native GTK app does, once it
@@ -868,8 +758,6 @@ methods! {
     "tree" tree => Tree(TreeParams) -> Tree;
     /// The cursor the app shows under the pointer.
     "cursor" cursor => Cursor(Empty) -> Cursor;
-    /// Where a window of the app is on the screen, once it has settled.
-    "window" window => Window(WindowParams) -> WindowGeometry;
     /// The app's windows that show, once it has settled.
     "windows" windows => Windows(SettleParams) -> Windows;
     /// Closes the app's windows, as a person does, and replies once it has
@@ -914,8 +802,8 @@ mod tests {
 
     use super::*;
     use crate::accessibility::tree::{
-        Node, NodeRef, Politeness, Relation, RelationKind, RelationTarget, Selection, State, Text,
-        Value,
+        Announcement, Node, NodeRef, Politeness, Relation, RelationKind, RelationTarget, Selection,
+        State, Text, Value,
     };
 
     const TYPESCRIPT_FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/protocol.ts");
@@ -964,11 +852,9 @@ mod tests {
             Announcement::decl(&cfg),
             Politeness::decl(&cfg),
             WindowGeometry::decl(&cfg),
-            WindowParams::decl(&cfg),
             Windows::decl(&cfg),
             WindowInfo::decl(&cfg),
             ActParams::decl(&cfg),
-            Space::decl(&cfg),
             Point::decl(&cfg),
             Action::decl(&cfg),
             MouseButton::decl(&cfg),
@@ -980,10 +866,6 @@ mod tests {
             WaitLogParams::decl(&cfg),
             LogFound::decl(&cfg),
             Hello::decl(&cfg),
-            SubscribeParams::decl(&cfg),
-            EventName::decl(&cfg),
-            Notification::decl(&cfg),
-            WindowUnmapped::decl(&cfg),
         ] {
             typescript.push_str("export ");
             typescript.push_str(&declaration);
@@ -1007,71 +889,6 @@ mod tests {
         );
     }
 
-    /// A handler that keeps what it was called with.
-    #[derive(Default)]
-    struct Recorder {
-        shutdowns: usize,
-    }
-
-    impl Handler for Recorder {
-        fn hello(&mut self, _params: Empty, reply: Responder<Hello>) {
-            reply.fail(ErrorCode::Internal, "not recorded");
-        }
-
-        fn subscribe(&mut self, _params: SubscribeParams, reply: Responder<Empty>) {
-            reply.fail(ErrorCode::Internal, "not recorded");
-        }
-
-        fn tree(&mut self, _params: TreeParams, reply: Responder<Tree>) {
-            reply.fail(ErrorCode::Internal, "not recorded");
-        }
-
-        fn launch(&mut self, _params: LaunchParams, reply: Responder<Launched>) {
-            reply.fail(ErrorCode::Internal, "not recorded");
-        }
-
-        fn act(&mut self, _params: ActParams, reply: Responder<Empty>) {
-            reply.fail(ErrorCode::Internal, "not recorded");
-        }
-
-        fn settle(&mut self, _params: SettleParams, reply: Responder<Settlement>) {
-            reply.fail(ErrorCode::Internal, "not recorded");
-        }
-
-        fn screenshot(&mut self, _params: ScreenshotParams, reply: Responder<Screenshot>) {
-            reply.fail(ErrorCode::Internal, "not recorded");
-        }
-
-        fn cursor(&mut self, _params: Empty, reply: Responder<Cursor>) {
-            reply.fail(ErrorCode::Internal, "not recorded");
-        }
-
-        fn window(&mut self, _params: WindowParams, reply: Responder<WindowGeometry>) {
-            reply.fail(ErrorCode::Internal, "not recorded");
-        }
-
-        fn windows(&mut self, _params: SettleParams, reply: Responder<Windows>) {
-            reply.fail(ErrorCode::Internal, "not recorded");
-        }
-
-        fn close(&mut self, _params: CloseParams, reply: Responder<Exited>) {
-            reply.fail(ErrorCode::Internal, "not recorded");
-        }
-
-        fn logs(&mut self, _params: LogsParams, reply: Responder<LogText>) {
-            reply.fail(ErrorCode::Internal, "not recorded");
-        }
-
-        fn wait_log(&mut self, _params: WaitLogParams, reply: Responder<LogFound>) {
-            reply.fail(ErrorCode::Internal, "not recorded");
-        }
-
-        fn shutdown(&mut self, _params: Empty, reply: Responder<Empty>) {
-            self.shutdowns += 1;
-            reply.ok(&Empty {});
-        }
-    }
-
     /// The replies sent to a sink, as JSON.
     fn recording_sink() -> (ReplySink, Rc<RefCell<Vec<String>>>) {
         let replies = Rc::new(RefCell::new(Vec::new()));
@@ -1085,12 +902,9 @@ mod tests {
     }
 
     #[test]
-    fn dispatches_a_request_and_replies_with_its_id() {
+    fn a_reply_carries_its_request_s_id() {
         let (sink, replies) = recording_sink();
-        let mut handler = Recorder::default();
-        let request = parse_request(r#"{"id": 7, "method": "shutdown", "params": {}}"#).unwrap();
-        dispatch(&mut handler, request, &sink);
-        assert_eq!(handler.shutdowns, 1);
+        Responder::new(7, sink).ok(&Empty {});
         assert_eq!(*replies.borrow(), [r#"{"id":7,"result":{}}"#]);
     }
 
@@ -1115,45 +929,23 @@ mod tests {
 
     #[test]
     fn windows_are_read_and_written_by_their_ids() {
-        let request =
-            parse_request(r#"{"id": 1, "method": "window", "params": {"window": "w12"}}"#).unwrap();
+        let request = parse_request(
+            r#"{"id": 1, "method": "act", "params": {"actions": [], "window": "w12"}}"#,
+        )
+        .unwrap();
         assert!(matches!(
             request.call,
-            Call::Window(WindowParams {
+            Call::Act(ActParams {
                 window: Some(WindowId(12)),
                 ..
             })
         ));
         assert_eq!(serde_json::to_string(&WindowId(3)).unwrap(), r#""w3""#);
-        let reply = parse_request(r#"{"id": 2, "method": "window", "params": {"window": "12"}}"#)
-            .unwrap_err();
-        assert_eq!(reply.id, Some(2));
-    }
-
-    #[test]
-    fn notifications_are_lines_without_an_id() {
-        let notification = Notification::Announced(Announcement {
-            politeness: Politeness::Assertive,
-            text: "Saved".into(),
-        });
-        assert_eq!(notification.name(), EventName::Announced);
-        assert_eq!(
-            serde_json::to_string(&notification).unwrap(),
-            r#"{"event":"announced","params":{"politeness":"assertive","text":"Saved"}}"#
-        );
-        let notification = Notification::WindowUnmapped(WindowUnmapped { id: WindowId(2) });
-        assert_eq!(
-            serde_json::to_string(&notification).unwrap(),
-            r#"{"event":"windowUnmapped","params":{"id":"w2"}}"#
-        );
-        let request = parse_request(
-            r#"{"id": 1, "method": "subscribe", "params": {"events": ["exited", "announced"]}}"#,
+        let reply = parse_request(
+            r#"{"id": 2, "method": "act", "params": {"actions": [], "window": "12"}}"#,
         )
-        .unwrap();
-        assert!(matches!(
-            request.call,
-            Call::Subscribe(SubscribeParams { events }) if events == [EventName::Exited, EventName::Announced]
-        ));
+        .unwrap_err();
+        assert_eq!(reply.id, Some(2));
     }
 
     #[test]

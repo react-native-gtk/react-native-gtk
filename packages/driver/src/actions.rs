@@ -12,7 +12,7 @@ use smithay::utils::{Logical, Point};
 use crate::compositor::Compositor;
 use crate::keys::Stroke;
 use crate::launch::Launch;
-use crate::protocol::{Action, ErrorCode, MouseButton, Space, WindowId};
+use crate::protocol::{Action, ErrorCode, MouseButton, WindowId};
 
 /// Linux's codes for the mouse's buttons (linux/input-event-codes.h).
 const BTN_LEFT: u32 = 0x110;
@@ -25,8 +25,7 @@ const BTN_EXTRA: u32 = 0x114;
 pub type ActionError = (ErrorCode, String);
 
 /// Does `action`, which is neither a wait, `focusMoved` nor a gesture, with
-/// its points in `space`, and `window`'s if they are a window's: the app's
-/// main window unless given. Its events are meant for `time`.
+/// its points `window`'s: the app's main window unless given. Its events are meant for `time`.
 ///
 /// # Errors
 ///
@@ -35,23 +34,17 @@ pub type ActionError = (ErrorCode, String);
 pub fn perform(
     launch: &mut Launch,
     action: &Action,
-    space: Space,
     window: Option<WindowId>,
     time: Duration,
 ) -> Result<(), ActionError> {
     let compositor = &mut launch.compositor;
     let point = |x: i32, y: i32| -> Result<Point<f64, Logical>, ActionError> {
-        let origin = match space {
-            Space::Screen => Point::default(),
-            Space::Window => {
-                let target = compositor.window_or_main(window).map_err(no_window)?;
-                compositor
-                    .space
-                    .element_geometry(target)
-                    .map(|geometry| geometry.loc)
-                    .unwrap_or_default()
-            }
-        };
+        let target = compositor.window_or_main(window).map_err(no_window)?;
+        let origin = compositor
+            .space
+            .element_geometry(target)
+            .map(|geometry| geometry.loc)
+            .unwrap_or_default();
         Ok((origin + Point::from((x, y))).to_f64())
     };
     match action {

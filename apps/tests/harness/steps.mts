@@ -50,7 +50,7 @@ export async function runSteps(
   // Sends the actions in a row, once a step that isn't one comes.
   const act = async () => {
     if (actions.length > 0) {
-      await driver.request('act', {actions, space: 'window'});
+      await driver.request('act', {actions});
       actions = [];
     }
   };

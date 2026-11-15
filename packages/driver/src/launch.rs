@@ -26,9 +26,7 @@ use crate::app::{App, AppCommand, AppEvent};
 use crate::compositor::{self, Compositor, WindowMode};
 use crate::driver::Driver;
 use crate::keys::Keys;
-use crate::protocol::{
-    self, ErrorCode, Exited, LaunchParams, Launched, Notification, Responder, WindowId,
-};
+use crate::protocol::{self, ErrorCode, Exited, LaunchParams, Launched, Responder};
 use crate::session_bus::SessionBus;
 
 /// How long the app's window may take to show, unless `launch` says.
@@ -87,8 +85,6 @@ pub struct Launch {
     pub accessibility_failed: Option<String>,
     /// What the app announced since it started, in order.
     pub announcements: Vec<Announcement>,
-    /// The windows `windowMapped` has said show.
-    pub windows_known: Vec<WindowId>,
     /// The app's session bus, which goes with the launch.
     _session_bus: SessionBus,
 }
@@ -178,8 +174,7 @@ impl Driver {
             }
             accessibility::Event::Announced(announcement) => {
                 if let Some(launch) = &mut self.launch {
-                    launch.announcements.push(announcement.clone());
-                    self.notify(&Notification::Announced(announcement));
+                    launch.announcements.push(announcement);
                 }
             }
             accessibility::Event::Tree(tree) => self.on_tree(tree),
@@ -279,7 +274,6 @@ impl Driver {
             accessibility_failed: None,
             _session_bus: session_bus,
             announcements: Vec::new(),
-            windows_known: Vec::new(),
         });
         let timeout = params
             .timeout_ms
@@ -493,7 +487,6 @@ impl Driver {
                     reply.ok(&exited);
                 }
                 self.end_launch();
-                self.notify(&Notification::Exited(exited));
             }
         }
     }

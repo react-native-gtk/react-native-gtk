@@ -11,7 +11,7 @@ import net from 'node:net';
 import readline from 'node:readline';
 import type {Readable, Writable} from 'node:stream';
 
-import type {Error as ProtocolError, ErrorCode, Methods} from '../protocol.ts';
+import type {Error as ProtocolError, ErrorCode, Methods, Reply} from '../protocol.ts';
 
 /** A request the driver failed, with why. */
 export class DriverError extends Error {
@@ -23,8 +23,6 @@ export class DriverError extends Error {
     this.code = code;
   }
 }
-
-type Reply = {id: number; result: unknown} | {id: number; error: ProtocolError} | {event: string};
 
 /** Requests to a driver, which may overlap: each reply comes by its id. */
 export class Driver {
@@ -39,8 +37,8 @@ export class Driver {
     this.#close = close;
     readline.createInterface({input}).on('line', line => {
       const reply = JSON.parse(line) as Reply;
-      // Notifications, which have no id, go to no request.
-      if ('id' in reply) {
+      // A reply with a null id answers a request the driver couldn't read.
+      if (reply.id !== null) {
         this.#pending.get(reply.id)?.(reply);
         this.#pending.delete(reply.id);
       }
