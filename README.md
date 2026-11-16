@@ -26,7 +26,7 @@ out with Pango, and inputs, switches and scroll views are GTK's own widgets.
 | [`@react-native-gtk/adwaita`](packages/adwaita) | Makes the app a GNOME app, with libadwaita |
 | [`@react-native-gtk/adwaita-navigation`](packages/adwaita-navigation) | React Navigation's navigators on libadwaita's widgets |
 | [`@react-native-gtk/icons`](packages/icons) | GNOME's symbolic icons, as components that follow the theme |
-| [`@react-native-gtk/file-system`](packages/file-system) | The app's own directories, with expo-file-system's API |
+| [`@react-native-gtk/file-system`](packages/file-system) | Files and directories: reading, writing, copying and moving them, in the app's own directories and elsewhere |
 | [`@react-native-gtk/router`](packages/router) | File-based routing on those navigators, with Expo Router's conventions |
 
 ## Status

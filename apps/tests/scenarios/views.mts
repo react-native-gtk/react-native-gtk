@@ -88,4 +88,6 @@ export const VIEWS_SCENARIOS = [
   // The file system package: the app's directories, and directories made in
   // them.
   ...screen('FileSystem', {}, {'': []}),
+  // Files: reading, writing, copying and moving them, and what goes wrong.
+  ...screen('Files', {}, {'': ['until Files: done']}),
 ];

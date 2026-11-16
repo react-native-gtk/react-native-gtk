@@ -237,8 +237,8 @@
   {
     "name": "File system",
     "status": "supported",
-    "notes": "@react-native-gtk/file-system, with expo-file-system's API: Paths.document and Paths.cache, the app's own directories, and Directory's uri, name, exists and create. Reading and writing files, and picking them, are planned",
-    "screenshot": "file-system"
+    "notes": "@react-native-gtk/file-system: Paths.document and Paths.cache, the app's own directories; File, read and written as text or bytes off the JavaScript thread, copied, moved and deleted, with its info; and Directory, made, listed and deleted. Picking files, with GTK's file dialog, is planned",
+    "screenshot": "files"
   },
   {
     "name": "Notifications",

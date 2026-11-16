@@ -3,7 +3,7 @@ import NativeFileSystem from './NativeFileSystem';
 
 const directories = NativeFileSystem.getConstants();
 
-// The app's directories, as expo-file-system's Paths: its own, in the user's
+// The app's directories: its own, in the user's
 // XDG base directories, named by its application ID, which exist when the
 // app starts.
 export class Paths {

@@ -30,8 +30,8 @@ What a real GNOME app needs.
 
 Each feature is a package of its own, with a JavaScript API like Expo's where that makes sense.
 
-- **[File system](/guides/file-system/):** reading and writing files, then picking them with GTK's
-  file dialog, which uses freedesktop's portal in Flatpak, with expo-file-system's API.
+- **[File system](/guides/file-system/):** picking files and directories, and saving files, with
+  GTK's file dialog, which uses freedesktop's portal in Flatpak.
 - **Clipboard:** copying and pasting text and images on the display's clipboard, with
   expo-clipboard's API.
 - **[Portals](/guides/portals/):** running in the background, then the rest of freedesktop's

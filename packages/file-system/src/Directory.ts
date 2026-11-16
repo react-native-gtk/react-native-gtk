@@ -1,6 +1,7 @@
+import {File} from './File';
 import NativeFileSystem from './NativeFileSystem';
+import {directoryUri, segmentsOf} from './uri';
 
-// expo-file-system's DirectoryCreateOptions, for what Directory does so far.
 export type DirectoryCreateOptions = {
   // Makes the directories it is in too, if they are missing.
   intermediates?: boolean;
@@ -8,10 +9,8 @@ export type DirectoryCreateOptions = {
   idempotent?: boolean;
 };
 
-const FILE_SCHEME = 'file://';
-
-// A directory on the file system, which need not exist, as expo-file-system's
-// Directory: its file:// URI, which ends in a slash, and its name.
+// A directory on the file system, which need not exist: its file:// URI,
+// which ends in a slash, and its name.
 export class Directory {
   readonly uri: string;
 
@@ -19,33 +18,18 @@ export class Directory {
   // relative to it, of the directories in it, as in
   // `new Directory(Paths.document, 'database')`.
   constructor(...uris: (string | Directory)[]) {
-    const [first, ...rest] = uris.map(uri => (typeof uri === 'string' ? uri : uri.uri));
-    if (first == null || !first.startsWith(FILE_SCHEME)) {
-      throw new TypeError(`A Directory needs a file:// URI, not ${String(first)}`);
-    }
-    // Its path's segments, percent-encoded as in a URI, without "." and
-    // "..".
-    const segments: string[] = [];
-    const add = (segment: string) => {
-      if (segment === '..') {
-        segments.pop();
-      } else if (segment !== '' && segment !== '.') {
-        segments.push(segment);
-      }
-    };
-    first.slice(FILE_SCHEME.length).split('/').forEach(add);
-    for (const path of rest) {
-      for (const name of path.split('/')) {
-        add(name === '.' || name === '..' ? name : encodeURIComponent(name));
-      }
-    }
-    this.uri = `${FILE_SCHEME}/${segments.map(segment => `${segment}/`).join('')}`;
+    this.uri = directoryUri(segmentsOf('Directory', uris));
   }
 
   // Its last segment, decoded.
   get name(): string {
-    const segments = this.uri.slice(FILE_SCHEME.length).split('/');
+    const segments = this.uri.split('/');
     return decodeURIComponent(segments[segments.length - 2] ?? '');
+  }
+
+  // The directory it is in, or itself for the root.
+  get parent(): Directory {
+    return new Directory(this.uri, '..');
   }
 
   // Whether it exists, as a directory.
@@ -61,5 +45,18 @@ export class Directory {
       return;
     }
     NativeFileSystem.createDirectory(this.uri, options.intermediates === true);
+  }
+
+  // The files and directories it has, sorted by name. Throws if it is
+  // missing.
+  list(): (File | Directory)[] {
+    return NativeFileSystem.list(this.uri).map(entry =>
+      entry.directory ? new Directory(entry.uri) : new File(entry.uri),
+    );
+  }
+
+  // Deletes it, with all it has. Throws if it is missing.
+  delete(): void {
+    NativeFileSystem.remove(this.uri);
   }
 }

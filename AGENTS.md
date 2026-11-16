@@ -9,7 +9,7 @@ Its packages, under the `@react-native-gtk` scope: `@react-native-gtk/gtk`, the 
 platform (`Platform.OS === 'gtk'`), which every app uses, `@react-native-gtk/adwaita`, libadwaita's
 components, `@react-native-gtk/adwaita-navigation`, React Navigation's navigators on its widgets,
 `@react-native-gtk/icons`, GNOME's symbolic icons, `@react-native-gtk/file-system`, files and
-directories with expo-file-system's API, `@react-native-gtk/portals`, freedesktop's portals,
+directories, `@react-native-gtk/portals`, freedesktop's portals,
 and `@react-native-gtk/router`, file-based routing on them. What works on any GTK desktop, such as GTK's own components, belongs in `gtk`; what is
 GNOME's, in `adwaita`.
 
@@ -34,7 +34,7 @@ scenarios and the development aids.
 | `packages/adwaita-navigation` | The navigators on the Adwaita package's components, in JavaScript only |
 | `packages/gtk/svg` | `Svg`, GTK's own component, and what gives the host icons, which `@react-native-gtk/gtk/svg` exports |
 | `packages/icons` | GNOME's symbolic icons, in JavaScript only: compiled GResources `scripts/generate.mts` generates from its Icon Development Kit, and the Babel plugin that keeps only those an app uses |
-| `packages/file-system` | Files and directories, with expo-file-system's API: the app's own directories so far |
+| `packages/file-system` | Files and directories: the app's own directories, and reading, writing, copying and moving files |
 | `packages/portals` | Freedesktop's portals, on libportal: notifications so far |
 | `packages/router` | File-based routing on those navigators, with Expo Router's conventions |
 | `apps/playground`, `apps/tests` | The demo app, an Adwaita app, and the screenshot tests: their app, with the tests' native package, their Adwaita app (`apps/tests/adwaita`), their scenarios (`apps/tests/scenarios`, an area in each file), and the harness that runs them (`apps/tests/harness`) |
