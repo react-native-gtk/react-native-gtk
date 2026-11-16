@@ -391,6 +391,8 @@ void GtkMountingManager::mountPendingTransactions() {
       next.emplace(std::move(pendingTransactions_.front()));
       pendingTransactions_.pop_front();
     }
+    // The colors its props were parsed with.
+    readNewThemeColors();
     applyMount(next->surfaceId, next->transaction);
   }
   isMounting_ = false;
@@ -545,6 +547,7 @@ void GtkMountingManager::synchronouslyUpdateViewOnUIThread(
     updated = true;
   });
   if (updated) {
+    readNewThemeColors();
     updateView(*descriptor, oldShadowView, updatedShadowView);
     accessibility_.finishTransaction();
   }

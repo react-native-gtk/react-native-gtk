@@ -10,7 +10,6 @@
 #include <react/renderer/graphics/fromRawValueShared.h>
 #include <react/utils/ContextContainer.h>
 
-#include <functional>
 #include <mutex>
 #include <string>
 #include <unordered_map>
@@ -24,18 +23,13 @@ struct ThemeColorRequest {
   std::string fallback;
 };
 
-// The theme colors, by their index. Parsing props adds to them, on any thread.
+// The theme colors, by their index. Parsing props adds to them, on any thread;
+// the main thread gives them values before those props reach a widget.
 class ThemeColorRegistry {
  public:
   static ThemeColorRegistry& shared() {
     static ThemeColorRegistry registry;
     return registry;
-  }
-
-  // Told of each new theme color's index, which the main thread gives a value.
-  void setOnAdded(std::function<void(size_t)> onAdded) {
-    const std::lock_guard<std::mutex> lock(mutex_);
-    onAdded_ = std::move(onAdded);
   }
 
   Color colorFor(ThemeColorRequest request) {
@@ -44,25 +38,16 @@ class ThemeColorRegistry {
       key += name + '\n';
     }
     key += '\n' + request.fallback;
-    std::function<void(size_t)> onAdded;
-    size_t index = 0;
-    {
-      const std::lock_guard<std::mutex> lock(mutex_);
-      auto found = indexes_.find(key);
-      if (found == indexes_.end()) {
-        if (requests_.size() >= HostPlatformColor::kMaxThemeColors) {
-          return HostPlatformColor::UndefinedColor;
-        }
-        found = indexes_.emplace(key, requests_.size()).first;
-        requests_.push_back(std::move(request));
-        onAdded = onAdded_;
+    const std::lock_guard<std::mutex> lock(mutex_);
+    auto found = indexes_.find(key);
+    if (found == indexes_.end()) {
+      if (requests_.size() >= HostPlatformColor::kMaxThemeColors) {
+        return HostPlatformColor::UndefinedColor;
       }
-      index = found->second;
+      found = indexes_.emplace(key, requests_.size()).first;
+      requests_.push_back(std::move(request));
     }
-    // Outside the lock, as on the main thread it reads the requests.
-    if (onAdded) {
-      onAdded(index);
-    }
+    const size_t index = found->second;
     return HostPlatformColor::kThemeColorMarker | static_cast<int32_t>(index);
   }
 
@@ -71,11 +56,21 @@ class ThemeColorRegistry {
     return requests_;
   }
 
+  // Those from index `first` on.
+  std::vector<ThemeColorRequest> requestsFrom(size_t first) {
+    const std::lock_guard<std::mutex> lock(mutex_);
+    if (first >= requests_.size()) {
+      return {};
+    }
+    return {
+        requests_.begin() + static_cast<std::ptrdiff_t>(first),
+        requests_.end()};
+  }
+
  private:
   std::mutex mutex_;
   std::vector<ThemeColorRequest> requests_;
   std::unordered_map<std::string, size_t> indexes_;
-  std::function<void(size_t)> onAdded_;
 };
 
 inline SharedColor parsePlatformColor(

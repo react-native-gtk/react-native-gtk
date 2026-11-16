@@ -1,7 +1,6 @@
 #include <rngtk/ThemeColors.h>
 
 #include <rngtk/WidgetStyle.h>
-#include "runtime/MainThread.h"
 
 #include <glog/logging.h>
 #include <gtk/gtk.h>
@@ -85,6 +84,12 @@ std::function<void()>& onChanged() {
   return callback;
 }
 
+// How many colors have a value: those after are new.
+size_t& readCount() {
+  static size_t count = 0;
+  return count;
+}
+
 guint& refreshSource() {
   static guint source = 0;
   return source;
@@ -93,6 +98,7 @@ guint& refreshSource() {
 gboolean refreshNow(gpointer /*data*/) {
   refreshSource() = 0;
   const auto requests = ThemeColorRegistry::shared().requests();
+  readCount() = std::max(readCount(), requests.size());
   bool changed = false;
   for (size_t index = 0; index < requests.size(); index++) {
     const Color value = readColor(requests[index]);
@@ -119,14 +125,6 @@ void onSettingChanged(
 
 void startThemeColors(std::function<void()> changed) {
   onChanged() = std::move(changed);
-  ThemeColorRegistry::shared().setOnAdded([](size_t index) {
-    // Before what mounts the views that use it, which comes after their props.
-    runOnMainThread([index] {
-      const auto requests = ThemeColorRegistry::shared().requests();
-      HostPlatformColor::themeColorValues[index].store(
-          readColor(requests[index]), std::memory_order_relaxed);
-    });
-  });
   GtkSettings* settings = gtk_settings_get_default();
   for (const char* signal :
        {"notify::gtk-theme-name",
@@ -134,6 +132,16 @@ void startThemeColors(std::function<void()> changed) {
         "notify::gtk-interface-contrast"}) {
     g_signal_connect(settings, signal, G_CALLBACK(onSettingChanged), nullptr);
   }
+}
+
+void readNewThemeColors() {
+  const size_t first = readCount();
+  const auto requests = ThemeColorRegistry::shared().requestsFrom(first);
+  for (size_t offset = 0; offset < requests.size(); offset++) {
+    HostPlatformColor::themeColorValues[first + offset].store(
+        readColor(requests[offset]), std::memory_order_relaxed);
+  }
+  readCount() = first + requests.size();
 }
 
 void refreshThemeColors() {

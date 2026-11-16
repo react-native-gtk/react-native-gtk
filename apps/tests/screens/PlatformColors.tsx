@@ -1,6 +1,6 @@
 import {Svg} from '@react-native-gtk/gtk/svg';
 import {StarIcon} from '@react-native-gtk/icons';
-import {useRef} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {
   Appearance,
   Button,
@@ -21,8 +21,16 @@ const SQUARE =
 // the first name the theme has, a fallback, nothing for a name it hasn't, and a
 // real color with the bits of a theme color's, which stays nearly invisible.
 // A 160 by 40 button at (24, 344) changes the color scheme, which all follow.
+// Below it, from (24, 400), texts each in a color nothing else uses, added a
+// commit at a time, which mount while the next commits.
 export default function PlatformColors() {
   const dark = useRef(Appearance.getColorScheme() === 'dark');
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (shown < NEW_COLORS.length) {
+      setShown(shown + 1);
+    }
+  }, [shown]);
   return (
     <View style={styles.screen}>
       <View style={styles.row}>
@@ -73,9 +81,28 @@ export default function PlatformColors() {
         style={styles.toggle}>
         <Text style={styles.text}>Color scheme</Text>
       </Pressable>
+      <View style={styles.row}>
+        {NEW_COLORS.slice(0, shown).map(name => (
+          <Text
+            key={name}
+            style={{fontSize: 15, color: PlatformColor(name, {fallback: '#3584e4'})}}>
+            {name}
+          </Text>
+        ))}
+      </View>
     </View>
   );
 }
+
+const NEW_COLORS = [
+  'red-4',
+  'orange-5',
+  'purple-3',
+  'green-5',
+  'accent-teal',
+  'blue-4',
+  'accent-pink',
+];
 
 const box = {width: 120, height: 48, borderRadius: 6};
 
