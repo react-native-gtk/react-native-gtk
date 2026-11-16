@@ -1,7 +1,7 @@
 import {StyleSheet, Text, View} from 'react-native';
 
-// Text styles, wrapping, alignment, truncation, inline views, baselines and
-// emoji.
+// Text styles, wrapping, alignment, truncation, inline views, transparent
+// spans, baselines and emoji.
 export default function TextScreen() {
   return (
     <View style={styles.screen}>
@@ -24,6 +24,14 @@ export default function TextScreen() {
       </Text>
       <Text style={styles.body}>
         An inline <View style={styles.inlineView} /> view sits on the line.
+      </Text>
+      <Text style={styles.body}>
+        An inline view at the end of a full line moves to the next one,{' '}
+        <View style={styles.inlineView} /> as a word would.
+      </Text>
+      <Text style={styles.body}>
+        Hidden: <Text style={styles.transparent}>transparent</Text>,{' '}
+        <Text style={styles.faint}>almost transparent</Text>, then visible.
       </Text>
       <View style={styles.baselineRow}>
         <Text style={styles.big}>Big</Text>
@@ -48,6 +56,8 @@ const styles = StyleSheet.create({
   highlighted: {backgroundColor: '#f9f06b'},
   underlined: {textDecorationLine: 'underline'},
   struck: {textDecorationLine: 'line-through'},
+  transparent: {color: 'transparent'},
+  faint: {color: 'rgba(0, 0, 0, 0.001)'},
   center: {textAlign: 'center'},
   right: {textAlign: 'right'},
   inlineView: {

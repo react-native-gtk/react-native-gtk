@@ -5,6 +5,9 @@
 // it is there, with one range that stands for a theme color rather than for its
 // value: alpha 1, red 0xFE, then its index. Reading a color's components gives
 // its current value, wherever that happens, so that all that draws follows it.
+// No color is the last value of that range, which no theme color takes, so
+// that transparent black, 0, stays a color: a nested Text's transparent color
+// overrides its parent's.
 
 #include <react/renderer/graphics/ColorComponents.h>
 
@@ -18,19 +21,20 @@ namespace facebook::react {
 using Color = int32_t;
 
 namespace HostPlatformColor {
-constexpr facebook::react::Color UndefinedColor = 0;
-
 inline constexpr int32_t kThemeColorMarker = 0x01FE0000;
 inline constexpr int32_t kThemeColorMarkerMask =
     static_cast<int32_t>(0xFFFF0000);
 inline constexpr size_t kMaxThemeColors = 4096;
+
+constexpr facebook::react::Color UndefinedColor = kThemeColorMarker | 0xFFFF;
 
 // The theme colors' current values, which the main thread writes when the theme
 // changes (ThemeColors.cpp), and any thread reads.
 inline std::array<std::atomic<int32_t>, kMaxThemeColors> themeColorValues{};
 
 inline constexpr bool isThemeColor(Color color) {
-  return (color & kThemeColorMarkerMask) == kThemeColorMarker;
+  return (color & kThemeColorMarkerMask) == kThemeColorMarker &&
+      color != UndefinedColor;
 }
 
 // A color's value now.

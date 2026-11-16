@@ -128,9 +128,12 @@ void insertColorAttributes(
       end);
   // Opaque too, or it would take the alpha of the color the layout is drawn
   // with, the theme's, which is translucent in libadwaita's light style.
+  // Pango's alpha 0 means none set, which GTK draws at the theme color's
+  // alpha: transparent is the least alpha Pango has, which draws nothing.
   insertAttribute(
       list,
-      alphaAttribute(toPangoColorComponent(components.alpha)),
+      alphaAttribute(
+          std::max<guint16>(toPangoColorComponent(components.alpha), 1)),
       start,
       end);
 }
