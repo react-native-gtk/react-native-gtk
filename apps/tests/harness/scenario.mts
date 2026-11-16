@@ -76,9 +76,11 @@ export type Step =
   | `tree ${string}`
   | `cursor ${string}`
   | `notifications ${string}`
+  | `file-chooser ${string}`
   | 'screenshot'
   | 'tree'
-  | 'notifications';
+  | 'notifications'
+  | 'file-chooser';
 
 // The references the scenario compares with, as files in references/.
 export function referencesOf(scenario: Scenario): string[] {
@@ -87,7 +89,10 @@ export function referencesOf(scenario: Scenario): string[] {
       return [];
     }
     const [kind, name] = step.split(' ');
-    return kind === 'screenshot' || kind === 'tree' || kind === 'notifications'
+    return kind === 'screenshot' ||
+      kind === 'tree' ||
+      kind === 'notifications' ||
+      kind === 'file-chooser'
       ? [`${name}.${checkpointExtension(kind)}`]
       : [];
   });
@@ -120,13 +125,18 @@ export function screen(
     const name = key === '' ? prefix : `${prefix}-${key}`;
     const {steps: caseSteps, ...caseSettings} = Array.isArray(value) ? {steps: value} : value;
     const steps = [...before, ...caseSteps].map((step): Step =>
-      step === 'screenshot' || step === 'tree' || step === 'notifications'
+      step === 'screenshot' ||
+      step === 'tree' ||
+      step === 'notifications' ||
+      step === 'file-chooser'
         ? `${step} ${name}`
         : step,
     );
     if (
       !steps.some(
-        step => typeof step === 'string' && /^(screenshot|tree|notifications|cursor) /.test(step),
+        step =>
+          typeof step === 'string' &&
+          /^(screenshot|tree|notifications|file-chooser|cursor) /.test(step),
       )
     ) {
       steps.push(`screenshot ${name}`);

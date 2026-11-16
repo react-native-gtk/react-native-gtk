@@ -8,6 +8,7 @@
 export {Driver, DriverError} from './client.ts';
 export {type Context, run as runCommand} from './cli.ts';
 export {PREBUILT_PACKAGE, driverExecutable, prebuiltDriver} from './executable.ts';
+export {fileChooserText} from './file-chooser.ts';
 export {notificationsText} from './notifications.ts';
 export {sessionDir} from './session.ts';
 export type * from '../protocol.ts';

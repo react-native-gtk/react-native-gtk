@@ -8,7 +8,12 @@
 
 import fs from 'node:fs';
 
-import {notificationsText, type Action, type Driver} from '@react-native-gtk/driver';
+import {
+  fileChooserText,
+  notificationsText,
+  type Action,
+  type Driver,
+} from '@react-native-gtk/driver';
 import type {Step} from './scenario.mts';
 
 // How long the app may take to log what `until` waits for.
@@ -27,7 +32,7 @@ const GESTURES = new Set<Action['type']>([
 
 // A checkpoint the steps took: its reference's name, and the file it saved.
 export type Checkpoint = {
-  kind: 'screenshot' | 'tree' | 'notifications';
+  kind: 'screenshot' | 'tree' | 'notifications' | 'file-chooser';
   name: string;
   file: string;
   // Whether an earlier checkpoint of the scenario has the name.
@@ -36,7 +41,7 @@ export type Checkpoint = {
 
 // The extension of a checkpoint's file, and of its reference.
 export function checkpointExtension(kind: Checkpoint['kind']): string {
-  return kind === 'screenshot' ? 'png' : kind === 'tree' ? 'txt' : 'notifications.txt';
+  return kind === 'screenshot' ? 'png' : kind === 'tree' ? 'txt' : `${kind}.txt`;
 }
 
 // Runs `steps` on the app `driver` runs. Each checkpoint is saved to
@@ -87,7 +92,12 @@ export async function runSteps(
           `the cursor under the pointer is ${name == null ? "over none of the app's surfaces" : `"${name}"`}, not "${argument}"`,
         );
       }
-    } else if (kind === 'screenshot' || kind === 'tree' || kind === 'notifications') {
+    } else if (
+      kind === 'screenshot' ||
+      kind === 'tree' ||
+      kind === 'notifications' ||
+      kind === 'file-chooser'
+    ) {
       const repeat = checkpoints.some(
         checkpoint => checkpoint.kind === kind && checkpoint.name === argument,
       );
@@ -96,6 +106,10 @@ export async function runSteps(
       if (kind === 'notifications') {
         const read = await driver.request('notifications', {});
         fs.writeFileSync(file, notificationsText(read.notifications));
+        settle = read.settle;
+      } else if (kind === 'file-chooser') {
+        const read = await driver.request('fileChooser', {});
+        fs.writeFileSync(file, fileChooserText(read.dialog));
         settle = read.settle;
       } else {
         ({settle} =

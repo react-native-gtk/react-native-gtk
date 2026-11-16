@@ -1,7 +1,9 @@
 //! A launch's two buses, as a desktop has them, each D-Bus's daemon of its
 //! own, alone with the app, whatever runs on the person's own: its session
 //! bus, which starts nothing on demand, so nothing of the system's starts
-//! for the app; and, for a launch with `accessibility`, its accessibility
+//! for the app, but which lists the desktop's portal as a service it could
+//! start, for a launch with one, as GTK uses a portal outside a sandbox only
+//! then; and, for a launch with `accessibility`, its accessibility
 //! bus, with AT-SPI's own configuration, as at-spi-bus-launcher starts it,
 //! which starts AT-SPI's registry once GTK first calls it. Each listens at
 //! a path in the launch's directory and is killed with the launch, or with
@@ -12,9 +14,10 @@ use std::io::{self, BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 
-/// The session bus's configuration: open to every connection, and with no
-/// service directory. Where it listens, `--address` says, but D-Bus's daemon
-/// takes no configuration without a `<listen>`.
+/// The session bus's configuration: open to every connection, and with the
+/// service directory `{services}` puts in, if any. Where it listens,
+/// `--address` says, but D-Bus's daemon takes no configuration without a
+/// `<listen>`.
 const SESSION_CONF: &str = r#"<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
 <busconfig>
@@ -26,8 +29,16 @@ const SESSION_CONF: &str = r#"<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-
     <allow eavesdrop="true"/>
     <allow own="*"/>
   </policy>
+  {services}
 </busconfig>
 "#;
+
+/// The desktop's portal, as a service the session bus could start, which it
+/// never does, as the driver owns its name before the app starts.
+const PORTAL_SERVICE: &str = "[D-BUS Service]
+Name=org.freedesktop.portal.Desktop
+Exec=/bin/false
+";
 
 /// AT-SPI's configuration of the accessibility bus, in a data directory.
 const ACCESSIBILITY_CONF: &str = "defaults/at-spi2/accessibility.conf";
@@ -38,14 +49,26 @@ pub struct Bus {
 }
 
 impl Bus {
-    /// Starts the launch's session bus, listening in `dir`.
+    /// Starts the launch's session bus, listening in `dir`, which lists
+    /// the desktop's portal as a service with `portal`.
     ///
     /// # Errors
     ///
     /// If D-Bus's daemon isn't installed, or doesn't start.
-    pub fn session(dir: &Path) -> io::Result<Self> {
+    pub fn session(dir: &Path, portal: bool) -> io::Result<Self> {
+        let services = if portal {
+            let services = dir.join("services");
+            std::fs::create_dir_all(&services)?;
+            std::fs::write(
+                services.join("org.freedesktop.portal.Desktop.service"),
+                PORTAL_SERVICE,
+            )?;
+            format!("<servicedir>{}</servicedir>", services.display())
+        } else {
+            String::new()
+        };
         let config = dir.join("session-bus.conf");
-        std::fs::write(&config, SESSION_CONF)?;
+        std::fs::write(&config, SESSION_CONF.replace("{services}", &services))?;
         Self::start(&config, &dir.join("session-bus"), &[])
     }
 

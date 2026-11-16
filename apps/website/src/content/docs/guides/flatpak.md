@@ -46,9 +46,10 @@ it runs.
 The desktop is the driver's own headless compositor, in the SDK, with the app in its sandbox,
 GNOME's fonts, its emoji and its settings, Mesa's software renderer, and a session bus and an accessibility bus
 of its own, so what the app shows depends on neither your desktop nor your GPU, and the app
-reaches none of your desktop's portals or settings. The driver answers the Notification portal
-itself: `notifications` lists what the app shows, and `press-notification` presses one, or its
-button, as a person does. Each command says the errors the app logged
+reaches none of your desktop's portals or settings. The driver answers the Notification and
+FileChooser portals itself: `notifications` lists what the app shows, and `press-notification`
+presses one, or its button, as a person does; `file-chooser` shows the file dialog the app
+opened, and `choose-files` or `cancel-file-chooser` answers it. Each command says the errors the app logged
 since the last. It keeps what it stores in `~/.var/app/<id>.Devel`, as `npm run gtk` does, so the
 driven app has the data you left in it, such as a signed-in account. Stop the app `npm run gtk`
 runs before `start`, as two instances would share those files. A session nobody drives for an hour

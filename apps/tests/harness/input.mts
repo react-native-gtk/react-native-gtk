@@ -11,8 +11,10 @@ type Point = [x: number, y: number];
 /** Moves the pointer to a point. */
 export const move = (x: number, y: number): Action => ({type: 'move', x, y});
 
-/** Clicks at a point. */
-export const click = (x: number, y: number): Action[] => [{type: 'click', x, y}];
+/** Clicks at a point, `count` times as one gesture: 2 for a double click. */
+export const click = (x: number, y: number, count?: number): Action[] => [
+  {type: 'click', x, y, ...(count != null && {count})},
+];
 
 /** Clicks the secondary button at a point. */
 export const rightClick = (x: number, y: number): Action[] => [
@@ -82,3 +84,13 @@ export const FOCUS_MOVED: Action = {type: 'focusMoved'};
 export const pressNotification = (id: string, button?: string): Action[] => [
   {type: 'notification', id, ...(button != null && {button})},
 ];
+
+/**
+ * Chooses files in the file dialog the app opened last, and presses its
+ * button, as a person does: absolute paths, or paths in the app's home,
+ * `~/notes.txt`.
+ */
+export const chooseFiles = (...paths: string[]): Action[] => [{type: 'chooseFiles', paths}];
+
+/** Cancels the file dialog the app opened last. */
+export const cancelFileChooser = (): Action[] => [{type: 'cancelFileChooser'}];

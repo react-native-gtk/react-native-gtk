@@ -5,7 +5,7 @@ export type AccessibilityTree = { application: Node, announcements: Array<Announ
 
 export type ActParams = { actions: Array<Action>, window?: WindowId, };
 
-export type Action = { "type": "click", x: number, y: number, button?: MouseButton, count?: number, } | { "type": "drag", from: Point, to: Point, durationMs?: number, button?: MouseButton, } | { "type": "scroll", x: number, y: number, dx?: number, dy?: number, } | { "type": "tap", x: number, y: number, } | { "type": "swipe", from: Point, to: Point, durationMs?: number, finger?: number, } | { "type": "move", x: number, y: number, } | { "type": "button", button: MouseButton, pressed: boolean, } | { "type": "wheel", dx?: number, dy?: number, } | { "type": "key", key: string, pressed: boolean, } | { "type": "keys", combinations: Array<string>, } | { "type": "text", text: string, } | { "type": "touchDown", finger: number, x: number, y: number, } | { "type": "touchMove", finger: number, x: number, y: number, } | { "type": "touchUp", finger: number, } | { "type": "resize", width: number, height: number, } | { "type": "wait", ms: number, } | { "type": "focusMoved" } | { "type": "notification", id: string, button?: string, };
+export type Action = { "type": "click", x: number, y: number, button?: MouseButton, count?: number, } | { "type": "drag", from: Point, to: Point, durationMs?: number, button?: MouseButton, } | { "type": "scroll", x: number, y: number, dx?: number, dy?: number, } | { "type": "tap", x: number, y: number, } | { "type": "swipe", from: Point, to: Point, durationMs?: number, finger?: number, } | { "type": "move", x: number, y: number, } | { "type": "button", button: MouseButton, pressed: boolean, } | { "type": "wheel", dx?: number, dy?: number, } | { "type": "key", key: string, pressed: boolean, } | { "type": "keys", combinations: Array<string>, } | { "type": "text", text: string, } | { "type": "touchDown", finger: number, x: number, y: number, } | { "type": "touchMove", finger: number, x: number, y: number, } | { "type": "touchUp", finger: number, } | { "type": "resize", width: number, height: number, } | { "type": "wait", ms: number, } | { "type": "focusMoved" } | { "type": "notification", id: string, button?: string, } | { "type": "chooseFiles", paths: Array<string>, } | { "type": "cancelFileChooser" };
 
 export type Announcement = { politeness: Politeness, text: string, };
 
@@ -22,6 +22,14 @@ export type Error = { code: ErrorCode, message: string, };
 export type ErrorCode = "invalid-request" | "busy" | "not-running" | "app-exited" | "timeout" | "no-window" | "invalid-action" | "unsupported-surface" | "desktop" | "accessibility" | "portal" | "io" | "internal";
 
 export type Exited = { code: number | null, signal: number | null, killed: boolean, errors: Array<string>, };
+
+export type FileChooserInfo = { kind: FileChooserKind, title: string, acceptLabel: string | null, multiple: boolean, directory: boolean, filters: Array<FileFilter>, currentFilter: string | null, currentFolder: string | null, currentName: string | null, };
+
+export type FileChooserKind = "open" | "save";
+
+export type FileChooserState = { dialog: FileChooserInfo | null, settle: Settlement, };
+
+export type FileFilter = { name: string, patterns: Array<string>, };
 
 export type Hello = { protocol: number, driver: string, };
 
@@ -96,7 +104,7 @@ export type RelationTarget = { ref: NodeRef, name?: string, };
 
 export type Reply = { id: number | null, } & ({ "result": unknown } | { "error": Error });
 
-export type Request = { id: number, } & ({ "method": "hello", "params": Empty } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": Empty } | { "method": "windows", "params": SettleParams } | { "method": "notifications", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "waitLog", "params": WaitLogParams } | { "method": "shutdown", "params": Empty });
+export type Request = { id: number, } & ({ "method": "hello", "params": Empty } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": Empty } | { "method": "windows", "params": SettleParams } | { "method": "notifications", "params": SettleParams } | { "method": "fileChooser", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "waitLog", "params": WaitLogParams } | { "method": "shutdown", "params": Empty });
 
 export type Screenshot = { width: number, height: number, settle: Settlement, };
 
@@ -147,6 +155,7 @@ export type Methods = {
   cursor: {params: Empty; result: Cursor};
   windows: {params: SettleParams; result: Windows};
   notifications: {params: SettleParams; result: Notifications};
+  fileChooser: {params: SettleParams; result: FileChooserState};
   close: {params: CloseParams; result: Exited};
   logs: {params: LogsParams; result: LogText};
   waitLog: {params: WaitLogParams; result: LogFound};

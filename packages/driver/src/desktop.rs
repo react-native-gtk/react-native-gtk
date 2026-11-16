@@ -3,8 +3,9 @@
 //! apps' `XDG_RUNTIME_DIR`, where each launch's compositor listens; GNOME's
 //! two fonts and its emoji alone, of the system's (fonts.conf); GTK's
 //! Vulkan renderer on Mesa's software driver;
-//! settings from GTK's settings file alone, with no portal, `GSettings` or
-//! accessibility bus, but a launch's own; and a home for each launch. It
+//! settings from GTK's settings file alone, with no `GSettings`, and no
+//! portal or accessibility bus but a launch's own; and a home for each
+//! launch. It
 //! goes when the driver does.
 
 use std::ffi::OsString;
@@ -54,8 +55,9 @@ impl Desktop {
     }
 }
 
-/// The environment launch `number` runs its app with, with `settings`:
-/// a home and a configuration of its own, made now, in `dir`.
+/// The environment a launch runs its app with, with `settings`: a home and
+/// a configuration of its own, made now, in `dir`, and GTK's portals with
+/// `portal`, the driver's.
 ///
 /// # Errors
 ///
@@ -63,6 +65,7 @@ impl Desktop {
 pub fn environment(
     dir: &Path,
     settings: &Settings,
+    portal: bool,
 ) -> Result<Vec<(&'static str, OsString)>, String> {
     let home = dir.join("home");
     let config = dir.join("config");
@@ -84,10 +87,10 @@ pub fn environment(
         ("GSK_RENDERER", "vulkan".into()),
         ("VK_LOADER_DRIVERS_SELECT", "lvp_icd.*".into()),
         ("GDK_DISABLE", "gl".into()),
-        // Settings from settings.ini alone: no portal or GSettings, and
-        // no accessibility bus, but for a launch with its own.
+        // Settings from settings.ini alone: no GSettings, and no portal or
+        // accessibility bus, but for a launch with its own. GTK uses what
+        // the driver's portal has, which has no settings.
         ("GSETTINGS_BACKEND", "memory".into()),
-        ("GDK_DEBUG", "no-portals".into()),
         ("GTK_A11Y", "none".into()),
         // libadwaita takes the color scheme from its portal or its
         // GSettings, not from GTK's settings, unless this says it.
@@ -96,6 +99,9 @@ pub fn environment(
             if dark { "prefer-dark" } else { "default" }.into(),
         ),
     ];
+    if !portal {
+        env.push(("GDK_DEBUG", "no-portals".into()));
+    }
     if let Some(languages) = &settings.languages {
         env.push(("LANGUAGE", languages.into()));
     }

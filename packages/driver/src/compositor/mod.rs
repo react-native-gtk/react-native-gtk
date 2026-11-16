@@ -48,6 +48,7 @@ use smithay::wayland::shell::xdg::XdgShellState;
 use smithay::wayland::shm::{ShmHandler, ShmState};
 use smithay::wayland::single_pixel_buffer::SinglePixelBufferState;
 use smithay::wayland::viewporter::ViewporterState;
+use smithay::wayland::xdg_foreign::{XdgForeignHandler, XdgForeignState};
 
 pub use capture::{Area, CaptureError, Image, capture};
 pub use frames::{FrameClock, REFRESH_PERIOD};
@@ -111,6 +112,9 @@ pub struct Compositor {
     _commit_timing_manager_state: CommitTimingManagerState,
     _single_pixel_buffer_state: SinglePixelBufferState,
     _cursor_shape_manager_state: CursorShapeManagerState,
+    /// What lets the desktop's portal show a dialog over the app's window,
+    /// as GTK exports the window's handle before it asks the portal.
+    xdg_foreign_state: XdgForeignState,
 }
 
 impl Compositor {
@@ -173,6 +177,7 @@ impl Compositor {
             _commit_timing_manager_state: CommitTimingManagerState::new::<Self>(dh),
             _single_pixel_buffer_state: SinglePixelBufferState::new::<Self>(dh),
             _cursor_shape_manager_state: CursorShapeManagerState::new::<Self>(dh),
+            xdg_foreign_state: XdgForeignState::new::<Self>(dh),
             output,
             display_handle,
         })
@@ -315,6 +320,12 @@ impl WaylandDndGrabHandler for Compositor {
 }
 
 impl OutputHandler for Compositor {}
+
+impl XdgForeignHandler for Compositor {
+    fn xdg_foreign_state(&mut self) -> &mut XdgForeignState {
+        &mut self.xdg_foreign_state
+    }
+}
 
 impl smithay::wayland::pointer_constraints::PointerConstraintsHandler for Compositor {}
 

@@ -31,8 +31,8 @@ export const TEXT_SCENARIOS = [
       '': ['screenshot', 'tree'],
       'drag-gtk': [...SELECT_ACROSS, 'screenshot', 'tree'],
       // A double click selects a word, and a triple click all of it.
-      word: [...click(90, 32), ...click(90, 32), 'screenshot', 'tree'],
-      all: [...click(90, 32), ...click(90, 32), ...click(90, 32)],
+      word: [...click(90, 32, 2), 'screenshot', 'tree'],
+      all: click(90, 32, 3),
       // A click leaves a caret, which Shift and the arrows extend.
       keys: [
         ...click(60, 32),

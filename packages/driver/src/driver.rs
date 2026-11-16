@@ -11,6 +11,7 @@
 //! what it waits for, while the others go on.
 
 use std::collections::VecDeque;
+use std::fmt::Write as _;
 use std::path::Path;
 use std::time::Duration;
 
@@ -28,11 +29,11 @@ use crate::gestures::{self, Timed};
 use crate::launch::Launch;
 use crate::log::Log;
 use crate::protocol::{
-    self, ActParams, Action, Call, CloseParams, Cursor, Empty, ErrorCode, Exited, Hello,
-    LaunchParams, Launched, LogFound, LogText, LogsParams, NotificationInfo, Notifications,
-    ReplySink, Request, Responder, Screenshot, ScreenshotArea, ScreenshotParams, SettleParams,
-    Settlement, Tree, TreeFormat, TreeParams, WaitLogParams, WindowGeometry, WindowId, WindowInfo,
-    Windows,
+    self, ActParams, Action, Call, CloseParams, Cursor, Empty, ErrorCode, Exited, FileChooserInfo,
+    FileChooserState, Hello, LaunchParams, Launched, LogFound, LogText, LogsParams,
+    NotificationInfo, Notifications, ReplySink, Request, Responder, Screenshot, ScreenshotArea,
+    ScreenshotParams, SettleParams, Settlement, Tree, TreeFormat, TreeParams, WaitLogParams,
+    WindowGeometry, WindowId, WindowInfo, Windows,
 };
 use crate::settle::Settling;
 
@@ -88,6 +89,7 @@ enum Ordered {
     Tree(TreeParams, Responder<Tree>),
     Windows(SettleParams, Responder<Windows>),
     Notifications(SettleParams, Responder<Notifications>),
+    FileChooser(SettleParams, Responder<FileChooserState>),
     Cursor(Responder<Cursor>),
     Close(CloseParams, Responder<Exited>),
 }
@@ -118,9 +120,20 @@ enum Waiting {
     /// The portal to read the notifications, for `notifications`, which the
     /// app had settled for.
     Notifications(Settlement, Responder<Notifications>),
-    /// The portal to press a notification, for the `act` first, once the
-    /// app has answered.
-    Press,
+    /// The portal to read the file dialog, for `fileChooser`, which the app
+    /// had settled for.
+    FileChooser(Settlement, Responder<FileChooserState>),
+    /// The portal to press a notification or answer a file dialog, for the
+    /// `act` first, once the app has the answer.
+    Portal,
+}
+
+/// What the portal answered with.
+pub enum PortalAnswer {
+    Notifications(Vec<NotificationInfo>),
+    FileChooser(Option<FileChooserInfo>),
+    /// It did what an action asked.
+    Done,
 }
 
 impl Driver {
@@ -211,6 +224,9 @@ impl Driver {
                 Ordered::Notifications(_, reply) => {
                     self.notifications_now(settled.expect("a read settles first"), reply);
                 }
+                Ordered::FileChooser(_, reply) => {
+                    self.file_chooser_now(settled.expect("a read settles first"), reply);
+                }
                 Ordered::Cursor(reply) => self.cursor_now(reply),
                 Ordered::Close(params, reply) => self.close_now(&params, reply),
             }
@@ -265,7 +281,30 @@ impl Driver {
                     if !portal.press(id, button) {
                         return Err((ErrorCode::Portal, portal_gone(launch)));
                     }
-                    self.waiting = Some(Waiting::Press);
+                    self.waiting = Some(Waiting::Portal);
+                    return Ok(false);
+                }
+                Step::Action(action @ (Action::ChooseFiles { .. } | Action::CancelFileChooser)) => {
+                    let Some(portal) = &launch.portal else {
+                        return Err((
+                            ErrorCode::Portal,
+                            "the app was launched without `portal`".to_owned(),
+                        ));
+                    };
+                    let uris = match action {
+                        Action::ChooseFiles { paths } => Some(
+                            paths
+                                .iter()
+                                .map(|path| file_uri(&launch.home(), path))
+                                .collect::<Result<Vec<_>, _>>()
+                                .map_err(|why| (ErrorCode::InvalidAction, why))?,
+                        ),
+                        _ => None,
+                    };
+                    if !portal.answer_file_chooser(launch.app.pid(), uris) {
+                        return Err((ErrorCode::Portal, portal_gone(launch)));
+                    }
+                    self.waiting = Some(Waiting::Portal);
                     return Ok(false);
                 }
                 Step::Action(action) => {
@@ -367,7 +406,10 @@ impl Driver {
             Some(Waiting::Notifications(_, reply)) => {
                 reply.fail(ErrorCode::NotRunning, "the app has exited");
             }
-            Some(Waiting::Settle | Waiting::Press) | None => {}
+            Some(Waiting::FileChooser(_, reply)) => {
+                reply.fail(ErrorCode::NotRunning, "the app has exited");
+            }
+            Some(Waiting::Settle | Waiting::Portal) | None => {}
         }
         self.cancel_settle();
         self.settled = None;
@@ -542,22 +584,58 @@ impl Driver {
         self.waiting = Some(Waiting::Notifications(settle, reply));
     }
 
+    /// Asks the portal for the file dialog, which `on_portal_answer`
+    /// answers with.
+    fn file_chooser_now(&mut self, settle: Settlement, reply: Responder<FileChooserState>) {
+        let Some(launch) = &self.launch else {
+            reply.fail(ErrorCode::NotRunning, "no app runs");
+            return;
+        };
+        let Some(portal) = &launch.portal else {
+            reply.fail(ErrorCode::Portal, "the app was launched without `portal`");
+            return;
+        };
+        if !portal.read_file_chooser(launch.app.pid()) {
+            reply.fail(ErrorCode::Portal, portal_gone(launch));
+            return;
+        }
+        self.waiting = Some(Waiting::FileChooser(settle, reply));
+    }
+
     /// Answers the request that waited for the portal, with what it read,
-    /// or goes on with the `act` that pressed a notification, and with the
-    /// requests after it.
-    pub(crate) fn on_portal_answer(
-        &mut self,
-        answer: Result<Option<Vec<NotificationInfo>>, String>,
-    ) {
+    /// or goes on with the `act` that pressed a notification or answered a
+    /// file dialog, and with the requests after it.
+    pub(crate) fn on_portal_answer(&mut self, answer: Result<PortalAnswer, String>) {
         match self.waiting.take() {
             Some(Waiting::Notifications(settle, reply)) => match answer {
-                Ok(notifications) => reply.ok(&Notifications {
-                    notifications: notifications.unwrap_or_default(),
-                    settle,
-                }),
+                Ok(PortalAnswer::Notifications(notifications)) => {
+                    reply.ok(&Notifications {
+                        notifications,
+                        settle,
+                    });
+                }
+                Ok(_) => reply.fail(ErrorCode::Portal, "the portal answered something else"),
                 Err(why) => reply.fail(ErrorCode::Portal, why),
             },
-            Some(Waiting::Press) => {
+            Some(Waiting::FileChooser(settle, reply)) => match answer {
+                Ok(PortalAnswer::FileChooser(mut dialog)) => {
+                    // The directory it starts in, in the app's home as
+                    // `chooseFiles` takes it, as the home is the launch's.
+                    if let (Some(dialog), Some(launch)) = (&mut dialog, &self.launch) {
+                        let home = launch.home();
+                        let in_home = dialog.current_folder.as_deref().and_then(|folder| {
+                            std::path::Path::new(folder).strip_prefix(&home).ok()
+                        });
+                        if let Some(relative) = in_home {
+                            dialog.current_folder = Some(format!("~/{}", relative.display()));
+                        }
+                    }
+                    reply.ok(&FileChooserState { dialog, settle });
+                }
+                Ok(_) => reply.fail(ErrorCode::Portal, "the portal answered something else"),
+                Err(why) => reply.fail(ErrorCode::Portal, why),
+            },
+            Some(Waiting::Portal) => {
                 if let Err(why) = answer
                     && let Some(Ordered::Act { reply, .. }) = self.queue.pop_front()
                 {
@@ -678,6 +756,29 @@ fn geometry(compositor: &Compositor, window: &Window) -> WindowGeometry {
     }
 }
 
+/// The `file://` URI of a path a person chooses: an absolute one, or one in
+/// the app's `home`, `~/notes.txt`.
+fn file_uri(home: &std::path::Path, path: &str) -> Result<String, String> {
+    let path = match path.strip_prefix("~/") {
+        Some(relative) => home.join(relative),
+        None if path.starts_with('/') => std::path::PathBuf::from(path),
+        None => {
+            return Err(format!(
+                "\"{path}\" is neither absolute nor in the app's home, as ~/{path}"
+            ));
+        }
+    };
+    let mut uri = "file://".to_owned();
+    for byte in path.as_os_str().as_encoded_bytes() {
+        if byte.is_ascii_alphanumeric() || b"/-._~".contains(byte) {
+            uri.push(char::from(*byte));
+        } else {
+            let _ = write!(uri, "%{byte:02X}");
+        }
+    }
+    Ok(uri)
+}
+
 /// Why the portal can't answer, as it has gone.
 fn portal_gone(launch: &Launch) -> String {
     launch
@@ -712,7 +813,8 @@ impl Ordered {
         match self {
             Ordered::Settle(params, _)
             | Ordered::Windows(params, _)
-            | Ordered::Notifications(params, _) => params.timeout_ms,
+            | Ordered::Notifications(params, _)
+            | Ordered::FileChooser(params, _) => params.timeout_ms,
             Ordered::Screenshot(params, _) => params.timeout_ms,
             Ordered::Tree(params, _) => params.timeout_ms,
             Ordered::Act { .. } | Ordered::Cursor(_) | Ordered::Close(..) => None,
@@ -727,6 +829,7 @@ impl Ordered {
             Ordered::Tree(_, reply) => reply.fail(code, message),
             Ordered::Windows(_, reply) => reply.fail(code, message),
             Ordered::Notifications(_, reply) => reply.fail(code, message),
+            Ordered::FileChooser(_, reply) => reply.fail(code, message),
             Ordered::Cursor(reply) => reply.fail(code, message),
             Ordered::Close(_, reply) => reply.fail(code, message),
         }
@@ -752,6 +855,9 @@ impl Driver {
             }
             Call::Notifications(params) => {
                 self.enqueue(Ordered::Notifications(params, Responder::new(id, sink)));
+            }
+            Call::FileChooser(params) => {
+                self.enqueue(Ordered::FileChooser(params, Responder::new(id, sink)));
             }
             Call::Cursor(_) => self.enqueue(Ordered::Cursor(Responder::new(id, sink))),
             Call::Close(params) => self.enqueue(Ordered::Close(params, Responder::new(id, sink))),

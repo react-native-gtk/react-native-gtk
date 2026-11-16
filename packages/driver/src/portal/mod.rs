@@ -1,14 +1,18 @@
 //! The desktop's portal: `org.freedesktop.portal.Desktop` on a launch's
 //! session bus (bus.rs), as xdg-desktop-portal is on a desktop's, answered by
 //! the driver on a thread of its own, with an interface per file: the
-//! Notification portal (notification.rs). What the driver asks of it, to read
-//! what the app shows or to press it, comes back to the event loop as events.
+//! Notification portal (notification.rs), the `FileChooser` portal
+//! (`file_chooser.rs`), and what GTK asks of every portal (desktop.rs). What
+//! the driver asks of it, to read what the app shows or to answer it, comes
+//! back to the event loop as events.
 //!
 //! The interfaces handle calls one at a time, in the order they come, so a
 //! read is exact: it pings the app's connections, whose answers come after
 //! what the app sent before, then calls the portal itself, whose call comes
 //! after those, and reads once that is handled.
 
+mod desktop;
+mod file_chooser;
 mod notification;
 
 use std::collections::HashMap;
@@ -21,8 +25,10 @@ use futures_channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 use futures_util::StreamExt;
 use zbus::wire::Variant;
 use zbus::{Connection, OwnedVariant, interface};
+use zbus::{ObjectPath, OwnedObjectPath};
 
-use crate::protocol::NotificationInfo;
+use crate::protocol::{FileChooserInfo, NotificationInfo};
+use file_chooser::{Dialogs, FileChooser};
 use notification::{List, Notification, bus_call};
 
 /// Where the portal's interfaces are.
@@ -32,6 +38,8 @@ const BARRIER_PATH: &str = "/org/rngtk/Driver/Portal";
 const BARRIER_INTERFACE: &str = "org.rngtk.Driver.Portal";
 /// How long the app may take to answer, as an action's handler runs.
 const CALL_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long the app may take to open a file dialog an action answers.
+const DIALOG_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// The errors the portal answers with, as xdg-desktop-portal's.
 #[derive(Debug, zbus::DBusError)]
@@ -41,6 +49,7 @@ pub enum PortalError {
     ZBus(zbus::Error),
     InvalidArgument(String),
     NotAllowed(String),
+    NotFound(String),
 }
 
 /// What the portal's thread has to say.
@@ -52,6 +61,10 @@ pub enum Event {
     /// A notification pressed, once the app has answered, or why it couldn't
     /// be.
     Pressed(Result<(), String>),
+    /// The file dialog open, the latest the app opened, if any, as asked for.
+    FileChooser(Option<FileChooserInfo>),
+    /// The file dialog answered, or why it couldn't be.
+    Answered(Result<(), String>),
 }
 
 enum Request {
@@ -59,6 +72,10 @@ enum Request {
     Read { pid: u32 },
     /// Presses a notification, or its button.
     Press { id: String, button: Option<String> },
+    /// Reads the file dialog the app process `pid` started has open.
+    ReadFileChooser { pid: u32 },
+    /// Answers that dialog with the files at `uris`, or cancels it without.
+    Answer { pid: u32, uris: Option<Vec<String>> },
 }
 
 /// The portal on a launch's session bus, and the thread that answers it.
@@ -83,11 +100,11 @@ impl Portal {
             .name("portal".to_owned())
             .spawn(move || {
                 zbus::block_on(async {
-                    let list = List::default();
-                    match connect(&address, &list).await {
+                    let state = State::default();
+                    match connect(&address, &state).await {
                         Ok(connection) => {
                             let _ = connected.send(Ok(()));
-                            if let Err(error) = serve(&connection, &list, requested, &events).await
+                            if let Err(error) = serve(&connection, &state, requested, &events).await
                             {
                                 let _ = events.send(Event::Failed(error));
                             }
@@ -119,14 +136,55 @@ impl Portal {
             .unbounded_send(Request::Press { id, button })
             .is_ok()
     }
+
+    /// Asks for the file dialog the app process `pid` started has open,
+    /// which comes as `Event::FileChooser`. Returns false if the thread has
+    /// ended.
+    pub fn read_file_chooser(&self, pid: u32) -> bool {
+        self.requests
+            .unbounded_send(Request::ReadFileChooser { pid })
+            .is_ok()
+    }
+
+    /// Answers that dialog with the files at `uris`, or cancels it without,
+    /// which comes as `Event::Answered`. Returns false if the thread has
+    /// ended.
+    pub fn answer_file_chooser(&self, pid: u32, uris: Option<Vec<String>>) -> bool {
+        self.requests
+            .unbounded_send(Request::Answer { pid, uris })
+            .is_ok()
+    }
+}
+
+/// What the portal's interfaces keep: the notifications shown, and the
+/// dialogs open.
+#[derive(Clone, Default)]
+struct State {
+    list: List,
+    dialogs: Dialogs,
 }
 
 /// Connects to the bus at `address`, answering the portal's interfaces with
-/// `list`, under the portal's name.
-async fn connect(address: &str, list: &List) -> Result<Connection, String> {
+/// `state`, under the portal's name.
+async fn connect(address: &str, state: &State) -> Result<Connection, String> {
     zbus::connection::Builder::address(address)
         .method_timeout(CALL_TIMEOUT)
-        .serve_at(PATH, Notification { list: list.clone() })
+        .serve_at(
+            PATH,
+            Notification {
+                list: state.list.clone(),
+            },
+        )
+        .serve_at(
+            PATH,
+            FileChooser {
+                dialogs: state.dialogs.clone(),
+            },
+        )
+        .serve_at(PATH, desktop::Settings)
+        .serve_at(PATH, desktop::Inhibit)
+        .serve_at(PATH, desktop::OpenUri)
+        .serve_at(PATH, desktop::Registry)
         .serve_at(BARRIER_PATH, Barrier)
         .name("org.freedesktop.portal.Desktop")
         .build()
@@ -147,20 +205,41 @@ impl Barrier {
 /// Answers the driver's requests, one at a time, until the launch ends.
 async fn serve(
     connection: &Connection,
-    list: &List,
+    state: &State,
     mut requests: UnboundedReceiver<Request>,
     events: &Sender<Event>,
 ) -> Result<(), String> {
+    let failed = |error: zbus::Error| format!("the desktop's portal failed: {error}");
     while let Some(request) = requests.next().await {
         let event = match request {
             Request::Read { pid } => {
-                handle_pending(connection, pid)
-                    .await
-                    .map_err(|error| format!("the desktop's portal failed: {error}"))?;
-                Event::Notifications(list.infos())
+                handle_pending(connection, pid).await.map_err(failed)?;
+                Event::Notifications(state.list.infos())
             }
             Request::Press { id, button } => {
-                Event::Pressed(press(connection, list, &id, button).await)
+                Event::Pressed(press(connection, &state.list, &id, button).await)
+            }
+            Request::ReadFileChooser { pid } => {
+                handle_pending(connection, pid).await.map_err(failed)?;
+                Event::FileChooser(
+                    state
+                        .dialogs
+                        .lock()
+                        .open
+                        .last()
+                        .map(|open| open.info.clone()),
+                )
+            }
+            Request::Answer { pid, uris } => {
+                handle_pending(connection, pid).await.map_err(failed)?;
+                Event::Answered(if state.dialogs.wait_open(DIALOG_TIMEOUT).await {
+                    file_chooser::answer(connection, &state.dialogs, uris).await
+                } else {
+                    Err(format!(
+                        "the app opened no file dialog in {} seconds",
+                        DIALOG_TIMEOUT.as_secs()
+                    ))
+                })
             }
         };
         if events.send(event).is_err() {
@@ -305,6 +384,17 @@ async fn press(
     }
 }
 
+/// The path of the Request a call from `sender` with `token` answers on, as
+/// the portal's documentation makes it.
+fn handle_path(sender: &str, token: &str) -> Result<OwnedObjectPath, String> {
+    let sender = sender.trim_start_matches(':').replace('.', "_");
+    ObjectPath::try_from(format!(
+        "/org/freedesktop/portal/desktop/request/{sender}/{token}"
+    ))
+    .map(OwnedObjectPath::from)
+    .map_err(|_| format!("\"{token}\" is no handle_token: it is letters, digits and _"))
+}
+
 /// The object path a `GApplication` with the ID `app_id` exports itself at.
 fn application_path(app_id: &str) -> String {
     format!("/{}", app_id.replace('.', "/").replace('-', "_"))
@@ -369,7 +459,7 @@ mod tests {
             let dir =
                 std::env::temp_dir().join(format!("rngtk-portal-{name}-{}", std::process::id()));
             std::fs::create_dir_all(&dir).unwrap();
-            let bus = Bus::session(&dir).unwrap();
+            let bus = Bus::session(&dir, true).unwrap();
             let (sender, events) = channel();
             let portal = Portal::start(bus.address(), sender).unwrap();
             let activated = std::sync::Arc::default();
@@ -422,6 +512,40 @@ mod tests {
             );
             match self.events.recv().unwrap() {
                 Event::Pressed(pressed) => pressed,
+                _ => panic!("the portal answered something else"),
+            }
+        }
+    }
+
+    impl Desktop {
+        /// Opens a file dialog, as GTK does, and returns its Request's
+        /// path, which the answer's signal comes on.
+        fn open_file(&self, title: &str, options: &HashMap<&str, Variant<'_>>) -> OwnedObjectPath {
+            zbus::block_on(self.app.call_method(
+                Some("org.freedesktop.portal.Desktop"),
+                PATH,
+                Some("org.freedesktop.portal.FileChooser"),
+                "OpenFile",
+                &("", title, options),
+            ))
+            .unwrap()
+            .body()
+            .deserialize()
+            .unwrap()
+        }
+
+        fn read_file_chooser(&self) -> Option<FileChooserInfo> {
+            assert!(self.portal.read_file_chooser(std::process::id()));
+            match self.events.recv().unwrap() {
+                Event::FileChooser(dialog) => dialog,
+                _ => panic!("the portal answered something else"),
+            }
+        }
+
+        fn answer(&self, uris: Option<Vec<String>>) -> Result<(), String> {
+            assert!(self.portal.answer_file_chooser(std::process::id(), uris));
+            match self.events.recv().unwrap() {
+                Event::Answered(answered) => answered,
                 _ => panic!("the portal answered something else"),
             }
         }
@@ -534,5 +658,85 @@ mod tests {
         // would wait for.
         drop(stranger);
         assert_eq!(desktop.read(), []);
+    }
+
+    #[test]
+    fn a_file_dialog_is_read_and_answered_on_its_request() {
+        let desktop = Desktop::new("file-chooser");
+        let mut options = HashMap::new();
+        options.insert("handle_token", Variant::from("gtk1"));
+        options.insert("multiple", Variant::from(true));
+        let handle = desktop.open_file("Open Notes", &options);
+        let rule = zbus::MatchRule::builder()
+            .msg_type(zbus::message::Type::Signal)
+            .path(handle.clone())
+            .member("Response")
+            .build()
+            .unwrap();
+        let mut responses = zbus::block_on(zbus::MessageStream::for_match_rule(
+            rule,
+            &desktop.app,
+            None,
+        ))
+        .unwrap();
+        let dialog = desktop.read_file_chooser().unwrap();
+        assert_eq!(dialog.title, "Open Notes");
+        assert!(dialog.multiple);
+        desktop
+            .answer(Some(vec!["file:///a".to_owned(), "file:///b".to_owned()]))
+            .unwrap();
+        let response = zbus::block_on(responses.next()).unwrap().unwrap();
+        let (code, results): (u32, HashMap<String, OwnedVariant>) =
+            response.body().deserialize().unwrap();
+        assert_eq!(code, 0);
+        assert_eq!(
+            Vec::<String>::try_from(results["uris"].clone()).unwrap(),
+            ["file:///a", "file:///b"]
+        );
+        assert_eq!(desktop.read_file_chooser(), None);
+        assert_eq!(
+            desktop.answer(None).unwrap_err(),
+            "the app opened no file dialog in 5 seconds"
+        );
+    }
+
+    #[test]
+    fn gtk_finds_a_portal_with_no_settings() {
+        let desktop = Desktop::new("settings");
+        let all: HashMap<String, HashMap<String, OwnedVariant>> =
+            zbus::block_on(desktop.app.call_method(
+                Some("org.freedesktop.portal.Desktop"),
+                PATH,
+                Some("org.freedesktop.portal.Settings"),
+                "ReadAll",
+                &(vec!["org.gnome.*"],),
+            ))
+            .unwrap()
+            .body()
+            .deserialize()
+            .unwrap();
+        assert!(all.is_empty());
+        // GTK uses each portal that says its version, as `version`.
+        for interface in [
+            "org.freedesktop.portal.FileChooser",
+            "org.freedesktop.portal.Inhibit",
+            "org.freedesktop.portal.Notification",
+            "org.freedesktop.portal.OpenURI",
+            "org.freedesktop.portal.Settings",
+            "org.freedesktop.host.portal.Registry",
+        ] {
+            let version: OwnedVariant = zbus::block_on(desktop.app.call_method(
+                Some("org.freedesktop.portal.Desktop"),
+                PATH,
+                Some("org.freedesktop.DBus.Properties"),
+                "Get",
+                &(interface, "version"),
+            ))
+            .unwrap()
+            .body()
+            .deserialize()
+            .unwrap();
+            assert!(u32::try_from(version).unwrap() > 0, "{interface}");
+        }
     }
 }

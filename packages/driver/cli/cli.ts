@@ -19,6 +19,7 @@ import {setTimeout as pause} from 'node:timers/promises';
 import {Argument, Command, CommanderError, InvalidArgumentError, Option} from 'commander';
 
 import type {Action, Settlement} from '../protocol.ts';
+import {fileChooserText} from './file-chooser.ts';
 import {notificationsText} from './notifications.ts';
 import {driverExecutable} from './executable.ts';
 import {Driver, DriverError} from './client.ts';
@@ -337,6 +338,30 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
     .action((id: string, button?: string) =>
       act({type: 'notification', id, ...(button != null ? {button} : {})}),
     );
+  program
+    .command('file-chooser')
+    .description(
+      'Prints the file dialog the app opened, as the desktop shows it: its title, filters, ' +
+        'and whether it opens files, a directory or several, or saves one',
+    )
+    .action(() =>
+      use(async connection => {
+        const {dialog, settle} = await connection.request('fileChooser', {});
+        reportErrors(settle);
+        print(fileChooserText(dialog));
+      }),
+    );
+  program
+    .command('choose-files')
+    .description(
+      'Chooses files in the file dialog the app opened, and presses its button, as a person does',
+    )
+    .argument('<paths...>', "absolute paths, or paths in the app's home, as ~/notes.txt")
+    .action((paths: string[]) => act({type: 'chooseFiles', paths}));
+  program
+    .command('cancel-file-chooser')
+    .description('Cancels the file dialog the app opened')
+    .action(() => act({type: 'cancelFileChooser'}));
   point(program.command('click'))
     .description('Clicks with the primary button')
     .action((x: number, y: number) => act({type: 'click', x, y}));

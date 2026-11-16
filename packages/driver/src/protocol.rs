@@ -140,9 +140,13 @@ pub struct Empty {}
 /// Unless `portal` is false, the desktop's portal runs on the app's session
 /// bus, as `org.freedesktop.portal.Desktop`, with the portals the driver has:
 /// Notification, whose notifications `notifications` reads and the
-/// `notification` action presses. It knows the app by the name the app's
-/// connection owns on the bus, as a `GApplication` owns its ID: an app that
-/// owns none can't send notifications.
+/// `notification` action presses, and `FileChooser`, whose dialog
+/// `fileChooser` reads and the `chooseFiles` and `cancelFileChooser` actions
+/// answer; with no settings, which GTK's settings file has. It knows the app
+/// by the name the app's connection owns on the bus, as a `GApplication`
+/// owns its ID: an app that owns none can't send notifications. GTK uses the
+/// portals it has, as on a desktop, for what it would use them for in a
+/// sandbox: its file dialogs, for one.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
@@ -510,6 +514,16 @@ pub enum Action {
     /// other with the portal's `ActionInvoked`; one with no default action
     /// activates the app. Done once the app has answered.
     Notification { id: String, button: Option<String> },
+    /// Chooses files in the file dialog the app opened last, as a person
+    /// does, and presses its button: their absolute paths, or paths in the
+    /// app's home, `~/Documents/notes.txt`. A directory, for a dialog that
+    /// chooses one, and a single file, unless it takes several. Waits up to
+    /// 5 seconds for the app to open one, as a person waits for it to show.
+    /// Done once the app has the answer.
+    ChooseFiles { paths: Vec<String> },
+    /// Cancels the file dialog the app opened last, once it has one open, as
+    /// `chooseFiles` does.
+    CancelFileChooser,
 }
 
 /// A mouse button: `back` and `forward` are the side buttons that browse
@@ -541,6 +555,54 @@ pub struct Cursor {
 pub struct Notifications {
     pub notifications: Vec<NotificationInfo>,
     pub settle: Settlement,
+}
+
+/// The file dialog the app opened last, which it hasn't closed and no one
+/// answered, if any, and whether the app had settled when it was read.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct FileChooserState {
+    pub dialog: Option<FileChooserInfo>,
+    pub settle: Settlement,
+}
+
+/// A file dialog, as the app asked the portal for it: whether it opens files
+/// or saves one, its title, its button's label, if the app gave one, whether
+/// it takes several files, and a directory rather than files, its filters
+/// and the one it starts with, by name, the directory it starts in, as
+/// `~/Documents` in the app's home, and the name it suggests for the file
+/// saved.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct FileChooserInfo {
+    pub kind: FileChooserKind,
+    pub title: String,
+    pub accept_label: Option<String>,
+    pub multiple: bool,
+    pub directory: bool,
+    pub filters: Vec<FileFilter>,
+    pub current_filter: Option<String>,
+    pub current_folder: Option<String>,
+    pub current_name: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum FileChooserKind {
+    Open,
+    Save,
+}
+
+/// A file dialog's filter: its name, and the files it shows, each a MIME
+/// type, `image/*`, or a glob, `*.md`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct FileFilter {
+    pub name: String,
+    pub patterns: Vec<String>,
 }
 
 /// A notification, as the app gave it to the portal: its id, the app's own,
@@ -781,6 +843,9 @@ methods! {
     /// The notifications the app shows, once it has settled, through the
     /// desktop's portal.
     "notifications" notifications => Notifications(SettleParams) -> Notifications;
+    /// The file dialog the app shows, once it has settled, through the
+    /// desktop's portal.
+    "fileChooser" file_chooser => FileChooser(SettleParams) -> FileChooserState;
     /// Closes the app's windows, as a person does, and replies once it has
     /// exited.
     "close" close => Close(CloseParams) -> Exited;

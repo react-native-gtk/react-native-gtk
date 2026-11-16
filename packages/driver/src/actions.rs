@@ -97,7 +97,11 @@ pub fn perform(
             let target = compositor.window_or_main(window).map_err(no_window)?;
             Compositor::resize_window(target, (*width, *height).into()).map_err(invalid)?;
         }
-        Action::Wait { .. } | Action::FocusMoved | Action::Notification { .. } => {
+        Action::Wait { .. }
+        | Action::FocusMoved
+        | Action::Notification { .. }
+        | Action::ChooseFiles { .. }
+        | Action::CancelFileChooser => {
             unreachable!("the driver waits itself")
         }
         Action::Click { .. }

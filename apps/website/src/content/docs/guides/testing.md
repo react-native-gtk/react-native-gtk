@@ -189,7 +189,9 @@ screen; a dialog shows over the window, in the same coordinates. `scroll` then t
 `down`, `left` or `right`; `key` takes keysyms' names, with modifiers (`Control+a`); `tree --json`
 prints the tree as data, each object with a ref; `windows` lists the app's windows;
 `notifications` lists the notifications it shows, and `press-notification <id> [button]` presses
-one, or its button with that label, as a person does on the desktop;
+one, or its button with that label, as a person does on the desktop; `file-chooser` shows the
+file dialog the app opened, and `choose-files <path…>` chooses files in it, absolute or in the
+app's home (`~/notes.txt`), or `cancel-file-chooser` cancels it;
 `start --color-scheme=dark` runs the desktop dark. `pnpm drive help` lists them. Each command
 prints the errors the app logged since the last.
 
@@ -216,7 +218,13 @@ reads it; the host says only when what the app committed shows, which only it kn
 driver also answers the desktop's portal on the app's session bus, with its Notification portal:
 it keeps the app's notifications as the desktop's list, which `notifications` reads, and pressing
 one activates its action as GNOME Shell does, through the app's `org.freedesktop.Application`.
-It knows the app by the name it owns on the bus, as a `GApplication` owns its ID. Only
+It knows the app by the name it owns on the bus, as a `GApplication` owns its ID. Its
+FileChooser portal keeps the file dialog the app opens, which a scenario reads with a
+`file-chooser` step into a reference, and answers with `chooseFiles` or `cancelFileChooser`. The
+bus lists the portal as a service it could start, as GTK uses a portal outside a sandbox only
+then, so GTK's file dialogs come to it, as they do in Flatpak. What else GTK asks of a portal it
+answers as a desktop with nothing more: its Settings portal has no settings, as GTK's settings
+file has them, and its OpenURI portal no other apps to open a URI with. Only
 development (Debug) builds have it, as Android and iOS keep their development tools to debug
 builds; a release build ignores it.
 

@@ -23,7 +23,7 @@ use crate::app::{App, AppCommand, AppEvent};
 use crate::bus::Bus;
 use crate::compositor::{self, Compositor, WindowMode};
 use crate::desktop;
-use crate::driver::Driver;
+use crate::driver::{Driver, PortalAnswer};
 use crate::keys::Keys;
 use crate::portal::{self, Portal};
 use crate::protocol::{self, ErrorCode, Exited, LaunchParams, Launched, Responder};
@@ -80,6 +80,13 @@ pub struct Launch {
     pub portal_failed: Option<String>,
     /// The app's session bus, which goes with the launch, after its portal.
     _session_bus: Bus,
+}
+
+impl Launch {
+    /// The app's home.
+    pub fn home(&self) -> PathBuf {
+        self.dir.join("home")
+    }
 }
 
 impl Driver {
@@ -171,13 +178,14 @@ impl Driver {
                 )
             })?;
         let settings = params.settings.clone().unwrap_or_default();
-        let mut env: Vec<(OsString, OsString)> = desktop::environment(dir, &settings)
+        let portal = params.portal != Some(false);
+        let mut env: Vec<(OsString, OsString)> = desktop::environment(dir, &settings, portal)
             .map_err(|error| (ErrorCode::Desktop, error))?
             .into_iter()
             .map(|(name, value)| (name.into(), value))
             .collect();
         let session_bus =
-            Bus::session(dir).map_err(|error| (ErrorCode::Desktop, error.to_string()))?;
+            Bus::session(dir, portal).map_err(|error| (ErrorCode::Desktop, error.to_string()))?;
         env.push((
             "DBUS_SESSION_BUS_ADDRESS".into(),
             session_bus.address().into(),
@@ -207,13 +215,13 @@ impl Driver {
         } else {
             None
         };
-        let portal = if params.portal == Some(false) {
-            None
-        } else {
+        let portal = if portal {
             let (events, portal_events) = channel::channel();
             let portal = Portal::start(session_bus.address(), events)
                 .map_err(|error| (ErrorCode::Portal, error))?;
             Some((portal, portal_events))
+        } else {
+            None
         };
         let (events, app_events) = channel::channel();
         let command = AppCommand {
@@ -247,9 +255,14 @@ impl Driver {
                 self.on_portal_answer(Err(why));
             }
             portal::Event::Notifications(notifications) => {
-                self.on_portal_answer(Ok(Some(notifications)));
+                self.on_portal_answer(Ok(PortalAnswer::Notifications(notifications)));
             }
-            portal::Event::Pressed(pressed) => self.on_portal_answer(pressed.map(|()| None)),
+            portal::Event::FileChooser(dialog) => {
+                self.on_portal_answer(Ok(PortalAnswer::FileChooser(dialog)));
+            }
+            portal::Event::Pressed(done) | portal::Event::Answered(done) => {
+                self.on_portal_answer(done.map(|()| PortalAnswer::Done));
+            }
         }
     }
 
