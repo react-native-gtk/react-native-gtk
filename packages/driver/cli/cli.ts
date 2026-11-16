@@ -19,8 +19,7 @@ import {setTimeout as pause} from 'node:timers/promises';
 import {Argument, Command, CommanderError, InvalidArgumentError, Option} from 'commander';
 
 import type {Action, Settlement} from '../protocol.ts';
-import {fileChooserText} from './file-chooser.ts';
-import {notificationsText} from './notifications.ts';
+import {desktopText} from './desktop.ts';
 import {driverExecutable} from './executable.ts';
 import {Driver, DriverError} from './client.ts';
 import {DEFAULT_SESSION, runningSessions, sessionDir, socketPath} from './session.ts';
@@ -315,16 +314,16 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
       }),
     );
   program
-    .command('notifications')
+    .command('desktop')
     .description(
-      'Prints the notifications the app shows on the desktop, with their ids, priorities, ' +
-        'buttons and actions',
+      'Prints what the app shows on the desktop: its notifications, with their ids, ' +
+        'priorities, buttons and actions, and the file dialog it opened',
     )
     .action(() =>
       use(async connection => {
-        const {notifications, settle} = await connection.request('notifications', {});
+        const {settle, ...shown} = await connection.request('desktop', {});
         reportErrors(settle);
-        print(notificationsText(notifications));
+        print(desktopText(shown) || 'The app shows nothing on the desktop.');
       }),
     );
   program
@@ -333,23 +332,10 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
       'Presses a notification the app shows, as a person does on the desktop: the ' +
         'notification itself, or its button with the label',
     )
-    .argument('<id>', "the notification's id, as notifications prints it")
+    .argument('<id>', "the notification's id, as desktop prints it")
     .argument('[button]', "the button's label, in quotes")
     .action((id: string, button?: string) =>
       act({type: 'notification', id, ...(button != null ? {button} : {})}),
-    );
-  program
-    .command('file-chooser')
-    .description(
-      'Prints the file dialog the app opened, as the desktop shows it: its title, filters, ' +
-        'and whether it opens files, a directory or several, or saves one',
-    )
-    .action(() =>
-      use(async connection => {
-        const {dialog, settle} = await connection.request('fileChooser', {});
-        reportErrors(settle);
-        print(fileChooserText(dialog));
-      }),
     );
   program
     .command('choose-files')

@@ -73,11 +73,11 @@ export const DESKTOP_SCENARIOS = [
     'Portals',
     {},
     {
-      '': ['screenshot', 'notifications'],
-      add: [...click(50, 40), 'screenshot', 'notifications'],
-      replace: [...click(50, 40), ...click(50, 132), ...click(50, 86), 'notifications'],
-      remove: [...click(50, 40), ...click(50, 132), ...click(50, 178), 'notifications'],
-      refused: [...click(50, 224), 'screenshot', 'notifications'],
+      '': ['screenshot', 'desktop'],
+      add: [...click(50, 40), 'screenshot', 'desktop'],
+      replace: [...click(50, 40), ...click(50, 132), ...click(50, 86), 'desktop'],
+      remove: [...click(50, 40), ...click(50, 132), ...click(50, 178), 'desktop'],
+      refused: [...click(50, 224), 'screenshot', 'desktop'],
       'no-portal': {portal: false, steps: [...click(50, 40), 'screenshot']},
       'default-button': click(50, 316),
       // What the user pressed: the notification itself, which the desktop
@@ -88,7 +88,7 @@ export const DESKTOP_SCENARIOS = [
         ...click(50, 362),
         ...pressNotification('chat-42'),
         'screenshot',
-        'notifications',
+        'desktop',
       ],
       'press-button': [
         ...click(50, 270),
@@ -113,7 +113,7 @@ export const DESKTOP_SCENARIOS = [
     {
       open: [
         ...click(50, 40),
-        'file-chooser',
+        'desktop',
         ...chooseFiles(`${DATA}/notes.txt`),
         'until File picker: Open:',
         'screenshot',
@@ -123,28 +123,28 @@ export const DESKTOP_SCENARIOS = [
       // when it is cancelled in the moment it opens.
       cancel: [
         ...click(50, 40),
-        'file-chooser file-picker-open',
+        'desktop file-picker-open',
         ...cancelFileChooser(),
         'until File picker: Open:',
         'screenshot',
       ],
       'open-many': [
         ...click(50, 86),
-        'file-chooser',
+        'desktop',
         ...chooseFiles(`${DATA}/notes.txt`, `${DATA}/todo.txt`),
         'until File picker: Open many:',
         'screenshot',
       ],
       'open-directory': [
         ...click(50, 132),
-        'file-chooser',
+        'desktop',
         ...chooseFiles(`${DATA}/projects`),
         'until File picker: Open directory:',
         'screenshot',
       ],
       save: [
         ...click(50, 178),
-        'file-chooser',
+        'desktop',
         ...chooseFiles(`${DATA}/report.md`),
         'until File picker: Save:',
         'screenshot',

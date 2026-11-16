@@ -71,5 +71,5 @@ still resolves, as the portal doesn't say.
 ## Testing
 
 [`drive-gtk`](/guides/flatpak/#driving-it) answers the Notification portal itself, on the app's
-own desktop: `notifications` lists what the app shows, and `press-notification` presses one, as
-a person does.
+own desktop: `desktop` lists the notifications the app shows, and `press-notification` presses
+one, as a person does.

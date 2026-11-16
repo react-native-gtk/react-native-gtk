@@ -1,4 +1,4 @@
-save "Save a File"
+file dialog: save "Save a File"
   button "_Save"
   filter "Markdown": *.md (current)
   name "report.md"

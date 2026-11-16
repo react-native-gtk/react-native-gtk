@@ -55,7 +55,8 @@ std::unique_ptr<Done> takeDone(gpointer data) {
 
 void onOpened(GObject* source, GAsyncResult* result, gpointer data) {
   GError* error = nullptr;
-  GFile* file = gtk_file_dialog_open_finish(GTK_FILE_DIALOG(source), result, &error);
+  GFile* file =
+      gtk_file_dialog_open_finish(GTK_FILE_DIALOG(source), result, &error);
   (*takeDone(data))(resultOf(nullptr, file, error));
 }
 
@@ -82,7 +83,8 @@ void onSelectedFolders(GObject* source, GAsyncResult* result, gpointer data) {
 
 void onSaved(GObject* source, GAsyncResult* result, gpointer data) {
   GError* error = nullptr;
-  GFile* file = gtk_file_dialog_save_finish(GTK_FILE_DIALOG(source), result, &error);
+  GFile* file =
+      gtk_file_dialog_save_finish(GTK_FILE_DIALOG(source), result, &error);
   (*takeDone(data))(resultOf(nullptr, file, error));
 }
 

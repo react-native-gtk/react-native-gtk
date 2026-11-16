@@ -8,12 +8,7 @@
 
 import fs from 'node:fs';
 
-import {
-  fileChooserText,
-  notificationsText,
-  type Action,
-  type Driver,
-} from '@react-native-gtk/driver';
+import {desktopText, type Action, type Driver} from '@react-native-gtk/driver';
 import type {Step} from './scenario.mts';
 
 // How long the app may take to log what `until` waits for.
@@ -32,7 +27,7 @@ const GESTURES = new Set<Action['type']>([
 
 // A checkpoint the steps took: its reference's name, and the file it saved.
 export type Checkpoint = {
-  kind: 'screenshot' | 'tree' | 'notifications' | 'file-chooser';
+  kind: 'screenshot' | 'tree' | 'desktop';
   name: string;
   file: string;
   // Whether an earlier checkpoint of the scenario has the name.
@@ -92,25 +87,16 @@ export async function runSteps(
           `the cursor under the pointer is ${name == null ? "over none of the app's surfaces" : `"${name}"`}, not "${argument}"`,
         );
       }
-    } else if (
-      kind === 'screenshot' ||
-      kind === 'tree' ||
-      kind === 'notifications' ||
-      kind === 'file-chooser'
-    ) {
+    } else if (kind === 'screenshot' || kind === 'tree' || kind === 'desktop') {
       const repeat = checkpoints.some(
         checkpoint => checkpoint.kind === kind && checkpoint.name === argument,
       );
       const file = checkpointFile(kind, argument, repeat);
       let settle;
-      if (kind === 'notifications') {
-        const read = await driver.request('notifications', {});
-        fs.writeFileSync(file, notificationsText(read.notifications));
-        settle = read.settle;
-      } else if (kind === 'file-chooser') {
-        const read = await driver.request('fileChooser', {});
-        fs.writeFileSync(file, fileChooserText(read.dialog));
-        settle = read.settle;
+      if (kind === 'desktop') {
+        const {settle: read, ...shown} = await driver.request('desktop', {});
+        fs.writeFileSync(file, desktopText(shown));
+        settle = read;
       } else {
         ({settle} =
           kind === 'screenshot'

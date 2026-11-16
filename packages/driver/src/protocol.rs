@@ -139,10 +139,9 @@ pub struct Empty {}
 ///
 /// Unless `portal` is false, the desktop's portal runs on the app's session
 /// bus, as `org.freedesktop.portal.Desktop`, with the portals the driver has:
-/// Notification, whose notifications `notifications` reads and the
-/// `notification` action presses, and `FileChooser`, whose dialog
-/// `fileChooser` reads and the `chooseFiles` and `cancelFileChooser` actions
-/// answer; with no settings, which GTK's settings file has. It knows the app
+/// Notification, whose notifications the `notification` action presses, and
+/// `FileChooser`, whose dialog the `chooseFiles` and `cancelFileChooser`
+/// actions answer, both of which `desktop` reads; with no settings, which GTK's settings file has. It knows the app
 /// by the name the app's connection owns on the bus, as a `GApplication`
 /// owns its ID: an app that owns none can't send notifications. GTK uses the
 /// portals it has, as on a desktop, for what it would use them for in a
@@ -548,22 +547,16 @@ pub struct Cursor {
     pub name: Option<String>,
 }
 
-/// The notifications the app shows, in the order it first showed them, and
+/// What the app shows on the desktop, through its portal: its
+/// notifications, in the order it first showed them, and the file dialog it
+/// opened last, which it hasn't closed and no one answered, if any; and
 /// whether the app had settled when they were read.
-#[derive(Debug, Serialize)]
-#[cfg_attr(test, derive(ts_rs::TS))]
-pub struct Notifications {
-    pub notifications: Vec<NotificationInfo>,
-    pub settle: Settlement,
-}
-
-/// The file dialog the app opened last, which it hasn't closed and no one
-/// answered, if any, and whether the app had settled when it was read.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
-pub struct FileChooserState {
-    pub dialog: Option<FileChooserInfo>,
+pub struct Desktop {
+    pub notifications: Vec<NotificationInfo>,
+    pub file_chooser: Option<FileChooserInfo>,
     pub settle: Settlement,
 }
 
@@ -840,12 +833,9 @@ methods! {
     "cursor" cursor => Cursor(Empty) -> Cursor;
     /// The app's windows that show, once it has settled.
     "windows" windows => Windows(SettleParams) -> Windows;
-    /// The notifications the app shows, once it has settled, through the
+    /// What the app shows on the desktop, once it has settled, through the
     /// desktop's portal.
-    "notifications" notifications => Notifications(SettleParams) -> Notifications;
-    /// The file dialog the app shows, once it has settled, through the
-    /// desktop's portal.
-    "fileChooser" file_chooser => FileChooser(SettleParams) -> FileChooserState;
+    "desktop" desktop => Desktop(SettleParams) -> Desktop;
     /// Closes the app's windows, as a person does, and replies once it has
     /// exited.
     "close" close => Close(CloseParams) -> Exited;

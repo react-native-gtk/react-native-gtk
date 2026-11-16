@@ -254,15 +254,8 @@ impl Driver {
                 }
                 self.on_portal_answer(Err(why));
             }
-            portal::Event::Notifications(notifications) => {
-                self.on_portal_answer(Ok(PortalAnswer::Notifications(notifications)));
-            }
-            portal::Event::FileChooser(dialog) => {
-                self.on_portal_answer(Ok(PortalAnswer::FileChooser(dialog)));
-            }
-            portal::Event::Pressed(done) | portal::Event::Answered(done) => {
-                self.on_portal_answer(done.map(|()| PortalAnswer::Done));
-            }
+            portal::Event::Shown(shown) => self.on_portal_answer(Ok(PortalAnswer::Shown(shown))),
+            portal::Event::Done(done) => self.on_portal_answer(done.map(|()| PortalAnswer::Done)),
         }
     }
 

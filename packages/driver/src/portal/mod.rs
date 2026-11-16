@@ -52,29 +52,32 @@ pub enum PortalError {
     NotFound(String),
 }
 
+/// What the app shows on the desktop: its notifications, and the file
+/// dialog it opened last, if any.
+#[derive(Debug, Default, PartialEq)]
+pub struct Shown {
+    pub notifications: Vec<NotificationInfo>,
+    pub file_chooser: Option<FileChooserInfo>,
+}
+
 /// What the portal's thread has to say.
 pub enum Event {
     /// The portal has gone.
     Failed(String),
-    /// The notifications shown, as asked for.
-    Notifications(Vec<NotificationInfo>),
-    /// A notification pressed, once the app has answered, or why it couldn't
-    /// be.
-    Pressed(Result<(), String>),
-    /// The file dialog open, the latest the app opened, if any, as asked for.
-    FileChooser(Option<FileChooserInfo>),
-    /// The file dialog answered, or why it couldn't be.
-    Answered(Result<(), String>),
+    /// What the app shows, as asked for.
+    Shown(Shown),
+    /// What an action asked done, once the app has the answer, or why it
+    /// couldn't be.
+    Done(Result<(), String>),
 }
 
 enum Request {
-    /// Reads the notifications that the app process `pid` started has sent.
+    /// Reads what the app process `pid` started shows.
     Read { pid: u32 },
     /// Presses a notification, or its button.
     Press { id: String, button: Option<String> },
-    /// Reads the file dialog the app process `pid` started has open.
-    ReadFileChooser { pid: u32 },
-    /// Answers that dialog with the files at `uris`, or cancels it without.
+    /// Answers the file dialog the app process `pid` started opened last,
+    /// with the files at `uris`, or cancels it without.
     Answer { pid: u32, uris: Option<Vec<String>> },
 }
 
@@ -122,33 +125,24 @@ impl Portal {
         Ok(Self { requests })
     }
 
-    /// Asks for the notifications the app process `pid` started has sent,
-    /// which come as `Event::Notifications`. Returns false if the thread
-    /// has ended.
-    pub fn read_notifications(&self, pid: u32) -> bool {
+    /// Asks for what the app process `pid` started shows, once the portal
+    /// has handled what it sent before, which comes as `Event::Shown`.
+    /// Returns false if the thread has ended.
+    pub fn read(&self, pid: u32) -> bool {
         self.requests.unbounded_send(Request::Read { pid }).is_ok()
     }
 
     /// Presses the notification `id`, or its button labeled `button`, which
-    /// comes as `Event::Pressed`. Returns false if the thread has ended.
+    /// comes as `Event::Done`. Returns false if the thread has ended.
     pub fn press(&self, id: String, button: Option<String>) -> bool {
         self.requests
             .unbounded_send(Request::Press { id, button })
             .is_ok()
     }
 
-    /// Asks for the file dialog the app process `pid` started has open,
-    /// which comes as `Event::FileChooser`. Returns false if the thread has
-    /// ended.
-    pub fn read_file_chooser(&self, pid: u32) -> bool {
-        self.requests
-            .unbounded_send(Request::ReadFileChooser { pid })
-            .is_ok()
-    }
-
-    /// Answers that dialog with the files at `uris`, or cancels it without,
-    /// which comes as `Event::Answered`. Returns false if the thread has
-    /// ended.
+    /// Answers the file dialog the app process `pid` started opened last,
+    /// once it has one, with the files at `uris`, or cancels it without,
+    /// which comes as `Event::Done`. Returns false if the thread has ended.
     pub fn answer_file_chooser(&self, pid: u32, uris: Option<Vec<String>>) -> bool {
         self.requests
             .unbounded_send(Request::Answer { pid, uris })
@@ -214,25 +208,22 @@ async fn serve(
         let event = match request {
             Request::Read { pid } => {
                 handle_pending(connection, pid).await.map_err(failed)?;
-                Event::Notifications(state.list.infos())
-            }
-            Request::Press { id, button } => {
-                Event::Pressed(press(connection, &state.list, &id, button).await)
-            }
-            Request::ReadFileChooser { pid } => {
-                handle_pending(connection, pid).await.map_err(failed)?;
-                Event::FileChooser(
-                    state
+                Event::Shown(Shown {
+                    notifications: state.list.infos(),
+                    file_chooser: state
                         .dialogs
                         .lock()
                         .open
                         .last()
                         .map(|open| open.info.clone()),
-                )
+                })
+            }
+            Request::Press { id, button } => {
+                Event::Done(press(connection, &state.list, &id, button).await)
             }
             Request::Answer { pid, uris } => {
                 handle_pending(connection, pid).await.map_err(failed)?;
-                Event::Answered(if state.dialogs.wait_open(DIALOG_TIMEOUT).await {
+                Event::Done(if state.dialogs.wait_open(DIALOG_TIMEOUT).await {
                     file_chooser::answer(connection, &state.dialogs, uris).await
                 } else {
                     Err(format!(
@@ -498,9 +489,13 @@ mod tests {
         }
 
         fn read(&self) -> Vec<NotificationInfo> {
-            assert!(self.portal.read_notifications(std::process::id()));
+            self.shown().notifications
+        }
+
+        fn shown(&self) -> Shown {
+            assert!(self.portal.read(std::process::id()));
             match self.events.recv().unwrap() {
-                Event::Notifications(notifications) => notifications,
+                Event::Shown(shown) => shown,
                 _ => panic!("the portal answered something else"),
             }
         }
@@ -511,7 +506,7 @@ mod tests {
                     .press(id.to_owned(), button.map(ToOwned::to_owned))
             );
             match self.events.recv().unwrap() {
-                Event::Pressed(pressed) => pressed,
+                Event::Done(pressed) => pressed,
                 _ => panic!("the portal answered something else"),
             }
         }
@@ -535,17 +530,13 @@ mod tests {
         }
 
         fn read_file_chooser(&self) -> Option<FileChooserInfo> {
-            assert!(self.portal.read_file_chooser(std::process::id()));
-            match self.events.recv().unwrap() {
-                Event::FileChooser(dialog) => dialog,
-                _ => panic!("the portal answered something else"),
-            }
+            self.shown().file_chooser
         }
 
         fn answer(&self, uris: Option<Vec<String>>) -> Result<(), String> {
             assert!(self.portal.answer_file_chooser(std::process::id(), uris));
             match self.events.recv().unwrap() {
-                Event::Answered(answered) => answered,
+                Event::Done(answered) => answered,
                 _ => panic!("the portal answered something else"),
             }
         }

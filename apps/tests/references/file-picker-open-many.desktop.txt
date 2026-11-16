@@ -1,4 +1,4 @@
-open "Open Notes"
+file dialog: open "Open Notes"
   several
   button "_Open"
   filter "Text": text/plain *.md (current)

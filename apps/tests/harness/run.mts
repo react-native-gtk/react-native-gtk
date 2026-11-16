@@ -234,17 +234,15 @@ async function runScenario(
     const reference = path.join(REFERENCES_DIR, `${checkpoint.name}.${extension}`);
     const diff = checkpoint.file.replace(/\.png$/, '.diff.png');
     const error = !fs.existsSync(reference)
-      ? `there is no ${{screenshot: 'reference', tree: 'accessibility tree reference', notifications: 'notifications reference', 'file-chooser': 'file dialog reference'}[checkpoint.kind]}; create it with --update`
+      ? `there is no ${{screenshot: 'reference', tree: 'accessibility tree reference', desktop: 'desktop reference'}[checkpoint.kind]}; create it with --update`
       : checkpoint.kind === 'screenshot'
         ? compareImages(readPng(reference), readPng(checkpoint.file), diff, scenario.moving ?? [])
         : compareText(
             fs.readFileSync(reference, 'utf8'),
             fs.readFileSync(checkpoint.file, 'utf8'),
-            {
-              tree: 'the accessibility tree',
-              notifications: 'the notifications',
-              'file-chooser': 'the file dialog',
-            }[checkpoint.kind],
+            checkpoint.kind === 'tree'
+              ? 'the accessibility tree'
+              : 'what the app shows on the desktop',
           );
     if (error == null || !update || checkpoint.repeat) {
       return error;
@@ -354,10 +352,7 @@ async function runHostOn(
         languages: scenario.languages,
       },
       accessibility: referencesOf(scenario).some(
-        file =>
-          file.endsWith('.txt') &&
-          !file.endsWith('.notifications.txt') &&
-          !file.endsWith('.file-chooser.txt'),
+        file => file.endsWith('.txt') && !file.endsWith('.desktop.txt'),
       ),
       portal: scenario.portal,
     });

@@ -1,4 +1,4 @@
-open "Open Notes"
+file dialog: open "Open Notes"
   button "_Open"
   filter "Text": text/plain *.md (current)
   in ~/.local/share/io.github.react_native_gtk.Tests

@@ -14,9 +14,9 @@
 //   read it over AT-SPI, and compare it with references/<name>.png or .txt.
 //   Once input has been sent, a checkpoint waits for the app to settle. A
 //   name the scenario has already used must match what it saved then;
-// - `notifications <name>`, a checkpoint of the notifications the app shows,
-//   on the driver's portal, as text, compared with
-//   references/<name>.notifications.txt;
+// - `desktop <name>`, a checkpoint of what the app shows on the desktop,
+//   through the driver's portal: its notifications and the file dialog it
+//   opened, as text, compared with references/<name>.desktop.txt;
 // - `cursor <name>`, which checks, once the app has settled, that it shows
 //   the cursor CSS names so under the pointer, as screenshots leave it out.
 // The app then closes, as a person closes its windows, and must exit
@@ -75,12 +75,10 @@ export type Step =
   | `screenshot ${string}`
   | `tree ${string}`
   | `cursor ${string}`
-  | `notifications ${string}`
-  | `file-chooser ${string}`
+  | `desktop ${string}`
   | 'screenshot'
   | 'tree'
-  | 'notifications'
-  | 'file-chooser';
+  | 'desktop';
 
 // The references the scenario compares with, as files in references/.
 export function referencesOf(scenario: Scenario): string[] {
@@ -89,10 +87,7 @@ export function referencesOf(scenario: Scenario): string[] {
       return [];
     }
     const [kind, name] = step.split(' ');
-    return kind === 'screenshot' ||
-      kind === 'tree' ||
-      kind === 'notifications' ||
-      kind === 'file-chooser'
+    return kind === 'screenshot' || kind === 'tree' || kind === 'desktop'
       ? [`${name}.${checkpointExtension(kind)}`]
       : [];
   });
@@ -125,18 +120,11 @@ export function screen(
     const name = key === '' ? prefix : `${prefix}-${key}`;
     const {steps: caseSteps, ...caseSettings} = Array.isArray(value) ? {steps: value} : value;
     const steps = [...before, ...caseSteps].map((step): Step =>
-      step === 'screenshot' ||
-      step === 'tree' ||
-      step === 'notifications' ||
-      step === 'file-chooser'
-        ? `${step} ${name}`
-        : step,
+      step === 'screenshot' || step === 'tree' || step === 'desktop' ? `${step} ${name}` : step,
     );
     if (
       !steps.some(
-        step =>
-          typeof step === 'string' &&
-          /^(screenshot|tree|notifications|file-chooser|cursor) /.test(step),
+        step => typeof step === 'string' && /^(screenshot|tree|desktop|cursor) /.test(step),
       )
     ) {
       steps.push(`screenshot ${name}`);

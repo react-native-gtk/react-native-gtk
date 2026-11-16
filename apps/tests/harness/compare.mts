@@ -10,7 +10,7 @@ const CHANNEL_TOLERANCE = 32;
 const MAX_DIFFERING_PIXELS = 16;
 
 // Returns where two texts differ, or null: `what`, an accessibility tree or
-// the notifications.
+// what the app shows on the desktop.
 export function compareText(expected: string, actual: string, what: string): string | null {
   if (expected === actual) {
     return null;

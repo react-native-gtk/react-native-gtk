@@ -15,6 +15,8 @@ export type ColorScheme = "light" | "dark";
 
 export type Cursor = { name: string | null, };
 
+export type Desktop = { notifications: Array<NotificationInfo>, fileChooser: FileChooserInfo | null, settle: Settlement, };
+
 export type Empty = Record<symbol, never>;
 
 export type Error = { code: ErrorCode, message: string, };
@@ -26,8 +28,6 @@ export type Exited = { code: number | null, signal: number | null, killed: boole
 export type FileChooserInfo = { kind: FileChooserKind, title: string, acceptLabel: string | null, multiple: boolean, directory: boolean, filters: Array<FileFilter>, currentFilter: string | null, currentFolder: string | null, currentName: string | null, };
 
 export type FileChooserKind = "open" | "save";
-
-export type FileChooserState = { dialog: FileChooserInfo | null, settle: Settlement, };
 
 export type FileFilter = { name: string, patterns: Array<string>, };
 
@@ -86,8 +86,6 @@ export type NotificationInfo = { id: string, title: string, body: string | null,
 
 export type NotificationPriority = "low" | "normal" | "high" | "urgent";
 
-export type Notifications = { notifications: Array<NotificationInfo>, settle: Settlement, };
-
 export type OutputSize = { width: number, height: number, };
 
 export type Pending = "configure" | "animation" | "javascript" | "timer" | "mounting" | "images" | "network";
@@ -104,7 +102,7 @@ export type RelationTarget = { ref: NodeRef, name?: string, };
 
 export type Reply = { id: number | null, } & ({ "result": unknown } | { "error": Error });
 
-export type Request = { id: number, } & ({ "method": "hello", "params": Empty } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": Empty } | { "method": "windows", "params": SettleParams } | { "method": "notifications", "params": SettleParams } | { "method": "fileChooser", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "waitLog", "params": WaitLogParams } | { "method": "shutdown", "params": Empty });
+export type Request = { id: number, } & ({ "method": "hello", "params": Empty } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": Empty } | { "method": "windows", "params": SettleParams } | { "method": "desktop", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "waitLog", "params": WaitLogParams } | { "method": "shutdown", "params": Empty });
 
 export type Screenshot = { width: number, height: number, settle: Settlement, };
 
@@ -154,8 +152,7 @@ export type Methods = {
   tree: {params: TreeParams; result: Tree};
   cursor: {params: Empty; result: Cursor};
   windows: {params: SettleParams; result: Windows};
-  notifications: {params: SettleParams; result: Notifications};
-  fileChooser: {params: SettleParams; result: FileChooserState};
+  desktop: {params: SettleParams; result: Desktop};
   close: {params: CloseParams; result: Exited};
   logs: {params: LogsParams; result: LogText};
   waitLog: {params: WaitLogParams; result: LogFound};
