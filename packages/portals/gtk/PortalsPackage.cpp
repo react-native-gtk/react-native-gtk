@@ -1,6 +1,7 @@
 #include <rngtk-portals/PortalsPackage.h>
 
 #include "NotificationModule.h"
+#include "NotificationResponses.h"
 
 namespace rngtk::portals {
 
@@ -21,6 +22,12 @@ class PortalsPackage : public Package {
       return std::make_shared<NotificationModule>(context.jsInvoker());
     }
     return nullptr;
+  }
+
+  // Adds the action notifications' responses come through, before the app
+  // runs, so the desktop can start the app for one.
+  void applicationCreated(GtkApplication* application) override {
+    NotificationResponses::shared().addAction(application);
   }
 };
 

@@ -1,6 +1,6 @@
 // Runs a scenario's steps (scenario.mts) on its app, through the driver,
 // once the app runs. As a person looks before each gesture, a click, a drag,
-// a scroll, a tap, a swipe or keys, the app settles first, so a click lands
+// a scroll, a tap, a swipe, keys or a notification's press, the app settles first, so a click lands
 // on what the last one showed; the actions a device sends, a move, a press
 // or a release of a button, a key or a finger, and waits, go as they come,
 // for what acts while the app moves on purpose. The checkpoints are taken
@@ -22,6 +22,7 @@ const GESTURES = new Set<Action['type']>([
   'swipe',
   'keys',
   'text',
+  'notification',
 ]);
 
 // A checkpoint the steps took: its reference's name, and the file it saved.

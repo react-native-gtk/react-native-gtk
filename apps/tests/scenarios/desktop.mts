@@ -4,7 +4,7 @@
 // cases that run in both end in -gtk and -adwaita. Coordinates are
 // documented in each screen.
 
-import {click, resize, wait} from '../harness/input.mts';
+import {click, pressNotification, resize, wait} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 
 export const DESKTOP_SCENARIOS = [
@@ -69,6 +69,29 @@ export const DESKTOP_SCENARIOS = [
       remove: [...click(50, 40), ...click(50, 132), ...click(50, 178), 'notifications'],
       refused: [...click(50, 224), 'screenshot', 'notifications'],
       'no-portal': {portal: false, steps: [...click(50, 40), 'screenshot']},
+      'default-button': click(50, 316),
+      // What the user pressed: the notification itself, which the desktop
+      // withdraws, its button, and a press before the app listens, which
+      // comes once it does.
+      'press-default': [
+        ...click(50, 270),
+        ...click(50, 362),
+        ...pressNotification('chat-42'),
+        'screenshot',
+        'notifications',
+      ],
+      'press-button': [
+        ...click(50, 270),
+        ...click(50, 362),
+        ...pressNotification('chat-42', 'Mark as read'),
+        'screenshot',
+      ],
+      'press-before-listening': [
+        ...click(50, 270),
+        ...pressNotification('chat-42', 'Mark as read'),
+        ...click(50, 362),
+        'screenshot',
+      ],
     },
   ),
   // More colors, one after the other, than a stylesheet should keep: it ends

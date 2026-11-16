@@ -3,11 +3,15 @@ import {useState} from 'react';
 import {Button, StyleSheet, Text, View} from 'react-native';
 
 // The portals package's notifications, a button each, centered at (50, 40),
-// (50, 86), (50, 132), (50, 178) and (50, 224): Add, which shows chat-42;
-// Replace, which shows chat-42 again, urgent; Add another, chat-7; Remove,
-// which withdraws chat-42; and Add loud, with a priority there is none of,
-// which the portal refuses. Below them, from (24, 254), what each press
-// answered, a line each, which it logs as "Portals: <answer>".
+// (50, 86), (50, 132), (50, 178), (50, 224), (50, 270), (50, 316) and
+// (50, 362): Add, which shows chat-42; Replace, which shows chat-42 again,
+// urgent; Add another, chat-7; Remove, which withdraws chat-42; Add loud,
+// with a priority there is none of, which the portal refuses; Add with
+// button, chat-42 with a "Mark as read" button; Add default button, with a
+// button whose action is 'default', which the package refuses; and Listen,
+// which listens for responses. Below them, from (24, 392), what each press
+// answered, and each response, a line each, which it logs as
+// "Portals: <answer>".
 export default function Portals() {
   const [answers, setAnswers] = useState<string[]>([]);
   const answer = (line: string) => {
@@ -51,6 +55,31 @@ export default function Portals() {
               priority: 'loud' as NotificationContent['priority'],
             })
           }
+        />
+        <Button
+          title="Add with button"
+          onPress={() =>
+            add('Add with button', 'chat-42', {
+              title: 'Ada',
+              buttons: [{label: 'Mark as read', action: 'mark-read'}],
+            })
+          }
+        />
+        <Button
+          title="Add default button"
+          onPress={() =>
+            add('Add default button', 'chat-42', {
+              title: 'Ada',
+              buttons: [{label: 'Open', action: 'default'}],
+            })
+          }
+        />
+        <Button
+          title="Listen"
+          onPress={() => {
+            Notification.addResponseListener(({id, action}) => answer(`Response: ${id} ${action}`));
+            answer('Listen: listening');
+          }}
         />
       </View>
       {answers.map((line, index) => (

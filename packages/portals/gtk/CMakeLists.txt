@@ -8,6 +8,7 @@ pkg_check_modules(LIBPORTAL_GTK4 REQUIRED IMPORTED_TARGET libportal-gtk4>=0.6)
 
 add_library(rngtk_portals STATIC
   NotificationModule.cpp
+  NotificationResponses.cpp
   Portal.cpp
   PortalsPackage.cpp)
 add_library(rngtk::portals ALIAS rngtk_portals)

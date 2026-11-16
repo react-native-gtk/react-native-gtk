@@ -243,7 +243,7 @@
   {
     "name": "Notifications",
     "status": "supported",
-    "notes": "@react-native-gtk/portals: Notification.add and remove, with a title, a body and a priority, through freedesktop's Notification portal. What the user pressed, and running in the background, are planned",
+    "notes": "@react-native-gtk/portals: Notification.add and remove, with a title, a body, a priority and buttons, and addResponseListener for what the user pressed, through freedesktop's Notification portal. Running in the background is planned",
     "screenshot": "portals-add"
   },
   {

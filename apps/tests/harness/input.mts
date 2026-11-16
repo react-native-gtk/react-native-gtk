@@ -74,3 +74,11 @@ export const wait = (ms: number): Action => ({type: 'wait', ms});
  * it closed.
  */
 export const FOCUS_MOVED: Action = {type: 'focusMoved'};
+
+/**
+ * Presses the app's notification with the ID on the desktop, or its button
+ * with the label, as a person does in the desktop's list.
+ */
+export const pressNotification = (id: string, button?: string): Action[] => [
+  {type: 'notification', id, ...(button != null && {button})},
+];

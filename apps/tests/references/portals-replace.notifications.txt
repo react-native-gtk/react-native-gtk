@@ -1,3 +1,5 @@
 chat-42 "Ada" urgent
   "Lunch is now!"
+  pressed: app.portals.notification-response ("chat-42", "default")
 chat-7 "Grace" low
+  pressed: app.portals.notification-response ("chat-7", "default")

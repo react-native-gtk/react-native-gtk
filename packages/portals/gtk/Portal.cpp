@@ -10,8 +10,8 @@ XdpPortal* portal(std::string& error) {
     GError* failure = nullptr;
     instance = xdp_portal_initable_new(&failure);
     if (instance == nullptr) {
-      error = "The desktop's portal is unavailable: " +
-          portalErrorMessage(failure);
+      error =
+          "The desktop's portal is unavailable: " + portalErrorMessage(failure);
       g_error_free(failure);
     }
   }
