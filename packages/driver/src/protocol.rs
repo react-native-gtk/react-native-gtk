@@ -96,6 +96,9 @@ pub enum ErrorCode {
     /// `accessibility`, its accessibility bus didn't start or has gone, or
     /// the app isn't on it.
     Accessibility,
+    /// The desktop's portal can't answer: the app was launched without
+    /// `portal`, or the portal has gone.
+    Portal,
     /// A file couldn't be read or written, or a process started.
     Io,
     /// The driver failed in a way it shouldn't, which is the driver's bug.
@@ -133,6 +136,13 @@ pub struct Empty {}
 /// With `accessibility`, the app runs on an accessibility bus of its own,
 /// with AT-SPI's registry, as on a desktop with a screen reader:
 /// `GTK_A11Y` and `AT_SPI_BUS_ADDRESS` are added to its environment.
+///
+/// Unless `portal` is false, the desktop's portal runs on the app's session
+/// bus, as `org.freedesktop.portal.Desktop`, with the portals the driver has:
+/// Notification, whose notifications `notifications` reads and the
+/// `notification` action presses. It knows the app by the name the app's
+/// connection owns on the bus, as a `GApplication` owns its ID: an app that
+/// owns none can't send notifications.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
@@ -145,6 +155,7 @@ pub struct LaunchParams {
     pub settings: Option<Settings>,
     pub inherit: Option<Vec<String>>,
     pub accessibility: Option<bool>,
+    pub portal: Option<bool>,
     pub timeout_ms: Option<u32>,
 }
 
@@ -492,6 +503,13 @@ pub enum Action {
     /// when the app's window showed or the last `focusMoved` was done, as a
     /// dialog's window opens or closes.
     FocusMoved,
+    /// Presses a notification the app shows, as a person presses it in the
+    /// desktop's list: the notification itself, or its button labeled
+    /// `button`. The desktop withdraws it, and activates its action: an
+    /// `app.` action through the app's `org.freedesktop.Application`, any
+    /// other with the portal's `ActionInvoked`; one with no default action
+    /// activates the app. Done once the app has answered.
+    Notification { id: String, button: Option<String> },
 }
 
 /// A mouse button: `back` and `forward` are the side buttons that browse
@@ -514,6 +532,56 @@ pub enum MouseButton {
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Cursor {
     pub name: Option<String>,
+}
+
+/// The notifications the app shows, in the order it first showed them.
+#[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct Notifications {
+    pub notifications: Vec<NotificationInfo>,
+}
+
+/// A notification, as the app gave it to the portal: its id, the app's own,
+/// its title and body, its priority, what pressing it does, and its
+/// buttons.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct NotificationInfo {
+    pub id: String,
+    pub title: String,
+    pub body: Option<String>,
+    pub priority: NotificationPriority,
+    pub default_action: Option<NotificationAction>,
+    pub buttons: Vec<NotificationButton>,
+}
+
+/// How urgent a notification is: `normal` unless the app says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum NotificationPriority {
+    Low,
+    Normal,
+    High,
+    Urgent,
+}
+
+/// An action, by its name, `app.` and the app's action for one of the
+/// app's, with its target, if any, in `GVariant`'s text format.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct NotificationAction {
+    pub name: String,
+    pub target: Option<String>,
+}
+
+/// A notification's button: its label, and its action.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct NotificationButton {
+    pub label: String,
+    pub action: NotificationAction,
 }
 
 /// `close`'s parameters: how long the app may take to exit once its windows
@@ -708,6 +776,9 @@ methods! {
     "cursor" cursor => Cursor(Empty) -> Cursor;
     /// The app's windows that show, once it has settled.
     "windows" windows => Windows(SettleParams) -> Windows;
+    /// The notifications the app shows, once it has settled, through the
+    /// desktop's portal.
+    "notifications" notifications => Notifications(SettleParams) -> Notifications;
     /// Closes the app's windows, as a person does, and replies once it has
     /// exited.
     "close" close => Close(CloseParams) -> Exited;

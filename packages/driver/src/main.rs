@@ -17,6 +17,7 @@ mod keys;
 mod launch;
 mod log;
 mod png;
+mod portal;
 mod protocol;
 mod server;
 mod settle;

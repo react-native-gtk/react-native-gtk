@@ -5,7 +5,7 @@ export type AccessibilityTree = { application: Node, announcements: Array<Announ
 
 export type ActParams = { actions: Array<Action>, window?: WindowId, };
 
-export type Action = { "type": "click", x: number, y: number, button?: MouseButton, count?: number, } | { "type": "drag", from: Point, to: Point, durationMs?: number, button?: MouseButton, } | { "type": "scroll", x: number, y: number, dx?: number, dy?: number, } | { "type": "tap", x: number, y: number, } | { "type": "swipe", from: Point, to: Point, durationMs?: number, finger?: number, } | { "type": "move", x: number, y: number, } | { "type": "button", button: MouseButton, pressed: boolean, } | { "type": "wheel", dx?: number, dy?: number, } | { "type": "key", key: string, pressed: boolean, } | { "type": "keys", combinations: Array<string>, } | { "type": "text", text: string, } | { "type": "touchDown", finger: number, x: number, y: number, } | { "type": "touchMove", finger: number, x: number, y: number, } | { "type": "touchUp", finger: number, } | { "type": "resize", width: number, height: number, } | { "type": "wait", ms: number, } | { "type": "focusMoved" };
+export type Action = { "type": "click", x: number, y: number, button?: MouseButton, count?: number, } | { "type": "drag", from: Point, to: Point, durationMs?: number, button?: MouseButton, } | { "type": "scroll", x: number, y: number, dx?: number, dy?: number, } | { "type": "tap", x: number, y: number, } | { "type": "swipe", from: Point, to: Point, durationMs?: number, finger?: number, } | { "type": "move", x: number, y: number, } | { "type": "button", button: MouseButton, pressed: boolean, } | { "type": "wheel", dx?: number, dy?: number, } | { "type": "key", key: string, pressed: boolean, } | { "type": "keys", combinations: Array<string>, } | { "type": "text", text: string, } | { "type": "touchDown", finger: number, x: number, y: number, } | { "type": "touchMove", finger: number, x: number, y: number, } | { "type": "touchUp", finger: number, } | { "type": "resize", width: number, height: number, } | { "type": "wait", ms: number, } | { "type": "focusMoved" } | { "type": "notification", id: string, button?: string, };
 
 export type Announcement = { politeness: Politeness, text: string, };
 
@@ -19,13 +19,13 @@ export type Empty = Record<symbol, never>;
 
 export type Error = { code: ErrorCode, message: string, };
 
-export type ErrorCode = "invalid-request" | "busy" | "not-running" | "app-exited" | "timeout" | "no-window" | "invalid-action" | "unsupported-surface" | "desktop" | "accessibility" | "io" | "internal";
+export type ErrorCode = "invalid-request" | "busy" | "not-running" | "app-exited" | "timeout" | "no-window" | "invalid-action" | "unsupported-surface" | "desktop" | "accessibility" | "portal" | "io" | "internal";
 
 export type Exited = { code: number | null, signal: number | null, killed: boolean, errors: Array<string>, };
 
 export type Hello = { protocol: number, driver: string, };
 
-export type LaunchParams = { argv: Array<string>, env: { [key in string]: string }, cwd?: string, window: WindowMode, output: OutputSize, settings?: Settings, inherit?: Array<string>, accessibility?: boolean, timeoutMs?: number, };
+export type LaunchParams = { argv: Array<string>, env: { [key in string]: string }, cwd?: string, window: WindowMode, output: OutputSize, settings?: Settings, inherit?: Array<string>, accessibility?: boolean, portal?: boolean, timeoutMs?: number, };
 
 export type Launched = { pid: number, };
 
@@ -70,6 +70,16 @@ relations?: Array<Relation>, children?: Array<Node>, };
 
 export type NodeRef = `e${number}`;
 
+export type NotificationAction = { name: string, target: string | null, };
+
+export type NotificationButton = { label: string, action: NotificationAction, };
+
+export type NotificationInfo = { id: string, title: string, body: string | null, priority: NotificationPriority, defaultAction: NotificationAction | null, buttons: Array<NotificationButton>, };
+
+export type NotificationPriority = "low" | "normal" | "high" | "urgent";
+
+export type Notifications = { notifications: Array<NotificationInfo>, };
+
 export type OutputSize = { width: number, height: number, };
 
 export type Pending = "configure" | "animation" | "javascript" | "timer" | "mounting" | "images" | "network";
@@ -86,7 +96,7 @@ export type RelationTarget = { ref: NodeRef, name?: string, };
 
 export type Reply = { id: number | null, } & ({ "result": unknown } | { "error": Error });
 
-export type Request = { id: number, } & ({ "method": "hello", "params": Empty } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": Empty } | { "method": "windows", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "waitLog", "params": WaitLogParams } | { "method": "shutdown", "params": Empty });
+export type Request = { id: number, } & ({ "method": "hello", "params": Empty } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": Empty } | { "method": "windows", "params": SettleParams } | { "method": "notifications", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "waitLog", "params": WaitLogParams } | { "method": "shutdown", "params": Empty });
 
 export type Screenshot = { width: number, height: number, settle: Settlement, };
 
@@ -136,6 +146,7 @@ export type Methods = {
   tree: {params: TreeParams; result: Tree};
   cursor: {params: Empty; result: Cursor};
   windows: {params: SettleParams; result: Windows};
+  notifications: {params: SettleParams; result: Notifications};
   close: {params: CloseParams; result: Exited};
   logs: {params: LogsParams; result: LogText};
   waitLog: {params: WaitLogParams; result: LogFound};

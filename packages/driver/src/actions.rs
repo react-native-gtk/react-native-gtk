@@ -24,7 +24,8 @@ const BTN_EXTRA: u32 = 0x114;
 /// Why an action couldn't be done.
 pub type ActionError = (ErrorCode, String);
 
-/// Does `action`, which is neither a wait, `focusMoved` nor a gesture, with
+/// Does `action`, which is neither a wait, `focusMoved`, `notification` nor
+/// a gesture, with
 /// its points `window`'s: the app's main window unless given. Its events are meant for `time`.
 ///
 /// # Errors
@@ -96,7 +97,7 @@ pub fn perform(
             let target = compositor.window_or_main(window).map_err(no_window)?;
             Compositor::resize_window(target, (*width, *height).into()).map_err(invalid)?;
         }
-        Action::Wait { .. } | Action::FocusMoved => {
+        Action::Wait { .. } | Action::FocusMoved | Action::Notification { .. } => {
             unreachable!("the driver waits itself")
         }
         Action::Click { .. }

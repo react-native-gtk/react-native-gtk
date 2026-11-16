@@ -18,7 +18,7 @@ import {setTimeout as pause} from 'node:timers/promises';
 
 import {Argument, Command, CommanderError, InvalidArgumentError, Option} from 'commander';
 
-import type {Action, Settlement} from '../protocol.ts';
+import type {Action, NotificationAction, Settlement} from '../protocol.ts';
 import {driverExecutable} from './executable.ts';
 import {Driver, DriverError} from './client.ts';
 import {DEFAULT_SESSION, runningSessions, sessionDir, socketPath} from './session.ts';
@@ -311,6 +311,44 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
             .join('\n'),
         );
       }),
+    );
+  program
+    .command('notifications')
+    .description(
+      'Prints the notifications the app shows on the desktop, with their ids, priorities, ' +
+        'buttons and actions',
+    )
+    .action(() =>
+      use(async connection => {
+        const {notifications} = await connection.request('notifications', {});
+        const action = ({name, target}: NotificationAction) =>
+          target == null ? name : `${name} ${target}`;
+        print(
+          notifications
+            .map(({id, title, body, priority, defaultAction, buttons}) =>
+              [
+                `${id} ${JSON.stringify(title)}${priority === 'normal' ? '' : ` ${priority}`}`,
+                ...(body != null ? [`  ${JSON.stringify(body)}`] : []),
+                ...(defaultAction != null ? [`  pressed: ${action(defaultAction)}`] : []),
+                ...buttons.map(
+                  button => `  button ${JSON.stringify(button.label)}: ${action(button.action)}`,
+                ),
+              ].join('\n'),
+            )
+            .join('\n'),
+        );
+      }),
+    );
+  program
+    .command('press-notification')
+    .description(
+      'Presses a notification the app shows, as a person does on the desktop: the ' +
+        'notification itself, or its button with the label',
+    )
+    .argument('<id>', "the notification's id, as notifications prints it")
+    .argument('[button]', "the button's label, in quotes")
+    .action((id: string, button?: string) =>
+      act({type: 'notification', id, ...(button != null ? {button} : {})}),
     );
   point(program.command('click'))
     .description('Clicks with the primary button')

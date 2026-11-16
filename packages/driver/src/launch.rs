@@ -1,7 +1,7 @@
 //! A launch: a compositor, listening on a socket in the desktop's directory,
 //! the app on it, and the event loop's sources that run them, from `launch`
-//! until the app exits or another request ends it, and the app's buses
-//! (bus.rs, accessibility/).
+//! until the app exits or another request ends it, the app's buses (bus.rs,
+//! accessibility/), and the desktop's portal on its session bus (portal/).
 
 use std::ffi::OsString;
 use std::io;
@@ -25,6 +25,7 @@ use crate::compositor::{self, Compositor, WindowMode};
 use crate::desktop;
 use crate::driver::Driver;
 use crate::keys::Keys;
+use crate::portal::{self, Portal};
 use crate::protocol::{self, ErrorCode, Exited, LaunchParams, Launched, Responder};
 
 /// How long the app's window may take to show, unless `launch` says.
@@ -39,6 +40,7 @@ struct Started {
     app_events: Channel<AppEvent>,
     session_bus: Bus,
     accessibility: Option<(Accessibility, Channel<accessibility::Event>)>,
+    portal: Option<(Portal, Channel<portal::Event>)>,
 }
 
 /// An app, and the compositor it runs on.
@@ -72,7 +74,11 @@ pub struct Launch {
     pub accessibility_failed: Option<String>,
     /// What the app announced since it started, in order.
     pub announcements: Vec<Announcement>,
-    /// The app's session bus, which goes with the launch.
+    /// The desktop's portal, unless the launch is without `portal`.
+    pub portal: Option<Portal>,
+    /// Why the portal has gone, if it has.
+    pub portal_failed: Option<String>,
+    /// The app's session bus, which goes with the launch, after its portal.
     _session_bus: Bus,
 }
 
@@ -106,6 +112,7 @@ impl Driver {
 
         self.log.clear();
         let (accessibility, accessibility_events) = started.accessibility.unzip();
+        let (portal, portal_events) = started.portal.unzip();
         self.launch = Some(Launch {
             display,
             compositor,
@@ -121,6 +128,8 @@ impl Driver {
             refresh: None,
             accessibility,
             accessibility_failed: None,
+            portal,
+            portal_failed: None,
             _session_bus: started.session_bus,
             announcements: Vec::new(),
         });
@@ -131,6 +140,7 @@ impl Driver {
             started.listener,
             started.app_events,
             accessibility_events,
+            portal_events,
             timeout,
         ) {
             self.fail_launch(
@@ -197,6 +207,14 @@ impl Driver {
         } else {
             None
         };
+        let portal = if params.portal == Some(false) {
+            None
+        } else {
+            let (events, portal_events) = channel::channel();
+            let portal = Portal::start(session_bus.address(), events)
+                .map_err(|error| (ErrorCode::Portal, error))?;
+            Some((portal, portal_events))
+        };
         let (events, app_events) = channel::channel();
         let command = AppCommand {
             argv: &params.argv,
@@ -215,7 +233,24 @@ impl Driver {
             app_events,
             session_bus,
             accessibility,
+            portal,
         })
+    }
+
+    /// Acts on what the portal says.
+    fn on_portal_event(&mut self, event: portal::Event) {
+        match event {
+            portal::Event::Failed(why) => {
+                if let Some(launch) = &mut self.launch {
+                    launch.portal_failed = Some(why.clone());
+                }
+                self.on_portal_answer(Err(why));
+            }
+            portal::Event::Notifications(notifications) => {
+                self.on_portal_answer(Ok(Some(notifications)));
+            }
+            portal::Event::Pressed(pressed) => self.on_portal_answer(pressed.map(|()| None)),
+        }
     }
 
     /// Acts on what the accessibility bus says.
@@ -243,6 +278,7 @@ impl Driver {
         listener: UnixListener,
         app_events: Channel<AppEvent>,
         accessibility_events: Option<Channel<accessibility::Event>>,
+        portal_events: Option<Channel<portal::Event>>,
         timeout: Duration,
     ) -> io::Result<()> {
         let Some(launch) = &mut self.launch else {
@@ -291,7 +327,16 @@ impl Driver {
                 })
                 .map_err(|error| error.error)
         });
-        for token in tokens.into_iter().chain(accessibility) {
+        let portal = portal_events.map(|events| {
+            self.handle
+                .insert_source(events, |event, (), driver| {
+                    if let Event::Msg(event) = event {
+                        driver.on_portal_event(event);
+                    }
+                })
+                .map_err(|error| error.error)
+        });
+        for token in tokens.into_iter().chain(accessibility).chain(portal) {
             launch.sources.push(token.map_err(io::Error::other)?);
         }
         Ok(())

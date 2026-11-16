@@ -2,7 +2,8 @@
 //! event loop, with the launch, if any (launch.rs).
 //!
 //! The requests about what the app shows and what is done to it (`act`,
-//! `settle`, `screenshot`, `tree`, `windows`, `cursor`, `close`)
+//! `settle`, `screenshot`, `tree`, `windows`, `notifications`, `cursor`,
+//! `close`)
 //! run one after the other, in the order they came, as a person acts and
 //! then looks: an `act` that waits, for time, for a gesture's next point or
 //! for the keyboard's focus to move, holds back those after it. `hello`,
@@ -28,9 +29,10 @@ use crate::launch::Launch;
 use crate::log::Log;
 use crate::protocol::{
     self, ActParams, Action, Call, CloseParams, Cursor, Empty, ErrorCode, Exited, Hello,
-    LaunchParams, Launched, LogFound, LogText, LogsParams, ReplySink, Request, Responder,
-    Screenshot, ScreenshotArea, ScreenshotParams, SettleParams, Settlement, Tree, TreeFormat,
-    TreeParams, WaitLogParams, WindowGeometry, WindowId, WindowInfo, Windows,
+    LaunchParams, Launched, LogFound, LogText, LogsParams, NotificationInfo, Notifications,
+    ReplySink, Request, Responder, Screenshot, ScreenshotArea, ScreenshotParams, SettleParams,
+    Settlement, Tree, TreeFormat, TreeParams, WaitLogParams, WindowGeometry, WindowId, WindowInfo,
+    Windows,
 };
 use crate::settle::Settling;
 
@@ -85,6 +87,7 @@ enum Ordered {
     Screenshot(ScreenshotParams, Responder<Screenshot>),
     Tree(TreeParams, Responder<Tree>),
     Windows(SettleParams, Responder<Windows>),
+    Notifications(SettleParams, Responder<Notifications>),
     Cursor(Responder<Cursor>),
     Close(CloseParams, Responder<Exited>),
 }
@@ -112,6 +115,11 @@ enum Waiting {
         settle: Settlement,
         reply: Responder<Tree>,
     },
+    /// The portal to read the notifications, for `notifications`.
+    Notifications(Responder<Notifications>),
+    /// The portal to press a notification, for the `act` first, once the
+    /// app has answered.
+    Press,
 }
 
 impl Driver {
@@ -199,6 +207,7 @@ impl Driver {
                     self.tree_now(params, settled.expect("a tree settles first"), reply);
                 }
                 Ordered::Windows(_, reply) => self.windows_now(reply),
+                Ordered::Notifications(_, reply) => self.notifications_now(reply),
                 Ordered::Cursor(reply) => self.cursor_now(reply),
                 Ordered::Close(params, reply) => self.close_now(&params, reply),
             }
@@ -241,6 +250,19 @@ impl Driver {
                         }
                         driver.run_queue();
                     })?;
+                    return Ok(false);
+                }
+                Step::Action(Action::Notification { id, button }) => {
+                    let Some(portal) = &launch.portal else {
+                        return Err((
+                            ErrorCode::Portal,
+                            "the app was launched without `portal`".to_owned(),
+                        ));
+                    };
+                    if !portal.press(id, button) {
+                        return Err((ErrorCode::Portal, portal_gone(launch)));
+                    }
+                    self.waiting = Some(Waiting::Press);
                     return Ok(false);
                 }
                 Step::Action(action) => {
@@ -339,7 +361,10 @@ impl Driver {
             Some(Waiting::Tree { reply, .. }) => {
                 reply.fail(ErrorCode::NotRunning, "the app has exited");
             }
-            Some(Waiting::Settle) | None => {}
+            Some(Waiting::Notifications(reply)) => {
+                reply.fail(ErrorCode::NotRunning, "the app has exited");
+            }
+            Some(Waiting::Settle | Waiting::Press) | None => {}
         }
         self.cancel_settle();
         self.settled = None;
@@ -496,6 +521,54 @@ impl Driver {
         reply.ok(&Windows { windows });
     }
 
+    /// Asks the portal for the notifications, which `on_portal_answer`
+    /// answers with.
+    fn notifications_now(&mut self, reply: Responder<Notifications>) {
+        let Some(launch) = &self.launch else {
+            reply.fail(ErrorCode::NotRunning, "no app runs");
+            return;
+        };
+        let Some(portal) = &launch.portal else {
+            reply.fail(ErrorCode::Portal, "the app was launched without `portal`");
+            return;
+        };
+        if !portal.read_notifications(launch.app.pid()) {
+            reply.fail(ErrorCode::Portal, portal_gone(launch));
+            return;
+        }
+        self.waiting = Some(Waiting::Notifications(reply));
+    }
+
+    /// Answers the request that waited for the portal, with what it read,
+    /// or goes on with the `act` that pressed a notification, and with the
+    /// requests after it.
+    pub(crate) fn on_portal_answer(
+        &mut self,
+        answer: Result<Option<Vec<NotificationInfo>>, String>,
+    ) {
+        match self.waiting.take() {
+            Some(Waiting::Notifications(reply)) => match answer {
+                Ok(notifications) => reply.ok(&Notifications {
+                    notifications: notifications.unwrap_or_default(),
+                }),
+                Err(why) => reply.fail(ErrorCode::Portal, why),
+            },
+            Some(Waiting::Press) => {
+                if let Err(why) = answer
+                    && let Some(Ordered::Act { reply, .. }) = self.queue.pop_front()
+                {
+                    self.release_all();
+                    reply.fail(ErrorCode::InvalidAction, why);
+                }
+            }
+            waiting => {
+                self.waiting = waiting;
+                return;
+            }
+        }
+        self.run_queue();
+    }
+
     fn cursor_now(&self, reply: Responder<Cursor>) {
         reply.ok(&Cursor {
             name: self
@@ -601,6 +674,14 @@ fn geometry(compositor: &Compositor, window: &Window) -> WindowGeometry {
     }
 }
 
+/// Why the portal can't answer, as it has gone.
+fn portal_gone(launch: &Launch) -> String {
+    launch
+        .portal_failed
+        .clone()
+        .unwrap_or_else(|| "the desktop's portal has gone".to_owned())
+}
+
 /// Whether the keyboard's focus has moved to another surface than it was on
 /// when last known, and if so, knows it there.
 fn take_focus_move(launch: &mut Launch) -> bool {
@@ -625,7 +706,9 @@ impl Ordered {
     /// How long the request may wait for the app to settle, if it says.
     fn settle_timeout_ms(&self) -> Option<u32> {
         match self {
-            Ordered::Settle(params, _) | Ordered::Windows(params, _) => params.timeout_ms,
+            Ordered::Settle(params, _)
+            | Ordered::Windows(params, _)
+            | Ordered::Notifications(params, _) => params.timeout_ms,
             Ordered::Screenshot(params, _) => params.timeout_ms,
             Ordered::Tree(params, _) => params.timeout_ms,
             Ordered::Act { .. } | Ordered::Cursor(_) | Ordered::Close(..) => None,
@@ -639,6 +722,7 @@ impl Ordered {
             Ordered::Screenshot(_, reply) => reply.fail(code, message),
             Ordered::Tree(_, reply) => reply.fail(code, message),
             Ordered::Windows(_, reply) => reply.fail(code, message),
+            Ordered::Notifications(_, reply) => reply.fail(code, message),
             Ordered::Cursor(reply) => reply.fail(code, message),
             Ordered::Close(_, reply) => reply.fail(code, message),
         }
@@ -661,6 +745,9 @@ impl Driver {
             Call::Tree(params) => self.enqueue(Ordered::Tree(params, Responder::new(id, sink))),
             Call::Windows(params) => {
                 self.enqueue(Ordered::Windows(params, Responder::new(id, sink)));
+            }
+            Call::Notifications(params) => {
+                self.enqueue(Ordered::Notifications(params, Responder::new(id, sink)));
             }
             Call::Cursor(_) => self.enqueue(Ordered::Cursor(Responder::new(id, sink))),
             Call::Close(params) => self.enqueue(Ordered::Close(params, Responder::new(id, sink))),
