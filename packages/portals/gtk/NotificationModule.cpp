@@ -68,12 +68,11 @@ GVariant* vardict(
 
 void onAdded(GObject* source, GAsyncResult* result, gpointer data) {
   std::unique_ptr<AsyncPromise<>> promise(static_cast<AsyncPromise<>*>(data));
-  GError* error = nullptr;
+  g_autoptr(GError) error = nullptr;
   if (xdp_portal_add_notification_finish(XDP_PORTAL(source), result, &error)) {
     promise->resolve();
   } else {
     promise->reject(Error(portalErrorMessage(error)));
-    g_error_free(error);
   }
 }
 

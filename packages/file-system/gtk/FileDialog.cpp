@@ -10,82 +10,75 @@ namespace rngtk::file_system {
 
 namespace {
 
-using Done = std::function<void(FileDialogResult)>;
+// What a dialog showing calls back with, once: what it asks for, and what
+// to tell.
+struct Showing {
+  FileDialog::Kind kind;
+  bool multiple;
+  std::function<void(FileDialogResult)> done;
+};
 
-// The URI of each file a list model has.
+// The URI of each file the dialog answered with.
 std::vector<std::string> urisOf(GListModel* files) {
   std::vector<std::string> uris;
   const guint count = g_list_model_get_n_items(files);
   for (guint index = 0; index < count; index++) {
-    auto* file = static_cast<GFile*>(g_list_model_get_item(files, index));
-    gchar* uri = g_file_get_uri(file);
+    g_autoptr(GFile) file =
+        static_cast<GFile*>(g_list_model_get_item(files, index));
+    g_autofree gchar* uri = g_file_get_uri(file);
     uris.emplace_back(uri);
-    g_free(uri);
-    g_object_unref(file);
   }
   return uris;
 }
 
-// What the dialog answered with: the files chosen, or none if the user
-// dismissed it, or why it failed.
-FileDialogResult resultOf(GListModel* files, GFile* file, GError* error) {
-  FileDialogResult result;
+// Finishes the dialog as what it asked for: the files chosen, as a list,
+// as GTK gives several, or null if the user dismissed it.
+GListModel* finish(
+    const Showing& showing,
+    GtkFileDialog* dialog,
+    GAsyncResult* result,
+    GError** error) {
+  GFile* file = nullptr;
+  switch (showing.kind) {
+    case FileDialog::Kind::OpenFiles:
+      if (showing.multiple) {
+        return gtk_file_dialog_open_multiple_finish(dialog, result, error);
+      }
+      file = gtk_file_dialog_open_finish(dialog, result, error);
+      break;
+    case FileDialog::Kind::OpenDirectories:
+      if (showing.multiple) {
+        return gtk_file_dialog_select_multiple_folders_finish(
+            dialog, result, error);
+      }
+      file = gtk_file_dialog_select_folder_finish(dialog, result, error);
+      break;
+    case FileDialog::Kind::Save:
+      file = gtk_file_dialog_save_finish(dialog, result, error);
+      break;
+  }
+  if (file == nullptr) {
+    return nullptr;
+  }
+  GListStore* files = g_list_store_new(G_TYPE_FILE);
+  g_list_store_append(files, file);
+  g_object_unref(file);
+  return G_LIST_MODEL(files);
+}
+
+void onAnswered(GObject* source, GAsyncResult* result, gpointer data) {
+  std::unique_ptr<Showing> showing(static_cast<Showing*>(data));
+  g_autoptr(GError) error = nullptr;
+  g_autoptr(GListModel) files =
+      finish(*showing, GTK_FILE_DIALOG(source), result, &error);
+  FileDialogResult answer;
   if (files != nullptr) {
-    result.uris = urisOf(files);
-    g_object_unref(files);
-  } else if (file != nullptr) {
-    gchar* uri = g_file_get_uri(file);
-    result.uris = std::vector<std::string>{uri};
-    g_free(uri);
-    g_object_unref(file);
+    answer.uris = urisOf(files);
   } else if (!g_error_matches(
                  error, GTK_DIALOG_ERROR, GTK_DIALOG_ERROR_DISMISSED)) {
-    result.error = error->message;
+    answer.error = error->message;
   }
-  if (error != nullptr) {
-    g_error_free(error);
-  }
-  return result;
-}
-
-// Takes back what `showFileDialog` gave the dialog to call back with.
-std::unique_ptr<Done> takeDone(gpointer data) {
-  return std::unique_ptr<Done>(static_cast<Done*>(data));
-}
-
-void onOpened(GObject* source, GAsyncResult* result, gpointer data) {
-  GError* error = nullptr;
-  GFile* file =
-      gtk_file_dialog_open_finish(GTK_FILE_DIALOG(source), result, &error);
-  (*takeDone(data))(resultOf(nullptr, file, error));
-}
-
-void onOpenedMultiple(GObject* source, GAsyncResult* result, gpointer data) {
-  GError* error = nullptr;
-  GListModel* files = gtk_file_dialog_open_multiple_finish(
-      GTK_FILE_DIALOG(source), result, &error);
-  (*takeDone(data))(resultOf(files, nullptr, error));
-}
-
-void onSelectedFolder(GObject* source, GAsyncResult* result, gpointer data) {
-  GError* error = nullptr;
-  GFile* file = gtk_file_dialog_select_folder_finish(
-      GTK_FILE_DIALOG(source), result, &error);
-  (*takeDone(data))(resultOf(nullptr, file, error));
-}
-
-void onSelectedFolders(GObject* source, GAsyncResult* result, gpointer data) {
-  GError* error = nullptr;
-  GListModel* files = gtk_file_dialog_select_multiple_folders_finish(
-      GTK_FILE_DIALOG(source), result, &error);
-  (*takeDone(data))(resultOf(files, nullptr, error));
-}
-
-void onSaved(GObject* source, GAsyncResult* result, gpointer data) {
-  GError* error = nullptr;
-  GFile* file =
-      gtk_file_dialog_save_finish(GTK_FILE_DIALOG(source), result, &error);
-  (*takeDone(data))(resultOf(nullptr, file, error));
+  showing->done(std::move(answer));
 }
 
 // The dialog's filters, as GTK takes them: a MIME type has a slash, which
@@ -93,7 +86,7 @@ void onSaved(GObject* source, GAsyncResult* result, gpointer data) {
 GListModel* filtersOf(const FileDialog& dialog) {
   GListStore* store = g_list_store_new(GTK_TYPE_FILE_FILTER);
   for (const auto& [name, types] : dialog.filters) {
-    GtkFileFilter* filter = gtk_file_filter_new();
+    g_autoptr(GtkFileFilter) filter = gtk_file_filter_new();
     gtk_file_filter_set_name(filter, name.c_str());
     for (const auto& type : types) {
       if (type.find('/') != std::string::npos) {
@@ -103,7 +96,6 @@ GListModel* filtersOf(const FileDialog& dialog) {
       }
     }
     g_list_store_append(store, filter);
-    g_object_unref(filter);
   }
   return G_LIST_MODEL(store);
 }
@@ -113,49 +105,38 @@ GListModel* filtersOf(const FileDialog& dialog) {
 void showFileDialog(
     const FileDialog& dialog,
     std::function<void(FileDialogResult)> done) {
-  GtkFileDialog* fileDialog = gtk_file_dialog_new();
+  g_autoptr(GtkFileDialog) fileDialog = gtk_file_dialog_new();
   if (dialog.title.has_value()) {
     gtk_file_dialog_set_title(fileDialog, dialog.title->c_str());
   }
   if (!dialog.filters.empty()) {
-    GListModel* filters = filtersOf(dialog);
+    g_autoptr(GListModel) filters = filtersOf(dialog);
     gtk_file_dialog_set_filters(fileDialog, filters);
-    g_object_unref(filters);
   }
   if (dialog.startIn.has_value()) {
-    GFile* folder = g_file_new_for_uri(dialog.startIn->c_str());
+    g_autoptr(GFile) folder = g_file_new_for_uri(dialog.startIn->c_str());
     gtk_file_dialog_set_initial_folder(fileDialog, folder);
-    g_object_unref(folder);
   }
   if (dialog.name.has_value()) {
     gtk_file_dialog_set_initial_name(fileDialog, dialog.name->c_str());
   }
   GtkWindow* parent = activeAppWindow();
   // The dialog holds itself while it shows, and calls back once.
-  auto* data = new Done(std::move(done));
+  auto* showing = new Showing{dialog.kind, dialog.multiple, std::move(done)};
   switch (dialog.kind) {
     case FileDialog::Kind::OpenFiles:
-      if (dialog.multiple) {
-        gtk_file_dialog_open_multiple(
-            fileDialog, parent, nullptr, onOpenedMultiple, data);
-      } else {
-        gtk_file_dialog_open(fileDialog, parent, nullptr, onOpened, data);
-      }
+      (dialog.multiple ? gtk_file_dialog_open_multiple : gtk_file_dialog_open)(
+          fileDialog, parent, nullptr, onAnswered, showing);
       break;
     case FileDialog::Kind::OpenDirectories:
-      if (dialog.multiple) {
-        gtk_file_dialog_select_multiple_folders(
-            fileDialog, parent, nullptr, onSelectedFolders, data);
-      } else {
-        gtk_file_dialog_select_folder(
-            fileDialog, parent, nullptr, onSelectedFolder, data);
-      }
+      (dialog.multiple ? gtk_file_dialog_select_multiple_folders
+                       : gtk_file_dialog_select_folder)(
+          fileDialog, parent, nullptr, onAnswered, showing);
       break;
     case FileDialog::Kind::Save:
-      gtk_file_dialog_save(fileDialog, parent, nullptr, onSaved, data);
+      gtk_file_dialog_save(fileDialog, parent, nullptr, onAnswered, showing);
       break;
   }
-  g_object_unref(fileDialog);
 }
 
 } // namespace rngtk::file_system

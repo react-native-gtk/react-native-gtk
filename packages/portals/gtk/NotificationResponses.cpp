@@ -11,7 +11,7 @@ NotificationResponses& NotificationResponses::shared() {
 
 void NotificationResponses::addAction(GtkApplication* application) {
   application_ = application;
-  GSimpleAction* action =
+  g_autoptr(GSimpleAction) action =
       g_simple_action_new(kActionName, G_VARIANT_TYPE("(ss)"));
   g_signal_connect(
       action,
@@ -24,7 +24,6 @@ void NotificationResponses::addAction(GtkApplication* application) {
       }),
       nullptr);
   g_action_map_add_action(G_ACTION_MAP(application), G_ACTION(action));
-  g_object_unref(action);
 }
 
 void NotificationResponses::listen(std::weak_ptr<ResponseListener> listener) {
