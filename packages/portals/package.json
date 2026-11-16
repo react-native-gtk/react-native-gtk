@@ -1,0 +1,21 @@
+{
+  "name": "@react-native-gtk/portals",
+  "version": "0.88.0-alpha.0",
+  "description": "The desktop's portals for React Native GTK apps: notifications",
+  "license": "MIT",
+  "main": "src/index.ts",
+  "files": [
+    "gtk",
+    "src",
+    "react-native.config.js"
+  ],
+  "peerDependencies": {
+    "@react-native-gtk/gtk": "workspace:*",
+    "react-native": "*"
+  },
+  "codegenConfig": {
+    "name": "RNGtkPortalsSpec",
+    "type": "modules",
+    "jsSrcsDir": "src"
+  }
+}

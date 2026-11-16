@@ -115,8 +115,9 @@ enum Waiting {
         settle: Settlement,
         reply: Responder<Tree>,
     },
-    /// The portal to read the notifications, for `notifications`.
-    Notifications(Responder<Notifications>),
+    /// The portal to read the notifications, for `notifications`, which the
+    /// app had settled for.
+    Notifications(Settlement, Responder<Notifications>),
     /// The portal to press a notification, for the `act` first, once the
     /// app has answered.
     Press,
@@ -207,7 +208,9 @@ impl Driver {
                     self.tree_now(params, settled.expect("a tree settles first"), reply);
                 }
                 Ordered::Windows(_, reply) => self.windows_now(reply),
-                Ordered::Notifications(_, reply) => self.notifications_now(reply),
+                Ordered::Notifications(_, reply) => {
+                    self.notifications_now(settled.expect("a read settles first"), reply);
+                }
                 Ordered::Cursor(reply) => self.cursor_now(reply),
                 Ordered::Close(params, reply) => self.close_now(&params, reply),
             }
@@ -361,7 +364,7 @@ impl Driver {
             Some(Waiting::Tree { reply, .. }) => {
                 reply.fail(ErrorCode::NotRunning, "the app has exited");
             }
-            Some(Waiting::Notifications(reply)) => {
+            Some(Waiting::Notifications(_, reply)) => {
                 reply.fail(ErrorCode::NotRunning, "the app has exited");
             }
             Some(Waiting::Settle | Waiting::Press) | None => {}
@@ -523,7 +526,7 @@ impl Driver {
 
     /// Asks the portal for the notifications, which `on_portal_answer`
     /// answers with.
-    fn notifications_now(&mut self, reply: Responder<Notifications>) {
+    fn notifications_now(&mut self, settle: Settlement, reply: Responder<Notifications>) {
         let Some(launch) = &self.launch else {
             reply.fail(ErrorCode::NotRunning, "no app runs");
             return;
@@ -536,7 +539,7 @@ impl Driver {
             reply.fail(ErrorCode::Portal, portal_gone(launch));
             return;
         }
-        self.waiting = Some(Waiting::Notifications(reply));
+        self.waiting = Some(Waiting::Notifications(settle, reply));
     }
 
     /// Answers the request that waited for the portal, with what it read,
@@ -547,9 +550,10 @@ impl Driver {
         answer: Result<Option<Vec<NotificationInfo>>, String>,
     ) {
         match self.waiting.take() {
-            Some(Waiting::Notifications(reply)) => match answer {
+            Some(Waiting::Notifications(settle, reply)) => match answer {
                 Ok(notifications) => reply.ok(&Notifications {
                     notifications: notifications.unwrap_or_default(),
+                    settle,
                 }),
                 Err(why) => reply.fail(ErrorCode::Portal, why),
             },

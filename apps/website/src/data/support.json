@@ -241,6 +241,12 @@
     "screenshot": "file-system"
   },
   {
+    "name": "Notifications",
+    "status": "supported",
+    "notes": "@react-native-gtk/portals: Notification.add and remove, with a title, a body and a priority, through freedesktop's Notification portal. What the user pressed, and running in the background, are planned",
+    "screenshot": "portals-add"
+  },
+  {
     "name": "File-based routing",
     "status": "supported",
     "notes": "@react-native-gtk/router: an app/ or src/app/ directory with Expo Router's conventions and API, on the Adwaita navigators",

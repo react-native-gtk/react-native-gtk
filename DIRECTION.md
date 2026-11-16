@@ -70,7 +70,7 @@ enough to start, and the result is a real GTK app, not a webview.
 | `@react-native-gtk/router` | File-based routing, with Expo Router's conventions |
 | `@react-native-gtk/icons` | GNOME's icons, imported like Lucide's and generated from its icon kit (CC0) |
 | `@react-native-gtk/file-system` | Files and directories, with expo-file-system's API |
-| Portals (planned) | Freedesktop's portals: notifications, background |
+| Portals | Freedesktop's portals: notifications; background planned |
 | CLI | Creates a project and runs it, first checking the system |
 
 The packages are MIT, so apps of any license can use them.

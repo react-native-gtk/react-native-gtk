@@ -14,11 +14,16 @@
 //   read it over AT-SPI, and compare it with references/<name>.png or .txt.
 //   Once input has been sent, a checkpoint waits for the app to settle. A
 //   name the scenario has already used must match what it saved then;
+// - `notifications <name>`, a checkpoint of the notifications the app shows,
+//   on the driver's portal, as text, compared with
+//   references/<name>.notifications.txt;
 // - `cursor <name>`, which checks, once the app has settled, that it shows
 //   the cursor CSS names so under the pointer, as screenshots leave it out.
 // The app then closes, as a person closes its windows, and must exit
 // without errors but those the scenario expects.
 import type {Action} from '@react-native-gtk/driver';
+
+import {checkpointExtension} from './steps.mts';
 
 export type Scenario = {
   name: string;
@@ -48,6 +53,9 @@ export type Scenario = {
   dbusActivated?: boolean;
   // The person's languages, as LANGUAGE lists them, which GLib reads first.
   languages?: string;
+  // Runs without the desktop's portal on the session bus, as a desktop
+  // without xdg-desktop-portal.
+  portal?: false;
   // Errors the scenario causes, which the host's log may report: text in
   // each line.
   expectedErrors?: string[];
@@ -67,8 +75,10 @@ export type Step =
   | `screenshot ${string}`
   | `tree ${string}`
   | `cursor ${string}`
+  | `notifications ${string}`
   | 'screenshot'
-  | 'tree';
+  | 'tree'
+  | 'notifications';
 
 // The references the scenario compares with, as files in references/.
 export function referencesOf(scenario: Scenario): string[] {
@@ -77,7 +87,9 @@ export function referencesOf(scenario: Scenario): string[] {
       return [];
     }
     const [kind, name] = step.split(' ');
-    return kind === 'screenshot' ? [`${name}.png`] : kind === 'tree' ? [`${name}.txt`] : [];
+    return kind === 'screenshot' || kind === 'tree' || kind === 'notifications'
+      ? [`${name}.${checkpointExtension(kind)}`]
+      : [];
   });
 }
 
@@ -108,9 +120,15 @@ export function screen(
     const name = key === '' ? prefix : `${prefix}-${key}`;
     const {steps: caseSteps, ...caseSettings} = Array.isArray(value) ? {steps: value} : value;
     const steps = [...before, ...caseSteps].map((step): Step =>
-      step === 'screenshot' || step === 'tree' ? `${step} ${name}` : step,
+      step === 'screenshot' || step === 'tree' || step === 'notifications'
+        ? `${step} ${name}`
+        : step,
     );
-    if (!steps.some(step => typeof step === 'string' && /^(screenshot|tree|cursor) /.test(step))) {
+    if (
+      !steps.some(
+        step => typeof step === 'string' && /^(screenshot|tree|notifications|cursor) /.test(step),
+      )
+    ) {
       steps.push(`screenshot ${name}`);
     }
     const expectedErrors = [

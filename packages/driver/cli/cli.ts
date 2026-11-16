@@ -18,7 +18,8 @@ import {setTimeout as pause} from 'node:timers/promises';
 
 import {Argument, Command, CommanderError, InvalidArgumentError, Option} from 'commander';
 
-import type {Action, NotificationAction, Settlement} from '../protocol.ts';
+import type {Action, Settlement} from '../protocol.ts';
+import {notificationsText} from './notifications.ts';
 import {driverExecutable} from './executable.ts';
 import {Driver, DriverError} from './client.ts';
 import {DEFAULT_SESSION, runningSessions, sessionDir, socketPath} from './session.ts';
@@ -320,23 +321,9 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
     )
     .action(() =>
       use(async connection => {
-        const {notifications} = await connection.request('notifications', {});
-        const action = ({name, target}: NotificationAction) =>
-          target == null ? name : `${name} ${target}`;
-        print(
-          notifications
-            .map(({id, title, body, priority, defaultAction, buttons}) =>
-              [
-                `${id} ${JSON.stringify(title)}${priority === 'normal' ? '' : ` ${priority}`}`,
-                ...(body != null ? [`  ${JSON.stringify(body)}`] : []),
-                ...(defaultAction != null ? [`  pressed: ${action(defaultAction)}`] : []),
-                ...buttons.map(
-                  button => `  button ${JSON.stringify(button.label)}: ${action(button.action)}`,
-                ),
-              ].join('\n'),
-            )
-            .join('\n'),
-        );
+        const {notifications, settle} = await connection.request('notifications', {});
+        reportErrors(settle);
+        print(notificationsText(notifications));
       }),
     );
   program

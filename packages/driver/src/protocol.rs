@@ -534,11 +534,13 @@ pub struct Cursor {
     pub name: Option<String>,
 }
 
-/// The notifications the app shows, in the order it first showed them.
+/// The notifications the app shows, in the order it first showed them, and
+/// whether the app had settled when they were read.
 #[derive(Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Notifications {
     pub notifications: Vec<NotificationInfo>,
+    pub settle: Settlement,
 }
 
 /// A notification, as the app gave it to the portal: its id, the app's own,

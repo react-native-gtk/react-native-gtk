@@ -78,7 +78,7 @@ export type NotificationInfo = { id: string, title: string, body: string | null,
 
 export type NotificationPriority = "low" | "normal" | "high" | "urgent";
 
-export type Notifications = { notifications: Array<NotificationInfo>, };
+export type Notifications = { notifications: Array<NotificationInfo>, settle: Settlement, };
 
 export type OutputSize = { width: number, height: number, };
 

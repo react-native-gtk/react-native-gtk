@@ -34,14 +34,14 @@ import os from 'node:os';
 import path from 'node:path';
 
 import {SCENARIOS} from '../scenarios/index.mts';
-import {compareImages, compareTrees} from './compare.mts';
+import {compareImages, compareText} from './compare.mts';
 import {Driver} from '@react-native-gtk/driver';
 import {METRO_PORT, sendMetroReload, startMetro} from './metro.mts';
 import {readPng} from './png.mts';
 import {fail, run} from './process.mts';
 import {type Scenario, referencesOf} from './scenario.mts';
 import {startTestServer} from './server.mts';
-import {type Checkpoint, runSteps} from './steps.mts';
+import {type Checkpoint, checkpointExtension, runSteps} from './steps.mts';
 
 const APP_DIR = path.resolve(import.meta.dirname, '..');
 const REPOSITORY_ROOT = path.resolve(APP_DIR, '../..');
@@ -230,16 +230,17 @@ async function runScenario(
   // scenario, or another in this run, saved it already, which it must match.
   const updated: string[] = [];
   const check = (checkpoint: Checkpoint): string | null => {
-    const extension = checkpoint.kind === 'screenshot' ? 'png' : 'txt';
+    const extension = checkpointExtension(checkpoint.kind);
     const reference = path.join(REFERENCES_DIR, `${checkpoint.name}.${extension}`);
     const diff = checkpoint.file.replace(/\.png$/, '.diff.png');
     const error = !fs.existsSync(reference)
-      ? `there is no ${checkpoint.kind === 'screenshot' ? 'reference' : 'accessibility tree reference'}; create it with --update`
+      ? `there is no ${{screenshot: 'reference', tree: 'accessibility tree reference', notifications: 'notifications reference'}[checkpoint.kind]}; create it with --update`
       : checkpoint.kind === 'screenshot'
         ? compareImages(readPng(reference), readPng(checkpoint.file), diff, scenario.moving ?? [])
-        : compareTrees(
+        : compareText(
             fs.readFileSync(reference, 'utf8'),
             fs.readFileSync(checkpoint.file, 'utf8'),
+            checkpoint.kind === 'tree' ? 'the accessibility tree' : 'the notifications',
           );
     if (error == null || !update || checkpoint.repeat) {
       return error;
@@ -259,7 +260,7 @@ async function runScenario(
       return [];
     }
     return checkpoints.length > 1
-      ? [`${checkpoint.name}.${checkpoint.kind === 'screenshot' ? 'png' : 'txt'}: ${error}`]
+      ? [`${checkpoint.name}.${checkpointExtension(checkpoint.kind)}: ${error}`]
       : [error];
   });
   if (errors.length === 0) {
@@ -348,7 +349,10 @@ async function runHostOn(
         reducedMotion: scenario.reducedMotion,
         languages: scenario.languages,
       },
-      accessibility: referencesOf(scenario).some(file => file.endsWith('.txt')),
+      accessibility: referencesOf(scenario).some(
+        file => file.endsWith('.txt') && !file.endsWith('.notifications.txt'),
+      ),
+      portal: scenario.portal,
     });
   } catch (error) {
     await saveLog();
@@ -372,10 +376,7 @@ async function runHostOn(
       scenario.steps,
       (scenario.moving ?? []).length > 0,
       (kind, name, repeat) =>
-        path.join(
-          resultsDir,
-          `${name}${repeat ? '.again' : ''}.${kind === 'screenshot' ? 'png' : 'txt'}`,
-        ),
+        path.join(resultsDir, `${name}${repeat ? '.again' : ''}.${checkpointExtension(kind)}`),
     );
     checkpoints = ran.checkpoints;
     errors.push(...ran.errors);

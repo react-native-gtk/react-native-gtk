@@ -56,6 +56,21 @@ export const DESKTOP_SCENARIOS = [
     },
   ),
   ...screen('IconsGtk', {}, {'': []}),
+  // The portals package's notifications, on the driver's portal: none, one
+  // added, one replaced where it was, one withdrawn, one the portal refuses,
+  // and one added on a desktop without a portal.
+  ...screen(
+    'Portals',
+    {},
+    {
+      '': ['screenshot', 'notifications'],
+      add: [...click(50, 40), 'screenshot', 'notifications'],
+      replace: [...click(50, 40), ...click(50, 132), ...click(50, 86), 'notifications'],
+      remove: [...click(50, 40), ...click(50, 132), ...click(50, 178), 'notifications'],
+      refused: [...click(50, 224), 'screenshot', 'notifications'],
+      'no-portal': {portal: false, steps: [...click(50, 40), 'screenshot']},
+    },
+  ),
   // More colors, one after the other, than a stylesheet should keep: it ends
   // showing the last ones, with earlier ones still in use.
   ...screen('IconColors', {}, {'': ['until Icon colors: done']}),

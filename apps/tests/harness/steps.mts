@@ -6,8 +6,9 @@
 // for what acts while the app moves on purpose. The checkpoints are taken
 // once the app has settled.
 
-import type {Action} from '@react-native-gtk/driver';
-import type {Driver} from '@react-native-gtk/driver';
+import fs from 'node:fs';
+
+import {notificationsText, type Action, type Driver} from '@react-native-gtk/driver';
 import type {Step} from './scenario.mts';
 
 // How long the app may take to log what `until` waits for.
@@ -25,12 +26,17 @@ const GESTURES = new Set<Action['type']>([
 
 // A checkpoint the steps took: its reference's name, and the file it saved.
 export type Checkpoint = {
-  kind: 'screenshot' | 'tree';
+  kind: 'screenshot' | 'tree' | 'notifications';
   name: string;
   file: string;
   // Whether an earlier checkpoint of the scenario has the name.
   repeat: boolean;
 };
+
+// The extension of a checkpoint's file, and of its reference.
+export function checkpointExtension(kind: Checkpoint['kind']): string {
+  return kind === 'screenshot' ? 'png' : kind === 'tree' ? 'txt' : 'notifications.txt';
+}
 
 // Runs `steps` on the app `driver` runs. Each checkpoint is saved to
 // `checkpointFile(kind, name, repeat)`, once the app has settled, which it
@@ -80,15 +86,22 @@ export async function runSteps(
           `the cursor under the pointer is ${name == null ? "over none of the app's surfaces" : `"${name}"`}, not "${argument}"`,
         );
       }
-    } else if (kind === 'screenshot' || kind === 'tree') {
+    } else if (kind === 'screenshot' || kind === 'tree' || kind === 'notifications') {
       const repeat = checkpoints.some(
         checkpoint => checkpoint.kind === kind && checkpoint.name === argument,
       );
       const file = checkpointFile(kind, argument, repeat);
-      const {settle} =
-        kind === 'screenshot'
-          ? await driver.request('screenshot', {file, area: 'window'})
-          : await driver.request('tree', {format: 'text', file});
+      let settle;
+      if (kind === 'notifications') {
+        const read = await driver.request('notifications', {});
+        fs.writeFileSync(file, notificationsText(read.notifications));
+        settle = read.settle;
+      } else {
+        ({settle} =
+          kind === 'screenshot'
+            ? await driver.request('screenshot', {file, area: 'window'})
+            : await driver.request('tree', {format: 'text', file}));
+      }
       errors.push(...settle.errors);
       if (!settle.settled && !moves) {
         throw new Error(

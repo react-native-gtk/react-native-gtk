@@ -9,8 +9,9 @@ import {type Image, writePng} from './png.mts';
 const CHANNEL_TOLERANCE = 32;
 const MAX_DIFFERING_PIXELS = 16;
 
-// Returns where the accessibility trees differ, or null.
-export function compareTrees(expected: string, actual: string): string | null {
+// Returns where two texts differ, or null: `what`, an accessibility tree or
+// the notifications.
+export function compareText(expected: string, actual: string, what: string): string | null {
   if (expected === actual) {
     return null;
   }
@@ -21,7 +22,7 @@ export function compareTrees(expected: string, actual: string): string | null {
   );
   const index = line === -1 ? expectedLines.length : line;
   return (
-    `the accessibility tree differs at line ${index + 1}:\n` +
+    `${what} differs at line ${index + 1}:\n` +
     `      expected: ${expectedLines[index] ?? '(the end)'}\n` +
     `      actual:   ${actualLines[index] ?? '(the end)'}`
   );
