@@ -2,6 +2,7 @@
 
 #include "app/WindowState.h"
 
+#include <rngtk/ActiveWindow.h>
 #include <rngtk/Host.h>
 
 #include <gtk/gtk.h>
@@ -87,10 +88,5 @@ class AppWindow {
   WindowSize size_;
   std::shared_ptr<WindowState> windowState_;
 };
-
-// The application's most recently focused window, the parent of the dialogs
-// and launchers that native modules show, or null before it has one. Call on
-// the main thread.
-GtkWindow* activeAppWindow();
 
 } // namespace rngtk

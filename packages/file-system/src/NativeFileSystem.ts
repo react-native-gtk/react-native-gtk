@@ -26,6 +26,21 @@ export type Entry = {
   directory: boolean;
 };
 
+// A filter of a file dialog: its name, and the files it shows, each a MIME
+// type, "image/*", or a glob, "*.md".
+export type FileFilter = {
+  name: string;
+  types: string[];
+};
+
+// What a file dialog shows: its title, its filters, the first of which it
+// starts with, and the directory it starts in, as a file:// URI.
+export type DialogOptions = {
+  title?: string;
+  filters?: FileFilter[];
+  startIn?: string;
+};
+
 // The URIs it takes are file:// URIs. The synchronous methods block the
 // JavaScript thread, so they only do what is quick; those that read or write
 // what is in files, or copy them, run on a thread of their own.
@@ -54,6 +69,13 @@ export interface Spec extends TurboModule {
   // unless overwrite.
   copy(from: string, to: string, overwrite: boolean): Promise<void>;
   move(from: string, to: string, overwrite: boolean): Promise<void>;
+  // Asks the user for files, or directories, to open, several with
+  // multiple, with a file dialog over the app's window: their URIs, or null
+  // if the user cancelled.
+  open(options: DialogOptions, directory: boolean, multiple: boolean): Promise<string[] | null>;
+  // Asks the user where to save a file, suggesting a name: its URI, or null
+  // if the user cancelled.
+  save(options: DialogOptions, name: string | null): Promise<string | null>;
 }
 
 export default TurboModuleRegistry.getEnforcing<Spec>('FileSystem');

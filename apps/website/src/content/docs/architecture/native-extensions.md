@@ -322,6 +322,7 @@ What packages build on, under `rngtk/` and versioned with the platform:
 - running on the main thread, for callbacks from other threads (`MainThread.h`);
 - what `Alert` asks to show, for a package's `showAlert` (`Alert.h`);
 - the app's own data and cache directories (`AppDirectories.h`);
+- the window a package's dialogs and launchers belong to, their parent (`ActiveWindow.h`);
 - React Native's own C++ API: shadow nodes, props, event emitters, state, TurboModules, and
   its image manager, which loads an image source as an `Image`'s, with the host's loader and
   cache, into a `GdkTexture`, as an `Avatar` loads its picture.

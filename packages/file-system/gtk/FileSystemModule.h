@@ -39,6 +39,22 @@ template <>
 struct Bridging<FileSystemEntry>
     : NativeFileSystemEntryBridging<FileSystemEntry> {};
 
+using FileSystemFileFilter =
+    NativeFileSystemFileFilter<std::string, std::vector<std::string>>;
+
+template <>
+struct Bridging<FileSystemFileFilter>
+    : NativeFileSystemFileFilterBridging<FileSystemFileFilter> {};
+
+using FileSystemDialogOptions = NativeFileSystemDialogOptions<
+    std::optional<std::string>,
+    std::optional<std::vector<FileSystemFileFilter>>,
+    std::optional<std::string>>;
+
+template <>
+struct Bridging<FileSystemDialogOptions>
+    : NativeFileSystemDialogOptionsBridging<FileSystemDialogOptions> {};
+
 template <>
 struct Bridging<rngtk::file_system::Bytes> {
   static jsi::Object toJs(
@@ -54,7 +70,8 @@ namespace rngtk::file_system {
 
 // src/NativeFileSystem.ts: the app's directories, and files and directories,
 // with GIO. What is quick blocks the JavaScript thread; reading, writing and
-// copying files runs on GIO's worker threads, which settle the promise.
+// copying files runs on GIO's worker threads, which settle the promise. File
+// dialogs show on the main thread (FileDialog.h).
 class FileSystemModule
     : public facebook::react::NativeFileSystemCxxSpec<FileSystemModule> {
  public:
@@ -102,6 +119,15 @@ class FileSystemModule
       const std::string& from,
       const std::string& to,
       bool overwrite);
+  facebook::react::AsyncPromise<std::optional<std::vector<std::string>>> open(
+      facebook::jsi::Runtime& rt,
+      facebook::react::FileSystemDialogOptions options,
+      bool directory,
+      bool multiple);
+  facebook::react::AsyncPromise<std::optional<std::string>> save(
+      facebook::jsi::Runtime& rt,
+      facebook::react::FileSystemDialogOptions options,
+      std::optional<std::string> name);
 };
 
 } // namespace rngtk::file_system

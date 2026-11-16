@@ -3,6 +3,7 @@
 # react_codegen_RNGtkFileSystemSpec, which autolink-gtk generates.
 
 add_library(rngtk_file_system STATIC
+  FileDialog.cpp
   FileSystemModule.cpp
   FileSystemPackage.cpp)
 add_library(rngtk::file-system ALIAS rngtk_file_system)

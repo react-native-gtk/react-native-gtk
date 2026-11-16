@@ -237,7 +237,7 @@
   {
     "name": "File system",
     "status": "supported",
-    "notes": "@react-native-gtk/file-system: Paths.document and Paths.cache, the app's own directories; File, read and written as text or bytes off the JavaScript thread, copied, moved and deleted, with its info; and Directory, made, listed and deleted. Picking files, with GTK's file dialog, is planned",
+    "notes": "@react-native-gtk/file-system: Paths.document and Paths.cache, the app's own directories; File, read and written as text or bytes off the JavaScript thread, copied, moved and deleted, with its info; Directory, made, listed and deleted; and files and directories the user picks to open, or where to save, with GTK's file dialog, the FileChooser portal's in Flatpak",
     "screenshot": "files"
   },
   {

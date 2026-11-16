@@ -4,8 +4,18 @@
 // cases that run in both end in -gtk and -adwaita. Coordinates are
 // documented in each screen.
 
-import {click, pressNotification, resize, wait} from '../harness/input.mts';
+import {
+  cancelFileChooser,
+  chooseFiles,
+  click,
+  pressNotification,
+  resize,
+  wait,
+} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
+
+// The tests app's data directory, in its home, as a file dialog shows it.
+const DATA = '~/.local/share/io.github.react_native_gtk.Tests';
 
 export const DESKTOP_SCENARIOS = [
   ...screen(
@@ -90,6 +100,53 @@ export const DESKTOP_SCENARIOS = [
         ...click(50, 270),
         ...pressNotification('chat-42', 'Mark as read'),
         ...click(50, 362),
+        'screenshot',
+      ],
+    },
+  ),
+  // The file system package's file dialogs, through the desktop's
+  // FileChooser portal: what the app asks for, and what it gets once the
+  // user chooses, or cancels.
+  ...screen(
+    'FilePicker',
+    {before: ['until File picker: ready']},
+    {
+      open: [
+        ...click(50, 40),
+        'file-chooser',
+        ...chooseFiles(`${DATA}/notes.txt`),
+        'until File picker: Open:',
+        'screenshot',
+      ],
+      // Cancelled once it shows, as a person sees it first: GTK's own file
+      // chooser, which its portal's dialog keeps, fails to finish loading
+      // when it is cancelled in the moment it opens.
+      cancel: [
+        ...click(50, 40),
+        'file-chooser file-picker-open',
+        ...cancelFileChooser(),
+        'until File picker: Open:',
+        'screenshot',
+      ],
+      'open-many': [
+        ...click(50, 86),
+        'file-chooser',
+        ...chooseFiles(`${DATA}/notes.txt`, `${DATA}/todo.txt`),
+        'until File picker: Open many:',
+        'screenshot',
+      ],
+      'open-directory': [
+        ...click(50, 132),
+        'file-chooser',
+        ...chooseFiles(`${DATA}/projects`),
+        'until File picker: Open directory:',
+        'screenshot',
+      ],
+      save: [
+        ...click(50, 178),
+        'file-chooser',
+        ...chooseFiles(`${DATA}/report.md`),
+        'until File picker: Save:',
         'screenshot',
       ],
     },

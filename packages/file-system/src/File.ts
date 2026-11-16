@@ -22,10 +22,53 @@ export type FileCopyOptions = {
   overwrite?: boolean;
 };
 
+// What a file dialog shows.
+export type PickOptions = {
+  // Its title, "Open Image", or GTK's own.
+  title?: string;
+  // Its filters, the first of which it starts with: each a name, and the
+  // files it shows, each a MIME type, "image/*", or a glob, "*.md".
+  filters?: {name: string; types: string[]}[];
+  // The directory it starts in, or the desktop's choice.
+  startIn?: Directory;
+};
+
+export type PickSaveOptions = PickOptions & {
+  // The name it suggests for the file.
+  name?: string;
+};
+
+// The options as the native module takes them.
+export function dialogOptions({title, filters, startIn}: PickOptions) {
+  return {title, filters, startIn: startIn?.uri};
+}
+
 // A file, which need not exist: its file:// URI, and its name. A File never
 // changes: copy and move give the File they make.
 export class File {
   readonly uri: string;
+
+  // Asks the user for a file to open, with a file dialog over the app's
+  // window: the file, or null if they cancelled. In a sandbox, the app can
+  // read and write the file the user chose, and only that one.
+  static async pick(options: PickOptions = {}): Promise<File | null> {
+    const uris = await NativeFileSystem.open(dialogOptions(options), false, false);
+    return uris == null ? null : new File(uris[0]);
+  }
+
+  // Asks the user for files to open, as pick does: one or more, or null.
+  static async pickMany(options: PickOptions = {}): Promise<File[] | null> {
+    const uris = await NativeFileSystem.open(dialogOptions(options), false, true);
+    return uris == null ? null : uris.map(uri => new File(uri));
+  }
+
+  // Asks the user where to save a file, with a file dialog that suggests
+  // `name`: the File, which need not exist yet, to write, or null if they
+  // cancelled. The dialog asks before the user picks a file that exists.
+  static async pickSave(options: PickSaveOptions = {}): Promise<File | null> {
+    const uri = await NativeFileSystem.save(dialogOptions(options), options.name ?? null);
+    return uri == null ? null : new File(uri);
+  }
 
   // The file at a file:// URI, or in a Directory, then the names, or paths
   // relative to it, of the directories it is in, and its own, as in

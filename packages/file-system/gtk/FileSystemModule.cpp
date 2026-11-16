@@ -1,7 +1,10 @@
 #include "FileSystemModule.h"
 
+#include "FileDialog.h"
+
 #include <gio/gio.h>
 #include <rngtk/AppDirectories.h>
+#include <rngtk/MainThread.h>
 
 #include <algorithm>
 #include <functional>
@@ -165,6 +168,24 @@ bool removeFile(GFile* file, GError** error) {
     }
   }
   return g_file_delete(file, nullptr, error);
+}
+
+// The dialog the options describe, which asks for `kind`.
+FileDialog dialogOf(
+    jsi::Runtime& rt,
+    FileDialog::Kind kind,
+    FileSystemDialogOptions options) {
+  FileDialog dialog{.kind = kind, .title = std::move(options.title)};
+  for (auto& filter :
+       options.filters.value_or(std::vector<FileSystemFileFilter>{})) {
+    dialog.filters.emplace_back(
+        std::move(filter.name), std::move(filter.types));
+  }
+  if (options.startIn.has_value()) {
+    requireFileUri(rt, *options.startIn);
+    dialog.startIn = std::move(options.startIn);
+  }
+  return dialog;
 }
 
 } // namespace
@@ -468,6 +489,51 @@ AsyncPromise<> FileSystemModule::move(
     }
     g_object_unref(destination);
     g_object_unref(source);
+  });
+  return promise;
+}
+
+AsyncPromise<std::optional<std::vector<std::string>>> FileSystemModule::open(
+    jsi::Runtime& rt,
+    FileSystemDialogOptions options,
+    bool directory,
+    bool multiple) {
+  FileDialog dialog = dialogOf(
+      rt,
+      directory ? FileDialog::Kind::OpenDirectories
+                : FileDialog::Kind::OpenFiles,
+      std::move(options));
+  dialog.multiple = multiple;
+  AsyncPromise<std::optional<std::vector<std::string>>> promise(rt, jsInvoker_);
+  runOnMainThread([dialog = std::move(dialog), promise]() {
+    showFileDialog(dialog, [promise](FileDialogResult result) mutable {
+      if (result.error.has_value()) {
+        promise.reject(Error(*result.error));
+      } else {
+        promise.resolve(std::move(result.uris));
+      }
+    });
+  });
+  return promise;
+}
+
+AsyncPromise<std::optional<std::string>> FileSystemModule::save(
+    jsi::Runtime& rt,
+    FileSystemDialogOptions options,
+    std::optional<std::string> name) {
+  FileDialog dialog = dialogOf(rt, FileDialog::Kind::Save, std::move(options));
+  dialog.name = std::move(name);
+  AsyncPromise<std::optional<std::string>> promise(rt, jsInvoker_);
+  runOnMainThread([dialog = std::move(dialog), promise]() {
+    showFileDialog(dialog, [promise](FileDialogResult result) mutable {
+      if (result.error.has_value()) {
+        promise.reject(Error(*result.error));
+      } else if (result.uris.has_value() && !result.uris->empty()) {
+        promise.resolve(result.uris->front());
+      } else {
+        promise.resolve(std::nullopt);
+      }
+    });
   });
   return promise;
 }

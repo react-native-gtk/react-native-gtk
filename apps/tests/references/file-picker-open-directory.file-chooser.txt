@@ -1,0 +1,3 @@
+open "Open Project"
+  a directory
+  button "_Select"

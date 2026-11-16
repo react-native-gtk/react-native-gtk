@@ -1,10 +1,10 @@
 ---
 title: File system
-description: Files and directories, in the app's own directories and elsewhere.
+description: Files and directories, in the app's own directories and the ones the user picks.
 ---
 
-`@react-native-gtk/file-system` reads and writes files, and gives an app its own directories.
-Picking files with GTK's file dialog comes next.
+`@react-native-gtk/file-system` reads and writes files, gives an app its own directories, and
+asks the user for files with the desktop's file dialog.
 
 ```sh
 npm install @react-native-gtk/file-system
@@ -27,6 +27,40 @@ const text = await today.text();
 changes. What's quick to answer, such as whether a file exists or what a directory has, is
 synchronous. Reading, writing and copying what files have runs on a thread of its own, so a large
 file never holds up JavaScript, and gives a promise.
+
+## Picking files
+
+The user picks the files an app opens and where it saves, with the desktop's file dialog over the
+app's window:
+
+```tsx
+const image = await File.pick({
+  title: 'Open Image',
+  filters: [{name: 'Images', types: ['image/*']}],
+});
+if (image != null) {
+  const bytes = await image.bytes();
+}
+
+const report = await File.pickSave({name: 'report.md'});
+await report?.write('# Report\n');
+```
+
+| | |
+| --- | --- |
+| `File.pick(options)` | A file to open, or `null` if the user cancelled. |
+| `File.pickMany(options)` | One or more files to open, or `null`. |
+| `File.pickSave(options)` | Where to save a file, which need not exist yet, or `null`. The dialog asks before the user picks a file that exists. `name` is the name it suggests. |
+| `Directory.pick(options)` | A directory, or `null`. |
+
+Each takes a `title`, `filters`, the first of which the dialog starts with, each a `name` and
+the `types` of files it shows, MIME types (`image/*`) or globs (`*.md`), and `startIn`, the
+`Directory` it starts in.
+
+It's GTK's file dialog, which is the desktop's FileChooser portal's in Flatpak, so an app needs
+no access to the user's files: it can read and write what the user picks, and only that, through
+the URI the portal gives it. Keep the `File`, not a path you build, to open it again while the
+app runs.
 
 ## The app's directories
 

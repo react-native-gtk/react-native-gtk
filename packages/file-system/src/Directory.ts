@@ -1,4 +1,4 @@
-import {File} from './File';
+import {dialogOptions, File, type PickOptions} from './File';
 import NativeFileSystem from './NativeFileSystem';
 import {directoryUri, segmentsOf} from './uri';
 
@@ -13,6 +13,14 @@ export type DirectoryCreateOptions = {
 // which ends in a slash, and its name.
 export class Directory {
   readonly uri: string;
+
+  // Asks the user for a directory, with a file dialog over the app's window:
+  // the directory, or null if they cancelled. In a sandbox, the app can use
+  // the directory the user chose, and all it has.
+  static async pick(options: Omit<PickOptions, 'filters'> = {}): Promise<Directory | null> {
+    const uris = await NativeFileSystem.open(dialogOptions(options), true, false);
+    return uris == null ? null : new Directory(uris[0]);
+  }
 
   // The directory at a file:// URI, or a Directory, then the names, or paths
   // relative to it, of the directories in it, as in
