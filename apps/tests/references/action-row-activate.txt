@@ -40,4 +40,17 @@ application "adwaita-tests" description="ActionRow" [insensitive]
                       generic
                         label "Privacy" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Privacy"
                         label "Who sees your phone number, when you were last seen, and who can add you to groups" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+              label "Device"
+              generic
+                list [focusable]
+                  list item "Model" [focusable] labelled-by="Model" described-by="ThinkPad X1 Carbon"
+                    generic
+                      generic
+                        label "Model" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Model"
+                        label "ThinkPad X1 Carbon" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                  list item "Operating System" [focusable] labelled-by="Operating System" described-by="Fedora Linux 45"
+                    generic
+                      generic
+                        label "Operating System" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Operating System"
+                        label "Fedora Linux 45" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
               label "Copied: 1, activated: 1"

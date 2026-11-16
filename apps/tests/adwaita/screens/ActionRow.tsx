@@ -9,7 +9,9 @@ import {PlatformColor, StyleSheet, View} from 'react-native';
 // button after it, at (333, 81); the second, from (24, 109) to (384, 163), is
 // activatable, with text Pango markup would read, and an arrow after its
 // title, before which it shows "Muted" while it is on; the third, to (384,
-// 231), has a subtitle that wraps. Below it, what they did.
+// 231), has a subtitle that wraps. Below it, under another heading, a list
+// from (24, 279) to (384, 388) of two rows in the property style, which show
+// their subtitle as their value, then what the first rows did.
 export default function ActionRowScreen() {
   const [copied, setCopied] = useState(0);
   const [activated, setActivated] = useState(0);
@@ -41,6 +43,13 @@ export default function ActionRowScreen() {
             title="Privacy"
             subtitle="Who sees your phone number, when you were last seen, and who can add you to groups"
           />
+        </BoxedList>
+      </View>
+      <View style={styles.section}>
+        <Text variant="heading">Device</Text>
+        <BoxedList>
+          <ActionRow appearance="property" title="Model" subtitle="ThinkPad X1 Carbon" />
+          <ActionRow appearance="property" title="Operating System" subtitle="Fedora Linux 45" />
         </BoxedList>
       </View>
       <Text>

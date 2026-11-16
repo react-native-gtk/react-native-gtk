@@ -74,6 +74,11 @@ void ActionRowComponentView::updateProps(
   adw_preferences_row_set_title(
       ADW_PREFERENCES_ROW(row_), newProps.title.c_str());
   adw_action_row_set_subtitle(row_, newProps.subtitle.c_str());
+  if (newProps.appearance == AdwActionRowAppearance::Property) {
+    gtk_widget_add_css_class(GTK_WIDGET(row_), "property");
+  } else {
+    gtk_widget_remove_css_class(GTK_WIDGET(row_), "property");
+  }
   gtk_list_box_row_set_activatable(
       GTK_LIST_BOX_ROW(row_), newProps.activatable);
 }

@@ -9,6 +9,9 @@ export interface NativeProps extends ViewProps {
   title?: CodegenTypes.WithDefault<string, ''>;
   // A line below the title, which wraps.
   subtitle?: CodegenTypes.WithDefault<string, ''>;
+  // 'property' shows the subtitle as the row's value, the title above it as
+  // its name, smaller and dimmed, as libadwaita's property style does.
+  appearance?: CodegenTypes.WithDefault<'default' | 'property', 'default'>;
   // Whether a person can activate the row, which highlights it under the
   // pointer.
   activatable?: CodegenTypes.WithDefault<boolean, false>;

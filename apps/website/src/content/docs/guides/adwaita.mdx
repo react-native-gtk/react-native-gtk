@@ -238,7 +238,9 @@ a rounded frame, are how its apps lay out forms and lists of choices.
   shows as one of the row's own, which libadwaita spaces and centers. With `onActivate`, a
   person can activate the row, with a click or, while it has the keyboard focus, Enter or
   Space, as a row that opens a page or toggles a setting. A double click activates it once, as
-  GTK has it. GTK lays it out, so it takes no `style`.
+  GTK has it. With `appearance="property"`, in libadwaita's property style, it shows its
+  `subtitle` as its value, with its `title` above it, smaller and dimmed, as a list of details
+  does. GTK lays it out, so it takes no `style`.
 
 ```tsx
 import {BoxedList, EntryRow, PasswordEntryRow, Text} from '@react-native-gtk/adwaita';
@@ -292,6 +294,10 @@ import {ArrowMediumRightIcon, BellIcon, PhoneIcon} from '@react-native-gtk/icons
     }
     onActivate={() => setMuted(!muted)}
   />
+</BoxedList>
+
+<BoxedList>
+  <ActionRow appearance="property" title="Model" subtitle="ThinkPad X1 Carbon" />
 </BoxedList>
 ```
 

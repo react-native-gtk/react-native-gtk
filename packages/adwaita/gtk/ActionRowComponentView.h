@@ -13,10 +13,11 @@ namespace rngtk::adwaita {
 
 // Shows an ActionRow as an AdwActionRow, which its list holds in its view's
 // place (SizedByGtk::setContainerChild): its title and subtitle, read as plain
-// text, and its children, slots: "prefix", before the title, and "suffix",
-// after it, added in their order as libadwaita adds and spaces its own, each
-// as large as what it holds, centered down. It sends onActivate when a person
-// activates it, while it is activatable.
+// text, in libadwaita's property style if its appearance says so, and its
+// children, slots: "prefix", before the title, and "suffix", after it, added in
+// their order as libadwaita adds and spaces its own, each as large as what it
+// holds, centered down. It sends onActivate when a person activates it, while
+// it is activatable.
 class ActionRowComponentView : public ComponentView {
  public:
   explicit ActionRowComponentView(RngtkView* view);
