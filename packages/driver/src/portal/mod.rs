@@ -178,6 +178,7 @@ async fn connect(address: &str, state: &State) -> Result<Connection, String> {
         .serve_at(PATH, desktop::Settings)
         .serve_at(PATH, desktop::Inhibit)
         .serve_at(PATH, desktop::OpenUri)
+        .serve_at(PATH, desktop::ProxyResolver)
         .serve_at(PATH, desktop::Registry)
         .serve_at(BARRIER_PATH, Barrier)
         .name("org.freedesktop.portal.Desktop")
@@ -707,12 +708,25 @@ mod tests {
             .deserialize()
             .unwrap();
         assert!(all.is_empty());
+        let proxies: Vec<String> = zbus::block_on(desktop.app.call_method(
+            Some("org.freedesktop.portal.Desktop"),
+            PATH,
+            Some("org.freedesktop.portal.ProxyResolver"),
+            "Lookup",
+            &("http://localhost:8081/index.bundle",),
+        ))
+        .unwrap()
+        .body()
+        .deserialize()
+        .unwrap();
+        assert_eq!(proxies, ["direct://"]);
         // GTK uses each portal that says its version, as `version`.
         for interface in [
             "org.freedesktop.portal.FileChooser",
             "org.freedesktop.portal.Inhibit",
             "org.freedesktop.portal.Notification",
             "org.freedesktop.portal.OpenURI",
+            "org.freedesktop.portal.ProxyResolver",
             "org.freedesktop.portal.Settings",
             "org.freedesktop.host.portal.Registry",
         ] {

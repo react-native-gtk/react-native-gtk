@@ -2,7 +2,9 @@
 //! driver's desktop answers as having nothing to say: the Settings portal,
 //! with no settings, as GTK's settings file has them (desktop.rs); the
 //! Inhibit portal, whose session never ends; the `OpenURI` portal, as the
-//! desktop has no other apps to open anything with; and the host portal's
+//! desktop has no other apps to open anything with; the `ProxyResolver`
+//! portal, which `GLib` asks for every connection's proxy in a sandbox, as the
+//! desktop has no proxy; and the host portal's
 //! registry, which apps outside a sandbox tell their ID.
 
 // zbus's interfaces read the arguments the methods don't use.
@@ -167,6 +169,23 @@ impl OpenUri {
 
 fn no_app(what: &str) -> PortalError {
     PortalError::NotFound(format!("the driver's desktop has no app to open {what}"))
+}
+
+pub struct ProxyResolver;
+
+// zbus calls the methods with what they take, by value and with `self`.
+#[allow(clippy::unused_self, clippy::needless_pass_by_value)]
+#[interface(name = "org.freedesktop.portal.ProxyResolver", spawn = false)]
+impl ProxyResolver {
+    /// The proxies to reach `uri` through: none, a direct connection.
+    fn lookup(&self, _uri: String) -> Vec<String> {
+        vec!["direct://".to_owned()]
+    }
+
+    #[zbus(property, name = "version")]
+    fn version(&self) -> u32 {
+        1
+    }
 }
 
 pub struct Registry;

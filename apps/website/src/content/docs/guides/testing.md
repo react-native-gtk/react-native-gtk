@@ -224,7 +224,8 @@ FileChooser portal keeps the file dialog the app opens, which it answers with `c
 bus lists the portal as a service it could start, as GTK uses a portal outside a sandbox only
 then, so GTK's file dialogs come to it, as they do in Flatpak. What else GTK asks of a portal it
 answers as a desktop with nothing more: its Settings portal has no settings, as GTK's settings
-file has them, and its OpenURI portal no other apps to open a URI with. Only
+file has them, its OpenURI portal no other apps to open a URI with, and its ProxyResolver
+portal no proxy, so an app in Flatpak connects to Metro directly. Only
 development (Debug) builds have it, as Android and iOS keep their development tools to debug
 builds; a release build ignores it.
 
