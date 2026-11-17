@@ -227,9 +227,9 @@ for its own widgets, by two rules (`<rngtk/SizedByGtk.h>`):
   high there, 40 with another top bar, and taller for what it shows.
 
 Every other view, a view that a view holds, is laid out by Yoga at its frame, and its native
-child, such as a code editor or a video, fills it inside its padding and border. A scroll
+child, such as a code editor, fills it inside its padding and border. A scroll
 view's content is laid out so, and GTK scrolls it. A component that sizes itself from what it
-shows rather than from its widget, as a video from its natural size, has a shadow node
+shows rather than from its widget has a shadow node
 (codegen's `interfaceOnly`) whose `measureContent` reads a size from its state, as React
 Native's own do.
 

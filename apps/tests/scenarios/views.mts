@@ -45,6 +45,25 @@ export const VIEWS_SCENARIOS = [
   ),
   // Every image loaded or failed.
   ...screen('Images', {}, {'': ['until Images: done']}),
+  // Video players, played with GStreamer: one in views of each size and fit,
+  // an error, an end and a loop, a seek, a player that moves to another view
+  // as it is, and one that is released, and what assistive technologies read.
+  ...screen(
+    'Videos',
+    // The looping clip.
+    {moving: [[576, 200, 160, 90]]},
+    {
+      '': ['until Videos: done'],
+      seek: ['until Videos: done', ...click(74, 346), 'until Videos: seeked'],
+      move: ['until Videos: done', ...click(74, 346), 'until Videos: seeked', ...click(74, 388)],
+      release: ['until Videos: done', ...click(74, 430)],
+      accessibility: ['until Videos: done', 'tree'],
+    },
+  ),
+  // What players do as they play: from the network, replaced, again after
+  // their end, seeking, at another rate, without time updates, released, and
+  // in Strict Mode.
+  ...screen('VideoPlayback', {}, {'': ['until Video playback: done']}),
   // More images from a server than it has connections to it, and a request
   // after them, which waits for nothing once the images are done.
   ...screen('ManyImages', {}, {'': ['until Many images: done']}),

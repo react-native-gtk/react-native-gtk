@@ -13,6 +13,7 @@
     "@react-native-gtk/gtk": "workspace:*",
     "@react-native-gtk/icons": "workspace:*",
     "@react-native-gtk/portals": "workspace:*",
+    "@react-native-gtk/video": "workspace:*",
     "react": "catalog:",
     "react-native": "catalog:",
     "rngtk-test-package": "workspace:*"

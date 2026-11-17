@@ -41,7 +41,7 @@ Each feature is a package of its own, with a JavaScript API like Expo's where th
 
 | Package | Components | Modules and hooks |
 | --- | --- | --- |
-| GStreamer video | `<Video>`: a `GtkPicture` showing GStreamer's paintable sink; natural size through state; playback events from the bus | Controls as commands or a module; `gst_init` on startup; the window for fullscreen; audio and GPU permissions |
+| [Video](/guides/video/), done | `<VideoView>`: a `GtkPicture` showing a player's paintable, sized as GTK measures it | Players apart from their views, on GStreamer's GstPlay, as a native module, with their state from the bus; `gst_init` as the app is created; the sound server's permission; the screen kept on while one plays with its sound. Next: fullscreen, audio and subtitle tracks, and the desktop's media controls (MPRIS) |
 | GtkSourceView | `<CodeEditor>`: a `GtkSourceView` in a `GtkScrolledWindow`; text changes as events, as TextInput's | Languages and themes through a module |
 | Any GTK widget library (WebKitGTK, VTE, libshumate) | Leaf widgets as native children | Their libraries, as Flatpak modules where the runtime lacks them |
 

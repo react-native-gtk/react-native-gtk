@@ -1,0 +1,38 @@
+application "host-tests" description="Videos" [insensitive]
+  window "Videos" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          image "A ball"
+        label "natural"
+        generic
+          image
+        label "width"
+        generic
+          image
+        label "cover"
+        generic
+          image
+        label "fill"
+        generic
+          image
+        label "paused"
+        generic
+          image
+        label "missing"
+        generic
+          image
+        label "ended"
+        generic
+          image
+        label "looping"
+        generic
+          image
+        label "moved"
+        group "Seek" [focusable] actions=view.activate
+          label "Seek"
+        group "Move" [focusable] actions=view.activate
+          label "Move"
+        group "Release" [focusable] actions=view.activate
+          label "Release"
+        label "shared: 2.0s, 160x90\nmissing: error\nending: ended\nlooping: looped, of 2.0s"

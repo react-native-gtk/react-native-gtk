@@ -15,6 +15,7 @@ const config = {
     path.join(workspaceRoot, 'packages/file-system'),
     path.join(workspaceRoot, 'packages/icons'),
     path.join(workspaceRoot, 'packages/portals'),
+    path.join(workspaceRoot, 'packages/video'),
   ],
   // index.js registers the screens it finds.
   transformer: {unstable_allowRequireContext: true},

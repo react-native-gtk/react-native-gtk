@@ -247,6 +247,12 @@
     "screenshot": "portals-add"
   },
   {
+    "name": "Video",
+    "status": "supported",
+    "notes": "@react-native-gtk/video: players, played with GStreamer's GstPlay on threads of their own, apart from the VideoViews that show them in GtkPictures, so one shows in several views and moves between them as it plays: play, pause, seek, replace, release, looping without a gap, muted, a volume, a playback rate, the screen kept on while a video plays with its sound, and their status, whether they have ended, their time, duration and natural size as state, with useVideoPlayer and useVideoPlayerState",
+    "screenshot": "videos"
+  },
+  {
     "name": "File-based routing",
     "status": "supported",
     "notes": "@react-native-gtk/router: an app/ or src/app/ directory with Expo Router's conventions and API, on the Adwaita navigators",
