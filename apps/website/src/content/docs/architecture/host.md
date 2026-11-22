@@ -194,7 +194,9 @@ links first, as Android's apps list `MainReactPackage`:
   transaction mounts in, as `scrollToEnd` and `maintainVisibleContentPosition` do, first gives
   the scrolled window the content's size. `scrollEnabled={false}` is GTK's `GTK_POLICY_NEVER`,
   which leaves the user's scrolling to the view's parents. The content asks for no minimum size,
-  so that policy doesn't grow the scrolled window to it.
+  so that policy doesn't grow the scrolled window to it. `horizontal`, which iOS's view config
+  leaves out as iOS takes the direction from the content's size, is sent on gtk, as the scrolled
+  window shows the scrollbar of the way it scrolls.
   An inverted list flips its ScrollView, then each row back, as on every platform. GTK would
   take its input the wrong way round in a flipped widget, so the flip goes on the content, in a
   `GtkFixed` in the viewport (`showsTransformItself`): to GTK, it is a plain list, with its

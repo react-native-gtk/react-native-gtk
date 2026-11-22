@@ -100,6 +100,16 @@
       ]
     },
     {
+      "file": "Libraries/Components/ScrollView/ScrollViewNativeComponent.gtk.js",
+      "baseFile": "Libraries/Components/ScrollView/ScrollViewNativeComponent.js",
+      "replacements": [
+        {
+          "find": "          disableIntervalMomentum: true,\n          indicatorStyle: true,\n",
+          "replace": "          disableIntervalMomentum: true,\n          // Which way it scrolls, which iOS takes from its content's size, and\n          // GTK's scrolled window needs for its scrollbars.\n          horizontal: true,\n          indicatorStyle: true,\n"
+        }
+      ]
+    },
+    {
       "file": "Libraries/StyleSheet/processColor.gtk.js",
       "baseFile": "Libraries/StyleSheet/processColor.js",
       "replacements": [
