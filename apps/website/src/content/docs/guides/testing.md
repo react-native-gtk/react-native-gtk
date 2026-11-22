@@ -101,7 +101,16 @@ a variable refresh rate may report no refresh interval, which then is the median
 `pnpm test:cli` tests what the CLI makes of an app's files, in Node: its configuration and its Flatpak
 manifest, from a lockfile, and what `npm create react-native-gtk` asks, in a real terminal, through
 Python's `pty` module. `pnpm test:new-app` tests the whole path a new app takes, in Flatpak, from
-the packages as they'd be published: it creates an app, builds its Flatpak to share, and runs it.
+the packages as they'd be published: it creates an app, runs its Jest tests, builds its Flatpak to
+share, and runs it.
+
+## The mocks
+
+Apps' [Jest tests](/guides/testing-apps/) run on `@react-native-gtk/jest-preset`, which loads each
+package's mocks of its native modules and components, in `<package>/jest/`. A component's mock
+renders what a person perceives, as the accessibility tree in its screenshot tests says: its text,
+role, name and states, and what a press does. `pnpm test:jest` runs each mock's tests, in
+`<package>/jest/test/`, and the app template's test, on the workspace's packages.
 
 ## The router
 

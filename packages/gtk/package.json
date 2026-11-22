@@ -20,6 +20,7 @@
     "./menu-button": "./menu-button/index.tsx",
     "./slot": "./slot/index.tsx",
     "./svg": "./svg/index.tsx",
+    "./jest/setup": "./jest/setup.js",
     "./metro-config": "./metro-config/index.js",
     "./package.json": "./package.json"
   },
@@ -37,6 +38,8 @@
     "menu-button",
     "slot",
     "svg",
+    "jest",
+    "!jest/test",
     "metro-config",
     "host",
     "cli",

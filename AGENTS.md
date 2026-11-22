@@ -10,7 +10,8 @@ platform (`Platform.OS === 'gtk'`), which every app uses, `@react-native-gtk/adw
 components, `@react-native-gtk/adwaita-navigation`, React Navigation's navigators on its widgets,
 `@react-native-gtk/icons`, GNOME's symbolic icons, `@react-native-gtk/file-system`, files and
 directories, `@react-native-gtk/portals`, freedesktop's portals,
-and `@react-native-gtk/router`, file-based routing on them. What works on any GTK desktop, such as GTK's own components, belongs in `gtk`; what is
+`@react-native-gtk/router`, file-based routing on them, and `@react-native-gtk/jest-preset`, apps'
+Jest config, with each package's mocks. What works on any GTK desktop, such as GTK's own components, belongs in `gtk`; what is
 GNOME's, in `adwaita`.
 
 How it works is documented in `apps/website/src/content/docs`: read
@@ -37,6 +38,7 @@ scenarios and the development aids.
 | `packages/file-system` | Files and directories: the app's own directories, reading, writing, copying and moving files, and the file dialog |
 | `packages/portals` | Freedesktop's portals, on libportal: notifications so far |
 | `packages/router` | File-based routing on those navigators, with Expo Router's conventions |
+| `packages/jest-preset` | Apps' Jest preset, on React Native's, which loads each package's mocks (`<package>/jest/setup.js`), and the repository's Jest tests: the mocks' (`<package>/jest/test`) and the app template's |
 | `apps/playground`, `apps/tests` | The demo app, an Adwaita app, and the screenshot tests: their app, with the tests' native package, their Adwaita app (`apps/tests/adwaita`), their scenarios (`apps/tests/scenarios`, an area in each file), and the harness that runs them (`apps/tests/harness`) |
 | `packages/driver` | The driver: one Rust binary on a headless compositor of its own (Smithay), which runs an app on a desktop of its own, drives it with real input, reads its screenshots and accessibility trees, and answers the desktop's portal (`src/portal`), driven through its JSON protocol (`src/protocol.rs`, in TypeScript in `protocol.ts`), on standard input and output, as the screenshot tests' harness does, or on a session's socket; and its client, in TypeScript (`cli`): the protocol's client, and `drive-gtk`'s commands, for agents |
 | `packages/driver-linux-x64`, `packages/driver/scripts/build-prebuilt.mts` | The driver built in GNOME's SDK, which apps' sessions run there |
@@ -147,6 +149,7 @@ To upgrade React Native, follow `guides/contributing.md`.
 | `pnpm test:new-app` | Create an app from the packed packages, build its Flatpak, run it and drive it, which needs Flatpak and a display. Fill the prebuilt host first, or it compiles the host; it fills the prebuilt driver if it's empty |
 | `pnpm test:driver` | Test the driver (`cargo test`), then `drive-gtk` on the tests app; `UPDATE_PROTOCOL=1` in `packages/driver` rewrites `protocol.ts` from the Rust |
 | `pnpm test:icons` | Test the Babel plugin that keeps only the icons an app uses |
+| `pnpm test:jest` | Test the packages' mocks, which apps' Jest tests run on, and the app template's test |
 | `pnpm test:router` | Test how the router makes routes of files and matches hrefs; how it navigates is the `router-conformance` scenario |
 | `pnpm start` | Start Metro for the playground (`pnpm --filter playground exec react-native start --no-interactive` without a terminal) |
 | `pnpm bundle:gtk` | Bundle the playground into `apps/playground/build/` |

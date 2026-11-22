@@ -1,0 +1,5 @@
+{
+  // The packages' mocks and their tests.
+  "extends": "@react-native/typescript-config",
+  "include": ["../gtk/jest/**/*.ts", "../gtk/jest/**/*.tsx", "../adwaita/jest/**/*.ts", "../adwaita/jest/**/*.tsx"]
+}

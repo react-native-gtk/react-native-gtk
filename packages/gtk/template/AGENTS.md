@@ -42,6 +42,7 @@ at https://reactnative.dev.
 | `npm run gtk` | Build the development build in Flatpak's GNOME SDK and run it, with Metro |
 | `npm run gtk -- --mode release` | Build the app's Flatpak, install it and run it, with the permissions people get |
 | `npm run build` | Build the Flatpak to share, in `build/flatpak` |
+| `npm test` | Run the tests in `__tests__/`, with Jest and React Native Testing Library |
 | `npm run typecheck` | Type-check the app and its routes |
 | `npm run format` | Format the code |
 
@@ -67,6 +68,9 @@ npx react-native drive-gtk stop
 The driven app has what the development build stored, as `npm run gtk` runs it, such as a
 signed-in account: act on it as on the developer's own data. Each command returns once the app has
 settled, and prints the errors the app logged since the last. After each change, look at a
-screenshot and check `logs`; before finishing, run `npm run typecheck`. `npx react-native drive-gtk help`
-lists every command.
+screenshot and check `logs`. `npx react-native drive-gtk help` lists every command.
+
+Test what each screen shows and how it responds with React Native Testing Library, in
+`__tests__/`, and find what a test checks as a person does: by text, role and label
+(`guides/testing-apps.md`). Before finishing, run `npm run typecheck` and `npm test`.
 <!-- END:react-native-gtk -->

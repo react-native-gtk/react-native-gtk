@@ -6,6 +6,7 @@
   "scripts": {
     "gtk": "react-native run-gtk",
     "build": "react-native build-gtk",
+    "test": "jest",
     "typecheck": "generate-route-types && tsc",
     "format": "oxfmt"
   },
@@ -25,10 +26,18 @@
     "@babel/runtime": "^7.25.0",
     "@react-native-community/cli": "20.2.0",
     "@react-native-gtk/driver": "0.0.0-react-native-gtk",
+    "@react-native-gtk/jest-preset": "0.0.0-react-native-gtk",
     "@react-native/metro-config": "0.88.1",
     "@react-native/typescript-config": "0.88.1",
+    "@testing-library/react-native": "^14.1.0",
+    "@types/jest": "^30.0.0",
     "@types/react": "^19.2.0",
+    "jest": "^30.5.2",
     "oxfmt": "0.75.0",
+    "test-renderer": "^1.3.1",
     "typescript": "^6.0.3"
+  },
+  "jest": {
+    "preset": "@react-native-gtk/jest-preset"
   }
 }

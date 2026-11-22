@@ -51,6 +51,8 @@ Each feature is a package of its own, with a JavaScript API like Expo's where th
   [declares the modules and permissions it needs](/guides/native-packages/#libraries-the-runtime-lacks).
   Next: a manifest ready to submit to Flathub.
 - **Native distro packages** work too, for anyone with the required GTK and libadwaita.
+- **Tests of user flows,** written as Maestro flows, run with real input on a headless desktop, beside
+  the [Jest tests](/guides/testing-apps/) apps have.
 
 ## Docs for everyone
 

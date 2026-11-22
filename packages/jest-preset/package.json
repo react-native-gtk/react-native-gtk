@@ -1,0 +1,53 @@
+{
+  "name": "@react-native-gtk/jest-preset",
+  "version": "0.88.0-alpha.0",
+  "description": "Jest's preset for React Native GTK apps, on React Native's",
+  "license": "MIT",
+  "main": "jest-preset.js",
+  "files": [
+    "environment.js",
+    "jest-preset.js",
+    "setup.js",
+    "transformer.js"
+  ],
+  "scripts": {
+    "test": "jest",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@react-native/babel-preset": "catalog:",
+    "@react-native/jest-preset": "catalog:",
+    "babel-jest": "catalog:",
+    "jest-environment-node": "catalog:"
+  },
+  "peerDependencies": {
+    "@babel/core": "^7.25.2",
+    "@react-native-gtk/adwaita": "workspace:*",
+    "@react-native-gtk/gtk": "workspace:*",
+    "jest": "^30.0.0",
+    "react-native": "*"
+  },
+  "peerDependenciesMeta": {
+    "@react-native-gtk/adwaita": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@babel/core": "^7.25.2",
+    "@react-native-gtk/adwaita": "workspace:*",
+    "@react-native-gtk/adwaita-navigation": "workspace:*",
+    "@react-native-gtk/gtk": "workspace:*",
+    "@react-native-gtk/icons": "workspace:*",
+    "@react-native-gtk/router": "workspace:*",
+    "@react-native/typescript-config": "catalog:",
+    "@react-navigation/native": "catalog:",
+    "@testing-library/react-native": "catalog:",
+    "@types/jest": "catalog:",
+    "@types/react": "catalog:",
+    "jest": "catalog:",
+    "react": "catalog:",
+    "react-native": "catalog:",
+    "test-renderer": "catalog:",
+    "typescript": "catalog:"
+  }
+}

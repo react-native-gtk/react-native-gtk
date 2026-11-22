@@ -1,10 +1,10 @@
 /**
  * Tests the whole path a new app takes, from the packages as they'd be
- * published: creates an app with a native package of its own that needs a
- * Flatpak module, builds its Flatpak to share, then runs it in the SDK with
- * Metro until it starts, and drives it as an agent does (drive-gtk), keeping
- * its window in build/new-app.png, and typing its name. It needs Flatpak and
- * a display. The prebuilt host is used if it's filled (build-prebuilt.mts),
+ * published: creates an app, runs its tests, gives it a native package of its
+ * own that needs a Flatpak module, builds its Flatpak to share, then runs it
+ * in the SDK with Metro until it starts, and drives it as an agent does
+ * (drive-gtk), keeping its window in build/new-app.png, and typing its name. It
+ * needs Flatpak and a display. The prebuilt host is used if it's filled (build-prebuilt.mts),
  * and compiled if not; the prebuilt driver, which runs in the SDK, is filled
  * if it isn't (packages/driver/scripts/build-prebuilt.mts).
  *
@@ -23,6 +23,7 @@ const PACKAGES = [
   'driver',
   'driver-linux-x64',
   'icons',
+  'jest-preset',
   'router',
   'host-linux-x64',
 ];
@@ -121,6 +122,9 @@ try {
   if (!fs.readFileSync(path.join(app, 'CLAUDE.md'), 'utf8').includes('@AGENTS.md')) {
     throw new Error("The new app's CLAUDE.md does not import its AGENTS.md.");
   }
+
+  // Its tests, as its AGENTS.md has its agent run them.
+  run('npm', ['test'], app);
 
   // A native package of the app's own, in its folder, which npm links into
   // node_modules: one with a library the runtime lacks, which the app can't

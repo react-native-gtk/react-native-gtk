@@ -38,6 +38,7 @@ export const PAGES: [string, string[]][] = [
       'guides/portals',
       'guides/video',
       'guides/flatpak',
+      'guides/testing-apps',
       'guides/native-packages',
     ],
   ],

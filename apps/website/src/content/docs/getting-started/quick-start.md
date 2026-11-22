@@ -42,6 +42,7 @@ so if Flatpak is missing. Inside a container, such as a Toolbx one, it uses the 
 | `npm run gtk -- --mode release` | Build its [Flatpak](/guides/flatpak/), install it and run it |
 | `npx react-native drive-gtk start` | Run it on a headless desktop, and [drive it](/guides/flatpak/#driving-it) a command at a time |
 | `npm run build` | Build its Flatpak to share |
+| `npm test` | Run its [tests](/guides/testing-apps/), with Jest |
 | `npm run typecheck` | Type-check the app |
 
 A new app's `AGENTS.md` tells AI agents how React Native GTK apps are written, these commands, and

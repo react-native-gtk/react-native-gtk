@@ -14,6 +14,7 @@
     "test:router": "node --import ./packages/router/test/resolve-ts.mts --test packages/router/test/matching.test.mts",
     "test:driver": "cd packages/driver && cargo test --locked --target-dir ../../build/host/cargo && node --test cli/test/drive-gtk.test.mts",
     "test:icons": "node --test packages/icons/test/babel.test.mts",
+    "test:jest": "pnpm --filter @react-native-gtk/jest-preset test",
     "typecheck": "tsc -p . && tsc -p packages/gtk/tsconfig.cli.json && tsc -p packages/driver --noEmit && pnpm --recursive typecheck && cd packages/driver && cargo clippy --locked --all-targets --target-dir ../../build/host/cargo -- -D warnings",
     "format": "oxfmt --disable-nested-config && git ls-files '*.cpp' '*.h' | xargs clang-format -i && cd packages/driver && cargo fmt",
     "format:check": "oxfmt --check --disable-nested-config && git ls-files '*.cpp' '*.h' | xargs clang-format --dry-run --Werror && cd packages/driver && cargo fmt --check",
