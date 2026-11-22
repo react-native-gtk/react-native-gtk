@@ -52,6 +52,10 @@ class AppWindow {
   // view is allocated a new size.
   void updateMetrics();
 
+  // While the app may end, as the session ends, it is in the background,
+  // whatever the window shows.
+  void setEnding(bool ending);
+
  private:
   WindowState::Metrics metrics() const;
   void updateActivity();
@@ -91,6 +95,7 @@ class AppWindow {
   GtkWidget* surfaceView_{nullptr};
   // The size the window opens at.
   WindowSize size_;
+  bool ending_{false};
   std::shared_ptr<WindowState> windowState_;
 };
 

@@ -308,6 +308,26 @@ use `runOnMainThread` before touching GTK, and event emitters, which may be call
 thread, to reach JavaScript. Work that blocks, such as network or file access, goes elsewhere,
 as the image loader's does.
 
+JavaScript saves what it must as the app's window closes, or the session ends, once
+`AppState` says the app is in the `background`, and the app runs on until it has. Native work
+such a handler starts on a thread of its own, such as writing a file, is a `BackgroundTask`, as
+on iOS: the module begins one with its `jsInvoker` as the work starts, and keeps it until the
+work has settled its promise, as the file system package's writes do:
+
+```cpp
+AsyncPromise<> promise(rt, jsInvoker_);
+// Runs on a thread of its own, as g_task_run_in_thread runs it, and keeps the
+// task until it has gone.
+auto work = [task = BackgroundTask(jsInvoker_), promise]() mutable {
+  // Writes the file, then settles the promise.
+};
+```
+
+The app ends once JavaScript has run what the work queued for it, such as the promise's
+handlers, and the tasks those begin have ended in turn, or after 30 seconds, as on iOS. A
+request handed to a library that finishes its work at `shutdown`, as a database that closes
+there, needs no task.
+
 ### Public API
 
 What packages build on, under `rngtk/` and versioned with the platform:
@@ -320,6 +340,7 @@ What packages build on, under `rngtk/` and versioned with the platform:
   and slots, the React content a component's GTK widget holds (`Slot.h`);
 - TextInputs in a package's entries (`Entry.h`);
 - running on the main thread, for callbacks from other threads (`MainThread.h`);
+- the work the app finishes once its window has closed, before it ends (`BackgroundTask.h`);
 - what `Alert` asks to show, for a package's `showAlert` (`Alert.h`);
 - the app's own data and cache directories (`AppDirectories.h`);
 - the window a package's dialogs and launchers belong to, their parent (`ActiveWindow.h`);
@@ -358,9 +379,10 @@ struct ApplicationConfig {
 Hooks are added as packages need them. `Package::applicationCreated` hands a package the
 `GtkApplication*` before it runs, so it connects to GTK's own signals: at `startup`, it calls
 `gst_init`, say, and at `shutdown` it saves what it holds. The host's handlers come first, so
-React Native has stopped by a package's `shutdown`, and GTK still runs. The app ends with its
-window, as GTK's apps do. One that keeps running sets the window's `hide-on-close` at
-`window-added` and holds the application, so a new launch shows the same window.
+React Native has stopped by a package's `shutdown`, and GTK still runs. The app ends once its
+window has closed and JavaScript has saved what it must, as GTK's apps end with their windows.
+The host hides the window as it closes, so an app a package keeps running, by holding the
+application at `startup`, shows the same window at the next launch.
 
 Two packages setting the same exclusive hook is a startup error that names both. React
 Native's root view fills the window's content. An Adwaita app's

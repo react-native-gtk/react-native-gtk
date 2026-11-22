@@ -67,13 +67,13 @@ class Package {
 
   // Hands the package the application, before it runs, to connect to GTK's own
   // signals: `startup`, once GTK is ready, and only in the primary instance, as
-  // to set up a library it uses; `window-added`, as to keep the app running
-  // when its window closes, with `hide-on-close` and g_application_hold; and
-  // `shutdown`, as to save what it holds. The instance's JavaScript has stopped
-  // by `shutdown`, or stops with its current task, and GTK still runs. The host
-  // destroys no native modules as the app ends. Called on the main thread,
-  // once, after the host connects its own handlers, in the order packages are
-  // linked.
+  // to set up a library it uses, and to keep the app running once its window
+  // closes, with g_application_hold, as the host hides the window then and
+  // shows it again at the next launch; and `shutdown`, as to save what it
+  // holds. The instance's JavaScript has stopped by `shutdown`, or stops with
+  // its current task, and GTK still runs. The host destroys no native modules
+  // as the app ends. Called on the main thread, once, after the host connects
+  // its own handlers, in the order packages are linked.
   virtual void applicationCreated(GtkApplication* /*application*/) {}
 };
 

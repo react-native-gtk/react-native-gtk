@@ -95,6 +95,17 @@ and its own: `new File(Paths.cache, 'thumbnails', 'cover.png')`.
 | `move(destination, options)` | Moves it, as `copy` does, and gives the `File` it is now. |
 | `delete()` | Deletes it. It throws if it's missing. |
 
+What the app writes as its window closes, once `AppState` says it is in the `background`, is
+written before the app ends, and so is what it writes once each write is done:
+
+```ts
+AppState.addEventListener('change', async state => {
+  if (state === 'background') {
+    await new File(Paths.document, 'draft.txt').write(draft);
+  }
+});
+```
+
 ## Directory
 
 A directory. Make one from a `file://` URI or another `Directory`, then the names in it:

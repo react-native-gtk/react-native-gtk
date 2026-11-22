@@ -3,6 +3,7 @@
 #include "CorePackage.h"
 #include "app/AppDirectories.h"
 #include "app/AppWindow.h"
+#include "app/BackgroundTasks.h"
 #include "app/Options.h"
 #include "app/Packages.h"
 #include "app/ScreenReaderStatus.h"
@@ -55,6 +56,12 @@ struct Host {
   // What the packages changed, with the host's defaults for the rest.
   rngtk::ApplicationConfig config;
   bool loadFailed{false};
+  // What the app waits for before it ends, as its window has closed, while
+  // the host holds the application.
+  std::unique_ptr<rngtk::BackgroundTasksWait> closing;
+  // What the app waits for before the session ends, as at logout, while the
+  // host inhibits its end.
+  std::unique_ptr<rngtk::BackgroundTasksWait> sessionEnding;
   std::shared_ptr<rngtk::WindowState> windowState{
       std::make_shared<rngtk::WindowState>()};
   std::unique_ptr<rngtk::AppWindow> window;
@@ -105,6 +112,50 @@ gint onHandleLocalOptions(
   }
   // GApplication goes on: it registers the application, then activates it.
   return -1;
+}
+
+// The window closes as an app goes to the background on Android and iOS
+// before it ends: it hides, which AppState reports, and leaves the
+// application, which the host holds until the app has done what it does
+// then (BackgroundTasksWait). The app then ends, unless a package holds it to
+// run on.
+gboolean onCloseRequest(GtkWindow* window, gpointer data) {
+  auto* host = static_cast<Host*>(data);
+  GtkApplication* application = gtk_window_get_application(window);
+  if (application == nullptr) {
+    return TRUE;
+  }
+  gtk_widget_set_visible(GTK_WIDGET(window), FALSE);
+  g_application_hold(G_APPLICATION(application));
+  gtk_window_set_application(window, nullptr);
+  host->closing = std::make_unique<rngtk::BackgroundTasksWait>(
+      host->reactHost->jsInvoker(), [host, application] {
+        host->closing.reset();
+        g_application_release(G_APPLICATION(application));
+      });
+  return TRUE;
+}
+
+// The session is about to end, as at logout: the app goes to the background,
+// as it does before it ends, and holds the session's end off, as GTK has
+// apps do, until it has done what it does then (BackgroundTasksWait). It
+// comes back if the session goes on. GTK ends the app as the session ends.
+void onQueryEnd(GtkApplication* application, gpointer data) {
+  auto* host = static_cast<Host*>(data);
+  if (!host->window || host->sessionEnding) {
+    return;
+  }
+  const guint inhibition = gtk_application_inhibit(
+      application, nullptr, GTK_APPLICATION_INHIBIT_LOGOUT, nullptr);
+  host->window->setEnding(true);
+  host->sessionEnding = std::make_unique<rngtk::BackgroundTasksWait>(
+      host->reactHost->jsInvoker(), [host, application, inhibition] {
+        host->sessionEnding.reset();
+        host->window->setEnding(false);
+        if (inhibition != 0) {
+          gtk_application_uninhibit(application, inhibition);
+        }
+      });
 }
 
 // Sets up what the application has whatever its windows, in the primary
@@ -184,9 +235,17 @@ std::shared_ptr<const ContextContainer> createContextContainer(
 void onActivate(GtkApplication* application, gpointer data) {
   auto* host = static_cast<Host*>(data);
   // Launched again, with an application ID: the running app shows its
-  // window.
+  // window, even one that has closed while the app ends, which then goes on.
   if (host->window) {
-    gtk_window_present(host->window->window());
+    GtkWindow* window = host->window->window();
+    if (gtk_window_get_application(window) == nullptr) {
+      gtk_window_set_application(window, application);
+      if (host->closing) {
+        host->closing.reset();
+        g_application_release(G_APPLICATION(application));
+      }
+    }
+    gtk_window_present(window);
     return;
   }
   const auto& options = host->options;
@@ -247,6 +306,11 @@ void onActivate(GtkApplication* application, gpointer data) {
   if (host->loadFailed) {
     return;
   }
+  g_signal_connect(
+      host->window->window(),
+      "close-request",
+      G_CALLBACK(onCloseRequest),
+      host);
   // Once the window shows, whose real size then reaches the surface before
   // React's first commit, rather than during it.
   g_signal_connect(
@@ -261,6 +325,8 @@ void onActivate(GtkApplication* application, gpointer data) {
 
 void onShutdown(GApplication* /*application*/, gpointer data) {
   auto* host = static_cast<Host*>(data);
+  host->closing.reset();
+  host->sessionEnding.reset();
   // Stops the surfaces and the React instance, whose JavaScript then runs no
   // more. LogBox hides as it goes.
   host->reactHost.reset();
@@ -343,6 +409,7 @@ int runHost(int argc, char** argv, App app) {
       &host);
   g_signal_connect(application, "startup", G_CALLBACK(onStartup), &host);
   g_signal_connect(application, "activate", G_CALLBACK(onActivate), &host);
+  g_signal_connect(application, "query-end", G_CALLBACK(onQueryEnd), &host);
   g_signal_connect(application, "shutdown", G_CALLBACK(onShutdown), &host);
   // After the host's handlers, so a package's shutdown comes once React Native
   // has stopped.

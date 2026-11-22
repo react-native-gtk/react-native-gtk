@@ -25,6 +25,8 @@ AppWindow::AppWindow(
   g_signal_connect(
       window_, "notify::is-active", G_CALLBACK(onActivitySourceChanged), this);
   g_signal_connect(
+      window_, "notify::visible", G_CALLBACK(onActivitySourceChanged), this);
+  g_signal_connect(
       gtk_settings_get_default(),
       "notify::gtk-xft-dpi",
       G_CALLBACK(onMetricsSourceChanged),
@@ -79,6 +81,11 @@ void AppWindow::updateMetrics() {
   windowState_->setMetrics(metrics());
 }
 
+void AppWindow::setEnding(bool ending) {
+  ending_ = ending;
+  updateActivity();
+}
+
 // The window's metrics, as Dimensions and PixelRatio report them.
 WindowState::Metrics AppWindow::metrics() const {
   using facebook::react::Float;
@@ -124,13 +131,15 @@ WindowState::Metrics AppWindow::metrics() const {
 }
 
 // Active with the focus, inactive without it, and background while the
-// compositor shows none of the window.
+// compositor shows none of the window, once it is hidden, as it closes, or
+// while the app may end.
 void AppWindow::updateActivity() {
   using Activity = WindowState::Activity;
   GdkSurface* surface = gtk_native_get_surface(GTK_NATIVE(window_));
-  if (surface != nullptr &&
-      (gdk_toplevel_get_state(GDK_TOPLEVEL(surface)) &
-       GDK_TOPLEVEL_STATE_SUSPENDED) != 0) {
+  if (ending_ || !gtk_widget_get_visible(GTK_WIDGET(window_)) ||
+      (surface != nullptr &&
+       (gdk_toplevel_get_state(GDK_TOPLEVEL(surface)) &
+        GDK_TOPLEVEL_STATE_SUSPENDED) != 0)) {
     windowState_->setActivity(Activity::Background);
   } else {
     windowState_->setActivity(

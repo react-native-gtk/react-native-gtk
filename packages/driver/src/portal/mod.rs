@@ -2,7 +2,8 @@
 //! session bus (bus.rs), as xdg-desktop-portal is on a desktop's, answered by
 //! the driver on a thread of its own, with an interface per file: the
 //! Notification portal (notification.rs), the `FileChooser` portal
-//! (`file_chooser.rs`), and what GTK asks of every portal (desktop.rs). What
+//! (`file_chooser.rs`), the Inhibit portal, with the session it ends
+//! (session.rs), and what GTK asks of every portal (desktop.rs). What
 //! the driver asks of it, to read what the app shows or to answer it, comes
 //! back to the event loop as events.
 //!
@@ -14,6 +15,7 @@
 mod desktop;
 mod file_chooser;
 mod notification;
+mod session;
 
 use std::collections::HashMap;
 use std::sync::mpsc;
@@ -79,6 +81,9 @@ enum Request {
     /// Answers the file dialog the app process `pid` started opened last,
     /// with the files at `uris`, or cancels it without.
     Answer { pid: u32, uris: Option<Vec<String>> },
+    /// Ends the session, as at logout, waiting `timeout` at most for the app
+    /// to let it end.
+    EndSession { timeout: Duration },
 }
 
 /// The portal on a launch's session bus, and the thread that answers it.
@@ -148,14 +153,24 @@ impl Portal {
             .unbounded_send(Request::Answer { pid, uris })
             .is_ok()
     }
+
+    /// Ends the session, as at logout, which GTK quits the app at, once it
+    /// lets the session end, in `timeout` at most. Returns false if the
+    /// thread has ended.
+    pub fn end_session(&self, timeout: Duration) -> bool {
+        self.requests
+            .unbounded_send(Request::EndSession { timeout })
+            .is_ok()
+    }
 }
 
-/// What the portal's interfaces keep: the notifications shown, and the
-/// dialogs open.
+/// What the portal's interfaces keep: the notifications shown, the dialogs
+/// open, and the session.
 #[derive(Clone, Default)]
 struct State {
     list: List,
     dialogs: Dialogs,
+    session: session::Session,
 }
 
 /// Connects to the bus at `address`, answering the portal's interfaces with
@@ -176,7 +191,12 @@ async fn connect(address: &str, state: &State) -> Result<Connection, String> {
             },
         )
         .serve_at(PATH, desktop::Settings)
-        .serve_at(PATH, desktop::Inhibit)
+        .serve_at(
+            PATH,
+            session::Inhibit {
+                session: state.session.clone(),
+            },
+        )
         .serve_at(PATH, desktop::OpenUri)
         .serve_at(PATH, desktop::ProxyResolver)
         .serve_at(PATH, desktop::Registry)
@@ -221,6 +241,12 @@ async fn serve(
             }
             Request::Press { id, button } => {
                 Event::Done(press(connection, &state.list, &id, button).await)
+            }
+            Request::EndSession { timeout } => {
+                session::end(connection, &state.session, timeout)
+                    .await
+                    .map_err(failed)?;
+                continue;
             }
             Request::Answer { pid, uris } => {
                 handle_pending(connection, pid).await.map_err(failed)?;

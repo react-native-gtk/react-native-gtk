@@ -106,7 +106,9 @@ whose event beat observes the main loop, is destroyed on the main thread, as iOS
 presenter destroys its own. The rest of the instance is destroyed on a thread of its own once
 its JavaScript stops, so the window never waits for JavaScript, even JavaScript that never
 returns. As the app ends, its JavaScript stops, and what is left of the instance goes with the
-process, as on iOS. From Metro, the host also turns on Fast Refresh and connects the debugger.
+process, as on iOS. The app ends once its window has closed and nothing holds it
+([the window](#the-window)). From Metro, the host also turns on Fast Refresh and connects the
+debugger.
 
 ## Mounting
 
@@ -280,6 +282,22 @@ app's. The window opens at the size the app gives (`App::windowSize`), and its m
 the app's too (`minimumWindowSize`), as libadwaita's apps set theirs: the surface's root view
 measures as nothing, as React Native's layout has no minimum size. A package can create the
 window itself (`createWindow`), as the Adwaita package makes it an `AdwApplicationWindow`.
+
+The window closes as an app on Android and iOS goes to the background before it ends, where
+React Native's apps save what they must. It hides, so `AppState` reports `background`, and
+leaves the application, which the host holds until JavaScript has run what was queued as the
+window closed, `AppState`'s handlers among it, and the background tasks native modules begin
+for the work those start, such as writing a file, have ended (`BackgroundTask`, as iOS's), or
+for 30 seconds at most, as iOS gives its own. A task ends once JavaScript has run what its work
+queued, such as the handlers of the promise it settled, which may begin more. The app then
+ends, unless a package holds it to run on. Launched again before it ends, the app shows the
+same window and goes on.
+
+The session ends the app, at logout or shutdown, as the desktop's portal tells GTK: first that
+it is about to end, GtkApplication's `query-end`, then that it ends, which GTK quits the app
+at. At `query-end`, the app goes to the `background` with its window still shown, and the host
+holds logout off, as GTK has apps do, until it has done the same. If the session goes on, the
+app comes back.
 
 ## Native modules
 

@@ -4,6 +4,7 @@
 
 #include <gio/gio.h>
 #include <rngtk/AppDirectories.h>
+#include <rngtk/BackgroundTask.h>
 #include <rngtk/MainThread.h>
 
 #include <algorithm>
@@ -46,13 +47,17 @@ GFile* fileFor(jsi::Runtime& rt, const std::string& uri) {
 }
 
 // Runs work on one of GIO's worker threads, which settles the promise, as it
-// blocks there.
-void runInThread(std::function<void()> work) {
+// blocks there, as a background task, so a file written as the window closes
+// is written before the app ends.
+void runInThread(
+    const std::shared_ptr<CallInvoker>& jsInvoker,
+    std::function<void()> work) {
   g_autoptr(GTask) task = g_task_new(nullptr, nullptr, nullptr, nullptr);
   g_task_set_task_data(
-      task, new std::function<void()>(std::move(work)), [](gpointer work) {
-        delete static_cast<std::function<void()>*>(work);
-      });
+      task,
+      new std::function<void()>([task = BackgroundTask(jsInvoker),
+                                 work = std::move(work)] { work(); }),
+      [](gpointer work) { delete static_cast<std::function<void()>*>(work); });
   g_task_run_in_thread(
       task,
       [](GTask* task,
@@ -172,7 +177,7 @@ AsyncPromise<> relocate(
   requireFileUri(rt, from);
   requireFileUri(rt, to);
   AsyncPromise<> promise(rt, jsInvoker);
-  runInThread([from, to, promise, overwrite, move]() mutable {
+  runInThread(jsInvoker, [from, to, promise, overwrite, move]() mutable {
     g_autoptr(GFile) source = g_file_new_for_uri(from.c_str());
     g_autoptr(GFile) destination = g_file_new_for_uri(to.c_str());
     const auto flags = overwrite ? G_FILE_COPY_OVERWRITE : G_FILE_COPY_NONE;
@@ -343,7 +348,7 @@ AsyncPromise<std::string> FileSystemModule::readText(
     const std::string& uri) {
   requireFileUri(rt, uri);
   AsyncPromise<std::string> promise(rt, jsInvoker_);
-  runInThread([uri, promise]() mutable {
+  runInThread(jsInvoker_, [uri, promise]() mutable {
     g_autoptr(GFile) file = g_file_new_for_uri(uri.c_str());
     g_autofree gchar* contents = nullptr;
     gsize length = 0;
@@ -365,7 +370,7 @@ AsyncPromise<Bytes> FileSystemModule::readBytes(
     const std::string& uri) {
   requireFileUri(rt, uri);
   AsyncPromise<Bytes> promise(rt, jsInvoker_);
-  runInThread([uri, promise]() mutable {
+  runInThread(jsInvoker_, [uri, promise]() mutable {
     g_autoptr(GFile) file = g_file_new_for_uri(uri.c_str());
     gchar* contents = nullptr;
     gsize length = 0;
@@ -388,11 +393,12 @@ AsyncPromise<> FileSystemModule::writeText(
     bool append) {
   requireFileUri(rt, uri);
   AsyncPromise<> promise(rt, jsInvoker_);
-  runInThread([uri, promise, text = std::move(text), append]() mutable {
-    g_autoptr(GFile) file = g_file_new_for_uri(uri.c_str());
-    GError* error = nullptr;
-    settle(promise, writeFile(file, text, append, &error), error);
-  });
+  runInThread(
+      jsInvoker_, [uri, promise, text = std::move(text), append]() mutable {
+        g_autoptr(GFile) file = g_file_new_for_uri(uri.c_str());
+        GError* error = nullptr;
+        settle(promise, writeFile(file, text, append, &error), error);
+      });
   return promise;
 }
 

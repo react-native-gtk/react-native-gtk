@@ -19,8 +19,8 @@
 //   opened, as text, compared with references/<name>.desktop.txt;
 // - `cursor <name>`, which checks, once the app has settled, that it shows
 //   the cursor CSS names so under the pointer, as screenshots leave it out.
-// The app then closes, as a person closes its windows, and must exit
-// without errors but those the scenario expects.
+// The app then closes, as a person closes its windows, or as the session
+// ends, and must exit without errors but those the scenario expects.
 import type {Action} from '@react-native-gtk/driver';
 
 import {checkpointExtension} from './steps.mts';
@@ -59,6 +59,9 @@ export type Scenario = {
   // Runs without the desktop's portal on the session bus, as a desktop
   // without xdg-desktop-portal.
   portal?: false;
+  // Ends the session, as at logout, through the desktop's portal, rather
+  // than closing the app's windows as a person does.
+  logout?: true;
   // Errors the scenario causes, which the host's log may report: text in
   // each line.
   expectedErrors?: string[];

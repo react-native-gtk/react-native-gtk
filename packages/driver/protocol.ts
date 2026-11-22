@@ -9,7 +9,7 @@ export type Action = { "type": "click", x: number, y: number, button?: MouseButt
 
 export type Announcement = { politeness: Politeness, text: string, };
 
-export type CloseParams = { timeoutMs?: number, };
+export type CloseParams = { timeoutMs?: number, logout?: boolean, };
 
 export type ColorScheme = "light" | "dark";
 

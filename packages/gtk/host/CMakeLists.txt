@@ -94,6 +94,7 @@ add_library(rngtk_host STATIC
   src/CorePackage.cpp
   src/app/AppDirectories.cpp
   src/app/AppWindow.cpp
+  src/app/BackgroundTask.cpp
   src/app/Host.cpp
   src/app/Options.cpp
   src/app/Packages.cpp

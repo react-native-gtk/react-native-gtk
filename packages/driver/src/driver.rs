@@ -406,18 +406,29 @@ impl Driver {
         }
     }
 
-    /// Asks the app's windows to close, and waits for it to exit, until the
-    /// deadline, when it kills it.
+    /// Asks the app's windows to close, or ends the session, and waits for
+    /// it to exit, until the deadline, when it kills it.
     fn close_now(&mut self, params: &CloseParams, reply: Responder<Exited>) {
         let Some(launch) = &mut self.launch else {
             reply.fail(ErrorCode::NotRunning, "no app runs");
             return;
         };
-        launch.compositor.close_windows();
-        launch.closing = Some(reply);
         let timeout = params
             .timeout_ms
             .map_or(CLOSE_TIMEOUT, |ms| Duration::from_millis(u64::from(ms)));
+        if params.logout == Some(true) {
+            let Some(portal) = &launch.portal else {
+                reply.fail(ErrorCode::Portal, "the app was launched without `portal`");
+                return;
+            };
+            if !portal.end_session(timeout) {
+                reply.fail(ErrorCode::Portal, portal_gone(launch));
+                return;
+            }
+        } else {
+            launch.compositor.close_windows();
+        }
+        launch.closing = Some(reply);
         let timer = self
             .handle
             .insert_source(Timer::from_duration(timeout), |_, (), driver| {

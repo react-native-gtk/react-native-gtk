@@ -10,6 +10,7 @@ import {
   click,
   pressNotification,
   resize,
+  text,
   wait,
 } from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
@@ -31,6 +32,16 @@ export const DESKTOP_SCENARIOS = [
       'app-size': {windowed: true, steps: []},
       'minimum-size': {windowed: true, steps: resize(200, 150)},
     },
+  ),
+  // Text typed just before the window closes, with no wait between, which the
+  // app saves to a file as it goes to the background, with the window hidden,
+  // before it ends; and text the session ends with, at logout, with the window
+  // shown, which the app holds off until it has saved it. The portal's signal
+  // comes ahead of input the app has yet to read, so the text shows first.
+  ...screen(
+    'Closing',
+    {before: [...click(174, 42), 'screenshot closing'], expectedLog: ['Closing: saved "draft."']},
+    {'': text('draft'), logout: {logout: true, steps: [...text('draft'), 'screenshot']}},
   ),
   ...screen(
     'Appearance',

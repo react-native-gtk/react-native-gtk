@@ -67,6 +67,10 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
   void stopSurface(facebook::react::SurfaceId surfaceId);
   bool isSurfaceRunning(facebook::react::SurfaceId surfaceId) const;
 
+  // What calls the React instance's JavaScript, as its native modules' does,
+  // or null before load has started it.
+  std::shared_ptr<facebook::react::CallInvoker> jsInvoker() const;
+
 #ifdef RNGTK_DEV
   // What the driver's settling reads (devsupport/DrivenClient.cpp).
   //

@@ -645,12 +645,15 @@ pub struct NotificationButton {
 }
 
 /// `close`'s parameters: how long the app may take to exit once its windows
-/// are closed, 10 seconds unless given, after which it is killed.
+/// are closed, 10 seconds unless given, after which it is killed; and whether
+/// the session ends instead, as at logout, through the desktop's portal, which
+/// GTK quits the app at once the app lets it.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
 pub struct CloseParams {
     pub timeout_ms: Option<u32>,
+    pub logout: Option<bool>,
 }
 
 /// How the app exited: its exit code, or the signal that ended it, whether

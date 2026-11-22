@@ -412,4 +412,8 @@ bool ReactHost::isSurfaceRunning(SurfaceId surfaceId) const {
   return instance_ && instance_->surfaceManager->isSurfaceRunning(surfaceId);
 }
 
+std::shared_ptr<CallInvoker> ReactHost::jsInvoker() const {
+  return instance_ ? instance_->reactInstance->createJSCallInvoker() : nullptr;
+}
+
 } // namespace rngtk

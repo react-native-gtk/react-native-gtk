@@ -386,13 +386,13 @@ async function runHostOn(
   } catch (error) {
     stepsError = (error as Error).message;
   }
-  // The app closes as a person closes its windows.
+  // The app closes as a person closes its windows, or as the session ends.
   let exitError: string | null = null;
   try {
-    const exited = await driver.request('close', {});
+    const exited = await driver.request('close', {logout: scenario.logout});
     errors.push(...exited.errors);
     if (exited.killed) {
-      exitError = 'the host did not exit once its windows were closed, and was killed';
+      exitError = `the host did not exit once ${scenario.logout ? 'the session ended' : 'its windows were closed'}, and was killed`;
     } else if (exited.code !== 0) {
       exitError = `the host exited with ${exited.code != null ? `status ${exited.code}` : `signal ${exited.signal}`}`;
     }

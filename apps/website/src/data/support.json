@@ -130,7 +130,7 @@
   {
     "name": "AppState",
     "status": "supported",
-    "notes": "Active with the window focused, inactive without focus, background while not visible",
+    "notes": "Active with the window focused, inactive without focus, background while not visible, and as the window closes or the session ends, before the app ends",
     "screenshot": "window"
   },
   {

@@ -46,7 +46,8 @@ runs its app on an accessibility bus of its own, with AT-SPI's registry on it; t
 with GTK's accessibility turned off. A scenario fails when the host logs an error, or GLib a
 critical or a warning, as GTK and libadwaita do, unless the scenario causes it
 (`expectedErrors`), and when the app doesn't exit, with status 0, once its windows are closed,
-as a person closes them. GTK runs with `GTK_DEBUG=geometry`, which warns about sizes asked for
+as a person closes them, or once the session ends, as at logout, which the driver's portal
+says (`logout`), or doesn't log what it must by then (`expectedLog`). GTK runs with `GTK_DEBUG=geometry`, which warns about sizes asked for
 while it allocates. On Fedora, the tests need:
 
 ```sh
