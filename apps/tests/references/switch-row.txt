@@ -1,0 +1,36 @@
+application "adwaita-tests" description="SwitchRow" [insensitive]
+  window "SwitchRow" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+              label "Notifications"
+              generic
+                list [focusable]
+                  switch "Show Notifications" [focusable] labelled-by="Show Notifications" described-by="Banners for new messages"
+                    generic
+                      generic
+                        generic
+                          generic
+                      generic
+                        label "Show Notifications" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Show Notifications" label-for="Show Notifications"
+                        label "Banners for new messages" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                      generic
+                        switch "Show Notifications" [focusable] actions=Toggle labelled-by="Show Notifications" described-by="Banners for new messages"
+                  switch "Message Previews" [focusable] labelled-by="Message Previews" described-by="Managed by your organization"
+                    generic
+                      generic
+                        label "Message Previews" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Message Previews" label-for="Message Previews"
+                        label "Managed by your organization" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                      generic
+                        switch "Message Previews" [focusable] actions=Toggle labelled-by="Message Previews" described-by="Managed by your organization"
+                  switch "Sounds" [checked, focusable, insensitive] labelled-by="Sounds" described-by="Always on"
+                    generic
+                      generic
+                        label "Sounds" label-for="Sounds" label-for="Sounds"
+                        label "Always on"
+                      generic
+                        switch "Sounds" [checked, focusable] actions=Toggle labelled-by="Sounds" described-by="Always on"
+              label "Notifications: off, toggled: 0, ignored: 0"

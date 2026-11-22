@@ -11,6 +11,7 @@
 #include "NavigationViewComponentView.h"
 #include "SpinnerComponentView.h"
 #include "StatusPageComponentView.h"
+#include "SwitchRowComponentView.h"
 #include "ToggleGroupComponentView.h"
 #include "ToolbarViewComponentView.h"
 #include "ToolbarViewShadowNode.h"
@@ -78,6 +79,9 @@ class AdwaitaPackage : public Package {
     });
     registry.add<ActionRowComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<ActionRowComponentView>(view);
+    });
+    registry.add<SwitchRowComponentDescriptor>([](RngtkView* view) {
+      return std::make_shared<SwitchRowComponentView>(view);
     });
     addEntry<EntryRowComponentName>(
         registry,

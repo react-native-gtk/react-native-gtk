@@ -13,6 +13,7 @@ export {default as NavigationSplitView, type NavigationSplitViewProps} from './N
 export {default as NavigationView, type NavigationViewProps} from './NavigationView';
 export {default as Spinner, type NativeProps as SpinnerProps} from './SpinnerNativeComponent';
 export {default as StatusPage, type StatusPageProps} from './StatusPage';
+export {SwitchRow, type SwitchRowProps} from './SwitchRow';
 export {default as Text, type TextProps, type TextVariant} from './Text';
 export {default as ToggleGroup, type Toggle, type ToggleGroupProps} from './ToggleGroup';
 export {default as ToolbarView, type ToolbarViewProps} from './ToolbarView';

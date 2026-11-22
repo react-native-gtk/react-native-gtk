@@ -1,35 +1,12 @@
 #include "ActionRowComponentView.h"
 
-#include <glog/logging.h>
-
-#include <algorithm>
-
 namespace rngtk::adwaita {
 
 using namespace facebook::react;
 
-namespace {
-
-// As large as what it holds: GTK would stretch it to the row's height.
-constexpr HeldAlignment kSideAlignment{
-    .horizontal = GTK_ALIGN_START,
-    .vertical = GTK_ALIGN_CENTER};
-
-} // namespace
-
 ActionRowComponentView::ActionRowComponentView(RngtkView* view)
     : ComponentView(view),
-      row_(ADW_ACTION_ROW(g_object_ref_sink(adw_action_row_new()))),
-      prefixes_(
-          HeldViews::Adds::First,
-          kSideAlignment,
-          [this](GtkWidget* slot) { adw_action_row_add_prefix(row_, slot); },
-          [this](GtkWidget* slot) { adw_action_row_remove(row_, slot); }),
-      suffixes_(
-          HeldViews::Adds::Last,
-          kSideAlignment,
-          [this](GtkWidget* slot) { adw_action_row_add_suffix(row_, slot); },
-          [this](GtkWidget* slot) { adw_action_row_remove(row_, slot); }) {
+      row_(ADW_ACTION_ROW(g_object_ref_sink(adw_action_row_new()))) {
   // Its title and subtitle are the app's text, not Pango markup.
   adw_preferences_row_set_use_markup(ADW_PREFERENCES_ROW(row_), FALSE);
   g_signal_connect(row_, "activated", G_CALLBACK(onActivated), this);
@@ -38,33 +15,17 @@ ActionRowComponentView::ActionRowComponentView(RngtkView* view)
 
 ActionRowComponentView::~ActionRowComponentView() {
   g_signal_handlers_disconnect_by_data(row_, this);
-  prefixes_.set({});
-  suffixes_.set({});
+  sides_.clear();
   sizedByGtk_.setContainerChild(nullptr);
   g_object_unref(row_);
 }
 
 void ActionRowComponentView::mountChild(RngtkView* child, int index) {
-  const auto slot = slotName(child);
-  if (slot != "prefix" && slot != "suffix") {
-    LOG(WARNING) << "An ActionRow's children must be its slots";
-  }
-  // Every child, so the indexes of those after it stay React's.
-  children_.insert(
-      children_.begin() +
-          std::clamp(index, 0, static_cast<int>(children_.size())),
-      child);
-  pack();
+  sides_.mountChild(child, index);
 }
 
 void ActionRowComponentView::unmountChild(RngtkView* child, int /*index*/) {
-  std::erase(children_, child);
-  pack();
-}
-
-void ActionRowComponentView::pack() {
-  prefixes_.set(slotsNamed(children_, "prefix"));
-  suffixes_.set(slotsNamed(children_, "suffix"));
+  sides_.unmountChild(child);
 }
 
 void ActionRowComponentView::updateProps(

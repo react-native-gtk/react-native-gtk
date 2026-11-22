@@ -177,7 +177,7 @@
   {
     "name": "Adwaita boxed lists",
     "status": "supported",
-    "notes": "@react-native-gtk/adwaita's BoxedList, a ListBox in libadwaita's boxed-list style, with ActionRow, which shows any content before and after its title and can be activated or show a property, EntryRow and PasswordEntryRow, with TextInput's props, and ListBoxRow; SwitchRow, ButtonRow, and preferences groups and pages are planned",
+    "notes": "@react-native-gtk/adwaita's BoxedList, a ListBox in libadwaita's boxed-list style, with ActionRow, which shows any content before and after its title and can be activated or show a property, EntryRow and PasswordEntryRow, with TextInput's props, SwitchRow, with Switch's value, onValueChange and disabled, and ListBoxRow; ButtonRow, and preferences groups and pages are planned",
     "screenshot": "boxed-list"
   },
   {

@@ -3,21 +3,17 @@
 #include "ActionRowShadowNode.h"
 
 #include <adwaita.h>
-#include <rngtk/ComponentView.h>
-#include <rngtk/HeldViews.h>
-#include <rngtk/Slot.h>
+#include "RowSides.h"
 
-#include <vector>
+#include <rngtk/ComponentView.h>
 
 namespace rngtk::adwaita {
 
 // Shows an ActionRow as an AdwActionRow, which its list holds in its view's
 // place (SizedByGtk::setContainerChild): its title and subtitle, read as plain
 // text, in libadwaita's property style if its appearance says so, and its
-// children, slots: "prefix", before the title, and "suffix", after it, added in
-// their order as libadwaita adds and spaces its own, each as large as what it
-// holds, centered down. It sends onActivate when a person activates it, while
-// it is activatable.
+// children, the slots beside its title (RowSides). It sends onActivate when a
+// person activates it, while it is activatable.
 class ActionRowComponentView : public ComponentView {
  public:
   explicit ActionRowComponentView(RngtkView* view);
@@ -41,15 +37,10 @@ class ActionRowComponentView : public ComponentView {
 
  private:
   static void onActivated(AdwActionRow* row, gpointer self);
-  // Adds the prefixes and the suffixes in their order among the children.
-  void pack();
 
   // A reference.
   AdwActionRow* const row_;
-  // The children, in order.
-  std::vector<RngtkView*> children_;
-  HeldViews prefixes_;
-  HeldViews suffixes_;
+  RowSides sides_{row_};
   SizedByGtk sizedByGtk_{view_};
 };
 

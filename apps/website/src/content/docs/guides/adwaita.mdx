@@ -241,6 +241,13 @@ a rounded frame, are how its apps lay out forms and lists of choices.
   GTK has it. With `appearance="property"`, in libadwaita's property style, it shows its
   `subtitle` as its value, with its `title` above it, smaller and dimmed, as a list of details
   does. GTK lays it out, so it takes no `style`.
+- **`SwitchRow`**, an `AdwSwitchRow`: a row with a `title`, a `subtitle` and a switch at its
+  end, with [`Switch`](https://reactnative.dev/docs/switch)'s `value`, `onValueChange` and
+  `disabled`. A click anywhere on the row toggles it, as does Enter or Space while it has the
+  keyboard focus; a double click toggles it once, as GTK has it. The row turns back to `value`
+  unless `value` changes, as a `Switch` does.
+  What it shows before its title (`prefix`), such as an icon, is an `ActionRow`'s. GTK lays it
+  out, so it takes no `style`.
 
 ```tsx
 import {BoxedList, EntryRow, PasswordEntryRow, Text} from '@react-native-gtk/adwaita';
@@ -303,7 +310,27 @@ import {ArrowMediumRightIcon, BellIcon, PhoneIcon} from '@react-native-gtk/icons
 
 <Screenshot name="action-row-activate" alt="A boxed list of action rows: a phone number with an icon and a Copy button, a muted setting showing Muted before its arrow, and a row whose subtitle wraps" />
 
-Switch and button rows, and preferences pages with their groups, are planned.
+A switch row's title and subtitle are plain text too. Assistive technologies read the row as a
+switch, by its title, described by its subtitle.
+
+```tsx
+import {BoxedList, SwitchRow} from '@react-native-gtk/adwaita';
+import {BellIcon} from '@react-native-gtk/icons';
+
+<BoxedList>
+  <SwitchRow
+    title="Show Notifications"
+    subtitle="Banners for new messages"
+    prefix={<BellIcon />}
+    value={notify}
+    onValueChange={setNotify}
+  />
+</BoxedList>
+```
+
+<Screenshot name="switch-row-toggle" alt="A boxed list of switch rows: notifications turned on, message previews off, and a disabled sounds row that is on" />
+
+Button rows, and preferences pages with their groups, are planned.
 
 ## Status pages
 

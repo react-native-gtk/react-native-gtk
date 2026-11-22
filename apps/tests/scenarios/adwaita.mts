@@ -123,6 +123,20 @@ export const ADWAITA_SCENARIOS = [
       keyboard: [AWAY, ...keys('Tab', 'Return', 'Down', 'space')],
     },
   ),
+  // Switch rows: a click on the first row's title, or on its switch, turns it
+  // on, as the app follows; the second turns back off, as its value stays;
+  // the disabled third takes no click. Space toggles the focused row.
+  ...screen(
+    'SwitchRow',
+    {app: 'adwaita'},
+    {
+      '': ['screenshot', 'tree'],
+      toggle: [...click(200, 81), AWAY, 'screenshot', 'tree'],
+      switch: [...click(350, 81), AWAY],
+      ignored: [...click(200, 136), ...click(200, 191), AWAY],
+      keyboard: [AWAY, ...keys('Tab', 'space')],
+    },
+  ),
   // Pressables in an activatable row take their own clicks, as a GtkButton in
   // one does, and the row doesn't activate; a disabled one takes none, and
   // the row does, as it does for an insensitive GtkButton.
