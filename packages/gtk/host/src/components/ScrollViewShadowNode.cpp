@@ -54,12 +54,12 @@ ScrollViewState ScrollViewShadowNode::initialStateData(
     const ShadowNodeFamily::Shared& /*family*/,
     const ComponentDescriptor& componentDescriptor) {
   // The desktop's, so it lays out with them from the start.
-  const auto& windowState =
-      componentDescriptor.getContextContainer()
-          ->at<std::shared_ptr<const WindowState>>(
-              WindowState::kContextContainerKey);
+  const auto& windowState = componentDescriptor.getContextContainer()
+                                ->at<std::shared_ptr<const WindowState>>(
+                                    WindowState::kContextContainerKey);
   return {
-      .contentOffset = static_cast<const ScrollViewProps&>(*props).contentOffset,
+      .contentOffset =
+          static_cast<const ScrollViewProps&>(*props).contentOffset,
       .contentBoundingRect = {},
       .scrollbars = windowState->scrollbars()};
 }
