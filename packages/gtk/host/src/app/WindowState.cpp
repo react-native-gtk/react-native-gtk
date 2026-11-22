@@ -22,6 +22,11 @@ WindowState::Accessibility WindowState::accessibility() const {
   return accessibility_;
 }
 
+facebook::react::Size WindowState::scrollbars() const {
+  std::scoped_lock lock(mutex_);
+  return scrollbars_;
+}
+
 void WindowState::setMetrics(const Metrics& metrics) {
   {
     std::scoped_lock lock(mutex_);
@@ -62,6 +67,17 @@ void WindowState::setAccessibility(const Accessibility& accessibility) {
       return;
     }
     accessibility_ = accessibility;
+  }
+  notify();
+}
+
+void WindowState::setScrollbars(facebook::react::Size scrollbars) {
+  {
+    std::scoped_lock lock(mutex_);
+    if (scrollbars_ == scrollbars) {
+      return;
+    }
+    scrollbars_ = scrollbars;
   }
   notify();
 }

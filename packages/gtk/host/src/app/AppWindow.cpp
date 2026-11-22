@@ -44,11 +44,17 @@ AppWindow::AppWindow(
         G_CALLBACK(onAccessibilityChanged),
         this);
   }
+  g_signal_connect(
+      gtk_settings_get_default(),
+      "notify::gtk-overlay-scrolling",
+      G_CALLBACK(onOverlayScrollingChanged),
+      this);
   // Before JavaScript reads Dimensions, Appearance and AccessibilityInfo, as
-  // the bundle loads.
+  // the bundle loads, and lays out its first ScrollViews.
   windowState_->setMetrics(metrics());
   updateColorScheme();
   updateAccessibility();
+  updateScrollbars();
 }
 
 AppWindow::~AppWindow() {
@@ -156,6 +162,44 @@ void AppWindow::updateAccessibility() {
   windowState_->setAccessibility(accessibility);
 }
 
+// As a new scrolled window measures them, unless they overlay its child: at
+// their minimum size, which it gives them.
+void AppWindow::updateScrollbars() {
+  gboolean overlayScrolling = TRUE;
+  g_object_get(
+      gtk_settings_get_default(),
+      "gtk-overlay-scrolling",
+      &overlayScrolling,
+      nullptr);
+  if (overlayScrolling != FALSE) {
+    windowState_->setScrollbars({});
+    return;
+  }
+  g_autoptr(GtkWidget) scrolledWindow =
+      GTK_WIDGET(g_object_ref_sink(gtk_scrolled_window_new()));
+  int width = 0;
+  int height = 0;
+  gtk_widget_measure(
+      gtk_scrolled_window_get_vscrollbar(GTK_SCROLLED_WINDOW(scrolledWindow)),
+      GTK_ORIENTATION_HORIZONTAL,
+      -1,
+      &width,
+      nullptr,
+      nullptr,
+      nullptr);
+  gtk_widget_measure(
+      gtk_scrolled_window_get_hscrollbar(GTK_SCROLLED_WINDOW(scrolledWindow)),
+      GTK_ORIENTATION_VERTICAL,
+      -1,
+      &height,
+      nullptr,
+      nullptr,
+      nullptr);
+  windowState_->setScrollbars(
+      {.width = static_cast<facebook::react::Float>(width),
+       .height = static_cast<facebook::react::Float>(height)});
+}
+
 void AppWindow::onRealize(GtkWidget* window, gpointer appWindow) {
   GdkSurface* surface = gtk_native_get_surface(GTK_NATIVE(window));
   // The scale and the screen change as the window moves between monitors.
@@ -193,6 +237,13 @@ void AppWindow::onAccessibilityChanged(
     GParamSpec* /*property*/,
     gpointer appWindow) {
   static_cast<AppWindow*>(appWindow)->updateAccessibility();
+}
+
+void AppWindow::onOverlayScrollingChanged(
+    GObject* /*settings*/,
+    GParamSpec* /*property*/,
+    gpointer appWindow) {
+  static_cast<AppWindow*>(appWindow)->updateScrollbars();
 }
 
 void AppWindow::onActivitySourceChanged(

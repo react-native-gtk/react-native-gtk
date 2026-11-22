@@ -34,7 +34,8 @@ screen, 800 by 600, without its title bar; in a windowed scenario (`windowed`), 
 size, with its title bar, and its steps can resize it (`resize(width, height)`), as dragging its
 edge does, down to its minimum size. A scenario can set the desktop's text scaling
 (`textScale`), color scheme (`colorScheme`), animations (`animations`), reduced motion
-(`reducedMotion`) and languages (`languages`), and run a screen of the Adwaita app
+(`reducedMotion`), overlay scrollbars (`overlayScrolling: false` for scrollbars beside the
+content) and languages (`languages`), and run a screen of the Adwaita app
 (`app: 'adwaita'`). A development scenario (`dev`) runs from Metro, which
 the runner starts on port 48081, to check what React Native shows while developing, such as
 LogBox; with `metroReload`, the runner sends Metro's reload, as Metro's terminal does, once the

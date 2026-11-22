@@ -197,6 +197,12 @@ links first, as Android's apps list `MainReactPackage`:
   so that policy doesn't grow the scrolled window to it. `horizontal`, which iOS's view config
   leaves out as iOS takes the direction from the content's size, is sent on gtk, as the scrolled
   window shows the scrollbar of the way it scrolls.
+  With the desktop's overlay scrollbars off, GTK's scrollbar takes room beside the content,
+  which React Native's layout must leave it. The window measures that room, as it reads GTK's
+  other settings, into its `WindowState`. The host's own `ScrollViewShadowNode` replaces React
+  Native's to add it to the border on the scrollbar's side, where CSS puts a scrollbar's gutter,
+  from its state, which starts from the window state's, and which the component view updates as
+  the setting changes.
   An inverted list flips its ScrollView, then each row back, as on every platform. GTK would
   take its input the wrong way round in a flipped widget, so the flip goes on the content, in a
   `GtkFixed` in the viewport (`showsTransformItself`): to GTK, it is a plain list, with its

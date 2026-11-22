@@ -1,9 +1,11 @@
 #pragma once
 
+#include "app/WindowState.h"
+#include "components/ScrollViewShadowNode.h"
+
 #include <rngtk/ComponentView.h>
 
 #include <react/renderer/components/scrollview/ScrollViewEventEmitter.h>
-#include <react/renderer/components/scrollview/ScrollViewShadowNode.h>
 #include <react/timing/primitives.h>
 
 #include <memory>
@@ -17,11 +19,16 @@ namespace rngtk {
 // scrollbars, the mouse wheel, the touchpad and touch drags, and whose
 // viewport holds the content container, its one React child. Reports
 // scrolling with onScroll, keeps the offset in the shadow node's state, as
-// iOS does, and runs scrollTo and scrollToEnd.
+// iOS does, and runs scrollTo and scrollToEnd. Keeps the room its scrollbars
+// take in its state as the window state has it, which changes as the desktop
+// turns overlay scrollbars on or off.
 class ScrollViewComponentView : public ComponentView,
-                                public MountingTransactionObserving {
+                                public MountingTransactionObserving,
+                                public WindowState::Observer {
  public:
-  explicit ScrollViewComponentView(RngtkView* view);
+  ScrollViewComponentView(
+      RngtkView* view,
+      std::shared_ptr<const WindowState> windowState);
   ~ScrollViewComponentView() override;
 
   void handleCommand(const std::string& commandName, const folly::dynamic& args)
@@ -39,6 +46,7 @@ class ScrollViewComponentView : public ComponentView,
       const facebook::react::MountingTransaction& transaction) override;
   void mountingTransactionDidMount(
       const facebook::react::MountingTransaction& transaction) override;
+  void windowStateChanged(const WindowState& state) override;
 
  protected:
   void updateProps(
@@ -51,6 +59,8 @@ class ScrollViewComponentView : public ComponentView,
 
  private:
   facebook::react::Point contentOffset() const;
+  // Keeps the state's scrollbars as the window state has them.
+  void updateScrollbars();
   // The content's size, as the shadow tree mounted last has it: the scrolled
   // window only knows it once GTK has allocated the viewport.
   facebook::react::Size contentSize() const;
@@ -120,8 +130,8 @@ class ScrollViewComponentView : public ComponentView,
   bool isAnimationStep_{false};
 
   // Where scrolling keeps the content offset.
-  std::shared_ptr<const facebook::react::ScrollViewShadowNode::ConcreteState>
-      state_;
+  std::shared_ptr<const ScrollViewShadowNode::ConcreteState> state_;
+  std::shared_ptr<const WindowState> windowState_;
   // The shortest time between two onScroll events.
   facebook::react::HighResDuration scrollEventThrottle_;
   std::optional<facebook::react::HighResTimeStamp> lastScrollEventTime_;

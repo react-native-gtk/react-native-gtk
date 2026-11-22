@@ -166,7 +166,9 @@ pub struct LaunchParams {
 /// much larger text is, 1.25 for Large Text, 1 unless given; the color
 /// scheme, light unless given; whether animations are on and motion is
 /// reduced, neither unless given, as animations draw differently each run;
-/// and the person's languages, as `LANGUAGE` lists them, `de:fr`.
+/// whether scrollbars overlay the content and fade, as GNOME's do unless
+/// given, or stay beside it; and the person's languages, as `LANGUAGE` lists
+/// them, `de:fr`.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
@@ -175,6 +177,7 @@ pub struct Settings {
     pub color_scheme: Option<ColorScheme>,
     pub animations: Option<bool>,
     pub reduced_motion: Option<bool>,
+    pub overlay_scrolling: Option<bool>,
     pub languages: Option<String>,
 }
 

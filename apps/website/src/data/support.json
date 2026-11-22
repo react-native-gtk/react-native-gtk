@@ -26,7 +26,7 @@
   {
     "name": "ScrollView",
     "status": "supported",
-    "notes": "GTK scrolling: mouse wheel, touchpad, touch and scrollbars; contentOffset, scrollEnabled, scrollTo, scrollToEnd, sticky headers and maintainVisibleContentPosition. Inverted lists, as chats have, scroll as any list does with the wheel, keys and scrollbar. No drag or momentum events, snapping, or refreshControl, which does nothing",
+    "notes": "GTK scrolling: mouse wheel, touchpad, touch and scrollbars, which take room beside the content with overlay scrollbars off; contentOffset, scrollEnabled, scrollTo, scrollToEnd, sticky headers and maintainVisibleContentPosition. Inverted lists, as chats have, scroll as any list does with the wheel, keys and scrollbar. No drag or momentum events, snapping, or refreshControl, which does nothing",
     "screenshot": "scroll-view"
   },
   {

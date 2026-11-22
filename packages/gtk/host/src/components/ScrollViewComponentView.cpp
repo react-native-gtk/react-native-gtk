@@ -49,10 +49,13 @@ HighResDuration scrollEventThrottle(const ScrollViewProps& props) {
 
 } // namespace
 
-ScrollViewComponentView::ScrollViewComponentView(RngtkView* view)
+ScrollViewComponentView::ScrollViewComponentView(
+    RngtkView* view,
+    std::shared_ptr<const WindowState> windowState)
     : ComponentView(view),
       scrolledWindow_(GTK_SCROLLED_WINDOW(gtk_scrolled_window_new())),
-      viewport_(GTK_VIEWPORT(gtk_viewport_new(nullptr, nullptr))) {
+      viewport_(GTK_VIEWPORT(gtk_viewport_new(nullptr, nullptr))),
+      windowState_(std::move(windowState)) {
   gtk_scrolled_window_set_child(scrolledWindow_, GTK_WIDGET(viewport_));
   // At the content's size, its natural size: it asks for no minimum, so a
   // scrolled window that does not scroll does not grow to it.
@@ -113,18 +116,15 @@ void ScrollViewComponentView::updateProps(
   horizontal_ = newProps.horizontal;
   // EXTERNAL hides the scrollbar, and the user still scrolls. NEVER leaves
   // their scrolling to the view's parents; scrollTo and contentOffset still
-  // place the content.
-  const auto policy = [this](bool scrolls, bool showsIndicator) {
-    if (!scrollEnabled_) {
-      return GTK_POLICY_NEVER;
-    }
-    return scrolls && showsIndicator ? GTK_POLICY_AUTOMATIC
-                                     : GTK_POLICY_EXTERNAL;
-  };
+  // place the content. The shadow node leaves the scrollbar room as it shows.
+  const auto otherAxis =
+      scrollEnabled_ ? GTK_POLICY_EXTERNAL : GTK_POLICY_NEVER;
+  const auto scrollAxis =
+      showsScrollbar(newProps) ? GTK_POLICY_AUTOMATIC : otherAxis;
   gtk_scrolled_window_set_policy(
       scrolledWindow_,
-      policy(newProps.horizontal, newProps.showsHorizontalScrollIndicator),
-      policy(!newProps.horizontal, newProps.showsVerticalScrollIndicator));
+      newProps.horizontal ? scrollAxis : otherAxis,
+      newProps.horizontal ? otherAxis : scrollAxis);
   scrollEventThrottle_ = scrollEventThrottle(newProps);
 }
 
@@ -133,6 +133,28 @@ void ScrollViewComponentView::updateState(
     const State::Shared& /*oldState*/) {
   state_ = std::static_pointer_cast<const ScrollViewShadowNode::ConcreteState>(
       state);
+  updateScrollbars();
+}
+
+void ScrollViewComponentView::windowStateChanged(const WindowState& /*state*/) {
+  updateScrollbars();
+}
+
+void ScrollViewComponentView::updateScrollbars() {
+  const auto scrollbars = windowState_->scrollbars();
+  if (!state_ || state_->getData().scrollbars == scrollbars) {
+    return;
+  }
+  state_->updateState(
+      [scrollbars](const ScrollViewState& oldData)
+          -> ScrollViewShadowNode::ConcreteState::SharedData {
+        if (oldData.scrollbars == scrollbars) {
+          return nullptr;
+        }
+        auto newData = oldData;
+        newData.scrollbars = scrollbars;
+        return std::make_shared<const ScrollViewState>(newData);
+      });
 }
 
 void ScrollViewComponentView::finalizeUpdates(UpdateMask /*updateMask*/) {

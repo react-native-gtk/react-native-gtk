@@ -29,6 +29,18 @@ package's [`Text`](/guides/adwaita/#text), which has libadwaita's colors and typ
 
 <Screenshot name="images" alt="Images in every resize mode, tinted, blurred and loaded over the network" />
 
+## ScrollView
+
+GNOME's scrollbars overlay the content and fade when scrolling stops, as Android's and iOS's do.
+With Overlay Scrollbars turned off in GNOME's settings, a scrollbar stays beside the content
+instead, and a `ScrollView` lays its content out at the width the scrollbar leaves it, as a
+browser does. The room stays while the content fits, as CSS's `scrollbar-gutter: stable` keeps
+it. A `ScrollView` that hides its scrollbar (`showsVerticalScrollIndicator={false}`, or
+`showsHorizontalScrollIndicator={false}` for a `horizontal` one) or doesn't scroll
+(`scrollEnabled={false}`) leaves no room.
+
+<Screenshot name="chat-lists-classic-scrollbars" alt="A chat's list with a scrollbar beside its messages, which end before it" />
+
 ## Switch and ActivityIndicator
 
 <Screenshot name="controls-toggle" alt="Switches in several states and colors" />

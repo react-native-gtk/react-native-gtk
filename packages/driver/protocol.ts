@@ -112,7 +112,7 @@ export type ScreenshotParams = { file: string, area: ScreenshotArea, window?: Wi
 
 export type Selection = { start: number, end: number, text: string, };
 
-export type Settings = { textScale?: number, colorScheme?: ColorScheme, animations?: boolean, reducedMotion?: boolean, languages?: string, };
+export type Settings = { textScale?: number, colorScheme?: ColorScheme, animations?: boolean, reducedMotion?: boolean, overlayScrolling?: boolean, languages?: string, };
 
 export type SettleParams = { timeoutMs?: number, };
 

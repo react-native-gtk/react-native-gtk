@@ -110,6 +110,7 @@ add_library(rngtk_host STATIC
   src/components/ParagraphComponentView.cpp
   src/components/ParagraphView.cpp
   src/components/ScrollViewComponentView.cpp
+  src/components/ScrollViewShadowNode.cpp
   src/components/ThemeColors.cpp
   src/components/ListBoxComponentView.cpp
   src/components/ListBoxRowComponentView.cpp

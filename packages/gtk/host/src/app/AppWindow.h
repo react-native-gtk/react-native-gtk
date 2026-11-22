@@ -57,6 +57,7 @@ class AppWindow {
   void updateActivity();
   void updateColorScheme();
   void updateAccessibility();
+  void updateScrollbars();
 
   static void onRealize(GtkWidget* window, gpointer appWindow);
   static void onMetricsSourceChanged(
@@ -76,6 +77,10 @@ class AppWindow {
       GParamSpec* property,
       gpointer appWindow);
   static void onAccessibilityChanged(
+      GObject* settings,
+      GParamSpec* property,
+      gpointer appWindow);
+  static void onOverlayScrollingChanged(
       GObject* settings,
       GParamSpec* property,
       gpointer appWindow);

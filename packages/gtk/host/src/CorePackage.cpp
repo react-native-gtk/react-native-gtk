@@ -15,6 +15,7 @@
 #include "components/ParagraphComponentView.h"
 #include "components/ParagraphView.h"
 #include "components/ScrollViewComponentView.h"
+#include "components/ScrollViewShadowNode.h"
 #include "components/SlotComponentView.h"
 #include "components/SvgComponentView.h"
 #include "components/SwitchComponentView.h"
@@ -46,7 +47,6 @@
 #include <react/renderer/components/image/ImageComponentDescriptor.h>
 #include <react/renderer/components/iostextinput/TextInputComponentDescriptor.h>
 #include <react/renderer/components/modal/ModalHostViewComponentDescriptor.h>
-#include <react/renderer/components/scrollview/ScrollViewComponentDescriptor.h>
 #include <react/renderer/components/text/ParagraphComponentDescriptor.h>
 #include <react/renderer/components/text/RawTextComponentDescriptor.h>
 #include <react/renderer/components/text/TextComponentDescriptor.h>
@@ -289,8 +289,12 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
       },
       RNGTK_TYPE_PARAGRAPH_VIEW);
   registry.add<RawTextComponentDescriptor>();
-  registry.add<ScrollViewComponentDescriptor>([](RngtkView* view) {
-    return std::make_shared<ScrollViewComponentView>(view);
+  registry.add<ScrollViewComponentDescriptor>([windowState](RngtkView* view) {
+    auto componentView =
+        std::make_shared<ScrollViewComponentView>(view, windowState);
+    // It keeps the room its scrollbars take as the desktop's.
+    windowState->addObserver(componentView);
+    return componentView;
   });
   registry.add<ListBoxComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ListBoxComponentView>(view);

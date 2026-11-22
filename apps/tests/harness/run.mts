@@ -349,6 +349,7 @@ async function runHostOn(
         colorScheme: scenario.colorScheme,
         animations: scenario.animations,
         reducedMotion: scenario.reducedMotion,
+        overlayScrolling: scenario.overlayScrolling,
         languages: scenario.languages,
       },
       accessibility: referencesOf(scenario).some(

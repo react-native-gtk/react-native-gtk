@@ -39,6 +39,9 @@ export const SCROLL_SCENARIOS = [
     {},
     {
       '': [FADED],
+      // With GNOME's Overlay Scrollbars off, the scrollbar stays beside the
+      // messages, which are laid out at the width it leaves them.
+      'classic-scrollbars': {overlayScrolling: false, steps: []},
       // The wheel up shows older messages.
       'wheel-up': [...wheel(200, 300, -4), FADED],
       // The list's scrollbar, on its right, goes the way it looks:
@@ -84,6 +87,9 @@ export const SCROLL_SCENARIOS = [
     {},
     {
       '': [FADED],
+      // With GNOME's Overlay Scrollbars off, each scrollbar stays beside its
+      // list's rows, which are laid out at the width it leaves them.
+      'classic-scrollbars': {overlayScrolling: false, steps: []},
       // The wheel over a list that can't scroll that way, doesn't scroll, or
       // has nothing to scroll scrolls the list around it; and a sticky row
       // stays.
@@ -138,6 +144,13 @@ export const SCROLL_SCENARIOS = [
     {app: 'adwaita', before: ['until List box: rendered']},
     {
       '': [...AWAY, 'screenshot', 'tree'],
+      // With GNOME's Overlay Scrollbars off, the scrollbar stays beside the
+      // rows; selecting Dave 3 with the keys, as in keys, leaves the list
+      // where it is sideways.
+      'classic-scrollbars': {
+        overlayScrolling: false,
+        steps: [...click(150, 50), move(700, 500), ...keys('Down', 'Down', 'Down')],
+      },
       // A click selects and activates Bob 1; clicks on the rich list's three
       // rows activate the first and the third.
       click: [

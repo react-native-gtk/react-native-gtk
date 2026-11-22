@@ -11,9 +11,9 @@ namespace rngtk {
 // What React Native's DeviceInfo, AppState, Appearance and AccessibilityInfo
 // modules report about the app's window: its size and the screen's, its scale
 // and font scale, whether it is active, its color scheme, and the desktop's
-// accessibility settings. The host sets it on the main thread as these
-// change; the modules read it on any thread, and hear of changes to report to
-// JavaScript.
+// accessibility settings; and the room its scrollbars take, which ScrollViews
+// lay out with. The host sets it on the main thread as these change; the
+// modules and the shadow tree read it on any thread, and hear of changes.
 class WindowState {
  public:
   // Where the host's context container holds it, as a
@@ -62,11 +62,16 @@ class WindowState {
   Activity activity() const;
   ColorScheme colorScheme() const;
   Accessibility accessibility() const;
+  // The room GTK's scrollbars take beside what they scroll: a vertical one's
+  // width and a horizontal one's height. None while they overlay it, as
+  // GNOME's do unless its Overlay Scrollbars setting is off.
+  facebook::react::Size scrollbars() const;
 
   void setMetrics(const Metrics& metrics);
   void setActivity(Activity activity);
   void setColorScheme(ColorScheme colorScheme);
   void setAccessibility(const Accessibility& accessibility);
+  void setScrollbars(facebook::react::Size scrollbars);
 
   // Held weakly, so an observer goes when its owner lets it go.
   void addObserver(std::weak_ptr<Observer> observer) const;
@@ -79,6 +84,7 @@ class WindowState {
   Activity activity_{Activity::Active};
   ColorScheme colorScheme_{ColorScheme::Light};
   Accessibility accessibility_;
+  facebook::react::Size scrollbars_;
   // Observing changes nothing of the state.
   mutable std::vector<std::weak_ptr<Observer>> observers_;
 };

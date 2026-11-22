@@ -127,6 +127,7 @@ fn settings_ini(settings: &Settings) -> String {
     } else {
         "no-preference"
     };
+    let overlay_scrolling = settings.overlay_scrolling.unwrap_or(true);
     // GTK scales text through the font's resolution: 96 dots per inch, in
     // 1024ths, is no scaling. The caret doesn't blink, so it always shows.
     #[allow(clippy::cast_possible_truncation)]
@@ -141,7 +142,8 @@ fn settings_ini(settings: &Settings) -> String {
          gtk-interface-color-scheme={color_scheme}\n\
          gtk-cursor-blink=false\n\
          gtk-enable-animations={animations}\n\
-         gtk-interface-reduced-motion={reduced_motion}\n"
+         gtk-interface-reduced-motion={reduced_motion}\n\
+         gtk-overlay-scrolling={overlay_scrolling}\n"
     )
 }
 
@@ -156,13 +158,15 @@ mod tests {
             color_scheme: Some(ColorScheme::Dark),
             animations: Some(true),
             reduced_motion: Some(true),
+            overlay_scrolling: Some(false),
             languages: None,
         };
         assert_eq!(
             settings_ini(&settings),
             "[Settings]\ngtk-font-name=Adwaita Sans 11\ngtk-xft-dpi=122880\n\
              gtk-interface-color-scheme=dark\ngtk-cursor-blink=false\n\
-             gtk-enable-animations=true\ngtk-interface-reduced-motion=reduce\n"
+             gtk-enable-animations=true\ngtk-interface-reduced-motion=reduce\n\
+             gtk-overlay-scrolling=false\n"
         );
         assert!(settings_ini(&Settings::default()).contains("gtk-xft-dpi=98304\n"));
     }

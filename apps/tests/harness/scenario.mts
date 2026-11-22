@@ -38,6 +38,9 @@ export type Scenario = {
   reducedMotion?: true;
   // The desktop's color scheme.
   colorScheme?: 'light' | 'dark';
+  // Scrollbars that stay beside the content, as with GNOME's Overlay
+  // Scrollbars off, rather than overlay it and fade.
+  overlayScrolling?: false;
   // Runs the window at its own size, as on a desktop, with its title bar,
   // which its steps can resize (resize()), rather than full screen.
   windowed?: true;
