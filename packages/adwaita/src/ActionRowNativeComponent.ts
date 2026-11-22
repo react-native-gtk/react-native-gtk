@@ -21,5 +21,8 @@ export interface NativeProps extends ViewProps {
 }
 
 // An AdwActionRow, a row of a BoxedList: its children are slots, what it
-// shows before its title ('prefix') and after it ('suffix'), any number.
-export default codegenNativeComponent<NativeProps>('AdwActionRow') as HostComponent<NativeProps>;
+// shows before its title ('prefix') and after it ('suffix'), any number. The
+// package's shadow node lays it out at the size GTK gives it.
+export default codegenNativeComponent<NativeProps>('AdwActionRow', {
+  interfaceOnly: true,
+}) as HostComponent<NativeProps>;
