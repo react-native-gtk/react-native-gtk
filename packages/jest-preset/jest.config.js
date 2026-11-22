@@ -18,6 +18,9 @@ module.exports = {
   projects: [
     packageTests('gtk'),
     packageTests('adwaita'),
+    packageTests('file-system'),
+    packageTests('portals'),
+    packageTests('video'),
     path.join(__dirname, '../create-react-native-gtk/template'),
   ],
 };

@@ -1,21 +1,22 @@
 /**
- * Runs after upstream's setup: the mocks of each @react-native-gtk package with
- * native code, which each keeps next to that code, in its jest/setup.js. The
- * platform's first, then those of the packages the app has.
+ * Runs after upstream's setup: the mocks of the platform, then those of each
+ * package with native code the app has, which each keeps next to that code,
+ * in its jest/setup.js.
  */
 
 'use strict';
 
+const installed = require('./packages');
+
 require('@react-native-gtk/gtk/jest/setup');
 
-for (const name of ['@react-native-gtk/adwaita']) {
-  let installed = true;
-  try {
-    require.resolve(`${name}/package.json`);
-  } catch {
-    installed = false;
-  }
-  if (installed) {
+for (const name of [
+  '@react-native-gtk/adwaita',
+  '@react-native-gtk/file-system',
+  '@react-native-gtk/portals',
+  '@react-native-gtk/video',
+]) {
+  if (installed(name)) {
     require(`${name}/jest/setup`);
   }
 }

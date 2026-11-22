@@ -7,6 +7,8 @@
   "files": [
     "environment.js",
     "jest-preset.js",
+    "packages.js",
+    "reset.js",
     "setup.js",
     "transformer.js"
   ],
@@ -23,12 +25,24 @@
   "peerDependencies": {
     "@babel/core": "^7.25.2",
     "@react-native-gtk/adwaita": "workspace:*",
+    "@react-native-gtk/file-system": "workspace:*",
     "@react-native-gtk/gtk": "workspace:*",
+    "@react-native-gtk/portals": "workspace:*",
+    "@react-native-gtk/video": "workspace:*",
     "jest": "^30.0.0",
     "react-native": "*"
   },
   "peerDependenciesMeta": {
     "@react-native-gtk/adwaita": {
+      "optional": true
+    },
+    "@react-native-gtk/file-system": {
+      "optional": true
+    },
+    "@react-native-gtk/portals": {
+      "optional": true
+    },
+    "@react-native-gtk/video": {
       "optional": true
     }
   },
@@ -36,9 +50,12 @@
     "@babel/core": "^7.25.2",
     "@react-native-gtk/adwaita": "workspace:*",
     "@react-native-gtk/adwaita-navigation": "workspace:*",
+    "@react-native-gtk/file-system": "workspace:*",
     "@react-native-gtk/gtk": "workspace:*",
     "@react-native-gtk/icons": "workspace:*",
+    "@react-native-gtk/portals": "workspace:*",
     "@react-native-gtk/router": "workspace:*",
+    "@react-native-gtk/video": "workspace:*",
     "@react-native/typescript-config": "catalog:",
     "@react-navigation/native": "catalog:",
     "@testing-library/react-native": "catalog:",

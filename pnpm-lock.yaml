@@ -652,15 +652,24 @@ importers:
       '@react-native-gtk/adwaita-navigation':
         specifier: workspace:*
         version: link:../adwaita-navigation
+      '@react-native-gtk/file-system':
+        specifier: workspace:*
+        version: link:../file-system
       '@react-native-gtk/gtk':
         specifier: workspace:*
         version: link:../gtk
       '@react-native-gtk/icons':
         specifier: workspace:*
         version: link:../icons
+      '@react-native-gtk/portals':
+        specifier: workspace:*
+        version: link:../portals
       '@react-native-gtk/router':
         specifier: workspace:*
         version: link:../router
+      '@react-native-gtk/video':
+        specifier: workspace:*
+        version: link:../video
       '@react-native/typescript-config':
         specifier: 'catalog:'
         version: 0.88.1

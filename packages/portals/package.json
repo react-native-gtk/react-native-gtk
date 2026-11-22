@@ -6,6 +6,8 @@
   "main": "src/index.ts",
   "files": [
     "gtk",
+    "jest",
+    "!jest/test",
     "src",
     "react-native.config.js"
   ],

@@ -73,3 +73,6 @@ still resolves, as the portal doesn't say.
 [`drive-gtk`](/guides/flatpak/#driving-it) answers the Notification portal itself, on the app's
 own desktop: `desktop` lists the notifications the app shows, and `press-notification` presses
 one, as a person does.
+
+In the app's [Jest tests](/guides/testing-apps/#files-notifications-and-video), the desktop is
+`@react-native-gtk/portals/jest`'s, in memory.

@@ -68,6 +68,10 @@ JavaScript:
   and git-ignored. Never edit them.
 - Prefer a patch over a copied or hand-written file. A hand-written file gets a `derived`
   entry with its upstream base's SHA-256.
+- Each native component and module of a package gets its mock in the same change, in
+  `<package>/jest/` (`setup.js` registers it, and the preset's `setup.js` lists the package),
+  with a test in `<package>/jest/test/`. A component's mock renders what a person perceives:
+  the text, role, name and states its accessibility tree reference shows, and what a press does.
 - A variant must call a native module the host provides, with the spec it implements: take
   Android's variant for what the host implements Android's spec for (`Image`,
   `RCTNetworking`), and iOS's for what it implements iOS's spec for (`RCTAlertManager`). For an API GTK has no counterpart for, take the variant that does

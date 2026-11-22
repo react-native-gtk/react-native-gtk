@@ -11,6 +11,7 @@
 jest.mock('../Libraries/Utilities/NativePlatformConstantsAndroid', () =>
   require('./NativePlatformConstants'),
 );
+jest.mock('../Libraries/Utilities/NativeDeviceInfo', () => require('./NativeDeviceInfo'));
 jest.mock('../svg/NativeGtkIcons', () => require('./NativeGtkIcons'));
 
 jest.mock('../button/ButtonNativeComponent', () => require('./GtkButton'));

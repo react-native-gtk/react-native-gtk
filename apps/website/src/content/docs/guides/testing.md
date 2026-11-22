@@ -109,8 +109,10 @@ share, and runs it.
 Apps' [Jest tests](/guides/testing-apps/) run on `@react-native-gtk/jest-preset`, which loads each
 package's mocks of its native modules and components, in `<package>/jest/`. A component's mock
 renders what a person perceives, as the accessibility tree in its screenshot tests says: its text,
-role, name and states, and what a press does. `pnpm test:jest` runs each mock's tests, in
-`<package>/jest/test/`, and the app template's test, on the workspace's packages.
+role, name and states, and what a press does. Each native component and module gets its mock in the
+same change, and a new package's mocks are in the preset's list (`packages/jest-preset/setup.js`).
+`pnpm test:jest` runs each mock's tests, in `<package>/jest/test/`, and the app template's test, on
+the workspace's packages.
 
 ## The router
 

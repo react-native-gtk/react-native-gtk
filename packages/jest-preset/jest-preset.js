@@ -5,7 +5,7 @@
  * gtk`: `react-native` is `@react-native-gtk/gtk`, and a `.gtk.js` file comes
  * before the others. Upstream's setup mocks React Native's native modules and
  * components, then each `@react-native-gtk` package the app has mocks its own
- * (setup.js).
+ * (setup.js), which forget what the app did before each test (reset.js).
  */
 
 'use strict';
@@ -47,5 +47,6 @@ module.exports = {
     'node_modules/(?!((jest-)?react-native|@react-native(-community)?|@react-native-gtk|@react-navigation)/)',
   ],
   setupFiles: [...upstream.setupFiles, require.resolve('./setup')],
+  setupFilesAfterEnv: [...(upstream.setupFilesAfterEnv ?? []), require.resolve('./reset')],
   testEnvironment: require.resolve('./environment'),
 };
