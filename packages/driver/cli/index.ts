@@ -9,5 +9,5 @@ export {Driver, DriverError} from './client.ts';
 export {type Context, run as runCommand} from './cli.ts';
 export {PREBUILT_PACKAGE, driverExecutable, prebuiltDriver} from './executable.ts';
 export {desktopText} from './desktop.ts';
-export {sessionDir} from './session.ts';
+export {projectSession, sessionDir} from './session.ts';
 export type * from '../protocol.ts';

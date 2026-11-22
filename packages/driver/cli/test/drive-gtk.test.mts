@@ -9,6 +9,8 @@ import os from 'node:os';
 import path from 'node:path';
 import {after, before, it} from 'node:test';
 
+import {projectSession} from '../session.ts';
+
 const REPOSITORY = path.resolve(import.meta.dirname, '../../../..');
 const DRIVE_GTK = path.join(REPOSITORY, 'packages/driver/cli/bin/drive-gtk.ts');
 const TESTS_APP = path.join(REPOSITORY, 'build/host/tests/bin/host-tests');
@@ -18,6 +20,9 @@ const BUNDLE = path.join(TESTS_DIR, 'build/index.gtk.bundle');
 // below its title bar, 39 high.
 const SAVE: [number, number] = [104, 79];
 const NAME: [number, number] = [576, 119];
+// The session the commands drive unless they name one: the repository's,
+// where they run.
+const PROJECT_SESSION = projectSession(REPOSITORY);
 
 // The sessions' directory, under XDG_RUNTIME_DIR, so the tests run beside a
 // session of the user's.
@@ -63,7 +68,8 @@ after(() => {
 });
 
 it('says when no session runs', () => {
-  assert.match(fails('click', '1', '2'), /no session "default" runs/);
+  assert.match(fails('click', '1', '2'), new RegExp(`no session "${PROJECT_SESSION}" runs`));
+  assert.match(fails('--session=second', 'tree'), /--session=second start runs one/);
 });
 
 it('says what it cannot start', () => {
@@ -84,7 +90,10 @@ it('rejects input it cannot send', () => {
 
 it('drives an app', () => {
   succeeds('start', '--', TESTS_APP, `--bundle=${BUNDLE}`, 'Accessibility');
-  assert.match(fails('start', '--', TESTS_APP), /the session "default" is running already/);
+  assert.match(
+    fails('start', '--', TESTS_APP),
+    new RegExp(`this project's session, "${PROJECT_SESSION}", is running already`),
+  );
 
   assert.match(succeeds('tree'), /label "Pressed 0 times"/);
   succeeds('click', ...SAVE.map(String));
@@ -126,10 +135,13 @@ it('drives an app', () => {
 
   // A second session, beside the first.
   succeeds('--session=second', 'start', '--', TESTS_APP, `--bundle=${BUNDLE}`, 'Accessibility');
-  assert.deepEqual(succeeds('sessions').trim().split('\n').sort(), ['default', 'second']);
+  assert.deepEqual(
+    succeeds('sessions').trim().split('\n').sort(),
+    [PROJECT_SESSION, 'second'].sort(),
+  );
   assert.match(succeeds('--session=second', 'tree'), /label "Pressed 0 times"/);
   succeeds('--session=second', 'stop');
 
   succeeds('stop');
-  assert.match(fails('tree'), /no session "default" runs/);
+  assert.match(fails('tree'), new RegExp(`no session "${PROJECT_SESSION}" runs`));
 });

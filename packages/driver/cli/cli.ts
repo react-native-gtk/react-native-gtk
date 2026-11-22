@@ -22,7 +22,7 @@ import type {Action, Settlement} from '../protocol.ts';
 import {desktopText} from './desktop.ts';
 import {driverExecutable} from './executable.ts';
 import {Driver, DriverError} from './client.ts';
-import {DEFAULT_SESSION, runningSessions, sessionDir, socketPath} from './session.ts';
+import {projectSession, runningSessions, sessionDir, socketPath} from './session.ts';
 
 /**
  * How `start` runs a session, which a caller, such as the platform's CLI,
@@ -31,10 +31,13 @@ import {DEFAULT_SESSION, runningSessions, sessionDir, socketPath} from './sessio
  * runs it in an app's SDK, sharing the session's directory at the same path;
  * `app`, the app's command when `start` is given none; and `prepare`, what to
  * do once the session's directory is new, before the session starts, such as
- * start the app's Metro.
+ * start the app's Metro; and `root`, the project whose session the commands
+ * drive unless they name one (projectSession), the working directory unless
+ * it gives another.
  */
 export type Context = {
   name?: string;
+  root?: string;
   driver?: string;
   launch?: (command: string[]) => string[];
   prepare?: (dir: string) => Promise<void>;
@@ -96,13 +99,15 @@ function sessionEnv(): NodeJS.ProcessEnv {
 
 /**
  * Starts the session `session`, unless it runs, with the app's `command`, and
- * returns once its app has drawn.
+ * returns once its app has drawn. `named` says whether the command named it,
+ * rather than drive the project's.
  */
 async function start(
   command: string[],
   options: {colorScheme: 'light' | 'dark'; idleTimeout: number},
   context: Context,
   session: string,
+  named: boolean,
   name: string,
 ) {
   if (command.length === 0) {
@@ -113,7 +118,12 @@ async function start(
   const running = await Driver.connect(socket);
   if (running != null) {
     running.close();
-    throw new Error(`the session "${session}" is running already: ${name} stop ends it`);
+    throw new Error(
+      named
+        ? `the session "${session}" is running already: ${name} --session=${session} stop ends it`
+        : `this project's session, "${session}", is running already, perhaps another agent's: ` +
+            `${name} stop ends it, and ${name} --session=<name> start starts one beside it`,
+    );
   }
   const driver = context.driver ?? driverExecutable();
   const [executable, ...args] = command;
@@ -184,13 +194,14 @@ async function start(
  */
 async function withSession<T>(
   session: string,
+  named: boolean,
   name: string,
   use: (connection: Driver) => Promise<T>,
 ): Promise<T> {
   const connection = await Driver.connect(socketPath(sessionDir(session)));
   if (connection == null) {
     throw new Error(
-      `no session "${session}" runs: ${name} start${session !== DEFAULT_SESSION ? ` --session=${session}` : ''} runs one`,
+      `no session "${session}" runs: ${name}${named ? ` --session=${session}` : ''} start runs one`,
     );
   }
   try {
@@ -224,13 +235,20 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
         'corner, above any title bar; a dialog shows over the window, in the same coordinates. ' +
         'Keys are named as their keysyms are: Return, Tab, Escape, space, BackSpace, a.',
     )
-    .option('--session <name>', 'which session, to drive several apps at once', DEFAULT_SESSION)
+    .option(
+      '--session <name>',
+      "which session, to drive several apps of one project at once, the project's by default",
+    )
     .helpCommand(true)
     .showHelpAfterError()
     .exitOverride()
     .configureOutput({writeErr, outputError: writeErr});
-  const session = () => program.opts<{session: string}>().session;
-  const use = <T>(run: (connection: Driver) => Promise<T>) => withSession(session(), name, run);
+  // The session the command names, or the project's.
+  const named = () => program.opts<{session?: string}>().session != null;
+  const session = () =>
+    program.opts<{session?: string}>().session ?? projectSession(context.root ?? process.cwd());
+  const use = <T>(run: (connection: Driver) => Promise<T>) =>
+    withSession(session(), named(), name, run);
   // Sends the actions, then waits for the app to settle.
   const act = (...actions: Action[]) =>
     use(async connection => {
@@ -264,7 +282,7 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
     )
     .argument('[app...]', "the app's executable and its arguments")
     .action((app: string[], options) =>
-      start(app.length > 0 ? app : (context.app ?? []), options, context, session(), name),
+      start(app.length > 0 ? app : (context.app ?? []), options, context, session(), named(), name),
     );
   program
     .command('screenshot')

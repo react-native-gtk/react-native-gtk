@@ -53,8 +53,9 @@ or `cancel-file-chooser` answers the dialog. Each command says the errors the ap
 since the last. It keeps what it stores in `~/.var/app/<id>.Devel`, as `npm run gtk` does, so the
 driven app has the data you left in it, such as a signed-in account. Stop the app `npm run gtk`
 runs before `start`, as two instances would share those files. A session nobody drives for an hour
-stops, and its app with it (`start --idle-timeout=<minutes>`); `--session=<name>` drives another
-app beside it. Only development builds can be driven. The driver, `@react-native-gtk/driver`, is
+stops, and its app with it (`start --idle-timeout=<minutes>`). Each app's session has a desktop of
+its own, named after the app's directory, so agents developing different apps, or the same app in
+different worktrees, never drive each other's. Only development builds can be driven. The driver, `@react-native-gtk/driver`, is
 among a new app's development dependencies, with `@react-native-gtk/driver-linux-x64`, the
 driver built in the SDK, which it runs there.
 

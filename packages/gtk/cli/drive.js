@@ -62,11 +62,11 @@ async function driveGtk([commandArgs], ctx, args) {
   } catch {
     fail('drive-gtk needs the driver: npm install --save-dev @react-native-gtk/driver');
   }
-  const {PREBUILT_PACKAGE, prebuiltDriver, runCommand, sessionDir} = driver;
-  // The session the command names, whose Metro `stop` stops.
-  const dir = sessionDir(args.session);
+  const {PREBUILT_PACKAGE, prebuiltDriver, projectSession, runCommand, sessionDir} = driver;
+  // The session the command names, or the app's, whose Metro `stop` stops.
+  const dir = sessionDir(args.session ?? projectSession(ctx.root));
   /** @type {import('@react-native-gtk/driver').Context} */
-  const context = {name: 'react-native drive-gtk'};
+  const context = {name: 'react-native drive-gtk', root: ctx.root};
   const start = commandArgs[0] === 'start';
   if (start) {
     if (commandArgs.length > 1) {
@@ -132,7 +132,10 @@ module.exports = {
   func: driveGtk,
   // The driver's, which it passes on.
   options: [
-    {name: '--session <name>', description: 'which session, to drive several apps at once'},
+    {
+      name: '--session <name>',
+      description: "which session, to run several of the app at once, the app's by default",
+    },
     {name: '--color-scheme <scheme>', description: "start's desktop light, by default, or dark"},
     {
       name: '--idle-timeout <minutes>',

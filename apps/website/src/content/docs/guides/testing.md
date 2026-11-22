@@ -197,8 +197,11 @@ prints the errors the app logged since the last.
 
 `start` starts a session: the driver serving its protocol on a socket (`rngtk-driver serve
 --socket`), which the other commands, in `packages/driver/cli`, connect to. A session nobody
-drives for an hour stops, and its app with it (`--idle-timeout=<minutes>`); `--session=<name>`
-runs another beside it, and `sessions` lists those running. Unlike the tests' apps, which start
+drives for an hour stops, and its app with it (`--idle-timeout=<minutes>`). Each session has a
+desktop of its own, and the commands drive the session of the project they run in, named after
+its directory, so agents driving apps in different projects or worktrees each drive their own.
+`--session=<name>` runs another beside it, such as a second app of the repository's, and
+`sessions` lists those running. Unlike the tests' apps, which start
 with nothing stored, the driven app keeps what it stores in your data, cache and state
 directories (`XDG_DATA_HOME` and the rest), where it does when it runs on its own; its home and
 its settings are the desktop's. A command fails with the app's log once the app has exited. The
