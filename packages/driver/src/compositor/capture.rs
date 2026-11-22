@@ -81,21 +81,22 @@ pub fn capture(compositor: &Compositor, area: Area) -> Result<Image, CaptureErro
         let Some(location) = compositor.space.element_location(window) else {
             continue;
         };
-        let origin = location - window.geometry().loc;
-        draw_tree(&mut canvas, &surface, origin)?;
-        draw_popups(&mut canvas, &surface, origin)?;
+        draw_tree(&mut canvas, &surface, location - window.geometry().loc)?;
+        draw_popups(&mut canvas, &surface, location)?;
     }
     Ok(canvas.into_image())
 }
 
-/// Draws a window's popups over it, each over its parent.
+/// Draws a window's popups over it, each over its parent, with `location`
+/// where the window's geometry starts, from which their positioners place
+/// them, as they place them from their parents' geometries.
 fn draw_popups(
     canvas: &mut Canvas,
     surface: &WlSurface,
-    origin: Point<i32, Logical>,
+    location: Point<i32, Logical>,
 ) -> Result<(), CaptureError> {
     for (popup, offset) in PopupManager::popups_for_surface(surface) {
-        let popup_origin = origin + offset - popup.geometry().loc;
+        let popup_origin = location + offset - popup.geometry().loc;
         draw_tree(canvas, popup.wl_surface(), popup_origin)?;
     }
     Ok(())

@@ -467,6 +467,41 @@ fn screenshots_composite_buffers_exactly() {
     );
 }
 
+#[test]
+fn screenshots_show_popups_where_their_positioners_put_them() {
+    // A window with a margin around its geometry, as GTK's shadow is, which
+    // its screenshot leaves out.
+    let mut harness = Harness::new(800, 600, WindowMode::Windowed);
+    let (parent, parent_xdg, _toplevel) = harness.window();
+    parent_xdg.set_window_geometry(10, 10, 20, 20);
+    harness.show(&parent, 40, 40, 0xff00_0000);
+
+    // A popup at (2, 2) in the window's geometry, with a margin of its own.
+    let wm_base: xdg_wm_base::XdgWmBase = harness.bind();
+    let compositor: wl_compositor::WlCompositor = harness.bind();
+    let positioner = wm_base.create_positioner(&harness.handle(), ());
+    positioner.set_size(4, 4);
+    positioner.set_anchor_rect(2, 2, 1, 1);
+    positioner.set_anchor(xdg_positioner::Anchor::TopLeft);
+    positioner.set_gravity(xdg_positioner::Gravity::BottomRight);
+    let surface = compositor.create_surface(&harness.handle(), ());
+    let popup_xdg = wm_base.get_xdg_surface(&surface, &harness.handle(), ());
+    let _popup = popup_xdg.get_popup(Some(&parent_xdg), &positioner, &harness.handle(), ());
+    popup_xdg.set_window_geometry(1, 1, 4, 4);
+    harness.show(&surface, 6, 6, 0xffff_0000);
+
+    let window = harness.compositor.main_window().unwrap();
+    let image = capture(&harness.compositor, Area::Window(window)).unwrap();
+    let pixel = |x: usize, y: usize| image.pixels[y * image.width + x];
+    // Its geometry from (2, 2) to (6, 6), its margin around it.
+    assert_eq!(pixel(2, 2), 0xffff_0000);
+    assert_eq!(pixel(5, 5), 0xffff_0000);
+    assert_eq!(pixel(1, 1), 0xffff_0000);
+    assert_eq!(pixel(6, 6), 0xffff_0000);
+    assert_eq!(pixel(0, 0), 0xff00_0000);
+    assert_eq!(pixel(7, 7), 0xff00_0000);
+}
+
 impl Dispatch<wl_registry::WlRegistry, ()> for Events {
     fn event(
         events: &mut Self,

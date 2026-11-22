@@ -56,8 +56,9 @@ export const ADWAITA_SCENARIOS = [
   ...screen('MenuButtons', {expectedErrors: POPUP_ERRORS}, {'open-gtk': OPEN_MENU}),
   // As libadwaita styles them: closed; a person opening the main menu, then
   // choosing an item, which closes it; checking the check mark and opening
-  // the menu again; opening the submenu; and F10, which opens the main menu,
-  // then the keys, which choose its second item.
+  // the menu again; opening the submenu; F10, which opens the main menu, then
+  // the keys, which choose its second item; and F10 in a window, whose shadow
+  // its screenshot leaves out, with the menu below its button.
   ...screen(
     'MenuButtons',
     {app: 'adwaita', expectedErrors: POPUP_ERRORS},
@@ -73,6 +74,7 @@ export const ADWAITA_SCENARIOS = [
       check: [...OPEN_MENU, ...click(MENU_X, MENU_ITEM_Y[3]), FOCUS_MOVED, ...OPEN_MENU],
       submenu: [...OPEN_MENU, ...click(MENU_X, MENU_ITEM_Y[4])],
       keys: [...keys('F10'), FOCUS_MOVED, ...keys('Down', 'Return'), FOCUS_MOVED],
+      windowed: {windowed: true, steps: [...keys('F10'), FOCUS_MOVED]},
     },
   ),
   // A context menu, as GTK's own theme styles it, open at the pointer.
