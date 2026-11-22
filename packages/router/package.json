@@ -9,6 +9,8 @@
   },
   "files": [
     "src",
+    "testing-library",
+    "!testing-library/test",
     "cli",
     "app.d.ts",
     "entry.js",
@@ -17,7 +19,13 @@
   "peerDependencies": {
     "@react-native-gtk/adwaita-navigation": "workspace:*",
     "@react-navigation/native": "^7.5.1",
+    "@testing-library/react-native": "^14.0.0",
     "react": "*",
     "react-native": "*"
+  },
+  "peerDependenciesMeta": {
+    "@testing-library/react-native": {
+      "optional": true
+    }
   }
 }

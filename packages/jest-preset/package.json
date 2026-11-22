@@ -13,7 +13,7 @@
     "transformer.js"
   ],
   "scripts": {
-    "test": "jest",
+    "test": "jest && cd ../create-react-native-gtk/template && jest",
     "typecheck": "tsc"
   },
   "dependencies": {

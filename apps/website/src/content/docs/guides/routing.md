@@ -185,6 +185,7 @@ The conventions and the API are Expo Router's, tested against its cases, with th
 - `navigate` goes back to a page the stack has, and `tabBarHidden` or `sidebarHidden` hides a screen,
   rather than `href: null`.
 - An array in an href's params stays an array.
+- [Testing](/guides/testing-apps/#routes) has no `toHaveRouterState`.
 - There are no server features, and nothing specific to the web. `Stack.Protected`, typed `name`s in
   `Stack.Screen`, and `dangerouslySingular` aren't there yet: use `Redirect` for a login.
 

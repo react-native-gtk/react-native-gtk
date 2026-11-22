@@ -171,7 +171,7 @@
   {
     "name": "Unit tests",
     "status": "supported",
-    "notes": "Jest and React Native Testing Library, with @react-native-gtk/jest-preset, which mocks the host's modules and components as a person perceives them"
+    "notes": "Jest and React Native Testing Library, with @react-native-gtk/jest-preset, which mocks the host's modules and components as a person perceives them, and the router's renderRouter, with Expo Router's matchers"
   },
   {
     "name": "Adwaita apps",

@@ -111,8 +111,9 @@ package's mocks of its native modules and components, in `<package>/jest/`. A co
 renders what a person perceives, as the accessibility tree in its screenshot tests says: its text,
 role, name and states, and what a press does. Each native component and module gets its mock in the
 same change, and a new package's mocks are in the preset's list (`packages/jest-preset/setup.js`).
-`pnpm test:jest` runs each mock's tests, in `<package>/jest/test/`, and the app template's test, on
-the workspace's packages.
+`pnpm test:jest` runs each mock's tests, in `<package>/jest/test/`, the router's testing library's,
+the playground's, which opens each of its sections, and the app template's, on the workspace's
+packages.
 
 ## The router
 

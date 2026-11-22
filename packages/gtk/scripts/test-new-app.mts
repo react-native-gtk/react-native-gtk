@@ -123,7 +123,8 @@ try {
     throw new Error("The new app's CLAUDE.md does not import its AGENTS.md.");
   }
 
-  // Its tests, as its AGENTS.md has its agent run them.
+  // Its checks, as its AGENTS.md has its agent run them.
+  run('npm', ['run', 'typecheck'], app);
   run('npm', ['test'], app);
 
   // A native package of the app's own, in its folder, which npm links into

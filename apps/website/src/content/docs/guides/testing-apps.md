@@ -9,17 +9,21 @@ Native app's do. New apps have them: `npm test` runs the tests in `__tests__/`.
 
 ```tsx
 // __tests__/index.test.tsx
-import {render, screen, userEvent} from '@testing-library/react-native';
-import Home from '../app/index';
+import {renderRouter, screen, userEvent} from '@react-native-gtk/router/testing-library';
 
-test('greets the name typed', async () => {
+test('greets the name typed, and opens the details', async () => {
   const user = userEvent.setup();
-  await render(<Home />);
+  await renderRouter('./app');
 
   await user.type(screen.getByLabelText('Your name'), 'Ada');
   expect(screen.getByText('Hello, Ada!')).toBeOnTheScreen();
+
+  await user.press(screen.getByRole('button', {name: 'Open details'}));
+  expect(screen).toHavePathname('/details');
 });
 ```
+
+Tests go in `__tests__/`, never in `app/`, where each file is a route.
 
 A test renders the app's JavaScript in Node, without GTK: it checks what a screen shows and how it
 responds to presses and typing. How it looks is the running app's to check.
@@ -94,6 +98,36 @@ await user.press(screen.getByRole('button', {name: 'Back'}));
 A widget that keeps its own state, as a switch row, a toggle group or a view stack, shows what its
 props say once the app has rendered, as the widget does: one whose app ignores a press stays as it
 was.
+
+## Routes
+
+`@react-native-gtk/router/testing-library` renders [the routes](/guides/routing/) as the app does,
+as Expo Router's `expo-router/testing-library` does. It has React Native Testing Library's API too,
+so a test imports both from it.
+
+`renderRouter(routes, {initialUrl})` renders them, at `initialUrl`, or `/`, with
+`render`'s options. The routes are:
+
+| `routes` | |
+| --- | --- |
+| `'./app'` | The route files of a directory, relative to the directory Jest runs in. |
+| `{appDir: './app', overrides: {'notes/[id]': Note}}` | Those, with some of them replaced. |
+| `{_layout: Layout, index: Home, 'notes/[id]': Note}` | Inline: components, or what a file exports, by their paths without an extension. |
+| `['index', 'notes/[id]']` | Their paths alone, whose screens show nothing. |
+
+```tsx
+await renderRouter({index: Home, 'notes/[id]': Note}, {initialUrl: '/notes/1?sort=date'});
+
+expect(screen).toHavePathname('/notes/1');
+expect(screen).toHavePathnameWithParams('/notes/1?sort=date');
+expect(screen).toHaveSegments(['notes', '[id]']);
+expect(screen).toHaveSearchParams({id: '1', sort: 'date'});
+```
+
+The matchers check the page in focus: its pathname, as `usePathname` gives it, with its other params
+as a query, its segments, as `useSegments` gives them, and its params, as `useGlobalSearchParams`
+gives them. `testRouter` is the [router](/guides/routing/#navigating), whose navigation a test
+awaits: `await testRouter.push('/settings')`.
 
 ## Files, notifications and video
 

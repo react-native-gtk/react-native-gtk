@@ -5,7 +5,8 @@
   "scripts": {
     "start": "react-native start",
     "bundle:gtk": "react-native bundle --platform gtk --dev false --entry-file index.js --bundle-output build/index.gtk.bundle --assets-dest build",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "test": "jest"
   },
   "dependencies": {
     "@react-native-gtk/adwaita": "workspace:*",
@@ -20,10 +21,18 @@
     "@babel/preset-env": "^7.25.3",
     "@babel/runtime": "^7.25.0",
     "@react-native-community/cli": "catalog:",
+    "@react-native-gtk/jest-preset": "workspace:*",
     "@react-native/babel-preset": "catalog:",
     "@react-native/metro-config": "catalog:",
     "@react-native/typescript-config": "catalog:",
+    "@testing-library/react-native": "catalog:",
+    "@types/jest": "catalog:",
     "@types/react": "catalog:",
+    "jest": "catalog:",
+    "test-renderer": "catalog:",
     "typescript": "catalog:"
+  },
+  "jest": {
+    "preset": "@react-native-gtk/jest-preset"
   }
 }

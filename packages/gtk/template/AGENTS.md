@@ -71,6 +71,8 @@ settled, and prints the errors the app logged since the last. After each change,
 screenshot and check `logs`. `npx react-native drive-gtk help` lists every command.
 
 Test what each screen shows and how it responds with React Native Testing Library, in
-`__tests__/`, and find what a test checks as a person does: by text, role and label
-(`guides/testing-apps.md`). Before finishing, run `npm run typecheck` and `npm test`.
+`__tests__/`, never in `app/`, and find what a test checks as a person does: by text, role and
+label. `renderRouter` from `@react-native-gtk/router/testing-library` renders the routes, and
+`expect(screen).toHavePathname(…)` checks where a press went (`guides/testing-apps.md`). Before
+finishing, run `npm run typecheck` and `npm test`.
 <!-- END:react-native-gtk -->
