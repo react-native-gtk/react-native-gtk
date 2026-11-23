@@ -289,6 +289,22 @@ fn a_window_that_fits_is_centered() {
 }
 
 #[test]
+fn a_window_is_centered_by_its_geometry_without_its_shadow() {
+    for mode in [WindowMode::Windowed, WindowMode::Fullscreen] {
+        let mut harness = Harness::new(800, 600, mode);
+        let (parent, _parent_xdg_surface, parent_toplevel) = harness.window();
+        harness.show(&parent, 800, 600, 0xff00_0000);
+        // A dialog, which takes its own size in either mode, with a shadow
+        // deeper below it than above, as GTK draws one.
+        let (surface, xdg_surface, toplevel) = harness.window();
+        toplevel.set_parent(Some(&parent_toplevel));
+        xdg_surface.set_window_geometry(10, 5, 100, 80);
+        harness.show(&surface, 120, 100, 0xff00_0000);
+        assert_eq!(harness.location(&surface), (350, 260), "{mode:?}");
+    }
+}
+
+#[test]
 fn a_window_larger_than_the_output_goes_at_its_corner() {
     let mut harness = Harness::new(800, 600, WindowMode::Windowed);
     let (surface, _xdg_surface, _toplevel) = harness.window();

@@ -4,13 +4,13 @@
 //! the app's main window is the first of those without a parent that still
 //! shows.
 //!
-//! In `Fullscreen`, as Weston's kiosk shell, a window without a parent fills
-//! the output, and one with a parent, such as a dialog's, takes its own size;
-//! each is centered on the output. In `Windowed`, as Weston's desktop shell, a
-//! window takes its own size, centered on the output where it fits, and at its
-//! top left corner where it doesn't (Weston places it at random). In both, a
-//! window that maps is activated and gets the keyboard focus, and when one
-//! goes, the window above the others gets them back.
+//! In `Fullscreen`, a window without a parent fills the output, and one with
+//! a parent, such as a dialog's, takes its own size; in `Windowed`, each
+//! window takes its own size, as on a desktop. A window is centered on the
+//! output by its window geometry, its shadow left out, as Mutter centers a
+//! window's frame, and goes at the output's edge on an axis it doesn't fit
+//! on. In both, a window that maps is activated and gets the keyboard focus,
+//! and when one goes, the window above the others gets them back.
 
 use smithay::desktop::{
     PopupKeyboardGrab, PopupKind, PopupManager, PopupPointerGrab, PopupUngrabStrategy, Window,
@@ -421,32 +421,18 @@ impl Compositor {
     }
 
     /// Where a window goes, as its location in the space: its window
-    /// geometry's top left corner.
+    /// geometry's top left corner, which is centered on the output, its
+    /// shadow left out, as Mutter centers a window's frame, on each axis it
+    /// fits on, and at the output's edge on one it doesn't. A window that
+    /// fills the output is as large as it.
     fn placement(&self, window: &Window) -> Point<i32, Logical> {
         let output = self.output_geometry();
-        let surface = window
-            .toplevel()
-            .map(|toplevel| toplevel.wl_surface().clone())
-            .expect("windows here are top-level");
-        let origin = if self.mode == WindowMode::Fullscreen {
-            centered(output, &surface)
-        } else {
-            let size = surface_size(&surface);
-            // Centered on each axis where it fits, and at the output's edge
-            // where it doesn't.
-            let axis = |area: i32, size: i32| {
-                if area - size > 0 {
-                    (area - size) / 2
-                } else {
-                    0
-                }
-            };
-            Point::from((
-                output.loc.x + axis(output.size.w, size.w),
-                output.loc.y + axis(output.size.h, size.h),
-            ))
-        };
-        origin + window.geometry().loc
+        let size = window.geometry().size;
+        let axis = |area: i32, size: i32| ((area - size) / 2).max(0);
+        Point::from((
+            output.loc.x + axis(output.size.w, size.w),
+            output.loc.y + axis(output.size.h, size.h),
+        ))
     }
 
     /// Asks each window to close, as a person closing it does.
@@ -606,27 +592,6 @@ pub fn title_and_app_id(window: &Window) -> (Option<String>, Option<String>) {
 pub fn is_active(window: &Window) -> bool {
     window.toplevel().is_some_and(|toplevel| {
         toplevel.with_pending_state(|state| state.states.contains(xdg_toplevel::State::Activated))
-    })
-}
-
-/// Where a surface's origin goes to center it on `output`, as Weston's kiosk
-/// shell centers it, by the box its subsurfaces make with it.
-fn centered(output: Rectangle<i32, Logical>, surface: &WlSurface) -> Point<i32, Logical> {
-    let bbox = smithay::desktop::utils::bbox_from_surface_tree(surface, (0, 0));
-    Point::from((
-        output.loc.x + (output.size.w - bbox.size.w) / 2 - bbox.loc.x / 2,
-        output.loc.y + (output.size.h - bbox.size.h) / 2 - bbox.loc.y / 2,
-    ))
-}
-
-/// The size of a surface alone, without its subsurfaces.
-fn surface_size(surface: &WlSurface) -> smithay::utils::Size<i32, Logical> {
-    with_states(surface, |states| {
-        states
-            .data_map
-            .get::<smithay::backend::renderer::utils::RendererSurfaceStateUserData>()
-            .and_then(|state| state.lock().ok()?.surface_size())
-            .unwrap_or_default()
     })
 }
 
