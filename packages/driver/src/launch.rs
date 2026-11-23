@@ -19,7 +19,7 @@ use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 
 use crate::accessibility::tree::Announcement;
 use crate::accessibility::{self, Accessibility};
-use crate::app::{App, AppCommand, AppEvent};
+use crate::app::{App, AppCommand};
 use crate::bus::Bus;
 use crate::compositor::{self, Compositor, WindowMode};
 use crate::desktop;
@@ -37,7 +37,6 @@ const LOG_TAIL_LINES: usize = 30;
 struct Started {
     listener: UnixListener,
     app: App,
-    app_events: Channel<AppEvent>,
     session_bus: Bus,
     accessibility: Option<(Accessibility, Channel<accessibility::Event>)>,
     portal: Option<(Portal, Channel<portal::Event>)>,
@@ -145,7 +144,6 @@ impl Driver {
             .map_or(LAUNCH_TIMEOUT, |ms| Duration::from_millis(u64::from(ms)));
         if let Err(error) = self.watch_launch(
             started.listener,
-            started.app_events,
             accessibility_events,
             portal_events,
             timeout,
@@ -235,13 +233,12 @@ impl Driver {
         } else {
             None
         };
-        let (events, app_events) = channel::channel();
         let command = AppCommand {
             argv: &params.argv,
             env: &env,
             cwd: params.cwd.as_deref().map(Path::new),
         };
-        let app = App::spawn(&command, events).map_err(|error| {
+        let app = App::spawn(&command).map_err(|error| {
             (
                 ErrorCode::AppExited,
                 format!("the app could not start: {error}"),
@@ -250,7 +247,6 @@ impl Driver {
         Ok(Started {
             listener,
             app,
-            app_events,
             session_bus,
             accessibility,
             portal,
@@ -290,11 +286,10 @@ impl Driver {
     }
 
     /// Adds the launch's sources to the event loop: its clients' requests,
-    /// its socket, its app's events, and its deadline.
+    /// its socket, its app's output and exit, and its deadline.
     fn watch_launch(
         &mut self,
         listener: UnixListener,
-        app_events: Channel<AppEvent>,
         accessibility_events: Option<Channel<accessibility::Event>>,
         portal_events: Option<Channel<portal::Event>>,
         timeout: Duration,
@@ -303,6 +298,8 @@ impl Driver {
             return Ok(());
         };
         let poll_fd = launch.display.backend().poll_fd().try_clone_to_owned()?;
+        let output_fd = launch.app.output_fd().try_clone_to_owned()?;
+        let exit_fd = launch.app.exit_fd().try_clone_to_owned()?;
         let tokens = [
             self.handle
                 .insert_source(
@@ -323,11 +320,19 @@ impl Driver {
                 )
                 .map_err(|error| error.error),
             self.handle
-                .insert_source(app_events, |event, (), driver| {
-                    if let Event::Msg(event) = event {
-                        driver.on_app_event(event);
-                    }
-                })
+                .insert_source(
+                    Generic::new(output_fd, Interest::READ, Mode::Level),
+                    |_, _, driver| Ok(driver.on_app_output()),
+                )
+                .map_err(|error| error.error),
+            self.handle
+                .insert_source(
+                    Generic::new(exit_fd, Interest::READ, Mode::Level),
+                    |_, _, driver| {
+                        driver.on_app_exit();
+                        Ok(PostAction::Continue)
+                    },
+                )
                 .map_err(|error| error.error),
             self.handle
                 .insert_source(Timer::from_duration(timeout), move |_, (), driver| {
@@ -424,35 +429,53 @@ impl Driver {
         }
     }
 
-    fn on_app_event(&mut self, event: AppEvent) {
-        match event {
-            AppEvent::Output(bytes) => {
-                self.log.append(&bytes);
-                self.check_log_waits();
-            }
-            AppEvent::Exited(status) => {
-                let Some(launch) = &mut self.launch else {
-                    return;
-                };
-                if launch.pending.is_some() {
-                    self.fail_launch(
-                        ErrorCode::AppExited,
-                        &format!("the app exited with {status}"),
-                    );
-                    return;
-                }
-                let exited = Exited {
-                    code: status.code(),
-                    signal: status.signal(),
-                    killed: launch.killed,
-                    errors: self.log.take_errors(true),
-                };
-                if let Some(reply) = launch.closing.take() {
-                    reply.ok(&exited);
-                }
-                self.end_launch();
-            }
+    /// Logs what the app wrote, and stops polling its output once it has
+    /// closed.
+    fn on_app_output(&mut self) -> PostAction {
+        let Some(launch) = &mut self.launch else {
+            return PostAction::Remove;
+        };
+        let output = launch.app.read_output();
+        let closed = launch.app.output_closed();
+        if !output.is_empty() {
+            self.log.append(&output);
+            self.check_log_waits();
         }
+        if closed {
+            PostAction::Remove
+        } else {
+            PostAction::Continue
+        }
+    }
+
+    /// Ends the launch once the app has exited, after logging all it wrote,
+    /// and answers the `launch` or `close` that waited.
+    fn on_app_exit(&mut self) {
+        // What it wrote comes before its exit.
+        self.on_app_output();
+        let Some(launch) = &mut self.launch else {
+            return;
+        };
+        let Some(status) = launch.app.exit_status() else {
+            return;
+        };
+        if launch.pending.is_some() {
+            self.fail_launch(
+                ErrorCode::AppExited,
+                &format!("the app exited with {status}"),
+            );
+            return;
+        }
+        let exited = Exited {
+            code: status.code(),
+            signal: status.signal(),
+            killed: launch.killed,
+            errors: self.log.take_errors(true),
+        };
+        if let Some(reply) = launch.closing.take() {
+            reply.ok(&exited);
+        }
+        self.end_launch();
     }
 
     fn on_launch_timeout(&mut self, timeout: Duration) {
@@ -501,7 +524,6 @@ impl Driver {
         let Some(launch) = self.launch.take() else {
             return;
         };
-        launch.app.kill();
         self.cancel_queue();
         for token in launch.sources.into_iter().chain(launch.refresh) {
             self.handle.remove(token);
