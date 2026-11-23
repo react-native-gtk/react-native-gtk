@@ -403,28 +403,28 @@ fn a_new_driver_removes_the_desktops_of_drivers_that_were_killed() {
 }
 
 /// The driver, serving as a session on a socket in a directory of its own,
-/// named after `name`.
+/// named after `name`, once it says it listens.
 fn session(name: &str) -> (Child, std::path::PathBuf) {
     let dir = std::env::temp_dir().join(format!("rngtk-driver-test-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let socket = dir.join("session.socket");
-    let session = Command::new(env!("CARGO_BIN_EXE_rngtk-driver"))
+    let mut session = Command::new(env!("CARGO_BIN_EXE_rngtk-driver"))
         .args(["serve", "--socket"])
         .arg(&socket)
+        .stdout(Stdio::piped())
         .spawn()
         .unwrap();
+    let mut line = String::new();
+    BufReader::new(session.stdout.take().unwrap())
+        .read_line(&mut line)
+        .unwrap();
+    assert_eq!(line, "listening\n");
     (session, socket)
 }
 
-/// A connection to the session at `socket`, once it listens.
+/// A connection to the session at `socket`.
 fn connect(socket: &std::path::Path) -> std::os::unix::net::UnixStream {
-    for _ in 0..200 {
-        if let Ok(stream) = std::os::unix::net::UnixStream::connect(socket) {
-            return stream;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(10));
-    }
-    panic!("the session did not listen");
+    std::os::unix::net::UnixStream::connect(socket).unwrap()
 }
 
 /// Shuts the session at `socket` down, and removes its directory.

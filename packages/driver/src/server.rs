@@ -13,9 +13,13 @@
 //! socket, it stops on `shutdown`, or once nobody has spoken to it for its
 //! idle time, so a forgotten session doesn't keep an app running. Either
 //! stops on SIGTERM, SIGINT or SIGHUP too, as it does on `shutdown`.
+//!
+//! On a socket, once it serves, it writes `listening` on a line of its
+//! standard output, which it writes nothing else to, so the program that
+//! started the session knows it can connect.
 
 use std::cell::{Cell, RefCell};
-use std::io;
+use std::io::{self, Write as _};
 use std::os::fd::{AsFd, OwnedFd};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
@@ -123,6 +127,10 @@ pub fn serve_socket(path: &Path, idle_timeout: Duration) -> io::Result<()> {
             TimeoutAction::ToDuration(idle_timeout.saturating_sub(idle))
         })
         .map_err(|error| io::Error::other(error.error))?;
+    let mut stdout = io::stdout().lock();
+    writeln!(stdout, "listening")?;
+    stdout.flush()?;
+    drop(stdout);
     run(&mut event_loop, &mut driver)
 }
 

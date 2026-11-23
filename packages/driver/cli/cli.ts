@@ -14,7 +14,7 @@ import childProcess from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {setTimeout as pause} from 'node:timers/promises';
+import readline from 'node:readline';
 
 import {Argument, Command, CommanderError, InvalidArgumentError, Option} from 'commander';
 
@@ -48,12 +48,9 @@ export type Context = {
 // size shows whole, with room to grow.
 const SCREEN = {width: 1920, height: 1080};
 const LONG_PRESS_MS = 800;
-// How long the driver may take to listen, as `flatpak build` starts it in an
-// SDK, and the app to draw React's first views, as from a Metro that bundles
-// it for the first time.
-const LISTEN_TIMEOUT_MS = 60_000;
+// How long the app may take to draw React's first views, as from a Metro
+// that bundles it for the first time.
 const LAUNCH_TIMEOUT_MS = 120_000;
-const POLL_MS = 50;
 // How much of the log a failure shows.
 const LOG_TAIL_LINES = 30;
 // The variables of the session's environment the app runs with: where it
@@ -141,32 +138,34 @@ async function start(
     `--socket=${socket}`,
     `--idle-timeout=${options.idleTimeout}`,
   ]);
+  // Its standard output says once it listens, and nothing else; what the
+  // command that runs it writes there goes to the log.
   const child = childProcess.spawn(program, programArgs, {
     detached: true,
     env: sessionEnv(),
-    stdio: ['ignore', log, log],
+    stdio: ['ignore', 'pipe', log],
+  });
+  // Piped, as stdio says.
+  const output = child.stdout!;
+  const listening = await new Promise<boolean>(resolve => {
+    const lines = readline.createInterface({input: output});
+    lines.on('line', line => {
+      if (line === 'listening') {
+        resolve(true);
+        lines.close();
+        output.destroy();
+      } else {
+        fs.writeSync(log, `${line}\n`);
+      }
+    });
+    lines.once('close', () => resolve(false));
+    child.once('error', () => resolve(false));
   });
   fs.closeSync(log);
-  let exited = false;
-  child.once('exit', () => (exited = true));
-  child.once('error', () => (exited = true));
-  const ended = (what: string) => {
+  const connection = listening ? await Driver.connect(socket) : null;
+  if (connection == null) {
     const output = fs.readFileSync(logFile, 'utf8').trimEnd();
-    return new Error(`the session ${what}${output !== '' ? `:\n${output}` : ''}`);
-  };
-
-  let connection: Driver | null = null;
-  const deadline = Date.now() + LISTEN_TIMEOUT_MS;
-  while (connection == null) {
-    if (exited) {
-      throw ended('ended');
-    }
-    if (Date.now() > deadline) {
-      child.kill();
-      throw ended('did not start');
-    }
-    await pause(POLL_MS);
-    connection = await Driver.connect(socket);
+    throw new Error(`the session ended${output !== '' ? `:\n${output}` : ''}`);
   }
   try {
     await connection.request('launch', {
