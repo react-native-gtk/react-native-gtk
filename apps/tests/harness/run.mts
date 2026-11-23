@@ -350,8 +350,8 @@ async function runHostOn(
         animations: scenario.animations,
         reducedMotion: scenario.reducedMotion,
         overlayScrolling: scenario.overlayScrolling,
-        languages: scenario.languages,
       },
+      languages: scenario.languages,
       accessibility: referencesOf(scenario).some(
         file => file.endsWith('.txt') && !file.endsWith('.desktop.txt'),
       ),

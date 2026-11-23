@@ -4,7 +4,7 @@
 // as its screenshots show it. Keys are named as their keysyms are: `Return`,
 // `space`, `BackSpace`, `a`.
 
-import type {Action} from '@react-native-gtk/driver';
+import type {Action, Settings} from '@react-native-gtk/driver';
 
 type Point = [x: number, y: number];
 
@@ -94,3 +94,11 @@ export const chooseFiles = (...paths: string[]): Action[] => [{type: 'chooseFile
 
 /** Cancels the file dialog the app opened last. */
 export const cancelFileChooser = (): Action[] => [{type: 'cancelFileChooser'}];
+
+/**
+ * Changes the desktop's settings while the app runs, as a person does in
+ * GNOME's Settings: those given, the others staying as they are.
+ */
+export const changeSettings = (settings: Settings): Action[] => [
+  {type: 'changeSettings', settings},
+];

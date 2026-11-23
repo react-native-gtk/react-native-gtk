@@ -31,8 +31,6 @@ application "adwaita-tests" description="Stack" [insensitive]
                                               generic
                                               label "End"
                                             group
-                                              button "Minimize" description="Minimize the window" [focusable] actions=Click
-                                              button "Maximize" description="Maximize the window" [focusable] actions=Click
                                               button "Close" description="Close the window" [focusable] actions=Click
                           group
                             generic

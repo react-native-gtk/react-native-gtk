@@ -6,6 +6,7 @@
 
 import {
   cancelFileChooser,
+  changeSettings,
   chooseFiles,
   click,
   pressNotification,
@@ -61,10 +62,21 @@ export const DESKTOP_SCENARIOS = [
           'screenshot appearance-chosen-system',
         ],
       },
+      // The desktop turning dark while the app runs, which it follows, as
+      // it does starting dark.
+      'desktop-dark-gtk': [...changeSettings({colorScheme: 'dark'}), 'screenshot appearance-dark'],
     },
   ),
-  // Dark, chosen in an Adwaita app, through libadwaita's style manager.
-  ...screen('Appearance', {app: 'adwaita'}, {'chosen-adwaita': click(182, 44)}),
+  // Dark, chosen in an Adwaita app, through libadwaita's style manager, and
+  // the desktop turning dark while it runs.
+  ...screen(
+    'Appearance',
+    {app: 'adwaita'},
+    {
+      'chosen-adwaita': click(182, 44),
+      'desktop-dark-adwaita': changeSettings({colorScheme: 'dark'}),
+    },
+  ),
   // What assistive technologies read, then after pressing Save, which a live
   // region announces and which makes Help a link, the checkbox, which checks
   // it, and Announce, which announces.

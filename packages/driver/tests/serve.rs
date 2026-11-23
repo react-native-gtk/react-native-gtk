@@ -236,24 +236,38 @@ fn read(stdout: &mut BufReader<ChildStdout>) -> serde_json::Value {
 }
 
 #[test]
-fn an_app_runs_on_the_desktop_with_its_settings_and_the_callers_environment() {
+fn an_app_runs_on_the_desktop_with_its_languages_and_the_callers_environment() {
     let (mut child, mut stdout) = serve();
-    let script = "echo \"$GTK_A11Y $LANGUAGE $FOO\"; test -d \"$HOME\" && echo home; \
-                  grep -e dpi -e scheme \"$XDG_CONFIG_HOME/gtk-4.0/settings.ini\"";
+    let script = "echo \"$GTK_A11Y $LANGUAGE $FOO $GSETTINGS_BACKEND\"; \
+                  test -d \"$HOME\" && echo home";
     let mut launch: serde_json::Value =
         serde_json::from_str(&launch_shell(1, script, 20_000)).unwrap();
     launch["params"]["env"]["FOO"] = "bar".into();
-    launch["params"]["settings"] =
-        serde_json::json!({"textScale": 1.5, "colorScheme": "dark", "languages": "de:fr"});
+    launch["params"]["languages"] = "de:fr".into();
     let reply = request(&mut child, &mut stdout, &launch.to_string());
     let (code, message) = error_of(&reply);
     assert_eq!(code, "app-exited");
     assert!(
-        message.ends_with(
-            "Its log ends:\nnone de:fr bar\nhome\ngtk-xft-dpi=147456\ngtk-interface-color-scheme=dark"
-        ),
+        message.ends_with("Its log ends:\nnone de:fr bar memory\nhome"),
         "{message}"
     );
+    request(
+        &mut child,
+        &mut stdout,
+        r#"{"id": 2, "method": "shutdown", "params": {}}"#,
+    );
+    assert!(child.wait().unwrap().success());
+}
+
+#[test]
+fn settings_need_the_portal_that_answers_them() {
+    let (mut child, mut stdout) = serve();
+    let mut launch: serde_json::Value =
+        serde_json::from_str(&launch_shell(1, "sleep 5", 20_000)).unwrap();
+    launch["params"]["portal"] = false.into();
+    launch["params"]["settings"] = serde_json::json!({"colorScheme": "dark"});
+    let reply = request(&mut child, &mut stdout, &launch.to_string());
+    assert_eq!(error_of(&reply).0, "portal");
     request(
         &mut child,
         &mut stdout,

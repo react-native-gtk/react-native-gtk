@@ -3,7 +3,8 @@
 //! the driver on a thread of its own, with an interface per file: the
 //! Notification portal (notification.rs), the `FileChooser` portal
 //! (`file_chooser.rs`), the Inhibit portal, with the session it ends
-//! (session.rs), and what GTK asks of every portal (desktop.rs). What
+//! (session.rs), the Settings portal, with GNOME's settings (settings.rs,
+//! schemas.rs), and what else GTK asks of every portal (desktop.rs). What
 //! the driver asks of it, to read what the app shows or to answer it, comes
 //! back to the event loop as events.
 //!
@@ -15,7 +16,9 @@
 mod desktop;
 mod file_chooser;
 mod notification;
+mod schemas;
 mod session;
+mod settings;
 
 use std::collections::HashMap;
 use std::sync::mpsc;
@@ -29,7 +32,7 @@ use zbus::wire::Variant;
 use zbus::{Connection, OwnedVariant, interface};
 use zbus::{ObjectPath, OwnedObjectPath};
 
-use crate::protocol::{FileChooserInfo, NotificationInfo};
+use crate::protocol::{FileChooserInfo, NotificationInfo, Settings};
 use file_chooser::{Dialogs, FileChooser};
 use notification::{List, Notification, bus_call};
 
@@ -84,6 +87,9 @@ enum Request {
     /// Ends the session, as at logout, waiting `timeout` at most for the app
     /// to let it end.
     EndSession { timeout: Duration },
+    /// Changes the desktop's settings, for what the app process `pid`
+    /// started.
+    ChangeSettings { pid: u32, settings: Settings },
 }
 
 /// The portal on a launch's session bus, and the thread that answers it.
@@ -93,14 +99,14 @@ pub struct Portal {
 }
 
 impl Portal {
-    /// Answers the portal on the bus at `address`, on a thread that sends
-    /// what it has to say to `events`, and returns once it owns the
-    /// portal's name.
+    /// Answers the portal on the bus at `address`, with GNOME's settings
+    /// and `settings` over them, on a thread that sends what it has to say
+    /// to `events`, and returns once it owns the portal's name.
     ///
     /// # Errors
     ///
     /// If the thread can't start, or connect to the bus.
-    pub fn start(address: &str, events: Sender<Event>) -> Result<Self, String> {
+    pub fn start(address: &str, settings: Settings, events: Sender<Event>) -> Result<Self, String> {
         let (requests, requested) = unbounded();
         let (connected, has_connected) = mpsc::sync_channel(1);
         let address = address.to_owned();
@@ -108,7 +114,12 @@ impl Portal {
             .name("portal".to_owned())
             .spawn(move || {
                 zbus::block_on(async {
-                    let state = State::default();
+                    let state = State {
+                        list: List::default(),
+                        dialogs: Dialogs::default(),
+                        session: session::Session::default(),
+                        settings: settings::Values::new(&settings),
+                    };
                     match connect(&address, &state).await {
                         Ok(connection) => {
                             let _ = connected.send(Ok(()));
@@ -162,15 +173,25 @@ impl Portal {
             .unbounded_send(Request::EndSession { timeout })
             .is_ok()
     }
+
+    /// Changes the settings `settings` gives, as a person does in GNOME's
+    /// Settings, which comes as `Event::Done` once the app process `pid`
+    /// started has them. Returns false if the thread has ended.
+    pub fn change_settings(&self, pid: u32, settings: Settings) -> bool {
+        self.requests
+            .unbounded_send(Request::ChangeSettings { pid, settings })
+            .is_ok()
+    }
 }
 
 /// What the portal's interfaces keep: the notifications shown, the dialogs
-/// open, and the session.
-#[derive(Clone, Default)]
+/// open, the session, and the settings.
+#[derive(Clone)]
 struct State {
     list: List,
     dialogs: Dialogs,
     session: session::Session,
+    settings: settings::Values,
 }
 
 /// Connects to the bus at `address`, answering the portal's interfaces with
@@ -190,7 +211,12 @@ async fn connect(address: &str, state: &State) -> Result<Connection, String> {
                 dialogs: state.dialogs.clone(),
             },
         )
-        .serve_at(PATH, desktop::Settings)
+        .serve_at(
+            PATH,
+            settings::Settings {
+                values: state.settings.clone(),
+            },
+        )
         .serve_at(
             PATH,
             session::Inhibit {
@@ -247,6 +273,15 @@ async fn serve(
                     .await
                     .map_err(failed)?;
                 continue;
+            }
+            Request::ChangeSettings { pid, settings } => {
+                settings::change(connection, &state.settings, &settings)
+                    .await
+                    .map_err(failed)?;
+                // The app has the changes once its connections answer after
+                // them.
+                handle_pending(connection, pid).await.map_err(failed)?;
+                Event::Done(Ok(()))
             }
             Request::Answer { pid, uris } => {
                 handle_pending(connection, pid).await.map_err(failed)?;
@@ -479,7 +514,7 @@ mod tests {
             std::fs::create_dir_all(&dir).unwrap();
             let bus = Bus::session(&dir, true).unwrap();
             let (sender, events) = channel();
-            let portal = Portal::start(bus.address(), sender).unwrap();
+            let portal = Portal::start(bus.address(), Settings::default(), sender).unwrap();
             let activated = std::sync::Arc::default();
             let app = zbus::block_on(
                 zbus::connection::Builder::address(bus.address())
@@ -718,22 +753,104 @@ mod tests {
         );
     }
 
+    fn settings_call<R: serde::de::DeserializeOwned + zbus::wire::Type>(
+        desktop: &Desktop,
+        method: &str,
+        body: &(impl serde::Serialize + zbus::wire::DynamicType),
+    ) -> R {
+        zbus::block_on(desktop.app.call_method(
+            Some("org.freedesktop.portal.Desktop"),
+            PATH,
+            Some("org.freedesktop.portal.Settings"),
+            method,
+            body,
+        ))
+        .unwrap()
+        .body()
+        .deserialize()
+        .unwrap()
+    }
+
     #[test]
-    fn gtk_finds_a_portal_with_no_settings() {
+    fn gtk_and_libadwaita_read_gnome_s_settings_as_on_gnome() {
         let desktop = Desktop::new("settings");
-        let all: HashMap<String, HashMap<String, OwnedVariant>> =
-            zbus::block_on(desktop.app.call_method(
-                Some("org.freedesktop.portal.Desktop"),
-                PATH,
-                Some("org.freedesktop.portal.Settings"),
-                "ReadAll",
-                &(vec!["org.gnome.*"],),
-            ))
-            .unwrap()
-            .body()
-            .deserialize()
+        // What GTK reads as it starts.
+        let all: HashMap<String, HashMap<String, OwnedVariant>> = settings_call(
+            &desktop,
+            "ReadAll",
+            &(vec!["org.gnome.*", "org.freedesktop.appearance"],),
+        );
+        let font = String::try_from(all["org.gnome.desktop.interface"]["font-name"].clone());
+        assert!(font.unwrap().starts_with("Adwaita Sans "));
+        assert!(all.contains_key("org.gnome.desktop.peripherals.mouse"));
+        assert_eq!(
+            u32::try_from(all["org.freedesktop.appearance"]["color-scheme"].clone()).unwrap(),
+            0
+        );
+        // What libadwaita reads, with the deprecated `Read`, whose value is
+        // in a variant of its own.
+        let scheme: OwnedVariant = settings_call(
+            &desktop,
+            "Read",
+            &("org.freedesktop.appearance", "color-scheme"),
+        );
+        assert_eq!(
+            scheme.to_string(),
+            OwnedVariant::try_from(Variant::Variant(Box::new(Variant::from(0_u32))))
+                .unwrap()
+                .to_string()
+        );
+        let scheme: OwnedVariant = settings_call(
+            &desktop,
+            "ReadOne",
+            &("org.freedesktop.appearance", "color-scheme"),
+        );
+        assert_eq!(u32::try_from(scheme).unwrap(), 0);
+    }
+
+    #[test]
+    fn a_change_of_settings_comes_as_gnome_s_portal_sends_it() {
+        let desktop = Desktop::new("change-settings");
+        let rule = zbus::MatchRule::builder()
+            .msg_type(zbus::message::Type::Signal)
+            .interface("org.freedesktop.portal.Settings")
+            .member("SettingChanged")
+            .build()
             .unwrap();
-        assert!(all.is_empty());
+        let mut signals = zbus::block_on(zbus::MessageStream::for_match_rule(
+            rule,
+            &desktop.app,
+            None,
+        ))
+        .unwrap();
+        let dark = Settings {
+            color_scheme: Some(crate::protocol::ColorScheme::Dark),
+            ..Settings::default()
+        };
+        assert!(desktop.portal.change_settings(std::process::id(), dark));
+        assert!(matches!(
+            desktop.events.recv().unwrap(),
+            Event::Done(Ok(()))
+        ));
+        let mut changed = Vec::new();
+        for _ in 0..2 {
+            let signal = zbus::block_on(signals.next()).unwrap().unwrap();
+            let (namespace, key, value): (String, String, OwnedVariant) =
+                signal.body().deserialize().unwrap();
+            changed.push(format!("{namespace} {key} {}", *value));
+        }
+        assert_eq!(
+            changed,
+            [
+                "org.freedesktop.appearance color-scheme uint32 1",
+                "org.gnome.desktop.interface color-scheme \"prefer-dark\"",
+            ]
+        );
+    }
+
+    #[test]
+    fn gtk_finds_the_portals_it_asks_every_desktop_for() {
+        let desktop = Desktop::new("desktop");
         let proxies: Vec<String> = zbus::block_on(desktop.app.call_method(
             Some("org.freedesktop.portal.Desktop"),
             PATH,

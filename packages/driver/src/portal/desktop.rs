@@ -1,9 +1,8 @@
 //! What GTK asks of every desktop's portal once it uses one, which the
-//! driver's desktop answers as having nothing to say: the Settings portal,
-//! with no settings, as GTK's settings file has them (desktop.rs); the
-//! `OpenURI` portal, as the desktop has no other apps to open anything with;
-//! the `ProxyResolver` portal, which `GLib` asks for every connection's proxy
-//! in a sandbox, as the desktop has no proxy; and the host portal's registry,
+//! driver's desktop answers as having nothing to say: the `OpenURI` portal,
+//! as the desktop has no other apps to open anything with; the
+//! `ProxyResolver` portal, which `GLib` asks for every connection's proxy in
+//! a sandbox, as the desktop has no proxy; and the host portal's registry,
 //! which apps outside a sandbox tell their ID.
 
 // zbus's interfaces read the arguments the methods don't use.
@@ -14,37 +13,6 @@ use std::collections::HashMap;
 use zbus::{OwnedObjectPath, OwnedVariant, interface};
 
 use super::PortalError;
-
-pub struct Settings;
-
-// zbus calls the methods with what they take, by value and with `self`.
-#[allow(clippy::unused_self, clippy::needless_pass_by_value)]
-#[interface(name = "org.freedesktop.portal.Settings", spawn = false)]
-impl Settings {
-    /// Every setting in the namespaces: none.
-    fn read_all(&self, _namespaces: Vec<String>) -> HashMap<String, HashMap<String, OwnedVariant>> {
-        HashMap::new()
-    }
-
-    fn read(&self, namespace: &str, key: &str) -> Result<OwnedVariant, PortalError> {
-        Err(not_found(namespace, key))
-    }
-
-    fn read_one(&self, namespace: &str, key: &str) -> Result<OwnedVariant, PortalError> {
-        Err(not_found(namespace, key))
-    }
-
-    #[zbus(property, name = "version")]
-    fn version(&self) -> u32 {
-        2
-    }
-}
-
-fn not_found(namespace: &str, key: &str) -> PortalError {
-    PortalError::NotFound(format!(
-        "the driver's desktop has no setting {namespace} {key}"
-    ))
-}
 
 pub struct OpenUri;
 

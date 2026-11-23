@@ -35,8 +35,6 @@ application "adwaita-tests" description="HeaderBar" [insensitive]
                                       group "End 0" [focusable] actions=view.activate
                                         label "End 0"
                                     group
-                                      button "Minimize" description="Minimize the window" [focusable] actions=Click
-                                      button "Maximize" description="Maximize the window" [focusable] actions=Click
                                       button "Close" description="Close the window" [focusable] actions=Click
                   group
                     generic

@@ -24,6 +24,11 @@ bitflags = "2.13.2"
 zbus = { version = "6.3.0", default-features = false, features = ["default-rt", "service"] }
 futures-channel = "0.3.34"
 futures-util = "0.3.34"
+# GNOME's settings' defaults, from GLib's compiled schemas, which the
+# desktop's Settings portal answers with (portal/schemas.rs), and the
+# GVariants gvdb reads them as.
+gvdb = "0.10.1"
+zvariant = { version = "5.9", default-features = false, features = ["gvariant"] }
 
 # Its main branch, which tracks each commit's acked configure; 0.7.0 dates from
 # June 2025. Upgraded on purpose, never by a bare `cargo update`.

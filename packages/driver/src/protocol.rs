@@ -122,11 +122,12 @@ pub struct Empty {}
 
 /// `launch`'s parameters: the app's command, its environment, where it
 /// runs, how its windows show, the output's size, the desktop's settings,
-/// whether its accessibility tree is to be read, and how long its window may
-/// take to show, 20 seconds unless given.
+/// the person's languages, as `LANGUAGE` lists them, `de:fr`, whether its
+/// accessibility tree is to be read, and how long its window may take to
+/// show, 20 seconds unless given.
 ///
 /// The app runs with the desktop's environment (desktop.rs): a home of its
-/// own, GTK's settings from `settings` alone, GNOME's fonts and emoji alone, GTK's
+/// own, `GSettings`' defaults alone, GNOME's fonts and emoji alone, GTK's
 /// Vulkan renderer on Mesa's software driver; then `env`, which may change
 /// it, as `PATH` is the caller's to give, and the variables of the driver's
 /// own environment `inherit` names, as a session in an app's sandbox gives it
@@ -139,9 +140,13 @@ pub struct Empty {}
 ///
 /// Unless `portal` is false, the desktop's portal runs on the app's session
 /// bus, as `org.freedesktop.portal.Desktop`, with the portals the driver has:
-/// Notification, whose notifications the `notification` action presses, and
+/// Notification, whose notifications the `notification` action presses,
 /// `FileChooser`, whose dialog the `chooseFiles` and `cancelFileChooser`
-/// actions answer, both of which `desktop` reads; with no settings, which GTK's settings file has. It knows the app
+/// actions answer, both of which `desktop` reads, and Settings, which
+/// answers GNOME's settings, from its installed schemas, with `settings`
+/// over them, as GTK and libadwaita read them on GNOME, and which the
+/// `changeSettings` action changes. Without the portal, the app has GTK's
+/// and libadwaita's own defaults, and `settings` is refused. It knows the app
 /// by the name the app's connection owns on the bus, as a `GApplication`
 /// owns its ID: an app that owns none can't send notifications. GTK uses the
 /// portals it has, as on a desktop, for what it would use them for in a
@@ -156,20 +161,20 @@ pub struct LaunchParams {
     pub window: WindowMode,
     pub output: OutputSize,
     pub settings: Option<Settings>,
+    pub languages: Option<String>,
     pub inherit: Option<Vec<String>>,
     pub accessibility: Option<bool>,
     pub portal: Option<bool>,
     pub timeout_ms: Option<u32>,
 }
 
-/// The desktop's settings, as a person sets them in GNOME's settings: how
-/// much larger text is, 1.25 for Large Text, 1 unless given; the color
-/// scheme, light unless given; whether animations are on and motion is
-/// reduced, neither unless given, as animations draw differently each run;
-/// whether scrollbars overlay the content and fade, as GNOME's do unless
-/// given, or stay beside it; and the person's languages, as `LANGUAGE` lists
-/// them, `de:fr`.
-#[derive(Debug, Clone, Default, Deserialize)]
+/// The desktop's settings, as a person sets them in GNOME's Settings: how
+/// much larger text is, 1.25 for Large Text; the color scheme, GNOME's
+/// default style for light; whether motion is reduced; and whether
+/// scrollbars overlay the content and fade, or stay beside it. GNOME's
+/// defaults unless given, but for animations, which are off unless given, as
+/// they draw differently each run. The caret never blinks, so that it shows.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
 pub struct Settings {
@@ -178,7 +183,6 @@ pub struct Settings {
     pub animations: Option<bool>,
     pub reduced_motion: Option<bool>,
     pub overlay_scrolling: Option<bool>,
-    pub languages: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -526,6 +530,11 @@ pub enum Action {
     /// Cancels the file dialog the app opened last, once it has one open, as
     /// `chooseFiles` does.
     CancelFileChooser,
+    /// Changes the desktop's settings, as a person does in GNOME's
+    /// Settings: those `settings` gives, the others staying as they are.
+    /// The portal says which changed with `SettingChanged`, as GNOME's does.
+    /// Done once the app has the changes.
+    ChangeSettings { settings: Settings },
 }
 
 /// A mouse button: `back` and `forward` are the side buttons that browse

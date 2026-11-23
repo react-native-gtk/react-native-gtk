@@ -166,6 +166,18 @@ impl Driver {
         socket_name: String,
         dir: &Path,
     ) -> Result<Started, (ErrorCode, String)> {
+        let portal = params.portal != Some(false);
+        if !portal
+            && params
+                .settings
+                .as_ref()
+                .is_some_and(|settings| *settings != protocol::Settings::default())
+        {
+            return Err((
+                ErrorCode::Portal,
+                "the desktop's settings reach the app through its portal, and the app was launched without `portal`".to_owned(),
+            ));
+        }
         let listener = UnixListener::bind(socket)
             .and_then(|listener| {
                 listener.set_nonblocking(true)?;
@@ -177,13 +189,12 @@ impl Driver {
                     format!("the compositor could not listen: {error}"),
                 )
             })?;
-        let settings = params.settings.clone().unwrap_or_default();
-        let portal = params.portal != Some(false);
-        let mut env: Vec<(OsString, OsString)> = desktop::environment(dir, &settings, portal)
-            .map_err(|error| (ErrorCode::Desktop, error))?
-            .into_iter()
-            .map(|(name, value)| (name.into(), value))
-            .collect();
+        let mut env: Vec<(OsString, OsString)> =
+            desktop::environment(dir, portal, params.languages.as_deref())
+                .map_err(|error| (ErrorCode::Desktop, error))?
+                .into_iter()
+                .map(|(name, value)| (name.into(), value))
+                .collect();
         let session_bus =
             Bus::session(dir, portal).map_err(|error| (ErrorCode::Desktop, error.to_string()))?;
         env.push((
@@ -217,7 +228,8 @@ impl Driver {
         };
         let portal = if portal {
             let (events, portal_events) = channel::channel();
-            let portal = Portal::start(session_bus.address(), events)
+            let settings = params.settings.clone().unwrap_or_default();
+            let portal = Portal::start(session_bus.address(), settings, events)
                 .map_err(|error| (ErrorCode::Portal, error))?;
             Some((portal, portal_events))
         } else {

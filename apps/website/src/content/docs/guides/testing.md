@@ -23,7 +23,7 @@ pnpm test:host --update                 # new references for those that differ, 
 pnpm test:host --jobs=1                 # one scenario at a time
 ```
 
-The host runs on the driver's headless compositor, with one font, fixed GTK settings, and GTK's
+The host runs on the driver's headless compositor, with one font, GNOME's default settings, and GTK's
 Vulkan renderer on Mesa's software driver, so screenshots depend on neither your desktop nor your
 GPU. Each app gets a compositor of its own, with a home and a session bus of its own. Scenarios run side by side,
 one for each processor (`--jobs`), each worker with a driver of its own. The
@@ -34,8 +34,13 @@ screen, 800 by 600, without its title bar; in a windowed scenario (`windowed`), 
 size, with its title bar, and its steps can resize it (`resize(width, height)`), as dragging its
 edge does, down to its minimum size. A scenario can set the desktop's text scaling
 (`textScale`), color scheme (`colorScheme`), animations (`animations`), reduced motion
-(`reducedMotion`), overlay scrollbars (`overlayScrolling: false` for scrollbars beside the
-content) and languages (`languages`), and run a screen of the Adwaita app
+(`reducedMotion`) and overlay scrollbars (`overlayScrolling: false` for scrollbars beside the
+content), which GTK and libadwaita read from the desktop's Settings portal, as on GNOME, over
+GNOME's defaults, with animations off unless set, as they draw differently each run, and the
+caret not blinking. A step can change them while the app runs
+(`changeSettings({colorScheme: 'dark'})`), as a person does in GNOME's Settings, to check how the
+app follows them. A scenario can also set the person's languages (`languages`), and run a
+screen of the Adwaita app
 (`app: 'adwaita'`). A development scenario (`dev`) runs from Metro, which
 the runner starts on port 48081, to check what React Native shows while developing, such as
 LogBox; with `metroReload`, the runner sends Metro's reload, as Metro's terminal does, once the
@@ -239,10 +244,14 @@ It knows the app by the name it owns on the bus, as a `GApplication` owns its ID
 FileChooser portal keeps the file dialog the app opens, which it answers with `chooseFiles` or
 `cancelFileChooser`. A scenario's `desktop` step reads both into a reference. The
 bus lists the portal as a service it could start, as GTK uses a portal outside a sandbox only
-then, so GTK's file dialogs come to it, as they do in Flatpak. What else GTK asks of a portal it
-answers as a desktop with nothing more: its Settings portal has no settings, as GTK's settings
-file has them, its OpenURI portal no other apps to open a URI with, and its ProxyResolver
-portal no proxy, so an app in Flatpak connects to Metro directly. Only
+then, so GTK's file dialogs come to it, as they do in Flatpak. Its Settings portal answers
+GNOME's settings as a new session has them, the defaults of the installed schemas GNOME's own
+portal answers with, under the scenario's settings, and `org.freedesktop.appearance` as GNOME's
+portal makes it from them; `changeSettings` changes them, and the portal says which changed, as
+GNOME's does. What else GTK asks of a portal it answers as a desktop with nothing more: its
+OpenURI portal no other apps to open a URI with, and its ProxyResolver portal no proxy, so an
+app in Flatpak connects to Metro directly. Without the portal (`portal: false`), GTK and
+libadwaita take their own defaults, so such a scenario can't set the desktop's settings. Only
 development (Debug) builds have it, as Android and iOS keep their development tools to debug
 builds; a release build ignores it.
 

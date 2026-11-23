@@ -262,39 +262,13 @@ impl Driver {
                     })?;
                     return Ok(false);
                 }
-                Step::Action(Action::Notification { id, button }) => {
-                    let Some(portal) = &launch.portal else {
-                        return Err((
-                            ErrorCode::Portal,
-                            "the app was launched without `portal`".to_owned(),
-                        ));
-                    };
-                    if !portal.press(id, button) {
-                        return Err((ErrorCode::Portal, portal_gone(launch)));
-                    }
-                    self.waiting = Some(Waiting::Portal);
-                    return Ok(false);
-                }
-                Step::Action(action @ (Action::ChooseFiles { .. } | Action::CancelFileChooser)) => {
-                    let Some(portal) = &launch.portal else {
-                        return Err((
-                            ErrorCode::Portal,
-                            "the app was launched without `portal`".to_owned(),
-                        ));
-                    };
-                    let uris = match action {
-                        Action::ChooseFiles { paths } => Some(
-                            paths
-                                .iter()
-                                .map(|path| file_uri(&launch.home(), path))
-                                .collect::<Result<Vec<_>, _>>()
-                                .map_err(|why| (ErrorCode::InvalidAction, why))?,
-                        ),
-                        _ => None,
-                    };
-                    if !portal.answer_file_chooser(launch.app.pid(), uris) {
-                        return Err((ErrorCode::Portal, portal_gone(launch)));
-                    }
+                Step::Action(
+                    action @ (Action::Notification { .. }
+                    | Action::ChooseFiles { .. }
+                    | Action::CancelFileChooser
+                    | Action::ChangeSettings { .. }),
+                ) => {
+                    ask_portal(launch, action)?;
                     self.waiting = Some(Waiting::Portal);
                     return Ok(false);
                 }
@@ -755,6 +729,37 @@ fn file_uri(home: &std::path::Path, path: &str) -> Result<String, String> {
         }
     }
     Ok(uri)
+}
+
+/// Asks the portal to do what the desktop's `action` does, which it answers
+/// as done once the app has it.
+fn ask_portal(launch: &Launch, action: Action) -> Result<(), actions::ActionError> {
+    let Some(portal) = &launch.portal else {
+        return Err((
+            ErrorCode::Portal,
+            "the app was launched without `portal`".to_owned(),
+        ));
+    };
+    let pid = launch.app.pid();
+    let asked = match action {
+        Action::Notification { id, button } => portal.press(id, button),
+        Action::ChooseFiles { paths } => {
+            let uris = paths
+                .iter()
+                .map(|path| file_uri(&launch.home(), path))
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|why| (ErrorCode::InvalidAction, why))?;
+            portal.answer_file_chooser(pid, Some(uris))
+        }
+        Action::CancelFileChooser => portal.answer_file_chooser(pid, None),
+        Action::ChangeSettings { settings } => portal.change_settings(pid, settings),
+        _ => unreachable!("the portal does only the desktop's actions"),
+    };
+    if asked {
+        Ok(())
+    } else {
+        Err((ErrorCode::Portal, portal_gone(launch)))
+    }
 }
 
 /// Why the portal can't answer, as it has gone.

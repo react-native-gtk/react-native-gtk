@@ -101,7 +101,8 @@ pub fn perform(
         | Action::FocusMoved
         | Action::Notification { .. }
         | Action::ChooseFiles { .. }
-        | Action::CancelFileChooser => {
+        | Action::CancelFileChooser
+        | Action::ChangeSettings { .. } => {
             unreachable!("the driver waits itself")
         }
         Action::Click { .. }
