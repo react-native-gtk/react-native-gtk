@@ -345,29 +345,53 @@ fn a_killed_driver_leaves_no_app_running() {
     panic!("the app outlived the driver");
 }
 
-#[test]
-fn a_session_answers_each_connection_on_its_socket_until_shutdown() {
-    use std::os::unix::net::UnixStream;
-    let dir = std::env::temp_dir().join(format!("rngtk-driver-test-{}", std::process::id()));
+/// The driver, serving as a session on a socket in a directory of its own,
+/// named after `name`.
+fn session(name: &str) -> (Child, std::path::PathBuf) {
+    let dir = std::env::temp_dir().join(format!("rngtk-driver-test-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let socket = dir.join("session.socket");
-    let mut session = Command::new(env!("CARGO_BIN_EXE_rngtk-driver"))
+    let session = Command::new(env!("CARGO_BIN_EXE_rngtk-driver"))
         .args(["serve", "--socket"])
         .arg(&socket)
         .spawn()
         .unwrap();
-    let connect = || {
-        for _ in 0..200 {
-            if let Ok(stream) = UnixStream::connect(&socket) {
-                return stream;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(10));
+    (session, socket)
+}
+
+/// A connection to the session at `socket`, once it listens.
+fn connect(socket: &std::path::Path) -> std::os::unix::net::UnixStream {
+    for _ in 0..200 {
+        if let Ok(stream) = std::os::unix::net::UnixStream::connect(socket) {
+            return stream;
         }
-        panic!("the session did not listen");
-    };
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    panic!("the session did not listen");
+}
+
+/// Shuts the session at `socket` down, and removes its directory.
+fn shut_down(mut session: Child, socket: &std::path::Path) {
+    let mut stream = connect(socket);
+    writeln!(
+        stream,
+        r#"{{"id": 0, "method": "shutdown", "params": {{}}}}"#
+    )
+    .unwrap();
+    let mut reply = String::new();
+    BufReader::new(&stream).read_line(&mut reply).unwrap();
+    assert_eq!(reply, "{\"id\":0,\"result\":{}}\n");
+    assert!(session.wait().unwrap().success());
+    assert!(!socket.exists(), "the socket outlived the session");
+    let _ = std::fs::remove_dir_all(socket.parent().unwrap());
+}
+
+#[test]
+fn a_session_answers_each_connection_on_its_socket_until_shutdown() {
+    let (session, socket) = session("connections");
     // Each connection is a command of its own, with its requests.
     for id in 1..=2 {
-        let mut stream = connect();
+        let mut stream = connect(&socket);
         writeln!(
             stream,
             r#"{{"id": {id}, "method": "hello", "params": {{}}}}"#
@@ -380,16 +404,32 @@ fn a_session_answers_each_connection_on_its_socket_until_shutdown() {
             "{reply}"
         );
     }
-    let mut stream = connect();
-    writeln!(
-        stream,
-        r#"{{"id": 3, "method": "shutdown", "params": {{}}}}"#
-    )
-    .unwrap();
+    shut_down(session, &socket);
+}
+
+#[test]
+fn a_connection_that_reads_no_replies_holds_up_no_other() {
+    let (session, socket) = session("unread");
+    // More replies than the connection's buffers hold, none of them read.
+    let mut unread = connect(&socket);
+    unread
+        .set_write_timeout(Some(std::time::Duration::from_secs(5)))
+        .unwrap();
+    for id in 1..=20_000 {
+        writeln!(
+            unread,
+            r#"{{"id": {id}, "method": "hello", "params": {{}}}}"#
+        )
+        .unwrap();
+    }
+    let mut stream = connect(&socket);
+    stream
+        .set_read_timeout(Some(std::time::Duration::from_secs(5)))
+        .unwrap();
+    writeln!(stream, r#"{{"id": 1, "method": "hello", "params": {{}}}}"#).unwrap();
     let mut reply = String::new();
     BufReader::new(&stream).read_line(&mut reply).unwrap();
-    assert_eq!(reply, "{\"id\":3,\"result\":{}}\n");
-    assert!(session.wait().unwrap().success());
-    assert!(!socket.exists(), "the socket outlived the session");
-    let _ = std::fs::remove_dir_all(&dir);
+    assert!(reply.starts_with(r#"{"id":1,"result":{"#), "{reply}");
+    shut_down(session, &socket);
+    drop(unread);
 }

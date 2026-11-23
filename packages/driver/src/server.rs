@@ -1,25 +1,31 @@
 //! Serves the protocol (protocol.rs), a request on each line and a reply on
-//! each line.
+//! each line, on a connection: standard input and output, for the program
+//! that started the driver, such as the tests' harness, or a connection to
+//! a Unix socket, as a session, which an agent's commands make, one after
+//! the other, each with requests of its own.
 //!
-//! On standard input and output, for the program that started the driver,
-//! such as the tests' harness: it stops on `shutdown`, or once its input
-//! ends, as when that program has gone. Or on a Unix socket, as a session,
-//! which an agent's commands connect to, one after the other, each with
-//! requests of its own: it stops on `shutdown`, or once nobody has spoken to
-//! it for its idle time, so a forgotten session doesn't keep an app running.
+//! A connection is read as it becomes readable, and its replies are written
+//! as it takes them, never blocking: what it doesn't take yet waits until it
+//! does, so a reader that stops reading never holds up the event loop.
+//!
+//! On standard input and output, the driver stops on `shutdown`, or once
+//! its input ends, as when the program that started it has gone. On a
+//! socket, it stops on `shutdown`, or once nobody has spoken to it for its
+//! idle time, so a forgotten session doesn't keep an app running.
 
-use std::cell::Cell;
-use std::io::{self, BufRead, Read, Write};
+use std::cell::{Cell, RefCell};
+use std::io;
+use std::os::fd::{AsFd, OwnedFd};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::thread;
 use std::time::{Duration, Instant};
 
-use calloop::channel::{self, Channel, Event};
 use calloop::generic::Generic;
 use calloop::timer::{TimeoutAction, Timer};
 use calloop::{EventLoop, Interest, LoopHandle, Mode, PostAction};
+use rustix::fs::{OFlags, fcntl_getfl, fcntl_setfl};
+use rustix::io::Errno;
 
 use crate::desktop::Desktop;
 use crate::driver::Driver;
@@ -30,22 +36,23 @@ use crate::protocol::{self, Reply, ReplySink};
 ///
 /// # Errors
 ///
-/// If the event loop or the desktop can't start.
+/// If the event loop or the desktop can't start, or standard input or
+/// output can't be polled.
 pub fn serve_stdio() -> io::Result<()> {
     let mut event_loop: EventLoop<'static, Driver> =
         EventLoop::try_new().map_err(io::Error::other)?;
     let mut driver = Driver::new(&event_loop, Desktop::new()?)?;
-    let sink: ReplySink = Rc::new(|reply: &Reply| write_line(&mut io::stdout().lock(), reply));
-    event_loop
-        .handle()
-        .insert_source(read_lines(), move |event, (), driver| match event {
-            Event::Msg(line) => answer(driver, &line, &sink),
-            Event::Closed => {
-                driver.end_launch();
-                driver.signal.stop();
-            }
-        })
-        .map_err(|error| io::Error::other(error.error))?;
+    let output = NonBlocking::new(io::stdout().as_fd().try_clone_to_owned()?)?;
+    connect(
+        &driver,
+        io::stdin().as_fd().try_clone_to_owned()?,
+        output.fd.try_clone()?,
+        |_| {},
+        |driver| {
+            driver.end_launch();
+            driver.signal.stop();
+        },
+    )?;
     run(&mut event_loop, &mut driver)
 }
 
@@ -71,15 +78,28 @@ pub fn serve_socket(path: &Path, idle_timeout: Duration) -> io::Result<()> {
         EventLoop::try_new().map_err(io::Error::other)?;
     let mut driver = Driver::new(&event_loop, Desktop::new()?)?;
     let last_request = Rc::new(Cell::new(Instant::now()));
-    let handle = event_loop.handle();
-    let accepted = last_request.clone();
+    let requested = last_request.clone();
     event_loop
         .handle()
         .insert_source(
             Generic::new(listener, Interest::READ, Mode::Level),
-            move |_, listener, _| {
-                if let Ok((stream, _)) = listener.accept() {
-                    accept(&handle, stream, &accepted);
+            move |_, listener, driver| {
+                let Ok((stream, _)) = listener.accept() else {
+                    return Ok(PostAction::Continue);
+                };
+                let requested = requested.clone();
+                let connected = stream.set_nonblocking(true).and_then(|()| {
+                    let output = stream.as_fd().try_clone_to_owned()?;
+                    connect(
+                        driver,
+                        OwnedFd::from(stream),
+                        output,
+                        move |_| requested.set(Instant::now()),
+                        |_| {},
+                    )
+                });
+                if let Err(error) = connected {
+                    eprintln!("rngtk-driver: a connection could not be served: {error}");
                 }
                 Ok(PostAction::Continue)
             },
@@ -115,58 +135,153 @@ fn run(event_loop: &mut EventLoop<'static, Driver>, driver: &mut Driver) -> io::
     result
 }
 
-/// Answers a request's line, or says why it can't be read.
-fn answer(driver: &mut Driver, line: &str, sink: &ReplySink) {
-    match protocol::parse_request(line) {
-        Ok(request) => driver.answer(request, sink),
-        Err(reply) => sink(&reply),
+/// Serves a connection: reads lines from `input` and answers each request,
+/// after telling `requested`, with replies to `output`, which never blocks;
+/// and once `input` ends, tells `ended`.
+fn connect(
+    driver: &Driver,
+    input: OwnedFd,
+    output: OwnedFd,
+    requested: impl Fn(&Driver) + 'static,
+    ended: impl FnOnce(&Driver) + 'static,
+) -> io::Result<()> {
+    let replies = Rc::new(Replies {
+        fd: output,
+        pending: RefCell::default(),
+        polled: Cell::new(false),
+        handle: driver.handle.clone(),
+    });
+    let sink: ReplySink = Rc::new(move |reply: &Reply| replies.send(reply));
+    let mut read = Vec::new();
+    let mut ended = Some(ended);
+    driver
+        .handle
+        .insert_source(
+            Generic::new(input, Interest::READ, Mode::Level),
+            move |_, input, driver| {
+                // Readable: what came, or nothing once it has ended. One
+                // read, which a readable input answers at once.
+                let mut buffer = [0_u8; 8192];
+                let count = match rustix::io::read(&*input, &mut buffer) {
+                    Ok(count) => count,
+                    Err(Errno::INTR | Errno::AGAIN) => return Ok(PostAction::Continue),
+                    Err(_) => 0,
+                };
+                if count == 0 {
+                    if let Some(ended) = ended.take() {
+                        ended(driver);
+                    }
+                    return Ok(PostAction::Remove);
+                }
+                read.extend_from_slice(&buffer[..count]);
+                while let Some(end) = read.iter().position(|&byte| byte == b'\n') {
+                    let line: Vec<u8> = read.drain(..=end).collect();
+                    let line = String::from_utf8_lossy(&line);
+                    if line.trim().is_empty() {
+                        continue;
+                    }
+                    requested(driver);
+                    match protocol::parse_request(&line) {
+                        Ok(request) => driver.answer(request, &sink),
+                        Err(reply) => sink(&reply),
+                    }
+                }
+                Ok(PostAction::Continue)
+            },
+        )
+        .map_err(|error| io::Error::other(error.error))?;
+    Ok(())
+}
+
+/// A connection's replies: written as it takes them, and what it doesn't
+/// take yet kept, in order, and written once it polls writable.
+struct Replies {
+    fd: OwnedFd,
+    pending: RefCell<Vec<u8>>,
+    /// Whether the connection is polled, as replies wait.
+    polled: Cell<bool>,
+    handle: LoopHandle<'static, Driver>,
+}
+
+impl Replies {
+    /// Writes `reply` as a line, after those that wait.
+    fn send(self: &Rc<Self>, reply: &Reply) {
+        match serde_json::to_vec(reply) {
+            Ok(line) => {
+                let mut pending = self.pending.borrow_mut();
+                pending.extend_from_slice(&line);
+                pending.push(b'\n');
+            }
+            Err(error) => eprintln!("rngtk-driver: a reply could not be written: {error}"),
+        }
+        self.write();
+    }
+
+    /// Writes what waits, as much as the connection takes, and polls it for
+    /// the rest. A connection that has gone takes all, as nobody reads it.
+    fn write(self: &Rc<Self>) {
+        let mut pending = self.pending.borrow_mut();
+        while !pending.is_empty() {
+            match rustix::io::write(&self.fd, &pending) {
+                Ok(count) => drop(pending.drain(..count)),
+                Err(Errno::INTR) => {}
+                Err(Errno::AGAIN) => break,
+                Err(error) => {
+                    if error != Errno::PIPE {
+                        eprintln!("rngtk-driver: a reply could not be written: {error}");
+                    }
+                    pending.clear();
+                }
+            }
+        }
+        if pending.is_empty() || self.polled.get() {
+            return;
+        }
+        let polled = self.fd.try_clone().and_then(|fd| {
+            let replies = Rc::clone(self);
+            self.handle
+                .insert_source(
+                    Generic::new(fd, Interest::WRITE, Mode::Level),
+                    move |_, _, _| {
+                        replies.write();
+                        if replies.pending.borrow().is_empty() {
+                            replies.polled.set(false);
+                            Ok(PostAction::Remove)
+                        } else {
+                            Ok(PostAction::Continue)
+                        }
+                    },
+                )
+                .map_err(|error| io::Error::other(error.error))
+        });
+        match polled {
+            Ok(_) => self.polled.set(true),
+            Err(error) => {
+                eprintln!("rngtk-driver: replies could not wait to be written: {error}");
+                pending.clear();
+            }
+        }
     }
 }
 
-/// Reads the requests a connection to the socket sends, a line each, and
-/// writes their replies to it, until it closes.
-fn accept(
-    handle: &LoopHandle<'static, Driver>,
-    stream: UnixStream,
-    last_request: &Rc<Cell<Instant>>,
-) {
-    let readable = match stream.try_clone() {
-        Ok(readable) => readable,
-        Err(error) => {
-            eprintln!("rngtk-driver: a connection could not be read: {error}");
-            return;
-        }
-    };
-    let sink: ReplySink = Rc::new(move |reply: &Reply| write_line(&mut &stream, reply));
-    let last_request = last_request.clone();
-    let mut pending = Vec::new();
-    let inserted = handle.insert_source(
-        Generic::new(readable, Interest::READ, Mode::Level),
-        move |_, readable, driver| {
-            // Readable: what came, or nothing once it has closed.
-            let mut buffer = [0_u8; 8192];
-            let mut reader: &UnixStream = readable;
-            let count = reader.read(&mut buffer).unwrap_or(0);
-            if count == 0 {
-                return Ok(PostAction::Remove);
-            }
-            pending.extend_from_slice(&buffer[..count]);
-            while let Some(end) = pending.iter().position(|&byte| byte == b'\n') {
-                let line: Vec<u8> = pending.drain(..=end).collect();
-                let line = String::from_utf8_lossy(&line);
-                if !line.trim().is_empty() {
-                    last_request.set(Instant::now());
-                    answer(driver, &line, &sink);
-                }
-            }
-            Ok(PostAction::Continue)
-        },
-    );
-    if let Err(error) = inserted {
-        eprintln!(
-            "rngtk-driver: a connection could not be read: {}",
-            error.error
-        );
+/// Standard output, which never blocks while the driver serves on it, and
+/// blocks again as it did once it is dropped, as other programs share it.
+struct NonBlocking {
+    fd: OwnedFd,
+    flags: OFlags,
+}
+
+impl NonBlocking {
+    fn new(fd: OwnedFd) -> io::Result<Self> {
+        let flags = fcntl_getfl(&fd)?;
+        fcntl_setfl(&fd, flags | OFlags::NONBLOCK)?;
+        Ok(Self { fd, flags })
+    }
+}
+
+impl Drop for NonBlocking {
+    fn drop(&mut self) {
+        let _ = fcntl_setfl(&self.fd, self.flags);
     }
 }
 
@@ -176,37 +291,5 @@ struct RemoveOnDrop(PathBuf);
 impl Drop for RemoveOnDrop {
     fn drop(&mut self) {
         let _ = std::fs::remove_file(&self.0);
-    }
-}
-
-/// Standard input's lines, read on a thread of its own. The channel closes
-/// once the input ends.
-fn read_lines() -> Channel<String> {
-    let (sender, channel) = channel::channel();
-    thread::spawn(move || {
-        for line in io::stdin().lock().lines() {
-            let Ok(line) = line else { break };
-            if line.trim().is_empty() {
-                continue;
-            }
-            if sender.send(line).is_err() {
-                break;
-            }
-        }
-    });
-    channel
-}
-
-/// Writes a reply as a line. A reader that has gone is no
-/// error: its replies go nowhere.
-fn write_line(out: &mut impl Write, line: &impl serde::Serialize) {
-    let written = serde_json::to_writer(&mut *out, line)
-        .map_err(io::Error::from)
-        .and_then(|()| out.write_all(b"\n"))
-        .and_then(|()| out.flush());
-    if let Err(error) = written
-        && error.kind() != io::ErrorKind::BrokenPipe
-    {
-        eprintln!("rngtk-driver: a line could not be written: {error}");
     }
 }
