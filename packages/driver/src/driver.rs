@@ -88,7 +88,7 @@ enum Ordered {
     Tree(TreeParams, Responder<Tree>),
     Windows(SettleParams, Responder<Windows>),
     Desktop(SettleParams, Responder<protocol::Desktop>),
-    Cursor(Responder<Cursor>),
+    Cursor(SettleParams, Responder<Cursor>),
     Close(CloseParams, Responder<Exited>),
 }
 
@@ -214,11 +214,15 @@ impl Driver {
                 Ordered::Tree(params, reply) => {
                     self.tree_now(params, settled.expect("a tree settles first"), reply);
                 }
-                Ordered::Windows(_, reply) => self.windows_now(reply),
+                Ordered::Windows(_, reply) => {
+                    self.windows_now(settled.expect("a read settles first"), reply);
+                }
                 Ordered::Desktop(_, reply) => {
                     self.desktop_now(settled.expect("a read settles first"), reply);
                 }
-                Ordered::Cursor(reply) => self.cursor_now(reply),
+                Ordered::Cursor(_, reply) => {
+                    self.cursor_now(settled.expect("a read settles first"), reply);
+                }
                 Ordered::Close(params, reply) => self.close_now(&params, reply),
             }
         }
@@ -526,7 +530,7 @@ impl Driver {
         self.run_queue();
     }
 
-    fn windows_now(&self, reply: Responder<Windows>) {
+    fn windows_now(&self, settle: Settlement, reply: Responder<Windows>) {
         let Some(launch) = &self.launch else {
             reply.fail(ErrorCode::NotRunning, "no app runs");
             return;
@@ -537,7 +541,7 @@ impl Driver {
             .into_iter()
             .filter_map(|window| window_info(compositor, window))
             .collect();
-        reply.ok(&Windows { windows });
+        reply.ok(&Windows { windows, settle });
     }
 
     /// Asks the portal for what the app shows, which `on_portal_answer`
@@ -604,12 +608,13 @@ impl Driver {
         self.run_queue();
     }
 
-    fn cursor_now(&self, reply: Responder<Cursor>) {
+    fn cursor_now(&self, settle: Settlement, reply: Responder<Cursor>) {
         reply.ok(&Cursor {
             name: self
                 .launch
                 .as_ref()
                 .and_then(|launch| launch.compositor.cursor_name()),
+            settle,
         });
     }
 }
@@ -768,10 +773,7 @@ impl Ordered {
     /// Whether the request settles the app before it runs, as it looks at
     /// it.
     fn settles(&self) -> bool {
-        !matches!(
-            self,
-            Ordered::Act { .. } | Ordered::Cursor(_) | Ordered::Close(..)
-        )
+        !matches!(self, Ordered::Act { .. } | Ordered::Close(..))
     }
 
     /// How long the request may wait for the app to settle, if it says.
@@ -779,10 +781,11 @@ impl Ordered {
         match self {
             Ordered::Settle(params, _)
             | Ordered::Windows(params, _)
-            | Ordered::Desktop(params, _) => params.timeout_ms,
+            | Ordered::Desktop(params, _)
+            | Ordered::Cursor(params, _) => params.timeout_ms,
             Ordered::Screenshot(params, _) => params.timeout_ms,
             Ordered::Tree(params, _) => params.timeout_ms,
-            Ordered::Act { .. } | Ordered::Cursor(_) | Ordered::Close(..) => None,
+            Ordered::Act { .. } | Ordered::Close(..) => None,
         }
     }
 
@@ -794,7 +797,7 @@ impl Ordered {
             Ordered::Tree(_, reply) => reply.fail(code, message),
             Ordered::Windows(_, reply) => reply.fail(code, message),
             Ordered::Desktop(_, reply) => reply.fail(code, message),
-            Ordered::Cursor(reply) => reply.fail(code, message),
+            Ordered::Cursor(_, reply) => reply.fail(code, message),
             Ordered::Close(_, reply) => reply.fail(code, message),
         }
     }
@@ -820,7 +823,7 @@ impl Driver {
             Call::Desktop(params) => {
                 self.enqueue(Ordered::Desktop(params, Responder::new(id, sink)));
             }
-            Call::Cursor(_) => self.enqueue(Ordered::Cursor(Responder::new(id, sink))),
+            Call::Cursor(params) => self.enqueue(Ordered::Cursor(params, Responder::new(id, sink))),
             Call::Close(params) => self.enqueue(Ordered::Close(params, Responder::new(id, sink))),
             Call::Logs(params) => self.logs(&params, Responder::new(id, sink)),
             Call::WaitLog(params) => self.wait_log(params, Responder::new(id, sink)),

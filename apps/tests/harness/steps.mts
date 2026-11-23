@@ -80,8 +80,8 @@ export async function runSteps(
         timeoutMs: UNTIL_TIMEOUT_MS,
       }));
     } else if (kind === 'cursor') {
-      errors.push(...(await driver.request('settle', {})).errors);
-      const {name} = await driver.request('cursor', {});
+      const {name, settle} = await driver.request('cursor', {});
+      errors.push(...settle.errors);
       if (name !== argument) {
         throw new Error(
           `the cursor under the pointer is ${name == null ? "over none of the app's surfaces" : `"${name}"`}, not "${argument}"`,

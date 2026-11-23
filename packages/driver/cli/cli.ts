@@ -320,7 +320,8 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
     .description("Prints the app's windows: their ids, titles, places and sizes")
     .action(() =>
       use(async connection => {
-        const {windows} = await connection.request('windows', {});
+        const {windows, settle} = await connection.request('windows', {});
+        reportErrors(settle);
         print(
           windows
             .map(

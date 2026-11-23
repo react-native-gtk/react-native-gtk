@@ -13,7 +13,7 @@ export type CloseParams = { timeoutMs?: number, logout?: boolean, };
 
 export type ColorScheme = "light" | "dark";
 
-export type Cursor = { name: string | null, };
+export type Cursor = { name: string | null, settle: Settlement, };
 
 export type Desktop = { notifications: Array<NotificationInfo>, fileChooser: FileChooserInfo | null, settle: Settlement, };
 
@@ -102,7 +102,7 @@ export type RelationTarget = { ref: NodeRef, name?: string, };
 
 export type Reply = { id: number | null, } & ({ "result": unknown } | { "error": Error });
 
-export type Request = { id: number, } & ({ "method": "hello", "params": Empty } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": Empty } | { "method": "windows", "params": SettleParams } | { "method": "desktop", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "waitLog", "params": WaitLogParams } | { "method": "shutdown", "params": Empty });
+export type Request = { id: number, } & ({ "method": "hello", "params": Empty } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": SettleParams } | { "method": "windows", "params": SettleParams } | { "method": "desktop", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "waitLog", "params": WaitLogParams } | { "method": "shutdown", "params": Empty });
 
 export type Screenshot = { png: string, width: number, height: number, settle: Settlement, };
 
@@ -140,7 +140,7 @@ export type WindowInfo = { id: WindowId, title: string | null, appId: string | n
 
 export type WindowMode = "fullscreen" | "windowed";
 
-export type Windows = { windows: Array<WindowInfo>, };
+export type Windows = { windows: Array<WindowInfo>, settle: Settlement, };
 
 /** Each method's parameters and result. */
 export type Methods = {
@@ -150,7 +150,7 @@ export type Methods = {
   settle: {params: SettleParams; result: Settlement};
   screenshot: {params: ScreenshotParams; result: Screenshot};
   tree: {params: TreeParams; result: Tree};
-  cursor: {params: Empty; result: Cursor};
+  cursor: {params: SettleParams; result: Cursor};
   windows: {params: SettleParams; result: Windows};
   desktop: {params: SettleParams; result: Desktop};
   close: {params: CloseParams; result: Exited};

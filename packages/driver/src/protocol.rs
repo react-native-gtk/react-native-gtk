@@ -382,11 +382,13 @@ pub struct WindowGeometry {
     pub height: i32,
 }
 
-/// The app's windows that show, in the order they first showed.
+/// The app's windows that show, in the order they first showed, and whether
+/// the app had settled when they were read.
 #[derive(Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Windows {
     pub windows: Vec<WindowInfo>,
+    pub settle: Settlement,
 }
 
 /// A window of the app: its id, its title and app id as it set them, the
@@ -551,11 +553,13 @@ pub enum MouseButton {
 
 /// The cursor the app shows under the pointer: a CSS cursor name, `none`
 /// for a hidden one, or `custom` for one it draws, or null when the pointer
-/// is over none of its surfaces.
+/// is over none of its surfaces; and whether the app had settled when it was
+/// read.
 #[derive(Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Cursor {
     pub name: Option<String>,
+    pub settle: Settlement,
 }
 
 /// What the app shows on the desktop, through its portal: its
@@ -836,15 +840,15 @@ methods! {
     /// Waits until the app has settled, or until its time is up, and says
     /// whether it has.
     "settle" settle => Settle(SettleParams) -> Settlement;
-    /// Waits until the app has settled, as `settle`, then saves a
+    /// Waits until the app has settled, as `settle`, then takes a
     /// screenshot.
     "screenshot" screenshot => Screenshot(ScreenshotParams) -> Screenshot;
     /// Waits until the app has settled, as `settle`, then reads its
     /// accessibility tree, as assistive technologies read it, with what it
     /// announced since it started.
     "tree" tree => Tree(TreeParams) -> Tree;
-    /// The cursor the app shows under the pointer.
-    "cursor" cursor => Cursor(Empty) -> Cursor;
+    /// The cursor the app shows under the pointer, once it has settled.
+    "cursor" cursor => Cursor(SettleParams) -> Cursor;
     /// The app's windows that show, once it has settled.
     "windows" windows => Windows(SettleParams) -> Windows;
     /// What the app shows on the desktop, once it has settled, through the
