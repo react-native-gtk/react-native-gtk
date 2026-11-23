@@ -19,7 +19,7 @@ export default function Entries() {
       <Entry
         value={text}
         onChangeText={setText}
-        onSubmitEditing={() => setSubmitted(text)}
+        onSubmitEditing={event => setSubmitted(event.nativeEvent.text)}
         placeholder="Type here"
         accessibilityLabel="Name"
         style={styles.entry}
