@@ -6,7 +6,7 @@
 //! (session.rs), the Settings portal, with GNOME's settings (settings.rs,
 //! schemas.rs), and what else GTK asks of every portal (desktop.rs). What
 //! the driver asks of it, to read what the app shows or to answer it, comes
-//! back to the event loop as events.
+//! back to the driver's request that asked, on a channel of its own.
 //!
 //! The interfaces handle calls one at a time, in the order they come, so a
 //! read is exact: it pings the app's connections, whose answers come after
@@ -21,12 +21,12 @@ mod session;
 mod settings;
 
 use std::collections::HashMap;
-use std::sync::mpsc;
+use std::sync::{Arc, OnceLock, mpsc};
 use std::thread;
 use std::time::Duration;
 
-use calloop::channel::Sender;
 use futures_channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
+use futures_channel::oneshot;
 use futures_util::StreamExt;
 use zbus::wire::Variant;
 use zbus::{Connection, OwnedVariant, interface};
@@ -65,51 +65,64 @@ pub struct Shown {
     pub file_chooser: Option<FileChooserInfo>,
 }
 
-/// What the portal's thread has to say.
-pub enum Event {
-    /// The portal has gone.
-    Failed(String),
-    /// What the app shows, as asked for.
-    Shown(Shown),
-    /// What an action asked done, once the app has the answer, or why it
-    /// couldn't be.
-    Done(Result<(), String>),
-}
+/// The answer to what the driver asked the portal: what was asked for, or
+/// why it couldn't be, the portal's failure included. Canceled, the portal
+/// has gone, and `Portal::failure` says why.
+pub type Answer<T> = oneshot::Receiver<Result<T, String>>;
+
+/// How a request answers.
+type Reply<T> = oneshot::Sender<Result<T, String>>;
 
 enum Request {
     /// Reads what the app process `pid` started shows.
-    Read { pid: u32 },
+    Read { pid: u32, reply: Reply<Shown> },
     /// Presses a notification, or its button.
-    Press { id: String, button: Option<String> },
+    Press {
+        id: String,
+        button: Option<String>,
+        reply: Reply<()>,
+    },
     /// Answers the file dialog the app process `pid` started opened last,
     /// with the files at `uris`, or cancels it without.
-    Answer { pid: u32, uris: Option<Vec<String>> },
+    Answer {
+        pid: u32,
+        uris: Option<Vec<String>>,
+        reply: Reply<()>,
+    },
     /// Ends the session, as at logout, waiting `timeout` at most for the app
     /// to let it end.
     EndSession { timeout: Duration },
     /// Changes the desktop's settings, for what the app process `pid`
     /// started.
-    ChangeSettings { pid: u32, settings: Settings },
+    ChangeSettings {
+        pid: u32,
+        settings: Settings,
+        reply: Reply<()>,
+    },
 }
 
 /// The portal on a launch's session bus, and the thread that answers it.
 /// Dropped, it stops the thread.
 pub struct Portal {
     requests: UnboundedSender<Request>,
+    /// Why the portal has gone, once it has, said before it goes.
+    failure: Arc<OnceLock<String>>,
 }
 
 impl Portal {
     /// Answers the portal on the bus at `address`, with GNOME's settings
-    /// and `settings` over them, on a thread that sends what it has to say
-    /// to `events`, and returns once it owns the portal's name.
+    /// and `settings` over them, on a thread of its own, and returns once it
+    /// owns the portal's name.
     ///
     /// # Errors
     ///
     /// If the thread can't start, or connect to the bus.
-    pub fn start(address: &str, settings: Settings, events: Sender<Event>) -> Result<Self, String> {
-        let (requests, requested) = unbounded();
+    pub fn start(address: &str, settings: Settings) -> Result<Self, String> {
+        let (requests, mut requested) = unbounded();
         let (connected, has_connected) = mpsc::sync_channel(1);
         let address = address.to_owned();
+        let failure = Arc::new(OnceLock::new());
+        let failed = Arc::clone(&failure);
         thread::Builder::new()
             .name("portal".to_owned())
             .spawn(move || {
@@ -123,9 +136,11 @@ impl Portal {
                     match connect(&address, &state).await {
                         Ok(connection) => {
                             let _ = connected.send(Ok(()));
-                            if let Err(error) = serve(&connection, &state, requested, &events).await
+                            if let Err(error) =
+                                serve(&connection, &state, &mut requested, &failed).await
                             {
-                                let _ = events.send(Event::Failed(error));
+                                // Said before the requests waiting go.
+                                let _ = failed.set(error);
                             }
                         }
                         Err(error) => {
@@ -138,31 +153,29 @@ impl Portal {
         has_connected
             .recv()
             .map_err(|_| "the portal's thread has ended".to_owned())??;
-        Ok(Self { requests })
+        Ok(Self { requests, failure })
     }
 
-    /// Asks for what the app process `pid` started shows, once the portal
-    /// has handled what it sent before, which comes as `Event::Shown`.
-    /// Returns false if the thread has ended.
-    pub fn read(&self, pid: u32) -> bool {
-        self.requests.unbounded_send(Request::Read { pid }).is_ok()
+    /// Why the portal has gone, if it said.
+    pub fn failure(&self) -> Option<String> {
+        self.failure.get().cloned()
     }
 
-    /// Presses the notification `id`, or its button labeled `button`, which
-    /// comes as `Event::Done`. Returns false if the thread has ended.
-    pub fn press(&self, id: String, button: Option<String>) -> bool {
-        self.requests
-            .unbounded_send(Request::Press { id, button })
-            .is_ok()
+    /// What the app process `pid` started shows, once the portal has handled
+    /// what it sent before.
+    pub fn read(&self, pid: u32) -> Answer<Shown> {
+        self.ask(|reply| Request::Read { pid, reply })
+    }
+
+    /// Presses the notification `id`, or its button labeled `button`.
+    pub fn press(&self, id: String, button: Option<String>) -> Answer<()> {
+        self.ask(|reply| Request::Press { id, button, reply })
     }
 
     /// Answers the file dialog the app process `pid` started opened last,
-    /// once it has one, with the files at `uris`, or cancels it without,
-    /// which comes as `Event::Done`. Returns false if the thread has ended.
-    pub fn answer_file_chooser(&self, pid: u32, uris: Option<Vec<String>>) -> bool {
-        self.requests
-            .unbounded_send(Request::Answer { pid, uris })
-            .is_ok()
+    /// once it has one, with the files at `uris`, or cancels it without.
+    pub fn answer_file_chooser(&self, pid: u32, uris: Option<Vec<String>>) -> Answer<()> {
+        self.ask(|reply| Request::Answer { pid, uris, reply })
     }
 
     /// Ends the session, as at logout, which GTK quits the app at, once it
@@ -175,12 +188,21 @@ impl Portal {
     }
 
     /// Changes the settings `settings` gives, as a person does in GNOME's
-    /// Settings, which comes as `Event::Done` once the app process `pid`
-    /// started has them. Returns false if the thread has ended.
-    pub fn change_settings(&self, pid: u32, settings: Settings) -> bool {
-        self.requests
-            .unbounded_send(Request::ChangeSettings { pid, settings })
-            .is_ok()
+    /// Settings, answered once the app process `pid` started has them.
+    pub fn change_settings(&self, pid: u32, settings: Settings) -> Answer<()> {
+        self.ask(|reply| Request::ChangeSettings {
+            pid,
+            settings,
+            reply,
+        })
+    }
+
+    /// Sends the thread `request`, with how it answers. If the thread has
+    /// ended, the request goes, and the answer is canceled.
+    fn ask<T>(&self, request: impl FnOnce(Reply<T>) -> Request) -> Answer<T> {
+        let (reply, answer) = oneshot::channel();
+        let _ = self.requests.unbounded_send(request(reply));
+        answer
     }
 }
 
@@ -230,7 +252,7 @@ async fn connect(address: &str, state: &State) -> Result<Connection, String> {
         .name("org.freedesktop.portal.Desktop")
         .build()
         .await
-        .map_err(|error| format!("the desktop's portal failed: {error}"))
+        .map_err(|error| failed(&error))
 }
 
 /// What the portal calls itself, so that what came before the call is
@@ -243,63 +265,97 @@ impl Barrier {
     fn pass(&self) {}
 }
 
-/// Answers the driver's requests, one at a time, until the launch ends.
+/// Answers the driver's requests, one at a time, until the launch ends,
+/// or the portal fails, which it says, to `failure` and to the request it
+/// failed for, before it ends.
 async fn serve(
     connection: &Connection,
     state: &State,
-    mut requests: UnboundedReceiver<Request>,
-    events: &Sender<Event>,
+    requests: &mut UnboundedReceiver<Request>,
+    failure: &OnceLock<String>,
 ) -> Result<(), String> {
-    let failed = |error: zbus::Error| format!("the desktop's portal failed: {error}");
     while let Some(request) = requests.next().await {
-        let event = match request {
-            Request::Read { pid } => {
-                handle_pending(connection, pid).await.map_err(failed)?;
-                Event::Shown(Shown {
-                    notifications: state.list.infos(),
-                    file_chooser: state
-                        .dialogs
-                        .lock()
-                        .open
-                        .last()
-                        .map(|open| open.info.clone()),
-                })
+        match request {
+            Request::Read { pid, reply } => {
+                let shown = async {
+                    handle_pending(connection, pid).await?;
+                    Ok(Ok(Shown {
+                        notifications: state.list.infos(),
+                        file_chooser: state
+                            .dialogs
+                            .lock()
+                            .open
+                            .last()
+                            .map(|open| open.info.clone()),
+                    }))
+                };
+                respond(reply, shown.await, failure)?;
             }
-            Request::Press { id, button } => {
-                Event::Done(press(connection, &state.list, &id, button).await)
+            Request::Press { id, button, reply } => {
+                let _ = reply.send(press(connection, &state.list, &id, button).await);
             }
             Request::EndSession { timeout } => {
                 session::end(connection, &state.session, timeout)
                     .await
-                    .map_err(failed)?;
-                continue;
+                    .map_err(|error| failed(&error))?;
             }
-            Request::ChangeSettings { pid, settings } => {
-                settings::change(connection, &state.settings, &settings)
-                    .await
-                    .map_err(failed)?;
-                // The app has the changes once its connections answer after
-                // them.
-                handle_pending(connection, pid).await.map_err(failed)?;
-                Event::Done(Ok(()))
+            Request::ChangeSettings {
+                pid,
+                settings,
+                reply,
+            } => {
+                let changed = async {
+                    settings::change(connection, &state.settings, &settings).await?;
+                    // The app has the changes once its connections answer
+                    // after them.
+                    handle_pending(connection, pid).await?;
+                    Ok(Ok(()))
+                };
+                respond(reply, changed.await, failure)?;
             }
-            Request::Answer { pid, uris } => {
-                handle_pending(connection, pid).await.map_err(failed)?;
-                Event::Done(if state.dialogs.wait_open(DIALOG_TIMEOUT).await {
-                    file_chooser::answer(connection, &state.dialogs, uris).await
-                } else {
-                    Err(format!(
-                        "the app opened no file dialog in {} seconds",
-                        DIALOG_TIMEOUT.as_secs()
-                    ))
-                })
+            Request::Answer { pid, uris, reply } => {
+                let answered = async {
+                    handle_pending(connection, pid).await?;
+                    Ok(if state.dialogs.wait_open(DIALOG_TIMEOUT).await {
+                        file_chooser::answer(connection, &state.dialogs, uris).await
+                    } else {
+                        Err(format!(
+                            "the app opened no file dialog in {} seconds",
+                            DIALOG_TIMEOUT.as_secs()
+                        ))
+                    })
+                };
+                respond(reply, answered.await, failure)?;
             }
-        };
-        if events.send(event).is_err() {
-            return Ok(());
         }
     }
     Ok(())
+}
+
+/// Why the portal failed.
+fn failed(error: &zbus::Error) -> String {
+    format!("the desktop's portal failed: {error}")
+}
+
+/// Answers `reply` with what was asked, or why it couldn't be; or, if the
+/// portal failed, says why, to `failure` and to `reply`, and ends it.
+fn respond<T>(
+    reply: Reply<T>,
+    answer: zbus::Result<Result<T, String>>,
+    failure: &OnceLock<String>,
+) -> Result<(), String> {
+    match answer {
+        Ok(answer) => {
+            let _ = reply.send(answer);
+            Ok(())
+        }
+        Err(error) => {
+            let why = failed(&error);
+            let _ = failure.set(why.clone());
+            let _ = reply.send(Err(why.clone()));
+            Err(why)
+        }
+    }
 }
 
 /// Returns once the portal has handled what the app process `pid` started
@@ -457,7 +513,6 @@ fn application_path(app_id: &str) -> String {
 mod tests {
     use std::sync::Mutex;
 
-    use calloop::channel::{Channel, channel};
     use zbus::wire::Variant;
 
     use super::*;
@@ -496,7 +551,6 @@ mod tests {
         bus: Bus,
         dir: std::path::PathBuf,
         portal: Portal,
-        events: Channel<Event>,
         app: Connection,
         activated: Activated,
     }
@@ -513,8 +567,7 @@ mod tests {
                 std::env::temp_dir().join(format!("rngtk-portal-{name}-{}", std::process::id()));
             std::fs::create_dir_all(&dir).unwrap();
             let bus = Bus::session(&dir, true).unwrap();
-            let (sender, events) = channel();
-            let portal = Portal::start(bus.address(), Settings::default(), sender).unwrap();
+            let portal = Portal::start(bus.address(), Settings::default()).unwrap();
             let activated = std::sync::Arc::default();
             let app = zbus::block_on(
                 zbus::connection::Builder::address(bus.address())
@@ -532,7 +585,6 @@ mod tests {
                 bus,
                 dir,
                 portal,
-                events,
                 app,
                 activated,
             }
@@ -555,22 +607,17 @@ mod tests {
         }
 
         fn shown(&self) -> Shown {
-            assert!(self.portal.read(std::process::id()));
-            match self.events.recv().unwrap() {
-                Event::Shown(shown) => shown,
-                _ => panic!("the portal answered something else"),
-            }
+            zbus::block_on(self.portal.read(std::process::id()))
+                .unwrap()
+                .unwrap()
         }
 
         fn press(&self, id: &str, button: Option<&str>) -> Result<(), String> {
-            assert!(
+            zbus::block_on(
                 self.portal
-                    .press(id.to_owned(), button.map(ToOwned::to_owned))
-            );
-            match self.events.recv().unwrap() {
-                Event::Done(pressed) => pressed,
-                _ => panic!("the portal answered something else"),
-            }
+                    .press(id.to_owned(), button.map(ToOwned::to_owned)),
+            )
+            .unwrap()
         }
     }
 
@@ -596,11 +643,7 @@ mod tests {
         }
 
         fn answer(&self, uris: Option<Vec<String>>) -> Result<(), String> {
-            assert!(self.portal.answer_file_chooser(std::process::id(), uris));
-            match self.events.recv().unwrap() {
-                Event::Done(answered) => answered,
-                _ => panic!("the portal answered something else"),
-            }
+            zbus::block_on(self.portal.answer_file_chooser(std::process::id(), uris)).unwrap()
         }
     }
 
@@ -827,11 +870,10 @@ mod tests {
             color_scheme: Some(crate::protocol::ColorScheme::Dark),
             ..Settings::default()
         };
-        assert!(desktop.portal.change_settings(std::process::id(), dark));
-        assert!(matches!(
-            desktop.events.recv().unwrap(),
-            Event::Done(Ok(()))
-        ));
+        assert_eq!(
+            zbus::block_on(desktop.portal.change_settings(std::process::id(), dark)),
+            Ok(Ok(()))
+        );
         let mut changed = Vec::new();
         for _ in 0..2 {
             let signal = zbus::block_on(signals.next()).unwrap().unwrap();

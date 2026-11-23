@@ -1,41 +1,54 @@
-//! The driver: what answers the protocol's requests (protocol.rs), on the
-//! event loop, with the launch, if any (launch.rs).
+//! The driver: what answers the protocol's requests (protocol.rs), each as a
+//! task on the event loop's executor, with the launch, if any (launch.rs).
 //!
 //! The requests about what the app shows and what is done to it (`act`,
 //! `settle`, `screenshot`, `tree`, `windows`, `desktop`, `cursor`,
-//! `close`)
-//! run one after the other, in the order they came, as a person acts and
-//! then looks: an `act` that waits, for time, for a gesture's next point or
-//! for the keyboard's focus to move, holds back those after it. `hello`,
-//! `logs` and `shutdown` answer at once, and `waitLog` once the app logs
-//! what it waits for, while the others go on.
+//! `close`) run one after the other, in the order they came, as a person
+//! acts and then looks, on the launch that ran when they came, and fail once
+//! it has ended. `hello`, `logs` and `shutdown` answer at once, and `launch`
+//! and `waitLog` once what they wait for comes, while the others go on.
+//!
+//! The tasks share the driver's state with the event loop's sources, and
+//! borrow what they need between waits, never across one: a launch only
+//! through `with_launch`, whose borrow ends with its closure.
 
-use std::collections::VecDeque;
+use std::cell::{Cell, RefCell};
 use std::fmt::Write as _;
-use std::time::Duration;
+use std::future::Future;
+use std::io;
+use std::ops::Deref;
+use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 use base64::prelude::{BASE64_STANDARD, Engine as _};
-use calloop::timer::{TimeoutAction, Timer};
-use calloop::{LoopHandle, LoopSignal, RegistrationToken};
-
+use calloop::futures::Scheduler;
+use calloop::{EventLoop, LoopHandle, LoopSignal};
+use futures_channel::mpsc::{UnboundedSender, unbounded};
+use futures_channel::oneshot::Canceled;
+use futures_util::StreamExt;
+use futures_util::future::{LocalBoxFuture, select};
+use serde::Serialize;
 use smithay::desktop::Window;
 
-use crate::accessibility::text;
-use crate::accessibility::tree::{AccessibilityTree, Node};
-use crate::actions;
+use crate::accessibility::tree::AccessibilityTree;
+use crate::accessibility::{Accessibility, text};
+use crate::actions::{self, DesktopAction, Step, Timed};
 use crate::compositor::{self, Area, CaptureError, Compositor};
 use crate::desktop::Desktop;
-use crate::gestures::{self, Timed};
-use crate::launch::Launch;
+use crate::launch::{AppExit, Launch};
 use crate::log::Log;
+use crate::portal;
 use crate::protocol::{
-    self, ActParams, Action, Call, CloseParams, Cursor, Empty, ErrorCode, Exited, Hello,
+    self, ActParams, Call, CloseParams, Cursor, Empty, ErrorCode, Exited, Failure, Hello,
     LaunchParams, Launched, LogFound, LogText, LogsParams, ReplySink, Request, Responder,
     Screenshot, ScreenshotArea, ScreenshotParams, SettleParams, Settlement, Tree, TreeFormat,
-    TreeParams, WaitLogParams, WindowGeometry, WindowId, WindowInfo, Windows,
+    TreeParams, WaitLogParams, WindowGeometry, WindowInfo, Windows,
 };
-use crate::settle::Settling;
+use crate::settle::{Check, Settling};
+use crate::wait::{Changes, Sleep};
 
+/// How long the app's window may take to show, unless `launch` says.
+const LAUNCH_TIMEOUT: Duration = Duration::from_secs(20);
 /// How long `focusMoved` waits for the keyboard's focus to move.
 const FOCUS_MOVE_TIMEOUT: Duration = Duration::from_secs(20);
 /// How long `close` waits for the app to exit, unless it says.
@@ -43,630 +56,577 @@ const CLOSE_TIMEOUT: Duration = Duration::from_secs(10);
 /// How long `waitLog` waits, unless it says.
 const WAIT_LOG_TIMEOUT: Duration = Duration::from_secs(30);
 
-/// The driver, which answers the requests.
-pub struct Driver {
-    pub(crate) signal: LoopSignal,
-    pub(crate) handle: LoopHandle<'static, Driver>,
-    pub(crate) desktop: Desktop,
-    pub(crate) launch: Option<Launch>,
+/// The driver, which answers the requests: its state, shared.
+#[derive(Clone)]
+pub struct Driver(Rc<State>);
+
+pub struct State {
+    pub signal: LoopSignal,
+    pub handle: LoopHandle<'static, Driver>,
+    scheduler: Scheduler<()>,
+    /// The requests that run in order, to the task that runs them.
+    ordered: UnboundedSender<LocalBoxFuture<'static, ()>>,
+    pub desktop: Desktop,
+    pub launch: RefCell<Option<Launch>>,
     /// The last launch's app's log, which outlives its launch.
-    pub(crate) log: Log,
-    /// The `waitLog`s waiting, each with the timer that ends it, by id.
-    log_waits: Vec<LogWait>,
-    next_log_wait: u64,
-    /// How many launches there were, which names their sockets.
-    pub(crate) launches: u32,
-    /// The requests that run in order, the first running.
-    queue: VecDeque<Ordered>,
-    /// What the first request waits for, if anything.
-    waiting: Option<Waiting>,
-    /// The settling the first request waits for, while it lasts.
-    pub(crate) settling: Option<Settling>,
-    /// How the last settling ended, for the first request, which settles
-    /// before it runs.
-    settled: Option<Settlement>,
+    pub log: RefCell<Log>,
+    /// How many launches there were: the last one's number.
+    pub launches: Cell<u32>,
+    /// How the last launch's app exited, once it has.
+    pub exit: RefCell<Option<AppExit>>,
+    /// What wakes the requests that wait.
+    pub changes: Changes,
 }
 
-/// A `waitLog` waiting for its text.
-struct LogWait {
-    id: u64,
-    text: String,
-    from: u64,
-    reply: Responder<LogFound>,
-    timer: RegistrationToken,
-}
+impl Deref for Driver {
+    type Target = State;
 
-/// A request that runs in order.
-enum Ordered {
-    Act {
-        steps: VecDeque<Step>,
-        window: Option<WindowId>,
-        reply: Responder<Empty>,
-    },
-    Settle(SettleParams, Responder<Settlement>),
-    Screenshot(ScreenshotParams, Responder<Screenshot>),
-    Tree(TreeParams, Responder<Tree>),
-    Windows(SettleParams, Responder<Windows>),
-    Desktop(SettleParams, Responder<protocol::Desktop>),
-    Cursor(SettleParams, Responder<Cursor>),
-    Close(CloseParams, Responder<Exited>),
-}
-
-/// What an `act` has left to do.
-enum Step {
-    /// An action as `act` gave it, done once it is reached.
-    Action(Action),
-    /// An action a gesture is made of, done at its time on the monotonic
-    /// clock.
-    At(Duration, Action),
-}
-
-/// What the first request waits for, with the timer that ends the wait.
-enum Waiting {
-    Time(RegistrationToken),
-    FocusMove(RegistrationToken),
-    Exit(RegistrationToken),
-    /// The app to settle (settle.rs).
-    Settle,
-    /// The accessibility thread to read the tree, for `tree`, which the app
-    /// had settled for.
-    Tree {
-        params: TreeParams,
-        settle: Settlement,
-        reply: Responder<Tree>,
-    },
-    /// The portal to read what the app shows on the desktop, for `desktop`,
-    /// which the app had settled for.
-    Desktop(Settlement, Responder<protocol::Desktop>),
-    /// The portal to press a notification or answer a file dialog, for the
-    /// `act` first, once the app has the answer.
-    Portal,
-}
-
-/// What the portal answered with: what the app shows, or that it did what
-/// an action asked.
-pub enum PortalAnswer {
-    Shown(crate::portal::Shown),
-    Done,
+    fn deref(&self) -> &State {
+        &self.0
+    }
 }
 
 impl Driver {
-    pub fn new(signal: LoopSignal, handle: LoopHandle<'static, Driver>, desktop: Desktop) -> Self {
-        Self {
-            signal,
-            handle,
-            desktop,
-            launch: None,
-            log: Log::default(),
-            log_waits: Vec::new(),
-            next_log_wait: 0,
-            launches: 0,
-            queue: VecDeque::new(),
-            waiting: None,
-            settling: None,
-            settled: None,
-        }
-    }
-
-    /// Goes on with the request that waited for the app to settle.
-    pub(crate) fn on_settled(&mut self, settled: Settlement) {
-        self.settled = Some(settled);
-        self.waiting = None;
-        self.run_queue();
-    }
-
-    /// Queues a request that runs in order, if an app runs, and runs what can.
-    fn enqueue(&mut self, request: Ordered) {
-        if self.launch.is_none() {
-            request.fail(ErrorCode::NotRunning, "no app runs");
-            return;
-        }
-        self.queue.push_back(request);
-        self.run_queue();
-    }
-
-    /// Runs the queued requests, until one waits.
-    fn run_queue(&mut self) {
-        while self.waiting.is_none() {
-            let Some(request) = self.queue.pop_front() else {
-                return;
-            };
-            // A request that looks at the app settles it first.
-            if request.settles() && self.settled.is_none() {
-                self.settled = self.start_settle(request.settle_timeout_ms());
-                if self.settled.is_none() {
-                    self.queue.push_front(request);
-                    self.waiting = Some(Waiting::Settle);
-                    return;
+    /// The driver on `event_loop`, with its executor, which runs the
+    /// requests, on it.
+    ///
+    /// # Errors
+    ///
+    /// If the executor can't be made.
+    pub fn new(event_loop: &EventLoop<'static, Driver>, desktop: Desktop) -> io::Result<Self> {
+        let (executor, scheduler) = calloop::futures::executor().map_err(io::Error::other)?;
+        event_loop
+            .handle()
+            .insert_source(executor, |(), (), _| {})
+            .map_err(|error| io::Error::other(error.error))?;
+        let (ordered, mut requests) = unbounded::<LocalBoxFuture<'static, ()>>();
+        scheduler
+            .schedule(async move {
+                while let Some(request) = requests.next().await {
+                    request.await;
                 }
-            }
-            // With what the app logged as errors until now.
-            let settled = self.settled.take().map(|mut settled| {
-                settled.errors = self.log.take_errors(false);
-                settled
-            });
-            match request {
-                Ordered::Act {
-                    mut steps,
-                    window,
-                    reply,
-                } => match self.run_actions(&mut steps, window) {
-                    Ok(true) => reply.ok(&Empty {}),
-                    // It waits: it stays first.
-                    Ok(false) => self.queue.push_front(Ordered::Act {
-                        steps,
-                        window,
-                        reply,
-                    }),
-                    Err((code, message)) => {
-                        self.release_all();
-                        reply.fail(code, message);
-                    }
-                },
-                Ordered::Settle(_, reply) => {
-                    reply.ok(&settled.expect("a settle request settles first"));
-                }
-                Ordered::Screenshot(params, reply) => self.screenshot_now(
-                    &params,
-                    settled.expect("a screenshot settles first"),
-                    reply,
-                ),
-                Ordered::Tree(params, reply) => {
-                    self.tree_now(params, settled.expect("a tree settles first"), reply);
-                }
-                Ordered::Windows(_, reply) => {
-                    self.windows_now(settled.expect("a read settles first"), reply);
-                }
-                Ordered::Desktop(_, reply) => {
-                    self.desktop_now(settled.expect("a read settles first"), reply);
-                }
-                Ordered::Cursor(_, reply) => {
-                    self.cursor_now(settled.expect("a read settles first"), reply);
-                }
-                Ordered::Close(params, reply) => self.close_now(&params, reply),
-            }
-        }
-    }
-
-    /// Does `steps`, in order, until one waits. Returns whether all are done.
-    /// A gesture becomes its actions, each done once its time has come and
-    /// stamped with that time, not the time it is done at.
-    fn run_actions(
-        &mut self,
-        steps: &mut VecDeque<Step>,
-        window: Option<WindowId>,
-    ) -> Result<bool, actions::ActionError> {
-        while let Some(step) = steps.pop_front() {
-            let Some(launch) = &mut self.launch else {
-                return Err((ErrorCode::NotRunning, "the app has exited".to_owned()));
-            };
-            let now = launch.compositor.now();
-            match step {
-                Step::Action(Action::Wait { ms }) => {
-                    let duration = Duration::from_millis(u64::from(ms));
-                    self.wait_for(duration, Waiting::Time, Driver::run_queue)?;
-                    return Ok(false);
-                }
-                Step::Action(Action::FocusMoved) => {
-                    if take_focus_move(launch) {
-                        continue;
-                    }
-                    self.wait_for(FOCUS_MOVE_TIMEOUT, Waiting::FocusMove, |driver| {
-                        if let Some(Ordered::Act { reply, .. }) = driver.queue.pop_front() {
-                            driver.release_all();
-                            reply.fail(
-                                ErrorCode::Timeout,
-                                format!(
-                                    "the keyboard's focus did not move in {} seconds",
-                                    FOCUS_MOVE_TIMEOUT.as_secs()
-                                ),
-                            );
-                        }
-                        driver.run_queue();
-                    })?;
-                    return Ok(false);
-                }
-                Step::Action(
-                    action @ (Action::Notification { .. }
-                    | Action::ChooseFiles { .. }
-                    | Action::CancelFileChooser
-                    | Action::ChangeSettings { .. }),
-                ) => {
-                    ask_portal(launch, action)?;
-                    self.waiting = Some(Waiting::Portal);
-                    return Ok(false);
-                }
-                Step::Action(action) => {
-                    let finger = launch.compositor.free_finger();
-                    match gestures::expand(&action, finger)
-                        .map_err(|message| (ErrorCode::InvalidAction, message))?
-                    {
-                        Some(timed) => {
-                            for Timed { at, action } in timed.into_iter().rev() {
-                                steps.push_front(Step::At(now + at, action));
-                            }
-                        }
-                        None => actions::perform(launch, &action, window, now)?,
-                    }
-                }
-                Step::At(time, action) => {
-                    match time.checked_sub(now).filter(|wait| !wait.is_zero()) {
-                        Some(wait) => {
-                            steps.push_front(Step::At(time, action));
-                            self.wait_for(wait, Waiting::Time, Driver::run_queue)?;
-                            return Ok(false);
-                        }
-                        None => actions::perform(launch, &action, window, time)?,
-                    }
-                }
-            }
-        }
-        Ok(true)
-    }
-
-    /// Makes the first request wait `duration`, for what `waiting` says,
-    /// then calls `then`.
-    fn wait_for(
-        &mut self,
-        duration: Duration,
-        waiting: fn(RegistrationToken) -> Waiting,
-        then: fn(&mut Driver),
-    ) -> Result<(), actions::ActionError> {
-        let token = self
-            .handle
-            .insert_source(Timer::from_duration(duration), move |_, (), driver| {
-                driver.waiting = None;
-                then(driver);
-                TimeoutAction::Drop
             })
-            .map_err(|error| (ErrorCode::Internal, error.error.to_string()))?;
-        self.waiting = Some(waiting(token));
-        Ok(())
+            .map_err(io::Error::other)?;
+        Ok(Self(Rc::new(State {
+            signal: event_loop.get_signal(),
+            handle: event_loop.handle(),
+            scheduler,
+            ordered,
+            desktop,
+            launch: RefCell::new(None),
+            log: RefCell::new(Log::default()),
+            launches: Cell::new(0),
+            exit: RefCell::new(None),
+            changes: Changes::default(),
+        })))
     }
 
-    /// Releases what input left pressed.
-    fn release_all(&mut self) {
-        if let Some(launch) = &mut self.launch {
-            launch.compositor.release_all();
+    /// Answers a request, now or later, with replies to `sink`.
+    pub fn answer(&self, request: Request, sink: &ReplySink) {
+        let id = request.id;
+        match request.call {
+            Call::Hello(_) => Responder::new(id, sink.clone()).ok(&hello()),
+            Call::Launch(params) => {
+                self.spawn(
+                    id,
+                    sink,
+                    |driver| async move { driver.launch(params).await },
+                );
+            }
+            Call::Act(params) => self.order(id, sink, |driver, launch| async move {
+                driver.act(launch, params).await
+            }),
+            Call::Settle(params) => self.order(id, sink, |driver, launch| async move {
+                driver.settle(launch, params.timeout_ms).await
+            }),
+            Call::Screenshot(params) => self.order(id, sink, |driver, launch| async move {
+                driver.screenshot(launch, params).await
+            }),
+            Call::Tree(params) => self.order(id, sink, |driver, launch| async move {
+                driver.tree(launch, params).await
+            }),
+            Call::Windows(params) => self.order(id, sink, |driver, launch| async move {
+                driver.windows(launch, params).await
+            }),
+            Call::Desktop(params) => self.order(id, sink, |driver, launch| async move {
+                driver.desktop(launch, params).await
+            }),
+            Call::Cursor(params) => self.order(id, sink, |driver, launch| async move {
+                driver.cursor(launch, params).await
+            }),
+            Call::Close(params) => self.order(id, sink, |driver, launch| async move {
+                driver.close(launch, params).await
+            }),
+            Call::Logs(params) => Responder::new(id, sink.clone()).ok(&self.logs(&params)),
+            Call::WaitLog(params) => {
+                self.spawn(
+                    id,
+                    sink,
+                    |driver| async move { driver.wait_log(params).await },
+                );
+            }
+            Call::Shutdown(_) => {
+                self.end_launch();
+                Responder::new(id, sink.clone()).ok(&Empty {});
+                self.signal.stop();
+            }
         }
     }
 
-    /// Acts on what the compositor's clients changed: answers `launch` once
-    /// the app's window shows, goes on with an `act` that waited for the
-    /// keyboard's focus to move, and schedules the output's refresh once one
-    /// is due.
-    pub(crate) fn after_compositor_change(&mut self) {
-        let Some(launch) = &mut self.launch else {
+    /// Runs a request that waits, while the others go on, and replies with
+    /// what it comes to.
+    fn spawn<T, F>(&self, id: protocol::RequestId, sink: &ReplySink, run: impl FnOnce(Driver) -> F)
+    where
+        T: Serialize + 'static,
+        F: Future<Output = Result<T, Failure>> + 'static,
+    {
+        let reply = Responder::new(id, sink.clone());
+        let run = run(self.clone());
+        // If the executor has gone, the request goes with it, and its
+        // responder says so.
+        let _ = self
+            .scheduler
+            .schedule(async move { reply.reply(run.await) });
+    }
+
+    /// Runs a request on the launch that runs, once those that came before
+    /// it are done, and replies with what it comes to.
+    fn order<T, F>(
+        &self,
+        id: protocol::RequestId,
+        sink: &ReplySink,
+        run: impl FnOnce(Driver, u32) -> F,
+    ) where
+        T: Serialize + 'static,
+        F: Future<Output = Result<T, Failure>> + 'static,
+    {
+        let reply = Responder::new(id, sink.clone());
+        let Some(launch) = self.running() else {
+            reply.fail(ErrorCode::NotRunning, "no app runs");
             return;
         };
-        // An app that says when it is ready, once it has drawn its first
-        // views, as a development build does; any other, as its main window
-        // shows with the focus.
-        let ready = !launch.compositor.driven.is_bound() || launch.compositor.driven.ready;
-        if launch.pending.is_some() && ready && launch.compositor.focused_main_window().is_some() {
-            launch.focus_known = launch.compositor.keyboard_focus();
-            let pid = launch.app.pid();
-            if let Some(reply) = launch.pending.take() {
-                reply.ok(&Launched { pid });
-            }
-        }
-        if let Some(Waiting::FocusMove(token)) = self.waiting
-            && take_focus_move(launch)
-        {
-            self.handle.remove(token);
-            self.waiting = None;
-            self.run_queue();
-        }
-        if let Some(Waiting::Settle) = self.waiting {
-            self.recheck_settle();
-        }
-        self.schedule_refresh();
+        let run = run(self.clone(), launch);
+        // The task that runs them lasts as long as the driver; if it has
+        // gone, the request goes with it, and its responder says so.
+        let _ = self
+            .ordered
+            .unbounded_send(Box::pin(async move { reply.reply(run.await) }));
     }
 
-    /// Fails the requests waiting in order, as the app has gone.
-    pub(crate) fn cancel_queue(&mut self) {
-        match self.waiting.take() {
-            Some(Waiting::Time(token) | Waiting::FocusMove(token) | Waiting::Exit(token)) => {
-                self.handle.remove(token);
-            }
-            Some(Waiting::Tree { reply, .. }) => {
-                reply.fail(ErrorCode::NotRunning, "the app has exited");
-            }
-            Some(Waiting::Desktop(_, reply)) => {
-                reply.fail(ErrorCode::NotRunning, "the app has exited");
-            }
-            Some(Waiting::Settle | Waiting::Portal) | None => {}
+    /// The number of the launch that runs, if any.
+    fn running(&self) -> Option<u32> {
+        self.launch.borrow().as_ref().map(|launch| launch.number)
+    }
+
+    /// What `use_launch` makes of the launch `number`, while it runs. The
+    /// borrow ends with `use_launch`.
+    fn with_launch<R>(
+        &self,
+        number: u32,
+        use_launch: impl FnOnce(&mut Launch) -> R,
+    ) -> Result<R, Failure> {
+        match self.launch.borrow_mut().as_mut() {
+            Some(launch) if launch.number == number => Ok(use_launch(launch)),
+            _ => Err((ErrorCode::NotRunning, "the app has exited".to_owned())),
         }
-        self.cancel_settle();
-        self.settled = None;
-        for request in self.queue.drain(..) {
-            request.fail(ErrorCode::NotRunning, "the app has exited");
+    }
+
+    /// Why a thread of the launch `number` didn't answer: it has ended, or
+    /// `why` says.
+    fn unanswered(&self, number: u32, why: impl FnOnce(&Launch) -> Failure) -> Failure {
+        self.with_launch(number, |launch| why(launch))
+            .unwrap_or_else(|ended| ended)
+    }
+
+    /// Waits until `check` has an answer, or fails, checking it now and at
+    /// each change, for `timeout` at most, `Duration::MAX` for ever: `None`
+    /// if its time is up first.
+    async fn wait_for<R>(
+        &self,
+        timeout: Duration,
+        mut check: impl FnMut() -> Result<Option<R>, Failure>,
+    ) -> Result<Option<R>, Failure> {
+        let end = Instant::now().checked_add(timeout);
+        loop {
+            if let Some(answer) = check()? {
+                return Ok(Some(answer));
+            }
+            let left = end.map_or(Duration::MAX, |end| {
+                end.saturating_duration_since(Instant::now())
+            });
+            if left.is_zero() {
+                return Ok(None);
+            }
+            select(self.changes.next(), Sleep::new(&self.handle, left)).await;
         }
+    }
+
+    /// Waits `duration`, while the launch `number` runs.
+    async fn sleep(&self, number: u32, duration: Duration) -> Result<(), Failure> {
+        self.wait_for(duration, || self.with_launch(number, |_| None::<()>))
+            .await
+            .map(drop)
+    }
+}
+
+impl Driver {
+    /// Starts the app, and answers once its window shows and has the
+    /// keyboard's focus, and, for an app that says so, as a development
+    /// build of a React Native GTK app does, once it has drawn its first
+    /// views.
+    async fn launch(&self, params: LaunchParams) -> Result<Launched, Failure> {
+        if self.running().is_some() {
+            return Err((ErrorCode::Busy, "an app runs already".to_owned()));
+        }
+        let timeout = params
+            .timeout_ms
+            .map_or(LAUNCH_TIMEOUT, |ms| Duration::from_millis(u64::from(ms)));
+        let number = self.start_launch(&params)?;
+        let ready = self
+            .wait_for(timeout, || {
+                if let Some(exit) = self.exit.borrow().as_ref()
+                    && exit.launch == number
+                {
+                    let reason = format!("the app exited with {}", exit.status);
+                    return Err(self.launch_failed(ErrorCode::AppExited, &reason));
+                }
+                self.with_launch(number, Launch::ready)
+            })
+            .await?;
+        if let Some(pid) = ready {
+            return Ok(Launched { pid });
+        }
+        let reason = format!(
+            "the app's window did not show in {} seconds",
+            timeout.as_secs_f32()
+        );
+        let failure = self.launch_failed(ErrorCode::Timeout, &reason);
+        self.end_launch();
+        Err(failure)
+    }
+
+    /// Does what a person does, in order, and lets go of what it pressed if
+    /// it fails.
+    async fn act(&self, number: u32, params: ActParams) -> Result<Empty, Failure> {
+        for action in params.actions {
+            if let Err(failure) = self.act_once(number, action, params.window).await {
+                let _ = self.with_launch(number, |launch| launch.compositor.release_all());
+                return Err(failure);
+            }
+        }
+        Ok(Empty {})
+    }
+
+    /// Does one action: input, each at its time, stamped with that time, not
+    /// the time it is sent at; or a wait; or the desktop's action.
+    async fn act_once(
+        &self,
+        number: u32,
+        action: protocol::Action,
+        window: Option<protocol::WindowId>,
+    ) -> Result<(), Failure> {
+        let step = self
+            .with_launch(number, |launch| {
+                actions::step(action, launch.compositor.free_finger())
+            })?
+            .map_err(|why| (ErrorCode::InvalidAction, why))?;
+        match step {
+            Step::Input(inputs) => {
+                let start = self.with_launch(number, |launch| launch.compositor.now())?;
+                for Timed { at, input } in inputs {
+                    let time = start + at;
+                    let now = self.with_launch(number, |launch| launch.compositor.now())?;
+                    if let Some(wait) = time.checked_sub(now) {
+                        self.sleep(number, wait).await?;
+                    }
+                    self.with_launch(number, |launch| {
+                        actions::perform(launch, &input, window, time)
+                    })??;
+                }
+                Ok(())
+            }
+            Step::Wait(duration) => self.sleep(number, duration).await,
+            Step::FocusMoved => {
+                let moved = self
+                    .wait_for(FOCUS_MOVE_TIMEOUT, || {
+                        self.with_launch(number, |launch| take_focus_move(launch).then_some(()))
+                    })
+                    .await?;
+                moved.ok_or_else(|| {
+                    (
+                        ErrorCode::Timeout,
+                        format!(
+                            "the keyboard's focus did not move in {} seconds",
+                            FOCUS_MOVE_TIMEOUT.as_secs()
+                        ),
+                    )
+                })
+            }
+            Step::Desktop(action) => {
+                let answer = self.with_launch(number, |launch| ask_portal(launch, action))??;
+                match answer.await {
+                    Ok(done) => done.map_err(|why| (ErrorCode::InvalidAction, why)),
+                    Err(Canceled) => Err(self.unanswered(number, Launch::portal_gone)),
+                }
+            }
+        }
+    }
+
+    /// Waits until the app has settled, or until its time is up, and says
+    /// whether it has, with the errors it logged.
+    async fn settle(&self, number: u32, timeout_ms: Option<u32>) -> Result<Settlement, Failure> {
+        let mut settling = self.with_launch(number, |launch| {
+            Settling::start(&mut launch.compositor, timeout_ms)
+        })?;
+        loop {
+            match self.with_launch(number, |launch| settling.check(&mut launch.compositor))? {
+                Check::Over(mut settlement) => {
+                    settlement.errors = self.log.borrow_mut().take_errors(false);
+                    return Ok(settlement);
+                }
+                Check::Again(wait) => {
+                    select(self.changes.next(), Sleep::new(&self.handle, wait)).await;
+                }
+            }
+        }
+    }
+
+    async fn screenshot(
+        &self,
+        number: u32,
+        params: ScreenshotParams,
+    ) -> Result<Screenshot, Failure> {
+        let settle = self.settle(number, params.timeout_ms).await?;
+        self.with_launch(number, |launch| {
+            screenshot(&launch.compositor, &params, settle)
+        })?
+    }
+
+    /// The app's accessibility tree, read on the accessibility thread, with
+    /// what the app announced since it started.
+    async fn tree(&self, number: u32, params: TreeParams) -> Result<Tree, Failure> {
+        let settle = self.settle(number, params.timeout_ms).await?;
+        let answer = self.with_launch(number, |launch| {
+            launch
+                .accessibility()
+                .map(|accessibility| accessibility.read_tree(launch.app.pid()))
+        })??;
+        let application = match answer.await {
+            Ok(tree) => tree.map_err(|why| (ErrorCode::Accessibility, why))?,
+            Err(Canceled) => return Err(self.unanswered(number, Launch::accessibility_gone)),
+        };
+        let announcements = self.with_launch(number, |launch| {
+            launch.accessibility().map(Accessibility::announcements)
+        })??;
+        let tree = AccessibilityTree {
+            application: *application,
+            announcements,
+        };
+        Ok(match params.format {
+            TreeFormat::Json => Tree {
+                json: Some(tree),
+                text: None,
+                settle,
+            },
+            TreeFormat::Text => Tree {
+                json: None,
+                text: Some(text::render(&tree)),
+                settle,
+            },
+        })
+    }
+
+    async fn windows(&self, number: u32, params: SettleParams) -> Result<Windows, Failure> {
+        let settle = self.settle(number, params.timeout_ms).await?;
+        self.with_launch(number, |launch| {
+            let compositor = &launch.compositor;
+            let windows = compositor
+                .windows()
+                .into_iter()
+                .filter_map(|window| window_info(compositor, window))
+                .collect();
+            Windows { windows, settle }
+        })
+    }
+
+    /// What the app shows on the desktop, read on the portal's thread.
+    async fn desktop(
+        &self,
+        number: u32,
+        params: SettleParams,
+    ) -> Result<protocol::Desktop, Failure> {
+        let settle = self.settle(number, params.timeout_ms).await?;
+        let answer = self.with_launch(number, |launch| {
+            launch.portal().map(|portal| portal.read(launch.app.pid()))
+        })??;
+        let shown = match answer.await {
+            Ok(shown) => shown.map_err(|why| (ErrorCode::Portal, why))?,
+            Err(Canceled) => return Err(self.unanswered(number, Launch::portal_gone)),
+        };
+        let mut file_chooser = shown.file_chooser;
+        // The directory it starts in, in the app's home as `chooseFiles`
+        // takes it, as the home is the launch's.
+        if let Some(dialog) = &mut file_chooser {
+            let home = self.with_launch(number, |launch| launch.home())?;
+            let in_home = dialog
+                .current_folder
+                .as_deref()
+                .and_then(|folder| std::path::Path::new(folder).strip_prefix(&home).ok());
+            if let Some(relative) = in_home {
+                dialog.current_folder = Some(format!("~/{}", relative.display()));
+            }
+        }
+        Ok(protocol::Desktop {
+            notifications: shown.notifications,
+            file_chooser,
+            settle,
+        })
+    }
+
+    async fn cursor(&self, number: u32, params: SettleParams) -> Result<Cursor, Failure> {
+        let settle = self.settle(number, params.timeout_ms).await?;
+        self.with_launch(number, |launch| Cursor {
+            name: launch.compositor.cursor_name(),
+            settle,
+        })
     }
 
     /// Asks the app's windows to close, or ends the session, and waits for
     /// it to exit, until the deadline, when it kills it.
-    fn close_now(&mut self, params: &CloseParams, reply: Responder<Exited>) {
-        let Some(launch) = &mut self.launch else {
-            reply.fail(ErrorCode::NotRunning, "no app runs");
-            return;
-        };
+    async fn close(&self, number: u32, params: CloseParams) -> Result<Exited, Failure> {
         let timeout = params
             .timeout_ms
             .map_or(CLOSE_TIMEOUT, |ms| Duration::from_millis(u64::from(ms)));
-        if params.logout == Some(true) {
-            let Some(portal) = &launch.portal else {
-                reply.fail(ErrorCode::Portal, "the app was launched without `portal`");
-                return;
-            };
-            if !portal.end_session(timeout) {
-                reply.fail(ErrorCode::Portal, portal_gone(launch));
-                return;
-            }
-        } else {
-            launch.compositor.close_windows();
-        }
-        launch.closing = Some(reply);
-        let timer = self
-            .handle
-            .insert_source(Timer::from_duration(timeout), |_, (), driver| {
-                // It stays open, as an app whose dialog keeps its window open
-                // does: it is killed, and `close` replies once it has gone.
-                if let Some(launch) = &mut driver.launch {
-                    launch.killed = true;
-                    launch.app.kill();
+        self.with_launch(number, |launch| {
+            if params.logout == Some(true) {
+                if !launch.portal()?.end_session(timeout) {
+                    return Err(launch.portal_gone());
                 }
-                TimeoutAction::Drop
-            });
-        match timer {
-            Ok(token) => self.waiting = Some(Waiting::Exit(token)),
-            Err(error) => {
-                if let Some(reply) = self
-                    .launch
-                    .as_mut()
-                    .and_then(|launch| launch.closing.take())
-                {
-                    reply.fail(ErrorCode::Internal, error.error.to_string());
-                }
-            }
-        }
-    }
-
-    fn screenshot_now(
-        &mut self,
-        params: &ScreenshotParams,
-        settle: Settlement,
-        reply: Responder<Screenshot>,
-    ) {
-        let Some(launch) = &self.launch else {
-            reply.fail(ErrorCode::NotRunning, "no app runs");
-            return;
-        };
-        let compositor = &launch.compositor;
-        let area = match params.area {
-            ScreenshotArea::Window => match compositor.window_or_main(params.window) {
-                Ok(window) => Area::Window(window),
-                Err(message) => return reply.fail(ErrorCode::NoWindow, message),
-            },
-            ScreenshotArea::Screen if params.window.is_some() => {
-                return reply.fail(
-                    ErrorCode::InvalidRequest,
-                    "a screenshot of the screen shows every window: `window` is for `area: window`",
-                );
-            }
-            ScreenshotArea::Screen => Area::Screen,
-        };
-        match compositor::capture(compositor, area) {
-            Ok(image) => match crate::png::encode(&image) {
-                Ok(png) => reply.ok(&Screenshot {
-                    png: BASE64_STANDARD.encode(png),
-                    width: u32::try_from(image.width).unwrap_or(u32::MAX),
-                    height: u32::try_from(image.height).unwrap_or(u32::MAX),
-                    settle,
-                }),
-                Err(error) => reply.fail(ErrorCode::Internal, error.to_string()),
-            },
-            Err(CaptureError::NoWindow) => reply.fail(ErrorCode::NoWindow, "the window has gone"),
-            Err(CaptureError::Unsupported(why)) => reply.fail(ErrorCode::UnsupportedSurface, why),
-        }
-    }
-
-    /// Asks the accessibility thread for the app's tree, which `on_tree`
-    /// answers with.
-    fn tree_now(&mut self, params: TreeParams, settle: Settlement, reply: Responder<Tree>) {
-        let Some(launch) = &self.launch else {
-            reply.fail(ErrorCode::NotRunning, "no app runs");
-            return;
-        };
-        let Some(accessibility) = &launch.accessibility else {
-            reply.fail(
-                ErrorCode::Accessibility,
-                "the app was launched without `accessibility`",
-            );
-            return;
-        };
-        if let Some(why) = &launch.accessibility_failed {
-            reply.fail(ErrorCode::Accessibility, why.clone());
-            return;
-        }
-        if !accessibility.read_tree(launch.app.pid()) {
-            reply.fail(ErrorCode::Accessibility, "the accessibility bus has gone");
-            return;
-        }
-        self.waiting = Some(Waiting::Tree {
-            params,
-            settle,
-            reply,
-        });
-    }
-
-    /// Answers the `tree` that waited for the accessibility thread, with
-    /// what it read, and goes on with the requests after it.
-    pub(crate) fn on_tree(&mut self, tree: Result<Box<Node>, String>) {
-        if !matches!(self.waiting, Some(Waiting::Tree { .. })) {
-            return;
-        }
-        let Some(Waiting::Tree {
-            params,
-            settle,
-            reply,
-        }) = self.waiting.take()
-        else {
-            return;
-        };
-        match tree {
-            Err(why) => reply.fail(ErrorCode::Accessibility, why),
-            Ok(application) => {
-                let launch = self.launch.as_ref();
-                let tree = AccessibilityTree {
-                    application: *application,
-                    announcements: launch
-                        .map(|launch| launch.announcements.clone())
-                        .unwrap_or_default(),
-                };
-                answer_tree(&params, tree, settle, reply);
-            }
-        }
-        self.run_queue();
-    }
-
-    fn windows_now(&self, settle: Settlement, reply: Responder<Windows>) {
-        let Some(launch) = &self.launch else {
-            reply.fail(ErrorCode::NotRunning, "no app runs");
-            return;
-        };
-        let compositor = &launch.compositor;
-        let windows = compositor
-            .windows()
-            .into_iter()
-            .filter_map(|window| window_info(compositor, window))
-            .collect();
-        reply.ok(&Windows { windows, settle });
-    }
-
-    /// Asks the portal for what the app shows, which `on_portal_answer`
-    /// answers with.
-    fn desktop_now(&mut self, settle: Settlement, reply: Responder<protocol::Desktop>) {
-        let Some(launch) = &self.launch else {
-            reply.fail(ErrorCode::NotRunning, "no app runs");
-            return;
-        };
-        let Some(portal) = &launch.portal else {
-            reply.fail(ErrorCode::Portal, "the app was launched without `portal`");
-            return;
-        };
-        if !portal.read(launch.app.pid()) {
-            reply.fail(ErrorCode::Portal, portal_gone(launch));
-            return;
-        }
-        self.waiting = Some(Waiting::Desktop(settle, reply));
-    }
-
-    /// Answers the request that waited for the portal, with what it read,
-    /// or goes on with the `act` that pressed a notification or answered a
-    /// file dialog, and with the requests after it.
-    pub(crate) fn on_portal_answer(&mut self, answer: Result<PortalAnswer, String>) {
-        match self.waiting.take() {
-            Some(Waiting::Desktop(settle, reply)) => match answer {
-                Ok(PortalAnswer::Shown(shown)) => {
-                    let mut file_chooser = shown.file_chooser;
-                    // The directory it starts in, in the app's home as
-                    // `chooseFiles` takes it, as the home is the launch's.
-                    if let (Some(dialog), Some(launch)) = (&mut file_chooser, &self.launch) {
-                        let home = launch.home();
-                        let in_home = dialog.current_folder.as_deref().and_then(|folder| {
-                            std::path::Path::new(folder).strip_prefix(&home).ok()
-                        });
-                        if let Some(relative) = in_home {
-                            dialog.current_folder = Some(format!("~/{}", relative.display()));
-                        }
-                    }
-                    reply.ok(&protocol::Desktop {
-                        notifications: shown.notifications,
-                        file_chooser,
-                        settle,
-                    });
-                }
-                Ok(PortalAnswer::Done) => {
-                    reply.fail(ErrorCode::Portal, "the portal answered something else");
-                }
-                Err(why) => reply.fail(ErrorCode::Portal, why),
-            },
-            Some(Waiting::Portal) => {
-                if let Err(why) = answer
-                    && let Some(Ordered::Act { reply, .. }) = self.queue.pop_front()
-                {
-                    self.release_all();
-                    reply.fail(ErrorCode::InvalidAction, why);
-                }
-            }
-            waiting => {
-                self.waiting = waiting;
-                return;
-            }
-        }
-        self.run_queue();
-    }
-
-    fn cursor_now(&self, settle: Settlement, reply: Responder<Cursor>) {
-        reply.ok(&Cursor {
-            name: self
-                .launch
-                .as_ref()
-                .and_then(|launch| launch.compositor.cursor_name()),
-            settle,
-        });
-    }
-}
-
-impl Driver {
-    /// Answers the `waitLog`s whose text the app has logged.
-    pub(crate) fn check_log_waits(&mut self) {
-        let mut index = 0;
-        while index < self.log_waits.len() {
-            let wait = &self.log_waits[index];
-            if let Some(end) = self.log.find(&wait.text, wait.from) {
-                let wait = self.log_waits.remove(index);
-                self.handle.remove(wait.timer);
-                wait.reply.ok(&LogFound { end });
             } else {
-                index += 1;
+                launch.compositor.close_windows();
             }
+            Ok(())
+        })??;
+        if let Some(exited) = self.wait_for(timeout, || self.exit_of(number)).await? {
+            return Ok(exited);
+        }
+        // It stays open, as an app whose dialog keeps its window open does:
+        // it is killed, unless it has just gone, and `close` replies once it
+        // has.
+        let _ = self.with_launch(number, |launch| {
+            launch.killed = true;
+            launch.app.kill();
+        });
+        let exited = self
+            .wait_for(Duration::MAX, || self.exit_of(number))
+            .await?;
+        exited.ok_or_else(|| {
+            (
+                ErrorCode::Internal,
+                "the killed app never exited".to_owned(),
+            )
+        })
+    }
+
+    /// How the app of the launch `number` exited, once it has; a failure
+    /// if the launch ended otherwise.
+    fn exit_of(&self, number: u32) -> Result<Option<Exited>, Failure> {
+        if let Some(exit) = self.exit.borrow().as_ref()
+            && exit.launch == number
+        {
+            return Ok(Some(exit.exited.clone()));
+        }
+        self.with_launch(number, |_| None)
+    }
+
+    fn logs(&self, params: &LogsParams) -> LogText {
+        let log = self.log.borrow();
+        let (text, start) = log.text_from(params.from);
+        LogText {
+            text,
+            start,
+            end: log.end(),
         }
     }
 
-    /// Fails the `waitLog`s waiting, as the app has gone without logging
-    /// their text.
-    pub(crate) fn fail_log_waits(&mut self) {
-        for wait in self.log_waits.drain(..) {
-            self.handle.remove(wait.timer);
-            wait.reply.fail(
-                ErrorCode::AppExited,
-                format!("the app exited without logging \"{}\"", wait.text),
-            );
-        }
+    /// Waits until the app logs a text, from a point of its log on.
+    async fn wait_log(&self, params: WaitLogParams) -> Result<LogFound, Failure> {
+        let number = self.running();
+        let timeout = params
+            .timeout_ms
+            .map_or(WAIT_LOG_TIMEOUT, |ms| Duration::from_millis(u64::from(ms)));
+        let text = &params.text;
+        let found = self
+            .wait_for(timeout, || {
+                if let Some(end) = self.log.borrow().find(text, params.from) {
+                    return Ok(Some(LogFound { end }));
+                }
+                match number {
+                    None => Err((
+                        ErrorCode::NotRunning,
+                        format!("no app runs, and its log has no \"{text}\""),
+                    )),
+                    Some(number) if self.running() != Some(number) => Err((
+                        ErrorCode::AppExited,
+                        format!("the app exited without logging \"{text}\""),
+                    )),
+                    Some(_) => Ok(None),
+                }
+            })
+            .await?;
+        found.ok_or_else(|| {
+            (
+                ErrorCode::Timeout,
+                format!(
+                    "the app did not log \"{text}\" in {} seconds",
+                    timeout.as_secs_f32()
+                ),
+            )
+        })
     }
 }
 
-/// Replies to `tree` with the tree in the format asked for.
-fn answer_tree(
-    params: &TreeParams,
-    tree: AccessibilityTree,
+/// Says the protocol's version, and the driver's.
+fn hello() -> Hello {
+    Hello {
+        protocol: protocol::PROTOCOL_VERSION,
+        driver: env!("CARGO_PKG_VERSION").to_owned(),
+    }
+}
+
+/// A screenshot of what `params` asks for, as PNG.
+fn screenshot(
+    compositor: &Compositor,
+    params: &ScreenshotParams,
     settle: Settlement,
-    reply: Responder<Tree>,
-) {
-    reply.ok(&match params.format {
-        TreeFormat::Json => Tree {
-            json: Some(tree),
-            text: None,
-            settle,
-        },
-        TreeFormat::Text => Tree {
-            json: None,
-            text: Some(text::render(&tree)),
-            settle,
-        },
-    });
+) -> Result<Screenshot, Failure> {
+    let area = match params.area {
+        ScreenshotArea::Window => Area::Window(
+            compositor
+                .window_or_main(params.window)
+                .map_err(|message| (ErrorCode::NoWindow, message))?,
+        ),
+        ScreenshotArea::Screen if params.window.is_some() => {
+            return Err((
+                ErrorCode::InvalidRequest,
+                "a screenshot of the screen shows every window: `window` is for `area: window`"
+                    .to_owned(),
+            ));
+        }
+        ScreenshotArea::Screen => Area::Screen,
+    };
+    let image = compositor::capture(compositor, area).map_err(|error| match error {
+        CaptureError::NoWindow => (ErrorCode::NoWindow, "the window has gone".to_owned()),
+        CaptureError::Unsupported(why) => (ErrorCode::UnsupportedSurface, why),
+    })?;
+    let png =
+        crate::png::encode(&image).map_err(|error| (ErrorCode::Internal, error.to_string()))?;
+    Ok(Screenshot {
+        png: BASE64_STANDARD.encode(png),
+        width: u32::try_from(image.width).unwrap_or(u32::MAX),
+        height: u32::try_from(image.height).unwrap_or(u32::MAX),
+        settle,
+    })
 }
 
 /// A window of the app, as `windows` says it.
@@ -721,17 +681,12 @@ fn file_uri(home: &std::path::Path, path: &str) -> Result<String, String> {
 
 /// Asks the portal to do what the desktop's `action` does, which it answers
 /// as done once the app has it.
-fn ask_portal(launch: &Launch, action: Action) -> Result<(), actions::ActionError> {
-    let Some(portal) = &launch.portal else {
-        return Err((
-            ErrorCode::Portal,
-            "the app was launched without `portal`".to_owned(),
-        ));
-    };
+fn ask_portal(launch: &Launch, action: DesktopAction) -> Result<portal::Answer<()>, Failure> {
+    let portal = launch.portal()?;
     let pid = launch.app.pid();
-    let asked = match action {
-        Action::Notification { id, button } => portal.press(id, button),
-        Action::ChooseFiles { paths } => {
+    Ok(match action {
+        DesktopAction::Notification { id, button } => portal.press(id, button),
+        DesktopAction::ChooseFiles { paths } => {
             let uris = paths
                 .iter()
                 .map(|path| file_uri(&launch.home(), path))
@@ -739,23 +694,9 @@ fn ask_portal(launch: &Launch, action: Action) -> Result<(), actions::ActionErro
                 .map_err(|why| (ErrorCode::InvalidAction, why))?;
             portal.answer_file_chooser(pid, Some(uris))
         }
-        Action::CancelFileChooser => portal.answer_file_chooser(pid, None),
-        Action::ChangeSettings { settings } => portal.change_settings(pid, settings),
-        _ => unreachable!("the portal does only the desktop's actions"),
-    };
-    if asked {
-        Ok(())
-    } else {
-        Err((ErrorCode::Portal, portal_gone(launch)))
-    }
-}
-
-/// Why the portal can't answer, as it has gone.
-fn portal_gone(launch: &Launch) -> String {
-    launch
-        .portal_failed
-        .clone()
-        .unwrap_or_else(|| "the desktop's portal has gone".to_owned())
+        DesktopAction::CancelFileChooser => portal.answer_file_chooser(pid, None),
+        DesktopAction::ChangeSettings { settings } => portal.change_settings(pid, settings),
+    })
 }
 
 /// Whether the keyboard's focus has moved to another surface than it was on
@@ -767,152 +708,4 @@ fn take_focus_move(launch: &mut Launch) -> bool {
     }
     launch.focus_known = focus;
     true
-}
-
-impl Ordered {
-    /// Whether the request settles the app before it runs, as it looks at
-    /// it.
-    fn settles(&self) -> bool {
-        !matches!(self, Ordered::Act { .. } | Ordered::Close(..))
-    }
-
-    /// How long the request may wait for the app to settle, if it says.
-    fn settle_timeout_ms(&self) -> Option<u32> {
-        match self {
-            Ordered::Settle(params, _)
-            | Ordered::Windows(params, _)
-            | Ordered::Desktop(params, _)
-            | Ordered::Cursor(params, _) => params.timeout_ms,
-            Ordered::Screenshot(params, _) => params.timeout_ms,
-            Ordered::Tree(params, _) => params.timeout_ms,
-            Ordered::Act { .. } | Ordered::Close(..) => None,
-        }
-    }
-
-    fn fail(self, code: ErrorCode, message: &str) {
-        match self {
-            Ordered::Act { reply, .. } => reply.fail(code, message),
-            Ordered::Settle(_, reply) => reply.fail(code, message),
-            Ordered::Screenshot(_, reply) => reply.fail(code, message),
-            Ordered::Tree(_, reply) => reply.fail(code, message),
-            Ordered::Windows(_, reply) => reply.fail(code, message),
-            Ordered::Desktop(_, reply) => reply.fail(code, message),
-            Ordered::Cursor(_, reply) => reply.fail(code, message),
-            Ordered::Close(_, reply) => reply.fail(code, message),
-        }
-    }
-}
-
-impl Driver {
-    /// Answers a request, now or later, with replies to `sink`.
-    pub fn answer(&mut self, request: Request, sink: &ReplySink) {
-        let id = request.id;
-        let sink = sink.clone();
-        match request.call {
-            Call::Hello(_) => hello(Responder::new(id, sink)),
-            Call::Launch(params) => self.launch(&params, Responder::new(id, sink)),
-            Call::Act(params) => self.act(params, Responder::new(id, sink)),
-            Call::Settle(params) => self.enqueue(Ordered::Settle(params, Responder::new(id, sink))),
-            Call::Screenshot(params) => {
-                self.enqueue(Ordered::Screenshot(params, Responder::new(id, sink)));
-            }
-            Call::Tree(params) => self.enqueue(Ordered::Tree(params, Responder::new(id, sink))),
-            Call::Windows(params) => {
-                self.enqueue(Ordered::Windows(params, Responder::new(id, sink)));
-            }
-            Call::Desktop(params) => {
-                self.enqueue(Ordered::Desktop(params, Responder::new(id, sink)));
-            }
-            Call::Cursor(params) => self.enqueue(Ordered::Cursor(params, Responder::new(id, sink))),
-            Call::Close(params) => self.enqueue(Ordered::Close(params, Responder::new(id, sink))),
-            Call::Logs(params) => self.logs(&params, Responder::new(id, sink)),
-            Call::WaitLog(params) => self.wait_log(params, Responder::new(id, sink)),
-            Call::Shutdown(_) => self.shutdown(Responder::new(id, sink)),
-        }
-    }
-
-    fn launch(&mut self, params: &LaunchParams, reply: Responder<Launched>) {
-        if self.launch.is_some() {
-            reply.fail(ErrorCode::Busy, "an app runs already");
-            return;
-        }
-        self.start_launch(params, reply);
-    }
-
-    fn act(&mut self, params: ActParams, reply: Responder<Empty>) {
-        self.enqueue(Ordered::Act {
-            steps: params.actions.into_iter().map(Step::Action).collect(),
-            window: params.window,
-            reply,
-        });
-    }
-
-    fn logs(&self, params: &LogsParams, reply: Responder<LogText>) {
-        let (text, start) = self.log.text_from(params.from);
-        reply.ok(&LogText {
-            text,
-            start,
-            end: self.log.end(),
-        });
-    }
-
-    fn wait_log(&mut self, params: WaitLogParams, reply: Responder<LogFound>) {
-        let from = params.from;
-        if let Some(end) = self.log.find(&params.text, from) {
-            reply.ok(&LogFound { end });
-            return;
-        }
-        if self.launch.is_none() {
-            reply.fail(
-                ErrorCode::NotRunning,
-                format!("no app runs, and its log has no \"{}\"", params.text),
-            );
-            return;
-        }
-        let timeout = params
-            .timeout_ms
-            .map_or(WAIT_LOG_TIMEOUT, |ms| Duration::from_millis(u64::from(ms)));
-        let id = self.next_log_wait;
-        self.next_log_wait += 1;
-        let timer =
-            self.handle
-                .insert_source(Timer::from_duration(timeout), move |_, (), driver| {
-                    if let Some(index) = driver.log_waits.iter().position(|wait| wait.id == id) {
-                        let wait = driver.log_waits.remove(index);
-                        wait.reply.fail(
-                            ErrorCode::Timeout,
-                            format!(
-                                "the app did not log \"{}\" in {} seconds",
-                                wait.text,
-                                timeout.as_secs_f32()
-                            ),
-                        );
-                    }
-                    TimeoutAction::Drop
-                });
-        match timer {
-            Ok(timer) => self.log_waits.push(LogWait {
-                id,
-                text: params.text,
-                from,
-                reply,
-                timer,
-            }),
-            Err(error) => reply.fail(ErrorCode::Internal, error.error.to_string()),
-        }
-    }
-
-    fn shutdown(&mut self, reply: Responder<Empty>) {
-        self.end_launch();
-        reply.ok(&Empty {});
-        self.signal.stop();
-    }
-}
-
-/// Says the protocol's version, and the driver's.
-fn hello(reply: Responder<Hello>) {
-    reply.ok(&Hello {
-        protocol: protocol::PROTOCOL_VERSION,
-        driver: env!("CARGO_PKG_VERSION").to_owned(),
-    });
 }

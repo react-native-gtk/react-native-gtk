@@ -65,6 +65,9 @@ pub struct Error {
     pub message: String,
 }
 
+/// Why a request failed: what kind of failure, and what happened.
+pub type Failure = (ErrorCode, String);
+
 /// What kind of failure.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -764,6 +767,14 @@ impl<T: Serialize> Responder<T> {
     /// Replies with why the method failed.
     pub fn fail(mut self, code: ErrorCode, message: impl Into<String>) {
         self.send(Outcome::Error(Error::new(code, message)));
+    }
+
+    /// Replies with the method's result, or why it failed.
+    pub fn reply(self, result: Result<T, Failure>) {
+        match result {
+            Ok(result) => self.ok(&result),
+            Err((code, message)) => self.fail(code, message),
+        }
     }
 
     fn send(&mut self, outcome: Outcome) {

@@ -893,8 +893,9 @@ fn the_wheel_turns_on_both_axes_in_one_frame() {
 
 #[test]
 fn a_drag_presses_moves_at_each_refresh_and_releases() {
-    use crate::gestures::{Timed, expand};
-    use crate::protocol::{Action, Point};
+    use crate::actions::{Input, Timed};
+    use crate::gestures::drag;
+    use crate::protocol::{MouseButton, Point};
 
     let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
     let (surface, _xdg_surface, _toplevel) = harness.window();
@@ -904,23 +905,23 @@ fn a_drag_presses_moves_at_each_refresh_and_releases() {
     harness.events.input.clear();
     harness.events.times.clear();
 
-    let drag = Action::Drag {
-        from: Point { x: 100, y: 100 },
-        to: Point { x: 200, y: 100 },
-        duration_ms: Some(100),
-        button: None,
-    };
+    let inputs = drag(
+        Point { x: 100, y: 100 },
+        Point { x: 200, y: 100 },
+        Duration::from_millis(100),
+        MouseButton::Left,
+    );
     let start = harness.compositor.now();
-    for Timed { at, action } in expand(&drag, 0).unwrap().unwrap() {
+    for Timed { at, input } in inputs {
         let time = start + at;
-        match action {
-            Action::Move { x, y } => harness
+        match input {
+            Input::Move { x, y } => harness
                 .compositor
                 .pointer_move((f64::from(x), f64::from(y)).into(), time),
-            Action::Button { pressed, .. } => {
+            Input::Button { pressed, .. } => {
                 harness.compositor.pointer_button(BTN_LEFT, pressed, time);
             }
-            action => panic!("a drag is no {action:?}"),
+            input => panic!("a drag is no {input:?}"),
         }
     }
     harness.pump();

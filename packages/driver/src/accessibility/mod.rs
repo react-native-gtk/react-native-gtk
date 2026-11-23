@@ -1,20 +1,20 @@
 //! Accessibility: what reads a launch's accessibility bus (bus.rs) as
 //! assistive technologies do, over AT-SPI, on a thread of its own
 //! (reader.rs). The thread records what the app announces, from before the
-//! app starts, and reads the app's tree when asked; what it has to say
-//! comes to the event loop as events. The bus is one launch's alone, so
-//! whatever is announced on it is the app's.
+//! app starts, and reads the app's tree when asked, answering the driver's
+//! request that asked on a channel of its own. The bus is one launch's
+//! alone, so whatever is announced on it is the app's.
 
 mod reader;
 pub mod text;
 pub mod tree;
 
-use std::sync::mpsc;
+use std::sync::{Arc, Mutex, OnceLock, mpsc};
 use std::thread;
 use std::time::Duration;
 
-use calloop::channel::Sender;
 use futures_channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
+use futures_channel::oneshot;
 use futures_util::{FutureExt, StreamExt, pin_mut, select};
 use zbus::message::Type as MessageType;
 use zbus::{Connection, MatchRule, Message, MessageStream, OwnedVariant};
@@ -26,34 +26,43 @@ use tree::{Announcement, Node, Politeness, Refs};
 /// without what it didn't say.
 const CALL_TIMEOUT: Duration = Duration::from_secs(5);
 
-/// What the accessibility thread has to say.
-pub enum Event {
-    /// The bus has gone.
-    Failed(String),
-    /// The app announced something.
-    Announced(Announcement),
-    /// The tree asked for, with its refs, or why it couldn't be read.
-    Tree(Result<Box<Node>, String>),
+/// The tree of the app, with its refs, or why it couldn't be read, the
+/// bus's failure included. Canceled, the bus has gone, and
+/// `Accessibility::failure` says why.
+pub type TreeAnswer = oneshot::Receiver<Result<Box<Node>, String>>;
+
+/// A tree to read: the app process's that started it, and how to answer.
+type Request = (u32, oneshot::Sender<Result<Box<Node>, String>>);
+
+/// What the thread records: what the app announced, in order, and why the
+/// bus has gone, once it has, said before it goes.
+#[derive(Default)]
+struct Recorded {
+    announcements: Mutex<Vec<Announcement>>,
+    failure: OnceLock<String>,
 }
 
 /// A launch's accessibility bus, and the thread that reads it. Dropped, it
 /// stops the thread, then the bus.
 pub struct Accessibility {
-    requests: UnboundedSender<u32>,
+    requests: UnboundedSender<Request>,
+    recorded: Arc<Recorded>,
     bus: Bus,
 }
 
 impl Accessibility {
-    /// Reads `bus` on a thread that sends what it has to say to `events`,
-    /// and returns once what the app announces is recorded.
+    /// Reads `bus` on a thread of its own, and returns once what the app
+    /// announces is recorded.
     ///
     /// # Errors
     ///
     /// If the thread can't start, or connect to the bus.
-    pub fn start(bus: Bus, events: Sender<Event>) -> Result<Self, String> {
-        let (requests, requested) = unbounded();
+    pub fn start(bus: Bus) -> Result<Self, String> {
+        let (requests, mut requested) = unbounded();
         let (connected, has_connected) = mpsc::sync_channel(1);
         let address = bus.address().to_owned();
+        let recorded = Arc::new(Recorded::default());
+        let recording = Arc::clone(&recorded);
         thread::Builder::new()
             .name("accessibility".to_owned())
             .spawn(move || {
@@ -62,9 +71,10 @@ impl Accessibility {
                         Ok((connection, announcements)) => {
                             let _ = connected.send(Ok(()));
                             if let Err(error) =
-                                serve(&connection, announcements, requested, &events).await
+                                serve(&connection, announcements, &mut requested, &recording).await
                             {
-                                let _ = events.send(Event::Failed(error));
+                                // Said before the requests waiting go.
+                                let _ = recording.failure.set(error);
                             }
                         }
                         Err(error) => {
@@ -77,7 +87,11 @@ impl Accessibility {
         has_connected
             .recv()
             .map_err(|_| "the accessibility thread has ended".to_owned())??;
-        Ok(Self { requests, bus })
+        Ok(Self {
+            requests,
+            recorded,
+            bus,
+        })
     }
 
     /// The bus's address, as `AT_SPI_BUS_ADDRESS`.
@@ -85,10 +99,22 @@ impl Accessibility {
         self.bus.address()
     }
 
-    /// Asks for the tree of the app process `pid` started, which comes as
-    /// `Event::Tree`. Returns false if the thread has ended.
-    pub fn read_tree(&self, pid: u32) -> bool {
-        self.requests.unbounded_send(pid).is_ok()
+    /// The tree of the app process `pid` started. If the thread has ended,
+    /// the answer is canceled.
+    pub fn read_tree(&self, pid: u32) -> TreeAnswer {
+        let (reply, answer) = oneshot::channel();
+        let _ = self.requests.unbounded_send((pid, reply));
+        answer
+    }
+
+    /// What the app announced since it started, in order.
+    pub fn announcements(&self) -> Vec<Announcement> {
+        lock(&self.recorded.announcements).clone()
+    }
+
+    /// Why the bus has gone, if it said.
+    pub fn failure(&self) -> Option<String> {
+        self.recorded.failure.get().cloned()
     }
 }
 
@@ -115,55 +141,59 @@ async fn connect(address: &str) -> Result<(Connection, MessageStream), String> {
     Ok((connection, announcements))
 }
 
-/// Reads the trees asked for, one at a time, and forwards what the app
+/// Reads the trees asked for, one at a time, and records what the app
 /// announces, while a tree is read too, as the bus stops sending anything
-/// once announcements wait unread.
+/// once announcements wait unread. It ends with the launch, or once the bus
+/// has gone, which it says to the tree it was reading, if any.
 async fn serve(
     connection: &Connection,
     announcements: MessageStream,
-    requests: UnboundedReceiver<u32>,
-    events: &Sender<Event>,
+    requests: &mut UnboundedReceiver<Request>,
+    recorded: &Recorded,
 ) -> Result<(), String> {
     let mut refs = Refs::default();
     let mut announcements = announcements.fuse();
-    let mut requests = requests.fuse();
     let gone = || "the accessibility bus has gone".to_owned();
     loop {
         select! {
             request = requests.next() => {
                 // The launch has ended.
-                let Some(pid) = request else { return Ok(()) };
+                let Some((pid, reply)) = request else { return Ok(()) };
 
                 let tree = reader::read_tree(connection, pid).fuse();
                 pin_mut!(tree);
                 let mut tree = loop {
                     select! {
                         tree = tree => break tree,
-                        message = announcements.next() => forward(message.ok_or_else(gone)?, events),
+                        message = announcements.next() => {
+                            let Some(message) = message else {
+                                let _ = recorded.failure.set(gone());
+                                let _ = reply.send(Err(gone()));
+                                return Err(gone());
+                            };
+                            forward(message, recorded);
+                        }
                     }
                 };
                 // What the app announced before its last answer, which the
                 // bus sent before that answer.
                 while let Some(Some(message)) = announcements.next().now_or_never() {
-                    forward(message, events);
+                    forward(message, recorded);
                 }
                 if let Ok(application) = &mut tree {
                     refs.assign(application);
                 }
-                let tree = tree.map(Box::new);
-                if events.send(Event::Tree(tree)).is_err() {
-                    return Ok(());
-                }
+                let _ = reply.send(tree.map(Box::new));
             }
-            message = announcements.next() => forward(message.ok_or_else(gone)?, events),
+            message = announcements.next() => forward(message.ok_or_else(gone)?, recorded),
         }
     }
 }
 
-/// Sends what an announcement said on, if it said it as AT-SPI does:
+/// Records what an announcement said, if it said it as AT-SPI does:
 /// `(detail, politeness, unused, message, properties)`, with AT-SPI's
 /// politeness, 2 for assertive.
-fn forward(message: zbus::Result<Message>, events: &Sender<Event>) {
+fn forward(message: zbus::Result<Message>, recorded: &Recorded) {
     type Body = (
         String,
         i32,
@@ -178,12 +208,20 @@ fn forward(message: zbus::Result<Message>, events: &Sender<Event>) {
     let Ok(text) = String::try_from(text) else {
         return;
     };
-    let _ = events.send(Event::Announced(Announcement {
+    lock(&recorded.announcements).push(Announcement {
         politeness: if politeness == 2 {
             Politeness::Assertive
         } else {
             Politeness::Polite
         },
         text,
-    }));
+    });
+}
+
+/// `mutex`'s value, which a thread that panicked holding it left whole: a
+/// push is all it does.
+fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }

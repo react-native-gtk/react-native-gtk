@@ -21,6 +21,7 @@ mod portal;
 mod protocol;
 mod server;
 mod settle;
+mod wait;
 
 use std::path::PathBuf;
 use std::process::ExitCode;

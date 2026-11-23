@@ -34,11 +34,7 @@ use crate::protocol::{self, Reply, ReplySink};
 pub fn serve_stdio() -> io::Result<()> {
     let mut event_loop: EventLoop<'static, Driver> =
         EventLoop::try_new().map_err(io::Error::other)?;
-    let mut driver = Driver::new(
-        event_loop.get_signal(),
-        event_loop.handle(),
-        Desktop::new()?,
-    );
+    let mut driver = Driver::new(&event_loop, Desktop::new()?)?;
     let sink: ReplySink = Rc::new(|reply: &Reply| write_line(&mut io::stdout().lock(), reply));
     event_loop
         .handle()
@@ -73,11 +69,7 @@ pub fn serve_socket(path: &Path, idle_timeout: Duration) -> io::Result<()> {
 
     let mut event_loop: EventLoop<'static, Driver> =
         EventLoop::try_new().map_err(io::Error::other)?;
-    let mut driver = Driver::new(
-        event_loop.get_signal(),
-        event_loop.handle(),
-        Desktop::new()?,
-    );
+    let mut driver = Driver::new(&event_loop, Desktop::new()?)?;
     let last_request = Rc::new(Cell::new(Instant::now()));
     let handle = event_loop.handle();
     let accepted = last_request.clone();
@@ -112,12 +104,14 @@ pub fn serve_socket(path: &Path, idle_timeout: Duration) -> io::Result<()> {
     run(&mut event_loop, &mut driver)
 }
 
-/// Runs the event loop until the driver stops it, then ends the launch.
+/// Runs the event loop until the driver stops it, then ends the launch, and
+/// lets the requests its end failed reply.
 fn run(event_loop: &mut EventLoop<'static, Driver>, driver: &mut Driver) -> io::Result<()> {
     let result = event_loop
-        .run(None, driver, Driver::flush)
+        .run(None, driver, |driver| driver.flush())
         .map_err(io::Error::other);
     driver.end_launch();
+    let _ = event_loop.dispatch(Some(Duration::ZERO), driver);
     result
 }
 
