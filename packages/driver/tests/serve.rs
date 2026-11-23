@@ -135,7 +135,7 @@ fn requests_for_the_app_fail_when_none_runs() {
     let reply = request(
         &mut child,
         &mut stdout,
-        r#"{"id": 1, "method": "screenshot", "params": {"file": "/dev/null", "area": "window"}}"#,
+        r#"{"id": 1, "method": "screenshot", "params": {"area": "window"}}"#,
     );
     assert_eq!(error_of(&reply).0, "not-running");
     let reply = request(

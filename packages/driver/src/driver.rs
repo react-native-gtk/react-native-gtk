@@ -12,9 +12,9 @@
 
 use std::collections::VecDeque;
 use std::fmt::Write as _;
-use std::path::Path;
 use std::time::Duration;
 
+use base64::prelude::{BASE64_STANDARD, Engine as _};
 use calloop::timer::{TimeoutAction, Timer};
 use calloop::{LoopHandle, LoopSignal, RegistrationToken};
 
@@ -453,13 +453,14 @@ impl Driver {
             ScreenshotArea::Screen => Area::Screen,
         };
         match compositor::capture(compositor, area) {
-            Ok(image) => match crate::png::save(&image, Path::new(&params.file)) {
-                Ok(()) => reply.ok(&Screenshot {
+            Ok(image) => match crate::png::encode(&image) {
+                Ok(png) => reply.ok(&Screenshot {
+                    png: BASE64_STANDARD.encode(png),
                     width: u32::try_from(image.width).unwrap_or(u32::MAX),
                     height: u32::try_from(image.height).unwrap_or(u32::MAX),
                     settle,
                 }),
-                Err(error) => reply.fail(ErrorCode::Io, format!("{}: {error}", params.file)),
+                Err(error) => reply.fail(ErrorCode::Internal, error.to_string()),
             },
             Err(CaptureError::NoWindow) => reply.fail(ErrorCode::NoWindow, "the window has gone"),
             Err(CaptureError::Unsupported(why)) => reply.fail(ErrorCode::UnsupportedSurface, why),
@@ -642,43 +643,25 @@ impl Driver {
     }
 }
 
-/// Replies to `tree` with the tree in the format asked for, or saves it to
-/// the file asked for.
+/// Replies to `tree` with the tree in the format asked for.
 fn answer_tree(
     params: &TreeParams,
     tree: AccessibilityTree,
     settle: Settlement,
     reply: Responder<Tree>,
 ) {
-    let written = match params.format {
-        TreeFormat::Text => text::render(&tree),
-        TreeFormat::Json if params.file.is_some() => match serde_json::to_string_pretty(&tree) {
-            Ok(json) => json + "\n",
-            Err(error) => return reply.fail(ErrorCode::Internal, error.to_string()),
-        },
-        TreeFormat::Json => {
-            return reply.ok(&Tree {
-                json: Some(tree),
-                text: None,
-                settle,
-            });
-        }
-    };
-    match &params.file {
-        Some(file) => match std::fs::write(file, written) {
-            Ok(()) => reply.ok(&Tree {
-                json: None,
-                text: None,
-                settle,
-            }),
-            Err(error) => reply.fail(ErrorCode::Io, format!("{file}: {error}")),
-        },
-        None => reply.ok(&Tree {
-            json: None,
-            text: Some(written),
+    reply.ok(&match params.format {
+        TreeFormat::Json => Tree {
+            json: Some(tree),
+            text: None,
             settle,
-        }),
-    }
+        },
+        TreeFormat::Text => Tree {
+            json: None,
+            text: Some(text::render(&tree)),
+            settle,
+        },
+    });
 }
 
 /// A window of the app, as `windows` says it.

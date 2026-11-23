@@ -1,19 +1,17 @@
-//! Saves screenshots as PNG: RGBA, with straight alpha, which PNG has, from
+//! Encodes screenshots as PNG: RGBA, with straight alpha, which PNG has, from
 //! the premultiplied pixels the compositor composites, rounded as the
 //! driver's Weston module rounded them.
 
-use std::fs::File;
-use std::io::{self, BufWriter};
-use std::path::Path;
+use std::io;
 
 use crate::compositor::Image;
 
-/// Writes `image` to the PNG `path`.
+/// `image` as a PNG file's bytes.
 ///
 /// # Errors
 ///
-/// If the file can't be written.
-pub fn save(image: &Image, path: &Path) -> io::Result<()> {
+/// If the image is too large for a PNG.
+pub fn encode(image: &Image) -> io::Result<Vec<u8>> {
     let mut rgba = Vec::with_capacity(image.pixels.len() * 4);
     for &pixel in &image.pixels {
         let alpha = pixel >> 24;
@@ -27,10 +25,12 @@ pub fn save(image: &Image, path: &Path) -> io::Result<()> {
     let (Ok(width), Ok(height)) = (u32::try_from(image.width), u32::try_from(image.height)) else {
         return Err(io::Error::other("the image is too large for a PNG"));
     };
-    let mut encoder = png::Encoder::new(BufWriter::new(File::create(path)?), width, height);
+    let mut file = Vec::new();
+    let mut encoder = png::Encoder::new(&mut file, width, height);
     encoder.set_color(png::ColorType::Rgba);
     encoder.set_depth(png::BitDepth::Eight);
     let mut writer = encoder.write_header().map_err(io::Error::other)?;
     writer.write_image_data(&rgba).map_err(io::Error::other)?;
-    writer.finish().map_err(io::Error::other)
+    writer.finish().map_err(io::Error::other)?;
+    Ok(file)
 }

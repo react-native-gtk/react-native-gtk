@@ -299,24 +299,24 @@ pub enum Pending {
     Network,
 }
 
-/// `screenshot`'s parameters: the PNG file to save, what it shows, and, for
-/// a window's, which window, the app's main window unless given; and how
-/// long to wait for the app to settle first, as `settle` waits.
+/// `screenshot`'s parameters: what it shows, and, for a window's, which
+/// window, the app's main window unless given; and how long to wait for the
+/// app to settle first, as `settle` waits.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
 pub struct ScreenshotParams {
-    pub file: String,
     pub area: ScreenshotArea,
     pub window: Option<WindowId>,
     pub timeout_ms: Option<u32>,
 }
 
-/// A screenshot saved: its size in pixels, and whether the app had settled
-/// when it was taken.
+/// A screenshot: the PNG file, in base64, its size in pixels, and whether
+/// the app had settled when it was taken.
 #[derive(Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Screenshot {
+    pub png: String,
     pub width: u32,
     pub height: u32,
     pub settle: Settlement,
@@ -336,14 +336,13 @@ pub enum ScreenshotArea {
 }
 
 /// `tree`'s parameters: whether to reply with the tree as data or as the
-/// tests' references write it, the file to save it to instead, if any, and
-/// how long to wait for the app to settle first, as `settle` waits.
+/// tests' references write it, and how long to wait for the app to settle
+/// first, as `settle` waits.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
 pub struct TreeParams {
     pub format: TreeFormat,
-    pub file: Option<String>,
     pub timeout_ms: Option<u32>,
 }
 
@@ -358,8 +357,8 @@ pub enum TreeFormat {
     Text,
 }
 
-/// The app's accessibility tree, in the format asked for, unless it was
-/// saved to a file; and whether the app had settled when it was read.
+/// The app's accessibility tree, in the format asked for, `json` or `text`,
+/// and whether the app had settled when it was read.
 #[derive(Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Tree {

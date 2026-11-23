@@ -290,18 +290,18 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
     .argument('[file]', 'where to save it')
     .action((file?: string) =>
       use(async connection => {
-        // In the session's directory, which a sandboxed session shares.
-        const dir = sessionDir(session());
-        const count = fs.readdirSync(dir).filter(each => each.startsWith('screenshot-')).length;
-        const saved = path.join(dir, `screenshot-${count + 1}.png`);
-        const {settle} = await connection.request('screenshot', {file: saved, area: 'window'});
+        const {png, settle} = await connection.request('screenshot', {area: 'window'});
         reportErrors(settle);
+        let saved;
         if (file == null) {
-          print(saved);
-          return;
+          const dir = sessionDir(session());
+          const count = fs.readdirSync(dir).filter(each => each.startsWith('screenshot-')).length;
+          saved = path.join(dir, `screenshot-${count + 1}.png`);
+        } else {
+          saved = path.resolve(file);
         }
-        fs.copyFileSync(saved, path.resolve(file));
-        print(path.resolve(file));
+        fs.writeFileSync(saved, Buffer.from(png, 'base64'));
+        print(saved);
       }),
     );
   program

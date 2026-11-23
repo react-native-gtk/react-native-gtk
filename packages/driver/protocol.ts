@@ -104,11 +104,11 @@ export type Reply = { id: number | null, } & ({ "result": unknown } | { "error":
 
 export type Request = { id: number, } & ({ "method": "hello", "params": Empty } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": Empty } | { "method": "windows", "params": SettleParams } | { "method": "desktop", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "waitLog", "params": WaitLogParams } | { "method": "shutdown", "params": Empty });
 
-export type Screenshot = { width: number, height: number, settle: Settlement, };
+export type Screenshot = { png: string, width: number, height: number, settle: Settlement, };
 
 export type ScreenshotArea = "window" | "screen";
 
-export type ScreenshotParams = { file: string, area: ScreenshotArea, window?: WindowId, timeoutMs?: number, };
+export type ScreenshotParams = { area: ScreenshotArea, window?: WindowId, timeoutMs?: number, };
 
 export type Selection = { start: number, end: number, text: string, };
 
@@ -126,7 +126,7 @@ export type Tree = { json?: AccessibilityTree, text?: string, settle: Settlement
 
 export type TreeFormat = "json" | "text";
 
-export type TreeParams = { format: TreeFormat, file?: string, timeoutMs?: number, };
+export type TreeParams = { format: TreeFormat, timeoutMs?: number, };
 
 export type Value = { current: number, minimum: number, maximum: number, text?: string, };
 

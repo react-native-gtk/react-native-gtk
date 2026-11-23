@@ -97,11 +97,14 @@ export async function runSteps(
         const {settle: read, ...shown} = await driver.request('desktop', {});
         fs.writeFileSync(file, desktopText(shown));
         settle = read;
+      } else if (kind === 'screenshot') {
+        const {png, settle: taken} = await driver.request('screenshot', {area: 'window'});
+        fs.writeFileSync(file, Buffer.from(png, 'base64'));
+        settle = taken;
       } else {
-        ({settle} =
-          kind === 'screenshot'
-            ? await driver.request('screenshot', {file, area: 'window'})
-            : await driver.request('tree', {format: 'text', file}));
+        const {text, settle: read} = await driver.request('tree', {format: 'text'});
+        fs.writeFileSync(file, text ?? '');
+        settle = read;
       }
       errors.push(...settle.errors);
       if (!settle.settled && !moves) {
