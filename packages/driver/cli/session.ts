@@ -14,7 +14,7 @@ import {Driver} from './client.ts';
 
 /** The directory of the sessions, each in a directory named after it. */
 export function sessionsDir(): string {
-  return path.join(process.env.XDG_RUNTIME_DIR ?? os.tmpdir(), 'rngtk-driver');
+  return path.join(process.env.XDG_RUNTIME_DIR ?? os.tmpdir(), 'rngtk-driver/sessions');
 }
 
 /**

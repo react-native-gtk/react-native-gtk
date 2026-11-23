@@ -11,7 +11,8 @@
 //! On standard input and output, the driver stops on `shutdown`, or once
 //! its input ends, as when the program that started it has gone. On a
 //! socket, it stops on `shutdown`, or once nobody has spoken to it for its
-//! idle time, so a forgotten session doesn't keep an app running.
+//! idle time, so a forgotten session doesn't keep an app running. Either
+//! stops on SIGTERM, SIGINT or SIGHUP too, as it does on `shutdown`.
 
 use std::cell::{Cell, RefCell};
 use std::io;
@@ -22,6 +23,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use calloop::generic::Generic;
+use calloop::signals::{Signal, Signals};
 use calloop::timer::{TimeoutAction, Timer};
 use calloop::{EventLoop, Interest, LoopHandle, Mode, PostAction};
 use rustix::fs::{OFlags, fcntl_getfl, fcntl_setfl};
@@ -41,7 +43,7 @@ use crate::protocol::{self, Reply, ReplySink};
 pub fn serve_stdio() -> io::Result<()> {
     let mut event_loop: EventLoop<'static, Driver> =
         EventLoop::try_new().map_err(io::Error::other)?;
-    let mut driver = Driver::new(&event_loop, Desktop::new()?)?;
+    let mut driver = new_driver(&event_loop)?;
     let output = NonBlocking::new(io::stdout().as_fd().try_clone_to_owned()?)?;
     connect(
         &driver,
@@ -76,7 +78,7 @@ pub fn serve_socket(path: &Path, idle_timeout: Duration) -> io::Result<()> {
 
     let mut event_loop: EventLoop<'static, Driver> =
         EventLoop::try_new().map_err(io::Error::other)?;
-    let mut driver = Driver::new(&event_loop, Desktop::new()?)?;
+    let mut driver = new_driver(&event_loop)?;
     let last_request = Rc::new(Cell::new(Instant::now()));
     let requested = last_request.clone();
     event_loop
@@ -122,6 +124,22 @@ pub fn serve_socket(path: &Path, idle_timeout: Duration) -> io::Result<()> {
         })
         .map_err(|error| io::Error::other(error.error))?;
     run(&mut event_loop, &mut driver)
+}
+
+/// The driver on `event_loop`, which stops on SIGTERM, SIGINT or SIGHUP, as
+/// on `shutdown`. The signals are blocked before any thread starts, so the
+/// threads the driver starts block them too, and only the event loop gets
+/// them; what the driver runs starts with none blocked.
+fn new_driver(event_loop: &EventLoop<'static, Driver>) -> io::Result<Driver> {
+    let signals = Signals::new(&[Signal::SIGTERM, Signal::SIGINT, Signal::SIGHUP])?;
+    event_loop
+        .handle()
+        .insert_source(signals, |_, (), driver| {
+            driver.end_launch();
+            driver.signal.stop();
+        })
+        .map_err(|error| io::Error::other(error.error))?;
+    Driver::new(event_loop, Desktop::new()?)
 }
 
 /// Runs the event loop until the driver stops it, then ends the launch, and

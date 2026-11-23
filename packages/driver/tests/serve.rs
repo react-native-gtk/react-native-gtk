@@ -345,6 +345,63 @@ fn a_killed_driver_leaves_no_app_running() {
     panic!("the app outlived the driver");
 }
 
+/// The driver, serving on its standard input and output, with `runtime_dir`
+/// as the user's runtime directory, once it has made its desktop there.
+fn serve_in(runtime_dir: &std::path::Path) -> (Child, BufReader<ChildStdout>) {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_rngtk-driver"))
+        .args(["serve", "--stdio"])
+        .env("XDG_RUNTIME_DIR", runtime_dir)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stdout = BufReader::new(child.stdout.take().unwrap());
+    // It makes its desktop before it serves.
+    let reply = request(
+        &mut child,
+        &mut stdout,
+        r#"{"id": 1, "method": "hello", "params": {}}"#,
+    );
+    assert!(reply.contains("\"result\""), "{reply}");
+    (child, stdout)
+}
+
+/// The desktop of the driver `child` in `runtime_dir`.
+fn desktop_of(runtime_dir: &std::path::Path, child: &Child) -> std::path::PathBuf {
+    runtime_dir.join(format!("rngtk-driver/desktops/{}", child.id()))
+}
+
+#[test]
+fn a_new_driver_removes_the_desktops_of_drivers_that_were_killed() {
+    let runtime_dir =
+        std::env::temp_dir().join(format!("rngtk-driver-test-desktops-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&runtime_dir);
+    std::fs::create_dir_all(&runtime_dir).unwrap();
+
+    let (mut killed, _stdout) = serve_in(&runtime_dir);
+    let killed_desktop = desktop_of(&runtime_dir, &killed);
+    killed.kill().unwrap();
+    killed.wait().unwrap();
+    assert!(killed_desktop.is_dir(), "a killed driver can't remove it");
+
+    let (mut running, _stdout) = serve_in(&runtime_dir);
+    let running_desktop = desktop_of(&runtime_dir, &running);
+    let (mut other, _other_stdout) = serve_in(&runtime_dir);
+    assert!(!killed_desktop.exists());
+    assert!(running_desktop.is_dir(), "a running driver's stays");
+
+    // Stopped by a signal, a driver removes its own.
+    let pid = rustix::process::Pid::from_child(&running);
+    rustix::process::kill_process(pid, rustix::process::Signal::TERM).unwrap();
+    assert!(running.wait().unwrap().success());
+    assert!(!running_desktop.exists());
+
+    drop(other.stdin.take());
+    assert!(other.wait().unwrap().success());
+    assert!(!desktop_of(&runtime_dir, &other).exists());
+    std::fs::remove_dir_all(&runtime_dir).unwrap();
+}
+
 /// The driver, serving as a session on a socket in a directory of its own,
 /// named after `name`.
 fn session(name: &str) -> (Child, std::path::PathBuf) {

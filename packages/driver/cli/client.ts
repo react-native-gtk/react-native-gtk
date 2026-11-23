@@ -51,7 +51,9 @@ export class Driver {
     const child = childProcess.spawn(executable, ['serve', '--stdio'], {
       stdio: ['pipe', 'pipe', 'inherit'],
     });
-    const driver = new Driver(child.stdout, child.stdin, () => child.kill('SIGKILL'));
+    // Its input's end stops it, and its app, as `shutdown` does, and it
+    // removes its desktop.
+    const driver = new Driver(child.stdout, child.stdin, () => child.stdin.end());
     child.once('error', error => driver.#end(`the driver did not start: ${error.message}`));
     return driver;
   }
@@ -94,7 +96,7 @@ export class Driver {
     return promise;
   }
 
-  /** Stops speaking to the driver: a session goes on; a driver it started stops at once. */
+  /** Stops speaking to the driver: a session goes on; a driver it started stops. */
   close(): void {
     this.#close();
   }

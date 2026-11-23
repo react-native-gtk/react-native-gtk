@@ -6,9 +6,16 @@
 //! launch's own portal (portal/settings.rs), `GSettings`' defaults, and no
 //! accessibility bus but a launch's own; and a home for each launch. It goes
 //! when the driver does.
+//!
+//! Each desktop's directory is in `rngtk-driver/desktops/`, in the user's
+//! runtime directory, and its driver holds a lock on it while it runs, which
+//! the kernel lets go of however the driver ends. A driver that is killed
+//! can't remove its directory, so each new driver removes those nobody
+//! holds, under the lock of `desktops/` itself, which makes and removes
+//! them one driver at a time.
 
 use std::ffi::OsString;
-use std::fs::{self, DirBuilder};
+use std::fs::{self, DirBuilder, File};
 use std::io;
 use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
@@ -16,30 +23,52 @@ use std::path::{Path, PathBuf};
 /// Which of the system's fonts the apps see, in fontconfig's user
 /// configuration.
 const FONTS_CONF: &str = include_str!("fonts.conf");
+/// What the drivers' desktops are made and removed under.
+const DESKTOPS_LOCK: &str = ".lock";
 
 pub struct Desktop {
     runtime_dir: PathBuf,
+    /// The directory, opened, whose lock says the desktop is in use.
+    _lock: File,
 }
 
 impl Desktop {
     /// A desktop in the user's runtime directory, or the temporary one, named
-    /// after the driver's process.
+    /// after the driver's process, once the desktops of drivers that have
+    /// gone are removed.
     ///
     /// # Errors
     ///
-    /// If its directory can't be made.
+    /// If its directory can't be made or locked.
     pub fn new() -> io::Result<Self> {
         let base =
             std::env::var_os("XDG_RUNTIME_DIR").map_or_else(std::env::temp_dir, PathBuf::from);
-        let runtime_dir = base.join(format!("rngtk-driver-{}", std::process::id()));
-        if runtime_dir.exists() {
-            fs::remove_dir_all(&runtime_dir)?;
-        }
+        let desktops = base.join("rngtk-driver/desktops");
         DirBuilder::new()
             .recursive(true)
             .mode(0o700)
-            .create(&runtime_dir)?;
-        Ok(Self { runtime_dir })
+            .create(&desktops)?;
+        let all = File::options()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(desktops.join(DESKTOPS_LOCK))?;
+        all.lock()?;
+        for entry in fs::read_dir(&desktops)? {
+            let path = entry?.path();
+            // A directory nobody holds is a driver's that has gone.
+            if path.is_dir() && File::open(&path)?.try_lock().is_ok() {
+                fs::remove_dir_all(&path)?;
+            }
+        }
+        let runtime_dir = desktops.join(std::process::id().to_string());
+        DirBuilder::new().mode(0o700).create(&runtime_dir)?;
+        let lock = File::open(&runtime_dir)?;
+        lock.try_lock().map_err(io::Error::from)?;
+        Ok(Self {
+            runtime_dir,
+            _lock: lock,
+        })
     }
 
     /// The apps' `XDG_RUNTIME_DIR`.

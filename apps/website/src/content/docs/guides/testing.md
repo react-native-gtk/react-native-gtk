@@ -225,7 +225,7 @@ with nothing stored, the driven app keeps what it stores in your data, cache and
 directories (`XDG_DATA_HOME` and the rest), where it does when it runs on its own; its home and
 its settings are the desktop's. A command fails with the app's log once the app has exited. The
 session keeps its screenshots and its log, `session.log`, in
-`$XDG_RUNTIME_DIR/rngtk-driver/<session>/`, until the next `start`. For an app,
+`$XDG_RUNTIME_DIR/rngtk-driver/sessions/<session>/`, until the next `start`. For an app,
 `react-native drive-gtk` runs the session in its development build's sandbox, with the driver
 built in GNOME's SDK (`@react-native-gtk/driver-linux-x64`, which
 `packages/driver/scripts/build-prebuilt.mts` fills). `pnpm test:driver` tests the driver, and
