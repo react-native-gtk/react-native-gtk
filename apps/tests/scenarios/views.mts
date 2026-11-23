@@ -18,12 +18,10 @@ export const VIEWS_SCENARIOS = [
     {},
     {
       '': [],
-      // Started as the desktop starts an app with DBusActivatable, by a
-      // session bus's Activate call. The session bus starts the desktop's
-      // portal, which warns of what the test's desktop lacks.
+      // Started as the desktop starts an app with DBusActivatable: as its
+      // D-Bus service, which the desktop's Activate call opens.
       'dbus-activation': {
         dbusActivated: true,
-        expectedErrors: ['xdg-desktop-portal'],
         steps: [],
       },
     },

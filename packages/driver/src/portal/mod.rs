@@ -28,8 +28,9 @@ use std::time::Duration;
 use futures_channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 use futures_channel::oneshot;
 use futures_util::StreamExt;
+use zbus::names::WellKnownName;
 use zbus::wire::Variant;
-use zbus::{Connection, OwnedVariant, interface};
+use zbus::{Connection, MatchRule, MessageStream, OwnedVariant, interface};
 use zbus::{ObjectPath, OwnedObjectPath};
 
 use crate::protocol::{FileChooserInfo, NotificationInfo, Settings};
@@ -92,6 +93,8 @@ enum Request {
     /// Ends the session, as at logout, waiting `timeout` at most for the app
     /// to let it end.
     EndSession { timeout: Duration },
+    /// Activates the app with the ID `app_id`, once it owns it on the bus.
+    Activate { app_id: String, reply: Reply<()> },
     /// Changes the desktop's settings, for what the app process `pid`
     /// started.
     ChangeSettings {
@@ -185,6 +188,15 @@ impl Portal {
         self.requests
             .unbounded_send(Request::EndSession { timeout })
             .is_ok()
+    }
+
+    /// Activates the app with the ID `app_id`, as the desktop starts an app
+    /// with `DBusActivatable` that runs as its D-Bus service: once the app
+    /// owns its ID on the bus, it calls its `org.freedesktop.Application`'s
+    /// `Activate`, answered once the app has the call. It waits for the app
+    /// for as long as the portal runs.
+    pub fn activate(&self, app_id: String) -> Answer<()> {
+        self.ask(|reply| Request::Activate { app_id, reply })
     }
 
     /// Changes the settings `settings` gives, as a person does in GNOME's
@@ -298,6 +310,9 @@ async fn serve(
                 session::end(connection, &state.session, timeout)
                     .await
                     .map_err(|error| failed(&error))?;
+            }
+            Request::Activate { app_id, reply } => {
+                respond(reply, activate(connection, &app_id).await, failure)?;
             }
             Request::ChangeSettings {
                 pid,
@@ -493,6 +508,47 @@ async fn press(
     }
 }
 
+/// Activates the app with the ID `app_id` once it owns the ID on the bus, as
+/// the desktop does an app with `DBusActivatable`.
+async fn activate(connection: &Connection, app_id: &str) -> zbus::Result<Result<(), String>> {
+    if WellKnownName::try_from(app_id).is_err() {
+        return Ok(Err(format!("\"{app_id}\" is no application ID")));
+    }
+    // Listened for before it is asked, so no change goes unheard.
+    let mut owners = MessageStream::for_match_rule(
+        MatchRule::builder()
+            .msg_type(zbus::message::Type::Signal)
+            .sender("org.freedesktop.DBus")
+            .interface("org.freedesktop.DBus")
+            .member("NameOwnerChanged")
+            .arg(0, app_id)
+            .build()?,
+        connection,
+        None,
+    )
+    .await?;
+    if !bus_call::<bool>(connection, "NameHasOwner", &(app_id,)).await? {
+        while let Some(change) = owners.next().await {
+            let (_, _, new_owner): (String, String, String) = change?.body().deserialize()?;
+            if !new_owner.is_empty() {
+                break;
+            }
+        }
+    }
+    let platform_data: HashMap<&str, Variant<'_>> = HashMap::new();
+    Ok(connection
+        .call_method(
+            Some(app_id),
+            application_path(app_id).as_str(),
+            Some("org.freedesktop.Application"),
+            "Activate",
+            &(platform_data,),
+        )
+        .await
+        .map(drop)
+        .map_err(|error| format!("the app did not take its activation: {error}")))
+}
+
 /// The path of the Request a call from `sender` with `token` answers on, as
 /// the portal's documentation makes it.
 fn handle_path(sender: &str, token: &str) -> Result<OwnedObjectPath, String> {
@@ -521,7 +577,7 @@ mod tests {
     const APP_ID: &str = "dev.rngtk.PortalTest";
 
     /// The actions the app was asked to activate: each one's name, and its
-    /// parameter, in text.
+    /// parameter, in text, or `Activate` for the app itself.
     type Activated = std::sync::Arc<Mutex<Vec<(String, Vec<String>)>>>;
 
     /// The app's `org.freedesktop.Application`, which records the actions
@@ -533,6 +589,14 @@ mod tests {
     #[allow(clippy::unused_self, clippy::needless_pass_by_value)]
     #[interface(name = "org.freedesktop.Application")]
     impl Application {
+        fn activate(&self, platform_data: HashMap<String, OwnedVariant>) {
+            assert!(platform_data.is_empty());
+            self.activated
+                .lock()
+                .unwrap()
+                .push(("Activate".to_owned(), vec![]));
+        }
+
         fn activate_action(
             &self,
             name: String,
@@ -710,6 +774,40 @@ mod tests {
             ]
         );
         assert_eq!(desktop.read(), []);
+    }
+
+    #[test]
+    fn an_app_is_activated_once_it_owns_its_id() {
+        let dir =
+            std::env::temp_dir().join(format!("rngtk-portal-activate-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let bus = Bus::session(&dir, true).unwrap();
+        let portal = Portal::start(bus.address(), Settings::default()).unwrap();
+        let answer = portal.activate(APP_ID.to_owned());
+        // The app starts once it is asked for, as a D-Bus service does.
+        let activated = Activated::default();
+        let _app = zbus::block_on(
+            zbus::connection::Builder::address(bus.address())
+                .serve_at(
+                    application_path(APP_ID),
+                    Application {
+                        activated: std::sync::Arc::clone(&activated),
+                    },
+                )
+                .name(APP_ID)
+                .build(),
+        )
+        .unwrap();
+        assert_eq!(zbus::block_on(answer).unwrap(), Ok(()));
+        assert_eq!(
+            *activated.lock().unwrap(),
+            [("Activate".to_owned(), vec![])]
+        );
+        let refused = zbus::block_on(portal.activate("no app".to_owned())).unwrap();
+        assert_eq!(refused, Err("\"no app\" is no application ID".to_owned()));
+        drop(portal);
+        drop(bus);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

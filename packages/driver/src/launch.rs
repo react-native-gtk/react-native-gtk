@@ -254,6 +254,13 @@ impl Driver {
                 "the desktop's settings reach the app through its portal, and the app was launched without `portal`".to_owned(),
             ));
         }
+        if !portal && params.dbus_activate.is_some() {
+            return Err((
+                ErrorCode::Portal,
+                "the desktop's portal activates the app, and the app was launched without `portal`"
+                    .to_owned(),
+            ));
+        }
         let listener = UnixListener::bind(&files.socket)
             .and_then(|listener| {
                 listener.set_nonblocking(true)?;

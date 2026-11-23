@@ -18,6 +18,7 @@ use std::fmt::Write as _;
 use std::future::Future;
 use std::io;
 use std::ops::Deref;
+use std::pin::pin;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -27,7 +28,7 @@ use calloop::{EventLoop, LoopHandle, LoopSignal};
 use futures_channel::mpsc::{UnboundedSender, unbounded};
 use futures_channel::oneshot::Canceled;
 use futures_util::StreamExt;
-use futures_util::future::{LocalBoxFuture, select};
+use futures_util::future::{Either, LocalBoxFuture, select};
 use serde::Serialize;
 use smithay::desktop::Window;
 
@@ -286,27 +287,60 @@ impl Driver {
             .timeout_ms
             .map_or(LAUNCH_TIMEOUT, |ms| Duration::from_millis(u64::from(ms)));
         let number = self.start_launch(&params)?;
-        let ready = self
-            .wait_for(timeout, || {
-                if let Some(exit) = self.exit.borrow().as_ref()
-                    && exit.launch == number
-                {
-                    let reason = format!("the app exited with {}", exit.status);
-                    return Err(self.launch_failed(ErrorCode::AppExited, &reason));
+        let activation = match &params.dbus_activate {
+            Some(app_id) => Some(self.with_launch(number, |launch| {
+                launch
+                    .portal()
+                    .map(|portal| portal.activate(app_id.clone()))
+            })??),
+            None => None,
+        };
+        let ready = self.wait_for(timeout, || {
+            if let Some(failure) = self.exit_failure(number) {
+                return Err(failure);
+            }
+            self.with_launch(number, Launch::ready)
+        });
+        // An app the desktop activates fails as soon as its activation does.
+        let ready = match activation {
+            None => ready.await,
+            Some(answer) => {
+                let failed = async {
+                    match answer.await {
+                        Ok(Ok(())) => std::future::pending().await,
+                        Ok(Err(why)) => self.launch_failed(ErrorCode::AppExited, &why),
+                        Err(Canceled) => self.unanswered(number, Launch::portal_gone),
+                    }
+                };
+                match select(pin!(ready), pin!(failed)).await {
+                    Either::Left((ready, _)) => ready,
+                    Either::Right((failure, _)) => {
+                        Err(self.exit_failure(number).unwrap_or(failure))
+                    }
                 }
-                self.with_launch(number, Launch::ready)
-            })
-            .await?;
-        if let Some(pid) = ready {
-            return Ok(Launched { pid });
-        }
-        let reason = format!(
-            "the app's window did not show in {} seconds",
-            timeout.as_secs_f32()
-        );
-        let failure = self.launch_failed(ErrorCode::Timeout, &reason);
+            }
+        };
+        let failure = match ready {
+            Ok(Some(pid)) => return Ok(Launched { pid }),
+            Ok(None) => {
+                let reason = format!(
+                    "the app's window did not show in {} seconds",
+                    timeout.as_secs_f32()
+                );
+                self.launch_failed(ErrorCode::Timeout, &reason)
+            }
+            Err(failure) => failure,
+        };
         self.end_launch();
         Err(failure)
+    }
+
+    /// Why the launch `number` failed, once its app has exited.
+    fn exit_failure(&self, number: u32) -> Option<Failure> {
+        let exit = self.exit.borrow();
+        let exit = exit.as_ref().filter(|exit| exit.launch == number)?;
+        let reason = format!("the app exited with {}", exit.status);
+        Some(self.launch_failed(ErrorCode::AppExited, &reason))
     }
 
     /// Does what a person does, in order, and lets go of what it pressed if

@@ -154,6 +154,13 @@ pub struct Empty {}
 /// owns its ID: an app that owns none can't send notifications. GTK uses the
 /// portals it has, as on a desktop, for what it would use them for in a
 /// sandbox: its file dialogs, for one.
+///
+/// With `dbusActivate`, an application ID, the app starts as the desktop
+/// starts an app with `DBusActivatable`: `argv` is its command as its D-Bus
+/// service runs it, with `--gapplication-service`, and once the app owns
+/// its ID on its session bus, the desktop calls its
+/// `org.freedesktop.Application`'s `Activate`, which opens its window. The
+/// desktop's portal does that, so it needs `portal`.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
@@ -168,6 +175,7 @@ pub struct LaunchParams {
     pub inherit: Option<Vec<String>>,
     pub accessibility: Option<bool>,
     pub portal: Option<bool>,
+    pub dbus_activate: Option<String>,
     pub timeout_ms: Option<u32>,
 }
 

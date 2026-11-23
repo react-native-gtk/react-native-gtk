@@ -49,7 +49,6 @@ const REPOSITORY_ROOT = path.resolve(APP_DIR, '../..');
 const ADWAITA_APP_DIR = path.join(APP_DIR, 'adwaita');
 // What D-Bus knows the tests app by.
 const TESTS_APPLICATION_ID = 'io.github.react_native_gtk.Tests';
-const TESTS_APPLICATION_PATH = '/io/github/react_native_gtk/Tests';
 const REFERENCES_DIR = path.join(APP_DIR, 'references');
 const RESULTS_DIR = path.join(APP_DIR, 'build/results');
 const SCENARIO_TIMEOUT_MS = 60_000;
@@ -311,18 +310,13 @@ async function runHostOn(
   const executable = appExecutable(buildDir, scenario);
   try {
     await driver.request('launch', {
-      argv:
-        scenario.dbusActivated === true
-          ? [
-              'dbus-run-session',
-              '--',
-              'sh',
-              '-c',
-              `"$0" --gapplication-service "$@" & until gdbus call --session --dest ${TESTS_APPLICATION_ID} --object-path ${TESTS_APPLICATION_PATH} --method org.freedesktop.Application.Activate '{}' >/dev/null 2>&1; do sleep 0.1; done; wait`,
-              executable,
-              ...appArguments,
-            ]
-          : [executable, ...appArguments],
+      // As its D-Bus service runs it, for an app the desktop activates.
+      argv: [
+        executable,
+        ...(scenario.dbusActivated === true ? ['--gapplication-service'] : []),
+        ...appArguments,
+      ],
+      dbusActivate: scenario.dbusActivated === true ? TESTS_APPLICATION_ID : undefined,
       env: {
         PATH: process.env.PATH ?? '',
         // Where an app built in GNOME's Flatpak SDK finds the libraries the

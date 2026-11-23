@@ -52,7 +52,7 @@ export type Scenario = {
   // the host logs this text, and expects the app to start again. Needs dev.
   metroReload?: true | string;
   // Starts the app as the desktop does an app with DBusActivatable: as a
-  // D-Bus service, which a session bus's Activate call opens.
+  // D-Bus service, which the desktop's Activate call opens.
   dbusActivated?: boolean;
   // The person's languages, as LANGUAGE lists them, which GLib reads first.
   languages?: string;
