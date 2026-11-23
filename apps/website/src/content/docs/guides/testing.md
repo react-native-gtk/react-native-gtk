@@ -23,7 +23,7 @@ pnpm test:host --update                 # new references for those that differ, 
 pnpm test:host --jobs=1                 # one scenario at a time
 ```
 
-The host runs on the driver's headless compositor, with one font, GNOME's default settings, and GTK's
+The host runs on the driver's headless compositor, with GNOME's fonts and emoji alone, GNOME's default settings, and GTK's
 Vulkan renderer on Mesa's software driver, so screenshots depend on neither your desktop nor your
 GPU. Each app gets a compositor of its own, with a home and a session bus of its own. Scenarios run side by side,
 one for each processor (`--jobs`), each worker with a driver of its own. The
@@ -56,7 +56,7 @@ says (`logout`), or doesn't log what it must by then (`expectedLog`). GTK runs w
 while it allocates. On Fedora, the tests need:
 
 ```sh
-sudo dnf install adwaita-sans-fonts adwaita-mono-fonts mesa-vulkan-drivers dbus-daemon at-spi2-core
+sudo dnf install adwaita-sans-fonts adwaita-mono-fonts google-noto-color-emoji-fonts mesa-vulkan-drivers dbus-daemon at-spi2-core
 ```
 
 and Rust, with rustup, which builds the driver with the host.
@@ -167,8 +167,8 @@ the scenario used already must match what it saved then, as a round trip ends wh
 as CSS names it (`pointer`, `text`, `default`), which screenshots leave out.
 `text('Hello GTK')` types, with Shift for capitals.
 
-The harness drives the driver through its protocol (`apps/tests/harness/driver.mts`, typed by
-`packages/driver/protocol.ts`): the actions in a row go as one request, and reach the app
+The harness drives the driver through its protocol, with the driver's client
+(`@react-native-gtk/driver`, typed by `packages/driver/protocol.ts`): the actions in a row go as one request, and reach the app
 over Wayland, as a person's. The driver takes the screenshots, as a desktop takes a window's: it
 composites the buffers the app gave its compositor, the window's and those of what shows over
 it, such as a dialog, a menu or a tooltip, onto a transparent image of the window, its title bar
