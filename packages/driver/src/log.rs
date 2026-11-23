@@ -75,11 +75,20 @@ impl Log {
         (text, start)
     }
 
-    /// The end of the log: its last `lines` lines.
+    /// The end of the log: its last `lines` lines, read back from its end.
     pub fn tail(&self, lines: usize) -> String {
-        let log = String::from_utf8_lossy(&self.bytes);
-        let all: Vec<&str> = log.trim_end().lines().collect();
-        all[all.len().saturating_sub(lines)..].join("\n")
+        if lines == 0 {
+            return String::new();
+        }
+        let bytes = self.bytes.trim_ascii_end();
+        let start = bytes
+            .iter()
+            .enumerate()
+            .rev()
+            .filter(|&(_, &byte)| byte == b'\n')
+            .nth(lines - 1)
+            .map_or(0, |(newline, _)| newline + 1);
+        String::from_utf8_lossy(&bytes[start..]).into_owned()
     }
 
     /// Where `text` first ends in the log, from `from` on, if it is there.
@@ -158,6 +167,16 @@ mod tests {
         assert_eq!(log.find("loaded", first), Some(19));
         assert_eq!(log.find("loaded", 19), None);
         assert_eq!(log.find("ready", 50), None);
+    }
+
+    #[test]
+    fn its_tail_is_its_last_lines() {
+        let mut log = Log::default();
+        assert_eq!(log.tail(2), "");
+        log.append(b"one\ntwo\nthree\n\n");
+        assert_eq!(log.tail(2), "two\nthree");
+        assert_eq!(log.tail(5), "one\ntwo\nthree");
+        assert_eq!(log.tail(0), "");
     }
 
     #[test]
