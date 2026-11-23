@@ -243,12 +243,18 @@ async function startApp(
     timeoutMs: 120_000,
   });
   let stopping = false;
-  // What never comes: it fails once the app has gone.
-  driver.request('waitLog', {text: '\0', from: 0, timeoutMs: 2 ** 31}).catch(() => {
-    if (!stopping) {
-      exited('an exit of its own');
-    }
-  });
+  driver.request('waitExit', {}).then(
+    ({code, signal}) => {
+      if (!stopping) {
+        exited(code != null ? `status ${code}` : `signal ${signal}`);
+      }
+    },
+    (error: Error) => {
+      if (!stopping) {
+        exited(error.message);
+      }
+    },
+  );
   return {
     pid,
     stop: () => {

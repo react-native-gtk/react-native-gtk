@@ -102,7 +102,7 @@ export type RelationTarget = { ref: NodeRef, name?: string, };
 
 export type Reply = { id: number | null, } & ({ "result": unknown } | { "error": Error });
 
-export type Request = { id: number, } & ({ "method": "hello", "params": Empty } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": SettleParams } | { "method": "windows", "params": SettleParams } | { "method": "desktop", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "logs", "params": LogsParams } | { "method": "waitLog", "params": WaitLogParams } | { "method": "shutdown", "params": Empty });
+export type Request = { id: number, } & ({ "method": "hello", "params": Empty } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": SettleParams } | { "method": "windows", "params": SettleParams } | { "method": "desktop", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "waitExit", "params": Empty } | { "method": "logs", "params": LogsParams } | { "method": "waitLog", "params": WaitLogParams } | { "method": "shutdown", "params": Empty });
 
 export type Screenshot = { png: string, width: number, height: number, settle: Settlement, };
 
@@ -154,6 +154,7 @@ export type Methods = {
   windows: {params: SettleParams; result: Windows};
   desktop: {params: SettleParams; result: Desktop};
   close: {params: CloseParams; result: Exited};
+  waitExit: {params: Empty; result: Exited};
   logs: {params: LogsParams; result: LogText};
   waitLog: {params: WaitLogParams; result: LogFound};
   shutdown: {params: Empty; result: Empty};

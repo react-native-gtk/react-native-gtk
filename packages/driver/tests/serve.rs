@@ -311,6 +311,34 @@ fn wait_log_answers_once_the_app_logs_while_the_launch_waits() {
 }
 
 #[test]
+fn wait_exit_says_how_the_app_exited() {
+    let (mut child, mut stdout) = serve();
+    let reply = request(
+        &mut child,
+        &mut stdout,
+        r#"{"id": 1, "method": "waitExit", "params": {}}"#,
+    );
+    assert_eq!(error_of(&reply).0, "not-running");
+    // Runs while it is waited for, then exits.
+    send(&mut child, &launch_shell(2, "sleep 0.5; exit 7", 20_000));
+    send(
+        &mut child,
+        r#"{"id": 3, "method": "waitExit", "params": {}}"#,
+    );
+    let mut replies = [read(&mut stdout), read(&mut stdout)];
+    replies.sort_by_key(|reply| reply["id"].as_u64());
+    assert_eq!(replies[0]["error"]["code"], "app-exited");
+    assert_eq!(replies[1]["result"]["code"], 7);
+    assert_eq!(replies[1]["result"]["killed"], false);
+    request(
+        &mut child,
+        &mut stdout,
+        r#"{"id": 4, "method": "shutdown", "params": {}}"#,
+    );
+    assert!(child.wait().unwrap().success());
+}
+
+#[test]
 fn a_killed_driver_leaves_no_app_running() {
     let (mut child, mut stdout) = serve();
     send(

@@ -5,8 +5,9 @@
 //! `settle`, `screenshot`, `tree`, `windows`, `desktop`, `cursor`,
 //! `close`) run one after the other, in the order they came, as a person
 //! acts and then looks, on the launch that ran when they came, and fail once
-//! it has ended. `hello`, `logs` and `shutdown` answer at once, and `launch`
-//! and `waitLog` once what they wait for comes, while the others go on.
+//! it has ended. `hello`, `logs` and `shutdown` answer at once, and `launch`,
+//! `waitLog` and `waitExit` once what they wait for comes, while the others
+//! go on.
 //!
 //! The tasks share the driver's state with the event loop's sources, and
 //! borrow what they need between waits, never across one: a launch only
@@ -157,6 +158,9 @@ impl Driver {
             Call::Close(params) => self.order(id, sink, |driver, launch| async move {
                 driver.close(launch, params).await
             }),
+            Call::WaitExit(_) => {
+                self.spawn(id, sink, |driver| async move { driver.wait_exit().await });
+            }
             Call::Logs(params) => Responder::new(id, sink.clone()).ok(&self.logs(&params)),
             Call::WaitLog(params) => {
                 self.spawn(
@@ -526,6 +530,17 @@ impl Driver {
                 "the killed app never exited".to_owned(),
             )
         })
+    }
+
+    /// Waits until the app that runs exits, however it does.
+    async fn wait_exit(&self) -> Result<Exited, Failure> {
+        let number = self
+            .running()
+            .ok_or_else(|| (ErrorCode::NotRunning, "no app runs".to_owned()))?;
+        let exited = self
+            .wait_for(Duration::MAX, || self.exit_of(number))
+            .await?;
+        exited.ok_or_else(|| (ErrorCode::Internal, "the app never exited".to_owned()))
     }
 
     /// How the app of the launch `number` exited, once it has; a failure
