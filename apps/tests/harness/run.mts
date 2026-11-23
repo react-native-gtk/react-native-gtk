@@ -35,7 +35,7 @@ import path from 'node:path';
 
 import {SCENARIOS} from '../scenarios/index.mts';
 import {compareImages, compareText} from './compare.mts';
-import {Driver} from '@react-native-gtk/driver';
+import {Driver, repositoryDriver} from '@react-native-gtk/driver';
 import {METRO_PORT, sendMetroReload, startMetro} from './metro.mts';
 import {readPng} from './png.mts';
 import {fail, run} from './process.mts';
@@ -91,7 +91,7 @@ async function main() {
       fail(`${executable} does not exist. Build the host first.`);
     }
   }
-  const driver = driverExecutable(buildDir);
+  const driver = repositoryDriver(buildDir);
   if (driver == null) {
     fail(`${buildDir} has no driver. Build the host first.`);
   }
@@ -182,16 +182,6 @@ async function main() {
 // busy the machine.
 function defaultJobs(): number {
   return os.availableParallelism();
-}
-
-// The driver in the repository's build, `buildDir`, as Debug or Release built
-// it.
-function driverExecutable(buildDir: string): string | null {
-  return (
-    ['debug', 'release']
-      .map(profile => path.join(buildDir, 'cargo', profile, 'rngtk-driver'))
-      .find(file => fs.existsSync(file)) ?? null
-  );
 }
 
 // The directory of the app whose screen `scenario` runs.
@@ -286,7 +276,7 @@ async function runHost(
   const timeout = new Promise<{error: string; checkpoints: Checkpoint[]}>(resolve => {
     timer = setTimeout(() => {
       driver.close();
-      worker.driver = Driver.spawn(driverExecutable(buildDir)!);
+      worker.driver = Driver.spawn(repositoryDriver(buildDir)!);
       resolve({
         error: `the host did not finish in ${SCENARIO_TIMEOUT_MS / 1000} seconds`,
         checkpoints: [],

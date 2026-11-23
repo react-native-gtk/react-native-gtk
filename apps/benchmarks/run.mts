@@ -29,7 +29,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 
-import {Driver} from '@react-native-gtk/driver';
+import {Driver, repositoryDriver} from '@react-native-gtk/driver';
 
 const option = (name: string, fallback: string) =>
   process.argv.find(arg => arg.startsWith(`--${name}=`))?.split('=')[1] ?? fallback;
@@ -373,15 +373,12 @@ async function main() {
     .map(arg => arg);
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'rngtk-bench-'));
   const session = process.argv.includes('--session');
-  // The driver's desktop, unless the person's: the driver of the
-  // repository's build.
-  const driver = session
-    ? null
-    : Driver.spawn(
-        ['release', 'debug']
-          .map(profile => path.join(ROOT, 'build/host/cargo', profile, 'rngtk-driver'))
-          .find(file => fs.existsSync(file)) ?? 'rngtk-driver',
-      );
+  // The driver's desktop, unless the person's: the driver of the build.
+  const driverExecutable = session ? null : repositoryDriver(build);
+  if (!session && driverExecutable == null) {
+    throw new Error(`${build} has no driver: build it first`);
+  }
+  const driver = driverExecutable != null ? Driver.spawn(driverExecutable) : null;
   const env: Record<string, string> = {
     PATH: process.env.PATH ?? '',
     ...(session
