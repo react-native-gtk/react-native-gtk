@@ -13,6 +13,14 @@ application "adwaita-tests" description="MenuButtons" [insensitive]
                       label "Options" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
                       generic
               generic
+                button "Sort" actions=menu.item-0
+                  toggle button "Sort" [focusable] actions=Click labelled-by="Sort"
+                    generic
+                      group
+                        group
+                          generic
+                            label "Sort" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Sort"
+              generic
                 button "Main Menu" actions=menu.item-7,menu.item-0,menu.item-6,menu.item-5,menu.item-3,menu.item-2,menu.item-1
                   toggle button "Main Menu" [focusable] actions=Click
                     generic

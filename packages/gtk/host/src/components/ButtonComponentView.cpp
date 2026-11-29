@@ -3,6 +3,7 @@
 #include "mounting/ViewPropsConversions.h"
 
 #include <react/renderer/core/propsConversions.h>
+#include <rngtk/ThemeColors.h>
 #include <rngtk/WidgetStyle.h>
 
 namespace rngtk {
@@ -127,14 +128,11 @@ void ButtonComponentView::updateContent(const ButtonProps& props) {
     gtk_button_set_icon_name(button, props.iconName.c_str());
     return;
   }
-  // Both, as libadwaita's AdwButtonContent lays them out: GtkButton itself has
-  // one or the other.
-  GtkWidget* content = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-  gtk_widget_set_halign(content, GTK_ALIGN_CENTER);
-  gtk_box_append(
-      GTK_BOX(content), gtk_image_new_from_icon_name(props.iconName.c_str()));
-  gtk_box_append(GTK_BOX(content), gtk_label_new(props.title.c_str()));
-  gtk_button_set_child(button, content);
+  // Both, as the theme lays them out: GtkButton itself has one or the other.
+  gtk_button_set_child(
+      button,
+      currentTheme().createButtonContent(
+          props.iconName.c_str(), props.title.c_str()));
 }
 
 void ButtonComponentView::updateProps(
@@ -147,20 +145,16 @@ void ButtonComponentView::updateProps(
   }
   gtk_widget_set_sensitive(button_, !newProps.disabled);
 
-  replaceClass(button_, appearanceClass_, appearanceClass(newProps.appearance));
-  replaceClass(button_, shapeClass_, shapeClass(newProps.shape));
-
-  // Its own color keeps the theme's feedback, over the color.
-  std::string css;
+  // Its own color fills it, as the theme does, over its appearance.
+  Theme::ButtonFill fill{
+      .styleClass = appearanceClass(newProps.appearance), .css = {}};
   if (newProps.color) {
-    const std::string selector = kWidgetStyleSelector;
-    css = selector + " { background-color: " +
-        cssColor(toGdkRGBA(newProps.color, GdkRGBA{})) +
-        "; background-image: none; color: white; }\n" + selector +
-        ":hover { background-image: image(rgb(255 255 255 / 10%)); }\n" +
-        selector + ":active { background-image: image(rgb(0 0 0 / 15%)); }\n";
+    fill = currentTheme().buttonFill(
+        toGdkRGBA(newProps.color, GdkRGBA{}), currentThemeVariant());
   }
-  setWidgetStyle(button_, css);
+  replaceClass(button_, appearanceClass_, fill.styleClass);
+  replaceClass(button_, shapeClass_, shapeClass(newProps.shape));
+  setWidgetStyle(button_, fill.css);
 }
 
 GtkAccessible* ButtonComponentView::accessibilityElement() const {

@@ -7,7 +7,9 @@ import {Button, PlatformColor, StyleSheet, Text, View} from 'react-native';
 // Button, disabled and colored; then the theme's styles; then with an icon, an
 // icon alone, disabled, a pill with an appearance, and circular buttons, one
 // with an appearance; and what the first two have counted. With libadwaita,
-// "Press me" is at (24, 24) to (124, 58), and "Plain" at (24, 75) to (94, 109).
+// "Press me" is at (24, 24) to (124, 58), "Colored" at (245, 24) to (336, 58),
+// and "Plain" at (24, 75) to (94, 109); without it, "Colored" is at (242, 24)
+// to (331, 58).
 export default function Buttons() {
   const [presses, setPresses] = useState(0);
   const [plain, setPlain] = useState(0);

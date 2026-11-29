@@ -1,6 +1,7 @@
 #include "components/MenuButtonComponentView.h"
 
 #include <react/renderer/core/propsConversions.h>
+#include <rngtk/ThemeColors.h>
 
 #include <string>
 
@@ -78,17 +79,13 @@ void MenuButtonComponentView::updateProps(
   auto* button = GTK_MENU_BUTTON(button_);
   if (!props_ || propsAs<MenuButtonProps>().title != newProps.title ||
       propsAs<MenuButtonProps>().iconName != newProps.iconName) {
-    // An icon beside the label with both, as libadwaita's AdwButtonContent
-    // lays them out, and GTK's arrow alone, after an empty label, with
-    // neither.
+    // An icon beside the label with both, as the theme lays them out, and
+    // GTK's arrow alone, after an empty label, with neither.
     if (!newProps.iconName.empty() && !newProps.title.empty()) {
-      GtkWidget* content = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-      gtk_widget_set_halign(content, GTK_ALIGN_CENTER);
-      gtk_box_append(
-          GTK_BOX(content),
-          gtk_image_new_from_icon_name(newProps.iconName.c_str()));
-      gtk_box_append(GTK_BOX(content), gtk_label_new(newProps.title.c_str()));
-      gtk_menu_button_set_child(button, content);
+      gtk_menu_button_set_child(
+          button,
+          currentTheme().createButtonContent(
+              newProps.iconName.c_str(), newProps.title.c_str()));
     } else if (!newProps.iconName.empty()) {
       gtk_menu_button_set_icon_name(button, newProps.iconName.c_str());
     } else {

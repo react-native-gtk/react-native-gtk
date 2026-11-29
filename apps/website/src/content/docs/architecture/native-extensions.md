@@ -342,9 +342,9 @@ What packages build on, under `rngtk/` and versioned with the platform:
 - running on the main thread, for callbacks from other threads (`MainThread.h`);
 - the work the app finishes once its window has closed, before it ends (`BackgroundTask.h`);
 - what `Alert` asks to show, for a package's `showAlert` (`Alert.h`);
-- the stylesheet's values the host draws with, PlatformColor's colors and the placeholders'
-  opacity, for a package's `theme`, and the variant that applies now (`Theme.h`,
-  `ThemeColors.h`);
+- what the host draws with from the stylesheet, PlatformColor's colors, the placeholders'
+  opacity, a button's own color and an icon beside a button's label, for a package's `theme`,
+  and the variant that applies now (`Theme.h`, `ThemeColors.h`);
 - the app's own data and cache directories (`AppDirectories.h`);
 - the window a package's dialogs and launchers belong to, their parent (`ActiveWindow.h`);
 - React Native's own C++ API: shadow nodes, props, event emitters, state, TurboModules, and
@@ -387,7 +387,9 @@ struct ApplicationConfig {
 A `Theme`'s values come from tables generated from the stylesheet the library ships, never
 from widgets, as the [contributing guide](/guides/contributing/#updating-the-generated-styles)
 describes: the Adwaita package's has libadwaita's, with the accent the user picked from its
-style manager, and the standalone colors made from it with `adw_rgba_to_standalone`. The host
+style manager, and the standalone colors made from it with `adw_rgba_to_standalone`. It also
+fills a button with its own color as libadwaita's suggested button, through `--accent-bg-color`,
+and lays out an icon beside a button's label with `AdwButtonContent`. The host
 reads the variant from GTK's settings, which libadwaita's style manager sets in an Adwaita app.
 
 Hooks are added as packages need them. `Package::applicationCreated` hands a package the

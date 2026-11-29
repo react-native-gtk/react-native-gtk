@@ -31,10 +31,10 @@ application "adwaita-tests" description="Buttons" [insensitive]
                 button "Pill" [focusable] actions=Click labelled-by="Pill"
                   label "Pill" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Pill"
               generic
-                button "With an icon" [focusable] actions=Click
-                  generic
-                    image
-                    label "With an icon" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                button "With an icon" [focusable] actions=Click labelled-by="With an icon"
+                  group
+                    generic
+                      label "With an icon" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="With an icon"
               generic
                 button "Favorite" [focusable] actions=Click
               generic

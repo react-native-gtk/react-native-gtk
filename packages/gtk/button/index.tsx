@@ -14,7 +14,8 @@ export type ButtonProps = Omit<ViewProps, 'children'> & {
   // A shape of the theme, which takes any appearance: a pill, rounded and
   // wider, as for a page's main action, or a circle, for an icon alone.
   shape?: 'pill' | 'circular';
-  // What it fills the button with, with white text, rather than the theme's.
+  // What it fills the button with, over its appearance, as the theme fills
+  // one: libadwaita's suggested button in it, with its feedback.
   color?: ColorValue;
   disabled?: boolean;
   onPress?: () => void;

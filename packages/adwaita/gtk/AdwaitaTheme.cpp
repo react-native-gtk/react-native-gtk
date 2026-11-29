@@ -3,6 +3,7 @@
 #include "AdwaitaTheme.generated.h"
 
 #include <adwaita.h>
+#include <rngtk/WidgetStyle.h>
 
 #include <algorithm>
 
@@ -55,6 +56,24 @@ class AdwaitaTheme final : public Theme {
 
   float placeholderOpacity(ThemeVariant variant) const override {
     return generated::kAdwaitaPlaceholderOpacity.at(variant.index());
+  }
+
+  // A suggested-action button with the color as its accent, which libadwaita
+  // draws with its text color and its feedback.
+  ButtonFill buttonFill(const GdkRGBA& color, ThemeVariant /*variant*/)
+      const override {
+    return {
+        .styleClass = "suggested-action",
+        .css = std::string(kWidgetStyleSelector) +
+            " { --accent-bg-color: " + cssColor(color) + "; }"};
+  }
+
+  GtkWidget* createButtonContent(const char* iconName, const char* label)
+      const override {
+    GtkWidget* content = adw_button_content_new();
+    adw_button_content_set_icon_name(ADW_BUTTON_CONTENT(content), iconName);
+    adw_button_content_set_label(ADW_BUTTON_CONTENT(content), label);
+    return content;
   }
 };
 

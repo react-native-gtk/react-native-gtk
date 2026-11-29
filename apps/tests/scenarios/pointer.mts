@@ -75,7 +75,16 @@ export const POINTER_SCENARIOS = [
   // its style manager.
   ...screen('Controls', {app: 'adwaita'}, {adwaita: []}),
   // Real GtkButtons, as GTK's own theme styles them.
-  ...screen('Buttons', {}, {gtk: []}),
+  ...screen(
+    'Buttons',
+    {},
+    {
+      gtk: [],
+      // The pointer over the colored button, which GTK's own theme gives no
+      // feedback for a color of the app's.
+      'colored-hover-gtk': [move(286, 41), 'screenshot'],
+    },
+  ),
   // As libadwaita styles them; a person's clicks on React Native's and the
   // package's, and keys, which GTK handles.
   ...screen(
@@ -85,6 +94,9 @@ export const POINTER_SCENARIOS = [
       adwaita: ['screenshot', 'tree'],
       input: [...click(50, 40), ...click(50, 86)],
       keyboard: keys('Tab', 'Return'),
+      // The pointer over the colored button, which libadwaita lightens, as it
+      // does a suggested one.
+      'colored-hover-adwaita': [move(290, 41), 'screenshot'],
     },
   ),
 ];
