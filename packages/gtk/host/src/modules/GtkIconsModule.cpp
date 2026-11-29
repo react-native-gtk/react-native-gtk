@@ -90,12 +90,30 @@ jsi::Value invokeAddToTheme(
   return jsi::Value::undefined();
 }
 
+jsi::Value invokeGetConstants(
+    jsi::Runtime& rt,
+    TurboModule& module,
+    const jsi::Value* /*args*/,
+    size_t /*count*/) {
+  jsi::Object constants(rt);
+  constants.setProperty(
+      rt,
+      "normalIconSize",
+      static_cast<double>(
+          static_cast<GtkIconsModule&>(module).normalIconSize()));
+  return constants;
+}
+
 } // namespace
 
-GtkIconsModule::GtkIconsModule(std::shared_ptr<CallInvoker> jsInvoker)
-    : TurboModule(kModuleName, std::move(jsInvoker)) {
+GtkIconsModule::GtkIconsModule(
+    std::shared_ptr<CallInvoker> jsInvoker,
+    float normalIconSize)
+    : TurboModule(kModuleName, std::move(jsInvoker)),
+      normalIconSize_(normalIconSize) {
   methodMap_["register"] = MethodMetadata{2, invokeRegister};
   methodMap_["addToTheme"] = MethodMetadata{2, invokeAddToTheme};
+  methodMap_["getConstants"] = MethodMetadata{0, invokeGetConstants};
 }
 
 } // namespace rngtk

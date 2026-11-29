@@ -58,6 +58,10 @@ class AdwaitaTheme final : public Theme {
     return generated::kAdwaitaPlaceholderOpacity.at(variant.index());
   }
 
+  float normalIconSize() const override {
+    return generated::kAdwaitaNormalIconSize;
+  }
+
   // A suggested-action button with the color as its accent, which libadwaita
   // draws with its text color and its feedback.
   ButtonFill buttonFill(const GdkRGBA& color, ThemeVariant /*variant*/)

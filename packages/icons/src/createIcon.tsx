@@ -1,8 +1,9 @@
-import {addIconToTheme, registerIcon, Svg} from '@react-native-gtk/gtk/svg';
+import {addIconToTheme, normalIconSize, registerIcon, Svg} from '@react-native-gtk/gtk/svg';
 import type {ColorValue, ViewProps} from 'react-native';
 
 export type IconProps<State extends string = string> = Omit<ViewProps, 'children'> & {
-  // Its width and height, 16 by default, the size GNOME's icons are drawn for.
+  // Its width and height, by default the theme's normal icon size, as a
+  // GtkImage's: 16 in GTK's and libadwaita's themes.
   size?: number;
   // Its color; the text color around it, which follows the theme, without one.
   color?: ColorValue;
@@ -24,7 +25,7 @@ export default function createIcon<State extends string>(
   states: readonly State[],
 ): IconComponent<State> {
   let registered = false;
-  function Icon({size = 16, color, state, style, ...props}: IconProps<State>) {
+  function Icon({size = normalIconSize, color, state, style, ...props}: IconProps<State>) {
     if (!registered) {
       registered = true;
       registerIcon(name, resource);

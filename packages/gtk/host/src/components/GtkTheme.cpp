@@ -32,6 +32,10 @@ class GtkTheme final : public Theme {
     return generated::kGtkPlaceholderOpacity.at(variant.index());
   }
 
+  float normalIconSize() const override {
+    return generated::kGtkNormalIconSize;
+  }
+
   // GTK's theme colors each state of its buttons itself, with no variable
   // for the color: the button is filled with it in every state, with the
   // accent's text color.

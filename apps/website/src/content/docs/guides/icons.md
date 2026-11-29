@@ -18,7 +18,7 @@ import {EditCopyIcon, LoupeIcon, StarIcon} from '@react-native-gtk/icons';
 
 | Prop | |
 | --- | --- |
-| `size` | Its width and height, 16 by default, the size GNOME's icons are drawn for. |
+| `size` | Its width and height; by default the theme's normal icon size, as a GTK image's: 16 in GTK's and libadwaita's themes. |
 | `color` | Its color. Without one, the text color around it, which follows the theme, dark included. |
 | `state` | Which of its states it shows, the first by default. The type lists each icon's own. It moves between them as the icon animates it, if it does. |
 

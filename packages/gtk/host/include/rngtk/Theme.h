@@ -30,7 +30,8 @@ struct ThemeVariant {
 };
 
 // The app's stylesheet's values: GTK's own theme's, or a package's, such as
-// libadwaita's (ApplicationConfig::theme). Called on the main thread.
+// libadwaita's (ApplicationConfig::theme). Called on the main thread, but for
+// normalIconSize.
 class Theme {
  public:
   virtual ~Theme() = default;
@@ -44,6 +45,11 @@ class Theme {
   // The opacity a text input's placeholder has in `variant`, which the host
   // draws in the theme's text color.
   virtual float placeholderOpacity(ThemeVariant variant) const = 0;
+
+  // The size of an icon at GTK's normal size (.normal-icons), the same in
+  // each variant, which icons take without one of their own. A constant, read
+  // on any thread.
+  virtual float normalIconSize() const = 0;
 
   // How a button is filled with `color` in `variant`, as Button's `color`
   // asks: a style class it takes in place of its appearance's, or null, and

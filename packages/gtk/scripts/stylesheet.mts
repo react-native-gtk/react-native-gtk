@@ -381,6 +381,31 @@ export function cppFloat(number: number): string {
 // A color for C++, as GdkRGBA's fields.
 export const cppRGBA = (rgba: RGBA) => `{${rgba.map(cppFloat).join(', ')}}`;
 
+// A CSS length in pixels as a number: 16px is 16.
+export function pixels(value: string): number {
+  const match = /^(-?[\d.]+)px$/.exec(value.trim());
+  if (match == null) {
+    throw new Error(`Not a length in pixels: ${value}`);
+  }
+  return Number(match[1]);
+}
+
+// A value that must be the same in each variant, as what a generated file
+// has once.
+export function sameInEach<T>(read: (variant: Variant) => T, what: string): T {
+  const values = VARIANTS.map(read);
+  for (const [index, value] of values.entries()) {
+    if (JSON.stringify(value) !== JSON.stringify(values[0])) {
+      throw new Error(
+        `${what} is ${JSON.stringify(values[0])} ${variantName(VARIANTS[0])}, but ` +
+          `${JSON.stringify(value)} ${variantName(VARIANTS[index])}: the generated file ` +
+          'needs to tell them apart.',
+      );
+    }
+  }
+  return values[0];
+}
+
 // A CSS number or percentage as a number: 55% is 0.55.
 export function ratio(value: string): number {
   const match = /^(-?[\d.]+)(%?)$/.exec(value.trim());

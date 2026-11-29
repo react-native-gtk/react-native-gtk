@@ -6,8 +6,9 @@
 
 namespace rngtk {
 
-// The app's theme (ApplicationConfig::theme), and the variant of it that
-// applies now, as GTK's settings say. Main thread only.
+// The app's theme (ApplicationConfig::theme), set before the app runs, and
+// the variant of it that applies now, as GTK's settings say. Main thread
+// only, but for the theme's constants (Theme::normalIconSize).
 const Theme& currentTheme();
 ThemeVariant currentThemeVariant();
 

@@ -53,6 +53,7 @@
 #include <react/renderer/components/view/ViewComponentDescriptor.h>
 #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
 #include <rngtk/Entry.h>
+#include <rngtk/ThemeColors.h>
 
 #include <string_view>
 #include <unordered_map>
@@ -144,7 +145,8 @@ const std::unordered_map<std::string_view, CreateModule>& coreModules() {
        }},
       {GtkIconsModule::kModuleName,
        [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
-         return std::make_shared<GtkIconsModule>(context.jsInvoker());
+         return std::make_shared<GtkIconsModule>(
+             context.jsInvoker(), currentTheme().normalIconSize());
        }},
       {StatusBarManagerModule::kModuleName,
        [](const ReactContext& context) -> std::shared_ptr<TurboModule> {

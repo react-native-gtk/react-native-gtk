@@ -40,3 +40,7 @@ export function registerIcon(name: string, resource: string) {
 export function addIconToTheme(name: string, resource: string) {
   NativeGtkIcons.addToTheme(name, resource);
 }
+
+// The size of an icon at the theme's normal size, which icons take without one
+// of their own: 16 in GTK's and libadwaita's themes.
+export const normalIconSize = NativeGtkIcons.getConstants().normalIconSize;

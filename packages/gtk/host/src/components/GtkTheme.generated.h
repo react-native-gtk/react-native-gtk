@@ -37,6 +37,9 @@ inline constexpr std::array<GtkThemeColor, 10> kGtkThemeColors{{
 inline constexpr std::array<float, 4> kGtkPlaceholderOpacity{
     0.55F, 0.55F, 0.9F, 0.9F};
 
+// .normal-icons' -gtk-icon-size, the same in each variant.
+inline constexpr float kGtkNormalIconSize = 16.0F;
+
 } // namespace rngtk::generated
 
 // clang-format on

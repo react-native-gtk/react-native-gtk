@@ -12,7 +12,9 @@ import {
   VARIANTS,
   cppFloat,
   cppRGBA,
+  pixels,
   ratio,
+  sameInEach,
   sdkName,
   sdkResource,
   sdkVersion,
@@ -45,6 +47,8 @@ const COLORS: Record<string, string> = {
 
 // What GTK dims an entry's placeholder with.
 const PLACEHOLDER = 'entry > text > placeholder';
+// The class of an image at GTK's normal icon size.
+const NORMAL_ICONS = '.normal-icons';
 
 // The generated file's text.
 export function generateTheme(): string {
@@ -72,6 +76,11 @@ export function generateTheme(): string {
     });
   const placeholderOpacity = VARIANTS.map((variant, index) =>
     cppFloat(ratio(stylesheets[index].value(PLACEHOLDER, 'opacity', variant))),
+  );
+  const normalIconSize = sameInEach(
+    variant =>
+      pixels(stylesheets[VARIANTS.indexOf(variant)].value(NORMAL_ICONS, '-gtk-icon-size', variant)),
+    `GTK's ${NORMAL_ICONS}`,
   );
 
   return `// Generated from GTK ${version}'s stylesheets, in ${sdkName()}, by
@@ -103,6 +112,9 @@ ${colors.join('\n')}
 // ${PLACEHOLDER}'s opacity, in each variant.
 inline constexpr std::array<float, 4> kGtkPlaceholderOpacity{
     ${placeholderOpacity.join(', ')}};
+
+// ${NORMAL_ICONS}' -gtk-icon-size, the same in each variant.
+inline constexpr float kGtkNormalIconSize = ${cppFloat(normalIconSize)};
 
 } // namespace rngtk::generated
 

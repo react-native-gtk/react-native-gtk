@@ -15,7 +15,9 @@ import {
   type Variant,
   cppFloat,
   cppRGBA,
+  pixels,
   ratio,
+  sameInEach,
   sdkName,
   sdkResource,
   sdkVersion,
@@ -154,6 +156,8 @@ const RUNTIME_COLORS = {
 
 // What a placeholder is dimmed with.
 const PLACEHOLDER = 'entry > text > placeholder';
+// The class of an image at GTK's normal icon size.
+const NORMAL_ICONS = '.normal-icons';
 
 // How the host gets a color, as AdwaitaTheme.generated.h's ColorSource.
 function colorSource(color: ThemeColor): string {
@@ -211,6 +215,10 @@ export function generateTheme(): string {
   const placeholderOpacity = VARIANTS.map(variant =>
     cppFloat(ratio(stylesheet.value(PLACEHOLDER, 'opacity', variant))),
   );
+  const normalIconSize = sameInEach(
+    variant => pixels(stylesheet.value(NORMAL_ICONS, '-gtk-icon-size', variant)),
+    `libadwaita's ${NORMAL_ICONS}`,
+  );
 
   return `// Generated from libadwaita ${version}'s stylesheet, in ${sdkName()}, by
 // packages/adwaita/scripts/generate-style.mts: don't edit it, run that.
@@ -255,6 +263,9 @@ ${colors.join('\n')}
 // ${PLACEHOLDER}'s opacity, in each variant.
 inline constexpr std::array<float, 4> kAdwaitaPlaceholderOpacity{
     ${placeholderOpacity.join(', ')}};
+
+// ${NORMAL_ICONS}' -gtk-icon-size, the same in each variant.
+inline constexpr float kAdwaitaNormalIconSize = ${cppFloat(normalIconSize)};
 
 } // namespace rngtk::adwaita::generated
 
