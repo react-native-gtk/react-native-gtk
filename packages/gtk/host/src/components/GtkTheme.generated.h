@@ -12,6 +12,14 @@
 
 namespace rngtk::generated {
 
+// An outline: its color, its width, and how far out from the box it starts,
+// inside it for less than zero.
+struct GtkThemeOutline {
+  GdkRGBA color;
+  float width;
+  float offset;
+};
+
 // A color GTK's own theme has, by PlatformColor's name, in each variant, in
 // ThemeVariant::index's order.
 struct GtkThemeColor {
@@ -36,6 +44,13 @@ inline constexpr std::array<GtkThemeColor, 10> kGtkThemeColors{{
 // entry > text > placeholder's opacity, in each variant.
 inline constexpr std::array<float, 4> kGtkPlaceholderOpacity{
     0.55F, 0.55F, 0.9F, 0.9F};
+
+// link:focus:focus-visible's outline, around the link's text, in each variant.
+inline constexpr std::array<GtkThemeOutline, 4> kGtkFocusedLinkOutline{{
+    {{0.207843F, 0.517647F, 0.894118F, 0.5F}, 2.0F, -2.0F},
+    {{0.082353F, 0.32549F, 0.619608F, 0.7F}, 2.0F, -2.0F},
+    {{0.105882F, 0.415686F, 0.796078F, 0.8F}, 2.0F, -2.0F},
+    {{1.0F, 1.0F, 1.0F, 0.6F}, 2.0F, -2.0F}}};
 
 // .normal-icons' -gtk-icon-size, the same in each variant.
 inline constexpr float kGtkNormalIconSize = 16.0F;

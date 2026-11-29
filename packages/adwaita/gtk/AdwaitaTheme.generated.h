@@ -24,6 +24,15 @@ enum class ColorSource {
   AccentStandalone,
 };
 
+// An outline: the color of the table it takes, at an opacity, its width, and
+// how far out from the box it starts, inside it for less than zero.
+struct AdwaitaThemeOutline {
+  std::string_view color;
+  float opacity;
+  float width;
+  float offset;
+};
+
 // A color libadwaita's stylesheet has, by its variable's name without its
 // dashes, PlatformColor's, in each variant, in ThemeVariant::index's order.
 struct AdwaitaThemeColor {
@@ -145,6 +154,13 @@ inline constexpr std::array<AdwaitaThemeColor, 105> kAdwaitaThemeColors{{
 // entry > text > placeholder's opacity, in each variant.
 inline constexpr std::array<float, 4> kAdwaitaPlaceholderOpacity{
     0.55F, 0.55F, 0.9F, 0.9F};
+
+// link:focus:focus-visible's outline, around the link's text, in each variant.
+inline constexpr std::array<AdwaitaThemeOutline, 4> kAdwaitaFocusedLinkOutline{{
+    {"accent-color", 0.5F, 2.0F, -2.0F},
+    {"accent-color", 0.5F, 2.0F, -2.0F},
+    {"accent-color", 0.8F, 2.0F, -2.0F},
+    {"accent-color", 0.8F, 2.0F, -2.0F}}};
 
 // .normal-icons' -gtk-icon-size, the same in each variant.
 inline constexpr float kAdwaitaNormalIconSize = 16.0F;

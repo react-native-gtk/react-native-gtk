@@ -3,6 +3,7 @@
 #include "mounting/ViewPropsConversions.h"
 
 #include <react/renderer/graphics/PlatformColorParser.h>
+#include <rngtk/ThemeColors.h>
 #include <rngtk/WidgetStyle.h>
 
 #include <algorithm>
@@ -18,12 +19,6 @@ namespace {
 
 // GTK's translations of the menu's items, as a GtkLabel's.
 constexpr char kGtkTranslations[] = "gtk40";
-
-constexpr int kCaretWidth = 1;
-// As the themes draw a focus ring: 2 wide, in half the accent color.
-constexpr float kLinkFocusWidth = 2;
-constexpr float kLinkFocusAlpha = 0.5F;
-constexpr float kLinkFocusRadius = 4;
 
 } // namespace
 
@@ -99,23 +94,6 @@ void onPointerLeave(GtkEventControllerMotion* /*controller*/, gpointer data) {
   static_cast<ParagraphComponentView*>(data)->pointerLeft();
 }
 
-// The accent color, which follows the theme, as its focus rings do. The
-// first call reads it through the display's stylesheet, which restyles every
-// widget: a paragraph's constructor makes it, while mounting, never its
-// snapshot, where GTK would restyle widgets it is drawing and free the styles
-// it draws them with.
-Color accentColor() {
-  static const Color accent = ThemeColorRegistry::shared().colorFor(
-      {.names = {"accent-color"}, .fallback = ""});
-  return accent;
-}
-
-GdkRGBA focusRingColor() {
-  GdkRGBA color = toGdkRGBA(SharedColor{accentColor()}, GdkRGBA{});
-  color.alpha *= kLinkFocusAlpha;
-  return color;
-}
-
 bool hasLinkRole(const TextAttributes& attributes) {
   return attributes.accessibilityRole == AccessibilityRole::Link ||
       attributes.role == Role::Link;
@@ -133,9 +111,7 @@ ParagraphComponentView::ParagraphComponentView(RngtkView* view)
                 if (!focused) {
                   setFocusedLink(std::nullopt);
                 }
-              })) {
-  accentColor();
-}
+              })) {}
 
 ParagraphComponentView::~ParagraphComponentView() {
   focusWatch_.reset();
@@ -1043,22 +1019,35 @@ void ParagraphComponentView::snapshotCaret(
       !gtk_widget_has_focus(GTK_WIDGET(view_))) {
     return;
   }
+  // As GTK draws a caret: as wide as the desktop's aspect ratio makes it for
+  // the line's height, its odd pixel on the side the text runs to.
   PangoRectangle strong;
   pango_layout_get_caret_pos(layout_.get(), selectionEnd_, &strong, nullptr);
+  pango_extents_to_pixels(&strong, nullptr);
+  double aspectRatio = 0;
+  g_object_get(
+      gtk_widget_get_settings(GTK_WIDGET(view_)),
+      "gtk-cursor-aspect-ratio",
+      &aspectRatio,
+      nullptr);
+  const int width = static_cast<int>(strong.height * aspectRatio + 1);
+  const int offset = pango_layout_get_direction(layout_.get(), selectionEnd_) ==
+          PANGO_DIRECTION_RTL
+      ? width - width / 2
+      : width / 2;
   graphene_rect_t bounds;
   graphene_rect_init(
       &bounds,
-      static_cast<float>(strong.x) / PANGO_SCALE,
-      static_cast<float>(strong.y) / PANGO_SCALE,
-      kCaretWidth,
-      static_cast<float>(strong.height) / PANGO_SCALE);
+      static_cast<float>(strong.x - offset),
+      static_cast<float>(strong.y),
+      static_cast<float>(width),
+      static_cast<float>(strong.height));
   gtk_snapshot_append_color(snapshot, &color, &bounds);
 }
 
-// In the layout's coordinates, around each line of the link.
-void ParagraphComponentView::snapshotFocusedLink(
-    GtkSnapshot* snapshot,
-    const GdkRGBA& color) {
+// In the layout's coordinates, as a GtkLabel draws its focused link's: the
+// theme's outline, around the extents of the link's text.
+void ParagraphComponentView::snapshotFocusedLink(GtkSnapshot* snapshot) {
   if (!focusedLink_ || !gtk_widget_has_focus(GTK_WIDGET(view_))) {
     return;
   }
@@ -1066,27 +1055,26 @@ void ParagraphComponentView::snapshotFocusedLink(
   const int range[2] = {link.start, link.end};
   cairo_region_t* region =
       gdk_pango_layout_get_clip_region(layout_.get(), 0, 0, range, 1);
-  const int count = cairo_region_num_rectangles(region);
-  const std::array<float, 4> widths{
-      kLinkFocusWidth, kLinkFocusWidth, kLinkFocusWidth, kLinkFocusWidth};
-  const std::array<GdkRGBA, 4> colors{color, color, color, color};
-  for (int i = 0; i < count; ++i) {
-    cairo_rectangle_int_t rectangle;
-    cairo_region_get_rectangle(region, i, &rectangle);
-    GskRoundedRect outline;
-    graphene_rect_t bounds;
-    // Around the text, not over it.
-    graphene_rect_init(
-        &bounds,
-        static_cast<float>(rectangle.x) - kLinkFocusWidth,
-        static_cast<float>(rectangle.y) - kLinkFocusWidth,
-        static_cast<float>(rectangle.width) + 2 * kLinkFocusWidth,
-        static_cast<float>(rectangle.height) + 2 * kLinkFocusWidth);
-    gsk_rounded_rect_init_from_rect(&outline, &bounds, kLinkFocusRadius);
-    gtk_snapshot_append_border(
-        snapshot, &outline, widths.data(), colors.data());
-  }
+  cairo_rectangle_int_t extents;
+  cairo_region_get_extents(region, &extents);
   cairo_region_destroy(region);
+  const auto outline = currentTheme().focusedLinkOutline(currentThemeVariant());
+  // From `offset` out from the text, `width` wide.
+  const float outset = outline.offset + outline.width;
+  graphene_rect_t bounds;
+  graphene_rect_init(
+      &bounds,
+      static_cast<float>(extents.x) - outset,
+      static_cast<float>(extents.y) - outset,
+      static_cast<float>(extents.width) + 2 * outset,
+      static_cast<float>(extents.height) + 2 * outset);
+  GskRoundedRect box;
+  gsk_rounded_rect_init_from_rect(&box, &bounds, 0);
+  const std::array<float, 4> widths{
+      outline.width, outline.width, outline.width, outline.width};
+  const std::array<GdkRGBA, 4> colors{
+      outline.color, outline.color, outline.color, outline.color};
+  gtk_snapshot_append_border(snapshot, &box, widths.data(), colors.data());
 }
 
 void ParagraphComponentView::snapshotContent(
@@ -1111,7 +1099,7 @@ void ParagraphComponentView::snapshotContent(
     gtk_snapshot_pop(snapshot);
   }
   snapshotCaret(snapshot, themeColor);
-  snapshotFocusedLink(snapshot, focusRingColor());
+  snapshotFocusedLink(snapshot);
   gtk_snapshot_restore(snapshot);
   // Over the text, as the theme's is translucent.
   snapshotSelection(snapshot);

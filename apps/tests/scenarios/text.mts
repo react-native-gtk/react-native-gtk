@@ -93,6 +93,13 @@ export const TEXT_SCENARIOS = [
       'links-tab': [...keys('Tab', 'Tab', 'Tab', 'Tab', 'Return'), 'screenshot', 'tree'],
       // Shift+Tab reaches the last link first.
       'links-tab-backward': [...click(...INPUT), ...chord('Shift', 'Tab'), ...keys('Return')],
+      // A focused link's ring in GTK's own dark high-contrast theme, which
+      // draws it in white.
+      'links-tab-dark-high-contrast': {
+        colorScheme: 'dark',
+        highContrast: true,
+        steps: [...keys('Tab', 'Tab', 'Tab', 'Tab'), 'screenshot'],
+      },
     },
   ),
   // In libadwaita's stylesheet: selected text in its accent color, and gray
@@ -108,6 +115,13 @@ export const TEXT_SCENARIOS = [
         'screenshot text-selection-unfocused-adwaita',
       ],
       'input-selected-adwaita': TYPE_AND_SELECT,
+      // A focused link's ring in libadwaita's accent color, fainter than with
+      // high contrast.
+      'links-tab-adwaita': [...keys('Tab', 'Tab', 'Tab', 'Tab'), 'screenshot'],
+      'links-tab-high-contrast-adwaita': {
+        highContrast: true,
+        steps: [...keys('Tab', 'Tab', 'Tab', 'Tab'), 'screenshot'],
+      },
     },
   ),
 ];

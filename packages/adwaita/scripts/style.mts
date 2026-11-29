@@ -158,6 +158,11 @@ const RUNTIME_COLORS = {
 const PLACEHOLDER = 'entry > text > placeholder';
 // The class of an image at GTK's normal icon size.
 const NORMAL_ICONS = '.normal-icons';
+// A link in a label, with the keyboard's focus.
+const LINK = 'link';
+const FOCUSED_LINK = 'link:focus:focus-visible';
+// A color of the table, made translucent, as the outline's is.
+const FADED_COLOR = /^color-mix\(in srgb, var\(--([\w-]+)\) ([\d.]+)%, transparent\)$/;
 
 // How the host gets a color, as AdwaitaTheme.generated.h's ColorSource.
 function colorSource(color: ThemeColor): string {
@@ -215,6 +220,22 @@ export function generateTheme(): string {
   const placeholderOpacity = VARIANTS.map(variant =>
     cppFloat(ratio(stylesheet.value(PLACEHOLDER, 'opacity', variant))),
   );
+  const focusedLinkOutline = VARIANTS.map(variant => {
+    if (stylesheet.declarations(LINK, variant).has('border-radius')) {
+      throw new Error(`libadwaita's ${LINK} has a border-radius, which its outline follows.`);
+    }
+    const color = stylesheet.declarations(FOCUSED_LINK, variant).get('outline-color') ?? '';
+    const faded = FADED_COLOR.exec(color);
+    if (faded == null || !names.includes(`--${faded[1]}`)) {
+      throw new Error(
+        `libadwaita's ${FOCUSED_LINK} has the outline-color ${color}, not a color of ` +
+          `the table made translucent (${variantName(variant)}).`,
+      );
+    }
+    const width = pixels(stylesheet.value(FOCUSED_LINK, 'outline-width', variant));
+    const offset = pixels(stylesheet.value(FOCUSED_LINK, 'outline-offset', variant));
+    return `{"${faded[1]}", ${cppFloat(ratio(`${faded[2]}%`))}, ${cppFloat(width)}, ${cppFloat(offset)}}`;
+  });
   const normalIconSize = sameInEach(
     variant => pixels(stylesheet.value(NORMAL_ICONS, '-gtk-icon-size', variant)),
     `libadwaita's ${NORMAL_ICONS}`,
@@ -246,6 +267,15 @@ enum class ColorSource {
   AccentStandalone,
 };
 
+// An outline: the color of the table it takes, at an opacity, its width, and
+// how far out from the box it starts, inside it for less than zero.
+struct AdwaitaThemeOutline {
+  std::string_view color;
+  float opacity;
+  float width;
+  float offset;
+};
+
 // A color libadwaita's stylesheet has, by its variable's name without its
 // dashes, PlatformColor's, in each variant, in ThemeVariant::index's order.
 struct AdwaitaThemeColor {
@@ -263,6 +293,10 @@ ${colors.join('\n')}
 // ${PLACEHOLDER}'s opacity, in each variant.
 inline constexpr std::array<float, 4> kAdwaitaPlaceholderOpacity{
     ${placeholderOpacity.join(', ')}};
+
+// ${FOCUSED_LINK}'s outline, around the link's text, in each variant.
+inline constexpr std::array<AdwaitaThemeOutline, 4> kAdwaitaFocusedLinkOutline{{
+    ${focusedLinkOutline.join(',\n    ')}}};
 
 // ${NORMAL_ICONS}' -gtk-icon-size, the same in each variant.
 inline constexpr float kAdwaitaNormalIconSize = ${cppFloat(normalIconSize)};

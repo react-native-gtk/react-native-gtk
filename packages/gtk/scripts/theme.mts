@@ -49,6 +49,9 @@ const COLORS: Record<string, string> = {
 const PLACEHOLDER = 'entry > text > placeholder';
 // The class of an image at GTK's normal icon size.
 const NORMAL_ICONS = '.normal-icons';
+// A link in a label, with the keyboard's focus.
+const LINK = 'link';
+const FOCUSED_LINK = 'link:focus:focus-visible';
 
 // The generated file's text.
 export function generateTheme(): string {
@@ -77,6 +80,24 @@ export function generateTheme(): string {
   const placeholderOpacity = VARIANTS.map((variant, index) =>
     cppFloat(ratio(stylesheets[index].value(PLACEHOLDER, 'opacity', variant))),
   );
+  const focusedLinkOutline = VARIANTS.map((variant, index) => {
+    const stylesheet = stylesheets[index];
+    if (stylesheet.declarations(LINK, variant).has('border-radius')) {
+      throw new Error(`GTK's ${LINK} has a border-radius, which its outline follows.`);
+    }
+    const color = stylesheet.color(
+      stylesheet.value(FOCUSED_LINK, 'outline-color', variant),
+      variant,
+    );
+    if (color?.kind !== 'fixed') {
+      throw new Error(
+        `GTK's ${FOCUSED_LINK} has no fixed outline-color (${variantName(variant)}).`,
+      );
+    }
+    const width = pixels(stylesheet.value(FOCUSED_LINK, 'outline-width', variant));
+    const offset = pixels(stylesheet.value(FOCUSED_LINK, 'outline-offset', variant));
+    return `{${cppRGBA(color.rgba)}, ${cppFloat(width)}, ${cppFloat(offset)}}`;
+  });
   const normalIconSize = sameInEach(
     variant =>
       pixels(stylesheets[VARIANTS.indexOf(variant)].value(NORMAL_ICONS, '-gtk-icon-size', variant)),
@@ -97,6 +118,14 @@ export function generateTheme(): string {
 
 namespace rngtk::generated {
 
+// An outline: its color, its width, and how far out from the box it starts,
+// inside it for less than zero.
+struct GtkThemeOutline {
+  GdkRGBA color;
+  float width;
+  float offset;
+};
+
 // A color GTK's own theme has, by PlatformColor's name, in each variant, in
 // ThemeVariant::index's order.
 struct GtkThemeColor {
@@ -112,6 +141,10 @@ ${colors.join('\n')}
 // ${PLACEHOLDER}'s opacity, in each variant.
 inline constexpr std::array<float, 4> kGtkPlaceholderOpacity{
     ${placeholderOpacity.join(', ')}};
+
+// ${FOCUSED_LINK}'s outline, around the link's text, in each variant.
+inline constexpr std::array<GtkThemeOutline, 4> kGtkFocusedLinkOutline{{
+    ${focusedLinkOutline.join(',\n    ')}}};
 
 // ${NORMAL_ICONS}' -gtk-icon-size, the same in each variant.
 inline constexpr float kGtkNormalIconSize = ${cppFloat(normalIconSize)};

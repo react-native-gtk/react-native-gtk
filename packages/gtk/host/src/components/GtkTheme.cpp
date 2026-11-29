@@ -32,6 +32,14 @@ class GtkTheme final : public Theme {
     return generated::kGtkPlaceholderOpacity.at(variant.index());
   }
 
+  Outline focusedLinkOutline(ThemeVariant variant) const override {
+    const auto& outline = generated::kGtkFocusedLinkOutline.at(variant.index());
+    return {
+        .color = outline.color,
+        .width = outline.width,
+        .offset = outline.offset};
+  }
+
   float normalIconSize() const override {
     return generated::kGtkNormalIconSize;
   }

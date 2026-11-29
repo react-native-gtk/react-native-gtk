@@ -134,7 +134,7 @@ class ParagraphComponentView : public ComponentView {
 
   void snapshotSelection(GtkSnapshot* snapshot);
   void snapshotCaret(GtkSnapshot* snapshot, const GdkRGBA& color);
-  void snapshotFocusedLink(GtkSnapshot* snapshot, const GdkRGBA& color);
+  void snapshotFocusedLink(GtkSnapshot* snapshot);
 
   std::shared_ptr<const facebook::react::ParagraphShadowNode::ConcreteState>
       state_;

@@ -46,6 +46,16 @@ class Theme {
   // draws in the theme's text color.
   virtual float placeholderOpacity(ThemeVariant variant) const = 0;
 
+  // The outline a focused link in text has in `variant`, around the link's
+  // text, as a label's: its color, its width, and how far out from the text
+  // it starts, inside it for less than zero.
+  struct Outline {
+    GdkRGBA color;
+    float width;
+    float offset;
+  };
+  virtual Outline focusedLinkOutline(ThemeVariant variant) const = 0;
+
   // The size of an icon at GTK's normal size (.normal-icons), the same in
   // each variant, which icons take without one of their own. A constant, read
   // on any thread.

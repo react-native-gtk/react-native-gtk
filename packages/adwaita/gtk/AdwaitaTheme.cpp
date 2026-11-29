@@ -58,6 +58,15 @@ class AdwaitaTheme final : public Theme {
     return generated::kAdwaitaPlaceholderOpacity.at(variant.index());
   }
 
+  Outline focusedLinkOutline(ThemeVariant variant) const override {
+    const auto& outline =
+        generated::kAdwaitaFocusedLinkOutline.at(variant.index());
+    // A color of the table, which the generator checks.
+    GdkRGBA color = *this->color(outline.color, variant);
+    color.alpha *= outline.opacity;
+    return {.color = color, .width = outline.width, .offset = outline.offset};
+  }
+
   float normalIconSize() const override {
     return generated::kAdwaitaNormalIconSize;
   }
