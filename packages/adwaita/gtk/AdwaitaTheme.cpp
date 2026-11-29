@@ -13,8 +13,8 @@ namespace {
 using generated::ColorSource;
 
 GdkRGBA accentColor() {
-  g_autoptr(GdkRGBA) accent = adw_style_manager_get_accent_color_rgba(
-      adw_style_manager_get_default());
+  g_autoptr(GdkRGBA) accent =
+      adw_style_manager_get_accent_color_rgba(adw_style_manager_get_default());
   return *accent;
 }
 
