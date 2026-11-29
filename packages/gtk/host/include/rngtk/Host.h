@@ -56,7 +56,9 @@ struct App {
 // Runs `app` as a GtkApplication, which parses the command line: a release
 // build takes only GApplication's own options, as Android's and iOS's apps
 // take none, and a development build can also run another bundle, Metro or
-// another app name (see Options.h). Returns the process's exit status.
-int runHost(int argc, char** argv, App app);
+// another app name (see Options.h). Ends the process with its exit status,
+// once GTK's application has: without destroying what React Native's
+// JavaScript threads may still be using as they stop.
+[[noreturn]] void runHost(int argc, char** argv, App app);
 
 } // namespace rngtk

@@ -106,7 +106,8 @@ whose event beat observes the main loop, is destroyed on the main thread, as iOS
 presenter destroys its own. The rest of the instance is destroyed on a thread of its own once
 its JavaScript stops, so the window never waits for JavaScript, even JavaScript that never
 returns. As the app ends, its JavaScript stops, and what is left of the instance goes with the
-process, as on iOS. The app ends once its window has closed and nothing holds it
+process, as on iOS: `runHost` ends the process with `quick_exit`, without destroying the static
+objects a JavaScript thread may still use as it stops. The app ends once its window has closed and nothing holds it
 ([the window](#the-window)). From Metro, the host also turns on Fast Refresh and connects the
 debugger.
 

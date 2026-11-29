@@ -26,6 +26,8 @@
 #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
 #include <react/utils/ContextContainer.h>
 
+#include <cstdio>
+#include <cstdlib>
 #include <iostream>
 #include <memory>
 #include <optional>
@@ -362,7 +364,10 @@ std::string bundlePath(const std::string& bundle) {
 
 namespace rngtk {
 
-int runHost(int argc, char** argv, App app) {
+namespace {
+
+// Runs the app: its exit status.
+int runApplication(int argc, char** argv, App app) {
   if (!app.applicationId.empty() &&
       !g_application_id_is_valid(app.applicationId.c_str())) {
     std::cerr << app.applicationId << " is no valid application ID.\n";
@@ -421,6 +426,18 @@ int runHost(int argc, char** argv, App app) {
   int status = g_application_run(G_APPLICATION(application), argc, argv);
   g_object_unref(application);
   return host.loadFailed ? 1 : status;
+}
+
+} // namespace
+
+void runHost(int argc, char** argv, App app) {
+  const int status = runApplication(argc, argv, std::move(app));
+  // What is left of the React instance goes with the process, its JavaScript
+  // threads stopping as they may: the process ends without destroying the
+  // static objects they may still use, as exit would. Only what is written
+  // waits.
+  std::fflush(nullptr);
+  std::quick_exit(status);
 }
 
 } // namespace rngtk
