@@ -11,10 +11,12 @@ application "host-tests" description="TextSelection" [insensitive]
                     tab panel
                       generic
                         generic
-                          menu item [focusable, focused] actions=Click
+                          menu item "Copy" [focusable, focused] actions=Click labelled-by="Copy"
                             generic
-                          menu item [focusable] actions=Click
+                            label "Copy" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Copy"
+                          menu item "Select All" [focusable] actions=Click labelled-by="Select All"
                             generic
+                            label "Select All" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Select All"
         label "Before a selectable link and after it." [focusable] actions=selection.select-all,menu.popup
           link "selectable link" [focusable]
         label "Read one link or another." [focusable]
