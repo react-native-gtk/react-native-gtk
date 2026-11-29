@@ -1,5 +1,6 @@
 #include "components/TextInputComponentView.h"
 
+#include <rngtk/ThemeColors.h>
 #include <rngtk/WidgetStyle.h>
 #include "mounting/ViewPropsConversions.h"
 
@@ -15,11 +16,6 @@ namespace rngtk {
 using namespace facebook::react;
 
 namespace {
-
-// Placeholders without a color take the theme's text color, dimmed as
-// Adwaita dims text, so they follow the color scheme, as iOS's
-// placeholderTextColor does.
-constexpr float kDefaultPlaceholderOpacity = 0.55F;
 
 // Removes the layout's text colors, so it takes the color it is drawn with.
 void removeTextColors(PangoLayout* layout) {
@@ -376,7 +372,7 @@ void TextInputComponentView::updatePlaceholder() {
   }
   placeholderLayout_ = std::move(layout);
   placeholderOrigin_ = {static_cast<float>(insets.left), static_cast<float>(y)};
-  placeholderThemeColorOpacity_ = themeColor ? kDefaultPlaceholderOpacity : 1;
+  placeholderTakesThemeColor_ = themeColor;
   gtk_widget_queue_draw(GTK_WIDGET(view_));
 }
 
@@ -388,10 +384,14 @@ void TextInputComponentView::snapshotContent(
   }
   gtk_snapshot_save(snapshot);
   gtk_snapshot_translate(snapshot, &placeholderOrigin_);
-  // A placeholder without a color takes the theme's text color, dimmed.
+  // A placeholder without a color takes the theme's text color, dimmed as the
+  // theme dims an entry's, so it follows the color scheme and the contrast, as
+  // iOS's placeholderTextColor does.
   GdkRGBA color;
   gtk_widget_get_color(GTK_WIDGET(view_), &color);
-  color.alpha *= placeholderThemeColorOpacity_;
+  if (placeholderTakesThemeColor_) {
+    color.alpha *= currentTheme().placeholderOpacity(currentThemeVariant());
+  }
   gtk_snapshot_append_layout(snapshot, placeholderLayout_.get(), &color);
   gtk_snapshot_restore(snapshot);
 }

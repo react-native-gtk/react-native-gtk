@@ -9,6 +9,7 @@
 #include "app/ScreenReaderStatus.h"
 #include "app/WindowState.h"
 #include "blob/BlobStore.h"
+#include "components/GtkTheme.h"
 #include "devsupport/DevSupportManager.h"
 #include "images/ImageLoader.h"
 #include "modules/AlertModule.h"
@@ -374,6 +375,7 @@ int runHost(int argc, char** argv, App app) {
   if (!config) {
     return 1;
   }
+  setAppTheme(config->theme);
   overrideFeatureFlags();
 
   google::InitGoogleLogging(argv[0]);

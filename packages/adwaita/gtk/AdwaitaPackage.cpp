@@ -3,6 +3,7 @@
 #include "ActionRowComponentView.h"
 #include "AdwaitaAlert.h"
 #include "AdwaitaFontsModule.h"
+#include "AdwaitaTheme.h"
 #include "AvatarComponentView.h"
 #include "DialogComponentView.h"
 #include "HeaderBarComponentView.h"
@@ -159,26 +160,23 @@ class AdwaitaPackage : public Package {
         G_CALLBACK(+[](GApplication* /*application*/, gpointer package) {
           // Before the React instance starts, which asks for its module.
           static_cast<AdwaitaPackage*>(package)->fonts_ = readFonts();
-          // Its style manager changes the stylesheet, its accent color
-          // included.
-          for (const char* signal :
-               {"notify::dark",
-                "notify::accent-color",
-                "notify::high-contrast"}) {
-            g_signal_connect(
-                adw_style_manager_get_default(),
-                signal,
-                G_CALLBACK(+[](GObject*, GParamSpec*, gpointer) {
-                  refreshThemeColors();
-                }),
-                nullptr);
-          }
+          // The accent the user picks changes the theme's colors. Its style
+          // manager sets the color scheme and the contrast in GTK's
+          // settings, which the host follows.
+          g_signal_connect(
+              adw_style_manager_get_default(),
+              "notify::accent-color",
+              G_CALLBACK(+[](GObject*, GParamSpec*, gpointer) {
+                refreshThemeColors();
+              }),
+              nullptr);
         }),
         this);
   }
 
   void configureApplication(ApplicationConfig& config) override {
     config.applicationType = ADW_TYPE_APPLICATION;
+    config.theme = createAdwaitaTheme();
     // Which has no title bar of its own: the app's HeaderBar is its title
     // bar, as in GNOME's apps.
     config.createWindow = [](GtkApplication* application, GtkWidget* content) {

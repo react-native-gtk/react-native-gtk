@@ -142,7 +142,7 @@
   {
     "name": "PlatformColor",
     "status": "supported",
-    "notes": "The theme's colors by libadwaita's variable names, with those GTK's own theme has without it, following dark mode and the accent color",
+    "notes": "The theme's colors by libadwaita's variable names, with those GTK's own theme has without it, following dark mode, high contrast and the accent color",
     "screenshot": "platform-colors-adwaita"
   },
   {

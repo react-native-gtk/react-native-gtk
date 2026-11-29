@@ -38,6 +38,8 @@ export type Scenario = {
   reducedMotion?: true;
   // The desktop's color scheme.
   colorScheme?: 'light' | 'dark';
+  // The desktop asks for more contrast, as GNOME's High Contrast does.
+  highContrast?: true;
   // Scrollbars that stay beside the content, as with GNOME's Overlay
   // Scrollbars off, rather than overlay it and fade.
   overlayScrolling?: false;

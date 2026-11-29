@@ -342,6 +342,9 @@ What packages build on, under `rngtk/` and versioned with the platform:
 - running on the main thread, for callbacks from other threads (`MainThread.h`);
 - the work the app finishes once its window has closed, before it ends (`BackgroundTask.h`);
 - what `Alert` asks to show, for a package's `showAlert` (`Alert.h`);
+- the stylesheet's values the host draws with, PlatformColor's colors and the placeholders'
+  opacity, for a package's `theme`, and the variant that applies now (`Theme.h`,
+  `ThemeColors.h`);
 - the app's own data and cache directories (`AppDirectories.h`);
 - the window a package's dialogs and launchers belong to, their parent (`ActiveWindow.h`);
 - React Native's own C++ API: shadow nodes, props, event emitters, state, TurboModules, and
@@ -373,8 +376,19 @@ struct ApplicationConfig {
   // rngtk/Alert.h describes, such as with AdwAlertDialog. One package at most
   // may set it; without it, the host shows GTK's alert dialog.
   ShowAlert showAlert;
+  // The values of the stylesheet a package replaces GTK's with, such as
+  // libadwaita's, which the host draws with: PlatformColor's colors and the
+  // placeholders' opacity, in each variant, light or dark, with high contrast
+  // or not. One package at most may set it; without it, GTK's own theme's.
+  std::shared_ptr<const Theme> theme;
 };
 ```
+
+A `Theme`'s values come from tables generated from the stylesheet the library ships, never
+from widgets, as the [contributing guide](/guides/contributing/#updating-the-generated-styles)
+describes: the Adwaita package's has libadwaita's, with the accent the user picked from its
+style manager, and the standalone colors made from it with `adw_rgba_to_standalone`. The host
+reads the variant from GTK's settings, which libadwaita's style manager sets in an Adwaita app.
 
 Hooks are added as packages need them. `Package::applicationCreated` hands a package the
 `GtkApplication*` before it runs, so it connects to GTK's own signals: at `startup`, it calls

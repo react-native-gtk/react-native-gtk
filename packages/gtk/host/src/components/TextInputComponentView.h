@@ -123,11 +123,11 @@ class TextInputComponentView : public ComponentView,
   // For an entry, whose size GTK decides.
   std::optional<SizedByGtk> sizedByGtk_;
   // The placeholder, laid out, or null while none shows, and where its top
-  // left corner goes. Runs that set no color take the theme's text color at
-  // the opacity.
+  // left corner goes, and whether it takes the theme's text color, at the
+  // theme's placeholder opacity, having no color of its own.
   facebook::react::PangoLayoutPtr placeholderLayout_;
   graphene_point_t placeholderOrigin_{};
-  float placeholderThemeColorOpacity_{1};
+  bool placeholderTakesThemeColor_{false};
   // What the editor's text was last styled with.
   std::optional<facebook::react::TextAttributes> appliedTextAttributes_;
   // What onContentSizeChange sent last.

@@ -179,7 +179,16 @@ export const DESKTOP_SCENARIOS = [
   ...screen('IconColors', {}, {'': ['until Icon colors: done']}),
   // Theme colors in a GTK app without libadwaita, which has fewer, light and
   // dark.
-  ...screen('PlatformColors', {}, {gtk: [], 'dark-gtk': {colorScheme: 'dark', steps: []}}),
+  ...screen(
+    'PlatformColors',
+    {},
+    {
+      gtk: [],
+      'dark-gtk': {colorScheme: 'dark', steps: []},
+      // GTK's own theme's high-contrast colors.
+      'high-contrast-gtk': {highContrast: true, steps: []},
+    },
+  ),
   // Theme colors, in libadwaita, light and dark; a change of color scheme
   // while running, which must look as starting in it does, and back.
   ...screen(
@@ -188,6 +197,9 @@ export const DESKTOP_SCENARIOS = [
     {
       adwaita: [],
       'dark-adwaita': {colorScheme: 'dark', steps: []},
+      // libadwaita's high-contrast colors, which its stylesheet changes
+      // little, and the accent, in dark.
+      'high-contrast-dark-adwaita': {colorScheme: 'dark', highContrast: true, steps: []},
       live: [
         ...click(104, 364),
         'screenshot platform-colors-dark-adwaita',

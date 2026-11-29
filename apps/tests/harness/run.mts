@@ -331,6 +331,7 @@ async function runHostOn(
       settings: {
         textScale: scenario.textScale,
         colorScheme: scenario.colorScheme,
+        highContrast: scenario.highContrast,
         animations: scenario.animations,
         reducedMotion: scenario.reducedMotion,
         overlayScrolling: scenario.overlayScrolling,

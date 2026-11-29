@@ -11,6 +11,7 @@
 #include <rngtk/Alert.h>
 #include <rngtk/ComponentRegistry.h>
 #include <rngtk/ReactContext.h>
+#include <rngtk/Theme.h>
 
 #include <functional>
 #include <memory>
@@ -37,6 +38,9 @@ struct ApplicationConfig {
   // Shows Alert.alert's dialogs, such as with AdwAlertDialog. Without it,
   // the host shows GTK's alert dialog.
   ShowAlert showAlert;
+  // The stylesheet's values the host draws with, such as libadwaita's, for
+  // a package that replaces GTK's stylesheet. Without it, GTK's own theme's.
+  std::shared_ptr<const Theme> theme;
 };
 
 class Package {

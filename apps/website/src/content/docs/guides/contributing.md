@@ -105,20 +105,25 @@ animations. Look at what `git diff` shows, as a removed icon breaks apps that us
 
 ## Updating the generated styles
 
-The values the packages take from libadwaita's and GTK's stylesheets, such as the Adwaita
-package's typography and dim opacity, are never copied by hand: they are generated from the
-stylesheets the libraries ship, as GResources, in the GNOME SDK the platform targets, and the
-generated files are committed. `pnpm test:styles` regenerates them and fails if they differ, so
-it fails after the platform raises its GNOME release until they're written again:
+The values the host and the packages take from GTK's and libadwaita's stylesheets, such as
+PlatformColor's colors, the placeholders' opacity and the Adwaita package's typography, are never
+copied by hand: they are generated from the stylesheets the libraries ship, as GResources, in the
+GNOME SDK the platform targets, and the generated files are committed. `pnpm test:styles`
+regenerates them and fails if they differ, so it fails after the platform raises its GNOME release
+until they're written again:
 
 ```sh
+node packages/gtk/scripts/generate-theme.mts
 node packages/adwaita/scripts/generate-style.mts
 ```
 
 It runs `gresource` in the SDK, through Flatpak. `packages/gtk/scripts/stylesheet.mts` reads a
 stylesheet for each variant, light or dark, with high contrast or not, as GTK's media queries pick
-its rules. A selector, a property or a media query it doesn't know is an error, not a default, and
-so is a value that differs between variants where the generated file has one. Look at what `git
+its rules, and works out the colors: their `@define-color` and `var()` references, and
+`color-mix()`. libadwaita's standalone colors, such as `accent-color`, it checks are
+`adw_rgba_to_standalone`'s, which makes them at runtime, as the accent is the user's. A selector,
+a property, a color function or a media query it doesn't know is an error, not a default, and so
+is a value that differs between variants where the generated file has one. Look at what `git
 diff` shows: it's what libadwaita changed.
 
 ## The prebuilt host

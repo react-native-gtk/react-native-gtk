@@ -10,6 +10,7 @@ add_library(rngtk_adwaita STATIC
   AdwaitaAlert.cpp
   AdwaitaFontsModule.cpp
   AdwaitaPackage.cpp
+  AdwaitaTheme.cpp
   AvatarComponentView.cpp
   DialogComponentView.cpp
   HeaderBarComponentView.cpp

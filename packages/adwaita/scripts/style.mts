@@ -1,16 +1,20 @@
 /**
- * The package's generated style, src/style.generated.ts: the values its
- * JavaScript takes from libadwaita's stylesheet, as the library ships it in
- * the GNOME SDK the platform targets. generate-style.mts writes it, and
- * test/style.test.mts checks it is current.
+ * The package's generated style, from libadwaita's stylesheet, as the library
+ * ships it in the GNOME SDK the platform targets: src/style.generated.ts, the
+ * values its JavaScript takes, and gtk/AdwaitaTheme.generated.h, the colors
+ * and placeholder opacity the host draws with. generate-style.mts writes
+ * them, and test/style.test.mts checks they are current.
  */
 
 import path from 'node:path';
 
 import {
   Stylesheet,
+  type ThemeColor,
   VARIANTS,
   type Variant,
+  cppFloat,
+  cppRGBA,
   ratio,
   sdkName,
   sdkResource,
@@ -19,6 +23,7 @@ import {
 } from '../../gtk/scripts/stylesheet.mts';
 
 export const STYLE_FILE = path.resolve(import.meta.dirname, '../src/style.generated.ts');
+export const THEME_FILE = path.resolve(import.meta.dirname, '../gtk/AdwaitaTheme.generated.h');
 
 // libadwaita's typography style classes, as Text's variants.
 const TYPOGRAPHY = [
@@ -94,13 +99,17 @@ function typography(stylesheet: Stylesheet, variant: Variant, selector: string):
   return style;
 }
 
-// The generated file's text.
-export function generateStyle(): string {
-  const stylesheet = new Stylesheet(
+const readStylesheet = () => ({
+  stylesheet: new Stylesheet(
     "libadwaita's stylesheet",
     sdkResource('libadwaita-1.so.0', '/org/gnome/Adwaita/styles/gtk.css'),
-  );
-  const version = sdkVersion('libadwaita-1');
+  ),
+  version: sdkVersion('libadwaita-1'),
+});
+
+// The generated JavaScript's text.
+export function generateStyle(): string {
+  const {stylesheet, version} = readStylesheet();
 
   const variants = Object.fromEntries(
     TYPOGRAPHY.map(name => [
@@ -132,5 +141,123 @@ export const numericFontVariant = ${JSON.stringify(numeric)} as const;
 
 // .dimmed's opacity, libadwaita's --dim-opacity, which high contrast raises.
 export const dimOpacity = {normal: ${dimOpacity(false)}, highContrast: ${dimOpacity(true)}} as const;
+`;
+}
+
+// The colors libadwaita's style manager sets at runtime: the accent the user
+// picked, which adw_style_manager_get_accent_color_rgba gives, and its
+// foreground, white, as that function documents.
+const RUNTIME_COLORS = {
+  accent_bg_color: {kind: 'runtime', name: 'accent'},
+  accent_fg_color: {kind: 'fixed', rgba: [1, 1, 1, 1]},
+} satisfies Record<string, ThemeColor>;
+
+// What a placeholder is dimmed with.
+const PLACEHOLDER = 'entry > text > placeholder';
+
+// How the host gets a color, as AdwaitaTheme.generated.h's ColorSource.
+function colorSource(color: ThemeColor): string {
+  if (color.kind === 'fixed') {
+    return 'Fixed';
+  }
+  if (color.kind === 'runtime') {
+    return 'Accent';
+  }
+  if (color.kind === 'standalone' && color.of.kind === 'fixed') {
+    return 'Standalone';
+  }
+  if (color.kind === 'standalone' && color.of.kind === 'runtime') {
+    return 'AccentStandalone';
+  }
+  throw new Error(`A color the host can't make: ${JSON.stringify(color)}`);
+}
+
+// The generated C++'s text.
+export function generateTheme(): string {
+  const {stylesheet, version} = readStylesheet();
+  const names = [
+    ...new Set(VARIANTS.flatMap(variant => [...stylesheet.declarations(':root', variant).keys()])),
+  ]
+    .filter(name => name.startsWith('--'))
+    .sort();
+  const colors: string[] = [];
+  const unfixed: string[] = [];
+  for (const name of names) {
+    const values = VARIANTS.map(variant =>
+      stylesheet.color(`var(${name})`, variant, RUNTIME_COLORS),
+    );
+    if (values.every(value => value == null)) {
+      continue;
+    }
+    if (values.some(value => value?.kind === 'current')) {
+      unfixed.push(name);
+      continue;
+    }
+    const sources = values.map(value => {
+      if (value == null) {
+        throw new Error(`libadwaita's ${name} is a color in some variants only.`);
+      }
+      return colorSource(value);
+    });
+    const source = same(VARIANTS, variant => sources[VARIANTS.indexOf(variant)], name);
+    // What the host starts from: the color, or the background a standalone
+    // color is made of.
+    const rgbas = values.map(value => {
+      const fixed = value?.kind === 'standalone' ? value.of : value;
+      return fixed?.kind === 'fixed' ? cppRGBA(fixed.rgba) : '{}';
+    });
+    colors.push(`    {"${name.slice(2)}", ColorSource::${source}, {{${rgbas.join(', ')}}}},`);
+  }
+  const placeholderOpacity = VARIANTS.map(variant =>
+    cppFloat(ratio(stylesheet.value(PLACEHOLDER, 'opacity', variant))),
+  );
+
+  return `// Generated from libadwaita ${version}'s stylesheet, in ${sdkName()}, by
+// packages/adwaita/scripts/generate-style.mts: don't edit it, run that.
+
+#pragma once
+
+// clang-format off
+
+#include <gdk/gdk.h>
+
+#include <array>
+#include <string_view>
+
+namespace rngtk::adwaita::generated {
+
+// Where a color comes from.
+enum class ColorSource {
+  // The stylesheet's, in \`variants\`.
+  Fixed,
+  // The accent the user picked.
+  Accent,
+  // adw_rgba_to_standalone of the background in \`variants\`.
+  Standalone,
+  // adw_rgba_to_standalone of the accent.
+  AccentStandalone,
+};
+
+// A color libadwaita's stylesheet has, by its variable's name without its
+// dashes, PlatformColor's, in each variant, in ThemeVariant::index's order.
+struct AdwaitaThemeColor {
+  std::string_view name;
+  ColorSource source;
+  std::array<GdkRGBA, 4> variants;
+};
+
+// By name. Without those that depend on the color of the text they're drawn
+// with: ${unfixed.join(', ')}.
+inline constexpr std::array<AdwaitaThemeColor, ${colors.length}> kAdwaitaThemeColors{{
+${colors.join('\n')}
+}};
+
+// ${PLACEHOLDER}'s opacity, in each variant.
+inline constexpr std::array<float, 4> kAdwaitaPlaceholderOpacity{
+    ${placeholderOpacity.join(', ')}};
+
+} // namespace rngtk::adwaita::generated
+
+// clang-format on
 `;
 }

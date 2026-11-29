@@ -142,8 +142,10 @@ it needs.
 A `PlatformColor` is a color like any other: a `Color` stays 32 bits, with one range that stands for
 a theme color, by its index, in `platform/`'s `HostPlatformColor.h`. Parsing props gives a new name
 its index, and reading a color's components gives its current value, on any thread.
-`ThemeColors.cpp` reads each value from the stylesheet on the main thread, through a widget of its
-own, and again when GTK's settings or a package say the theme changed. Then the mounting manager
+`ThemeColors.cpp` gives each its value on the main thread from the app's theme (`Theme.h`): tables
+generated from GTK's own stylesheets (`GtkTheme.generated.h`), or a package's, such as libadwaita's,
+in the variant GTK's settings give, light or dark, with high contrast or not. It reads them again
+when GTK's settings or a package say the theme changed. Then the mounting manager
 gives every view its style again, and calls each component view's `themeColorsChanged` for what it
 copied into a widget or a layout.
 

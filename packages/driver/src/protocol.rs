@@ -181,7 +181,8 @@ pub struct LaunchParams {
 
 /// The desktop's settings, as a person sets them in GNOME's Settings: how
 /// much larger text is, 1.25 for Large Text; the color scheme, GNOME's
-/// default style for light; whether motion is reduced; and whether
+/// default style for light; whether High Contrast is on; whether motion is
+/// reduced; and whether
 /// scrollbars overlay the content and fade, or stay beside it. GNOME's
 /// defaults unless given, but for animations, which are off unless given, as
 /// they draw differently each run. The caret never blinks, so that it shows.
@@ -191,6 +192,7 @@ pub struct LaunchParams {
 pub struct Settings {
     pub text_scale: Option<f64>,
     pub color_scheme: Option<ColorScheme>,
+    pub high_contrast: Option<bool>,
     pub animations: Option<bool>,
     pub reduced_motion: Option<bool>,
     pub overlay_scrolling: Option<bool>,

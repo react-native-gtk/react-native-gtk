@@ -1,12 +1,19 @@
 #pragma once
 
+#include <rngtk/Theme.h>
+
 #include <functional>
 
 namespace rngtk {
 
-// Reads PlatformColor's colors from the theme's stylesheet, and `onChanged`
-// runs when any changes, for what shows them to take their new values. Main
-// thread only.
+// The app's theme (ApplicationConfig::theme), and the variant of it that
+// applies now, as GTK's settings say. Main thread only.
+const Theme& currentTheme();
+ThemeVariant currentThemeVariant();
+
+// Gives PlatformColor's colors their values from the app's theme, and
+// `onChanged` runs when any changes, for what shows them to take their new
+// values. Main thread only.
 void startThemeColors(std::function<void()> onChanged);
 
 // Gives the colors parsed since it last ran their values. Whatever brings
@@ -15,8 +22,9 @@ void startThemeColors(std::function<void()> onChanged);
 void readNewThemeColors();
 
 // Has the colors read again, as when the theme changed. GTK's settings already
-// do; a package calls it for what else changes the stylesheet, as libadwaita's
-// accent color does. Main thread only.
+// do, for the color scheme and the contrast; a package calls it for what else
+// changes its theme's colors, as libadwaita's accent color does. Main thread
+// only.
 void refreshThemeColors();
 
 } // namespace rngtk

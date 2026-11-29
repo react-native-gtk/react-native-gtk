@@ -112,6 +112,14 @@ fn apply(namespaces: &mut Namespaces, settings: &protocol::Settings) {
         };
         set(namespaces, INTERFACE, "color-scheme", string(scheme));
     }
+    if let Some(high_contrast) = settings.high_contrast {
+        set(
+            namespaces,
+            A11Y_INTERFACE,
+            "high-contrast",
+            high_contrast.into(),
+        );
+    }
     if let Some(animations) = settings.animations {
         set(
             namespaces,
@@ -250,6 +258,15 @@ mod tests {
         assert_eq!(value::<u32>(namespaces, APPEARANCE, "contrast"), 0);
         // GNOME's own, which the launch doesn't change.
         assert!(value::<String>(namespaces, INTERFACE, "font-name").starts_with("Adwaita Sans "));
+    }
+
+    #[test]
+    fn high_contrast_makes_the_appearance_s_contrast() {
+        let values = Values::new(&protocol::Settings {
+            high_contrast: Some(true),
+            ..protocol::Settings::default()
+        });
+        assert_eq!(value::<u32>(&values.lock(), APPEARANCE, "contrast"), 1);
     }
 
     #[test]

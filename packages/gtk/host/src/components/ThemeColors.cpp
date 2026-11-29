@@ -1,15 +1,15 @@
 #include <rngtk/ThemeColors.h>
 
-#include <rngtk/WidgetStyle.h>
+#include "components/GtkTheme.h"
 
 #include <glog/logging.h>
 #include <gtk/gtk.h>
 #include <react/renderer/graphics/PlatformColorParser.h>
 
 #include <algorithm>
+#include <memory>
+#include <optional>
 #include <string>
-#include <string_view>
-#include <unordered_map>
 
 namespace rngtk {
 
@@ -17,66 +17,38 @@ using namespace facebook::react;
 
 namespace {
 
-// What a name is without libadwaita, whose stylesheet has the variables: GTK's
-// own theme has these colors, under other names.
-const std::unordered_map<std::string_view, std::string_view>& gtkThemeColors() {
-  static const std::unordered_map<std::string_view, std::string_view> colors{
-      {"window-bg-color", "@theme_bg_color"},
-      {"window-fg-color", "@theme_fg_color"},
-      {"view-bg-color", "@theme_base_color"},
-      {"view-fg-color", "@theme_text_color"},
-      {"accent-bg-color", "@theme_selected_bg_color"},
-      {"accent-fg-color", "@theme_selected_fg_color"},
-      {"accent-color", "@theme_selected_bg_color"},
-      {"success-color", "@success_color"},
-      {"warning-color", "@warning_color"},
-      {"error-color", "@error_color"},
-  };
-  return colors;
+std::shared_ptr<const Theme>& appTheme() {
+  static std::shared_ptr<const Theme> theme = createGtkTheme();
+  return theme;
 }
 
-// A value no theme has, to tell a color it doesn't have.
-constexpr char kMissing[] = "rgb(1,2,3)";
+Color toColor(const GdkRGBA& color) {
+  return hostPlatformColorFromComponents(
+      {color.red, color.green, color.blue, color.alpha});
+}
 
-std::string cssFor(const ThemeColorRequest& request) {
-  std::string css =
-      request.fallback.empty() ? std::string(kMissing) : request.fallback;
-  for (auto name = request.names.rbegin(); name != request.names.rend();
-       ++name) {
-    const auto gtkColor = gtkThemeColors().find(*name);
-    if (gtkColor != gtkThemeColors().end()) {
-      css = std::string(gtkColor->second);
+// The first of its names the theme has, or its fallback.
+Color readColor(const ThemeColorRequest& request, ThemeVariant variant) {
+  for (const auto& name : request.names) {
+    if (const auto color = currentTheme().color(name, variant)) {
+      return toColor(*color);
     }
-    css = "var(--" + *name + ", " + css + ")";
   }
-  return css;
-}
-
-std::string styleFor(const ThemeColorRequest& request) {
-  return std::string(kWidgetStyleSelector) + " { color: " + cssFor(request) +
-      "; }";
-}
-
-// The color in the stylesheet now: of a widget of its own, which no window
-// needs to have.
-Color readColor(const ThemeColorRequest& request) {
-  static GtkWidget* widget = g_object_ref_sink(gtk_label_new(nullptr));
-  setWidgetStyle(widget, styleFor(request));
-  GdkRGBA color;
-  gtk_widget_get_color(widget, &color);
-  // A color libadwaita derives in oklab may fall outside sRGB, beyond 0 to 1.
-  const Color value = hostPlatformColorFromComponents(
-      {std::clamp(color.red, 0.0f, 1.0f),
-       std::clamp(color.green, 0.0f, 1.0f),
-       std::clamp(color.blue, 0.0f, 1.0f),
-       std::clamp(color.alpha, 0.0f, 1.0f)});
-  if (value == hostPlatformColorFromRGBA(1, 2, 3, 255)) {
-    LOG(WARNING) << "PlatformColor: the theme has no color "
-                 << (request.names.empty() ? "" : request.names.front())
+  GdkRGBA fallback;
+  if (!request.fallback.empty() &&
+      gdk_rgba_parse(&fallback, request.fallback.c_str())) {
+    return toColor(fallback);
+  }
+  const std::string name = request.names.empty() ? "" : request.names.front();
+  if (request.fallback.empty()) {
+    LOG(WARNING) << "PlatformColor: the theme has no color " << name
                  << ", and it has no fallback";
-    return HostPlatformColor::UndefinedColor;
+  } else {
+    LOG(WARNING) << "PlatformColor: the theme has no color " << name
+                 << ", and its fallback, " << request.fallback
+                 << ", is no color";
   }
-  return value;
+  return HostPlatformColor::UndefinedColor;
 }
 
 std::function<void()>& onChanged() {
@@ -95,13 +67,23 @@ guint& refreshSource() {
   return source;
 }
 
+// The variant the colors were last read in.
+std::optional<size_t>& readVariant() {
+  static std::optional<size_t> variant;
+  return variant;
+}
+
 gboolean refreshNow(gpointer /*data*/) {
   refreshSource() = 0;
   const auto requests = ThemeColorRegistry::shared().requests();
   readCount() = std::max(readCount(), requests.size());
-  bool changed = false;
+  const ThemeVariant variant = currentThemeVariant();
+  // A new variant changes more than the colors, such as the placeholders'
+  // opacity, even where the colors stay.
+  bool changed = readVariant() != variant.index();
+  readVariant() = variant.index();
   for (size_t index = 0; index < requests.size(); index++) {
-    const Color value = readColor(requests[index]);
+    const Color value = readColor(requests[index], variant);
     auto& current = HostPlatformColor::themeColorValues[index];
     if (current.load(std::memory_order_relaxed) != value) {
       current.store(value, std::memory_order_relaxed);
@@ -123,12 +105,34 @@ void onSettingChanged(
 
 } // namespace
 
+void setAppTheme(std::shared_ptr<const Theme> theme) {
+  appTheme() = std::move(theme);
+}
+
+const Theme& currentTheme() {
+  return *appTheme();
+}
+
+ThemeVariant currentThemeVariant() {
+  GtkInterfaceColorScheme colorScheme = GTK_INTERFACE_COLOR_SCHEME_DEFAULT;
+  GtkInterfaceContrast contrast = GTK_INTERFACE_CONTRAST_NO_PREFERENCE;
+  g_object_get(
+      gtk_settings_get_default(),
+      "gtk-interface-color-scheme",
+      &colorScheme,
+      "gtk-interface-contrast",
+      &contrast,
+      nullptr);
+  return {
+      .dark = colorScheme == GTK_INTERFACE_COLOR_SCHEME_DARK,
+      .highContrast = contrast == GTK_INTERFACE_CONTRAST_MORE};
+}
+
 void startThemeColors(std::function<void()> changed) {
   onChanged() = std::move(changed);
   GtkSettings* settings = gtk_settings_get_default();
   for (const char* signal :
-       {"notify::gtk-theme-name",
-        "notify::gtk-interface-color-scheme",
+       {"notify::gtk-interface-color-scheme",
         "notify::gtk-interface-contrast"}) {
     g_signal_connect(settings, signal, G_CALLBACK(onSettingChanged), nullptr);
   }
@@ -137,9 +141,10 @@ void startThemeColors(std::function<void()> changed) {
 void readNewThemeColors() {
   const size_t first = readCount();
   const auto requests = ThemeColorRegistry::shared().requestsFrom(first);
+  const ThemeVariant variant = currentThemeVariant();
   for (size_t offset = 0; offset < requests.size(); offset++) {
     HostPlatformColor::themeColorValues[first + offset].store(
-        readColor(requests[offset]), std::memory_order_relaxed);
+        readColor(requests[offset], variant), std::memory_order_relaxed);
   }
   readCount() = first + requests.size();
 }

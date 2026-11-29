@@ -256,14 +256,17 @@ const styles = StyleSheet.create({
 });
 ```
 
-With several names, it takes the first the theme has, then the `fallback`, any CSS color. Without
-either, the color is unset, with a warning in the log.
+With several names, it takes the first the theme has, then the `fallback`: a color name,
+`#rrggbb`, `rgb()` or `hsl()`. Without either, the color is unset, with a warning in the log.
 
 The names are
-[libadwaita's variables](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/css-variables.html).
+[libadwaita's variables](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/css-variables.html)
+that are colors, but for `border-color`, which takes the color of the text it borders.
 Without libadwaita, GTK's own theme has `window-bg-color`, `window-fg-color`, `view-bg-color`,
 `view-fg-color`, `accent-bg-color`, `accent-fg-color`, `accent-color`, `success-color`,
-`warning-color` and `error-color`.
+`warning-color` and `error-color`. They follow the color scheme and high contrast, and an Adwaita
+app's follow the accent color the user picks. A third-party GTK theme doesn't change them, nor
+does an app's own stylesheet.
 
 <Screenshot name="platform-colors-adwaita" alt="Views, text, a switch, icons, a text input and a button in the theme's colors" />
 

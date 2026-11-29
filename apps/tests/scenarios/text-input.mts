@@ -31,6 +31,9 @@ export const TEXT_INPUT_SCENARIOS = [
       // Typing, a correction, and Return, which submits.
       submit: [...text('Hello GTX'), ...keys('BackSpace'), ...text('K\n')],
       'large-text': {textScale: 1.25, steps: []},
+      // The multiline input's placeholder, which the host draws, dimmed less,
+      // as the theme dims an entry's with high contrast.
+      'high-contrast': {highContrast: true, steps: ['screenshot']},
       // Dragging over text selects it, and typing replaces it.
       selection: [...text('hello'), ...drag([40, 44], [300, 44]), ...text('ok')],
       // Text selected in a multiline input shows as in selectable text.
