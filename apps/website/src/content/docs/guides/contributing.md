@@ -103,6 +103,24 @@ from memory. It stops if two icons would have one component's name. It strips on
 SVGO's plugins named in the script: its others would drop what gives an icon its states and
 animations. Look at what `git diff` shows, as a removed icon breaks apps that use it.
 
+## Updating the generated styles
+
+The values the packages take from libadwaita's and GTK's stylesheets, such as the Adwaita
+package's typography and dim opacity, are never copied by hand: they are generated from the
+stylesheets the libraries ship, as GResources, in the GNOME SDK the platform targets, and the
+generated files are committed. `pnpm test:styles` regenerates them and fails if they differ, so
+it fails after the platform raises its GNOME release until they're written again:
+
+```sh
+node packages/adwaita/scripts/generate-style.mts
+```
+
+It runs `gresource` in the SDK, through Flatpak. `packages/gtk/scripts/stylesheet.mts` reads a
+stylesheet for each variant, light or dark, with high contrast or not, as GTK's media queries pick
+its rules. A selector, a property or a media query it doesn't know is an error, not a default, and
+so is a value that differs between variants where the generated file has one. Look at what `git
+diff` shows: it's what libadwaita changed.
+
 ## The prebuilt host
 
 Apps use `@react-native-gtk/host-linux-x64` rather than compiling the host: one shared library,

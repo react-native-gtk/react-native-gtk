@@ -153,6 +153,7 @@ To upgrade React Native, follow `guides/contributing.md`.
 | `pnpm test:new-app` | Create an app from the packed packages, build its Flatpak, run it and drive it, which needs Flatpak and a display. Fill the prebuilt host first, or it compiles the host; it fills the prebuilt driver if it's empty |
 | `pnpm test:driver` | Test the driver (`cargo test`), then `drive-gtk` on the tests app; `UPDATE_PROTOCOL=1` in `packages/driver` rewrites `protocol.ts` from the Rust |
 | `pnpm test:icons` | Test the Babel plugin that keeps only the icons an app uses |
+| `pnpm test:styles` | Check the styles generated from libadwaita's stylesheet, in the targeted GNOME SDK, are current; `node packages/adwaita/scripts/generate-style.mts` rewrites them |
 | `pnpm test:jest` | Test the packages' mocks, which apps' Jest tests run on, the router's testing library, and the playground's and the app template's tests |
 | `pnpm test:router` | Test how the router makes routes of files and matches hrefs; how it navigates is the `router-conformance` scenario |
 | `pnpm start` | Start Metro for the playground (`pnpm --filter playground exec react-native start --no-interactive` without a terminal) |

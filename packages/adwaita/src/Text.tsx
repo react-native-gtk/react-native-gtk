@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 
 import NativeAdwaitaFonts from './NativeAdwaitaFonts';
+import {dimOpacity, numericFontVariant, typography} from './style.generated';
 
 // libadwaita's typography style classes, which change the font
 // (https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/style-classes.html#typography).
@@ -36,37 +37,27 @@ export type TextProps = ReactNativeTextProps & {
 
 const fonts = NativeAdwaitaFonts.getConstants();
 
-// As libadwaita's stylesheet, _labels.scss, sizes them: relative to the
-// interface font, as GTK's CSS percentages are. A line height of 140% is 1.4
-// times the font's size in GTK's CSS.
+// The desktop's fonts the document and monospace variants have, which
+// libadwaita's style manager sets.
+const desktopFonts: Partial<Record<TextVariant, {fontFamily: string; fontSize: number}>> = {
+  document: {fontFamily: fonts.documentFontFamily, fontSize: fonts.documentFontSize},
+  monospace: {fontFamily: fonts.monospaceFontFamily, fontSize: fonts.monospaceFontSize},
+};
+
+// A variant's font, as libadwaita's stylesheet gives it: sizes relative to the
+// interface font, as GTK's CSS percentages are, and line heights to the
+// font's own size.
 function variantStyle(variant: TextVariant): TextStyle {
-  const size = fonts.interfaceFontSize;
-  switch (variant) {
-    case 'title-1':
-      return {fontSize: size * 1.81, fontWeight: '800'};
-    case 'title-2':
-      return {fontSize: size * 1.36, fontWeight: '800'};
-    case 'title-3':
-      return {fontSize: size * 1.36, fontWeight: '700'};
-    case 'title-4':
-      return {fontSize: size * 1.18, fontWeight: '700'};
-    case 'heading':
-      return {fontSize: size, fontWeight: '700'};
-    case 'body':
-      return {fontSize: size, fontWeight: '400', lineHeight: size * 1.4};
-    case 'caption-heading':
-      return {fontSize: size * 0.82, fontWeight: '700'};
-    case 'caption':
-      return {fontSize: size * 0.82, fontWeight: '400', lineHeight: size * 0.82 * 1.4};
-    case 'document':
-      return {
-        fontFamily: fonts.documentFontFamily,
-        fontSize: fonts.documentFontSize,
-        lineHeight: fonts.documentFontSize * 1.4,
-      };
-    case 'monospace':
-      return {fontFamily: fonts.monospaceFontFamily, fontSize: fonts.monospaceFontSize};
-  }
+  const style: {fontSize?: number; fontWeight?: TextStyle['fontWeight']; lineHeight?: number} =
+    typography[variant];
+  const font = desktopFonts[variant] ?? {
+    fontSize: fonts.interfaceFontSize * (style.fontSize ?? 1),
+  };
+  return {
+    ...font,
+    fontWeight: style.fontWeight,
+    lineHeight: style.lineHeight != null ? font.fontSize * style.lineHeight : undefined,
+  };
 }
 
 // What text outside any other has, as a GtkLabel: the theme's color, and the
@@ -76,7 +67,7 @@ const labelStyle: TextStyle = {
   fontSize: fonts.interfaceFontSize,
 };
 
-// libadwaita's --dim-opacity, which high contrast raises.
+// .dimmed's opacity, libadwaita's --dim-opacity, which high contrast raises.
 function useDimOpacity(): number {
   const [highContrast, setHighContrast] = useState(false);
   useEffect(() => {
@@ -95,7 +86,7 @@ function useDimOpacity(): number {
       subscription.remove();
     };
   }, []);
-  return highContrast ? 0.9 : 0.55;
+  return highContrast ? dimOpacity.highContrast : dimOpacity.normal;
 }
 
 function DimmedText(props: ReactNativeTextProps) {
@@ -111,7 +102,7 @@ export default function Text({variant, dimmed, numeric, style, ...props}: TextPr
   const textStyle = [
     nested ? null : labelStyle,
     variant != null ? variantStyle(variant) : null,
-    numeric ? {fontVariant: ['tabular-nums' as const]} : null,
+    numeric ? {fontVariant: [...numericFontVariant]} : null,
     style,
   ];
   return dimmed ? (

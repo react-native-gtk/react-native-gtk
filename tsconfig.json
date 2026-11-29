@@ -21,6 +21,8 @@
     "packages/gtk/test/*.mts",
     "packages/driver/cli/test/*.mts",
     "packages/driver/scripts/*.mts",
+    "packages/adwaita/scripts/*.mts",
+    "packages/adwaita/test/*.mts",
     "apps/tests/*.mts",
     "apps/tests/harness/*.mts",
     "apps/tests/scenarios/*.mts",
