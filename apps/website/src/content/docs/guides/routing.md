@@ -33,7 +33,7 @@ app/
 | `(group)` | A directory that adds nothing to the path, to give pages a layout. `(a,b)` is both groups, with the same files. |
 | `page.gtk.tsx` | The file for this platform, over `page.tsx`. `.ios`, `.android`, `.web` and `.native` files are left out, for an app shared with other platforms. |
 | `_layout` | The directory's layout: a navigator, whose screens are the files around it. A directory without one adds to its files' names in the layout above, such as `notes/[id]`. |
-| `+not-found` | What matches nothing below this directory, with it in the `not-found` param. Without one, the router shows its own page. |
+| `+not-found` | What matches nothing below this directory, with it in the `not-found` param. Without one, the router shows its own: a status page with the path. |
 
 Static segments win over dynamic ones, and those over catch-alls. Among routes that match equally,
 as the same page in two groups, an href stays in the group the app is in, unless it names one, as

@@ -730,6 +730,9 @@ importers:
 
   packages/router:
     dependencies:
+      '@react-native-gtk/adwaita':
+        specifier: workspace:*
+        version: link:../adwaita
       '@react-native-gtk/adwaita-navigation':
         specifier: workspace:*
         version: link:../adwaita-navigation
