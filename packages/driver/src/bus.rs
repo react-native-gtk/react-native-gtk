@@ -6,13 +6,17 @@
 //! then; and, for a launch with `accessibility`, its accessibility
 //! bus, with AT-SPI's own configuration, as at-spi-bus-launcher starts it,
 //! which starts AT-SPI's registry once GTK first calls it. Each listens at
-//! a path in the launch's directory and is killed with the launch, or with
-//! the driver (child.rs).
+//! a path in the launch's directory and is killed with the launch, in a
+//! process group of its own with what it starts, as the registry outlives its
+//! buses, or with the driver (child.rs).
 
 use std::ffi::OsStr;
 use std::io::{self, BufRead, BufReader};
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+
+use rustix::process::{Pid, Signal, kill_process_group};
 
 /// The session bus's configuration: open to every connection, and with the
 /// service directory `{services}` puts in, if any. Where it listens,
@@ -113,7 +117,8 @@ impl Bus {
             .envs(env.iter().copied())
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null());
+            .stderr(Stdio::null())
+            .process_group(0);
         crate::child::dies_with_driver(&mut command);
         let mut daemon = command.spawn().map_err(|error| {
             if error.kind() == io::ErrorKind::NotFound {
@@ -132,8 +137,7 @@ impl Bus {
             .read_line(&mut address);
         let address = address.trim();
         if read.is_err() || address.is_empty() {
-            let _ = daemon.kill();
-            let _ = daemon.wait();
+            kill(&mut daemon);
             return Err(io::Error::other(format!(
                 "D-Bus's daemon did not start with {}",
                 config.display()
@@ -153,9 +157,15 @@ impl Bus {
 
 impl Drop for Bus {
     fn drop(&mut self) {
-        let _ = self.daemon.kill();
-        let _ = self.daemon.wait();
+        kill(&mut self.daemon);
     }
+}
+
+/// Kills the daemon and what it started, in its process group, such as
+/// AT-SPI's registry, and reaps the daemon.
+fn kill(daemon: &mut Child) {
+    let _ = kill_process_group(Pid::from_child(daemon), Signal::KILL);
+    let _ = daemon.wait();
 }
 
 fn address(socket: &Path) -> String {
