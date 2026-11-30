@@ -20,7 +20,8 @@ struct ShortcutData {
 };
 
 // Not while a modal's layer covers the view: its keys go on, to the layer's.
-gboolean onShortcutActivated(GtkWidget* widget, GVariant* /*args*/, gpointer data) {
+gboolean
+onShortcutActivated(GtkWidget* widget, GVariant* /*args*/, gpointer data) {
   if (isUnderSurfaceLayer(widget)) {
     return FALSE;
   }
@@ -33,8 +34,8 @@ gboolean onShortcutActivated(GtkWidget* widget, GVariant* /*args*/, gpointer dat
 ShortcutsComponentView::ShortcutsComponentView(RngtkView* view)
     : ComponentView(view),
       shortcuts_(g_list_store_new(GTK_TYPE_SHORTCUT)),
-      controller_(gtk_shortcut_controller_new_for_model(
-          G_LIST_MODEL(shortcuts_))) {
+      controller_(
+          gtk_shortcut_controller_new_for_model(G_LIST_MODEL(shortcuts_))) {
   gtk_widget_add_controller(GTK_WIDGET(view_), controller_);
 }
 
