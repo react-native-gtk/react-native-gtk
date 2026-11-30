@@ -565,7 +565,8 @@ void ViewAccessibility::updateActions(
     if (!names.empty()) {
       element.actions = g_simple_action_group_new();
       for (const auto& name : names) {
-        GSimpleAction* action = g_simple_action_new(name.c_str(), nullptr);
+        g_autoptr(GSimpleAction) action =
+            g_simple_action_new(name.c_str(), nullptr);
         g_signal_connect_data(
             action,
             "activate",
@@ -577,7 +578,6 @@ void ViewAccessibility::updateActions(
             GConnectFlags{});
         g_action_map_add_action(
             G_ACTION_MAP(element.actions), G_ACTION(action));
-        g_object_unref(action);
       }
     }
     gtk_widget_insert_action_group(
@@ -719,7 +719,7 @@ void ViewAccessibility::setName(Element& element, const std::string& name) {
 }
 
 void ViewAccessibility::resolveLabelledBy(Element& element) {
-  GList* labels = nullptr;
+  g_autoptr(GList) labels = nullptr;
   for (const auto& nativeId : element.labelledBy) {
     for (const auto& [tag, other] : elements_) {
       if (other.nativeId == nativeId) {
@@ -739,7 +739,6 @@ void ViewAccessibility::resolveLabelledBy(Element& element) {
   GValue value = G_VALUE_INIT;
   g_value_init(&value, gtk_accessible_list_get_type());
   g_value_take_boxed(&value, gtk_accessible_list_new_from_list(labels));
-  g_list_free(labels);
   GtkAccessibleRelation relation = GTK_ACCESSIBLE_RELATION_LABELLED_BY;
   gtk_accessible_update_relation_value(
       element.accessible, 1, &relation, &value);

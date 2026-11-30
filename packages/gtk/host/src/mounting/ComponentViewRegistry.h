@@ -1,5 +1,7 @@
 #pragma once
 
+#include "runtime/GObjectRef.h"
+
 #include <gtk/gtk.h>
 #include <react/renderer/core/ReactPrimitives.h>
 #include <react/renderer/mounting/ShadowView.h>
@@ -14,7 +16,7 @@ namespace rngtk {
 // What the mounting manager keeps of a view, as iOS's
 // RCTComponentViewDescriptor.
 struct ComponentViewDescriptor {
-  RngtkView* view{nullptr};
+  GObjectRef<RngtkView> view;
   facebook::react::SurfaceId surfaceId{0};
   // Its component view, or null for a plain view.
   std::shared_ptr<ComponentView> componentView;

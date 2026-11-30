@@ -5,10 +5,9 @@
 namespace rngtk {
 
 facebook::react::Size naturalSizeOutOfWindow(GtkWidget* widget) {
-  g_object_ref_sink(widget);
+  g_autoptr(GtkWidget) held = GTK_WIDGET(g_object_ref_sink(widget));
   GtkRequisition natural;
-  gtk_widget_get_preferred_size(widget, nullptr, &natural);
-  g_object_unref(widget);
+  gtk_widget_get_preferred_size(held, nullptr, &natural);
   return {
       .width = static_cast<facebook::react::Float>(natural.width),
       .height = static_cast<facebook::react::Float>(natural.height)};

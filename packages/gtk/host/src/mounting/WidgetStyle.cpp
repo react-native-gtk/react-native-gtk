@@ -136,10 +136,8 @@ void setWidgetStyle(GtkWidget* widget, const std::string& css) {
 }
 
 std::string cssColor(const GdkRGBA& color) {
-  gchar* text = gdk_rgba_to_string(&color);
-  std::string result = text;
-  g_free(text);
-  return result;
+  g_autofree gchar* text = gdk_rgba_to_string(&color);
+  return text;
 }
 
 } // namespace rngtk

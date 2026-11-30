@@ -55,7 +55,7 @@ void GtkMountingManager::updateView(
   const bool layoutChanged =
       (mask & ComponentView::kUpdateMaskLayoutMetrics) != 0;
 
-  auto* view = descriptor.view;
+  auto* view = descriptor.view.get();
   auto* widget = GTK_WIDGET(view);
   const auto& layoutMetrics = newShadowView.layoutMetrics;
   if (layoutChanged) {
@@ -138,7 +138,7 @@ void GtkMountingManager::performAccessibilityAction(
       viewEventEmitter->onAccessibilityAction(actionName);
     }
   } else if (actionName == "activate") {
-    gtk_widget_activate(GTK_WIDGET(descriptor->view));
+    gtk_widget_activate(GTK_WIDGET(descriptor->view.get()));
   }
 }
 
@@ -228,7 +228,8 @@ void GtkMountingManager::applyThemeColors() {
     if (const auto* props =
             dynamic_cast<const ViewProps*>(shadowView.props.get())) {
       setViewStyle(
-          descriptor.view, resolveViewStyle(*props, shadowView.layoutMetrics));
+          descriptor.view.get(),
+          resolveViewStyle(*props, shadowView.layoutMetrics));
     }
     if (descriptor.componentView) {
       descriptor.componentView->themeColorsChanged();
@@ -246,7 +247,7 @@ GtkWidget* GtkMountingManager::createSurfaceView(
     SurfaceResizeCallback onResize) {
   auto* view =
       registry_.add(surfaceId, surfaceId, createViewWidget(surfaceId), nullptr)
-          .view;
+          .view.get();
   makeViewSurfaceRoot(view, std::move(onResize));
   setViewSizedByGtkCommit(
       view,
@@ -323,7 +324,7 @@ std::optional<TouchTarget> GtkMountingManager::findTouchTarget(
   if (root == nullptr) {
     return std::nullopt;
   }
-  return findTouchTarget(root->view, point);
+  return findTouchTarget(root->view.get(), point);
 }
 
 std::optional<TouchTarget> GtkMountingManager::findTouchTarget(
@@ -356,7 +357,8 @@ bool GtkMountingManager::isViewInside(Tag tag, Tag ancestor) const {
   }
   return view == ancestorView ||
       gtk_widget_is_ancestor(
-             GTK_WIDGET(view->view), GTK_WIDGET(ancestorView->view));
+             GTK_WIDGET(view->view.get()),
+             GTK_WIDGET(ancestorView->view.get()));
 }
 
 void GtkMountingManager::executeMount(
@@ -483,15 +485,16 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
         break;
       }
       updateView(*child, ShadowView{}, mutation.newChildShadowView);
-      setViewReactParent(child->view, parent->view);
+      setViewReactParent(child->view.get(), parent->view.get());
       if (parent->componentView) {
-        parent->componentView->mountChild(child->view, mutation.index);
+        parent->componentView->mountChild(child->view.get(), mutation.index);
       } else {
-        insertViewChild(parent->view, GTK_WIDGET(child->view), mutation.index);
+        insertViewChild(
+            parent->view.get(), GTK_WIDGET(child->view.get()), mutation.index);
       }
       // Whatever GTK widget holds it showed it as it mapped it.
-      updateViewAccessibilityHidden(child->view);
-      accessibility_.contentChanged(GTK_WIDGET(child->view));
+      updateViewAccessibilityHidden(child->view.get());
+      accessibility_.contentChanged(GTK_WIDGET(child->view.get()));
       break;
     }
     case ShadowViewMutation::Remove: {
@@ -501,14 +504,14 @@ void GtkMountingManager::applyMutation(const ShadowViewMutation& mutation) {
       }
       auto* parent = find(mutation.parentTag);
       if (parent != nullptr && parent->componentView) {
-        parent->componentView->unmountChild(child->view, mutation.index);
-        resetViewAlignment(child->view);
+        parent->componentView->unmountChild(child->view.get(), mutation.index);
+        resetViewAlignment(child->view.get());
       } else {
-        removeViewChild(GTK_WIDGET(child->view));
+        removeViewChild(GTK_WIDGET(child->view.get()));
       }
-      setViewReactParent(child->view, nullptr);
+      setViewReactParent(child->view.get(), nullptr);
       if (parent != nullptr) {
-        accessibility_.contentChanged(GTK_WIDGET(parent->view));
+        accessibility_.contentChanged(GTK_WIDGET(parent->view.get()));
       }
       break;
     }
@@ -581,9 +584,9 @@ void GtkMountingManager::handleCommand(
     descriptor->componentView->handleCommand(commandName, args);
   } else if (descriptor != nullptr && commandName == "focus") {
     // Every view's, as ref.focus() and ref.blur() send them.
-    gtk_widget_grab_focus(GTK_WIDGET(descriptor->view));
+    gtk_widget_grab_focus(GTK_WIDGET(descriptor->view.get()));
   } else if (descriptor != nullptr && commandName == "blur") {
-    blurView(descriptor->view);
+    blurView(descriptor->view.get());
   } else {
     LOG(WARNING) << "Unsupported command " << commandName << " on view " << tag;
   }
@@ -597,7 +600,7 @@ void GtkMountingManager::sendAccessibilityEvent(
     return;
   }
   // What describes the view, such as a TextInput's editor, has the focus.
-  GtkWidget* widget = GTK_WIDGET(descriptor->view);
+  GtkWidget* widget = GTK_WIDGET(descriptor->view.get());
   if (descriptor->componentView) {
     if (GtkAccessible* element =
             descriptor->componentView->accessibilityElement();

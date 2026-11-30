@@ -51,15 +51,14 @@ void HeldViews::set(std::vector<RngtkView*> views) {
   }
   // The keyboard focus, which the window moves elsewhere once it draws if
   // the view that holds it is removed, even to be added again.
-  GtkWidget* focus = nullptr;
+  g_autoptr(GtkWidget) focus = nullptr;
   if (removed > 0) {
     const size_t first = adds_ == Adds::Last ? kept : 0;
     if (GtkRoot* root = gtk_widget_get_root(GTK_WIDGET(views_[first]))) {
-      focus = gtk_root_get_focus(root);
+      if (GtkWidget* current = gtk_root_get_focus(root)) {
+        focus = GTK_WIDGET(g_object_ref(current));
+      }
     }
-  }
-  if (focus != nullptr) {
-    g_object_ref(focus);
   }
   const auto addView = [&](RngtkView* view) {
     align(GTK_WIDGET(view), alignment_);
@@ -87,7 +86,6 @@ void HeldViews::set(std::vector<RngtkView*> views) {
     if (GtkRoot* root = gtk_widget_get_root(focus)) {
       gtk_root_set_focus(root, focus);
     }
-    g_object_unref(focus);
   }
 }
 

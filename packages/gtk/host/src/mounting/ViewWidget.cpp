@@ -690,25 +690,23 @@ void setViewAccessibleRole(RngtkView* view, GtkAccessibleRole role) {
     return;
   }
   GtkRoot* root = gtk_widget_get_root(widget);
-  GtkWidget* focus = gtk_root_get_focus(root);
-  const bool hadFocus = focus != nullptr &&
-      (focus == widget || gtk_widget_is_ancestor(focus, widget));
-  if (hadFocus) {
-    g_object_ref(focus);
-  }
+  GtkWidget* current = gtk_root_get_focus(root);
+  // Held while the view is out of its parent.
+  g_autoptr(GtkWidget) focus = current != nullptr &&
+          (current == widget || gtk_widget_is_ancestor(current, widget))
+      ? GTK_WIDGET(g_object_ref(current))
+      : nullptr;
   GtkWidget* previousSibling = gtk_widget_get_prev_sibling(widget);
-  g_object_ref(widget);
+  g_autoptr(GtkWidget) held = GTK_WIDGET(g_object_ref(widget));
   gtk_widget_unparent(widget);
   g_object_set(view, "accessible-role", role, nullptr);
   gtk_widget_insert_after(widget, parent, previousSibling);
   updateAccessibilityHidden(widget);
-  g_object_unref(widget);
-  if (hadFocus) {
+  if (focus != nullptr) {
     // The window still has it as its focus, which it would move elsewhere
     // once it draws. Setting it again keeps it, and a text's selection,
     // which grabbing the focus would select all of.
     gtk_root_set_focus(root, focus);
-    g_object_unref(focus);
   }
 }
 

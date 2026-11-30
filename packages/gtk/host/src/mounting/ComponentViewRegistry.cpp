@@ -11,9 +11,6 @@ ComponentViewRegistry::~ComponentViewRegistry() {
   for (auto& [tag, descriptor] : descriptors_) {
     descriptor.componentView.reset();
   }
-  for (auto& [tag, descriptor] : descriptors_) {
-    g_object_unref(descriptor.view);
-  }
 }
 
 ComponentViewDescriptor& ComponentViewRegistry::add(
@@ -31,7 +28,7 @@ ComponentViewDescriptor& ComponentViewRegistry::add(
     observers_[surfaceId].push_back(tag);
   }
   return descriptors_[tag] = ComponentViewDescriptor{
-             .view = rngtkView,
+             .view = GObjectRef<RngtkView>(rngtkView),
              .surfaceId = surfaceId,
              .componentView = std::move(componentView),
              .transactionObserver = transactionObserver};
@@ -54,10 +51,9 @@ void ComponentViewRegistry::remove(Tag tag) {
     }
   }
   if (componentView) {
-    setViewComponentView(view, nullptr);
+    setViewComponentView(view.get(), nullptr);
     componentView.reset();
   }
-  g_object_unref(view);
   descriptors_.erase(descriptor);
 }
 

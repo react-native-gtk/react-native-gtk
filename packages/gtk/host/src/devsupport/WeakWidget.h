@@ -1,8 +1,8 @@
 #pragma once
 
-#include <gtk/gtk.h>
+#include "runtime/GObjectRef.h"
 
-#include <memory>
+#include <gtk/gtk.h>
 
 namespace rngtk {
 
@@ -10,13 +10,8 @@ namespace rngtk {
 // widget that may go first, as the window's do when it closes.
 class WeakWidget {
  public:
-  struct Unref {
-    void operator()(GtkWidget* widget) const {
-      g_object_unref(widget);
-    }
-  };
   // A reference to the widget, which goes with it.
-  using Ref = std::unique_ptr<GtkWidget, Unref>;
+  using Ref = GObjectRef<GtkWidget>;
 
   explicit WeakWidget(GtkWidget* widget) {
     g_weak_ref_init(&ref_, widget);

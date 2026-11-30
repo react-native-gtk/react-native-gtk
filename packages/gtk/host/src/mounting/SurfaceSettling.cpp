@@ -1,6 +1,7 @@
 #include "mounting/SurfaceSettling.h"
 
 #include "mounting/ViewWidgetPrivate.h"
+#include "runtime/GObjectRef.h"
 
 #include <glog/logging.h>
 
@@ -20,34 +21,25 @@ namespace {
 // and the views that hold a native child, whose natural size it measures
 // then, as what the child holds changes it without allocating the view.
 struct SurfaceSettling {
-  // Each holds a reference.
-  std::vector<GtkWidget*> views;
-  // The mapped views GTK places. Each holds a reference.
-  std::vector<GtkWidget*> placedViews;
+  std::vector<GObjectRef<GtkWidget>> views;
+  // The mapped views GTK places.
+  std::vector<GObjectRef<GtkWidget>> placedViews;
   // The mapped views React Native lays out that hold a native child, which
-  // GTK measures. Each holds a reference.
-  std::vector<GtkWidget*> measuredViews;
-  // What views reported, by the root of their React Native surface, which
-  // each holds a reference to, to commit together.
-  std::vector<std::pair<GtkWidget*, std::vector<SizedByGtkUpdate>>> reports;
+  // GTK measures.
+  std::vector<GObjectRef<GtkWidget>> measuredViews;
+  // What views reported, by the root of their React Native surface, to
+  // commit together.
+  std::vector<std::pair<GObjectRef<GtkWidget>, std::vector<SizedByGtkUpdate>>>
+      reports;
   // While settleViews runs.
   bool isSettling{false};
-
-  ~SurfaceSettling() {
-    for (GtkWidget* view : views) {
-      g_object_unref(view);
-    }
-    for (GtkWidget* view : placedViews) {
-      g_object_unref(view);
-    }
-    for (GtkWidget* view : measuredViews) {
-      g_object_unref(view);
-    }
-    for (auto& [root, updates] : reports) {
-      g_object_unref(root);
-    }
-  }
 };
+
+// Where `view` is in `views`.
+auto findView(std::vector<GObjectRef<GtkWidget>>& views, GtkWidget* view) {
+  return std::ranges::find(
+      views, view, [](const auto& held) { return held.get(); });
+}
 
 constexpr const char* kSurfaceSettlingKey = "rngtk-surface-settling";
 
@@ -83,10 +75,9 @@ GtkWidget* placedWidgetOf(GtkWidget* view) {
 void commitReports(SurfaceSettling& settling) {
   auto reports = std::exchange(settling.reports, {});
   for (auto& [root, updates] : reports) {
-    if (const auto& commit = stateOf(root)->commitSizedByGtk) {
+    if (const auto& commit = stateOf(root.get())->commitSizedByGtk) {
       commit(std::move(updates));
     }
-    g_object_unref(root);
   }
 }
 
@@ -180,7 +171,7 @@ void startPlacing(GtkWidget* view) {
   if (!state->isPlacedByGtk) {
     state->isPlacedByGtk = true;
     settlingOf(placedWidgetOf(view))
-        .placedViews.push_back(GTK_WIDGET(g_object_ref(view)));
+        .placedViews.emplace_back(GTK_WIDGET(g_object_ref(view)));
   }
 }
 
@@ -198,7 +189,7 @@ void startMeasuring(GtkWidget* view) {
   auto* state = stateOf(view);
   if (!state->isMeasuredByGtk) {
     state->isMeasuredByGtk = true;
-    settlingOf(view).measuredViews.push_back(GTK_WIDGET(g_object_ref(view)));
+    settlingOf(view).measuredViews.emplace_back(GTK_WIDGET(g_object_ref(view)));
   }
 }
 
@@ -209,10 +200,9 @@ void stopMeasuring(GtkWidget* view) {
   }
   state->isMeasuredByGtk = false;
   auto& measuredViews = settlingOf(view).measuredViews;
-  const auto measured = std::ranges::find(measuredViews, view);
+  const auto measured = findView(measuredViews, view);
   if (measured != measuredViews.end()) {
     measuredViews.erase(measured);
-    g_object_unref(view);
   }
 }
 
@@ -223,10 +213,9 @@ void stopPlacing(GtkWidget* view) {
   }
   state->isPlacedByGtk = false;
   auto& placedViews = settlingOf(placedWidgetOf(view)).placedViews;
-  const auto placed = std::ranges::find(placedViews, view);
+  const auto placed = findView(placedViews, view);
   if (placed != placedViews.end()) {
     placedViews.erase(placed);
-    g_object_unref(view);
   }
 }
 
@@ -248,21 +237,23 @@ void settleViews(
   settling.isSettling = true;
   auto& views = settling.views;
   for (int pass = 0;; ++pass) {
-    for (GtkWidget* view : settling.placedViews) {
+    for (const auto& placed : settling.placedViews) {
+      GtkWidget* view = placed.get();
       auto* state = stateOf(view);
       if (!state->isSettling && updatePlacement(view)) {
         state->isSettling = true;
-        views.push_back(GTK_WIDGET(g_object_ref(view)));
+        views.emplace_back(GTK_WIDGET(g_object_ref(view)));
       }
     }
     // What the last pass committed may have changed what a native child
     // holds, as the rows of a list: React Native hears of the child's new
     // size in this layout, rather than once GTK allocates the view again.
-    for (GtkWidget* view : settling.measuredViews) {
+    for (const auto& measured : settling.measuredViews) {
+      GtkWidget* view = measured.get();
       auto* state = stateOf(view);
       if (!state->isSettling && updateNaturalSize(view)) {
         state->isSettling = true;
-        views.push_back(GTK_WIDGET(g_object_ref(view)));
+        views.emplace_back(GTK_WIDGET(g_object_ref(view)));
       }
     }
     if (views.empty()) {
@@ -276,17 +267,17 @@ void settleViews(
       break;
     }
     const auto settled = std::exchange(views, {});
-    for (GtkWidget* view : settled) {
-      reportSize(view);
+    for (const auto& view : settled) {
+      reportSize(view.get());
     }
     commitReports(settling);
-    for (GtkWidget* view : settled) {
+    for (const auto& held : settled) {
+      GtkWidget* view = held.get();
       // A commit may have removed it from the window.
       if (gtk_widget_get_root(view) != nullptr) {
         placeChildren(
             view, gtk_widget_get_width(view), gtk_widget_get_height(view));
       }
-      g_object_unref(view);
     }
   }
   // What views reported without a new size, as when React Native replaced
@@ -373,7 +364,7 @@ bool settleOnAllocate(GtkWidget* view, int width, int height) {
   auto* state = stateOf(view);
   if (updateSize(view, width, height) && !state->isSettling) {
     state->isSettling = true;
-    settlingOf(view).views.push_back(GTK_WIDGET(g_object_ref(view)));
+    settlingOf(view).views.emplace_back(GTK_WIDGET(g_object_ref(view)));
   }
   return state->isSettling;
 }
@@ -467,8 +458,10 @@ void reportSizedByGtk(RngtkView* view, SizedByGtkUpdate update) {
     return;
   }
   auto& settling = settlingOf(placed);
-  auto reports = std::ranges::find(
-      settling.reports, root, [](const auto& entry) { return entry.first; });
+  auto reports =
+      std::ranges::find(settling.reports, root, [](const auto& entry) {
+        return entry.first.get();
+      });
   if (reports == settling.reports.end()) {
     settling.reports.emplace_back(
         GTK_WIDGET(g_object_ref(root)), std::vector<SizedByGtkUpdate>{});
