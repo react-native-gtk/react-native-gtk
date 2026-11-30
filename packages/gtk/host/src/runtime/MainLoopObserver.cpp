@@ -69,8 +69,7 @@ void MainLoopObserver::stopObserving() const noexcept {
     return;
   }
   g_source_destroy(source_);
-  g_source_unref(source_);
-  source_ = nullptr;
+  g_clear_pointer(&source_, g_source_unref);
 }
 
 } // namespace rngtk

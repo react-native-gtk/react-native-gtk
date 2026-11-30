@@ -146,11 +146,9 @@ bool ReactHost::loadBundleFile() {
   }
   // React Native finds the bundle's assets next to the URI SourceCode
   // reports.
-  gchar* canonical = g_canonicalize_filename(path.c_str(), nullptr);
-  gchar* uri = g_filename_to_uri(canonical, nullptr, nullptr);
+  g_autofree gchar* canonical = g_canonicalize_filename(path.c_str(), nullptr);
+  g_autofree gchar* uri = g_filename_to_uri(canonical, nullptr, nullptr);
   instance_->sourceUrl = uri != nullptr ? uri : "";
-  g_free(uri);
-  g_free(canonical);
   instance_->reactInstance->loadScript(std::move(script), path);
   return true;
 }

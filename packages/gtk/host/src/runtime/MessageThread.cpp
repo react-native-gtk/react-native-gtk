@@ -32,9 +32,9 @@ MessageThread::~MessageThread() {
   quitSynchronous();
   g_thread_join(thread_);
   g_source_destroy(source_);
-  g_source_unref(source_);
-  g_main_loop_unref(loop_);
-  g_main_context_unref(context_);
+  g_clear_pointer(&source_, g_source_unref);
+  g_clear_pointer(&loop_, g_main_loop_unref);
+  g_clear_pointer(&context_, g_main_context_unref);
 }
 
 gpointer MessageThread::run(gpointer data) {
