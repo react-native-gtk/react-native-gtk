@@ -1,5 +1,7 @@
 #pragma once
 
+#include "runtime/GRef.h"
+
 #include <glib.h>
 
 #include <mutex>
@@ -19,7 +21,6 @@ class BlobStore {
   static constexpr char kContextContainerKey[] = "RNGtkBlobStore";
 
   BlobStore() = default;
-  ~BlobStore();
   BlobStore(const BlobStore&) = delete;
   BlobStore& operator=(const BlobStore&) = delete;
 
@@ -40,7 +41,7 @@ class BlobStore {
 
  private:
   std::mutex mutex_;
-  std::unordered_map<std::string, GBytes*> blobs_;
+  std::unordered_map<std::string, GRef<GBytes, g_bytes_unref>> blobs_;
 };
 
 } // namespace rngtk

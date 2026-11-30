@@ -62,12 +62,9 @@ void BlobModule::sendOverSocket(
     jsi::Object blob,
     double socketID) {
   auto webSocketModule = webSocketModule_();
-  GBytes* bytes = BlobData::fromJs(rt, blob).bytes(*blobs_);
+  g_autoptr(GBytes) bytes = BlobData::fromJs(rt, blob).bytes(*blobs_);
   if (webSocketModule && bytes != nullptr) {
     webSocketModule->sendBytes(static_cast<int>(socketID), bytes);
-  }
-  if (bytes != nullptr) {
-    g_bytes_unref(bytes);
   }
 }
 
@@ -76,22 +73,21 @@ void BlobModule::createFromParts(
     jsi::Runtime& rt,
     jsi::Array parts,
     std::string withId) {
-  GByteArray* joined = g_byte_array_new();
+  g_autoptr(GByteArray) joined = g_byte_array_new();
   for (size_t i = 0; i < parts.size(rt); i++) {
     auto part = parts.getValueAtIndex(rt, i).asObject(rt);
     const auto type = part.getProperty(rt, "type").asString(rt).utf8(rt);
     if (type == "blob") {
-      GBytes* bytes = BlobData::fromJs(rt, part.getPropertyAsObject(rt, "data"))
-                          .bytes(*blobs_);
+      g_autoptr(GBytes) bytes =
+          BlobData::fromJs(rt, part.getPropertyAsObject(rt, "data"))
+              .bytes(*blobs_);
       if (bytes == nullptr) {
-        g_byte_array_unref(joined);
         throw jsi::JSError(rt, "A part's Blob was released");
       }
       gsize size = 0;
       const auto* data =
           static_cast<const guint8*>(g_bytes_get_data(bytes, &size));
       g_byte_array_append(joined, data, static_cast<guint>(size));
-      g_bytes_unref(bytes);
     } else {
       const auto text = part.getProperty(rt, "data").asString(rt).utf8(rt);
       g_byte_array_append(
@@ -100,9 +96,9 @@ void BlobModule::createFromParts(
           static_cast<guint>(text.size()));
     }
   }
-  GBytes* bytes = g_byte_array_free_to_bytes(joined);
+  g_autoptr(GBytes) bytes = g_byte_array_free_to_bytes(
+      static_cast<GByteArray*>(g_steal_pointer(&joined)));
   blobs_->add(withId, bytes);
-  g_bytes_unref(bytes);
 }
 
 void BlobModule::release(jsi::Runtime& /*rt*/, std::string blobId) {

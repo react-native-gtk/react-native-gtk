@@ -20,7 +20,7 @@ AsyncPromise<std::string> FileReaderModule::readAsDataURL(
     jsi::Object data) {
   AsyncPromise<std::string> promise(rt, jsInvoker_);
   const auto blob = BlobData::fromJs(rt, data);
-  GBytes* bytes = blob.bytes(*blobs_);
+  g_autoptr(GBytes) bytes = blob.bytes(*blobs_);
   if (bytes == nullptr) {
     promise.reject("The Blob was released");
     return promise;
@@ -28,14 +28,12 @@ AsyncPromise<std::string> FileReaderModule::readAsDataURL(
   gsize size = 0;
   const auto* contents =
       static_cast<const guchar*>(g_bytes_get_data(bytes, &size));
-  gchar* encoded = g_base64_encode(contents, size);
+  g_autofree gchar* encoded = g_base64_encode(contents, size);
   promise.resolve(
       "data:" +
       (blob.type.empty() ? std::string("application/octet-stream")
                          : blob.type) +
       ";base64," + encoded);
-  g_free(encoded);
-  g_bytes_unref(bytes);
   return promise;
 }
 
@@ -44,7 +42,7 @@ AsyncPromise<std::string> FileReaderModule::readAsText(
     jsi::Object data,
     std::string encoding) {
   AsyncPromise<std::string> promise(rt, jsInvoker_);
-  GBytes* bytes = BlobData::fromJs(rt, data).bytes(*blobs_);
+  g_autoptr(GBytes) bytes = BlobData::fromJs(rt, data).bytes(*blobs_);
   if (bytes == nullptr) {
     promise.reject("The Blob was released");
     return promise;
@@ -53,7 +51,6 @@ AsyncPromise<std::string> FileReaderModule::readAsText(
   const auto* contents =
       static_cast<const char*>(g_bytes_get_data(bytes, &size));
   promise.resolve(TextDecoder(encoding).decode(contents, size, true));
-  g_bytes_unref(bytes);
   return promise;
 }
 
