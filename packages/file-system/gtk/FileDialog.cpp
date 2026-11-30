@@ -38,7 +38,7 @@ GListModel* finish(
     GtkFileDialog* dialog,
     GAsyncResult* result,
     GError** error) {
-  GFile* file = nullptr;
+  g_autoptr(GFile) file = nullptr;
   switch (showing.kind) {
     case FileDialog::Kind::OpenFiles:
       if (showing.multiple) {
@@ -62,7 +62,6 @@ GListModel* finish(
   }
   GListStore* files = g_list_store_new(G_TYPE_FILE);
   g_list_store_append(files, file);
-  g_object_unref(file);
   return G_LIST_MODEL(files);
 }
 

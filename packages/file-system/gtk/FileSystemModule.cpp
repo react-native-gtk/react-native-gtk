@@ -86,7 +86,7 @@ class LoadedBuffer : public jsi::MutableBuffer {
   LoadedBuffer(gchar* contents, gsize length)
       : contents_(contents), length_(length) {}
   ~LoadedBuffer() override {
-    g_free(contents_);
+    g_clear_pointer(&contents_, g_free);
   }
 
   size_t size() const override {
@@ -266,7 +266,7 @@ std::optional<FileSystemFileInfo> FileSystemModule::info(
       &error);
   if (info == nullptr) {
     if (g_error_matches(error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND)) {
-      g_error_free(error);
+      g_clear_error(&error);
       return std::nullopt;
     }
     throwError(rt, error);

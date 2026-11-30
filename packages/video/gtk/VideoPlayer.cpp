@@ -117,7 +117,7 @@ VideoPlayer::~VideoPlayer() {
   g_thread_unref(g_thread_new(
       "rngtk-video-stop",
       +[](gpointer data) -> gpointer {
-        gst_object_unref(static_cast<Stopping*>(data)->play);
+        gst_clear_object(&static_cast<Stopping*>(data)->play);
         g_idle_add(
             +[](gpointer data) -> gboolean {
               auto* stopping = static_cast<Stopping*>(data);
