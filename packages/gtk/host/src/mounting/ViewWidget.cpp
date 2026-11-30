@@ -159,6 +159,15 @@ void placeChildren(GtkWidget* widget, int width, int height) {
 #endif
 }
 
+RngtkView* viewOfWidget(GtkWidget* widget) {
+  for (; widget != nullptr; widget = gtk_widget_get_parent(widget)) {
+    if (RNGTK_IS_VIEW(widget)) {
+      return RNGTK_VIEW(widget);
+    }
+  }
+  return nullptr;
+}
+
 RngtkView* surfaceRootOf(GtkWidget* widget) {
   // The outermost view on the way, which a GTK widget may hold outside the
   // surface's widgets, as a dialog holds its content.
@@ -409,6 +418,21 @@ gboolean rngtk_view_focus(GtkWidget* widget, GtkDirectionType direction) {
   return GTK_WIDGET_CLASS(rngtk_view_parent_class)->focus(widget, direction);
 }
 
+// Sends a key event to the view that has the keyboard focus, or whose
+// component's widget has it, as Android sends it to its focused view.
+void sendViewKeyEvent(
+    GtkWidget* focus,
+    bool pressed,
+    const rngtk::KeyEvent& event) {
+  RngtkView* view = rngtk::viewOfWidget(focus);
+  if (view == nullptr) {
+    return;
+  }
+  if (const auto& onKey = stateOf(view)->focusHandlers.onKey) {
+    onKey(pressed, event);
+  }
+}
+
 // The class handler of the view's activate signal, which
 // gtk_widget_activate emits.
 void rngtk_view_activate(RngtkView* view) {
@@ -480,6 +504,7 @@ static void rngtk_view_init(RngtkView* view) {
           handler();
         }
       });
+  rngtk::followWindowKeys(GTK_WIDGET(view), sendViewKeyEvent);
 }
 
 namespace rngtk {
@@ -610,6 +635,14 @@ void setViewFocusable(RngtkView* view, bool focusable) {
     return;
   }
   gtk_widget_set_focusable(widget, focusable);
+}
+
+void blurView(RngtkView* view) {
+  GtkRoot* root = gtk_widget_get_root(GTK_WIDGET(view));
+  GtkWidget* focus = root != nullptr ? gtk_root_get_focus(root) : nullptr;
+  if (focus != nullptr && viewOfWidget(focus) == view) {
+    gtk_root_set_focus(root, nullptr);
+  }
 }
 
 bool focusForAccessibility(GtkWidget* widget) {

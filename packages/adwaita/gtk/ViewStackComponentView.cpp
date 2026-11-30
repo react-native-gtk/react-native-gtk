@@ -123,7 +123,7 @@ void ViewStackComponentView::handleCommand(
     showVisiblePage();
     changing_ = false;
   } else {
-    LOG(WARNING) << "Unsupported ViewStack command " << commandName;
+    ComponentView::handleCommand(commandName, args);
   }
 }
 

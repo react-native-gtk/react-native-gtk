@@ -186,6 +186,25 @@ ViewFocusHandlers GtkMountingManager::focusHandlers(Tag tag) {
               eventEmitter->dispatchEvent("click");
             }
           },
+      // W3C's KeyboardEvent, as Android sends it (KeyEvent.kt), which
+      // bubbles from the view as onKeyDown and onKeyUp.
+      .onKey =
+          [weakThis = weak_from_this(), tag](
+              bool pressed, const KeyEvent& event) {
+            auto strongThis = weakThis.lock();
+            const auto* descriptor =
+                strongThis ? strongThis->registry_.find(tag) : nullptr;
+            if (descriptor == nullptr || !descriptor->shadowView.eventEmitter) {
+              return;
+            }
+            descriptor->shadowView.eventEmitter->dispatchEvent(
+                pressed ? "keyDown" : "keyUp",
+                folly::dynamic::object("key", event.key)("code", event.code)(
+                    "altKey", event.altKey)("ctrlKey", event.ctrlKey)(
+                    "metaKey", event.metaKey)("shiftKey", event.shiftKey)(
+                    "repeat", event.repeat),
+                RawEvent::Category::Discrete);
+          },
   };
 }
 
@@ -557,9 +576,14 @@ void GtkMountingManager::handleCommand(
     Tag tag,
     const std::string& commandName,
     const folly::dynamic& args) {
-  if (const auto* descriptor = registry_.find(tag);
-      descriptor != nullptr && descriptor->componentView) {
+  const auto* descriptor = registry_.find(tag);
+  if (descriptor != nullptr && descriptor->componentView) {
     descriptor->componentView->handleCommand(commandName, args);
+  } else if (descriptor != nullptr && commandName == "focus") {
+    // Every view's, as ref.focus() and ref.blur() send them.
+    gtk_widget_grab_focus(GTK_WIDGET(descriptor->view));
+  } else if (descriptor != nullptr && commandName == "blur") {
+    blurView(descriptor->view);
   } else {
     LOG(WARNING) << "Unsupported command " << commandName << " on view " << tag;
   }

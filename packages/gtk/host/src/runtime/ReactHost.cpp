@@ -52,6 +52,19 @@ class FeatureFlags : public ReactNativeFeatureFlagsDefaults {
     return true;
   }
 
+  // Views then take onKeyDown and onKeyUp, which the host sends, as Android
+  // does with this flag.
+  bool enableKeyEvents() override {
+    return true;
+  }
+
+  // ref.focus() and ref.blur() then send every view the focus and blur
+  // commands, which the host takes, rather than doing nothing on views
+  // other than a TextInput.
+  bool enableImperativeFocus() override {
+    return true;
+  }
+
   // React's commits then go to the shadow trees, and no branch of them waits
   // for the scheduler delegate to merge it.
   bool enableFabricCommitBranching() override {

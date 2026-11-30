@@ -1,13 +1,13 @@
 ---
 title: Keyboard focus
-description: How views take the keyboard focus on GTK, and what React Native's focus API maps to.
+description: How views take the keyboard focus on GTK, what React Native's focus API maps to, and how key events reach views.
 sidebar:
   order: 4
 ---
 
 Keyboard users move through an app with Tab and Shift+Tab. GTK moves its focus through the
-widget tree; this design lets React Native's views take part, with the API React Native has
-released for it.
+widget tree; this design lets React Native's views take part, and hear the keys pressed while
+they have it.
 
 ## Scope
 
@@ -16,12 +16,15 @@ React Native's view focus API, as Android implements it:
 - **`focusable`**, and `tabIndex`, which `View` turns into `focusable` (`0` is focusable, `-1`
   is not). A focusable view can take the focus from the keyboard.
 - **`onFocus` and `onBlur`**, sent when a view takes and loses the focus.
+- **`ref.focus()` and `ref.blur()`** on every view, not only on a `TextInput`.
+- **`onKeyDown` and `onKeyUp`**, and their capture phases, `onKeyDownCapture` and
+  `onKeyUpCapture`, sent to the focused view.
 
-Not included, as React Native has not released them: key events (`onKeyDown`, `onKeyUp`, behind
-the `enableKeyEvents` feature flag) and `ref.focus()` and `ref.blur()` on views (behind
-`enableImperativeFocus`). Both flags default to false, and are released nowhere yet. They come
-once React Native releases them. Android's `nextFocusDown` and the other `nextFocus` props,
-for its directional pads, are not included either.
+React Native has these last two behind feature flags, `enableImperativeFocus` and
+`enableKeyEvents`, which only Android implements so far, and which the host turns on. Their API is
+the web's, so it is unlikely to change, but it could before React Native releases it on every
+platform. Android's `nextFocusDown` and the other `nextFocus` props, for its directional pads, are
+not included.
 
 ## Props
 
@@ -88,6 +91,49 @@ While a `Modal` shows, the focus moves into it, to its first focusable view, or 
 itself if it has none, and only moves through it, as in a GTK dialog. Escape in it sends
 `onRequestClose`. When it closes, the focus goes back to where it was.
 
+## Focus from JavaScript
+
+`ref.focus()` gives a view the focus, as Tab would, and `ref.blur()` takes it away, leaving the
+window with no focus. Each is a command the view gets, as Android's views do:
+
+- A view takes the focus only if it is `focusable`, as on the web. Where a component's GTK widget
+  describes it, as a `GtkSwitch` describes a `Switch`, that widget takes it.
+- `ref.blur()` takes the focus only from the view itself, or from its component's widget, not
+  from a view inside it, as the web's `blur()` does.
+- A `TextInput` keeps its own commands, which focus and blur its editor.
+
+```tsx
+const box = useRef<ComponentRef<typeof View>>(null);
+<View ref={box} focusable onKeyDown={event => console.log(event.nativeEvent.key)} />;
+box.current?.focus();
+```
+
+## Key events
+
+`onKeyDown` and `onKeyUp` get the keys pressed and released while the view, or a GTK widget in it,
+has the focus. The event goes to that view and bubbles up React's tree, as Android sends it:
+
+- **`key`** is what the key types with the layout and the modifiers held, such as `a`, `A` with
+  Shift, or `é`, or the web's name for a key that types nothing: `Enter`, `Tab`, `Escape`,
+  `Backspace`, `ArrowLeft`, `Shift`, `Control`, `F1`. A key it has no name for is `Unidentified`.
+- **`code`** is the physical key, whatever the layout, as the web names it for a standard
+  keyboard: `KeyA`, `Digit1`, `Enter`, `ArrowLeft`, `ShiftLeft`, `Numpad1`.
+- **`altKey`, `ctrlKey`, `metaKey` and `shiftKey`** say which modifiers are held, the key itself
+  included, as on the web: Control's own key down has `ctrlKey`, its key up hasn't. `metaKey` is
+  the Super key.
+- **`repeat`** is true for the key downs a key held sends as it repeats.
+
+Every key reaches the focused view before GTK's widgets handle it, as Android sends it before its
+views: a `TextInput`'s view gets the keys typed in it, and Tab's key down goes to the view it
+moves the focus from, its key up to the one it moves it to. Handling a key doesn't stop GTK
+handling it, since the event reaches JavaScript after the fact. With no view focused, as when the
+window's focus is on a GTK widget no view holds, or nowhere, no view gets the keys.
+
+The host follows each window's keys with a `GtkEventControllerKey` in the capture phase, which
+sends them to the view of the window's focus widget: the widget itself, or the view it is in.
+`input/KeyEvents.cpp` maps GDK's keyvals to `key`, and the hardware keycodes, evdev's codes, to
+`code`.
+
 ## Focus indicator
 
 A view draws no focus indicator. React Native draws none on Android or iOS, where apps style a
@@ -102,4 +148,6 @@ events of focusable views, written in another order than they are placed, with a
 not focusable, which a button gives the focus of assistive technologies, and a `Pressable`
 that counts its presses, and keeps the focus as it becomes a link. The `Modal` screen keeps the focus in
 a dialog, and closes it with Escape. The `WindowFocus` screen opens an alert from a focused
-`TextInput` and from a focused button, and lists their focus events, with real input.
+`TextInput` and from a focused button, and lists their focus events, with real input. The `KeyEvents` screen lists the key events of a focusable view and of
+the focusable view in it, and of a `TextInput`, with buttons that focus and blur the views from
+JavaScript.

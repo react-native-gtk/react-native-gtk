@@ -100,8 +100,14 @@
   {
     "name": "Keyboard focus",
     "status": "supported",
-    "notes": "focusable and tabIndex views, Tab by position as in GTK, onFocus and onBlur, Enter and Space to press",
+    "notes": "focusable and tabIndex views, Tab by position as in GTK, onFocus and onBlur, Enter and Space to press, and ref.focus() and ref.blur() on any view",
     "screenshot": "focus"
+  },
+  {
+    "name": "Key events",
+    "status": "supported",
+    "notes": "onKeyDown and onKeyUp, and their capture phases, on the focused view, with W3C's key, code, modifiers and repeat, as Android sends them",
+    "screenshot": "key-events"
   },
   {
     "name": "Pointer events",

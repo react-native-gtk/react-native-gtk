@@ -45,7 +45,11 @@ class ComponentView {
   ComponentView(const ComponentView&) = delete;
   ComponentView& operator=(const ComponentView&) = delete;
 
-  // A command JavaScript dispatches to the view, such as TextInput's focus.
+  // A command JavaScript dispatches to the view, such as ScrollView's
+  // scrollTo. By default, the focus and blur commands every view takes, which
+  // give the keyboard focus to what describes the view
+  // (accessibilityElement), if it takes it, and take it from the view. A
+  // component handles its own, and hands the others to this.
   virtual void handleCommand(
       const std::string& commandName,
       const folly::dynamic& args);

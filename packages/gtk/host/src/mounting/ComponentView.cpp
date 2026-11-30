@@ -47,6 +47,19 @@ void ComponentView::update(
 void ComponentView::handleCommand(
     const std::string& commandName,
     const folly::dynamic& /*args*/) {
+  // Every view's, as ref.focus() and ref.blur() send them.
+  if (commandName == "focus") {
+    // What describes the view is what takes the focus, as a Switch's
+    // GtkSwitch does.
+    GtkAccessible* element = accessibilityElement();
+    gtk_widget_grab_focus(
+        GTK_IS_WIDGET(element) ? GTK_WIDGET(element) : GTK_WIDGET(view_));
+    return;
+  }
+  if (commandName == "blur") {
+    blurView(view_);
+    return;
+  }
   LOG(WARNING) << "Unsupported command " << commandName << " on view "
                << viewTag(view_);
 }

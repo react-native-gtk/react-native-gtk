@@ -3,8 +3,6 @@
 #include <rngtk/WidgetStyle.h>
 #include "mounting/ViewPropsConversions.h"
 
-#include <glog/logging.h>
-
 namespace rngtk {
 
 using namespace facebook::react;
@@ -75,7 +73,7 @@ void SwitchComponentView::handleCommand(
   if (commandName == "setValue") {
     setValue(args[0].asBool());
   } else {
-    LOG(WARNING) << "Unsupported Switch command " << commandName;
+    ComponentView::handleCommand(commandName, args);
   }
 }
 

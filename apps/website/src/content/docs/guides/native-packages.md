@@ -236,5 +236,6 @@ It gets each change as iOS's component views do: `updateProps`, `updateState` an
 `updateLayoutMetrics` with the old values, then `finalizeUpdates`. `propsAs<MyButtonProps>()`
 and `eventEmitterAs<MyButtonEventEmitter>()` give the current props and the events to send.
 A container overrides `mountChild` to put its React children in its own slots, and
-`handleCommand` runs the commands JavaScript dispatches to it. Everything runs on the main
-thread.
+`handleCommand` runs the commands JavaScript dispatches to it, handing those it doesn't know to
+`ComponentView::handleCommand`, which takes the `focus` and `blur` commands that `ref.focus()` and
+`ref.blur()` send every view. Everything runs on the main thread.

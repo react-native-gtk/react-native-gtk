@@ -128,6 +128,7 @@ add_library(rngtk_host STATIC
   src/components/textinput/TextInputEditor.cpp
   src/images/ImageLoader.cpp
   src/images/ImageLoaderModule.cpp
+  src/input/KeyEvents.cpp
   src/input/KeyboardFocus.cpp
   src/input/SurfacePointerHandler.cpp
   src/input/SurfaceTouchHandler.cpp

@@ -1,7 +1,5 @@
 #include "ToggleGroupComponentView.h"
 
-#include <glog/logging.h>
-
 #include <algorithm>
 #include <vector>
 
@@ -56,7 +54,7 @@ void ToggleGroupComponentView::handleCommand(
     active_ = args[0].asString();
     showActive();
   } else {
-    LOG(WARNING) << "Unsupported ToggleGroup command " << commandName;
+    ComponentView::handleCommand(commandName, args);
   }
 }
 

@@ -3,7 +3,7 @@
 // and what keeps the focus while a dialog's window has it. Coordinates are
 // documented in each screen.
 
-import {FOCUS_MOVED, chord, click, keys, text} from '../harness/input.mts';
+import {FOCUS_MOVED, chord, click, keyDown, keyUp, keys, text, wait} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 
 export const FOCUS_SCENARIOS = [
@@ -48,6 +48,33 @@ export const FOCUS_SCENARIOS = [
         FOCUS_MOVED,
       ],
       view: [...keys('Tab', 'Tab', 'Return'), FOCUS_MOVED, ...keys('Return'), FOCUS_MOVED],
+    },
+  ),
+  // Key events go to the focused view, and bubble; ref.focus() and
+  // ref.blur() move the focus.
+  ...screen(
+    'KeyEvents',
+    {},
+    {
+      // Outer, focused from JavaScript: a key, one with Shift, and Tab, whose
+      // release goes to Inner, which it moved the focus to.
+      '': [...click(104, 164), ...keys('a'), ...chord('Shift', 'b'), ...keys('Tab', 'Left')],
+      // Control with a key: Control's own events count it as held while down.
+      modifiers: [...click(104, 164), ...chord('Control', 'z')],
+      // Inner focused, then Outer, then Outer blurred: the last key goes
+      // nowhere.
+      blur: [
+        ...click(288, 164),
+        ...keys('Escape'),
+        ...click(104, 164),
+        ...keys('Escape'),
+        ...click(472, 164),
+        ...keys('a'),
+      ],
+      // A key held repeats, listed once.
+      repeat: [...click(104, 164), keyDown('x'), wait(1000), keyUp('x')],
+      // A text input's keys, which reach it too.
+      'text-input': [...click(308, 44), ...text('hi'), ...keys('BackSpace')],
     },
   ),
 ];

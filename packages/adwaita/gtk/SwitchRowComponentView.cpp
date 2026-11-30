@@ -1,7 +1,5 @@
 #include "SwitchRowComponentView.h"
 
-#include <glog/logging.h>
-
 namespace rngtk::adwaita {
 
 using namespace facebook::react;
@@ -36,7 +34,7 @@ void SwitchRowComponentView::handleCommand(
   if (commandName == "setValue") {
     setValue(args[0].asBool());
   } else {
-    LOG(WARNING) << "Unsupported SwitchRow command " << commandName;
+    ComponentView::handleCommand(commandName, args);
   }
 }
 

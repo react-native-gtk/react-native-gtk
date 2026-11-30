@@ -118,6 +118,9 @@ facebook::react::Size naturalSize(GtkWidget* child, int width);
 // for a new size, once the surface has settled it.
 void placeChildren(GtkWidget* widget, int width, int height);
 
+// The view `widget` is, or is in, the innermost, or null.
+RngtkView* viewOfWidget(GtkWidget* widget);
+
 // The root view of the surface `widget` is in, or null.
 RngtkView* surfaceRootOf(GtkWidget* widget);
 

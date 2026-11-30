@@ -113,9 +113,11 @@ void ListBoxComponentView::unmountChild(RngtkView* child, int /*index*/) {
 
 void ListBoxComponentView::handleCommand(
     const std::string& commandName,
-    const folly::dynamic& /*args*/) {
+    const folly::dynamic& args) {
   if (commandName == "applySelection") {
     applySelection();
+  } else {
+    ComponentView::handleCommand(commandName, args);
   }
 }
 

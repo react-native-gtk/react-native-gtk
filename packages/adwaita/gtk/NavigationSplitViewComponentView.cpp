@@ -110,7 +110,7 @@ void NavigationSplitViewComponentView::handleCommand(
   if (commandName == "setShowContent") {
     setShowContent(args[0].asBool());
   } else {
-    LOG(WARNING) << "Unsupported NavigationSplitView command " << commandName;
+    ComponentView::handleCommand(commandName, args);
   }
 }
 

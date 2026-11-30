@@ -87,6 +87,9 @@ component keeps only what is its own, such as the state it follows:
 class ComponentView {
  public:
   virtual ~ComponentView() = default;
+  // The commands JavaScript dispatches to the view. By default, focus and
+  // blur, which ref.focus() and ref.blur() send every view: an override hands
+  // the commands it doesn't know to this.
   virtual void handleCommand(const std::string& name, const folly::dynamic& args);
 
   // Where the component's React children go, as iOS's

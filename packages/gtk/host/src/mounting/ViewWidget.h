@@ -3,6 +3,7 @@
 // What the host does with the view widget, beyond what component views do
 // with it (rngtk/View.h).
 
+#include "input/KeyEvents.h"
 #include "input/SurfacePointerHandler.h"
 #include "input/SurfaceTouchHandler.h"
 #include "mounting/ViewDrawing.h"
@@ -108,12 +109,14 @@ void setViewPointerEvents(
 // activatable list row doesn't activate as well.
 void setViewHandlesClicks(RngtkView* view, bool handlesClicks);
 
-// What a view calls when it takes the keyboard focus, when it loses it, and
-// when Enter or Space activates it while it has it.
+// What a view calls when it takes the keyboard focus, when it loses it, when
+// Enter or Space activates it while it has it, and with each key pressed or
+// released while it, or a widget in it, has it.
 struct ViewFocusHandlers {
   std::function<void()> onFocus;
   std::function<void()> onBlur;
   std::function<void()> onActivate;
+  std::function<void(bool pressed, const KeyEvent& event)> onKey;
 };
 
 // Whether the view takes the keyboard focus, which Tab and Shift+Tab move
@@ -121,6 +124,11 @@ struct ViewFocusHandlers {
 void setViewFocusable(RngtkView* view, bool focusable);
 
 void setViewFocusHandlers(RngtkView* view, ViewFocusHandlers handlers);
+
+// Takes the keyboard focus from the view, as ref.blur() does, if it, or the
+// GTK widget its component shows, has it, rather than a view in it, as the
+// web's blur() does. The window then has none.
+void blurView(RngtkView* view);
 
 // Gives `widget`, a view or a GTK widget a component shows, the keyboard
 // focus, which assistive technologies follow, as AccessibilityInfo's focus

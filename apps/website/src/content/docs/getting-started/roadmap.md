@@ -23,8 +23,6 @@ What a real GNOME app needs.
 - **Adwaita's components** that apps need: a clamp, the rest of its
   [boxed list](/guides/adwaita/#boxed-lists) rows, banners and toasts.
 - **Navigation transition events**, `transitionStart` and `transitionEnd`.
-- **Key events** (`onKeyDown`, `onKeyUp`) and `ref.focus()` on views, once React Native releases
-  them (see [keyboard focus](/architecture/focus/)).
 
 ## Packages for the platform
 
