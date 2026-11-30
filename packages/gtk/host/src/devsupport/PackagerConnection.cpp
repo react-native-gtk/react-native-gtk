@@ -27,7 +27,7 @@ PackagerConnection::~PackagerConnection() {
     g_source_remove(reconnectSource_);
   }
   socket_.reset();
-  g_object_unref(session_);
+  g_clear_object(&session_);
 }
 
 void PackagerConnection::connect() {

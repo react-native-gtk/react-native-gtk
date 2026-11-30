@@ -1,6 +1,7 @@
 #include "devsupport/DevServerHelper.h"
 
 #include "devsupport/InspectorPackagerConnectionDelegate.h"
+#include "runtime/GRef.h"
 
 #include <glog/logging.h>
 #include <jsinspector-modern/InspectorFlags.h>
@@ -17,43 +18,36 @@ namespace {
 constexpr const char* kPlatform = "gtk";
 
 std::string escape(const std::string& value) {
-  gchar* escaped = g_uri_escape_string(value.c_str(), nullptr, FALSE);
-  std::string result = escaped;
-  g_free(escaped);
-  return result;
+  g_autofree gchar* escaped =
+      g_uri_escape_string(value.c_str(), nullptr, FALSE);
+  return escaped;
 }
 
 struct BundleDownload {
   std::function<void(std::optional<std::string>)> done;
-  SoupMessage* message;
+  GObjectRef<SoupMessage> message;
 };
 
 void onBundleDownloaded(GObject* session, GAsyncResult* result, gpointer data) {
   std::unique_ptr<BundleDownload> download{static_cast<BundleDownload*>(data)};
-  GError* error = nullptr;
-  GBytes* body =
+  g_autoptr(GError) error = nullptr;
+  g_autoptr(GBytes) body =
       soup_session_send_and_read_finish(SOUP_SESSION(session), result, &error);
-  const auto status = soup_message_get_status(download->message);
-  g_object_unref(download->message);
+  const auto status = soup_message_get_status(download->message.get());
   // Cancelled: the helper is gone, or a newer download replaced this one.
   if (g_error_matches(error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) {
-    g_error_free(error);
     return;
   }
   std::optional<std::string> script;
   if (error != nullptr) {
     LOG(WARNING) << "Could not download the bundle from Metro: "
                  << error->message;
-    g_error_free(error);
   } else if (status != SOUP_STATUS_OK) {
     LOG(WARNING) << "Metro answered the bundle request with status " << status;
   } else {
     gsize size = 0;
     const auto* bytes = static_cast<const char*>(g_bytes_get_data(body, &size));
     script.emplace(bytes, size);
-  }
-  if (body != nullptr) {
-    g_bytes_unref(body);
   }
   download->done(std::move(script));
 }
@@ -70,10 +64,9 @@ DevServerHelper::DevServerHelper(
       deviceName_(std::move(deviceName)),
       entry_(std::move(entry)),
       session_(soup_session_new()) {
-  gchar* deviceId = g_compute_checksum_for_string(
+  g_autofree gchar* deviceId = g_compute_checksum_for_string(
       G_CHECKSUM_SHA256, (deviceName_ + "-" + appName_).c_str(), -1);
   deviceId_ = deviceId;
-  g_free(deviceId);
 }
 
 DevServerHelper::~DevServerHelper() {
@@ -82,9 +75,9 @@ DevServerHelper::~DevServerHelper() {
   }
   if (download_ != nullptr) {
     g_cancellable_cancel(download_);
-    g_object_unref(download_);
+    g_clear_object(&download_);
   }
-  g_object_unref(session_);
+  g_clear_object(&session_);
 }
 
 std::string DevServerHelper::bundleUrl() const {
@@ -119,7 +112,7 @@ void DevServerHelper::downloadBundle(
     std::function<void(std::optional<std::string>)> done) {
   if (download_ != nullptr) {
     g_cancellable_cancel(download_);
-    g_object_unref(download_);
+    g_clear_object(&download_);
   }
   download_ = g_cancellable_new();
   const auto url = bundleUrl();
@@ -135,7 +128,9 @@ void DevServerHelper::downloadBundle(
       G_PRIORITY_DEFAULT,
       download_,
       onBundleDownloaded,
-      new BundleDownload{.done = std::move(done), .message = message});
+      new BundleDownload{
+          .done = std::move(done),
+          .message = GObjectRef<SoupMessage>(message)});
 }
 
 void DevServerHelper::openPackagerConnection(std::function<void()> onReload) {
@@ -161,7 +156,7 @@ void DevServerHelper::openInspectorConnection() {
 void DevServerHelper::openDebugger() const {
   const std::string url = "http://" + server_.host + ":" +
       std::to_string(server_.port) + "/open-debugger?device=" + deviceId_;
-  SoupMessage* message = soup_message_new("POST", url.c_str());
+  g_autoptr(SoupMessage) message = soup_message_new("POST", url.c_str());
   if (message == nullptr) {
     LOG(WARNING) << "Could not open the debugger: invalid URL " << url;
     return;
@@ -172,19 +167,14 @@ void DevServerHelper::openDebugger() const {
       G_PRIORITY_DEFAULT,
       nullptr,
       [](GObject* session, GAsyncResult* result, gpointer /*data*/) {
-        GError* error = nullptr;
-        GBytes* body = soup_session_send_and_read_finish(
+        g_autoptr(GError) error = nullptr;
+        g_autoptr(GBytes) body = soup_session_send_and_read_finish(
             SOUP_SESSION(session), result, &error);
         if (error != nullptr) {
           LOG(WARNING) << "Could not open the debugger: " << error->message;
-          g_error_free(error);
-        }
-        if (body != nullptr) {
-          g_bytes_unref(body);
         }
       },
       nullptr);
-  g_object_unref(message);
 }
 
 } // namespace rngtk

@@ -79,7 +79,7 @@ InspectorPackagerConnectionDelegate::InspectorPackagerConnectionDelegate(
     : session_(SOUP_SESSION(g_object_ref(session))) {}
 
 InspectorPackagerConnectionDelegate::~InspectorPackagerConnectionDelegate() {
-  g_object_unref(session_);
+  g_clear_object(&session_);
 }
 
 std::unique_ptr<IWebSocket>

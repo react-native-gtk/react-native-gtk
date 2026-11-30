@@ -168,12 +168,12 @@ struct DrivenClient::State : std::enable_shared_from_this<State> {
     };
     GListModel* toplevels = gtk_window_get_toplevels();
     for (guint i = 0; i < g_list_model_get_n_items(toplevels); ++i) {
-      auto* window = GTK_WIDGET(g_list_model_get_item(toplevels, i));
+      g_autoptr(GtkWidget) window =
+          GTK_WIDGET(g_list_model_get_item(toplevels, i));
       if (gtk_widget_get_mapped(window)) {
         ++*windows;
         onceNextFrameShows(window, drawn);
       }
-      g_object_unref(window);
     }
     if (*windows == 0) {
       afterDraw();

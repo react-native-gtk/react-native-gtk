@@ -1,12 +1,14 @@
 #include "devsupport/DevServerWebSocket.h"
 
+#include "runtime/GRef.h"
+
 namespace rngtk {
 
 // What the connection's callback needs: the cancellable tells whether the
 // socket is still there.
 struct DevServerWebSocket::PendingConnection {
   DevServerWebSocket* socket;
-  GCancellable* cancellable;
+  GObjectRef<GCancellable> cancellable;
 };
 
 DevServerWebSocket::DevServerWebSocket(
@@ -15,8 +17,10 @@ DevServerWebSocket::DevServerWebSocket(
     Callbacks callbacks)
     : callbacks_(std::move(callbacks)), cancellable_(g_cancellable_new()) {
   auto* pending = new PendingConnection{
-      .socket = this, .cancellable = G_CANCELLABLE(g_object_ref(cancellable_))};
-  SoupMessage* message = soup_message_new("GET", url.c_str());
+      .socket = this,
+      .cancellable =
+          GObjectRef<GCancellable>(G_CANCELLABLE(g_object_ref(cancellable_)))};
+  g_autoptr(SoupMessage) message = soup_message_new("GET", url.c_str());
   if (message == nullptr) {
     // Fails as connecting does, from the main loop.
     g_idle_add_once(
@@ -39,12 +43,11 @@ DevServerWebSocket::DevServerWebSocket(
       cancellable_,
       onConnected,
       pending);
-  g_object_unref(message);
 }
 
 DevServerWebSocket::~DevServerWebSocket() {
   g_cancellable_cancel(cancellable_);
-  g_object_unref(cancellable_);
+  g_clear_object(&cancellable_);
   if (connection_ != nullptr) {
     g_signal_handlers_disconnect_by_data(connection_, this);
     if (soup_websocket_connection_get_state(connection_) ==
@@ -52,7 +55,7 @@ DevServerWebSocket::~DevServerWebSocket() {
       soup_websocket_connection_close(
           connection_, SOUP_WEBSOCKET_CLOSE_NORMAL, "End of session");
     }
-    g_object_unref(connection_);
+    g_clear_object(&connection_);
   }
 }
 
@@ -69,6 +72,7 @@ void DevServerWebSocket::onConnected(
     GAsyncResult* result,
     gpointer data) {
   GError* error = nullptr;
+  // Both taken by connected.
   SoupWebsocketConnection* connection = soup_session_websocket_connect_finish(
       SOUP_SESSION(session), result, &error);
   connected(static_cast<PendingConnection*>(data), connection, error);
@@ -79,27 +83,25 @@ void DevServerWebSocket::connected(
     SoupWebsocketConnection* connection,
     GError* error) {
   std::unique_ptr<PendingConnection> pending{pendingConnection};
-  const bool destroyed = g_cancellable_is_cancelled(pending->cancellable);
-  g_object_unref(pending->cancellable);
-  if (destroyed) {
-    if (connection != nullptr) {
+  g_autoptr(SoupWebsocketConnection) taken = connection;
+  g_autoptr(GError) failure = error;
+  if (g_cancellable_is_cancelled(pending->cancellable.get())) {
+    if (taken != nullptr) {
       soup_websocket_connection_close(
-          connection, SOUP_WEBSOCKET_CLOSE_GOING_AWAY, nullptr);
-      g_object_unref(connection);
+          taken, SOUP_WEBSOCKET_CLOSE_GOING_AWAY, nullptr);
     }
-    g_clear_error(&error);
     return;
   }
   auto& socket = *pending->socket;
-  if (connection == nullptr) {
+  if (taken == nullptr) {
     // A copy, as the callback may destroy the socket, and its callbacks.
     if (auto onFailure = socket.callbacks_.onFailure) {
-      onFailure(error);
+      onFailure(failure);
     }
-    g_error_free(error);
     return;
   }
-  socket.connection_ = connection;
+  socket.connection_ =
+      static_cast<SoupWebsocketConnection*>(g_steal_pointer(&taken));
   // libsoup limits incoming messages to 128 KiB by default, which the
   // debugger's exceed. 0 is no limit.
   soup_websocket_connection_set_max_incoming_payload_size(connection, 0);
