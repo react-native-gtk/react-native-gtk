@@ -1,6 +1,6 @@
 #include "input/KeyboardFocus.h"
 
-#include "runtime/GObjectRef.h"
+#include "runtime/GRef.h"
 
 #include <algorithm>
 #include <utility>

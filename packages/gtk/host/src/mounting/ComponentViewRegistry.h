@@ -1,6 +1,6 @@
 #pragma once
 
-#include "runtime/GObjectRef.h"
+#include "runtime/GRef.h"
 
 #include <gtk/gtk.h>
 #include <react/renderer/core/ReactPrimitives.h>
