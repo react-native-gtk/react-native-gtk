@@ -170,10 +170,9 @@ void insertTextAttributes(
     const std::string& defaultFontFamily,
     size_t start,
     size_t end) {
-  PangoFontDescription* fontDescription =
+  g_autoptr(PangoFontDescription) fontDescription =
       createFontDescription(attributes, defaultFontFamily);
   insertAttribute(list, pango_attr_font_desc_new(fontDescription), start, end);
-  pango_font_description_free(fontDescription);
 
   // Text without a color is black, as on other platforms.
   insertColorAttributes(
@@ -269,11 +268,9 @@ std::string transformText(
     const std::string& text,
     std::optional<TextTransform> transform) {
   auto transformWith = [&](gchar* (*function)(const gchar*, gssize)) {
-    gchar* transformed =
+    g_autofree gchar* transformed =
         function(text.data(), static_cast<gssize>(text.size()));
-    std::string result{transformed};
-    g_free(transformed);
-    return result;
+    return std::string{transformed};
   };
 
   switch (transform.value_or(TextTransform::None)) {
@@ -356,7 +353,7 @@ Size measureLayout(
 
   int width = 0;
   int bottom = 0;
-  PangoLayoutIter* iter = pango_layout_get_iter(layout);
+  g_autoptr(PangoLayoutIter) iter = pango_layout_get_iter(layout);
   for (int line = 0; line < lineCount; ++line) {
     PangoRectangle logical;
     pango_layout_iter_get_line_extents(iter, nullptr, &logical);
@@ -364,7 +361,6 @@ Size measureLayout(
     bottom = logical.y + logical.height;
     pango_layout_iter_next_line(iter);
   }
-  pango_layout_iter_free(iter);
   return Size{.width = fromPangoUnits(width), .height = fromPangoUnits(bottom)};
 }
 
@@ -406,7 +402,7 @@ TextMeasurement::Attachments measureAttachments(
   if (inlineViews.empty()) {
     return attachments;
   }
-  PangoLayoutIter* iter = pango_layout_get_iter(layout);
+  g_autoptr(PangoLayoutIter) iter = pango_layout_get_iter(layout);
   auto next = inlineViews.begin();
   do {
     if (pango_layout_iter_get_index(iter) != next->index) {
@@ -425,7 +421,6 @@ TextMeasurement::Attachments measureAttachments(
             .isClipped = false});
     ++next;
   } while (next != inlineViews.end() && pango_layout_iter_next_char(iter));
-  pango_layout_iter_free(iter);
   return attachments;
 }
 
@@ -454,7 +449,7 @@ PangoLayoutPtr buildLayout(
     std::vector<InlineView>* inlineViews) {
   PangoLayoutPtr layout{
       pango_layout_new(pangoContextForCurrentThread(fontRendering))};
-  PangoAttrList* attributes = pango_attr_list_new();
+  g_autoptr(PangoAttrList) attributes = pango_attr_list_new();
   std::string text;
   std::optional<TextAlignment> alignment =
       attributedString.getBaseTextAttributes().alignment;
@@ -493,15 +488,13 @@ PangoLayoutPtr buildLayout(
   }
 
   // Sets the height of empty text and of empty lines.
-  PangoFontDescription* baseFont = createFontDescription(
+  g_autoptr(PangoFontDescription) baseFont = createFontDescription(
       attributedString.getBaseTextAttributes(), defaultFontFamily);
   pango_layout_set_font_description(layout.get(), baseFont);
-  pango_font_description_free(baseFont);
 
   pango_layout_set_text(
       layout.get(), text.data(), static_cast<int>(text.size()));
   pango_layout_set_attributes(layout.get(), attributes);
-  pango_attr_list_unref(attributes);
 
   const auto textAlignment = alignment.value_or(TextAlignment::Natural);
   pango_layout_set_alignment(layout.get(), toPangoAlignment(textAlignment));
@@ -588,14 +581,14 @@ std::vector<size_t> TextLayoutManager::fragmentEnds(
 
 PangoAttrList* TextLayoutManager::createTextAttributes(
     const TextAttributes& textAttributes) const {
-  PangoAttrList* attributes = pango_attr_list_new();
+  g_autoptr(PangoAttrList) attributes = pango_attr_list_new();
   insertTextAttributes(
       attributes,
       textAttributes,
       defaultFontFamily_,
       PANGO_ATTR_INDEX_FROM_TEXT_BEGINNING,
       PANGO_ATTR_INDEX_TO_TEXT_END);
-  return attributes;
+  return g_steal_pointer(&attributes);
 }
 
 TextMeasurement TextLayoutManager::measure(
@@ -648,7 +641,7 @@ LinesMeasurements TextLayoutManager::measureLines(
             visibleLineCount(layout.get(), paragraphAttributes);
 
         LinesMeasurements lines;
-        PangoLayoutIter* iter = pango_layout_get_iter(layout.get());
+        g_autoptr(PangoLayoutIter) iter = pango_layout_get_iter(layout.get());
         for (int index = 0; index < lineCount; ++index) {
           PangoLayoutLine* line = pango_layout_iter_get_line_readonly(iter);
           PangoRectangle logical;
@@ -680,7 +673,6 @@ LinesMeasurements TextLayoutManager::measureLines(
               xHeight);
           pango_layout_iter_next_line(iter);
         }
-        pango_layout_iter_free(iter);
         return lines;
       });
 }
