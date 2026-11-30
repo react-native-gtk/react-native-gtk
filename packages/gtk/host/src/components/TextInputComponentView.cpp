@@ -19,9 +19,9 @@ namespace {
 
 // Removes the layout's text colors, so it takes the color it is drawn with.
 void removeTextColors(PangoLayout* layout) {
-  PangoAttrList* attributes =
+  g_autoptr(PangoAttrList) attributes =
       pango_attr_list_copy(pango_layout_get_attributes(layout));
-  PangoAttrList* removed = pango_attr_list_filter(
+  g_autoptr(PangoAttrList) removed = pango_attr_list_filter(
       attributes,
       [](PangoAttribute* attribute, gpointer /*data*/) -> gboolean {
         return attribute->klass->type == PANGO_ATTR_FOREGROUND ||
@@ -29,10 +29,6 @@ void removeTextColors(PangoLayout* layout) {
       },
       nullptr);
   pango_layout_set_attributes(layout, attributes);
-  pango_attr_list_unref(attributes);
-  if (removed != nullptr) {
-    pango_attr_list_unref(removed);
-  }
 }
 
 // React Native counts text positions in UTF-16 code units, as JavaScript
@@ -299,21 +295,18 @@ void TextInputComponentView::applyState(bool isFirstState) {
 
 void TextInputComponentView::applyTextAttributes(
     const TextAttributes& textAttributes) {
-  PangoAttrList* attributes =
+  g_autoptr(PangoAttrList) attributes =
       textLayoutManager_->createTextAttributes(textAttributes);
   // The text's color is the widget's rather than the layout's: a color in the
   // layout also colors the selected text GTK draws again over the selection,
   // which the themes make transparent, so it would look heavier.
-  PangoAttrList* colors = pango_attr_list_filter(
+  g_autoptr(PangoAttrList) colors = pango_attr_list_filter(
       attributes,
       [](PangoAttribute* attribute, gpointer /*data*/) -> gboolean {
         return attribute->klass->type == PANGO_ATTR_FOREGROUND ||
             attribute->klass->type == PANGO_ATTR_FOREGROUND_ALPHA;
       },
       nullptr);
-  if (colors != nullptr) {
-    pango_attr_list_unref(colors);
-  }
   textColorStyle_.clear();
   if (editor_->takesTextColor()) {
     // Black without one, as for measured text.
@@ -326,7 +319,6 @@ void TextInputComponentView::applyTextAttributes(
   setWidgetStyle(editor_->widget(), caretAndSelectionStyle_ + textColorStyle_);
   editor_->setTextAttributes(
       attributes, textAttributes.alignment.value_or(TextAlignment::Natural));
-  pango_attr_list_unref(attributes);
 }
 
 void TextInputComponentView::updatePlaceholder() {

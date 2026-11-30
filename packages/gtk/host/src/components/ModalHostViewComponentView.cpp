@@ -51,7 +51,7 @@ ModalHostViewComponentView::ModalHostViewComponentView(
 ModalHostViewComponentView::~ModalHostViewComponentView() {
   g_signal_handlers_disconnect_by_data(view_, this);
   dismiss();
-  g_object_unref(layer_);
+  g_clear_object(&layer_);
 }
 
 void ModalHostViewComponentView::mountChild(RngtkView* child, int index) {

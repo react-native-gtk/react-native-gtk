@@ -71,7 +71,7 @@ class ListBoxRowComponentView : public ComponentView {
 
  private:
   // A reference.
-  GtkListBoxRow* const row_;
+  GtkListBoxRow* row_;
   const bool spacer_;
   // Sends focusEnter as the focus enters the row, for a row that is not a
   // spacer.

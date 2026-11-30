@@ -25,7 +25,7 @@ void addSelectionFallbackStyle(GdkDisplay* display) {
     return;
   }
   added = true;
-  GtkCssProvider* provider = gtk_css_provider_new();
+  g_autoptr(GtkCssProvider) provider = gtk_css_provider_new();
   gtk_css_provider_load_from_string(
       provider,
       "text > selection {"
@@ -37,7 +37,6 @@ void addSelectionFallbackStyle(GdkDisplay* display) {
       display,
       GTK_STYLE_PROVIDER(provider),
       GTK_STYLE_PROVIDER_PRIORITY_FALLBACK);
-  g_object_unref(provider);
 }
 
 } // namespace

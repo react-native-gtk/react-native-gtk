@@ -180,16 +180,17 @@ void ScrollViewComponentView::setFlip(bool flipX, bool flipY) {
   if (flipX == flipX_ && flipY == flipY_) {
     return;
   }
-  GtkWidget* content = contentView_;
+  // Held while it is detached.
+  g_autoptr(GtkWidget) content = contentView_ != nullptr
+      ? GTK_WIDGET(g_object_ref(contentView_))
+      : nullptr;
   if (content != nullptr) {
-    g_object_ref(content);
     detachContent();
   }
   flipX_ = flipX;
   flipY_ = flipY;
   if (content != nullptr) {
     attachContent(content);
-    g_object_unref(content);
   }
 }
 

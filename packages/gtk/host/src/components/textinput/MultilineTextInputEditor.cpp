@@ -87,10 +87,9 @@ std::string MultilineTextInputEditor::text() const {
   GtkTextIter start;
   GtkTextIter end;
   gtk_text_buffer_get_bounds(buffer(), &start, &end);
-  gchar* text = gtk_text_buffer_get_text(buffer(), &start, &end, FALSE);
-  std::string result{text};
-  g_free(text);
-  return result;
+  g_autofree gchar* text =
+      gtk_text_buffer_get_text(buffer(), &start, &end, FALSE);
+  return text;
 }
 
 void MultilineTextInputEditor::setText(const std::string& text) {

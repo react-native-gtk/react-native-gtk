@@ -93,7 +93,7 @@ class ListBoxComponentView : public ComponentView {
   // one. A reference.
   GtkAdjustment* scrollAdjustment_{nullptr};
   // The list's own, with the page of what scrolls it. A reference.
-  GtkAdjustment* const adjustment_;
+  GtkAdjustment* adjustment_;
   // While it applies the rows' props, or changes its rows.
   bool isApplyingSelection_{false};
   SizedByGtk sizedByGtk_{view_};

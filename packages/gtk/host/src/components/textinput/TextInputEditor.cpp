@@ -15,7 +15,7 @@ void installStyleSheet() {
     return;
   }
   installed = true;
-  GtkCssProvider* provider = gtk_css_provider_new();
+  g_autoptr(GtkCssProvider) provider = gtk_css_provider_new();
   // React Native draws the background and sizes the editor.
   gtk_css_provider_load_from_string(
       provider,
@@ -29,7 +29,6 @@ void installStyleSheet() {
       gdk_display_get_default(),
       GTK_STYLE_PROVIDER(provider),
       GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
-  g_object_unref(provider);
 }
 
 } // namespace
@@ -77,7 +76,7 @@ TextInputEditor::~TextInputEditor() {
   for (gpointer instance : connectedInstances_) {
     g_signal_handlers_disconnect_by_data(instance, this);
   }
-  g_object_unref(widget_);
+  g_clear_object(&widget_);
 }
 
 void TextInputEditor::connect(

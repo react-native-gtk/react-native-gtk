@@ -64,7 +64,7 @@ ListBoxRowComponentView::~ListBoxRowComponentView() {
   child_.set(nullptr);
   sizedByGtk_.setContainerChild(nullptr);
   focusWatch_.reset();
-  g_object_unref(row_);
+  g_clear_object(&row_);
 }
 
 void ListBoxRowComponentView::mountChild(RngtkView* child, int /*index*/) {

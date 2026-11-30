@@ -10,6 +10,7 @@
 #include <array>
 #include <cmath>
 #include <cstring>
+#include <memory>
 
 namespace rngtk {
 
@@ -19,6 +20,10 @@ namespace {
 
 // GTK's translations of the menu's items, as a GtkLabel's.
 constexpr char kGtkTranslations[] = "gtk40";
+
+// A region GDK gives, which cairo has no g_autoptr for.
+using CairoRegion =
+    std::unique_ptr<cairo_region_t, decltype(&cairo_region_destroy)>;
 
 } // namespace
 
@@ -438,15 +443,16 @@ bool ParagraphComponentView::extents(
     return false;
   }
   const int range[2] = {indexOfOffset(start), indexOfOffset(end)};
-  cairo_region_t* region = gdk_pango_layout_get_clip_region(
-      layout_.get(),
-      static_cast<int>(origin_.x),
-      static_cast<int>(origin_.y),
-      range,
-      1);
+  const CairoRegion region{
+      gdk_pango_layout_get_clip_region(
+          layout_.get(),
+          static_cast<int>(origin_.x),
+          static_cast<int>(origin_.y),
+          range,
+          1),
+      cairo_region_destroy};
   cairo_rectangle_int_t rectangle;
-  cairo_region_get_extents(region, &rectangle);
-  cairo_region_destroy(region);
+  cairo_region_get_extents(region.get(), &rectangle);
   graphene_rect_init(
       extents,
       static_cast<float>(rectangle.x),
@@ -751,7 +757,7 @@ void ParagraphComponentView::showMenu(std::optional<graphene_point_t> point) {
     return;
   }
   if (menu_ == nullptr) {
-    GMenu* model = g_menu_new();
+    g_autoptr(GMenu) model = g_menu_new();
     g_menu_append(
         model, g_dgettext(kGtkTranslations, "_Copy"), "clipboard.copy");
     g_menu_append(
@@ -759,7 +765,6 @@ void ParagraphComponentView::showMenu(std::optional<graphene_point_t> point) {
         g_dgettext(kGtkTranslations, "Select _All"),
         "selection.select-all");
     menu_ = gtk_popover_menu_new_from_model(G_MENU_MODEL(model));
-    g_object_unref(model);
     gtk_widget_set_parent(menu_, GTK_WIDGET(view_));
     gtk_popover_set_position(GTK_POPOVER(menu_), GTK_POS_BOTTOM);
     gtk_popover_set_has_arrow(GTK_POPOVER(menu_), FALSE);
@@ -986,16 +991,18 @@ void ParagraphComponentView::snapshotSelection(GtkSnapshot* snapshot) {
   const int range[2] = {
       std::min(selectionAnchor_, selectionEnd_),
       std::max(selectionAnchor_, selectionEnd_)};
-  cairo_region_t* region = gdk_pango_layout_get_clip_region(
-      layout_.get(),
-      static_cast<int>(origin_.x),
-      static_cast<int>(origin_.y),
-      range,
-      1);
-  const int count = cairo_region_num_rectangles(region);
+  const CairoRegion region{
+      gdk_pango_layout_get_clip_region(
+          layout_.get(),
+          static_cast<int>(origin_.x),
+          static_cast<int>(origin_.y),
+          range,
+          1),
+      cairo_region_destroy};
+  const int count = cairo_region_num_rectangles(region.get());
   for (int i = 0; i < count; ++i) {
     cairo_rectangle_int_t rectangle;
-    cairo_region_get_rectangle(region, i, &rectangle);
+    cairo_region_get_rectangle(region.get(), i, &rectangle);
     graphene_rect_t bounds;
     graphene_rect_init(
         &bounds,
@@ -1007,7 +1014,6 @@ void ParagraphComponentView::snapshotSelection(GtkSnapshot* snapshot) {
     gtk_widget_snapshot_child(GTK_WIDGET(view_), selectionWidget_, snapshot);
     gtk_snapshot_pop(snapshot);
   }
-  cairo_region_destroy(region);
 }
 
 // In the layout's coordinates.
@@ -1053,11 +1059,11 @@ void ParagraphComponentView::snapshotFocusedLink(GtkSnapshot* snapshot) {
   }
   const auto& link = links_[*focusedLink_];
   const int range[2] = {link.start, link.end};
-  cairo_region_t* region =
-      gdk_pango_layout_get_clip_region(layout_.get(), 0, 0, range, 1);
+  const CairoRegion region{
+      gdk_pango_layout_get_clip_region(layout_.get(), 0, 0, range, 1),
+      cairo_region_destroy};
   cairo_rectangle_int_t extents;
-  cairo_region_get_extents(region, &extents);
-  cairo_region_destroy(region);
+  cairo_region_get_extents(region.get(), &extents);
   const auto outline = currentTheme().focusedLinkOutline(currentThemeVariant());
   // From `offset` out from the text, `width` wide.
   const float outset = outline.offset + outline.width;

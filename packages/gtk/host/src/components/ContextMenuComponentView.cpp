@@ -98,7 +98,7 @@ ContextMenuComponentView::~ContextMenuComponentView() {
   gtk_widget_remove_controller(widget, shortcuts_);
   gtk_widget_insert_action_group(widget, Menu::kActionGroupName, nullptr);
   g_signal_handlers_disconnect_by_data(popupAction_, this);
-  g_object_unref(popupAction_);
+  g_clear_object(&popupAction_);
   gtk_widget_unparent(popover_);
 }
 

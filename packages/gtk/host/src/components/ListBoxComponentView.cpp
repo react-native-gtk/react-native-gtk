@@ -62,7 +62,7 @@ ListBoxComponentView::ListBoxComponentView(RngtkView* view)
 ListBoxComponentView::~ListBoxComponentView() {
   disconnectSurface();
   disconnectScrollAdjustment();
-  g_object_unref(adjustment_);
+  g_clear_object(&adjustment_);
   g_signal_handlers_disconnect_by_data(listBox_, this);
   for (const Child& child : children_) {
     gtk_list_box_remove(listBox_, child.row);

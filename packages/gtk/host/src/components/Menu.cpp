@@ -29,8 +29,8 @@ bool hasSubmenu(const std::vector<MenuItem>& items, size_t index) {
 // The menu of the items `parent`'s submenu holds, or the menu's own for -1,
 // in sections.
 GMenu* createMenu(const std::vector<MenuItem>& items, int parent) {
-  GMenu* menu = g_menu_new();
-  GMenu* section = nullptr;
+  g_autoptr(GMenu) menu = g_menu_new();
+  g_autoptr(GMenu) section = nullptr;
   int sectionIndex = -1;
   for (size_t index = 0; index < items.size(); ++index) {
     const auto& item = items[index];
@@ -40,15 +40,14 @@ GMenu* createMenu(const std::vector<MenuItem>& items, int parent) {
     if (section == nullptr || item.section != sectionIndex) {
       if (section != nullptr) {
         g_menu_append_section(menu, nullptr, G_MENU_MODEL(section));
-        g_object_unref(section);
+        g_clear_object(&section);
       }
       section = g_menu_new();
       sectionIndex = item.section;
     }
     if (hasSubmenu(items, index)) {
-      GMenu* submenu = createMenu(items, static_cast<int>(index));
+      g_autoptr(GMenu) submenu = createMenu(items, static_cast<int>(index));
       g_menu_append_submenu(section, item.label.c_str(), G_MENU_MODEL(submenu));
-      g_object_unref(submenu);
     } else {
       const std::string action =
           std::string(Menu::kActionGroupName) + "." + actionName(index);
@@ -57,9 +56,8 @@ GMenu* createMenu(const std::vector<MenuItem>& items, int parent) {
   }
   if (section != nullptr) {
     g_menu_append_section(menu, nullptr, G_MENU_MODEL(section));
-    g_object_unref(section);
   }
-  return menu;
+  return g_steal_pointer(&menu);
 }
 
 } // namespace
@@ -73,10 +71,8 @@ Menu::~Menu() {
       g_signal_handlers_disconnect_by_data(action, this);
     }
   }
-  g_object_unref(actions_);
-  if (model_ != nullptr) {
-    g_object_unref(model_);
-  }
+  g_clear_object(&actions_);
+  g_clear_object(&model_);
 }
 
 bool Menu::update(const std::vector<MenuItem>& items) {
@@ -120,19 +116,16 @@ void Menu::replaceModel(const std::vector<MenuItem>& items) {
     const std::string name = actionName(index);
     // A boolean state shows a check mark, which the prop sets: the action
     // handles activate, so GTK does not toggle it.
-    GSimpleAction* action = items[index].checkable
+    g_autoptr(GSimpleAction) action = items[index].checkable
         ? g_simple_action_new_stateful(
               name.c_str(), nullptr, g_variant_new_boolean(FALSE))
         : g_simple_action_new(name.c_str(), nullptr);
     g_signal_connect(action, "activate", G_CALLBACK(onActionActivated), this);
     g_action_map_add_action(G_ACTION_MAP(actions_), G_ACTION(action));
-    // The group keeps its own reference.
-    g_object_unref(action);
+    // The group keeps its own reference, which the item's is.
     itemActions_[index] = action;
   }
-  if (model_ != nullptr) {
-    g_object_unref(model_);
-  }
+  g_clear_object(&model_);
   model_ = createMenu(items, -1);
 }
 

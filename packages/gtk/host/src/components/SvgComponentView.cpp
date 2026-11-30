@@ -33,23 +33,21 @@ void SvgComponentView::updateProps(
   if (newProps.icon != icon_ || newProps.source != source_) {
     icon_ = newProps.icon;
     source_ = newProps.source;
-    GBytes* bytes = nullptr;
+    g_autoptr(GBytes) bytes = nullptr;
     if (icon_.empty()) {
       bytes = g_bytes_new(source_.data(), source_.size());
     } else {
       const std::string path = std::string(kIconsResourcePath) +
           "/scalable/actions/" + icon_ + ".svg";
-      GError* error = nullptr;
+      g_autoptr(GError) error = nullptr;
       bytes = g_resources_lookup_data(
           path.c_str(), G_RESOURCE_LOOKUP_FLAGS_NONE, &error);
       if (bytes == nullptr) {
         LOG(ERROR) << "No icon named " << icon_ << ": " << error->message;
-        g_error_free(error);
       }
     }
     if (bytes != nullptr) {
       gtk_svg_widget_load_from_bytes(svg_, bytes);
-      g_bytes_unref(bytes);
     }
   }
   gtk_svg_widget_set_state(svg_, static_cast<unsigned int>(newProps.svgState));
