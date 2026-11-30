@@ -904,6 +904,19 @@ void setViewTakesSurfaceInput(RngtkView* view, bool takesInput) {
       GTK_WIDGET(view), *state->touchHandler, findTarget, isViewInside);
 }
 
+bool isUnderSurfaceLayer(GtkWidget* widget) {
+  RngtkView* root = surfaceRootOf(widget);
+  if (root == nullptr) {
+    return false;
+  }
+  const auto& layers = stateOf(root)->layers;
+  if (layers.empty()) {
+    return false;
+  }
+  GtkWidget* topmost = layers.back().widget;
+  return widget != topmost && !gtk_widget_is_ancestor(widget, topmost);
+}
+
 bool showSurfaceLayer(RngtkView* view, GtkWidget* layer) {
   RngtkView* root = surfaceRootOf(GTK_WIDGET(view));
   if (root == nullptr) {

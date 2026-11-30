@@ -16,6 +16,7 @@
 #include "components/ParagraphView.h"
 #include "components/ScrollViewComponentView.h"
 #include "components/ScrollViewShadowNode.h"
+#include "components/ShortcutsComponentView.h"
 #include "components/SlotComponentView.h"
 #include "components/SvgComponentView.h"
 #include "components/SwitchComponentView.h"
@@ -307,6 +308,9 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
   });
   registry.add<ListBoxSpacerComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ListBoxRowComponentView>(view, /*spacer=*/true);
+  });
+  registry.add<GtkShortcutsComponentDescriptor>([](RngtkView* view) {
+    return std::make_shared<ShortcutsComponentView>(view);
   });
   registry.add<SlotComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<SlotComponentView>(view);

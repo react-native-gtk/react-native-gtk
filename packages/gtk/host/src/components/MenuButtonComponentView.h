@@ -22,7 +22,8 @@ using MenuButtonComponentDescriptor =
 
 // Drives a GtkMenuButton and its GtkPopoverMenu, which shows the items'
 // Menu, whose actions are the button's own group, and sends what a person
-// chooses as onSelect. GTK sizes the view, as the button's size where it is.
+// chooses as onSelect, from the menu or with an item's shortcut, anywhere in
+// the window. GTK sizes the view, as the button's size where it is.
 // Main thread only.
 class MenuButtonComponentView : public ComponentView {
  public:

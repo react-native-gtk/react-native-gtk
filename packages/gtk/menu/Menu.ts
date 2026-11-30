@@ -9,6 +9,11 @@ export type MenuItem = {
   disabled?: boolean;
   // A check mark, checked or not. Without it, the item has none.
   checked?: boolean;
+  // Its keyboard shortcut, in GTK's syntax, such as '<Control>n', which the
+  // menu shows beside it, and which chooses it while the menu's component is
+  // mounted: anywhere in the window for a MenuButton, while the focus is in
+  // its view for a ContextMenu.
+  shortcut?: string;
   // The sections of the menu it opens.
   submenu?: MenuSection[];
 };
@@ -29,6 +34,8 @@ export type FlatMenuItem = {
   // Whether it shows a check mark, and whether the mark is checked.
   checkable: boolean;
   checked: boolean;
+  // Its shortcut, or empty.
+  shortcut: string;
 };
 
 // The items of `menu`, flattened, and each one's onSelect, at the same index,
@@ -50,6 +57,7 @@ export function flattenMenu(menu: MenuSection[]): {
           disabled: item.disabled ?? false,
           checkable: item.checked != null,
           checked: item.checked ?? false,
+          shortcut: item.shortcut ?? '',
         });
         handlers.push(item.submenu == null ? item.onSelect : undefined);
         if (item.submenu != null) {

@@ -18,6 +18,12 @@ MenuButtonComponentView::MenuButtonComponentView(RngtkView* view)
   gtk_menu_button_set_popover(GTK_MENU_BUTTON(button_), popover_);
   gtk_widget_insert_action_group(
       button_, Menu::kActionGroupName, menu_.actionGroup());
+  // Its items' shortcuts work anywhere in the window, while the button shows.
+  GtkEventController* shortcuts =
+      gtk_shortcut_controller_new_for_model(menu_.shortcuts());
+  gtk_shortcut_controller_set_scope(
+      GTK_SHORTCUT_CONTROLLER(shortcuts), GTK_SHORTCUT_SCOPE_GLOBAL);
+  gtk_widget_add_controller(button_, shortcuts);
   setViewNativeChild(view_, button_);
 }
 

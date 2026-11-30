@@ -53,7 +53,8 @@ ContextMenuComponentView::ContextMenuComponentView(RngtkView* view)
       popupAction_(g_simple_action_new(kPopupActionName, nullptr)),
       clickGesture_(GTK_EVENT_CONTROLLER(gtk_gesture_click_new())),
       longPressGesture_(GTK_EVENT_CONTROLLER(gtk_gesture_long_press_new())),
-      shortcuts_(gtk_shortcut_controller_new()) {
+      shortcuts_(gtk_shortcut_controller_new()),
+      itemShortcuts_(gtk_shortcut_controller_new_for_model(menu_.shortcuts())) {
   auto* widget = GTK_WIDGET(view_);
   // Below where it points, from its start, as GTK's text widgets show theirs.
   gtk_widget_set_parent(popover_, widget);
@@ -89,6 +90,8 @@ ContextMenuComponentView::ContextMenuComponentView(RngtkView* view)
       GTK_SHORTCUT_CONTROLLER(shortcuts_),
       gtk_shortcut_new(trigger, gtk_named_action_new(popup.c_str())));
   gtk_widget_add_controller(widget, shortcuts_);
+  // Its items' shortcuts, while the focus is in the view.
+  gtk_widget_add_controller(widget, itemShortcuts_);
 }
 
 ContextMenuComponentView::~ContextMenuComponentView() {
@@ -96,6 +99,7 @@ ContextMenuComponentView::~ContextMenuComponentView() {
   gtk_widget_remove_controller(widget, clickGesture_);
   gtk_widget_remove_controller(widget, longPressGesture_);
   gtk_widget_remove_controller(widget, shortcuts_);
+  gtk_widget_remove_controller(widget, itemShortcuts_);
   gtk_widget_insert_action_group(widget, Menu::kActionGroupName, nullptr);
   g_signal_handlers_disconnect_by_data(popupAction_, this);
   g_clear_object(&popupAction_);

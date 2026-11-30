@@ -24,4 +24,5 @@ jest.mock('../list-box/ListBoxNativeComponent', () => ({
 }));
 jest.mock('../list-box/ListBoxRowNativeComponent', () => require('./GtkListBoxRow'));
 jest.mock('../menu-button/MenuButtonNativeComponent', () => require('./GtkMenuButton'));
+jest.mock('../shortcuts/ShortcutsNativeComponent', () => require('./GtkShortcuts'));
 jest.mock('../svg/SvgNativeComponent', () => require('./GtkSvg'));

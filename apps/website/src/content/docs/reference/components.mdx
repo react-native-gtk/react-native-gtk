@@ -96,8 +96,10 @@ import {HeartIcon, MailSendIcon} from '@react-native-gtk/icons';
 `MenuButton`, from `@react-native-gtk/gtk/menu-button`, is a real `GtkMenuButton`, which opens GTK's
 popover menu, as GNOME's apps have them. Its `menu` is a list of sections, each a list of items,
 which the menu separates with a line. An item has a `label` and an `onSelect`, and can be
-`disabled`, have a check mark (`checked`, which `onSelect` changes: the menu doesn't), or open a
-`submenu`, sections of its own. The button shows a `title`, an `icon` or an `iconName`, as
+`disabled`, have a check mark (`checked`, which `onSelect` changes: the menu doesn't), open a
+`submenu`, sections of its own, or have a `shortcut`, in [GTK's syntax](#shortcuts), which the
+menu shows beside it, and which chooses it anywhere in the window while the button is mounted
+and shows. The button shows a `title`, an `icon` or an `iconName`, as
 `Button` does, and GTK's arrow with neither.
 
 A window's main menu, at the end of its header bar, is `primary`, which F10 opens, with GNOME's
@@ -113,8 +115,8 @@ import {OpenMenuIcon} from '@react-native-gtk/icons';
   accessibilityLabel="Main Menu"
   menu={[
     [
-      {label: 'Preferences', onSelect: openPreferences},
-      {label: 'Keyboard Shortcuts', onSelect: openShortcuts},
+      {label: 'Preferences', shortcut: '<Control>comma', onSelect: openPreferences},
+      {label: 'Keyboard Shortcuts', shortcut: '<Control>question', onSelect: openShortcuts},
       {label: 'About Notes', onSelect: openAbout},
     ],
     [{label: 'Show Archived', checked: showArchived, onSelect: toggleArchived}],
@@ -124,14 +126,13 @@ import {OpenMenuIcon} from '@react-native-gtk/icons';
 
 <Screenshot name="menu-buttons-check" alt="A main menu open below its button, in three sections, with a checked item and a submenu" />
 
-The menu's items have no keyboard shortcuts yet.
-
 ## ContextMenu
 
 `ContextMenu`, from `@react-native-gtk/gtk/context-menu`, is a view, laid out as any, whose `menu`
 opens as GTK's context menus do: at the pointer on a right click or a long press of a finger, and
 below the view on the Menu key or Shift+F10 while the keyboard focus is in it. Its `menu` is
-[`MenuButton`'s](#menubutton). A press stays its children's, so a `Pressable` in it still takes a
+[`MenuButton`'s](#menubutton), whose items' shortcuts work while the keyboard focus is in the
+view, as a message's Delete does. A press stays its children's, so a `Pressable` in it still takes a
 click, and a right click on a widget with a menu of its own, such as a `TextInput` or a selectable
 `Text`, opens that one.
 
@@ -154,6 +155,38 @@ import {ContextMenu} from '@react-native-gtk/gtk/context-menu';
 
 A long press opens the menu instead of a `Pressable`'s `onLongPress`, which a view in a
 `ContextMenu` shouldn't also use.
+
+## Shortcuts
+
+`Shortcuts`, from `@react-native-gtk/gtk/shortcuts`, gives keyboard shortcuts while it's mounted,
+so a screen's go with it. It's a view, laid out as any, and its `shortcuts` map each trigger, in
+GTK's syntax, to what it does: a key's name, after its modifiers, `<Control>`, `<Shift>`, `<Alt>`
+and `<Super>`, as `'<Control>n'`, `'<Control><Shift>f'`, `'<Control>comma'` or `'F5'`.
+
+```tsx
+import {Shortcuts} from '@react-native-gtk/gtk/shortcuts';
+
+<Shortcuts shortcuts={{'<Control>n': newNote, '<Control>f': () => setSearching(true)}}>
+  <NoteList />
+</Shortcuts>
+```
+
+By default, its `scope` is the `'window'`: a shortcut works anywhere in it, after what has the
+keyboard focus, which handles its own keys first, as a `TextInput` does Ctrl+A. With
+`scope="view"`, it works only while the focus is in the view's children, as a message editor's
+Ctrl+Return:
+
+```tsx
+<Shortcuts scope="view" shortcuts={{'<Control>Return': send}}>
+  <TextInput multiline value={draft} onChangeText={setDraft} />
+</Shortcuts>
+```
+
+While a `Modal` shows, only the shortcuts in it work, as in a modal dialog. A trigger GTK can't
+read does nothing, with a warning in the log. A menu item's
+[`shortcut`](#menubutton) is the same, and the menu shows it.
+
+<Screenshot name="shortcuts-menu" alt="A menu open below its button, its Archive item with Ctrl+E beside it" />
 
 ## Entry
 

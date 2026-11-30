@@ -17,6 +17,8 @@ export type NativeMenuItem = Readonly<{
   // Whether it shows a check mark, and whether the mark is checked.
   checkable: boolean;
   checked: boolean;
+  // Its shortcut, in GTK's syntax, or empty.
+  shortcut: string;
 }>;
 
 export type SelectEvent = Readonly<{index: CodegenTypes.Int32}>;

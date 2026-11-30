@@ -77,4 +77,37 @@ export const FOCUS_SCENARIOS = [
       'text-input': [...click(308, 44), ...text('hi'), ...keys('BackSpace')],
     },
   ),
+  // Keyboard shortcuts: the window's, a view's only while the focus is in it,
+  // and menu items', which their menus show.
+  ...screen(
+    'Shortcuts',
+    {},
+    {
+      // Ctrl+N with nothing focused, then in the editor, where Ctrl+Return
+      // goes only now; Ctrl+E chooses Archive.
+      '': [
+        ...chord('Control', 'n'),
+        ...chord('Control', 'Return'),
+        ...click(144, 44),
+        ...chord('Control', 'n'),
+        ...chord('Control', 'Return'),
+        ...chord('Control', 'e'),
+      ],
+      // Delete chooses the context menu's item only while the focus is in
+      // its view.
+      'context-menu': [...keys('Delete'), ...keys('Tab', 'Tab', 'Tab', 'Delete')],
+      // The menu shows Archive's shortcut.
+      menu: click(64, 108),
+      // Under a Modal, the screen's and the menu's shortcuts do nothing, and
+      // the modal's own works; then Escape closes it.
+      modal: [
+        ...click(80, 236),
+        ...chord('Control', 'n'),
+        ...chord('Control', 'e'),
+        ...chord('Control', 's'),
+        ...keys('Escape'),
+        ...chord('Control', 'n'),
+      ],
+    },
+  ),
 ];

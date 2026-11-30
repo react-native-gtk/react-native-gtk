@@ -1,6 +1,7 @@
 #pragma once
 
 #include <gio/gio.h>
+#include <gtk/gtk.h>
 
 #include <functional>
 #include <string>
@@ -20,6 +21,8 @@ struct MenuItem {
   bool disabled{false};
   bool checkable{false};
   bool checked{false};
+  // Its shortcut, in GTK's syntax, or empty.
+  std::string shortcut;
 
   bool operator==(const MenuItem& other) const = default;
 };
@@ -37,6 +40,7 @@ std::vector<MenuItem> menuItems(const std::vector<Item>& items) {
         .disabled = item.disabled,
         .checkable = item.checkable,
         .checked = item.checked,
+        .shortcut = item.shortcut,
     });
   }
   return result;
@@ -45,7 +49,10 @@ std::vector<MenuItem> menuItems(const std::vector<Item>& items) {
 // A menu's items as GTK's popover menus show them: a GMenu, each item without
 // a submenu an action of the menu's own group, which a person choosing it
 // activates. An item with a check mark is a boolean action, whose state is
-// its prop: choosing it does not change it. Main thread only.
+// its prop: choosing it does not change it. An item's shortcut shows beside
+// it, and activates its action, which the component's controller takes
+// (shortcuts()), unless the item is disabled or a modal's layer covers the
+// controller's widget. Main thread only.
 class Menu {
  public:
   // The name of the group of the items' actions, which a popover showing the
@@ -68,6 +75,13 @@ class Menu {
     return model_ != nullptr ? G_MENU_MODEL(model_) : nullptr;
   }
 
+  // The items' shortcuts, as a GtkShortcutController takes them
+  // (gtk_shortcut_controller_new_for_model), each activating its item's
+  // action.
+  GListModel* shortcuts() const {
+    return G_LIST_MODEL(shortcuts_);
+  }
+
   // Shows `items`: a new model when they show differently, otherwise only
   // their actions' states change. Returns whether the model is new.
   bool update(const std::vector<MenuItem>& items);
@@ -78,16 +92,21 @@ class Menu {
 
   // From an item's action.
   void onActivated(GSimpleAction* action);
+  // From an item's shortcut, on `widget`, its controller's. Whether it was
+  // handled.
+  bool onShortcut(GtkWidget* widget, size_t index);
 
  private:
   // Whether `items` show as the model has them.
   bool showsSameModel(const std::vector<MenuItem>& items) const;
   void replaceModel(const std::vector<MenuItem>& items);
   void updateActions(const std::vector<MenuItem>& items);
+  void replaceShortcuts(const std::vector<MenuItem>& items);
 
   std::function<void(int)> onSelect_;
   GSimpleActionGroup* actions_;
   GMenu* model_{nullptr};
+  GListStore* shortcuts_;
   std::vector<MenuItem> items_;
   // Each item's action, null for an item with a submenu, by its index.
   std::vector<GSimpleAction*> itemActions_;

@@ -1,5 +1,9 @@
 #include "components/Menu.h"
 
+#include "mounting/ViewWidget.h"
+
+#include <glog/logging.h>
+
 #include <algorithm>
 #include <string>
 #include <utility>
@@ -17,6 +21,18 @@ void onActionActivated(
     GVariant* /*parameter*/,
     gpointer data) {
   static_cast<Menu*>(data)->onActivated(action);
+}
+
+// What an item's shortcut has.
+struct ShortcutData {
+  Menu* menu;
+  size_t index;
+};
+
+gboolean
+onShortcutActivated(GtkWidget* widget, GVariant* /*args*/, gpointer data) {
+  const auto* shortcut = static_cast<ShortcutData*>(data);
+  return shortcut->menu->onShortcut(widget, shortcut->index) ? TRUE : FALSE;
 }
 
 // Whether the item at `index` opens a submenu: whether any item is in it.
@@ -51,7 +67,14 @@ GMenu* createMenu(const std::vector<MenuItem>& items, int parent) {
     } else {
       const std::string action =
           std::string(Menu::kActionGroupName) + "." + actionName(index);
-      g_menu_append(section, item.label.c_str(), action.c_str());
+      g_autoptr(GMenuItem) menuItem =
+          g_menu_item_new(item.label.c_str(), action.c_str());
+      if (!item.shortcut.empty()) {
+        // Shown as GTK labels accelerators.
+        g_menu_item_set_attribute(
+            menuItem, "accel", "s", item.shortcut.c_str());
+      }
+      g_menu_append_item(section, menuItem);
     }
   }
   if (section != nullptr) {
@@ -63,7 +86,9 @@ GMenu* createMenu(const std::vector<MenuItem>& items, int parent) {
 } // namespace
 
 Menu::Menu(std::function<void(int)> onSelect)
-    : onSelect_(std::move(onSelect)), actions_(g_simple_action_group_new()) {}
+    : onSelect_(std::move(onSelect)),
+      actions_(g_simple_action_group_new()),
+      shortcuts_(g_list_store_new(GTK_TYPE_SHORTCUT)) {}
 
 Menu::~Menu() {
   for (GSimpleAction* action : itemActions_) {
@@ -73,6 +98,7 @@ Menu::~Menu() {
   }
   g_clear_object(&actions_);
   g_clear_object(&model_);
+  g_clear_object(&shortcuts_);
 }
 
 bool Menu::update(const std::vector<MenuItem>& items) {
@@ -93,7 +119,8 @@ bool Menu::showsSameModel(const std::vector<MenuItem>& items) const {
     if (items_[index].label != items[index].label ||
         items_[index].section != items[index].section ||
         items_[index].parent != items[index].parent ||
-        items_[index].checkable != items[index].checkable) {
+        items_[index].checkable != items[index].checkable ||
+        items_[index].shortcut != items[index].shortcut) {
       return false;
     }
   }
@@ -127,6 +154,31 @@ void Menu::replaceModel(const std::vector<MenuItem>& items) {
   }
   g_clear_object(&model_);
   model_ = createMenu(items, -1);
+  replaceShortcuts(items);
+}
+
+void Menu::replaceShortcuts(const std::vector<MenuItem>& items) {
+  g_list_store_remove_all(shortcuts_);
+  for (size_t index = 0; index < items.size(); ++index) {
+    const auto& shortcut = items[index].shortcut;
+    if (shortcut.empty() || itemActions_[index] == nullptr) {
+      continue;
+    }
+    GtkShortcutTrigger* trigger =
+        gtk_shortcut_trigger_parse_string(shortcut.c_str());
+    if (trigger == nullptr) {
+      LOG(WARNING) << "The menu item \"" << items[index].label
+                   << "\" has a shortcut GTK cannot read: " << shortcut;
+      continue;
+    }
+    g_autoptr(GtkShortcut) item = gtk_shortcut_new(
+        trigger,
+        gtk_callback_action_new(
+            onShortcutActivated,
+            new ShortcutData{.menu = this, .index = index},
+            [](gpointer data) { delete static_cast<ShortcutData*>(data); }));
+    g_list_store_append(shortcuts_, item);
+  }
 }
 
 void Menu::updateActions(const std::vector<MenuItem>& items) {
@@ -141,6 +193,18 @@ void Menu::updateActions(const std::vector<MenuItem>& items) {
           action, g_variant_new_boolean(items[index].checked));
     }
   }
+}
+
+bool Menu::onShortcut(GtkWidget* widget, size_t index) {
+  // A disabled item's keys go on, as those under a modal's layer do.
+  GSimpleAction* action =
+      index < itemActions_.size() ? itemActions_[index] : nullptr;
+  if (action == nullptr || !g_action_get_enabled(G_ACTION(action)) ||
+      isUnderSurfaceLayer(widget)) {
+    return false;
+  }
+  g_action_activate(G_ACTION(action), nullptr);
+  return true;
 }
 
 void Menu::onActivated(GSimpleAction* action) {

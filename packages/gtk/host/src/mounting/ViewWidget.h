@@ -137,6 +137,11 @@ void blurView(RngtkView* view);
 // False if it cannot, as when it is insensitive or out of a window.
 bool focusForAccessibility(GtkWidget* widget);
 
+// Whether a layer over the surface `widget` is in covers it
+// (showSurfaceLayer): any but the topmost layer's, while one shows, which
+// then takes the keyboard's shortcuts, as a modal dialog does.
+bool isUnderSurfaceLayer(GtkWidget* widget);
+
 // Sets the view's role for assistive technologies. GTK sets a widget's role
 // only while it is out of a window, so a view in one leaves its parent and
 // comes back, keeping the keyboard focus.

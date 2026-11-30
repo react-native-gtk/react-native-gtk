@@ -17,7 +17,8 @@ namespace rngtk {
 // view, on the Menu key or Shift+F10 while the focus is in it, or from
 // assistive technologies, as its group's `menu.popup` action. What a widget in
 // it handles itself, as a TextInput does its own menu, stays the widget's. It
-// sends what a person chooses as onSelect. Main thread only.
+// sends what a person chooses as onSelect, from the menu or with an item's
+// shortcut while the focus is in the view. Main thread only.
 class ContextMenuComponentView : public ComponentView {
  public:
   explicit ContextMenuComponentView(RngtkView* view);
@@ -43,6 +44,7 @@ class ContextMenuComponentView : public ComponentView {
   GtkEventController* clickGesture_;
   GtkEventController* longPressGesture_;
   GtkEventController* shortcuts_;
+  GtkEventController* itemShortcuts_;
 };
 
 } // namespace rngtk
