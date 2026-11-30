@@ -16,7 +16,9 @@ struct GRefFree {
 
 // A reference that a container holds, such as a vector or a map, which
 // g_autoptr, for a local, cannot: released with `Free` along with the
-// element. Adopts the reference it is given.
+// element. Adopts the reference it is given. The host's and packages' code
+// holds a local with g_autoptr, and releases a member in its destructor with
+// g_clear_object or g_clear_pointer.
 template <typename T, auto Free>
 using GRef = std::unique_ptr<T, GRefFree<Free>>;
 

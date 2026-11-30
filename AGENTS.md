@@ -83,8 +83,10 @@ The host:
   `RNGTK_LIBRARY_VERSION_DEFINITIONS` caps; raise them with `pkg_check_modules`.
 - Hold GLib and GObject references with `g_autoptr` and `g_autofree`, handing one on with
   `g_steal_pointer`, never a manual `g_object_unref` or `g_free` that a throw or an early return
-  can skip. Convert older code as you change it. Hand a worker thread what it needs to make its
-  own objects, such as a URI, rather than an object to unref there.
+  can skip. A member is released in its destructor with `g_clear_object` or `g_clear_pointer`,
+  and a reference a container or a callback's data holds is a `rngtk::GRef`
+  (`<rngtk/GRef.h>`). Hand a worker thread what it needs to make its own objects, such as a
+  URI, rather than an object to unref there.
 - `include/rngtk` is the public API, which the built-in components use as packages do.
   Everything in `src` is private. Add to `Package` and `ApplicationConfig` only as packages
   need it.

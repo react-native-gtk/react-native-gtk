@@ -217,6 +217,12 @@ it then takes the view's label and the keyboard focus, and keeps its own role an
 component that draws its content gives its role in `accessibleRole`, and its text, which
 names it, in `accessibilityText`. See [accessibility](/architecture/accessibility/).
 
+Hold GLib and GObject references as GTK's own code does: a local with `g_autoptr` and
+`g_autofree`, handed on with `g_steal_pointer`, and a member released in the component view's
+destructor with `g_clear_object` or `g_clear_pointer`. A reference a container holds, such as
+the pages of a vector, is a `rngtk::GObjectRef<T>`, or a `rngtk::GRef<T, Free>` for any other
+type (`<rngtk/GRef.h>`), released with the element.
+
 A component that shows its content over the whole app, as `Modal` does, shows a GTK widget
 over the view's surface instead, with `rngtk::showSurfaceLayer`: only the topmost layer takes
 touches, the pointer and the keyboard focus, until `rngtk::hideSurfaceLayer`.

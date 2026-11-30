@@ -1,7 +1,7 @@
 #include "mounting/SurfaceSettling.h"
 
+#include <rngtk/GRef.h>
 #include "mounting/ViewWidgetPrivate.h"
-#include "runtime/GRef.h"
 
 #include <glog/logging.h>
 

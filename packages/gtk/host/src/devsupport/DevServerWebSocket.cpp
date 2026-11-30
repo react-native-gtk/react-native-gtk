@@ -1,6 +1,6 @@
 #include "devsupport/DevServerWebSocket.h"
 
-#include "runtime/GRef.h"
+#include <rngtk/GRef.h>
 
 namespace rngtk {
 

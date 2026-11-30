@@ -1,6 +1,6 @@
 #pragma once
 
-#include "runtime/GRef.h"
+#include <rngtk/GRef.h>
 
 #include <glib.h>
 
