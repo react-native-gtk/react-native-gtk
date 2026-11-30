@@ -7,10 +7,8 @@ namespace {
 // Valid UTF-8 for `size` bytes of `data`, with replacement characters for
 // what is invalid.
 std::string validUtf8(const char* data, size_t size) {
-  gchar* valid = g_utf8_make_valid(data, static_cast<gssize>(size));
-  std::string result = valid;
-  g_free(valid);
-  return result;
+  g_autofree gchar* valid = g_utf8_make_valid(data, static_cast<gssize>(size));
+  return valid;
 }
 
 // The length of the bytes that end `text` in a character it does not hold
@@ -71,7 +69,7 @@ std::string TextDecoder::convert(bool last) {
   while (true) {
     gsize read = 0;
     gsize written = 0;
-    GError* error = nullptr;
+    g_autoptr(GError) error = nullptr;
     const auto result = g_converter_convert(
         converter_,
         pending_.data() + offset,
@@ -89,7 +87,6 @@ std::string TextDecoder::convert(bool last) {
       // text the charset cannot hold.
       const bool split =
           g_error_matches(error, G_IO_ERROR, G_IO_ERROR_PARTIAL_INPUT);
-      g_error_free(error);
       if (!split || last) {
         text += validUtf8(pending_.data() + offset, pending_.size() - offset);
         offset = pending_.size();

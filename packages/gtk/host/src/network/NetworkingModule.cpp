@@ -55,9 +55,7 @@ struct RequestSpec {
 // The body's bytes, as the request sends them.
 struct BuiltBody {
   ~BuiltBody() {
-    if (bytes != nullptr) {
-      g_bytes_unref(bytes);
-    }
+    g_clear_pointer(&bytes, g_bytes_unref);
   }
 
   GBytes* bytes{nullptr};
@@ -168,9 +166,10 @@ void buildBody(const RequestBody& body, BlobStore& blobs, BuiltBody& built) {
   } else if (body.uri) {
     built.bytes = readLocalResource(*body.uri, built.contentType, built.error);
   } else if (body.formData) {
-    SoupMultipart* multipart = soup_multipart_new("multipart/form-data");
+    g_autoptr(SoupMultipart) multipart =
+        soup_multipart_new("multipart/form-data");
     for (const auto& part : *body.formData) {
-      GBytes* partBody = nullptr;
+      g_autoptr(GBytes) partBody = nullptr;
       if (part.string) {
         partBody = g_bytes_new(part.string->data(), part.string->size());
       } else {
@@ -178,26 +177,21 @@ void buildBody(const RequestBody& body, BlobStore& blobs, BuiltBody& built) {
         partBody = readLocalResource(part.uri, contentType, built.error);
         if (partBody == nullptr) {
           built.error = "Could not read " + part.uri + ": " + built.error;
-          soup_multipart_free(multipart);
           return;
         }
       }
-      SoupMessageHeaders* partHeaders =
+      g_autoptr(SoupMessageHeaders) partHeaders =
           soup_message_headers_new(SOUP_MESSAGE_HEADERS_MULTIPART);
       for (const auto& [name, value] : part.headers) {
         soup_message_headers_append(partHeaders, name.c_str(), value.c_str());
       }
       soup_multipart_append_part(multipart, partHeaders, partBody);
-      soup_message_headers_unref(partHeaders);
-      g_bytes_unref(partBody);
     }
-    SoupMessageHeaders* headers =
+    g_autoptr(SoupMessageHeaders) headers =
         soup_message_headers_new(SOUP_MESSAGE_HEADERS_REQUEST);
     soup_multipart_to_message(multipart, headers, &built.bytes);
     // With the boundary.
     built.contentType = soup_message_headers_get_one(headers, "Content-Type");
-    soup_message_headers_unref(headers);
-    soup_multipart_free(multipart);
   }
 }
 
@@ -299,13 +293,12 @@ void NetworkRequests::send(int id, std::shared_ptr<RequestSpec> spec) {
   transfers_[id] = transfer;
   // A Blob, by the URL URL.createObjectURL gives it.
   if (spec->url.starts_with("blob:")) {
-    GBytes* bytes = blobs_->get(spec->url);
+    g_autoptr(GBytes) bytes = blobs_->get(spec->url);
     if (bytes == nullptr) {
       complete(id, "The Blob was released", false);
       return;
     }
     respondLocally(*transfer, spec->url, bytes, "");
-    g_bytes_unref(bytes);
     return;
   }
   if (isLocalResource(spec->url)) {
@@ -416,9 +409,7 @@ void NetworkRequests::sendLocal(
     std::string url) {
   struct Result {
     ~Result() {
-      if (bytes != nullptr) {
-        g_bytes_unref(bytes);
-      }
+      g_clear_pointer(&bytes, g_bytes_unref);
     }
     GBytes* bytes{nullptr};
     std::string contentType;
@@ -574,7 +565,7 @@ void NetworkRequests::complete(
   const bool streamsText = transfer->decoder && transfer->incrementalUpdates;
   if (error.empty() && transfer->responseType == "blob") {
     // A Blob, as fetch's responses are, with the response's media type.
-    GBytes* bytes = takeBytes(std::move(transfer->body));
+    g_autoptr(GBytes) bytes = takeBytes(std::move(transfer->body));
     emit(
         "didReceiveNetworkData",
         [id,
@@ -593,18 +584,16 @@ void NetworkRequests::complete(
           event.setValueAtIndex(rt, 1, std::move(blob));
           args.emplace_back(std::move(event));
         });
-    g_bytes_unref(bytes);
   } else if (error.empty() && !streamsText) {
     std::string response;
     if (transfer->decoder) {
       response = transfer->decoder->decode(
           transfer->body.data(), transfer->body.size(), true);
     } else if (transfer->responseType == "base64") {
-      gchar* encoded = g_base64_encode(
+      g_autofree gchar* encoded = g_base64_encode(
           reinterpret_cast<const guchar*>(transfer->body.data()),
           transfer->body.size());
       response = encoded;
-      g_free(encoded);
     }
     emit(
         "didReceiveNetworkData",

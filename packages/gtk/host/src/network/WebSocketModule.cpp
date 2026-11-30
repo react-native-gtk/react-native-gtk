@@ -65,9 +65,9 @@ class WebSocketConnections
           soup_websocket_connection_close(
               socket, SOUP_WEBSOCKET_CLOSE_GOING_AWAY, nullptr);
         }
-        g_object_unref(socket);
+        g_clear_object(&socket);
       }
-      g_object_unref(cancellable);
+      g_clear_object(&cancellable);
     }
 
     int id;
@@ -117,7 +117,7 @@ void WebSocketConnections::connect(int id, ConnectSpec spec) {
   if (stopped_) {
     return;
   }
-  SoupMessage* message = soup_message_new("GET", spec.url.c_str());
+  g_autoptr(SoupMessage) message = soup_message_new("GET", spec.url.c_str());
   if (message == nullptr) {
     failed(id, "Invalid URL: " + spec.url);
     return;
@@ -151,7 +151,6 @@ void WebSocketConnections::connect(int id, ConnectSpec spec) {
       connection->cancellable,
       onConnected,
       new std::shared_ptr<Connection>(connection));
-  g_object_unref(message);
 }
 
 void WebSocketConnections::onConnected(
@@ -161,7 +160,7 @@ void WebSocketConnections::onConnected(
   std::unique_ptr<std::shared_ptr<Connection>> holder{
       static_cast<std::shared_ptr<Connection>*>(data)};
   auto connection = *holder;
-  GError* error = nullptr;
+  g_autoptr(GError) error = nullptr;
   SoupWebsocketConnection* socket = soup_session_websocket_connect_finish(
       SOUP_SESSION(session), result, &error);
   auto owner = connection->owner.lock();
@@ -175,7 +174,6 @@ void WebSocketConnections::onConnected(
     } else if (current) {
       owner->failed(connection->id, error->message);
     }
-    g_error_free(error);
     return;
   }
   // Closed when the connection goes, if the module has gone.
@@ -246,10 +244,9 @@ void WebSocketConnections::onMessage(
   if (type == SOUP_WEBSOCKET_DATA_TEXT) {
     text.assign(bytes, size);
   } else {
-    gchar* encoded =
+    g_autofree gchar* encoded =
         g_base64_encode(reinterpret_cast<const guchar*>(bytes), size);
     text = encoded;
-    g_free(encoded);
     messageType = "binary";
   }
   owner->emit(
@@ -393,10 +390,12 @@ void WebSocketModule::setReceivesBlobs(int socketId, bool receivesBlobs) {
 }
 
 void WebSocketModule::sendBytes(int socketId, GBytes* bytes) {
+  // Released with the task, whether it runs or not.
   NetworkThread::post(
-      [connections = connections_, socketId, bytes = g_bytes_ref(bytes)] {
-        connections->sendBinary(socketId, bytes);
-        g_bytes_unref(bytes);
+      [connections = connections_,
+       socketId,
+       bytes = std::shared_ptr<GBytes>(g_bytes_ref(bytes), g_bytes_unref)] {
+        connections->sendBinary(socketId, bytes.get());
       });
 }
 
@@ -452,9 +451,9 @@ void WebSocketModule::sendBinary(
   guchar* data = g_base64_decode(base64String.c_str(), &length);
   NetworkThread::post([connections = connections_,
                        id = static_cast<int>(socketID),
-                       message = g_bytes_new_take(data, length)] {
-    connections->sendBinary(id, message);
-    g_bytes_unref(message);
+                       message = std::shared_ptr<GBytes>(
+                           g_bytes_new_take(data, length), g_bytes_unref)] {
+    connections->sendBinary(id, message.get());
   });
 }
 

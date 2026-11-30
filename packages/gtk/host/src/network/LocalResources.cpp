@@ -41,29 +41,24 @@ GBytes* readLocalResource(
     }
     return bytes;
   }
-  GFile* file = uri.starts_with('/') ? g_file_new_for_path(uri.c_str())
-                                     : g_file_new_for_uri(uri.c_str());
-  gchar* contents = nullptr;
+  g_autoptr(GFile) file = uri.starts_with('/')
+      ? g_file_new_for_path(uri.c_str())
+      : g_file_new_for_uri(uri.c_str());
+  g_autofree gchar* contents = nullptr;
   gsize length = 0;
-  GError* loadError = nullptr;
+  g_autoptr(GError) loadError = nullptr;
   const gboolean loaded = g_file_load_contents(
       file, nullptr, &contents, &length, nullptr, &loadError);
   if (!loaded) {
     error = loadError->message;
-    g_error_free(loadError);
-    g_object_unref(file);
     return nullptr;
   }
-  gchar* path = g_file_get_path(file);
-  gchar* type = g_content_type_guess(
+  g_autofree gchar* path = g_file_get_path(file);
+  g_autofree gchar* type = g_content_type_guess(
       path, reinterpret_cast<const guchar*>(contents), length, nullptr);
-  gchar* mimeType = g_content_type_get_mime_type(type);
+  g_autofree gchar* mimeType = g_content_type_get_mime_type(type);
   contentType = mimeType != nullptr ? mimeType : "";
-  g_free(mimeType);
-  g_free(type);
-  g_free(path);
-  g_object_unref(file);
-  return g_bytes_new_take(contents, length);
+  return g_bytes_new_take(g_steal_pointer(&contents), length);
 }
 
 } // namespace rngtk

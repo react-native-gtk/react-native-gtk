@@ -15,10 +15,8 @@ constexpr gsize kReadChunkSize = 64 * 1024;
 std::atomic<int> requestsInFlight{0};
 
 std::string uriString(GUri* uri) {
-  gchar* string = g_uri_to_string(uri);
-  std::string result = string;
-  g_free(string);
-  return result;
+  g_autofree gchar* string = g_uri_to_string(uri);
+  return string;
 }
 
 } // namespace
@@ -77,12 +75,12 @@ HttpRequest::HttpRequest(SoupMessage* message, Callbacks callbacks)
 HttpRequest::~HttpRequest() {
   if (timeoutSource_ != nullptr) {
     g_source_destroy(timeoutSource_);
-    g_source_unref(timeoutSource_);
+    g_clear_pointer(&timeoutSource_, g_source_unref);
   }
   g_signal_handlers_disconnect_by_data(message_, this);
   g_clear_object(&stream_);
-  g_object_unref(message_);
-  g_object_unref(cancellable_);
+  g_clear_object(&message_);
+  g_clear_object(&cancellable_);
 }
 
 void HttpRequest::cancel() {
@@ -101,12 +99,11 @@ void HttpRequest::onSent(
   auto& request = *static_cast<HttpRequest*>(data);
   // Freed at the end of this call, unless reading keeps it.
   auto self = std::move(request.self_);
-  GError* error = nullptr;
+  g_autoptr(GError) error = nullptr;
   request.stream_ =
       soup_session_send_finish(SOUP_SESSION(session), result, &error);
   if (request.stream_ == nullptr) {
     request.complete(error->message);
-    g_error_free(error);
     return;
   }
   SoupMessageHeaders* headers =
@@ -141,12 +138,11 @@ void HttpRequest::readNext() {
 void HttpRequest::onRead(GObject* stream, GAsyncResult* result, gpointer data) {
   auto& request = *static_cast<HttpRequest*>(data);
   auto self = std::move(request.self_);
-  GError* error = nullptr;
-  GBytes* bytes =
+  g_autoptr(GError) error = nullptr;
+  g_autoptr(GBytes) bytes =
       g_input_stream_read_bytes_finish(G_INPUT_STREAM(stream), result, &error);
   if (bytes == nullptr) {
     request.complete(error->message);
-    g_error_free(error);
     return;
   }
   gsize size = 0;
@@ -158,7 +154,6 @@ void HttpRequest::onRead(GObject* stream, GAsyncResult* result, gpointer data) {
     request.self_ = std::move(self);
     request.readNext();
   }
-  g_bytes_unref(bytes);
 }
 
 void HttpRequest::complete(const std::string& error) {

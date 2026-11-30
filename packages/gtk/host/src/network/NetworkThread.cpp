@@ -53,7 +53,7 @@ void NetworkThread::runBlocking(
     std::function<void()> done;
   };
   // The task returns to the network thread's context, its thread default.
-  GTask* task = g_task_new(
+  g_autoptr(GTask) task = g_task_new(
       nullptr,
       nullptr,
       [](GObject* /*source*/, GAsyncResult* result, gpointer /*data*/) {
@@ -73,17 +73,14 @@ void NetworkThread::runBlocking(
         static_cast<Steps*>(steps)->work();
         g_task_return_boolean(task, TRUE);
       });
-  g_object_unref(task);
 }
 
 void NetworkThread::keepCookiesIn(const std::string& file) {
   post([file] {
-    gchar* directory = g_path_get_dirname(file.c_str());
+    g_autofree gchar* directory = g_path_get_dirname(file.c_str());
     g_mkdir_with_parents(directory, 0700);
-    g_free(directory);
-    SoupCookieJar* jar = soup_cookie_jar_db_new(file.c_str(), FALSE);
+    g_autoptr(SoupCookieJar) jar = soup_cookie_jar_db_new(file.c_str(), FALSE);
     soup_session_add_feature(session(), SOUP_SESSION_FEATURE(jar));
-    g_object_unref(jar);
   });
 }
 
