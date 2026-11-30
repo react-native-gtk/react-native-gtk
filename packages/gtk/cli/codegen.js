@@ -1,7 +1,9 @@
 /**
  * Generates a package's specs from its package.json's codegenConfig, as
  * React Native's Android build does, for the C++ the platform uses:
- * `react-native autolink-gtk` generates those of an app's packages.
+ * `react-native autolink-gtk` generates those of an app's packages, and the
+ * host's build, running this file, those of the platform package's own
+ * components and modules.
  */
 
 'use strict';
@@ -41,10 +43,19 @@ function copyChanged(source, target) {
  * with their C++.
  */
 function generateSpecs(packageDir, codegenConfig, reactNativeDir, outputDir) {
+  const sources = [path.join(packageDir, codegenConfig.jsSrcsDir ?? '.')];
+  return generateSpecsFrom(sources, codegenConfig, reactNativeDir, outputDir);
+}
+
+/**
+ * Generates the specs of `sources`, files or directories, as generateSpecs
+ * does a package's.
+ */
+function generateSpecsFrom(sources, codegenConfig, reactNativeDir, outputDir) {
   fs.mkdirSync(path.dirname(outputDir), {recursive: true});
   const generatedDir = fs.mkdtempSync(`${outputDir}.`);
   try {
-    generateSpecsInto(packageDir, codegenConfig, reactNativeDir, generatedDir);
+    generateSpecsInto(sources, codegenConfig, reactNativeDir, generatedDir);
     copyChanged(generatedDir, outputDir);
   } finally {
     fs.rmSync(generatedDir, {recursive: true, force: true});
@@ -52,8 +63,8 @@ function generateSpecs(packageDir, codegenConfig, reactNativeDir, outputDir) {
   return path.join(outputDir, 'jni');
 }
 
-function generateSpecsInto(packageDir, codegenConfig, reactNativeDir, outputDir) {
-  const {name, type = 'all', jsSrcsDir = '.', android = {}} = codegenConfig;
+function generateSpecsInto(sources, codegenConfig, reactNativeDir, outputDir) {
+  const {name, type = 'all', android = {}} = codegenConfig;
   const codegenDir = path.dirname(
     require.resolve('@react-native/codegen/package.json', {
       paths: [reactNativeDir],
@@ -69,7 +80,7 @@ function generateSpecsInto(packageDir, codegenConfig, reactNativeDir, outputDir)
       '--libraryName',
       name,
       schema,
-      path.join(packageDir, jsSrcsDir),
+      ...sources,
     ],
     {stdio: 'inherit'},
   );
@@ -91,6 +102,12 @@ function generateSpecsInto(packageDir, codegenConfig, reactNativeDir, outputDir)
     ],
     {stdio: 'inherit'},
   );
+}
+
+// The host's build: `node codegen.js <name> <react-native> <output> <spec>...`.
+if (require.main === module) {
+  const [name, reactNativeDir, outputDir, ...sources] = process.argv.slice(2);
+  generateSpecsFrom(sources, {name}, reactNativeDir, outputDir);
 }
 
 module.exports = {generateSpecs, writeIfChanged};

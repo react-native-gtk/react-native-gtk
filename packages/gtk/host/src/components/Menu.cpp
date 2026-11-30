@@ -2,13 +2,9 @@
 
 #include <algorithm>
 #include <string>
-#include <type_traits>
-#include <unordered_map>
 #include <utility>
 
 namespace rngtk {
-
-using namespace facebook::react;
 
 namespace {
 
@@ -67,38 +63,6 @@ GMenu* createMenu(const std::vector<MenuItem>& items, int parent) {
 }
 
 } // namespace
-
-void fromRawValue(
-    const PropsParserContext& /*context*/,
-    const RawValue& value,
-    MenuItem& result) {
-  if (!value.hasType<std::unordered_map<std::string, RawValue>>()) {
-    return;
-  }
-  const auto map =
-      static_cast<std::unordered_map<std::string, RawValue>>(value);
-  const auto read = [&map](const char* key, auto& member) {
-    using Member = std::remove_reference_t<decltype(member)>;
-    const auto found = map.find(key);
-    if (found != map.end() && found->second.hasType<Member>()) {
-      member = static_cast<Member>(found->second);
-    }
-  };
-  read("label", result.label);
-  read("section", result.section);
-  read("parent", result.parent);
-  read("disabled", result.disabled);
-  read("checkable", result.checkable);
-  read("checked", result.checked);
-}
-
-void MenuEventEmitter::onSelect(int index) const {
-  dispatchEvent("select", [index](facebook::jsi::Runtime& runtime) {
-    auto payload = facebook::jsi::Object(runtime);
-    payload.setProperty(runtime, "index", index);
-    return payload;
-  });
-}
 
 Menu::Menu(std::function<void(int)> onSelect)
     : onSelect_(std::move(onSelect)), actions_(g_simple_action_group_new()) {}

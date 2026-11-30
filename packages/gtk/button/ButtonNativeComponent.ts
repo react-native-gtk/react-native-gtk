@@ -10,15 +10,17 @@ export interface NativeProps extends ViewProps {
   title?: CodegenTypes.WithDefault<string, ''>;
   // The name of an icon in the icon theme.
   iconName?: CodegenTypes.WithDefault<string, ''>;
-  // A button style of the theme: suggested, destructive or flat.
-  appearance?: CodegenTypes.WithDefault<string, ''>;
-  // A shape of the theme, with any appearance: pill or circular.
-  shape?: CodegenTypes.WithDefault<string, ''>;
+  // A button style of the theme.
+  appearance?: CodegenTypes.WithDefault<'none' | 'suggested' | 'destructive' | 'flat', 'none'>;
+  // A shape of the theme, with any appearance.
+  shape?: CodegenTypes.WithDefault<'none' | 'pill' | 'circular', 'none'>;
   // What it fills the button with; the theme's color without one.
   color?: ColorValue;
   disabled?: CodegenTypes.WithDefault<boolean, false>;
   onPress?: CodegenTypes.DirectEventHandler<{}>;
 }
 
-// A GtkButton. The host's ButtonComponentView has its props.
-export default codegenNativeComponent<NativeProps>('GtkButton') as HostComponent<NativeProps>;
+// A GtkButton. The host's shadow node lays it out at the size GTK gives it.
+export default codegenNativeComponent<NativeProps>('GtkButton', {
+  interfaceOnly: true,
+}) as HostComponent<NativeProps>;

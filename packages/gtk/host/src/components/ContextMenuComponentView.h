@@ -2,45 +2,21 @@
 
 #include <graphene.h>
 #include <gtk/gtk.h>
-#include <react/renderer/components/view/ConcreteViewShadowNode.h>
-#include <react/renderer/components/view/ViewProps.h>
-#include <react/renderer/core/ConcreteComponentDescriptor.h>
 #include <rngtk/ComponentView.h>
 
 #include "components/Menu.h"
 
 #include <optional>
-#include <vector>
 
 namespace rngtk {
 
-// GTK's own component: `packages/gtk/context-menu`'s spec.
-class ContextMenuProps final : public facebook::react::ViewProps {
- public:
-  ContextMenuProps() = default;
-  ContextMenuProps(
-      const facebook::react::PropsParserContext& context,
-      const ContextMenuProps& sourceProps,
-      const facebook::react::RawProps& rawProps);
-
-  std::vector<MenuItem> items;
-};
-
-extern const char ContextMenuComponentName[];
-
-using ContextMenuShadowNode = facebook::react::ConcreteViewShadowNode<
-    ContextMenuComponentName,
-    ContextMenuProps,
-    MenuEventEmitter>;
-using ContextMenuComponentDescriptor =
-    facebook::react::ConcreteComponentDescriptor<ContextMenuShadowNode>;
-
-// A view, laid out as any, with a GtkPopoverMenu of its items' Menu, which
-// opens as GTK's widgets open their context menus: at the pointer, on the
-// secondary button or a long press of a finger, and over the view, on the
-// Menu key or Shift+F10 while the focus is in it, or from assistive
-// technologies, as its group's `menu.popup` action. What a widget in it
-// handles itself, as a TextInput does its own menu, stays the widget's. It
+// Shows GTK's own component, `packages/gtk/context-menu`'s spec, whose shadow
+// node is codegen's: a view, laid out as any, with a GtkPopoverMenu of its
+// items' Menu, which opens as GTK's widgets open their context menus: at the
+// pointer, on the secondary button or a long press of a finger, and over the
+// view, on the Menu key or Shift+F10 while the focus is in it, or from
+// assistive technologies, as its group's `menu.popup` action. What a widget in
+// it handles itself, as a TextInput does its own menu, stays the widget's. It
 // sends what a person chooses as onSelect. Main thread only.
 class ContextMenuComponentView : public ComponentView {
  public:

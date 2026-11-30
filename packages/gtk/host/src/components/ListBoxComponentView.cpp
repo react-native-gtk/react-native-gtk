@@ -3,7 +3,6 @@
 #include "components/ListBoxRowComponentView.h"
 
 #include <glog/logging.h>
-#include <react/renderer/core/propsConversions.h>
 
 #include <algorithm>
 
@@ -11,18 +10,33 @@ namespace rngtk {
 
 using namespace facebook::react;
 
-const char ListBoxComponentName[] = "GtkListBox";
-
 namespace {
 
-GtkSelectionMode selectionModeOf(const std::string& mode) {
-  if (mode == "none") {
-    return GTK_SELECTION_NONE;
-  }
-  if (mode == "browse") {
-    return GTK_SELECTION_BROWSE;
+GtkSelectionMode selectionModeOf(GtkListBoxSelectionMode mode) {
+  switch (mode) {
+    case GtkListBoxSelectionMode::None:
+      return GTK_SELECTION_NONE;
+    case GtkListBoxSelectionMode::Single:
+      return GTK_SELECTION_SINGLE;
+    case GtkListBoxSelectionMode::Browse:
+      return GTK_SELECTION_BROWSE;
   }
   return GTK_SELECTION_SINGLE;
+}
+
+// The theme's style class for an appearance, null for none.
+const char* appearanceClass(GtkListBoxAppearance appearance) {
+  switch (appearance) {
+    case GtkListBoxAppearance::None:
+      return nullptr;
+    case GtkListBoxAppearance::NavigationSidebar:
+      return "navigation-sidebar";
+    case GtkListBoxAppearance::RichList:
+      return "rich-list";
+    case GtkListBoxAppearance::BoxedList:
+      return "boxed-list";
+  }
+  return nullptr;
 }
 
 // The row a child view shows as, or null if it is not a row.
@@ -32,28 +46,6 @@ GtkWidget* rowOf(RngtkView* child) {
 }
 
 } // namespace
-
-ListBoxProps::ListBoxProps(
-    const PropsParserContext& context,
-    const ListBoxProps& sourceProps,
-    const RawProps& rawProps)
-    : ViewProps(context, sourceProps, rawProps),
-      appearance(convertRawProp(
-          context,
-          rawProps,
-          "appearance",
-          sourceProps.appearance,
-          std::string{})),
-      selectionMode(convertRawProp(
-          context,
-          rawProps,
-          "selectionMode",
-          sourceProps.selectionMode,
-          std::string{"single"})) {}
-
-void ListBoxEventEmitter::onUnselect() const {
-  dispatchEvent("unselect");
-}
 
 ListBoxComponentView::ListBoxComponentView(RngtkView* view)
     : ComponentView(view),
@@ -134,14 +126,15 @@ void ListBoxComponentView::applySelection() {
 void ListBoxComponentView::updateProps(
     const Props::Shared& props,
     const Props::Shared& /*oldProps*/) {
-  const auto& newProps = static_cast<const ListBoxProps&>(*props);
-  if (appearance_ != newProps.appearance) {
-    if (!appearance_.empty()) {
-      gtk_widget_remove_css_class(GTK_WIDGET(listBox_), appearance_.c_str());
+  const auto& newProps = static_cast<const GtkListBoxProps&>(*props);
+  if (const char* wanted = appearanceClass(newProps.appearance);
+      appearanceClass_ != wanted) {
+    if (appearanceClass_ != nullptr) {
+      gtk_widget_remove_css_class(GTK_WIDGET(listBox_), appearanceClass_);
     }
-    appearance_ = newProps.appearance;
-    if (!appearance_.empty()) {
-      gtk_widget_add_css_class(GTK_WIDGET(listBox_), appearance_.c_str());
+    appearanceClass_ = wanted;
+    if (appearanceClass_ != nullptr) {
+      gtk_widget_add_css_class(GTK_WIDGET(listBox_), appearanceClass_);
     }
   }
   isApplyingSelection_ = true;
@@ -305,9 +298,9 @@ void ListBoxComponentView::onRowSelected(
         std::ranges::any_of(list->children_, [](const Child& child) {
           return child.rowView != nullptr && child.rowView->isSelectedByProps();
         });
-    if (const auto* emitter = list->eventEmitterAs<ListBoxEventEmitter>();
+    if (const auto* emitter = list->eventEmitterAs<GtkListBoxEventEmitter>();
         emitter != nullptr && selectedByProps) {
-      emitter->onUnselect();
+      emitter->onUnselect({});
     }
     return;
   }

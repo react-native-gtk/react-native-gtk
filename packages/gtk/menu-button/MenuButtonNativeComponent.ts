@@ -33,6 +33,8 @@ export interface NativeProps extends ViewProps {
   onSelect?: CodegenTypes.DirectEventHandler<SelectEvent>;
 }
 
-// A GtkMenuButton, with a GtkPopoverMenu of its items. The host's
-// MenuButtonComponentView has its props.
-export default codegenNativeComponent<NativeProps>('GtkMenuButton') as HostComponent<NativeProps>;
+// A GtkMenuButton, with a GtkPopoverMenu of its items. The host's shadow node
+// lays it out at the size GTK gives it.
+export default codegenNativeComponent<NativeProps>('GtkMenuButton', {
+  interfaceOnly: true,
+}) as HostComponent<NativeProps>;

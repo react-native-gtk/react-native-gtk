@@ -10,6 +10,8 @@ export interface NativeProps extends ViewProps {
   name?: CodegenTypes.WithDefault<string, ''>;
 }
 
-// A slot of a component's GTK widget. The host's SlotComponentView has its
-// props.
-export default codegenNativeComponent<NativeProps>('GtkSlot') as HostComponent<NativeProps>;
+// A slot of a component's GTK widget. The host's shadow node lays it out at
+// the size GTK gives it.
+export default codegenNativeComponent<NativeProps>('GtkSlot', {
+  interfaceOnly: true,
+}) as HostComponent<NativeProps>;

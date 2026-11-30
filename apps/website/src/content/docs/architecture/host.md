@@ -34,7 +34,9 @@ The host's C++ is grouped by feature, as Android's `ReactAndroid` and iOS's `Rea
 
 `cmake/Dependencies.cmake`, with `cmake/third-party-archives.json`, does what upstream's Gradle tasks do: it downloads the pinned
 third-party libraries and Hermes, prepares them, and runs codegen for React Native's own
-specs. The libraries build with the CMake files ReactAndroid ships, or with the host's own in
+specs. The host's `CMakeLists.txt` runs it for the gtk package's own, `RNGtkSpec`: the specs in
+its components' directories, generated as an app's packages' are (`cli/codegen.js`), again as
+they change. The libraries build with the CMake files ReactAndroid ships, or with the host's own in
 `cmake/third-party`, for boost and folly, whose ReactAndroid files need the Android NDK.
 `cmake/ReactNative.cmake` adds React Native's modules.
 
@@ -224,7 +226,7 @@ links first, as Android's apps list `MainReactPackage`:
 - **Switch** has a shadow node of its own, as Android's and iOS's do, which GTK sizes
   (`SizedByGtkLeafShadowNode`): it measures as its `GtkSwitch`, as GTK measures it where it is.
   **ActivityIndicator** uses the codegen one;
-  their views drive a `GtkSwitch` and a `GtkSpinner`, styled through `WidgetStyle.h`. `Svg` is the host's one component beyond React Native's, with its props written by hand (`SvgComponentView`). `GtkIconsModule`, likewise, takes icons as compiled GResources, from memory, for `Svg` to show by name, and for the icon theme, for what takes only an icon's name.
+  their views drive a `GtkSwitch` and a `GtkSpinner`, styled through `WidgetStyle.h`. GTK's own components, such as `Button`, `ListBox` and `Svg`, which React Native's specs have no counterpart for, have their props and events from `RNGtkSpec`, and their shadow nodes from it too, unless GTK sizes them (`interfaceOnly`). `GtkIconsModule` implements the package's `NativeGtkIcons` spec: it takes icons as compiled GResources, from memory, for `Svg` to show by name, and for the icon theme, for what takes only an icon's name.
 - **Modal** follows iOS's component view, in the window: its children go in a layer over the
   surface (`showSurfaceLayer`), laid out at the window's size, which the shadow node takes
   from its state. While the layer shows, only it takes touches, the pointer and the keyboard

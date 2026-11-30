@@ -4,6 +4,6 @@ import type {Spec} from '../svg/NativeGtkIcons';
 // GTK's and libadwaita's themes.
 export default {
   getConstants: () => ({normalIconSize: 16}),
-  register: jest.fn(),
-  addToTheme: jest.fn(),
+  registerIcon: jest.fn(),
+  addIconToTheme: jest.fn(),
 } as Spec;

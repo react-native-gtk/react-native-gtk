@@ -4,45 +4,13 @@
 #include "mounting/ViewWidget.h"
 
 #include <glog/logging.h>
-#include <react/renderer/core/propsConversions.h>
+#include <react/renderer/components/RNGtkSpec/Props.h>
 #include <rngtk/View.h>
 #include <rngtk/WidgetStyle.h>
 
 namespace rngtk {
 
 using namespace facebook::react;
-
-const char SvgComponentName[] = "GtkSvg";
-
-SvgProps::SvgProps(
-    const PropsParserContext& context,
-    const SvgProps& sourceProps,
-    const RawProps& rawProps)
-    : ViewProps(context, sourceProps, rawProps),
-      source(convertRawProp(
-          context,
-          rawProps,
-          "source",
-          sourceProps.source,
-          std::string{})),
-      icon(convertRawProp(
-          context,
-          rawProps,
-          "icon",
-          sourceProps.icon,
-          std::string{})),
-      svgState(convertRawProp(
-          context,
-          rawProps,
-          "svgState",
-          sourceProps.svgState,
-          0)),
-      color(convertRawProp(
-          context,
-          rawProps,
-          "color",
-          sourceProps.color,
-          SharedColor{})) {}
 
 SvgComponentView::SvgComponentView(RngtkView* view)
     : ComponentView(view), svg_(gtk_svg_widget_new()) {
@@ -61,7 +29,7 @@ SvgComponentView::~SvgComponentView() {
 void SvgComponentView::updateProps(
     const Props::Shared& props,
     const Props::Shared& /*oldProps*/) {
-  const auto& newProps = static_cast<const SvgProps&>(*props);
+  const auto& newProps = static_cast<const GtkSvgProps&>(*props);
   if (newProps.icon != icon_ || newProps.source != source_) {
     icon_ = newProps.icon;
     source_ = newProps.source;

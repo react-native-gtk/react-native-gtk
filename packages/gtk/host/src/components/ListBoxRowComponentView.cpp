@@ -1,7 +1,6 @@
 #include "components/ListBoxRowComponentView.h"
 
 #include <glog/logging.h>
-#include <react/renderer/core/propsConversions.h>
 #include <rngtk/Slot.h>
 
 // The row of a spacer: a GtkListBoxRow whose CSS name is its own, so no theme
@@ -39,54 +38,6 @@ namespace rngtk {
 
 using namespace facebook::react;
 
-const char ListBoxRowComponentName[] = "GtkListBoxRow";
-const char ListBoxSpacerComponentName[] = "GtkListBoxSpacer";
-
-ListBoxRowProps::ListBoxRowProps(
-    const PropsParserContext& context,
-    const ListBoxRowProps& sourceProps,
-    const RawProps& rawProps)
-    : ViewProps(context, sourceProps, rawProps),
-      selected(convertRawProp(
-          context,
-          rawProps,
-          "selected",
-          sourceProps.selected,
-          false)),
-      selectable(convertRawProp(
-          context,
-          rawProps,
-          "selectable",
-          sourceProps.selectable,
-          true)),
-      activatable(convertRawProp(
-          context,
-          rawProps,
-          "activatable",
-          sourceProps.activatable,
-          true)) {}
-
-void ListBoxRowEventEmitter::onSelect() const {
-  dispatchEvent("select");
-}
-
-void ListBoxRowEventEmitter::onActivate() const {
-  dispatchEvent("activate");
-}
-
-void ListBoxRowEventEmitter::onExtentChange(float offset, float length) const {
-  dispatchEvent("extentChange", [=](facebook::jsi::Runtime& runtime) {
-    auto payload = facebook::jsi::Object(runtime);
-    payload.setProperty(runtime, "offset", offset);
-    payload.setProperty(runtime, "length", length);
-    return payload;
-  });
-}
-
-void ListBoxRowEventEmitter::onFocusEnter() const {
-  dispatchEvent("focusEnter");
-}
-
 ListBoxRowComponentView::ListBoxRowComponentView(RngtkView* view, bool spacer)
     : ComponentView(view),
       row_(GTK_LIST_BOX_ROW(g_object_ref_sink(
@@ -101,9 +52,9 @@ ListBoxRowComponentView::ListBoxRowComponentView(RngtkView* view, bool spacer)
   if (!spacer_) {
     focusWatch_ = std::make_unique<KeyboardFocusWatch>(
         GTK_WIDGET(row_), /*withinWidget=*/true, [this](bool focused) {
-          if (const auto* emitter = eventEmitterAs<ListBoxRowEventEmitter>();
+          if (const auto* emitter = eventEmitterAs<GtkListBoxRowEventEmitter>();
               focused && emitter != nullptr) {
-            emitter->onFocusEnter();
+            emitter->onFocusEnter({});
           }
         });
   }
@@ -136,7 +87,7 @@ void ListBoxRowComponentView::updateProps(
   if (spacer_) {
     return;
   }
-  const auto& newProps = static_cast<const ListBoxRowProps&>(*props);
+  const auto& newProps = static_cast<const GtkListBoxRowProps&>(*props);
   gtk_list_box_row_set_selectable(row_, newProps.selectable);
   gtk_list_box_row_set_activatable(row_, newProps.activatable);
   selectedByProps_ = newProps.selected;
@@ -168,20 +119,20 @@ void ListBoxRowComponentView::reportExtent(float offset, float length) {
   }
   offset_ = offset;
   length_ = length;
-  if (const auto* emitter = eventEmitterAs<ListBoxRowEventEmitter>()) {
-    emitter->onExtentChange(offset, length);
+  if (const auto* emitter = eventEmitterAs<GtkListBoxRowEventEmitter>()) {
+    emitter->onExtentChange({.offset = offset, .length = length});
   }
 }
 
 void ListBoxRowComponentView::selected() {
-  if (const auto* emitter = eventEmitterAs<ListBoxRowEventEmitter>()) {
-    emitter->onSelect();
+  if (const auto* emitter = eventEmitterAs<GtkListBoxRowEventEmitter>()) {
+    emitter->onSelect({});
   }
 }
 
 void ListBoxRowComponentView::activated() {
-  if (const auto* emitter = eventEmitterAs<ListBoxRowEventEmitter>()) {
-    emitter->onActivate();
+  if (const auto* emitter = eventEmitterAs<GtkListBoxRowEventEmitter>()) {
+    emitter->onActivate({});
   }
 }
 

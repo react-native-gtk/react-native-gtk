@@ -1,8 +1,8 @@
 #pragma once
 
 #include <gtk/gtk.h>
-#include <react/renderer/components/view/ViewEventEmitter.h>
-#include <react/renderer/components/view/ViewProps.h>
+#include <react/renderer/components/RNGtkSpec/EventEmitters.h>
+#include <react/renderer/components/RNGtkSpec/Props.h>
 #include <rngtk/ComponentView.h>
 #include <rngtk/SizedByGtk.h>
 
@@ -14,35 +14,12 @@ namespace rngtk {
 class ListBoxRowComponentView;
 
 // `packages/gtk/list-box`'s list.
-class ListBoxProps final : public facebook::react::ViewProps {
- public:
-  ListBoxProps() = default;
-  ListBoxProps(
-      const facebook::react::PropsParserContext& context,
-      const ListBoxProps& sourceProps,
-      const facebook::react::RawProps& rawProps);
-
-  // A style class of the theme for lists, such as navigation-sidebar.
-  std::string appearance;
-  // none, single or browse, as GtkSelectionMode's.
-  std::string selectionMode;
-};
-
-class ListBoxEventEmitter final : public facebook::react::ViewEventEmitter {
- public:
-  using facebook::react::ViewEventEmitter::ViewEventEmitter;
-
-  // A person left no row selected, as Ctrl and a click do to the selected
-  // one.
-  void onUnselect() const;
-};
-
-extern const char ListBoxComponentName[];
+inline constexpr char ListBoxComponentName[] = "GtkListBox";
 
 using ListBoxShadowNode = SizedByGtkShadowNode<
     ListBoxComponentName,
-    ListBoxProps,
-    ListBoxEventEmitter>;
+    facebook::react::GtkListBoxProps,
+    facebook::react::GtkListBoxEventEmitter>;
 using ListBoxComponentDescriptor =
     SizedByGtkComponentDescriptor<ListBoxShadowNode>;
 
@@ -106,7 +83,8 @@ class ListBoxComponentView : public ComponentView {
 
   GtkListBox* const listBox_;
   std::vector<Child> children_;
-  std::string appearance_;
+  // The theme's style class it has for its appearance, if any.
+  const char* appearanceClass_{nullptr};
   // Where the list is in what holds it, which extents are from.
   facebook::react::Point origin_;
   GdkSurface* surface_{nullptr};

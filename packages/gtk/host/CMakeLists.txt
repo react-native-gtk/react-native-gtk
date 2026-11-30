@@ -88,6 +88,51 @@ include(Dependencies)
 include(ReactNative)
 include(Packages)
 
+# The specs of the gtk package's own components and modules, RNGtkSpec,
+# generated as an app's packages' are (cli/codegen.js), from its components'
+# directories: the rest of the package is React Native's JavaScript, whose
+# specs are FBReactNativeSpec, and the mocks. Regenerated as they change; only
+# the files that change are rewritten.
+get_filename_component(gtk_package_dir "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
+file(GLOB gtk_specs CONFIGURE_DEPENDS
+  "${gtk_package_dir}/*/*NativeComponent.ts"
+  "${gtk_package_dir}/*/Native*.ts")
+list(FILTER gtk_specs EXCLUDE REGEX "/jest/")
+set(gtk_spec_dir "${CMAKE_CURRENT_BINARY_DIR}/codegen/RNGtkSpec")
+set(gtk_spec_output_dir "${gtk_spec_dir}/jni/react/renderer/components/RNGtkSpec")
+set(gtk_spec_sources
+  "${gtk_spec_output_dir}/ComponentDescriptors.cpp"
+  "${gtk_spec_output_dir}/EventEmitters.cpp"
+  "${gtk_spec_output_dir}/Props.cpp"
+  "${gtk_spec_output_dir}/ShadowNodes.cpp"
+  "${gtk_spec_output_dir}/States.cpp")
+add_custom_command(
+  OUTPUT
+    ${gtk_spec_sources}
+    "${gtk_spec_output_dir}/ComponentDescriptors.h"
+    "${gtk_spec_output_dir}/EventEmitters.h"
+    "${gtk_spec_output_dir}/Props.h"
+    "${gtk_spec_output_dir}/ShadowNodes.h"
+    "${gtk_spec_output_dir}/States.h"
+    "${gtk_spec_output_dir}/RNGtkSpecJSI.h"
+  COMMAND node "${gtk_package_dir}/cli/codegen.js"
+    RNGtkSpec "${REACT_NATIVE_DIR}" "${gtk_spec_dir}" ${gtk_specs}
+  DEPENDS ${gtk_specs} "${gtk_package_dir}/cli/codegen.js"
+  COMMENT "Generating the gtk package's specs"
+  VERBATIM)
+add_library(react_codegen_RNGtkSpec OBJECT ${gtk_spec_sources})
+target_include_directories(react_codegen_RNGtkSpec
+  PUBLIC
+    "${gtk_spec_dir}/jni"
+    "${gtk_spec_dir}/jni/react/renderer/components")
+target_link_libraries(react_codegen_RNGtkSpec jsi react_nativemodule_core rrc_view)
+target_compile_options(react_codegen_RNGtkSpec
+  PRIVATE
+    -DLOG_TAG=\"ReactNative\"
+    -fexceptions
+    -frtti
+    -Wall)
+
 # The host, as a library that apps and their native packages build on. Its
 # public API is in include/rngtk; the rest is private.
 add_library(rngtk_host STATIC
@@ -222,6 +267,7 @@ target_link_libraries(rngtk_host
     PkgConfig::SOUP
     PkgConfig::GLYCIN
     ${RNGTK_REACT_NATIVE_LIBRARIES}
+    react_codegen_RNGtkSpec
     atomic)
 # React Native's C++ API, in the public one, requires C++20.
 target_compile_features(rngtk_host PUBLIC cxx_std_20)

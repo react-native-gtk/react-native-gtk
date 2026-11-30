@@ -25,5 +25,5 @@ export interface NativeProps extends ViewProps {
 }
 
 // A view with a GtkPopoverMenu of its items, which opens as GTK's context
-// menus do. The host's ContextMenuComponentView has its props.
+// menus do.
 export default codegenNativeComponent<NativeProps>('GtkContextMenu') as HostComponent<NativeProps>;

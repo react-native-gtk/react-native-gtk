@@ -44,6 +44,7 @@
 #include <react/nativemodule/resizeobserver/NativeResizeObserver.h>
 #include <react/renderer/animated/AnimatedModule.h>
 #include <react/renderer/components/FBReactNativeSpec/ComponentDescriptors.h>
+#include <react/renderer/components/RNGtkSpec/ComponentDescriptors.h>
 #include <react/renderer/components/image/ImageComponentDescriptor.h>
 #include <react/renderer/components/iostextinput/TextInputComponentDescriptor.h>
 #include <react/renderer/components/modal/ModalHostViewComponentDescriptor.h>
@@ -265,7 +266,7 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
   registry.add<ButtonComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ButtonComponentView>(view);
   });
-  registry.add<ContextMenuComponentDescriptor>([](RngtkView* view) {
+  registry.add<GtkContextMenuComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ContextMenuComponentView>(view);
   });
   registry.add<ImageComponentDescriptor>([](RngtkView* view) {
@@ -312,7 +313,7 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
   });
   // What a Switch measures as until GTK has measured its own.
   SwitchShadowNode::setDefaultSize(naturalSizeOutOfWindow(gtk_switch_new()));
-  registry.add<SvgComponentDescriptor>(
+  registry.add<GtkSvgComponentDescriptor>(
       [](RngtkView* view) { return std::make_shared<SvgComponentView>(view); });
   registry.add<SwitchComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<SwitchComponentView>(view);

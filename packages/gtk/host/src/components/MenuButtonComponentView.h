@@ -1,39 +1,22 @@
 #pragma once
 
 #include <gtk/gtk.h>
-#include <react/renderer/components/view/ViewProps.h>
+#include <react/renderer/components/RNGtkSpec/EventEmitters.h>
+#include <react/renderer/components/RNGtkSpec/Props.h>
 #include <rngtk/ComponentView.h>
 #include <rngtk/SizedByGtk.h>
 
 #include "components/Menu.h"
 
-#include <string>
-#include <vector>
-
 namespace rngtk {
 
 // GTK's own component: `packages/gtk/menu-button`'s spec.
-class MenuButtonProps final : public facebook::react::ViewProps {
- public:
-  MenuButtonProps() = default;
-  MenuButtonProps(
-      const facebook::react::PropsParserContext& context,
-      const MenuButtonProps& sourceProps,
-      const facebook::react::RawProps& rawProps);
-
-  std::string title;
-  std::string iconName;
-  bool primary{false};
-  bool disabled{false};
-  std::vector<MenuItem> items;
-};
-
-extern const char MenuButtonComponentName[];
+inline constexpr char MenuButtonComponentName[] = "GtkMenuButton";
 
 using MenuButtonShadowNode = SizedByGtkLeafShadowNode<
     MenuButtonComponentName,
-    MenuButtonProps,
-    MenuEventEmitter>;
+    facebook::react::GtkMenuButtonProps,
+    facebook::react::GtkMenuButtonEventEmitter>;
 using MenuButtonComponentDescriptor =
     SizedByGtkComponentDescriptor<MenuButtonShadowNode>;
 

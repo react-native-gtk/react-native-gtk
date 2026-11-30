@@ -1,48 +1,22 @@
 #pragma once
 
 #include <gtk/gtk.h>
-#include <react/renderer/components/view/ViewEventEmitter.h>
-#include <react/renderer/components/view/ViewProps.h>
-#include <react/renderer/graphics/Color.h>
+#include <react/renderer/components/RNGtkSpec/EventEmitters.h>
+#include <react/renderer/components/RNGtkSpec/Props.h>
 #include <rngtk/ComponentView.h>
 #include <rngtk/SizedByGtk.h>
-
-#include <string>
 
 namespace rngtk {
 
 // GTK's own component: `packages/gtk/button`'s spec, which is also what Button
 // from `react-native` shows, and which React Native's specs have no counterpart
 // for: its Button is JavaScript on other platforms.
-class ButtonProps final : public facebook::react::ViewProps {
- public:
-  ButtonProps() = default;
-  ButtonProps(
-      const facebook::react::PropsParserContext& context,
-      const ButtonProps& sourceProps,
-      const facebook::react::RawProps& rawProps);
-
-  std::string title;
-  std::string iconName;
-  std::string appearance;
-  std::string shape;
-  facebook::react::SharedColor color;
-  bool disabled{false};
-};
-
-class ButtonEventEmitter final : public facebook::react::ViewEventEmitter {
- public:
-  using facebook::react::ViewEventEmitter::ViewEventEmitter;
-
-  void onPress() const;
-};
-
-extern const char ButtonComponentName[];
+inline constexpr char ButtonComponentName[] = "GtkButton";
 
 using ButtonShadowNode = SizedByGtkLeafShadowNode<
     ButtonComponentName,
-    ButtonProps,
-    ButtonEventEmitter>;
+    facebook::react::GtkButtonProps,
+    facebook::react::GtkButtonEventEmitter>;
 using ButtonComponentDescriptor =
     SizedByGtkComponentDescriptor<ButtonShadowNode>;
 
@@ -72,7 +46,7 @@ class ButtonComponentView : public ComponentView {
       const facebook::react::State::Shared& oldState) override;
 
  private:
-  void updateContent(const ButtonProps& props);
+  void updateContent(const facebook::react::GtkButtonProps& props);
 
   GtkWidget* button_;
   // The theme's style classes it has for its appearance and its shape, if

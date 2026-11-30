@@ -1,14 +1,13 @@
 #include "components/ContextMenuComponentView.h"
 
-#include <react/renderer/core/propsConversions.h>
+#include <react/renderer/components/RNGtkSpec/EventEmitters.h>
+#include <react/renderer/components/RNGtkSpec/Props.h>
 
 #include <string>
 
 namespace rngtk {
 
 using namespace facebook::react;
-
-const char ContextMenuComponentName[] = "GtkContextMenu";
 
 namespace {
 
@@ -42,24 +41,13 @@ void longPressed(
 
 } // namespace
 
-ContextMenuProps::ContextMenuProps(
-    const PropsParserContext& context,
-    const ContextMenuProps& sourceProps,
-    const RawProps& rawProps)
-    : ViewProps(context, sourceProps, rawProps),
-      items(convertRawProp(
-          context,
-          rawProps,
-          "items",
-          sourceProps.items,
-          std::vector<MenuItem>{})) {}
-
 ContextMenuComponentView::ContextMenuComponentView(RngtkView* view)
     : ComponentView(view),
       popover_(gtk_popover_menu_new_from_model(nullptr)),
       menu_([this](int index) {
-        if (const auto* emitter = eventEmitterAs<MenuEventEmitter>()) {
-          emitter->onSelect(index);
+        if (const auto* emitter =
+                eventEmitterAs<GtkContextMenuEventEmitter>()) {
+          emitter->onSelect({.index = index});
         }
       }),
       popupAction_(g_simple_action_new(kPopupActionName, nullptr)),
@@ -117,8 +105,8 @@ ContextMenuComponentView::~ContextMenuComponentView() {
 void ContextMenuComponentView::updateProps(
     const Props::Shared& props,
     const Props::Shared& /*oldProps*/) {
-  const auto& newProps = static_cast<const ContextMenuProps&>(*props);
-  if (menu_.update(newProps.items)) {
+  const auto& newProps = static_cast<const GtkContextMenuProps&>(*props);
+  if (menu_.update(menuItems(newProps.items))) {
     gtk_popover_menu_set_menu_model(GTK_POPOVER_MENU(popover_), menu_.model());
   }
   g_simple_action_set_enabled(popupAction_, !menu_.empty());

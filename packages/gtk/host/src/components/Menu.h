@@ -1,9 +1,6 @@
 #pragma once
 
 #include <gio/gio.h>
-#include <react/renderer/components/view/ViewEventEmitter.h>
-#include <react/renderer/core/PropsParserContext.h>
-#include <react/renderer/core/RawValue.h>
 
 #include <functional>
 #include <string>
@@ -12,7 +9,8 @@
 namespace rngtk {
 
 // An item of a menu, or of one of its submenus, as `packages/gtk/menu`
-// flattens them, in the order they show.
+// flattens them, in the order they show: what each component's spec has as
+// its own struct.
 struct MenuItem {
   std::string label;
   // Its menu's section, from 0.
@@ -26,19 +24,23 @@ struct MenuItem {
   bool operator==(const MenuItem& other) const = default;
 };
 
-void fromRawValue(
-    const facebook::react::PropsParserContext& context,
-    const facebook::react::RawValue& value,
-    MenuItem& result);
-
-// What a component showing a menu sends: MenuButton's and ContextMenu's.
-class MenuEventEmitter final : public facebook::react::ViewEventEmitter {
- public:
-  using facebook::react::ViewEventEmitter::ViewEventEmitter;
-
-  // A person chose the item at `index`, which has no submenu.
-  void onSelect(int index) const;
-};
+// A component's items, of its spec's struct, as MenuItems.
+template <typename Item>
+std::vector<MenuItem> menuItems(const std::vector<Item>& items) {
+  std::vector<MenuItem> result;
+  result.reserve(items.size());
+  for (const Item& item : items) {
+    result.push_back({
+        .label = item.label,
+        .section = item.section,
+        .parent = item.parent,
+        .disabled = item.disabled,
+        .checkable = item.checkable,
+        .checked = item.checked,
+    });
+  }
+  return result;
+}
 
 // A menu's items as GTK's popover menus show them: a GMenu, each item without
 // a submenu an action of the menu's own group, which a person choosing it

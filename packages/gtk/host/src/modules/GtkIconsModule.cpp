@@ -13,13 +13,9 @@
 namespace rngtk {
 
 using namespace facebook;
-using namespace facebook::react;
 
 namespace {
 
-// Registers the GResource in base64 once for each icon: an app that reloads
-// asks again. On JavaScript's thread, so that the icon is there for what mounts
-// next.
 void registerResource(const std::string& name, const std::string& base64) {
   static std::mutex mutex;
   static std::unordered_set<std::string> registered;
@@ -69,51 +65,21 @@ void updateIconTheme(const std::string& name) {
   });
 }
 
-jsi::Value invokeRegister(
-    jsi::Runtime& rt,
-    TurboModule& /*module*/,
-    const jsi::Value* args,
-    size_t /*count*/) {
-  registerResource(
-      args[0].asString(rt).utf8(rt), args[1].asString(rt).utf8(rt));
-  return jsi::Value::undefined();
-}
-
-jsi::Value invokeAddToTheme(
-    jsi::Runtime& rt,
-    TurboModule& /*module*/,
-    const jsi::Value* args,
-    size_t /*count*/) {
-  const std::string name = args[0].asString(rt).utf8(rt);
-  registerResource(name, args[1].asString(rt).utf8(rt));
-  updateIconTheme(name);
-  return jsi::Value::undefined();
-}
-
-jsi::Value invokeGetConstants(
-    jsi::Runtime& rt,
-    TurboModule& module,
-    const jsi::Value* /*args*/,
-    size_t /*count*/) {
-  jsi::Object constants(rt);
-  constants.setProperty(
-      rt,
-      "normalIconSize",
-      static_cast<double>(
-          static_cast<GtkIconsModule&>(module).normalIconSize()));
-  return constants;
-}
-
 } // namespace
 
-GtkIconsModule::GtkIconsModule(
-    std::shared_ptr<CallInvoker> jsInvoker,
-    float normalIconSize)
-    : TurboModule(kModuleName, std::move(jsInvoker)),
-      normalIconSize_(normalIconSize) {
-  methodMap_["register"] = MethodMetadata{2, invokeRegister};
-  methodMap_["addToTheme"] = MethodMetadata{2, invokeAddToTheme};
-  methodMap_["getConstants"] = MethodMetadata{0, invokeGetConstants};
+void GtkIconsModule::registerIcon(
+    jsi::Runtime& /*rt*/,
+    const std::string& name,
+    const std::string& resource) {
+  registerResource(name, resource);
+}
+
+void GtkIconsModule::addIconToTheme(
+    jsi::Runtime& /*rt*/,
+    const std::string& name,
+    const std::string& resource) {
+  registerResource(name, resource);
+  updateIconTheme(name);
 }
 
 } // namespace rngtk

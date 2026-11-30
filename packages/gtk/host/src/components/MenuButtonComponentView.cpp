@@ -1,59 +1,18 @@
 #include "components/MenuButtonComponentView.h"
 
-#include <react/renderer/core/propsConversions.h>
 #include <rngtk/ThemeColors.h>
-
-#include <string>
 
 namespace rngtk {
 
 using namespace facebook::react;
-
-const char MenuButtonComponentName[] = "GtkMenuButton";
-
-MenuButtonProps::MenuButtonProps(
-    const PropsParserContext& context,
-    const MenuButtonProps& sourceProps,
-    const RawProps& rawProps)
-    : ViewProps(context, sourceProps, rawProps),
-      title(convertRawProp(
-          context,
-          rawProps,
-          "title",
-          sourceProps.title,
-          std::string{})),
-      iconName(convertRawProp(
-          context,
-          rawProps,
-          "iconName",
-          sourceProps.iconName,
-          std::string{})),
-      primary(convertRawProp(
-          context,
-          rawProps,
-          "primary",
-          sourceProps.primary,
-          false)),
-      disabled(convertRawProp(
-          context,
-          rawProps,
-          "disabled",
-          sourceProps.disabled,
-          false)),
-      items(convertRawProp(
-          context,
-          rawProps,
-          "items",
-          sourceProps.items,
-          std::vector<MenuItem>{})) {}
 
 MenuButtonComponentView::MenuButtonComponentView(RngtkView* view)
     : ComponentView(view),
       button_(gtk_menu_button_new()),
       popover_(gtk_popover_menu_new_from_model(nullptr)),
       menu_([this](int index) {
-        if (const auto* emitter = eventEmitterAs<MenuEventEmitter>()) {
-          emitter->onSelect(index);
+        if (const auto* emitter = eventEmitterAs<GtkMenuButtonEventEmitter>()) {
+          emitter->onSelect({.index = index});
         }
       }) {
   gtk_menu_button_set_popover(GTK_MENU_BUTTON(button_), popover_);
@@ -75,10 +34,10 @@ void MenuButtonComponentView::updateState(
 void MenuButtonComponentView::updateProps(
     const Props::Shared& props,
     const Props::Shared& /*oldProps*/) {
-  const auto& newProps = static_cast<const MenuButtonProps&>(*props);
+  const auto& newProps = static_cast<const GtkMenuButtonProps&>(*props);
   auto* button = GTK_MENU_BUTTON(button_);
-  if (!props_ || propsAs<MenuButtonProps>().title != newProps.title ||
-      propsAs<MenuButtonProps>().iconName != newProps.iconName) {
+  if (!props_ || propsAs<GtkMenuButtonProps>().title != newProps.title ||
+      propsAs<GtkMenuButtonProps>().iconName != newProps.iconName) {
     // An icon beside the label with both, as the theme lays them out, and
     // GTK's arrow alone, after an empty label, with neither.
     if (!newProps.iconName.empty() && !newProps.title.empty()) {
@@ -94,7 +53,7 @@ void MenuButtonComponentView::updateProps(
   }
   gtk_menu_button_set_primary(button, newProps.primary);
   gtk_widget_set_sensitive(button_, !newProps.disabled);
-  if (menu_.update(newProps.items)) {
+  if (menu_.update(menuItems(newProps.items))) {
     gtk_popover_menu_set_menu_model(GTK_POPOVER_MENU(popover_), menu_.model());
   }
 }

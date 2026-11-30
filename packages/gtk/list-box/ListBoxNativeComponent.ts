@@ -10,9 +10,12 @@ import {
 export interface NativeProps extends ViewProps {
   // A style class of the theme for lists: navigation-sidebar or rich-list,
   // or boxed-list, which libadwaita adds.
-  appearance?: CodegenTypes.WithDefault<string, ''>;
-  // none, single or browse, as GtkSelectionMode's.
-  selectionMode?: CodegenTypes.WithDefault<string, 'single'>;
+  appearance?: CodegenTypes.WithDefault<
+    'none' | 'navigation-sidebar' | 'rich-list' | 'boxed-list',
+    'none'
+  >;
+  // As GtkSelectionMode's.
+  selectionMode?: CodegenTypes.WithDefault<'none' | 'single' | 'browse', 'single'>;
   // A person left no row selected.
   onUnselect?: CodegenTypes.DirectEventHandler<null>;
 }
@@ -29,5 +32,7 @@ export const Commands: NativeCommands = codegenNativeCommands<NativeCommands>({
   supportedCommands: ['applySelection'],
 });
 
-// A GtkListBox. The host's ListBoxComponentView has its props.
-export default codegenNativeComponent<NativeProps>('GtkListBox') as ComponentType;
+// A GtkListBox. The host's shadow node lays it out at the size GTK gives it.
+export default codegenNativeComponent<NativeProps>('GtkListBox', {
+  interfaceOnly: true,
+}) as ComponentType;
