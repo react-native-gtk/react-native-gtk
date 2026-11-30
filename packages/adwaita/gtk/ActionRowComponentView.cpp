@@ -17,7 +17,7 @@ ActionRowComponentView::~ActionRowComponentView() {
   g_signal_handlers_disconnect_by_data(row_, this);
   sides_.clear();
   sizedByGtk_.setContainerChild(nullptr);
-  g_object_unref(row_);
+  g_clear_object(&row_);
 }
 
 void ActionRowComponentView::mountChild(RngtkView* child, int index) {

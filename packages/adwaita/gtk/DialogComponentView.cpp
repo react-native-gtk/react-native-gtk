@@ -55,7 +55,7 @@ DialogComponentView::~DialogComponentView() {
     adw_dialog_force_close(dialog_);
   }
   hold(nullptr);
-  g_object_unref(dialog_);
+  g_clear_object(&dialog_);
 }
 
 void DialogComponentView::mountChild(RngtkView* child, int /*index*/) {

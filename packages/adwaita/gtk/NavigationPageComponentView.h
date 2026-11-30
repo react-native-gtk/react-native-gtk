@@ -33,7 +33,7 @@ class NavigationPageComponentView : public ComponentView {
  private:
   // A reference, which the navigation view holds one of too while the page
   // is in it.
-  AdwNavigationPage* const page_;
+  AdwNavigationPage* page_;
   SizedByGtk sizedByGtk_{view_};
 };
 

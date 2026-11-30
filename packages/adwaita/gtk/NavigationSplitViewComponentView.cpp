@@ -49,8 +49,7 @@ NavigationSplitViewComponentView::~NavigationSplitViewComponentView() {
   // Destroys the split view, which removes its pages.
   setViewNativeChild(view_, nullptr);
   for (const auto& page : pages_) {
-    adw_navigation_page_set_child(page.page, nullptr);
-    g_object_unref(page.page);
+    adw_navigation_page_set_child(page.page.get(), nullptr);
   }
 }
 
@@ -66,7 +65,8 @@ void NavigationSplitViewComponentView::mountChild(RngtkView* child, int index) {
       pages_.begin() + std::clamp(index, 0, static_cast<int>(pages_.size())),
       Page{
           .view = child,
-          .page = ADW_NAVIGATION_PAGE(g_object_ref(page)),
+          .page = GObjectRef<AdwNavigationPage>(
+              ADW_NAVIGATION_PAGE(g_object_ref(page))),
       });
   updatePages();
 }
@@ -78,16 +78,16 @@ void NavigationSplitViewComponentView::unmountChild(
   if (page == pages_.end()) {
     return;
   }
-  AdwNavigationPage* removed = page->page;
+  // Held until its child is out of it.
+  const auto removed = std::move(page->page);
   pages_.erase(page);
   updatePages();
-  adw_navigation_page_set_child(removed, nullptr);
-  g_object_unref(removed);
+  adw_navigation_page_set_child(removed.get(), nullptr);
 }
 
 void NavigationSplitViewComponentView::updatePages() {
   const auto pageAt = [this](size_t index) {
-    return index < pages_.size() ? pages_[index].page : nullptr;
+    return index < pages_.size() ? pages_[index].page.get() : nullptr;
   };
   if (pages_.size() > 2) {
     LOG(WARNING) << "A NavigationSplitView shows two NavigationPages only";

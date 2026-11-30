@@ -11,7 +11,7 @@ NavigationPageComponentView::NavigationPageComponentView(RngtkView* view)
 }
 
 NavigationPageComponentView::~NavigationPageComponentView() {
-  g_object_unref(page_);
+  g_clear_object(&page_);
 }
 
 void NavigationPageComponentView::sendPopped() const {

@@ -17,7 +17,7 @@ struct Font {
 // it: points at 96 dots per inch, which is what React Native's pixels are
 // before the font scale.
 Font parseFont(const char* name) {
-  PangoFontDescription* description =
+  g_autoptr(PangoFontDescription) description =
       pango_font_description_from_string(name != nullptr ? name : "");
   const char* family = pango_font_description_get_family(description);
   const double size =
@@ -28,18 +28,16 @@ Font parseFont(const char* name) {
       .size = pango_font_description_get_size_is_absolute(description)
           ? size
           : size * 96 / 72};
-  pango_font_description_free(description);
   return font;
 }
 
 } // namespace
 
 AdwaitaFonts readFonts() {
-  gchar* interfaceName = nullptr;
+  g_autofree gchar* interfaceName = nullptr;
   g_object_get(
       gtk_settings_get_default(), "gtk-font-name", &interfaceName, nullptr);
   const Font interfaceFont = parseFont(interfaceName);
-  g_free(interfaceName);
 
   AdwStyleManager* styleManager = adw_style_manager_get_default();
   const Font document =

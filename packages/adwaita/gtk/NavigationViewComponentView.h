@@ -2,6 +2,7 @@
 
 #include <adwaita.h>
 #include <rngtk/ComponentView.h>
+#include <rngtk/GRef.h>
 
 #include <vector>
 
@@ -30,8 +31,7 @@ class NavigationViewComponentView : public ComponentView,
  private:
   struct Page {
     RngtkView* view;
-    // A reference.
-    AdwNavigationPage* page;
+    GObjectRef<AdwNavigationPage> page;
     bool popped{false};
   };
 
@@ -54,7 +54,7 @@ class NavigationViewComponentView : public ComponentView,
   std::vector<Page> pages_;
   // References to the pages unmounted in the current transaction, which
   // updateStack may still slide out.
-  std::vector<AdwNavigationPage*> unmountedPages_;
+  std::vector<GObjectRef<AdwNavigationPage>> unmountedPages_;
   // Whether updateStack is changing the stack, whose pops are not the
   // user's.
   bool updatingStack_{false};

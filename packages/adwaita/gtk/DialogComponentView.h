@@ -40,7 +40,7 @@ class DialogComponentView : public ComponentView {
   static void onCloseAttempt(AdwDialog* dialog, gpointer self);
   static void onClosed(AdwDialog* dialog, gpointer self);
 
-  AdwDialog* const dialog_;
+  AdwDialog* dialog_;
   std::unique_ptr<HeldView> child_;
   HeldAlignment alignment_;
   bool presented_{false};

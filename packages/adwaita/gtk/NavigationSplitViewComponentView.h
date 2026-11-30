@@ -2,6 +2,7 @@
 
 #include <adwaita.h>
 #include <rngtk/ComponentView.h>
+#include <rngtk/GRef.h>
 
 #include <vector>
 
@@ -38,8 +39,7 @@ class NavigationSplitViewComponentView : public ComponentView {
   AdwNavigationSplitView* const splitView_;
   struct Page {
     RngtkView* view;
-    // A reference.
-    AdwNavigationPage* page;
+    GObjectRef<AdwNavigationPage> page;
   };
 
   // The pages mounted, in order.

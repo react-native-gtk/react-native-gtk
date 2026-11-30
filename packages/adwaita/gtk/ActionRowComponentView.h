@@ -39,7 +39,7 @@ class ActionRowComponentView : public ComponentView {
   static void onActivated(AdwActionRow* row, gpointer self);
 
   // A reference.
-  AdwActionRow* const row_;
+  AdwActionRow* row_;
   RowSides sides_{row_};
   SizedByGtk sizedByGtk_{view_};
 };

@@ -42,7 +42,7 @@ class HeaderBarComponentView : public ComponentView {
 
   GtkWidget* headerBar_;
   // A reference to what shows the title the props give.
-  GtkWidget* const windowTitle_;
+  GtkWidget* windowTitle_;
   bool hasTitle_{false};
   // The children, in order.
   std::vector<RngtkView*> children_;

@@ -47,7 +47,7 @@ class SwitchRowComponentView : public ComponentView {
   void setValue(bool value);
 
   // A reference.
-  AdwSwitchRow* const row_;
+  AdwSwitchRow* row_;
   RowSides sides_{ADW_ACTION_ROW(row_)};
   bool settingValue_{false};
   SizedByGtk sizedByGtk_{view_};

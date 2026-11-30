@@ -14,16 +14,16 @@ namespace {
 
 std::vector<AdwNavigationPage*> navigationStack(
     AdwNavigationView* navigationView) {
-  GListModel* model = adw_navigation_view_get_navigation_stack(navigationView);
+  g_autoptr(GListModel) model =
+      adw_navigation_view_get_navigation_stack(navigationView);
   std::vector<AdwNavigationPage*> stack;
   const guint length = g_list_model_get_n_items(model);
   for (guint i = 0; i < length; ++i) {
-    auto* page = ADW_NAVIGATION_PAGE(g_list_model_get_item(model, i));
-    stack.push_back(page);
     // The navigation view holds it.
-    g_object_unref(page);
+    g_autoptr(AdwNavigationPage) page =
+        ADW_NAVIGATION_PAGE(g_list_model_get_item(model, i));
+    stack.push_back(page);
   }
-  g_object_unref(model);
   return stack;
 }
 
@@ -47,13 +47,10 @@ NavigationViewComponentView::~NavigationViewComponentView() {
   // Destroys the navigation view, which removes its pages.
   setViewNativeChild(view_, nullptr);
   for (const auto& page : pages_) {
-    if (adw_navigation_page_get_child(page.page) == GTK_WIDGET(page.view)) {
-      adw_navigation_page_set_child(page.page, nullptr);
+    if (adw_navigation_page_get_child(page.page.get()) ==
+        GTK_WIDGET(page.view)) {
+      adw_navigation_page_set_child(page.page.get(), nullptr);
     }
-    g_object_unref(page.page);
-  }
-  for (auto* page : unmountedPages_) {
-    g_object_unref(page);
   }
 }
 
@@ -70,7 +67,8 @@ void NavigationViewComponentView::mountChild(RngtkView* child, int index) {
       pages_.begin() + std::clamp(index, 0, static_cast<int>(pages_.size())),
       Page{
           .view = child,
-          .page = ADW_NAVIGATION_PAGE(g_object_ref(page)),
+          .page = GObjectRef<AdwNavigationPage>(
+              ADW_NAVIGATION_PAGE(g_object_ref(page))),
       });
 }
 
@@ -82,10 +80,10 @@ void NavigationViewComponentView::unmountChild(
     return;
   }
   // Unless it shows a picture of them instead.
-  if (adw_navigation_page_get_child(page->page) == GTK_WIDGET(child)) {
-    adw_navigation_page_set_child(page->page, nullptr);
+  if (adw_navigation_page_get_child(page->page.get()) == GTK_WIDGET(child)) {
+    adw_navigation_page_set_child(page->page.get(), nullptr);
   }
-  unmountedPages_.push_back(page->page);
+  unmountedPages_.push_back(std::move(page->page));
   pages_.erase(page);
 }
 
@@ -99,7 +97,8 @@ void NavigationViewComponentView::mountingTransactionWillMount(
     auto page = std::ranges::find_if(pages_, [&](const Page& page) {
       return viewTag(page.view) == mutation.oldChildShadowView.tag;
     });
-    if (page != pages_.end() && gtk_widget_get_mapped(GTK_WIDGET(page->page))) {
+    if (page != pages_.end() &&
+        gtk_widget_get_mapped(GTK_WIDGET(page->page.get()))) {
       freeze(*page);
     }
   }
@@ -108,9 +107,6 @@ void NavigationViewComponentView::mountingTransactionWillMount(
 void NavigationViewComponentView::mountingTransactionDidMount(
     const MountingTransaction& /*transaction*/) {
   updateStack();
-  for (auto* page : unmountedPages_) {
-    g_object_unref(page);
-  }
   unmountedPages_.clear();
 }
 
@@ -118,7 +114,7 @@ void NavigationViewComponentView::updateStack() {
   std::vector<AdwNavigationPage*> stack;
   for (const auto& page : pages_) {
     if (!page.popped) {
-      stack.push_back(page.page);
+      stack.push_back(page.page.get());
     }
   }
   const auto current = navigationStack(navigationView_);
@@ -159,18 +155,16 @@ void NavigationViewComponentView::replaceStack(
 
 void NavigationViewComponentView::freeze(const Page& page) {
   GtkWidget* view = GTK_WIDGET(page.view);
-  GdkPaintable* paintable = gtk_widget_paintable_new(view);
-  GdkPaintable* image = gdk_paintable_get_current_image(paintable);
-  g_object_unref(paintable);
+  g_autoptr(GdkPaintable) paintable = gtk_widget_paintable_new(view);
+  g_autoptr(GdkPaintable) image = gdk_paintable_get_current_image(paintable);
   GtkWidget* picture = gtk_picture_new_for_paintable(image);
-  g_object_unref(image);
   gtk_picture_set_content_fit(GTK_PICTURE(picture), GTK_CONTENT_FIT_FILL);
   gtk_picture_set_can_shrink(GTK_PICTURE(picture), TRUE);
   GtkRoot* root = gtk_widget_get_root(view);
   GtkWidget* focus = root != nullptr ? gtk_root_get_focus(root) : nullptr;
   const bool hadFocus = focus != nullptr &&
       (focus == view || gtk_widget_is_ancestor(focus, view));
-  adw_navigation_page_set_child(page.page, picture);
+  adw_navigation_page_set_child(page.page.get(), picture);
   // It shows nothing to assistive technologies. Once mapped, in the page that
   // shows, as GTK shows each widget it maps.
   gtk_accessible_update_state(
@@ -191,8 +185,10 @@ void NavigationViewComponentView::onPopped(
   if (navigationView->updatingStack_) {
     return;
   }
-  auto page =
-      std::ranges::find(navigationView->pages_, poppedPage, &Page::page);
+  auto page = std::ranges::find(
+      navigationView->pages_, poppedPage, [](const Page& page) {
+        return page.page.get();
+      });
   if (page == navigationView->pages_.end()) {
     return;
   }

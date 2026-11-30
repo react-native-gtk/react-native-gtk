@@ -50,7 +50,7 @@ HeaderBarComponentView::~HeaderBarComponentView() {
   title_.set(nullptr);
   adw_header_bar_set_title_widget(ADW_HEADER_BAR(headerBar_), nullptr);
   setViewNativeChild(view_, nullptr);
-  g_object_unref(windowTitle_);
+  g_clear_object(&windowTitle_);
 }
 
 void HeaderBarComponentView::mountChild(RngtkView* child, int index) {

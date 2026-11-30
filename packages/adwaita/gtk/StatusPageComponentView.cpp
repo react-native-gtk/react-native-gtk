@@ -49,10 +49,10 @@ void StatusPageComponentView::updateProps(
       newProps.iconName.empty() ? nullptr : newProps.iconName.c_str());
   adw_status_page_set_title(statusPage_, newProps.title.c_str());
   // The status page reads its description as Pango markup.
-  char* description = g_markup_escape_text(newProps.description.c_str(), -1);
+  g_autofree char* description =
+      g_markup_escape_text(newProps.description.c_str(), -1);
   adw_status_page_set_description(
       statusPage_, newProps.description.empty() ? nullptr : description);
-  g_free(description);
 }
 
 } // namespace rngtk::adwaita
