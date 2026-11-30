@@ -18,14 +18,13 @@ struct LaunchRequest {
 
 void onLaunched(GObject* launcher, GAsyncResult* result, gpointer data) {
   std::unique_ptr<LaunchRequest> request(static_cast<LaunchRequest*>(data));
-  GError* error = nullptr;
+  g_autoptr(GError) error = nullptr;
   if (gtk_uri_launcher_launch_finish(
           GTK_URI_LAUNCHER(launcher), result, &error)) {
     request->promise.resolve();
   } else {
     request->promise.reject(
         Error("Unable to open URL: " + request->url + ": " + error->message));
-    g_error_free(error);
   }
 }
 
@@ -43,10 +42,9 @@ AsyncPromise<bool> LinkingModule::canOpenURL(
     const std::string& url) {
   AsyncPromise<bool> promise(rt, jsInvoker_);
   runOnMainThread([promise, url]() mutable {
-    GtkUriLauncher* launcher = gtk_uri_launcher_new(url.c_str());
+    g_autoptr(GtkUriLauncher) launcher = gtk_uri_launcher_new(url.c_str());
     promise.resolve(
         gtk_uri_launcher_can_launch(launcher, activeAppWindow()) != FALSE);
-    g_object_unref(launcher);
   });
   return promise;
 }
@@ -56,7 +54,7 @@ AsyncPromise<> LinkingModule::openURL(
     const std::string& url) {
   AsyncPromise<> promise(rt, jsInvoker_);
   runOnMainThread([promise, url] {
-    GtkUriLauncher* launcher = gtk_uri_launcher_new(url.c_str());
+    g_autoptr(GtkUriLauncher) launcher = gtk_uri_launcher_new(url.c_str());
     // The launch holds its own reference to the launcher.
     gtk_uri_launcher_launch(
         launcher,
@@ -64,7 +62,6 @@ AsyncPromise<> LinkingModule::openURL(
         nullptr,
         onLaunched,
         new LaunchRequest{.promise = promise, .url = url});
-    g_object_unref(launcher);
   });
   return promise;
 }

@@ -19,7 +19,8 @@ void onButtonChosen(GObject* dialog, GAsyncResult* result, gpointer data) {
 } // namespace
 
 void showGtkAlert(GtkWindow* parent, const Alert& alert, AlertChosen onChosen) {
-  GtkAlertDialog* dialog = gtk_alert_dialog_new("%s", alert.title.c_str());
+  g_autoptr(GtkAlertDialog) dialog =
+      gtk_alert_dialog_new("%s", alert.title.c_str());
   if (alert.message) {
     gtk_alert_dialog_set_detail(dialog, alert.message->c_str());
   }
@@ -37,7 +38,6 @@ void showGtkAlert(GtkWindow* parent, const Alert& alert, AlertChosen onChosen) {
       nullptr,
       onButtonChosen,
       new AlertChosen(std::move(onChosen)));
-  g_object_unref(dialog);
 }
 
 } // namespace rngtk

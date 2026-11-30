@@ -25,17 +25,14 @@ void registerResource(const std::string& name, const std::string& base64) {
   }
   gsize length = 0;
   guchar* data = g_base64_decode(base64.c_str(), &length);
-  GBytes* bytes = g_bytes_new_take(data, length);
-  GError* error = nullptr;
-  GResource* resource = g_resource_new_from_data(bytes, &error);
-  g_bytes_unref(bytes);
+  g_autoptr(GBytes) bytes = g_bytes_new_take(data, length);
+  g_autoptr(GError) error = nullptr;
+  g_autoptr(GResource) resource = g_resource_new_from_data(bytes, &error);
   if (resource == nullptr) {
     LOG(ERROR) << "Can't register the icon " << name << ": " << error->message;
-    g_error_free(error);
     return;
   }
   g_resources_register(resource);
-  g_resource_unref(resource);
 }
 
 // Has the icon theme look at the icons again, as it doesn't know of what's
@@ -59,9 +56,8 @@ void updateIconTheme(const std::string& name) {
       gtk_icon_theme_add_resource_path(theme, kIconsResourcePath);
       return;
     }
-    char** paths = gtk_icon_theme_get_resource_path(theme);
+    g_auto(GStrv) paths = gtk_icon_theme_get_resource_path(theme);
     gtk_icon_theme_set_resource_path(theme, paths);
-    g_strfreev(paths);
   });
 }
 
