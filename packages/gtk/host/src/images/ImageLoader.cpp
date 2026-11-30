@@ -40,7 +40,7 @@ struct ImageLoad {
   explicit ImageLoad(ImageSource source) : source(std::move(source)) {}
 
   ~ImageLoad() {
-    g_object_unref(cancellable);
+    g_clear_object(&cancellable);
   }
 
   ImageLoad(const ImageLoad&) = delete;
@@ -148,35 +148,35 @@ struct DecodeStep {
 
 void onFrame(GObject* image, GAsyncResult* result, gpointer data) {
   std::unique_ptr<DecodeStep> step{static_cast<DecodeStep*>(data)};
-  GError* error = nullptr;
-  GlyFrame* frame =
-      gly_image_next_frame_finish(GLY_IMAGE(image), result, &error);
   // Owned since gly_loader_load_finish.
-  g_object_unref(image);
+  g_autoptr(GlyImage) owned = GLY_IMAGE(image);
+  g_autoptr(GError) error = nullptr;
+  g_autoptr(GlyFrame) frame =
+      gly_image_next_frame_finish(owned, result, &error);
   if (frame == nullptr) {
     step->load->fail(error->message);
-    g_error_free(error);
     return;
   }
-  GdkTexture* texture = gly_gtk_frame_get_texture(frame);
-  g_object_unref(frame);
-  step->onDecoded(step->load, texture);
+  step->onDecoded(step->load, gly_gtk_frame_get_texture(frame));
 }
 
 void onImage(GObject* loader, GAsyncResult* result, gpointer data) {
   std::unique_ptr<DecodeStep> step{static_cast<DecodeStep*>(data)};
-  GError* error = nullptr;
-  GlyImage* image = gly_loader_load_finish(GLY_LOADER(loader), result, &error);
   // Owned since its creation.
-  g_object_unref(loader);
+  g_autoptr(GlyLoader) owned = GLY_LOADER(loader);
+  g_autoptr(GError) error = nullptr;
+  g_autoptr(GlyImage) image = gly_loader_load_finish(owned, result, &error);
   if (image == nullptr) {
     step->load->fail(error->message);
-    g_error_free(error);
     return;
   }
   GCancellable* cancellable = step->load->cancellable;
-  // Only the first frame of an animation, for now.
-  gly_image_next_frame_async(image, cancellable, onFrame, step.release());
+  // Only the first frame of an animation, for now. onFrame owns the image.
+  gly_image_next_frame_async(
+      static_cast<GlyImage*>(g_steal_pointer(&image)),
+      cancellable,
+      onFrame,
+      step.release());
 }
 
 // Decodes with `loader`, which it takes ownership of.
@@ -274,13 +274,13 @@ void ImageLoader::fetch(const LoadPtr& load) {
     fetchOverHttp(load);
   } else if (schemeView == "file" || uri.starts_with('/')) {
     // glycin reads the file itself.
-    GFile* file = schemeView == "file" ? g_file_new_for_uri(uri.c_str())
-                                       : g_file_new_for_path(uri.c_str());
+    g_autoptr(GFile) file = schemeView == "file"
+        ? g_file_new_for_uri(uri.c_str())
+        : g_file_new_for_path(uri.c_str());
     decode(load, gly_loader_new(file), finishDecoded());
-    g_object_unref(file);
   } else if (schemeView == "data" || schemeView == "blob") {
     std::string mediaType;
-    GBytes* bytes =
+    g_autoptr(GBytes) bytes =
         schemeView == "data" ? dataUriBytes(uri, mediaType) : blobs_->get(uri);
     if (bytes == nullptr) {
       forget(load);
@@ -289,7 +289,6 @@ void ImageLoader::fetch(const LoadPtr& load) {
       return;
     }
     decode(load, gly_loader_new_for_bytes(bytes), finishDecoded());
-    g_bytes_unref(bytes);
   } else {
     forget(load);
     load->fail("Unsupported image URI: " + uri);
@@ -311,9 +310,9 @@ void ImageLoader::fetchOverHttp(const LoadPtr& load) {
     soup_message_headers_append(headers, name.c_str(), value.c_str());
   }
   if (!source.body.empty()) {
-    GBytes* body = g_bytes_new(source.body.data(), source.body.size());
+    g_autoptr(GBytes) body =
+        g_bytes_new(source.body.data(), source.body.size());
     soup_message_set_request_body_from_bytes(message, nullptr, body);
-    g_bytes_unref(body);
   }
   load->httpRequest = HttpRequest::send(
       message,
@@ -355,20 +354,18 @@ void ImageLoader::fetchOverHttp(const LoadPtr& load) {
                   }
                   return;
                 }
-                GBytes* bytes = takeBytes(std::move(load->body));
+                g_autoptr(GBytes) bytes = takeBytes(std::move(load->body));
                 decode(
                     load,
                     gly_loader_new_for_bytes(bytes),
                     strongThis->finishDecoded());
-                g_bytes_unref(bytes);
               }});
 }
 
 ImageLoader::DecodedCallback ImageLoader::finishDecoded() {
   return
       [weakThis = weak_from_this()](const LoadPtr& load, GdkTexture* texture) {
-        Texture shared{
-            texture, [](GdkTexture* texture) { g_object_unref(texture); }};
+        Texture shared{texture, g_object_unref};
         if (auto strongThis = weakThis.lock()) {
           // Cached before the load is forgotten, so a request coming in between
           // finds the image.
