@@ -1,4 +1,4 @@
-import {Svg} from '@react-native-gtk/gtk/svg';
+import {Svg} from '@react-native-gtk/gtk/components';
 import {StarIcon} from '@react-native-gtk/icons';
 import {useEffect, useRef, useState} from 'react';
 import {

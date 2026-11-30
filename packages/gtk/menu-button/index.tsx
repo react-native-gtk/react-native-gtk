@@ -3,8 +3,6 @@ import type {ViewProps} from 'react-native';
 import {flattenMenu, type MenuSection} from '../menu/Menu';
 import GtkMenuButton from './MenuButtonNativeComponent';
 
-export type {MenuItem, MenuSection} from '../menu/Menu';
-
 export type MenuButtonProps = Omit<ViewProps, 'children'> & {
   title?: string;
   // An icon of `@react-native-gtk/icons`, such as `icon={OpenMenuIcon}`.

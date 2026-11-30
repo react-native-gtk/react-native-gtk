@@ -1,4 +1,4 @@
-import {MenuButton} from '@react-native-gtk/gtk/menu-button';
+import {MenuButton} from '@react-native-gtk/gtk/components';
 import {OpenMenuIcon, ViewSortDescendingIcon} from '@react-native-gtk/icons';
 import {useState} from 'react';
 import {PlatformColor, StyleSheet, Text, View} from 'react-native';

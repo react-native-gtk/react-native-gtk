@@ -1,6 +1,4 @@
-import {ContextMenu} from '@react-native-gtk/gtk/context-menu';
-import {MenuButton} from '@react-native-gtk/gtk/menu-button';
-import {Shortcuts} from '@react-native-gtk/gtk/shortcuts';
+import {ContextMenu, MenuButton, Shortcuts} from '@react-native-gtk/gtk/components';
 import {useState} from 'react';
 import {Button, Modal, StyleSheet, Text, TextInput, View} from 'react-native';
 

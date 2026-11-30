@@ -49,37 +49,37 @@
   {
     "name": "Button",
     "status": "supported",
-    "notes": "A real GtkButton, as the theme styles it, or filled with its color prop, as libadwaita fills its suggested buttons. `@react-native-gtk/gtk/button` adds the theme's styles and icons",
+    "notes": "A real GtkButton, as the theme styles it, or filled with its color prop, as libadwaita fills its suggested buttons. `@react-native-gtk/gtk/components`'s Button adds the theme's styles and icons",
     "screenshot": "buttons-adwaita"
   },
   {
     "name": "Entry, SearchEntry and PasswordEntry",
     "status": "supported",
-    "notes": "`@react-native-gtk/gtk/entry`: a real GtkEntry, GtkSearchEntry and GtkPasswordEntry, with TextInput's props, as the theme styles them",
+    "notes": "Entry, SearchEntry and PasswordEntry: a real GtkEntry, GtkSearchEntry and GtkPasswordEntry, with TextInput's props, as the theme styles them",
     "screenshot": "entries-adwaita"
   },
   {
     "name": "MenuButton",
     "status": "supported",
-    "notes": "`@react-native-gtk/gtk/menu-button`: a real GtkMenuButton with GTK's popover menu, in sections, with check marks, submenus and disabled items; primary for the window's main menu, which F10 opens. Items' shortcuts show beside them and choose them anywhere in the window",
+    "notes": "A real GtkMenuButton with GTK's popover menu, in sections, with check marks, submenus and disabled items; primary for the window's main menu, which F10 opens. Items' shortcuts show beside them and choose them anywhere in the window",
     "screenshot": "menu-buttons-check"
   },
   {
     "name": "Keyboard shortcuts",
     "status": "supported",
-    "notes": "`@react-native-gtk/gtk/shortcuts`: Shortcuts, GTK's shortcut controllers with its trigger syntax, for the window or while the focus is in a view, while mounted; and menu items' shortcut",
+    "notes": "Shortcuts: GTK's shortcut controllers with its trigger syntax, for the window or while the focus is in a view, while mounted; and menu items' shortcut",
     "screenshot": "shortcuts-menu"
   },
   {
     "name": "ContextMenu",
     "status": "supported",
-    "notes": "`@react-native-gtk/gtk/context-menu`: a view whose menu, MenuButton's, opens in GTK's popover menu at the pointer on a right click or a long press, and below the view on the Menu key or Shift+F10",
+    "notes": "A view whose menu, MenuButton's, opens in GTK's popover menu at the pointer on a right click or a long press, and below the view on the Menu key or Shift+F10",
     "screenshot": "context-menus-open-adwaita"
   },
   {
     "name": "ListBox and ListBoxFlatList",
     "status": "supported",
-    "notes": "`@react-native-gtk/gtk/list-box`: a real GtkListBox in the theme's navigation sidebar, rich list or boxed list style, whose rows a person selects and activates with the pointer and the keys, which assistive technologies read as a list; ListBoxFlatList is a FlatList of its rows",
+    "notes": "A real GtkListBox in the theme's navigation sidebar, rich list or boxed list style, whose rows a person selects and activates with the pointer and the keys, which assistive technologies read as a list; ListBoxFlatList is a FlatList of its rows",
     "screenshot": "list-box-keys"
   },
   {
@@ -142,7 +142,7 @@
   {
     "name": "AppWindow",
     "status": "supported",
-    "notes": "`@react-native-gtk/gtk/window`: the window's title, closing it, quitting, full screen, maximizing and minimizing, and useWindowState. It doesn't remember its size across runs yet",
+    "notes": "The window's title, closing it, quitting, full screen, maximizing and minimizing, and useWindowState. It doesn't remember its size across runs yet",
     "screenshot": "app-window-maximized"
   },
   {
@@ -254,7 +254,7 @@
   {
     "name": "Svg",
     "status": "supported",
-    "notes": "@react-native-gtk/gtk/svg: an SVG, drawn by GTK, with its symbolic colors, states and animations",
+    "notes": "An SVG, drawn by GTK, with its symbolic colors, states and animations",
     "screenshot": "icons-gtk"
   },
   {

@@ -25,8 +25,9 @@ at https://reactnative.dev.
 - Take colors from the theme, never hardcoded: `PlatformColor('accent-bg-color')` and libadwaita's
   other [variables](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/css-variables.html),
   which follow dark mode and the accent color.
-- For buttons, use `Button` from `@react-native-gtk/gtk/button`; for text fields, `Entry`,
-  `SearchEntry` and `PasswordEntry` from `@react-native-gtk/gtk/entry`. They are GTK's own widgets.
+- For buttons, use `Button` from `@react-native-gtk/gtk/components`; for text fields, `Entry`,
+  `SearchEntry` and `PasswordEntry`. They are GTK's own widgets, which that entry has with
+  `MenuButton`, `ContextMenu`, `ListBox`, `Svg`, `Shortcuts` and `AppWindow`.
 - Icons are GNOME's, from `@react-native-gtk/icons`: `<LoupeIcon size={16} />`. Search
   `node_modules/@react-native-gtk/icons/icons.json` by keyword (`guides/icons.md`).
 - Each file in `app/` is a route, with Expo Router's conventions, from `@react-native-gtk/router`

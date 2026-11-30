@@ -1,5 +1,5 @@
 import {Text} from '@react-native-gtk/adwaita';
-import {ListBox, ListBoxRow} from '@react-native-gtk/gtk/list-box';
+import {ListBox, ListBoxRow} from '@react-native-gtk/gtk/components';
 import {router, Sidebar, usePathname} from '@react-native-gtk/router';
 import {use} from 'react';
 import {StyleSheet} from 'react-native';

@@ -3,8 +3,6 @@ import type {ViewProps} from 'react-native';
 import {flattenMenu, type MenuSection} from '../menu/Menu';
 import GtkContextMenu from './ContextMenuNativeComponent';
 
-export type {MenuItem, MenuSection} from '../menu/Menu';
-
 export type ContextMenuProps = ViewProps & {
   // The menu's sections, in order. Without items, it opens no menu.
   menu: MenuSection[];

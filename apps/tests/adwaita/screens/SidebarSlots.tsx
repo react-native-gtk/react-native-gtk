@@ -1,5 +1,5 @@
 import {Text, ViewStack, ViewStackPage, ViewSwitcherSidebar} from '@react-native-gtk/adwaita';
-import {Button} from '@react-native-gtk/gtk/button';
+import {Button} from '@react-native-gtk/gtk/components';
 import {useState} from 'react';
 import {PlatformColor, StyleSheet, View} from 'react-native';
 

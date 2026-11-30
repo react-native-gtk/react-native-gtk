@@ -1,4 +1,4 @@
-import {Svg} from '@react-native-gtk/gtk/svg';
+import {Svg} from '@react-native-gtk/gtk/components';
 import {HeartIcon, StarIcon} from '@react-native-gtk/icons';
 import {render, screen} from '@testing-library/react-native';
 

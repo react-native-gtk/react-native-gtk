@@ -1,4 +1,4 @@
-import {Button as GtkButton} from '@react-native-gtk/gtk/button';
+import {Button as GtkButton} from '@react-native-gtk/gtk/components';
 import {HeartIcon, MailSendIcon} from '@react-native-gtk/icons';
 import {useState} from 'react';
 import {Button, PlatformColor, StyleSheet, Text, View} from 'react-native';

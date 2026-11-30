@@ -1,4 +1,4 @@
-import {SearchEntry} from '@react-native-gtk/gtk/entry';
+import {SearchEntry} from '@react-native-gtk/gtk/components';
 import {useState} from 'react';
 import {FlatList, PlatformColor, Text, View} from 'react-native';
 import {notes} from '../notes';

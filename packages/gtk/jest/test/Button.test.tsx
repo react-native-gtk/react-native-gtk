@@ -1,4 +1,4 @@
-import {Button} from '@react-native-gtk/gtk/button';
+import {Button} from '@react-native-gtk/gtk/components';
 import {HeartIcon} from '@react-native-gtk/icons';
 import {fireEvent, render, screen, userEvent} from '@testing-library/react-native';
 import {Button as ReactNativeButton} from 'react-native';

@@ -1,4 +1,4 @@
-import {ListBox, ListBoxFlatList, ListBoxRow} from '@react-native-gtk/gtk/list-box';
+import {ListBox, ListBoxFlatList, ListBoxRow} from '@react-native-gtk/gtk/components';
 import {render, screen, userEvent} from '@testing-library/react-native';
 import {useState} from 'react';
 import {Text} from 'react-native';

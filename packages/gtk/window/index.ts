@@ -36,15 +36,10 @@ export const AppWindow = {
   },
 };
 
-// The window's state, read once, then as the host sends it, which it does
-// whenever it changes.
+// The window's state, read as a hook first asks for it, then as the host
+// sends it, which it does whenever it changes.
 let state: WindowState | null = null;
 const listeners = new Set<() => void>();
-
-DeviceEventEmitter.addListener('gtkWindowStateDidChange', (changed: WindowState) => {
-  state = changed;
-  listeners.forEach(listener => listener());
-});
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
@@ -54,7 +49,13 @@ function subscribe(listener: () => void) {
 }
 
 function getSnapshot(): WindowState {
-  state ??= NativeGtkWindow.getState();
+  if (state == null) {
+    state = NativeGtkWindow.getState();
+    DeviceEventEmitter.addListener('gtkWindowStateDidChange', (changed: WindowState) => {
+      state = changed;
+      listeners.forEach(listener => listener());
+    });
+  }
   return state;
 }
 

@@ -1,4 +1,4 @@
-import {Svg} from '@react-native-gtk/gtk/svg';
+import {Svg} from '@react-native-gtk/gtk/components';
 import {EditCopyIcon, LoupeIcon, StarIcon} from '@react-native-gtk/icons';
 import {StyleSheet, View} from 'react-native';
 

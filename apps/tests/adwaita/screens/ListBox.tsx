@@ -1,6 +1,5 @@
 import {Avatar, Text} from '@react-native-gtk/adwaita';
-import {Button} from '@react-native-gtk/gtk/button';
-import {ListBox, ListBoxFlatList, ListBoxRow} from '@react-native-gtk/gtk/list-box';
+import {Button, ListBox, ListBoxFlatList, ListBoxRow} from '@react-native-gtk/gtk/components';
 import {useRef, useState} from 'react';
 import {type FlatList, PlatformColor, StyleSheet, View} from 'react-native';
 

@@ -1,4 +1,4 @@
-import {ContextMenu} from '@react-native-gtk/gtk/context-menu';
+import {ContextMenu} from '@react-native-gtk/gtk/components';
 import {render, screen, userEvent} from '@testing-library/react-native';
 import {Text} from 'react-native';
 

@@ -1,5 +1,5 @@
 import {Avatar, Spinner, StatusPage, ToggleGroup} from '@react-native-gtk/adwaita';
-import {Button} from '@react-native-gtk/gtk/button';
+import {Button} from '@react-native-gtk/gtk/components';
 import {AppGridIcon} from '@react-native-gtk/icons';
 import {render, screen, userEvent} from '@testing-library/react-native';
 import {useState} from 'react';

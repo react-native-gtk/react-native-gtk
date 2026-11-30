@@ -8,7 +8,12 @@ import Screenshot from '../../../components/Screenshot.astro';
 
 Components behave as React Native documents them on
 [reactnative.dev](https://reactnative.dev/docs/components-and-apis). This page lists which
-work on GTK, and what differs.
+work on GTK, and what differs. GTK's own components, which React Native has no counterpart for,
+such as `MenuButton` or `ListBox`, and the app's window, `AppWindow`, come from one entry:
+
+```tsx
+import {AppWindow, Button, ListBox, MenuButton, Shortcuts} from '@react-native-gtk/gtk/components';
+```
 
 <SupportTable />
 
@@ -47,11 +52,11 @@ it. A `ScrollView` that hides its scrollbar (`showsVerticalScrollIndicator={fals
 
 ## Svg
 
-`Svg`, from `@react-native-gtk/gtk/svg`, shows an SVG, at the size its style gives it. GTK draws it,
+`Svg` shows an SVG, at the size its style gives it. GTK draws it,
 with its symbolic colors, states and animations, which GNOME's [icons](/guides/icons/) are built on.
 
 ```tsx
-import {Svg} from '@react-native-gtk/gtk/svg';
+import {Svg} from '@react-native-gtk/gtk/components';
 
 <Svg source={text} style={{width: 32, height: 32}} />
 ```
@@ -71,7 +76,8 @@ color, with its white text and its hover and press feedback. GTK's own theme has
 color of the app's, so there it stays the same in every state. `style` isn't one of `Button`'s
 props, on any platform.
 
-`@react-native-gtk/gtk/button` has the same button with what GNOME's apps need too: `appearance`
+The `Button` of `@react-native-gtk/gtk/components` is the same button with what GNOME's apps
+need too: `appearance`
 (`suggested`, `destructive` or `flat`), and with any of them a `shape`, `pill`, rounded and wider
 for a page's main action, or `circular`, for an icon alone, and an `icon` from the
 [icons package](/guides/icons/), or an `iconName` from the icon theme. With an icon alone, give it an
@@ -80,7 +86,7 @@ button content in an Adwaita app. Its `style` lays it out, and its look is the t
 use `Pressable`.
 
 ```tsx
-import {Button} from '@react-native-gtk/gtk/button';
+import {Button} from '@react-native-gtk/gtk/components';
 import {HeartIcon, MailSendIcon} from '@react-native-gtk/icons';
 
 <Button title="Save" appearance="suggested" onPress={save} />
@@ -93,7 +99,7 @@ import {HeartIcon, MailSendIcon} from '@react-native-gtk/icons';
 
 ## MenuButton
 
-`MenuButton`, from `@react-native-gtk/gtk/menu-button`, is a real `GtkMenuButton`, which opens GTK's
+`MenuButton` is a real `GtkMenuButton`, which opens GTK's
 popover menu, as GNOME's apps have them. Its `menu` is a list of sections, each a list of items,
 which the menu separates with a line. An item has a `label` and an `onSelect`, and can be
 `disabled`, have a check mark (`checked`, which `onSelect` changes: the menu doesn't), open a
@@ -106,7 +112,7 @@ A window's main menu, at the end of its header bar, is `primary`, which F10 open
 `OpenMenuIcon` and an `accessibilityLabel`:
 
 ```tsx
-import {MenuButton} from '@react-native-gtk/gtk/menu-button';
+import {MenuButton} from '@react-native-gtk/gtk/components';
 import {OpenMenuIcon} from '@react-native-gtk/icons';
 
 <MenuButton
@@ -128,7 +134,7 @@ import {OpenMenuIcon} from '@react-native-gtk/icons';
 
 ## ContextMenu
 
-`ContextMenu`, from `@react-native-gtk/gtk/context-menu`, is a view, laid out as any, whose `menu`
+`ContextMenu` is a view, laid out as any, whose `menu`
 opens as GTK's context menus do: at the pointer on a right click or a long press of a finger, and
 below the view on the Menu key or Shift+F10 while the keyboard focus is in it. Its `menu` is
 [`MenuButton`'s](#menubutton), whose items' shortcuts work while the keyboard focus is in the
@@ -137,7 +143,7 @@ click, and a right click on a widget with a menu of its own, such as a `TextInpu
 `Text`, opens that one.
 
 ```tsx
-import {ContextMenu} from '@react-native-gtk/gtk/context-menu';
+import {ContextMenu} from '@react-native-gtk/gtk/components';
 
 <ContextMenu
   menu={[
@@ -158,13 +164,13 @@ A long press opens the menu instead of a `Pressable`'s `onLongPress`, which a vi
 
 ## Shortcuts
 
-`Shortcuts`, from `@react-native-gtk/gtk/shortcuts`, gives keyboard shortcuts while it's mounted,
+`Shortcuts` gives keyboard shortcuts while it's mounted,
 so a screen's go with it. It's a view, laid out as any, and its `shortcuts` map each trigger, in
 GTK's syntax, to what it does: a key's name, after its modifiers, `<Control>`, `<Shift>`, `<Alt>`
 and `<Super>`, as `'<Control>n'`, `'<Control><Shift>f'`, `'<Control>comma'` or `'F5'`.
 
 ```tsx
-import {Shortcuts} from '@react-native-gtk/gtk/shortcuts';
+import {Shortcuts} from '@react-native-gtk/gtk/components';
 
 <Shortcuts shortcuts={{'<Control>n': newNote, '<Control>f': () => setSearching(true)}}>
   <NoteList />
@@ -191,7 +197,7 @@ read does nothing, with a warning in the log. A menu item's
 ## Entry
 
 `TextInput` is a real GTK editor without a frame, which draws what `StyleSheet` gives it, for a design
-of your own. `Entry`, from `@react-native-gtk/gtk/entry`, is a real `GtkEntry`, with the frame, height
+of your own. `Entry` is a real `GtkEntry`, with the frame, height
 and text of the theme: with libadwaita, as in GNOME's apps. It takes `TextInput`'s props and methods,
 except `multiline`, and works the same, controlled or not. Its `style` lays it out, and `color` and the
 font props have no effect.
@@ -210,7 +216,7 @@ They take the same props.
 
 ## List box
 
-`ListBox`, from `@react-native-gtk/gtk/list-box`, is a `GtkListBox`: rows one below the other, which
+`ListBox` is a `GtkListBox`: rows one below the other, which
 GTK draws in the theme's style, and which a person selects and activates as in GNOME's apps, with the
 pointer, or with the arrow keys and Page Up and Page Down, which move a page of what scrolls the
 list, and Enter or Space. Assistive technologies read it as a list of items. `appearance` is one of
@@ -227,7 +233,7 @@ click leave no row selected, the list's `onUnselect` runs. `onActivate` runs on 
 or Space while the row has the keyboard focus. `selectable` and `activatable` are true by default.
 
 ```tsx
-import {ListBox, ListBoxRow} from '@react-native-gtk/gtk/list-box';
+import {ListBox, ListBoxRow} from '@react-native-gtk/gtk/components';
 
 <ListBox appearance="rich-list" selectionMode="none">
   <ListBoxRow onActivate={openAccount}>
@@ -248,7 +254,7 @@ while empty are in rows the theme leaves alone. The row with the keyboard focus 
 the keys go on from it however far a person moves.
 
 ```tsx
-import {ListBoxFlatList} from '@react-native-gtk/gtk/list-box';
+import {ListBoxFlatList} from '@react-native-gtk/gtk/components';
 
 <ListBoxFlatList
   appearance="navigation-sidebar"
@@ -343,7 +349,7 @@ rejects, as the desktop has no settings page for an app, and apps do not receive
 
 ## AppWindow
 
-`AppWindow`, from `@react-native-gtk/gtk/window`, is the app's window:
+`AppWindow` is the app's window:
 
 | Call | What it does |
 | --- | --- |
@@ -357,7 +363,7 @@ rejects, as the desktop has no settings page for an app, and apps do not receive
 `active` while it has the keyboard focus.
 
 ```tsx
-import {AppWindow, useWindowState} from '@react-native-gtk/gtk/window';
+import {AppWindow, useWindowState} from '@react-native-gtk/gtk/components';
 
 function FullscreenButton() {
   const {fullscreen} = useWindowState();

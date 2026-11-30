@@ -1,4 +1,5 @@
-import {entryComponent, type EntryProps} from '@react-native-gtk/gtk/entry';
+import {type EntryProps} from '@react-native-gtk/gtk/components';
+import {entryComponent} from '@react-native-gtk/gtk/entry';
 import {TextInput} from 'react-native';
 
 export type EntryRowProps = Omit<EntryProps, 'placeholder' | 'placeholderTextColor' | 'style'> & {

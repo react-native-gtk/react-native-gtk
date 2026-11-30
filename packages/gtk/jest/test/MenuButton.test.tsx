@@ -1,4 +1,4 @@
-import {MenuButton} from '@react-native-gtk/gtk/menu-button';
+import {MenuButton} from '@react-native-gtk/gtk/components';
 import {render, screen, userEvent} from '@testing-library/react-native';
 
 const onRename = jest.fn();

@@ -6,7 +6,7 @@ import {
   Text,
   ToolbarView,
 } from '@react-native-gtk/adwaita';
-import {Button} from '@react-native-gtk/gtk/button';
+import {Button} from '@react-native-gtk/gtk/components';
 import {type ComponentRef, type RefObject, useEffect, useRef, useState} from 'react';
 import {StyleSheet, type TextInput, View} from 'react-native';
 

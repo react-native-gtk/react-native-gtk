@@ -1,5 +1,5 @@
 import {ActionRow, BoxedList, SwitchRow} from '@react-native-gtk/adwaita';
-import {Button} from '@react-native-gtk/gtk/button';
+import {Button} from '@react-native-gtk/gtk/components';
 import {render, screen, userEvent} from '@testing-library/react-native';
 import {useState} from 'react';
 

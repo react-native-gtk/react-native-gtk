@@ -1,5 +1,5 @@
 import {StatusPage, Text} from '@react-native-gtk/adwaita';
-import {Button} from '@react-native-gtk/gtk/button';
+import {Button} from '@react-native-gtk/gtk/components';
 import {ChatBubbleIcon} from '@react-native-gtk/icons';
 import {useState} from 'react';
 import {PlatformColor, StyleSheet, View} from 'react-native';

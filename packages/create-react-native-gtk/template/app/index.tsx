@@ -1,6 +1,5 @@
 import {Text} from '@react-native-gtk/adwaita';
-import {Button} from '@react-native-gtk/gtk/button';
-import {Entry} from '@react-native-gtk/gtk/entry';
+import {Button, Entry} from '@react-native-gtk/gtk/components';
 import {HeartIcon} from '@react-native-gtk/icons';
 import {Link} from '@react-native-gtk/router';
 import {useState} from 'react';

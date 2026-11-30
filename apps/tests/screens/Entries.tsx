@@ -1,4 +1,4 @@
-import {Entry, PasswordEntry, SearchEntry} from '@react-native-gtk/gtk/entry';
+import {Entry, PasswordEntry, SearchEntry} from '@react-native-gtk/gtk/components';
 import {useState} from 'react';
 import {Button, PlatformColor, StyleSheet, Text, View} from 'react-native';
 

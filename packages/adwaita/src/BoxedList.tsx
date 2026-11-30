@@ -1,4 +1,4 @@
-import {ListBox, type ListBoxProps} from '@react-native-gtk/gtk/list-box';
+import {ListBox, type ListBoxProps} from '@react-native-gtk/gtk/components';
 
 export type BoxedListProps = Omit<ListBoxProps, 'appearance'>;
 

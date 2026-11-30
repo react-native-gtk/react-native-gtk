@@ -3,7 +3,7 @@ import {
   createAdwaitaStackNavigator,
   createAdwaitaTabNavigator,
 } from '@react-native-gtk/adwaita-navigation';
-import {Button} from '@react-native-gtk/gtk/button';
+import {Button} from '@react-native-gtk/gtk/components';
 import {NavigationContainer, useNavigation} from '@react-navigation/native';
 import {render, screen, userEvent} from '@testing-library/react-native';
 import {Text} from 'react-native';

@@ -1,4 +1,4 @@
-import {AppWindow, useWindowState} from '@react-native-gtk/gtk/window';
+import {AppWindow, useWindowState} from '@react-native-gtk/gtk/components';
 import {act, render, screen} from '@testing-library/react-native';
 import {Text} from 'react-native';
 

@@ -1,4 +1,5 @@
-import {addIconToTheme, normalIconSize, registerIcon, Svg} from '@react-native-gtk/gtk/svg';
+import {Svg} from '@react-native-gtk/gtk/components';
+import {addIconToTheme, normalIconSize, registerIcon} from '@react-native-gtk/gtk/svg-icons';
 import type {ColorValue, ViewProps} from 'react-native';
 
 export type IconProps<State extends string = string> = Omit<ViewProps, 'children'> & {
