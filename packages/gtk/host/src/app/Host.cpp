@@ -172,23 +172,19 @@ void onStartup(GApplication* application, gpointer data) {
   const char* applicationId = g_application_get_application_id(application);
   rngtk::setAppDirectoryName(
       applicationId != nullptr ? applicationId : host->options.appName);
-  gchar* cookies = g_build_filename(
+  g_autofree gchar* cookies = g_build_filename(
       rngtk::appDataDirectory().c_str(), "cookies.sqlite", nullptr);
   rngtk::NetworkThread::keepCookiesIn(cookies);
-  g_free(cookies);
 }
 
 // The family of GTK's interface font, for text that sets no fontFamily.
 std::string interfaceFontFamily() {
-  gchar* fontName = nullptr;
+  g_autofree gchar* fontName = nullptr;
   g_object_get(gtk_settings_get_default(), "gtk-font-name", &fontName, nullptr);
-  PangoFontDescription* description =
+  g_autoptr(PangoFontDescription) description =
       pango_font_description_from_string(fontName != nullptr ? fontName : "");
   const char* family = pango_font_description_get_family(description);
-  std::string result = family != nullptr ? family : "Sans";
-  pango_font_description_free(description);
-  g_free(fontName);
-  return result;
+  return family != nullptr ? family : "Sans";
 }
 
 // How GTK renders the window's text, from the Pango context it sets up for
@@ -345,19 +341,14 @@ std::string bundlePath(const std::string& bundle) {
   if (bundle.empty()) {
     return "";
   }
-  gchar* executable = g_file_read_link("/proc/self/exe", nullptr);
+  g_autofree gchar* executable = g_file_read_link("/proc/self/exe", nullptr);
   if (executable == nullptr) {
     return "";
   }
-  gchar* directory = g_path_get_dirname(executable);
-  gchar* path = g_build_filename(directory, bundle.c_str(), nullptr);
-  gchar* canonical = g_canonicalize_filename(path, nullptr);
-  std::string result = canonical;
-  g_free(canonical);
-  g_free(path);
-  g_free(directory);
-  g_free(executable);
-  return result;
+  g_autofree gchar* directory = g_path_get_dirname(executable);
+  g_autofree gchar* path = g_build_filename(directory, bundle.c_str(), nullptr);
+  g_autofree gchar* canonical = g_canonicalize_filename(path, nullptr);
+  return canonical;
 }
 
 } // namespace
@@ -395,7 +386,7 @@ int runApplication(int argc, char** argv, App app) {
       .minimumWindowSize = app.minimumWindowSize,
       .packages = std::move(app.packages),
       .config = std::move(*config)};
-  auto* application = GTK_APPLICATION(g_object_new(
+  g_autoptr(GtkApplication) application = GTK_APPLICATION(g_object_new(
       host.config.applicationType,
       "application-id",
       app.applicationId.empty() ? nullptr : app.applicationId.c_str(),
@@ -424,7 +415,6 @@ int runApplication(int argc, char** argv, App app) {
     package->applicationCreated(application);
   }
   int status = g_application_run(G_APPLICATION(application), argc, argv);
-  g_object_unref(application);
   return host.loadFailed ? 1 : status;
 }
 

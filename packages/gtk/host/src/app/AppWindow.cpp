@@ -65,7 +65,7 @@ AppWindow::~AppWindow() {
   if (GdkSurface* surface = gtk_native_get_surface(GTK_NATIVE(window_))) {
     g_signal_handlers_disconnect_by_data(surface, this);
   }
-  g_object_unref(window_);
+  g_clear_object(&window_);
 }
 
 void AppWindow::setSurfaceView(GtkWidget* surfaceView) {
@@ -97,10 +97,10 @@ WindowState::Metrics AppWindow::metrics() const {
       ? gdk_display_get_monitor_at_surface(display, surface)
       : nullptr;
   GListModel* monitors = gdk_display_get_monitors(display);
+  g_autoptr(GdkMonitor) first = nullptr;
   if (monitor == nullptr && g_list_model_get_n_items(monitors) > 0) {
-    monitor = GDK_MONITOR(g_list_model_get_item(monitors, 0));
-    // The list keeps its own reference.
-    g_object_unref(monitor);
+    first = GDK_MONITOR(g_list_model_get_item(monitors, 0));
+    monitor = first;
   }
   GdkRectangle screen{};
   if (monitor != nullptr) {

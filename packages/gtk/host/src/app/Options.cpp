@@ -77,12 +77,12 @@ std::optional<Options> readOptions(
     const std::string& defaultAppName,
     const std::string& defaultBundle,
     const std::string& defaultEntry) {
-  const gchar** names = nullptr;
+  // The strings are the dictionary's; only the array is the caller's.
+  const g_autofree gchar** names = nullptr;
   g_variant_dict_lookup(options, G_OPTION_REMAINING, "^a&s", &names);
   const guint nameCount =
       names != nullptr ? g_strv_length(const_cast<gchar**>(names)) : 0;
   std::string appName = nameCount == 1 ? names[0] : defaultAppName;
-  g_free(names);
   if (nameCount > 1) {
     std::cerr << "Give one app name, not " << nameCount << ".\n";
     return std::nullopt;

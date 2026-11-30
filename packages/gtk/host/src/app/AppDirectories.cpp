@@ -17,13 +17,11 @@ std::string& appDirectoryName() {
 }
 
 std::string appDirectory(const char* baseDirectory) {
-  gchar* path = g_build_filename(
+  g_autofree gchar* path = g_build_filename(
       baseDirectory, appDirectoryName().c_str(), static_cast<char*>(nullptr));
   // Only the user's, as GLib makes the base directories.
   g_mkdir_with_parents(path, 0700);
-  std::string directory = path;
-  g_free(path);
-  return directory;
+  return path;
 }
 
 } // namespace

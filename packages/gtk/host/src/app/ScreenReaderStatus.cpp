@@ -18,10 +18,10 @@ ScreenReaderStatus::ScreenReaderStatus(std::shared_ptr<WindowState> windowState)
 
 ScreenReaderStatus::~ScreenReaderStatus() {
   g_cancellable_cancel(cancellable_);
-  g_object_unref(cancellable_);
+  g_clear_object(&cancellable_);
   if (proxy_ != nullptr) {
     g_signal_handlers_disconnect_by_data(proxy_, this);
-    g_object_unref(proxy_);
+    g_clear_object(&proxy_);
   }
 }
 
@@ -51,10 +51,10 @@ void ScreenReaderStatus::onPropertiesChanged(
 
 void ScreenReaderStatus::update() {
   bool enabled = false;
-  if (GVariant* value =
-          g_dbus_proxy_get_cached_property(proxy_, "ScreenReaderEnabled")) {
+  g_autoptr(GVariant) value =
+      g_dbus_proxy_get_cached_property(proxy_, "ScreenReaderEnabled");
+  if (value != nullptr) {
     enabled = g_variant_get_boolean(value) != FALSE;
-    g_variant_unref(value);
   }
   auto accessibility = windowState_->accessibility();
   accessibility.screenReaderEnabled = enabled;
