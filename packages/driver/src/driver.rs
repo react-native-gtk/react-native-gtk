@@ -568,9 +568,14 @@ impl Driver {
 
     /// Waits until the app that runs exits, however it does.
     async fn wait_exit(&self) -> Result<Exited, Failure> {
-        let number = self
-            .running()
-            .ok_or_else(|| (ErrorCode::NotRunning, "no app runs".to_owned()))?;
+        let Some(number) = self.running() else {
+            // The last launch's app, which has exited already, as one that
+            // ended itself does.
+            return match self.exit.borrow().as_ref() {
+                Some(exit) if exit.launch == self.launches.get() => Ok(exit.exited.clone()),
+                _ => Err((ErrorCode::NotRunning, "no app runs".to_owned())),
+            };
+        };
         let exited = self
             .wait_for(Duration::MAX, || self.exit_of(number))
             .await?;

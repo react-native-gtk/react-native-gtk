@@ -21,7 +21,9 @@
     "./shortcuts": "./shortcuts/index.tsx",
     "./slot": "./slot/index.tsx",
     "./svg": "./svg/index.tsx",
+    "./window": "./window/index.ts",
     "./jest/setup": "./jest/setup.js",
+    "./jest/reset": "./jest/reset.ts",
     "./metro-config": "./metro-config/index.js",
     "./package.json": "./package.json"
   },
@@ -40,6 +42,7 @@
     "shortcuts",
     "slot",
     "svg",
+    "window",
     "jest",
     "!jest/test",
     "metro-config",

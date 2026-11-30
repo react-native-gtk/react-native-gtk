@@ -34,6 +34,38 @@ export const DESKTOP_SCENARIOS = [
       'minimum-size': {windowed: true, steps: resize(200, 150)},
     },
   ),
+  // The window from JavaScript, at its own size: maximized and back, full
+  // screen and back, and retitled; and closed, or the app quit, which end it as
+  // the close button does. Not minimized: the driver's desktop ignores it. Its
+  // buttons' centers, from (50, 82) below its title bar, one every 48; full
+  // screen, without the title bar, 38 higher.
+  ...screen(
+    'AppWindow',
+    {windowed: true},
+    {
+      '': [],
+      maximized: [...click(50, 82), 'until AppWindow: maximized true'],
+      unmaximized: [
+        ...click(50, 82),
+        'until AppWindow: maximized true',
+        ...click(50, 130),
+        'until AppWindow: maximized false',
+        'screenshot app-window',
+      ],
+      fullscreen: [
+        ...click(50, 178),
+        'until AppWindow: maximized false, fullscreen true',
+        'screenshot',
+        ...click(50, 188),
+        'until AppWindow: maximized false, fullscreen false',
+        'screenshot app-window',
+      ],
+      title: click(50, 322),
+      // Closed as its close button closes it, or quit, which ends the app.
+      closed: {exits: true, steps: ['screenshot app-window', ...click(50, 370)]},
+      quit: {exits: true, steps: ['screenshot app-window', ...click(50, 418)]},
+    },
+  ),
   // Text typed just before the window closes, with no wait between, which the
   // app saves to a file as it goes to the background, with the window hidden,
   // before it ends; and text the session ends with, at logout, with the window

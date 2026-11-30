@@ -341,6 +341,41 @@ the OpenURI portal in a sandbox, and `canOpenURL` tells whether one can. `openSe
 rejects, as the desktop has no settings page for an app, and apps do not receive URLs yet:
 `getInitialURL` gives `null`.
 
+## AppWindow
+
+`AppWindow`, from `@react-native-gtk/gtk/window`, is the app's window:
+
+| Call | What it does |
+| --- | --- |
+| `setTitle(title)` | The title the desktop shows for it, in its switcher and window list. A header bar shows its own. |
+| `close()` | Closes it, as its close button does: the app goes to the background, which `AppState` reports, then ends. |
+| `quit()` | Ends the app the same way, even while a native package would keep it running. |
+| `setFullscreen(fullscreen)` | Makes it full screen, as a video player does, or not. |
+| `maximize()`, `unmaximize()`, `minimize()` | As the desktop's window controls do. |
+
+`useWindowState()` gives `{maximized, fullscreen, active}`, and renders again as they change:
+`active` while it has the keyboard focus.
+
+```tsx
+import {AppWindow, useWindowState} from '@react-native-gtk/gtk/window';
+
+function FullscreenButton() {
+  const {fullscreen} = useWindowState();
+  return (
+    <Button
+      title={fullscreen ? 'Leave Fullscreen' : 'Fullscreen'}
+      onPress={() => AppWindow.setFullscreen(!fullscreen)}
+    />
+  );
+}
+```
+
+A new app binds GNOME's standard shortcuts to it in its root layout, Ctrl+Q to `quit` and Ctrl+W to
+`close`, with [`Shortcuts`](#shortcuts), which it keeps or changes, as Ctrl+W closes a tab in an
+app with tabs.
+
+<Screenshot name="app-window-maximized" alt="An app's window maximized, with its state below its buttons" />
+
 ## I18nManager and Intl
 
 [`I18nManager`](https://reactnative.dev/docs/i18nmanager)'s `localeIdentifier` is the person's

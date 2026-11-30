@@ -140,6 +140,12 @@
     "screenshot": "platform"
   },
   {
+    "name": "AppWindow",
+    "status": "supported",
+    "notes": "`@react-native-gtk/gtk/window`: the window's title, closing it, quitting, full screen, maximizing and minimizing, and useWindowState. It doesn't remember its size across runs yet",
+    "screenshot": "app-window-maximized"
+  },
+  {
     "name": "Dimensions and PixelRatio",
     "status": "supported",
     "notes": "The window's and screen's sizes and scale, and the desktop's text scaling, updated as they change",

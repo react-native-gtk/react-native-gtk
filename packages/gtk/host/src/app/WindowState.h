@@ -9,11 +9,12 @@
 namespace rngtk {
 
 // What React Native's DeviceInfo, AppState, Appearance and AccessibilityInfo
-// modules report about the app's window: its size and the screen's, its scale
-// and font scale, whether it is active, its color scheme, and the desktop's
-// accessibility settings; and the room its scrollbars take, which ScrollViews
-// lay out with. The host sets it on the main thread as these change; the
-// modules and the shadow tree read it on any thread, and hear of changes.
+// modules, and the window module, report about the app's window: its size and
+// the screen's, its scale and font scale, whether it is active, maximized or
+// full screen, its color scheme, and the desktop's accessibility settings; and
+// the room its scrollbars take, which ScrollViews lay out with. The host sets
+// it on the main thread as these change; the modules and the shadow tree read
+// it on any thread, and hear of changes.
 class WindowState {
  public:
   // Where the host's context container holds it, as a
@@ -35,6 +36,15 @@ class WindowState {
   // inactive while it is visible without it, background while it is not
   // visible.
   enum class Activity { Active, Inactive, Background };
+
+  // Whether the window is maximized and full screen, as GtkWindow's
+  // maximized and fullscreened properties say.
+  struct Placement {
+    bool maximized{false};
+    bool fullscreen{false};
+
+    bool operator==(const Placement& other) const = default;
+  };
 
   // As React Native names them. Light unless dark is preferred, as on iOS.
   enum class ColorScheme { Light, Dark };
@@ -60,6 +70,7 @@ class WindowState {
 
   Metrics metrics() const;
   Activity activity() const;
+  Placement placement() const;
   ColorScheme colorScheme() const;
   Accessibility accessibility() const;
   // The room GTK's scrollbars take beside what they scroll: a vertical one's
@@ -69,6 +80,7 @@ class WindowState {
 
   void setMetrics(const Metrics& metrics);
   void setActivity(Activity activity);
+  void setPlacement(Placement placement);
   void setColorScheme(ColorScheme colorScheme);
   void setAccessibility(const Accessibility& accessibility);
   void setScrollbars(facebook::react::Size scrollbars);
@@ -82,6 +94,7 @@ class WindowState {
   mutable std::mutex mutex_;
   Metrics metrics_;
   Activity activity_{Activity::Active};
+  Placement placement_;
   ColorScheme colorScheme_{ColorScheme::Light};
   Accessibility accessibility_;
   facebook::react::Size scrollbars_;

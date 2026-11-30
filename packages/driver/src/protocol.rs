@@ -879,7 +879,8 @@ methods! {
     /// exited.
     "close" close => Close(CloseParams) -> Exited;
     /// Waits until the app exits, however it does, while the other requests
-    /// go on, and says how it exited.
+    /// go on, and says how it exited: at once, if the last launch's app has
+    /// exited already.
     "waitExit" wait_exit => WaitExit(Empty) -> Exited;
     /// What the app logged, from a point of its log on.
     "logs" logs => Logs(LogsParams) -> LogText;

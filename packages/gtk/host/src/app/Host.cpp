@@ -15,6 +15,7 @@
 #include "modules/AlertModule.h"
 #include "modules/AnimatedModule.h"
 #include "modules/AppearanceModule.h"
+#include "modules/GtkWindowModule.h"
 #include "mounting/GtkMountingManager.h"
 #include "network/NetworkThread.h"
 #include "runtime/ReactHost.h"
@@ -62,6 +63,9 @@ struct Host {
   // What the app waits for before it ends, as its window has closed, while
   // the host holds the application.
   std::unique_ptr<rngtk::BackgroundTasksWait> closing;
+  // JavaScript asked the app to end: once its window has closed, it does,
+  // even while a package holds it.
+  bool quitting{false};
   // What the app waits for before the session ends, as at logout, while the
   // host inhibits its end.
   std::unique_ptr<rngtk::BackgroundTasksWait> sessionEnding;
@@ -135,8 +139,24 @@ gboolean onCloseRequest(GtkWindow* window, gpointer data) {
       host->reactHost->jsInvoker(), [host, application] {
         host->closing.reset();
         g_application_release(G_APPLICATION(application));
+        if (host->quitting) {
+          g_application_quit(G_APPLICATION(application));
+        }
       });
   return TRUE;
+}
+
+// Ends the app as JavaScript asks (GtkWindowModule::quit): its window closes
+// as it does from its close button, then the app ends.
+void quit(Host* host) {
+  host->quitting = true;
+  GtkWindow* window = host->window->window();
+  if (gtk_window_get_application(window) != nullptr) {
+    gtk_window_close(window);
+  } else if (!host->closing) {
+    // Closed already, and done with what it does then.
+    g_application_quit(g_application_get_default());
+  }
 }
 
 // The session is about to end, as at logout: the app goes to the background,
@@ -206,10 +226,10 @@ FontRendering windowFontRendering(GtkWindow* window) {
 // What the host shares with React Native's C++ and with the core package's
 // components and modules (CorePackage), as React Native's platforms share
 // theirs: the default font and how text renders, the image loader, the window's
-// state and the window, the Blobs, and the application's color scheme and alert
-// hooks. The mounting manager, which is created with it, adds itself.
-std::shared_ptr<const ContextContainer> createContextContainer(
-    const Host& host) {
+// state and the window, the Blobs, ending the app, and the application's color
+// scheme and alert hooks. The mounting manager, which is created with it, adds
+// itself.
+std::shared_ptr<const ContextContainer> createContextContainer(Host& host) {
   auto contextContainer = std::make_shared<const ContextContainer>();
   contextContainer->insert(DefaultFontFamilyKey, interfaceFontFamily());
   contextContainer->insert(
@@ -223,6 +243,11 @@ std::shared_ptr<const ContextContainer> createContextContainer(
       std::shared_ptr<const rngtk::WindowState>(host.windowState));
   contextContainer->insert(
       rngtk::kAnimationWidgetKey, GTK_WIDGET(host.window->window()));
+  contextContainer->insert(
+      rngtk::GtkWindowModule::kWindowKey, host.window->window());
+  contextContainer->insert(
+      rngtk::GtkWindowModule::kQuitKey,
+      std::function<void()>([host = &host] { quit(host); }));
   contextContainer->insert(rngtk::BlobStore::kContextContainerKey, host.blobs);
   contextContainer->insert(
       rngtk::AppearanceModule::kSetColorSchemeKey, host.config.setColorScheme);
@@ -234,11 +259,13 @@ std::shared_ptr<const ContextContainer> createContextContainer(
 void onActivate(GtkApplication* application, gpointer data) {
   auto* host = static_cast<Host*>(data);
   // Launched again, with an application ID: the running app shows its
-  // window, even one that has closed while the app ends, which then goes on.
+  // window, even one that has closed while the app ends, which then goes on,
+  // even if JavaScript had quit it.
   if (host->window) {
     GtkWindow* window = host->window->window();
     if (gtk_window_get_application(window) == nullptr) {
       gtk_window_set_application(window, application);
+      host->quitting = false;
       if (host->closing) {
         host->closing.reset();
         g_application_release(G_APPLICATION(application));

@@ -12,6 +12,11 @@ WindowState::Activity WindowState::activity() const {
   return activity_;
 }
 
+WindowState::Placement WindowState::placement() const {
+  std::scoped_lock lock(mutex_);
+  return placement_;
+}
+
 WindowState::ColorScheme WindowState::colorScheme() const {
   std::scoped_lock lock(mutex_);
   return colorScheme_;
@@ -45,6 +50,17 @@ void WindowState::setActivity(Activity activity) {
       return;
     }
     activity_ = activity;
+  }
+  notify();
+}
+
+void WindowState::setPlacement(Placement placement) {
+  {
+    std::scoped_lock lock(mutex_);
+    if (placement_ == placement) {
+      return;
+    }
+    placement_ = placement;
   }
   notify();
 }

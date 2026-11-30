@@ -26,6 +26,9 @@ AppWindow::AppWindow(
       window_, "notify::is-active", G_CALLBACK(onActivitySourceChanged), this);
   g_signal_connect(
       window_, "notify::visible", G_CALLBACK(onActivitySourceChanged), this);
+  for (const char* signal : {"notify::maximized", "notify::fullscreened"}) {
+    g_signal_connect(window_, signal, G_CALLBACK(onPlacementChanged), this);
+  }
   g_signal_connect(
       gtk_settings_get_default(),
       "notify::gtk-xft-dpi",
@@ -253,6 +256,17 @@ void AppWindow::onOverlayScrollingChanged(
     GParamSpec* /*property*/,
     gpointer appWindow) {
   static_cast<AppWindow*>(appWindow)->updateScrollbars();
+}
+
+void AppWindow::onPlacementChanged(
+    GObject* /*window*/,
+    GParamSpec* /*property*/,
+    gpointer appWindow) {
+  auto* self = static_cast<AppWindow*>(appWindow);
+  self->windowState_->setPlacement({
+      .maximized = gtk_window_is_maximized(self->window_) != FALSE,
+      .fullscreen = gtk_window_is_fullscreen(self->window_) != FALSE,
+  });
 }
 
 void AppWindow::onActivitySourceChanged(

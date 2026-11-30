@@ -31,6 +31,7 @@
 #include "modules/AppearanceModule.h"
 #include "modules/DeviceInfoModule.h"
 #include "modules/GtkIconsModule.h"
+#include "modules/GtkWindowModule.h"
 #include "modules/I18nManagerModule.h"
 #include "modules/LinkingModule.h"
 #include "modules/PlatformConstantsModule.h"
@@ -123,6 +124,14 @@ const std::unordered_map<std::string_view, CreateModule>& coreModules() {
              context,
              fromContext<std::function<void(GtkInterfaceColorScheme)>>(
                  context, AppearanceModule::kSetColorSchemeKey));
+       }},
+      {GtkWindowModule::kModuleName,
+       [](const ReactContext& context) {
+         return createWindowStateModule<GtkWindowModule>(
+             context,
+             fromContext<GtkWindow*>(context, GtkWindowModule::kWindowKey),
+             fromContext<std::function<void()>>(
+                 context, GtkWindowModule::kQuitKey));
        }},
       {AccessibilityManagerModule::kModuleName,
        [](const ReactContext& context) {

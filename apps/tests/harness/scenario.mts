@@ -20,7 +20,8 @@
 // - `cursor <name>`, which checks, once the app has settled, that it shows
 //   the cursor CSS names so under the pointer, as screenshots leave it out.
 // The app then closes, as a person closes its windows, or as the session
-// ends, and must exit without errors but those the scenario expects.
+// ends, or as its steps ended it, and must exit without errors but those the
+// scenario expects.
 import type {Action} from '@react-native-gtk/driver';
 
 import {checkpointExtension} from './steps.mts';
@@ -64,6 +65,9 @@ export type Scenario = {
   // Ends the session, as at logout, through the desktop's portal, rather
   // than closing the app's windows as a person does.
   logout?: true;
+  // Its steps end the app, as JavaScript closing its window does: the harness
+  // waits for it to exit, rather than closing its windows.
+  exits?: true;
   // Errors the scenario causes, which the host's log may report: text in
   // each line.
   expectedErrors?: string[];
