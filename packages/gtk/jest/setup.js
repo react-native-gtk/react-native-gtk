@@ -8,7 +8,7 @@
 
 'use strict';
 
-jest.mock('../Libraries/Utilities/NativePlatformConstantsAndroid', () =>
+jest.mock('../Libraries/Utilities/NativePlatformConstantsGtk', () =>
   require('./NativePlatformConstants'),
 );
 jest.mock('../Libraries/Utilities/NativeDeviceInfo', () => require('./NativeDeviceInfo'));

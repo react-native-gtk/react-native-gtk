@@ -246,6 +246,23 @@ the app's, which GTK's own widgets in it, such as a `Switch`, follow too.
 
 <Screenshot name="appearance-chosen-gtk" alt="An app switched to the dark color scheme, with a dark switch" />
 
+## Platform
+
+[`Platform`](https://reactnative.dev/docs/platform)'s `OS` is `'gtk'`, and `Platform.select` takes
+a `gtk` key. `Platform.Version` is the version of GTK the app runs with, such as `'4.24.1'`, as
+iOS's is its system's version. `Platform.constants` has, besides `reactNativeVersion` and
+`isTesting`:
+
+| Constant | What it is |
+| --- | --- |
+| `gtkVersion` | `Platform.Version` |
+| `systemName` | The system's name, from its `os-release`, such as `'Fedora Linux'`: the system's in a Flatpak too, not the runtime's |
+| `osVersion` | The system's version, such as `'45'`, or `null` on a system without one, as a rolling release |
+| `desktop` | The desktop, as `XDG_CURRENT_DESKTOP` names it, such as `'GNOME'`, or `null` |
+| `isFlatpak` | Whether the app runs in a Flatpak sandbox |
+
+<Screenshot name="platform" alt="What Platform reports: OS gtk, and the GTK version as Version" />
+
 ## PlatformColor
 
 [`PlatformColor`](https://reactnative.dev/docs/platformcolor) gives a color from the theme, anywhere

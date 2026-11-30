@@ -1,65 +1,54 @@
 #pragma once
 
-#include <FBReactNativeSpec/FBReactNativeSpecJSI.h>
+#include <RNGtkSpec/RNGtkSpecJSI.h>
 
+#include <memory>
 #include <optional>
 #include <string>
 
 namespace facebook::react {
 
-using ReactNativeVersionAndroid =
-    NativePlatformConstantsAndroidReactNativeVersionAndroid<
-        int,
-        int,
-        int,
-        std::optional<int>>;
+using ReactNativeVersionGtk = NativePlatformConstantsGtkReactNativeVersionGtk<
+    int,
+    int,
+    int,
+    std::optional<std::string>>;
 
 template <>
-struct Bridging<ReactNativeVersionAndroid>
-    : NativePlatformConstantsAndroidReactNativeVersionAndroidBridging<
-          ReactNativeVersionAndroid> {};
+struct Bridging<ReactNativeVersionGtk>
+    : NativePlatformConstantsGtkReactNativeVersionGtkBridging<
+          ReactNativeVersionGtk> {};
 
-using PlatformConstantsAndroid =
-    NativePlatformConstantsAndroidPlatformConstantsAndroid<
-        bool,
-        std::optional<bool>,
-        ReactNativeVersionAndroid,
-        int,
-        std::string,
-        std::string,
-        std::string,
-        std::string,
-        std::optional<std::string>,
-        std::string,
-        std::string,
-        std::string>;
+using PlatformConstantsGtk = NativePlatformConstantsGtkPlatformConstantsGtk<
+    bool,
+    ReactNativeVersionGtk,
+    std::string,
+    std::string,
+    std::optional<std::string>,
+    std::optional<std::string>,
+    bool>;
 
 template <>
-struct Bridging<PlatformConstantsAndroid>
-    : NativePlatformConstantsAndroidPlatformConstantsAndroidBridging<
-          PlatformConstantsAndroid> {};
+struct Bridging<PlatformConstantsGtk>
+    : NativePlatformConstantsGtkPlatformConstantsGtkBridging<
+          PlatformConstantsGtk> {};
 
 } // namespace facebook::react
 
 namespace rngtk {
 
 // React Native's PlatformConstants module, which JavaScript reads through
-// Platform.gtk.js, with the Android spec Platform.android.js reads.
+// Platform.gtk.js, with the gtk package's own spec
+// (NativePlatformConstantsGtk): GTK's version, and the system's.
 class PlatformConstantsModule
-    : public facebook::react::NativePlatformConstantsAndroidCxxSpec<
+    : public facebook::react::NativePlatformConstantsGtkCxxSpec<
           PlatformConstantsModule> {
  public:
   explicit PlatformConstantsModule(
       std::shared_ptr<facebook::react::CallInvoker> jsInvoker)
-      : NativePlatformConstantsAndroidCxxSpec(std::move(jsInvoker)) {}
+      : NativePlatformConstantsGtkCxxSpec(std::move(jsInvoker)) {}
 
-  std::string getAndroidID(facebook::jsi::Runtime& /*rt*/) {
-    return "";
-  }
-
-  // `Version` is the GTK version as major * 10000 + minor * 100 + micro, and
-  // `Release` the same version as a string.
-  facebook::react::PlatformConstantsAndroid getConstants(
+  facebook::react::PlatformConstantsGtk getConstants(
       facebook::jsi::Runtime& rt);
 };
 

@@ -128,6 +128,12 @@
     "screenshot": "animations"
   },
   {
+    "name": "Platform",
+    "status": "supported",
+    "notes": "OS is gtk, Version the GTK version, and constants the system's name and version, the desktop, and whether the app runs in a Flatpak",
+    "screenshot": "platform"
+  },
+  {
     "name": "Dimensions and PixelRatio",
     "status": "supported",
     "notes": "The window's and screen's sizes and scale, and the desktop's text scaling, updated as they change",

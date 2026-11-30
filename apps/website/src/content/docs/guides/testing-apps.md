@@ -39,7 +39,8 @@ responds to presses and typing. How it looks is the running app's to check.
 ```
 
 It builds on React Native's own preset, and resolves modules as Metro does for the app, so
-`Platform.OS` is `'gtk'`, and `Platform.Version` the GTK version apps require, `42400`. The window is
+`Platform.OS` is `'gtk'`, and `Platform.Version` the GTK version apps require, `'4.24.0'`, outside a
+Flatpak, with no desktop's name and no system version. The window is
 800 by 600, at scale 1, so the navigators lay out as on a desktop. It compiles
 the code with the Babel config Metro gives the app, the app's `babel.config.js` if it has one, with
 [the icons' plugin](/guides/icons/#only-the-icons-the-app-uses). It mocks what's native, the host's

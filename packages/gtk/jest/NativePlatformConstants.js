@@ -2,25 +2,20 @@
 
 const {version} = require('../Libraries/Core/ReactNativeVersion');
 
-// What the host's PlatformConstants gives, with the Android spec Platform.gtk.js reads:
-// `Version` is the GTK version, here the one apps require at least, 4.24.
+// What the host's PlatformConstants gives (NativePlatformConstantsGtk): the
+// GTK version apps require at least, 4.24, outside a Flatpak, on a system and
+// desktop of no one's in particular.
 module.exports = {
   __esModule: true,
   default: {
     getConstants: () => ({
       isTesting: false,
-      isDisableAnimations: false,
       reactNativeVersion: version,
-      Version: 42400,
-      Release: '4.24.0',
-      Serial: '',
-      Fingerprint: '',
-      Model: '',
-      ServerHost: '',
-      uiMode: '',
-      Brand: '',
-      Manufacturer: '',
+      gtkVersion: '4.24.0',
+      systemName: 'Linux',
+      osVersion: null,
+      desktop: null,
+      isFlatpak: false,
     }),
-    getAndroidID: () => '',
   },
 };

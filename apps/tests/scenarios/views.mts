@@ -79,6 +79,8 @@ export const VIEWS_SCENARIOS = [
   // The locale I18nManager reports: none in the tests' C.UTF-8, and the
   // first of the person's languages, without its codeset and modifier.
   ...screen('Locale', {}, {'': [], language: {languages: 'sr_RS.UTF-8@latin:sr:en', steps: []}}),
+  // What Platform reports of GTK and the system.
+  ...screen('Platform', {}, {'': []}),
   ...screen('Linking', {}, {'': ['until Linking: done']}),
   // Animations with the native driver: as the screen starts, after a press,
   // and as a list scrolls.
