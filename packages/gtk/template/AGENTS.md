@@ -14,7 +14,8 @@ at https://reactnative.dev.
 
 ## How apps are written
 
-- `Platform.OS` is `'gtk'`.
+- `Platform.OS` is `'gtk'`. Import `Platform` from `@react-native-gtk/gtk/components` to compare
+  it, or to use `Platform.select`'s `gtk` key: React Native's types don't know `'gtk'`.
 - Build the interface from libadwaita's components, in `@react-native-gtk/adwaita`, named as
   libadwaita names them, so the app looks and behaves as a GNOME app: `BoxedList` with `ActionRow`,
   `EntryRow` and `PasswordEntryRow` for settings and forms, `StatusPage` for an empty pane,
