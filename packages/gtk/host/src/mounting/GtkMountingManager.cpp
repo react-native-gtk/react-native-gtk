@@ -110,6 +110,13 @@ void GtkMountingManager::updateView(
                 (props->focusable &&
                  componentView->accessibilityElement() == GTK_ACCESSIBLE(view))
                                  : props->focusable);
+    // On what describes the view, such as a Button's GtkButton, as GTK names
+    // the widget it is on from it when nothing else does.
+    gtk_widget_set_tooltip_text(
+        GTK_WIDGET(
+            componentView != nullptr ? componentView->accessibilityElement()
+                                     : GTK_ACCESSIBLE(view)),
+        props->tooltip.empty() ? nullptr : props->tooltip.c_str());
     accessibility_.updateView(
         view,
         *props,

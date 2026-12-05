@@ -78,13 +78,12 @@ color of the app's, so there it stays the same in every state. `style` isn't one
 props, on any platform.
 
 The `Button` of `@react-native-gtk/gtk/components` is the same button with what GNOME's apps
-need too: `appearance`
-(`suggested`, `destructive` or `flat`), and with any of them a `shape`, `pill`, rounded and wider
-for a page's main action, or `circular`, for an icon alone, and an `icon` from the
-[icons package](/guides/icons/), or an `iconName` from the icon theme. With an icon alone, give it an
-`accessibilityLabel`. An icon with a title sits beside it as the theme lays them out: libadwaita's
-button content in an Adwaita app. Its `style` lays it out, and its look is the theme's. For a design of your own,
-use `Pressable`.
+need too: `appearance` (`suggested`, `destructive` or `flat`), and with any of them a `shape`,
+`pill`, rounded and wider for a page's main action, or `circular`, for an icon alone, and an `icon`
+from the [icons package](/guides/icons/), or an `iconName` from the icon theme. With an icon alone,
+give it a [`tooltip`](#tooltips), as GNOME's guidelines ask, which also names it. An icon with a
+title sits beside it as the theme lays them out: libadwaita's button content in an Adwaita app. Its
+`style` lays it out, and its look is the theme's. For a design of your own, use `Pressable`.
 
 ```tsx
 import {Button} from '@react-native-gtk/gtk/components';
@@ -92,7 +91,7 @@ import {HeartIcon, MailSendIcon} from '@react-native-gtk/icons';
 
 <Button title="Save" appearance="suggested" onPress={save} />
 <Button title="Continue" appearance="suggested" shape="pill" onPress={next} />
-<Button icon={HeartIcon} accessibilityLabel="Favorite" appearance="flat" onPress={favorite} />
+<Button icon={HeartIcon} tooltip="Add to favorites" appearance="flat" onPress={favorite} />
 <Button icon={MailSendIcon} accessibilityLabel="Send" appearance="suggested" shape="circular" onPress={send} />
 ```
 
@@ -407,6 +406,23 @@ locale, use [FormatJS's polyfills](https://formatjs.github.io/docs/polyfills/) w
 `localeIdentifier`, written with a hyphen (`pt-BR`).
 
 <Screenshot name="locale-language" alt="The locale identifier sr_RS, from the languages sr_RS.UTF-8@latin, sr and en" />
+
+## Tooltips
+
+Every view takes `tooltip`, the text GTK shows in a tooltip when the pointer rests on it, as
+react-native-macos and react-native-windows have it. It is on the widget that shows the component,
+such as a `Button`'s `GtkButton`, which assistive technologies read it from: it names a view
+nothing else names, neither its `accessibilityLabel` nor its content, as a button with an icon
+alone, and it describes one without an `accessibilityHint`, unless it is its name.
+
+```tsx
+<Button icon={HeartIcon} tooltip="Add to favorites" onPress={favorite} />
+<Pressable tooltip="Opens the photo" onPress={open}>
+  <Image source={photo} style={styles.photo} />
+</Pressable>
+```
+
+<Screenshot name="tooltips-button" alt="A tooltip, Add to favorites, below a button with a heart icon" />
 
 ## Pointer events
 

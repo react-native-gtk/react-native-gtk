@@ -67,8 +67,8 @@ find it by its text, role, name and state, and a press does what a click does:
 
 | Component | In a test |
 | --- | --- |
-| [`Button`](/reference/components/#button), and `Button` from `react-native` | A `button`, named by its title or its `accessibilityLabel`. A press calls `onPress`, unless it's disabled. |
-| [`MenuButton`](/reference/components/#menubutton) | A `button`, `expanded` while its menu is open. A press opens or closes the `menu`, whose items are each a `menuitem`, or a `checkbox` with a check mark, `checked` or not. A press on an item chooses it and closes the menu. One with a submenu shows the submenu instead, after an item named after it that goes back. |
+| [`Button`](/reference/components/#button), and `Button` from `react-native` | A `button`, named by its title or its `accessibilityLabel`, or its `tooltip` without either, as GTK names it, and described by its `accessibilityHint`, or its `tooltip` without one. A press calls `onPress`, unless it's disabled. |
+| [`MenuButton`](/reference/components/#menubutton) | A `button`, named as a `Button` is, `expanded` while its menu is open. A press opens or closes the `menu`, whose items are each a `menuitem`, or a `checkbox` with a check mark, `checked` or not. A press on an item chooses it and closes the menu. One with a submenu shows the submenu instead, after an item named after it that goes back. |
 | [`ContextMenu`](/reference/components/#contextmenu) | A long press opens its menu, as a finger's does, with items as `MenuButton`'s. |
 | [`ListBox`](/reference/components/#list-box) and `ListBoxFlatList` | A `list` of rows, each a `listitem` named by what it holds, and `selected` as its prop says. A press on a row selects it, if the list lets a person select it, then activates it. |
 | [`Entry`, `SearchEntry` and `PasswordEntry`](/reference/components/#entry) | `TextInput`s. |

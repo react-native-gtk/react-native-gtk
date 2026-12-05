@@ -112,6 +112,10 @@
         {
           "find": "  importantForAccessibility: true,\n",
           "replace": "  importantForAccessibility: true,\n  // iOS's, which TextInput's iOS path, which gtk takes, sets for aria-hidden.\n  accessibilityElementsHidden: true,\n"
+        },
+        {
+          "find": "  focusable: true,\n  tabIndex: true,\n",
+          "replace": "  focusable: true,\n  tabIndex: true,\n  tooltip: true,\n"
         }
       ]
     },
@@ -146,6 +150,35 @@
         {
           "find": "export type PlatformType = IOSPlatform | AndroidPlatform | WindowsPlatform | MacOSPlatform | WebPlatform;",
           "replace": "type GtkPlatform = {\n  /** The platform identifier. Always `'gtk'` on GTK. */\n  OS: \"gtk\";\n  /**\n   * The version of GTK the app runs with (e.g. `'4.24.1'`).\n   *\n   * @platform gtk\n   */\n  get Version(): string;\n  /**\n   * An object of platform-specific constants: `reactNativeVersion`, the GTK\n   * version, the system's name and version, the desktop, and whether the app\n   * runs in a Flatpak.\n   *\n   * @platform gtk\n   */\n  get constants(): {\n    isTesting: boolean;\n    reactNativeVersion: {\n      major: number;\n      minor: number;\n      patch: number;\n      prerelease: string | null;\n    };\n    /** The version of GTK the app runs with. */\n    gtkVersion: string;\n    /**\n     * The operating system's name and version, from its os-release: the\n     * system's, also in a Flatpak. The version is null on a system without\n     * one, such as a rolling release.\n     */\n    systemName: string;\n    osVersion: string | null;\n    /** The desktop, as `XDG_CURRENT_DESKTOP` names it (e.g. `'GNOME'`), or null. */\n    desktop: string | null;\n    /** Whether the app runs in a Flatpak sandbox. */\n    isFlatpak: boolean;\n  };\n  /**\n   * Whether the app is running in a test environment.\n   */\n  get isTesting(): boolean;\n  get isDisableAnimations(): boolean;\n  /**\n   * Returns the most fitting value for the current platform from the given\n   * spec object: its `gtk` key, then `native`, then `default`.\n   */\n  select: <T>(spec: PlatformSelectSpec<T>) => T;\n};\nexport type PlatformType = IOSPlatform | AndroidPlatform | WindowsPlatform | MacOSPlatform | WebPlatform | GtkPlatform;"
+        }
+      ]
+    },
+    {
+      "file": "types_generated/Libraries/Components/View/ViewPropTypes.d.ts",
+      "baseFile": "types_generated/Libraries/Components/View/ViewPropTypes.d.ts",
+      "replacements": [
+        {
+          "find": "export type ViewPropsIOS = Readonly<{",
+          "replace": "export type ViewPropsGtk = Readonly<{\n  /**\n   * The text of the tooltip GTK shows when the pointer rests on the view.\n   * Without `accessibilityLabel` or a name from its content, it is the\n   * view's accessible name; without `accessibilityHint`, its description.\n   *\n   * @platform gtk\n   */\n  tooltip?: string | undefined;\n}>;\nexport type ViewPropsIOS = Readonly<{"
+        },
+        {
+          "find": "keyof ViewPropsIOS |",
+          "replace": "keyof ViewPropsIOS | keyof ViewPropsGtk |",
+          "count": 8
+        },
+        {
+          "find": "& Omit<ViewPropsIOS, keyof AccessibilityProps | keyof ViewBaseProps | keyof {}>",
+          "replace": "& Omit<ViewPropsIOS, keyof ViewPropsGtk | keyof AccessibilityProps | keyof ViewBaseProps | keyof {}> & Omit<ViewPropsGtk, keyof AccessibilityProps | keyof ViewBaseProps | keyof {}>"
+        }
+      ]
+    },
+    {
+      "file": "types_generated/index.d.ts",
+      "baseFile": "types_generated/index.d.ts",
+      "replacements": [
+        {
+          "find": "TVViewPropsIOS, ViewProps, ViewPropsAndroid, ViewPropsIOS }",
+          "replace": "TVViewPropsIOS, ViewProps, ViewPropsAndroid, ViewPropsGtk, ViewPropsIOS }"
         }
       ]
     }

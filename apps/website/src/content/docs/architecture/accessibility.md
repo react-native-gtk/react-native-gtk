@@ -41,6 +41,13 @@ as GTK reads what labels a widget before its label.
 
 `accessibilityHint` is the view's description.
 
+A view's `tooltip` is on the widget that describes it, which GTK names and describes from it last,
+as ARIA's name computation reads a tooltip: it names a widget that has no other name, as a button
+with an icon alone, and describes one without a description, unless it is its name. So
+`accessibilityLabel` and `accessibilityHint` keep their place over it. A view with a tooltip
+keeps its widget, with its children in it (`HostPlatformViewTraitsInitializer`), as one with a
+`cursor` does, because GTK shows the tooltip of the widget under the pointer or of a widget it is in.
+
 ## States, values and actions
 
 - `accessibilityState` (`aria-disabled`, `aria-selected`, `aria-busy`, `aria-expanded`,

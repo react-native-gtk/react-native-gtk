@@ -29,6 +29,30 @@ test('is named by its label without a title', async () => {
   expect(screen.getByRole('button', {name: 'Like'})).toBeOnTheScreen();
 });
 
+test('is named by its tooltip without a label or a title, as GTK names it', async () => {
+  await render(<Button icon={HeartIcon} tooltip="Add to favorites" />);
+  expect(screen.getByRole('button', {name: 'Add to favorites'})).toBeOnTheScreen();
+});
+
+test('is described by its tooltip without a hint', async () => {
+  await render(<Button icon={HeartIcon} accessibilityLabel="Like" tooltip="Like the message" />);
+  const button = screen.getByRole('button', {name: 'Like'});
+  expect(button).toHaveProp('accessibilityHint', 'Like the message');
+});
+
+test('keeps its label and hint over its tooltip', async () => {
+  await render(
+    <Button
+      icon={HeartIcon}
+      accessibilityLabel="Send"
+      accessibilityHint="Sends the message now"
+      tooltip="Send the message"
+    />,
+  );
+  const button = screen.getByRole('button', {name: 'Send'});
+  expect(button).toHaveProp('accessibilityHint', 'Sends the message now');
+});
+
 test("is React Native's Button", async () => {
   const onPress = jest.fn();
   await render(<ReactNativeButton title="Send" onPress={onPress} />);

@@ -2,7 +2,7 @@
   {
     "name": "View",
     "status": "supported",
-    "notes": "Backgrounds, linear and radial gradients filling the view, solid, dashed and dotted borders, outlines, rounded corners, box shadows, filters, clipping, opacity, transforms; mixBlendMode is not drawn",
+    "notes": "Backgrounds, linear and radial gradients filling the view, solid, dashed and dotted borders, outlines, rounded corners, box shadows, filters, clipping, opacity, transforms, tooltips; mixBlendMode is not drawn",
     "screenshot": "views"
   },
   {

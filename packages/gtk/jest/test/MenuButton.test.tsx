@@ -69,3 +69,9 @@ test("doesn't open while it's disabled", async () => {
   await userEvent.press(screen.getByRole('button', {name: 'Options'}));
   expect(screen.queryByRole('menu')).not.toBeOnTheScreen();
 });
+
+test('is named by its tooltip without a label or a title, as GTK names it', async () => {
+  await render(<MenuButton iconName="open-menu-symbolic" tooltip="Main Menu" menu={menu} />);
+  await userEvent.press(screen.getByRole('button', {name: 'Main Menu'}));
+  expect(screen.getByRole('menu')).toBeOnTheScreen();
+});

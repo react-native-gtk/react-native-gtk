@@ -61,6 +61,19 @@ export const POINTER_SCENARIOS = [
       ],
     },
   ),
+  // What assistive technologies read of tooltips: the name of the button
+  // without another, and the description of those without a hint. Then the
+  // pointer resting on that button, and on the plain view, each of which
+  // shows its tooltip once GTK's hover delay, half a second, has passed.
+  ...screen(
+    'Tooltips',
+    {},
+    {
+      '': ['screenshot', 'tree'],
+      button: [move(138, 41), wait(1000), 'screenshot'],
+      view: [move(72, 118), wait(1000), 'screenshot'],
+    },
+  ),
   // A switch, as GTK's own theme styles it, and a person's clicks on it,
   // which GTK takes from the surface: on, off, then on again.
   ...screen(

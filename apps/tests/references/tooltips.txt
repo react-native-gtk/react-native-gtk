@@ -1,0 +1,14 @@
+application "host-tests" description="Tooltips" [insensitive]
+  window "Tooltips" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          button "Send" description="Sends the message now" [focusable] actions=Click
+        generic
+          button "Like" description="Like the message" [focusable] actions=Click
+        generic
+          button "Add to favorites" [focusable] actions=Click
+        generic
+          generic
+        button "Press" description="Opens nothing" [focusable] actions=view.activate
+          label "Press"

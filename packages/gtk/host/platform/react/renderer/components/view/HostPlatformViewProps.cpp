@@ -16,6 +16,12 @@ HostPlatformViewProps::HostPlatformViewProps(
           rawProps,
           "focusable",
           sourceProps.focusable,
+          {})),
+      tooltip(convertRawProp(
+          context,
+          rawProps,
+          "tooltip",
+          sourceProps.tooltip,
           {})) {}
 
 void HostPlatformViewProps::setProp(
@@ -28,7 +34,10 @@ void HostPlatformViewProps::setProp(
 
   static auto defaults = HostPlatformViewProps{};
 
-  switch (hash) { RAW_SET_PROP_SWITCH_CASE_BASIC(focusable); }
+  switch (hash) {
+    RAW_SET_PROP_SWITCH_CASE_BASIC(focusable);
+    RAW_SET_PROP_SWITCH_CASE_BASIC(tooltip);
+  }
 }
 
 } // namespace facebook::react
