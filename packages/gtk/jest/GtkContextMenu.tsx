@@ -1,6 +1,6 @@
 import {createElement, useState} from 'react';
 
-import type {NativeProps} from '../context-menu/ContextMenuNativeComponent';
+import type {NativeProps} from '../components/context-menu/ContextMenuNativeComponent';
 import {PopoverMenu} from './PopoverMenu';
 
 // A view with a context menu, which a long press opens, as a finger's does,

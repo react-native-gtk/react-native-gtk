@@ -1,6 +1,6 @@
 import {DeviceEventEmitter} from 'react-native';
 
-import type {Spec, WindowState} from '../window/NativeGtkWindow';
+import type {Spec, WindowState} from '../components/window/NativeGtkWindow';
 
 // The app's window, as a desktop's: active, neither maximized nor full screen,
 // until the app changes that, which a test sees in useWindowState. Closing it

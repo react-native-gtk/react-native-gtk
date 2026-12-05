@@ -12,18 +12,20 @@ jest.mock('../Libraries/Utilities/NativePlatformConstantsGtk', () =>
   require('./NativePlatformConstants'),
 );
 jest.mock('../Libraries/Utilities/NativeDeviceInfo', () => require('./NativeDeviceInfo'));
-jest.mock('../svg/NativeGtkIcons', () => require('./NativeGtkIcons'));
-jest.mock('../window/NativeGtkWindow', () => require('./NativeGtkWindow'));
+jest.mock('../components/svg/NativeGtkIcons', () => require('./NativeGtkIcons'));
+jest.mock('../components/window/NativeGtkWindow', () => require('./NativeGtkWindow'));
 
-jest.mock('../button/ButtonNativeComponent', () => require('./GtkButton'));
-jest.mock('../context-menu/ContextMenuNativeComponent', () => require('./GtkContextMenu'));
-jest.mock('../list-box/ListBoxNativeComponent', () => ({
+jest.mock('../components/button/ButtonNativeComponent', () => require('./GtkButton'));
+jest.mock('../components/context-menu/ContextMenuNativeComponent', () =>
+  require('./GtkContextMenu'),
+);
+jest.mock('../components/list-box/ListBoxNativeComponent', () => ({
   __esModule: true,
   default: require('./GtkListBox').default,
   // Its rows' selected props select them already.
   Commands: {applySelection() {}},
 }));
-jest.mock('../list-box/ListBoxRowNativeComponent', () => require('./GtkListBoxRow'));
-jest.mock('../menu-button/MenuButtonNativeComponent', () => require('./GtkMenuButton'));
-jest.mock('../shortcuts/ShortcutsNativeComponent', () => require('./GtkShortcuts'));
-jest.mock('../svg/SvgNativeComponent', () => require('./GtkSvg'));
+jest.mock('../components/list-box/ListBoxRowNativeComponent', () => require('./GtkListBoxRow'));
+jest.mock('../components/menu-button/MenuButtonNativeComponent', () => require('./GtkMenuButton'));
+jest.mock('../components/shortcuts/ShortcutsNativeComponent', () => require('./GtkShortcuts'));
+jest.mock('../components/svg/SvgNativeComponent', () => require('./GtkSvg'));

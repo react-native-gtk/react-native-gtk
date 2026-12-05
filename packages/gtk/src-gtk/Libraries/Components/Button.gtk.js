@@ -7,7 +7,7 @@ import type {GestureResponderEvent} from '../Types/CoreEventTypes';
 import type {ColorValue} from '../StyleSheet/StyleSheet';
 import type {AccessibilityState} from './View/ViewAccessibility';
 
-import GtkButton from '../../button/ButtonNativeComponent';
+import GtkButton from '../../components/button/ButtonNativeComponent';
 import * as React from 'react';
 
 // Button's props, on a real GtkButton rather than a touchable with a Text. On

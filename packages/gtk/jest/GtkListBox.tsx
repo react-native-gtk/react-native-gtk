@@ -1,6 +1,6 @@
 import {createContext, createElement} from 'react';
 
-import type {NativeProps} from '../list-box/ListBoxNativeComponent';
+import type {NativeProps} from '../components/list-box/ListBoxNativeComponent';
 
 // The selection mode of the list a row is in.
 export const SelectionModeContext = createContext('single');

@@ -1,7 +1,7 @@
 import {createElement, useState} from 'react';
 import {Text} from 'react-native';
 
-import type {NativeProps} from '../menu-button/MenuButtonNativeComponent';
+import type {NativeProps} from '../components/menu-button/MenuButtonNativeComponent';
 import {PopoverMenu} from './PopoverMenu';
 
 // A GtkMenuButton: a button, named by its title, which a press opens its menu

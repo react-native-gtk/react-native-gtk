@@ -1,7 +1,7 @@
 import {createElement, useState} from 'react';
 import {type NativeSyntheticEvent, Text} from 'react-native';
 
-import type {FlatMenuItem} from '../menu/Menu';
+import type {FlatMenuItem} from '../components/menu/Menu';
 
 type Props = {
   items: readonly FlatMenuItem[];

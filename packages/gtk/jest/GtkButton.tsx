@@ -1,7 +1,7 @@
 import {createElement} from 'react';
 import {Text} from 'react-native';
 
-import type {NativeProps} from '../button/ButtonNativeComponent';
+import type {NativeProps} from '../components/button/ButtonNativeComponent';
 
 // A GtkButton: a button, named by its title, which a press presses unless
 // it's disabled.

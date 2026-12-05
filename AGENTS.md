@@ -33,8 +33,8 @@ scenarios and the development aids.
 | `packages/host-linux-x64`, `packages/gtk/scripts/build-prebuilt.mts` | The prebuilt host apps use rather than compiling it (`guides/contributing.md`) |
 | `packages/adwaita` | The Adwaita package |
 | `packages/adwaita-navigation` | The navigators on the Adwaita package's components, in JavaScript only |
-| `packages/gtk/components` | `@react-native-gtk/gtk/components`, which apps import GTK's own components and the app's window from: it exports each from its directory of the package (`button`, `list-box`, `window`…). What only packages use keeps a path of its own: `slot`, `entry` (`entryComponent`) and `svg-icons` |
-| `packages/gtk/svg` | `Svg`, GTK's own component, and what gives the host icons (`icons.ts`), which `@react-native-gtk/gtk/svg-icons` exports for `@react-native-gtk/icons` |
+| `packages/gtk/components` | GTK's own components and the app's window, a directory each (`button`, `list-box`, `window`…), which `@react-native-gtk/gtk/components` (`index.ts`) exports for apps. What only packages use keeps a path of its own: `slot`, `entry` (`entryComponent`) and `svg-icons` |
+| `packages/gtk/components/svg` | `Svg`, GTK's own component, and what gives the host icons (`icons.ts`), which `@react-native-gtk/gtk/svg-icons` exports for `@react-native-gtk/icons` |
 | `packages/icons` | GNOME's symbolic icons, in JavaScript only: compiled GResources `scripts/generate.mts` generates from its Icon Development Kit, and the Babel plugin that keeps only those an app uses |
 | `packages/file-system` | Files and directories: the app's own directories, reading, writing, copying and moving files, and the file dialog |
 | `packages/portals` | Freedesktop's portals, on libportal: notifications so far |

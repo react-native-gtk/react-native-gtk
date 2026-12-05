@@ -1,6 +1,6 @@
 import {createElement} from 'react';
 
-import type {NativeProps} from '../shortcuts/ShortcutsNativeComponent';
+import type {NativeProps} from '../components/shortcuts/ShortcutsNativeComponent';
 
 // A view whose shortcuts a person perceives only by pressing them: a test
 // presses one with fireEvent(view, 'shortcut', {nativeEvent: {trigger}}).

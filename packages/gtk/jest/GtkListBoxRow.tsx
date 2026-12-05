@@ -1,7 +1,7 @@
 import {createElement, use} from 'react';
 import type {NativeSyntheticEvent} from 'react-native';
 
-import type {NativeProps} from '../list-box/ListBoxRowNativeComponent';
+import type {NativeProps} from '../components/list-box/ListBoxRowNativeComponent';
 import {SelectionModeContext} from './GtkListBox';
 
 // A GtkListBoxRow: an item of the list, named by what it holds, and selected
