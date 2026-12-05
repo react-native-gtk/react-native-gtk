@@ -20,6 +20,12 @@
  * file started from, with its hash. When an upgrade changes that upstream
  * file, this script lists it for review.
  *
+ * It copies react-native's TypeScript types too (`types_generated`, which
+ * react-native generates from its Flow sources), which `patches` change as
+ * they change the JavaScript, the file patched in place: they type what gtk
+ * adds, such as `gtk` among `Platform`'s platforms. Apps' TypeScript takes
+ * them for `react-native`'s through `typescript-config.json`.
+ *
  * Usage: node scripts/sync-react-native.mts [--update-hashes]
  *
  * --update-hashes: after reviewing the files listed as changed upstream,
@@ -47,7 +53,7 @@ const OVERRIDES_DIR = path.join(PACKAGE_ROOT, 'src-gtk');
 const MANIFEST_PATH = path.join(PACKAGE_ROOT, 'overrides.json');
 
 // Entries of the react-native package mirrored into this package.
-const MIRRORED_ENTRIES = ['index.js', 'index.js.flow', 'Libraries', 'src'];
+const MIRRORED_ENTRIES = ['index.js', 'index.js.flow', 'Libraries', 'src', 'types_generated'];
 const MIRRORED_DIRS = ['Libraries', 'src'];
 
 function main() {
@@ -163,7 +169,7 @@ function main() {
 
   console.log(
     `Synced react-native ${version}: ${Object.keys(copies).length} ` +
-      `copied, ${patches.length} patched and ${derived.length} ` +
+      `copied and ${patches.length} patched files, and ${derived.length} ` +
       'hand-written gtk variants.',
   );
 }

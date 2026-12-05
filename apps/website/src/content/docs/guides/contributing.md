@@ -50,7 +50,7 @@ Fedora 45 container, on every push to `main` and every pull request. It doesn't 
 
 The package is a copy of react-native's JavaScript, which `scripts/sync-react-native.mts`
 makes when the workspace is installed (`pnpm sync` makes it again). Its `index.js`,
-`Libraries/` and `src/` are generated: never edit them. The sync then adds the `.gtk.js`
+`Libraries/`, `src/` and `types_generated/` are generated: never edit them. The sync then adds the `.gtk.js`
 variants that `overrides.json` lists:
 
 - **`copies`**: an upstream `.android.js` or `.ios.js` file, reused as it is.
@@ -60,6 +60,12 @@ variants that `overrides.json` lists:
 - **`derived`**: a file written by hand in `src-gtk/`, with the upstream file it is based on
   and that file's SHA-256, so an upgrade flags upstream changes to it. Only when the changes
   are too large for a patch.
+
+The sync copies react-native's TypeScript types too, `types_generated/`, which react-native
+generates from its Flow sources, and `patches` type what gtk adds there, each patching its file in
+place, such as `PlatformTypes.d.ts` with `gtk` among `Platform`'s platforms. They type
+`react-native` in apps, which extend `typescript-config.json`
+([TypeScript](/guides/native-packages/#typescript)).
 
 To choose the base: a variant must call a native module the host provides, with the spec it
 implements. Modules the host implements as Android does take Android's variant, such as

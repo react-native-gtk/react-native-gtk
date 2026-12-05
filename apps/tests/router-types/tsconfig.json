@@ -1,5 +1,5 @@
 {
-  "extends": "@react-native/typescript-config",
+  "extends": ["@react-native/typescript-config", "@react-native-gtk/gtk/typescript-config"],
   "compilerOptions": {
     "types": []
   },

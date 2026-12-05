@@ -5,7 +5,10 @@
   "license": "MIT",
   "main": "./index.js",
   "exports": {
-    ".": "./index.js",
+    ".": {
+      "types": "./types_generated/index.d.ts",
+      "default": "./index.js"
+    },
     "./Libraries/*": "./Libraries/*.js",
     "./Libraries/*.js": "./Libraries/*.js",
     "./asset-registry": "./src/asset-registry.js",
@@ -20,6 +23,7 @@
     "./jest/setup": "./jest/setup.js",
     "./jest/reset": "./jest/reset.ts",
     "./metro-config": "./metro-config/index.js",
+    "./typescript-config": "./typescript-config.json",
     "./package.json": "./package.json"
   },
   "files": [
@@ -28,10 +32,12 @@
     "index.js.flow",
     "Libraries",
     "src",
+    "types_generated",
     "components",
     "jest",
     "!jest/test",
     "metro-config",
+    "typescript-config.json",
     "host",
     "cli",
     "template",

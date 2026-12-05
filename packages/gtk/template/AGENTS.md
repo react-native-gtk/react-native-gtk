@@ -14,8 +14,9 @@ at https://reactnative.dev.
 
 ## How apps are written
 
-- `Platform.OS` is `'gtk'`. Import `Platform` from `@react-native-gtk/gtk/components` to compare
-  it, or to use `Platform.select`'s `gtk` key: React Native's types don't know `'gtk'`.
+- `Platform.OS` is `'gtk'`, and `Platform.select` takes a `gtk` key. TypeScript knows both
+  through the gtk package's types for `react-native`, which `tsconfig.json` takes by extending
+  `@react-native-gtk/gtk/typescript-config`.
 - Build the interface from libadwaita's components, in `@react-native-gtk/adwaita`, named as
   libadwaita names them, so the app looks and behaves as a GNOME app: `BoxedList` with `ActionRow`,
   `EntryRow` and `PasswordEntryRow` for settings and forms, `StatusPage` for an empty pane,

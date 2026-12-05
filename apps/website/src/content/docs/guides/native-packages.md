@@ -19,6 +19,24 @@ npx react-native init-gtk
 It also writes React Native GTK's section of the app's `AGENTS.md`, for AI agents
 ([Quick start](/getting-started/quick-start/#commands)).
 
+### TypeScript
+
+The gtk package has its own types for `react-native`: React Native's, with what gtk adds, such as
+`gtk` among [`Platform`](/reference/components/#platform)'s platforms. As Metro bundles the
+package for `react-native` on gtk, TypeScript takes its types for `react-native` with
+`@react-native-gtk/gtk/typescript-config`, which an app's `tsconfig.json` extends after React
+Native's own config, as a new app's does:
+
+```json
+{
+  "extends": ["@react-native/typescript-config", "@react-native-gtk/gtk/typescript-config"]
+}
+```
+
+It maps `react-native` with `paths`, which an app's own `paths` would replace: an app with
+`paths` of its own adds `"react-native": ["./node_modules/@react-native-gtk/gtk/types_generated/index.d.ts"]`
+to them.
+
 The project holds a `CMakeLists.txt` and a `main.cpp`, which are the app's to change. Its `CMakeLists.txt`
 is short, as `rngtk_add_app` makes the app of it, so what that does comes with new versions of the
 platform. Add to the target it makes as to any other. `npm run gtk` builds it in Flatpak's SDK. To

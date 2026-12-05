@@ -16,7 +16,6 @@ export {
 } from './list-box';
 export type {MenuItem, MenuSection} from './menu/Menu';
 export {MenuButton, type MenuButtonProps} from './menu-button';
-export {Platform, type PlatformOSType, type PlatformSelectSpec} from './platform';
 export {Shortcuts, type ShortcutsProps} from './shortcuts';
 export {Svg, type SvgProps} from './svg';
 export {AppWindow, useWindowState, type WindowState} from './window';

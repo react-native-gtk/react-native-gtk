@@ -301,14 +301,12 @@ iOS's is its system's version. `Platform.constants` has, besides `reactNativeVer
 | `desktop` | The desktop, as `XDG_CURRENT_DESKTOP` names it, such as `'GNOME'`, or `null` |
 | `isFlatpak` | Whether the app runs in a Flatpak sandbox |
 
-React Native's TypeScript types know only the platforms it ships types for, so with `Platform`
-from `react-native`, `Platform.OS === 'gtk'` is a type error. `Platform` from
-`@react-native-gtk/gtk/components` is the same object, typed with `gtk` among its platforms:
-`Platform.OS === 'gtk'` narrows it to gtk's, with the constants above, and `Platform.select` takes a
-`gtk` key.
+With the gtk package's types for `react-native` ([TypeScript](/guides/native-packages/#typescript)),
+`Platform.OS === 'gtk'` narrows `Platform` to gtk's, with the constants above, and
+`Platform.select`'s `gtk` key type-checks.
 
 ```tsx
-import {Platform} from '@react-native-gtk/gtk/components';
+import {Platform} from 'react-native';
 
 const padding = Platform.select({gtk: 12, default: 16});
 ```

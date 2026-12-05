@@ -136,7 +136,7 @@
   {
     "name": "Platform",
     "status": "supported",
-    "notes": "OS is gtk, Version the GTK version, and constants the system's name and version, the desktop, and whether the app runs in a Flatpak. @react-native-gtk/gtk/components has Platform typed with gtk",
+    "notes": "OS is gtk, Version the GTK version, and constants the system's name and version, the desktop, and whether the app runs in a Flatpak. Its types know gtk, through the gtk package's types for react-native",
     "screenshot": "platform"
   },
   {

@@ -1,9 +1,8 @@
 // What an app's TypeScript makes of `gtk` as a platform, through the gtk
-// package's Platform: `pnpm typecheck` compiles it, and fails on what it gets
-// wrong.
+// package's types for `react-native` (`@react-native-gtk/gtk/typescript-config`):
+// `pnpm typecheck` compiles it, and fails on what it gets wrong.
 
-import {Platform, type PlatformOSType} from '@react-native-gtk/gtk/components';
-import {Platform as ReactNativePlatform} from 'react-native';
+import {Platform, type PlatformOSType} from 'react-native';
 
 export const os: PlatformOSType = 'gtk';
 
@@ -12,7 +11,8 @@ export function describe(): string {
   if (Platform.OS === 'gtk') {
     const gtkVersion: string = Platform.constants.gtkVersion;
     const desktop: string | null = Platform.constants.desktop;
-    return `GTK ${Platform.Version} (${gtkVersion}) on ${desktop ?? 'a desktop'}`;
+    const isFlatpak: boolean = Platform.constants.isFlatpak;
+    return `GTK ${Platform.Version} (${gtkVersion}) on ${desktop ?? 'a desktop'}${isFlatpak ? ', in a Flatpak' : ''}`;
   }
   // The other platforms keep their own.
   if (Platform.OS === 'ios') {
@@ -27,6 +27,3 @@ export const label: string | undefined = Platform.select({gtk: 'GTK', ios: 'iOS'
 
 // @ts-expect-error: linux is no platform.
 Platform.select({linux: 1, default: 0});
-
-// The same object as React Native's.
-export const same: boolean = Platform === ReactNativePlatform;

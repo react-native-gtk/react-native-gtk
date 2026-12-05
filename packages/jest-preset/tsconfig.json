@@ -1,5 +1,5 @@
 {
   // The packages' mocks and their tests, and the router's testing library.
-  "extends": "@react-native/typescript-config",
+  "extends": ["@react-native/typescript-config", "@react-native-gtk/gtk/typescript-config"],
   "include": ["../*/jest/**/*.ts", "../*/jest/**/*.tsx", "../router/testing-library/**/*.tsx"]
 }

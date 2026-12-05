@@ -1,4 +1,3 @@
-import {Platform as GtkPlatform} from '@react-native-gtk/gtk/components';
 import {Dimensions, PixelRatio, Platform} from 'react-native';
 
 test('is gtk, with the GTK version apps require', () => {
@@ -15,9 +14,8 @@ test('is gtk, with the GTK version apps require', () => {
   expect(Platform.isTesting).toBe(false);
 });
 
-test("the components entry's Platform is React Native's, which knows gtk's key", () => {
-  expect(GtkPlatform).toBe(Platform);
-  expect(GtkPlatform.select({gtk: 'gtk', default: 'other'})).toBe('gtk');
+test("select takes gtk's key", () => {
+  expect(Platform.select({gtk: 'gtk', default: 'other'})).toBe('gtk');
 });
 
 test("has a desktop's window", () => {

@@ -134,6 +134,20 @@
           "replace": "  // React Native's C++ native module specs, which gtk uses as Android does,\n  // take colors as 32 bit signed integers too.\n  if (Platform.OS === 'android' || Platform.OS === 'gtk') {\n    // Android use 32 bit *signed* integer to represent the color"
         }
       ]
+    },
+    {
+      "file": "types_generated/Libraries/Utilities/PlatformTypes.d.ts",
+      "baseFile": "types_generated/Libraries/Utilities/PlatformTypes.d.ts",
+      "replacements": [
+        {
+          "find": "export type PlatformOSType = \"ios\" | \"android\" | \"macos\" | \"windows\" | \"web\" | \"native\";",
+          "replace": "export type PlatformOSType = \"ios\" | \"android\" | \"macos\" | \"windows\" | \"web\" | \"gtk\" | \"native\";"
+        },
+        {
+          "find": "export type PlatformType = IOSPlatform | AndroidPlatform | WindowsPlatform | MacOSPlatform | WebPlatform;",
+          "replace": "type GtkPlatform = {\n  /** The platform identifier. Always `'gtk'` on GTK. */\n  OS: \"gtk\";\n  /**\n   * The version of GTK the app runs with (e.g. `'4.24.1'`).\n   *\n   * @platform gtk\n   */\n  get Version(): string;\n  /**\n   * An object of platform-specific constants: `reactNativeVersion`, the GTK\n   * version, the system's name and version, the desktop, and whether the app\n   * runs in a Flatpak.\n   *\n   * @platform gtk\n   */\n  get constants(): {\n    isTesting: boolean;\n    reactNativeVersion: {\n      major: number;\n      minor: number;\n      patch: number;\n      prerelease: string | null;\n    };\n    /** The version of GTK the app runs with. */\n    gtkVersion: string;\n    /**\n     * The operating system's name and version, from its os-release: the\n     * system's, also in a Flatpak. The version is null on a system without\n     * one, such as a rolling release.\n     */\n    systemName: string;\n    osVersion: string | null;\n    /** The desktop, as `XDG_CURRENT_DESKTOP` names it (e.g. `'GNOME'`), or null. */\n    desktop: string | null;\n    /** Whether the app runs in a Flatpak sandbox. */\n    isFlatpak: boolean;\n  };\n  /**\n   * Whether the app is running in a test environment.\n   */\n  get isTesting(): boolean;\n  get isDisableAnimations(): boolean;\n  /**\n   * Returns the most fitting value for the current platform from the given\n   * spec object: its `gtk` key, then `native`, then `default`.\n   */\n  select: <T>(spec: PlatformSelectSpec<T>) => T;\n};\nexport type PlatformType = IOSPlatform | AndroidPlatform | WindowsPlatform | MacOSPlatform | WebPlatform | GtkPlatform;"
+        }
+      ]
     }
   ],
   "derived": [
