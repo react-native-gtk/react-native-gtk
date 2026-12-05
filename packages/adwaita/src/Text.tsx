@@ -1,7 +1,6 @@
 import {use, useEffect, useState} from 'react';
 import {
   AccessibilityInfo,
-  PlatformColor,
   Text as ReactNativeText,
   type TextProps as ReactNativeTextProps,
   type TextStyle,
@@ -60,10 +59,9 @@ function variantStyle(variant: TextVariant): TextStyle {
   };
 }
 
-// What text outside any other has, as a GtkLabel: the theme's color, and the
-// interface font at its size.
+// What text outside any other has, as a GtkLabel: the interface font at its
+// size. Its color is the theme's already, as all text's is.
 const labelStyle: TextStyle = {
-  color: PlatformColor('window-fg-color'),
   fontSize: fonts.interfaceFontSize,
 };
 
@@ -95,7 +93,7 @@ function DimmedText(props: ReactNativeTextProps) {
 }
 
 // React Native's Text, as a GtkLabel in libadwaita's style looks: in the
-// theme's color, in the interface font, or in a variant's.
+// interface font, or in a variant's.
 export default function Text({variant, dimmed, numeric, style, ...props}: TextProps) {
   // In another text, it takes that one's style, as React Native's Text does.
   const nested = use(TextAncestorContext);

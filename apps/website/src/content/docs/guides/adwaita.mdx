@@ -465,9 +465,9 @@ import {Spinner} from '@react-native-gtk/adwaita';
 ## Text
 
 The package's **`Text`** is React Native's [`Text`](https://reactnative.dev/docs/text), as a
-`GtkLabel` in libadwaita's style looks: in the theme's color (`window-fg-color`), which follows
-dark mode and high contrast, and in the desktop's interface font, at its size. React Native's
-own `Text` stays as on every platform, black unless its style sets a color.
+`GtkLabel` in libadwaita's style looks: in the desktop's interface font, at its size. Its color
+is the theme's (`window-fg-color`), which follows dark mode and high contrast, as React Native's
+own `Text` already is.
 
 ```tsx
 import {Text} from '@react-native-gtk/adwaita';
@@ -489,13 +489,13 @@ import {Text} from '@react-native-gtk/adwaita';
 - **`numeric`** makes every digit as wide (`fontVariant: ['tabular-nums']`), for numbers that
   change, or line up in columns.
 
-Its style comes first, so `style` changes it: a `color` replaces the theme's. In another `Text`,
+Its style comes first, so `style` changes it, as a `color` does. In another `Text`,
 it takes that one's color and font, as React Native's `Text` does, and only its own props change
 them. The fonts are the ones the desktop had when the app started.
 
 <Screenshot name="typography" alt="Each of libadwaita's text styles, with dimmed, numeric and nested text" />
 
-<Screenshot name="typography-dark" alt="The same text styles in the dark color scheme, with React Native's own Text still black" />
+<Screenshot name="typography-dark" alt="The same text styles in the dark color scheme, with React Native's own Text in the theme's color too" />
 
 ## Using it
 

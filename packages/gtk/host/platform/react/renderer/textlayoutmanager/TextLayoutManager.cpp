@@ -174,7 +174,9 @@ void insertTextAttributes(
       createFontDescription(attributes, defaultFontFamily);
   insertAttribute(list, pango_attr_font_desc_new(fontDescription), start, end);
 
-  // Text without a color is black, as on other platforms.
+  // React Native's C++ gives text without a color black
+  // (TextAttributes::defaultTextAttributes); Text's and TextInput's JavaScript
+  // give it the theme's first (Text.gtk.js, TextInput.gtk.js).
   insertColorAttributes(
       list,
       attributes.foregroundColor

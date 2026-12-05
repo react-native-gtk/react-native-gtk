@@ -11,7 +11,8 @@ import {
 } from 'react-native';
 
 // The color scheme, as useColorScheme reports it, with a GTK switch and text
-// input that follow it. Buttons 100 by 40 at y 24 set the app's scheme:
+// input that follow it, and text and a text input without a color, which are
+// in the theme's. Buttons 100 by 40 at y 24 set the app's scheme:
 // Light at x 24, Dark at x 132, System at x 240.
 export default function Appearance() {
   const colorScheme = useColorScheme();
@@ -35,6 +36,10 @@ export default function Appearance() {
         <Switch value={true} />
         <TextInput placeholder="Follows the scheme" style={styles.input} />
       </View>
+      <View style={styles.row}>
+        <Text style={styles.plainText}>In the theme's color</Text>
+        <TextInput defaultValue="Also the theme's" style={styles.plainInput} />
+      </View>
     </View>
   );
 }
@@ -53,6 +58,8 @@ const styles = StyleSheet.create({
   row: {flexDirection: 'row', alignItems: 'center', gap: 8},
   text: {fontSize: 15, color: '#3d3846'},
   darkText: {color: '#ffffff'},
+  plainText: {fontSize: 15},
+  plainInput: {width: 240, height: 40, paddingHorizontal: 12, fontSize: 15},
   button: {
     width: 100,
     height: 40,

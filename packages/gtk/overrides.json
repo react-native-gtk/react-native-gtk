@@ -42,6 +42,18 @@
         {
           "find": "      props.multiline === true\n        ? RCTMultilineTextInputView\n        : RCTSinglelineTextInputView;\n",
           "replace": "      props.multiline === true\n        ? RCTMultilineTextInputView\n        : props.gtkEntryComponentName != null\n          ? require('./GtkEntryNativeComponents').default(props.gtkEntryComponentName)\n          : RCTSinglelineTextInputView;\n"
+        },
+        {
+          "find": "import flattenStyle from '../../StyleSheet/flattenStyle';\n",
+          "replace": "import flattenStyle from '../../StyleSheet/flattenStyle';\nimport {PlatformColor} from '../../StyleSheet/PlatformColorValueTypes';\n"
+        },
+        {
+          "find": "      _style = [_style, overrides];\n    }\n  }\n",
+          "replace": "      _style = [_style, overrides];\n    }\n  }\n  // Without a color, its text is in the theme's, as in GTK's own editors.\n  if (flattenedStyle?.color == null) {\n    _style = [themeTextColor, _style];\n  }\n"
+        },
+        {
+          "find": "const styles = StyleSheet.create({\n",
+          "replace": "// The theme's text color, which follows the color scheme (PlatformColor).\nconst themeTextColor = {color: PlatformColor('window-fg-color')};\n\nconst styles = StyleSheet.create({\n"
         }
       ]
     },
@@ -53,6 +65,24 @@
           "find": "    if (Platform.OS === 'ios') {\n      // This isn't necessarily a single line text input",
           "replace": "    if (Platform.OS === 'ios' || Platform.OS === 'gtk') {\n      // This isn't necessarily a single line text input",
           "count": 2
+        }
+      ]
+    },
+    {
+      "file": "Libraries/Text/Text.gtk.js",
+      "baseFile": "Libraries/Text/Text.js",
+      "replacements": [
+        {
+          "find": "import flattenStyle from '../StyleSheet/flattenStyle';\n",
+          "replace": "import flattenStyle from '../StyleSheet/flattenStyle';\nimport {PlatformColor} from '../StyleSheet/PlatformColorValueTypes';\n"
+        },
+        {
+          "find": "  let nativeText = null;\n",
+          "replace": "  let nativeText = null;\n\n  // Without a color, text is in the theme's, as a GtkLabel's is, rather than\n  // the black React Native's C++ gives it; nested Text takes it from this one.\n  if (processedStyle?.color == null) {\n    processedProps.style = [themeTextColor, processedProps.style];\n  }\n"
+        },
+        {
+          "find": "const styles = StyleSheet.create({\n",
+          "replace": "// The theme's text color, which follows the color scheme (PlatformColor).\nconst themeTextColor = {color: PlatformColor('window-fg-color')};\n\nconst styles = StyleSheet.create({\n"
         }
       ]
     },
