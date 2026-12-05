@@ -333,6 +333,7 @@ async function runHostOn(
       output: SCREEN,
       settings: {
         textScale: scenario.textScale,
+        fontName: scenario.fontName,
         colorScheme: scenario.colorScheme,
         highContrast: scenario.highContrast,
         animations: scenario.animations,

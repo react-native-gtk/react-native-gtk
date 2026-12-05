@@ -1,6 +1,6 @@
 #pragma once
 
-#include "app/WindowState.h"
+#include "app/DesktopSettings.h"
 
 #include <gio/gio.h>
 
@@ -8,13 +8,13 @@
 
 namespace rngtk {
 
-// Keeps the window state's screenReaderEnabled current, as AT-SPI's status
+// Keeps the desktop settings' screenReaderEnabled current, as AT-SPI's status
 // on the session bus reports it (org.a11y.Status), which the desktop sets
 // while a screen reader such as Orca runs. Without a session bus, no screen
 // reader runs. Main thread only.
 class ScreenReaderStatus {
  public:
-  explicit ScreenReaderStatus(std::shared_ptr<WindowState> windowState);
+  explicit ScreenReaderStatus(std::shared_ptr<DesktopSettings> desktopSettings);
   ~ScreenReaderStatus();
 
   ScreenReaderStatus(const ScreenReaderStatus&) = delete;
@@ -30,7 +30,7 @@ class ScreenReaderStatus {
       gpointer self);
   void update();
 
-  std::shared_ptr<WindowState> windowState_;
+  std::shared_ptr<DesktopSettings> desktopSettings_;
   GCancellable* cancellable_;
   GDBusProxy* proxy_{nullptr};
 };

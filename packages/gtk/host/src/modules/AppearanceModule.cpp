@@ -9,14 +9,14 @@ namespace rngtk {
 
 namespace {
 
-std::string colorSchemeName(WindowState::ColorScheme colorScheme) {
-  return colorScheme == WindowState::ColorScheme::Dark ? "dark" : "light";
+std::string colorSchemeName(DesktopSettings::ColorScheme colorScheme) {
+  return colorScheme == DesktopSettings::ColorScheme::Dark ? "dark" : "light";
 }
 
 } // namespace
 
 std::string AppearanceModule::getColorScheme(facebook::jsi::Runtime& /*rt*/) {
-  const auto colorScheme = windowState_->colorScheme();
+  const auto colorScheme = desktopSettings_->colorScheme();
   {
     std::scoped_lock lock(mutex_);
     lastColorScheme_ = colorScheme;
@@ -36,7 +36,7 @@ void AppearanceModule::setColorScheme(
       ? GTK_INTERFACE_COLOR_SCHEME_DEFAULT
       : colorScheme == "dark" ? GTK_INTERFACE_COLOR_SCHEME_DARK
                               : GTK_INTERFACE_COLOR_SCHEME_LIGHT;
-  // The window state hears of the change to GTK's setting, and reports it.
+  // The desktop settings hear of the change to GTK's setting, and report it.
   runOnMainThread([setAppColorScheme = setAppColorScheme_, scheme] {
     setAppColorScheme(scheme);
   });
@@ -60,8 +60,8 @@ void AppearanceModule::removeListeners(
     facebook::jsi::Runtime& /*rt*/,
     double /*count*/) {}
 
-void AppearanceModule::windowStateChanged(const WindowState& state) {
-  const auto colorScheme = state.colorScheme();
+void AppearanceModule::desktopSettingsChanged(const DesktopSettings& settings) {
+  const auto colorScheme = settings.colorScheme();
   {
     std::scoped_lock lock(mutex_);
     if (colorScheme == lastColorScheme_) {

@@ -66,6 +66,9 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
       const facebook::react::LayoutContext& layoutContext);
   void stopSurface(facebook::react::SurfaceId surfaceId);
   bool isSurfaceRunning(facebook::react::SurfaceId surfaceId) const;
+  // Lays the surface's text out again once the fonts change: commits its
+  // shadow tree as it is, which TextFontsCommitHook marks the text in.
+  void remeasureSurface(facebook::react::SurfaceId surfaceId);
 
   // What calls the React instance's JavaScript, as its native modules' does,
   // or null before load has started it.

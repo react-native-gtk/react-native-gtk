@@ -1,5 +1,6 @@
 #include "CorePackage.h"
 
+#include "app/DesktopSettings.h"
 #include "app/WindowState.h"
 #include "blob/BlobModule.h"
 #include "blob/BlobStore.h"
@@ -78,6 +79,12 @@ std::shared_ptr<const WindowState> windowState(const ReactContext& context) {
       context, WindowState::kContextContainerKey);
 }
 
+std::shared_ptr<const DesktopSettings> desktopSettings(
+    const ReactContext& context) {
+  return fromContext<std::shared_ptr<const DesktopSettings>>(
+      context, DesktopSettings::kContextContainerKey);
+}
+
 std::shared_ptr<BlobStore> blobStore(const ReactContext& context) {
   return fromContext<std::shared_ptr<BlobStore>>(
       context, BlobStore::kContextContainerKey);
@@ -92,6 +99,18 @@ std::shared_ptr<TurboModule> createWindowStateModule(
   auto module = std::make_shared<Module>(
       context.jsInvoker(), state, std::forward<Args>(args)...);
   state->addObserver(module);
+  return module;
+}
+
+// A module that reports the desktop's settings, which hears of their changes.
+template <typename Module, typename... Args>
+std::shared_ptr<TurboModule> createDesktopSettingsModule(
+    const ReactContext& context,
+    Args&&... args) {
+  auto settings = desktopSettings(context);
+  auto module = std::make_shared<Module>(
+      context.jsInvoker(), settings, std::forward<Args>(args)...);
+  settings->addObserver(module);
   return module;
 }
 
@@ -112,7 +131,14 @@ const std::unordered_map<std::string_view, CreateModule>& coreModules() {
        }},
       {DeviceInfoModule::kModuleName,
        [](const ReactContext& context) {
-         return createWindowStateModule<DeviceInfoModule>(context);
+         // The main window's size and scale, with the desktop's font scale.
+         auto settings = desktopSettings(context);
+         auto state = windowState(context);
+         auto module = std::make_shared<DeviceInfoModule>(
+             context.jsInvoker(), state, settings);
+         state->addObserver(module);
+         settings->addObserver(module);
+         return std::shared_ptr<TurboModule>(module);
        }},
       {AppStateModule::kModuleName,
        [](const ReactContext& context) {
@@ -120,7 +146,7 @@ const std::unordered_map<std::string_view, CreateModule>& coreModules() {
        }},
       {AppearanceModule::kModuleName,
        [](const ReactContext& context) {
-         return createWindowStateModule<AppearanceModule>(
+         return createDesktopSettingsModule<AppearanceModule>(
              context,
              fromContext<std::function<void(GtkInterfaceColorScheme)>>(
                  context, AppearanceModule::kSetColorSchemeKey));
@@ -135,7 +161,7 @@ const std::unordered_map<std::string_view, CreateModule>& coreModules() {
        }},
       {AccessibilityManagerModule::kModuleName,
        [](const ReactContext& context) {
-         return createWindowStateModule<AccessibilityManagerModule>(
+         return createDesktopSettingsModule<AccessibilityManagerModule>(
              context,
              fromContext<std::weak_ptr<GtkMountingManager>>(
                  context, GtkMountingManager::kContextContainerKey));
@@ -271,6 +297,9 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
       std::make_shared<const TextLayoutManager>(contextContainer);
   auto windowState = contextContainer->at<std::shared_ptr<const WindowState>>(
       WindowState::kContextContainerKey);
+  auto desktopSettings =
+      contextContainer->at<std::shared_ptr<const DesktopSettings>>(
+          DesktopSettings::kContextContainerKey);
   registry.add<ActivityIndicatorViewComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ActivityIndicatorComponentView>(view);
   });
@@ -300,18 +329,23 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
         return componentView;
       });
   registry.add<ParagraphComponentDescriptor>(
-      [](RngtkView* view) {
-        return std::make_shared<ParagraphComponentView>(view);
+      [desktopSettings](RngtkView* view) {
+        auto componentView =
+            std::make_shared<ParagraphComponentView>(view, desktopSettings);
+        // It lays its text out with the desktop's fonts.
+        desktopSettings->addObserver(componentView);
+        return componentView;
       },
       RNGTK_TYPE_PARAGRAPH_VIEW);
   registry.add<RawTextComponentDescriptor>();
-  registry.add<ScrollViewComponentDescriptor>([windowState](RngtkView* view) {
-    auto componentView =
-        std::make_shared<ScrollViewComponentView>(view, windowState);
-    // It keeps the room its scrollbars take as the desktop's.
-    windowState->addObserver(componentView);
-    return componentView;
-  });
+  registry.add<ScrollViewComponentDescriptor>(
+      [desktopSettings](RngtkView* view) {
+        auto componentView =
+            std::make_shared<ScrollViewComponentView>(view, desktopSettings);
+        // It keeps the room its scrollbars take as the desktop's.
+        desktopSettings->addObserver(componentView);
+        return componentView;
+      });
   registry.add<ListBoxComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ListBoxComponentView>(view);
   });
@@ -336,9 +370,12 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
   });
   registry.add<TextComponentDescriptor>();
   registry.add<TextInputComponentDescriptor>(
-      [textLayoutManager, windowState](RngtkView* view) {
-        return std::make_shared<TextInputComponentView>(
-            view, textLayoutManager, windowState);
+      [textLayoutManager, windowState, desktopSettings](RngtkView* view) {
+        auto componentView = std::make_shared<TextInputComponentView>(
+            view, textLayoutManager, windowState, desktopSettings);
+        // It styles its text with the desktop's fonts.
+        desktopSettings->addObserver(componentView);
+        return componentView;
       });
   addEntry<EntryComponentName>(registry, {.create = gtk_entry_new});
   addEntry<SearchEntryComponentName>(

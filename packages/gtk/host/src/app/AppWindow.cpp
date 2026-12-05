@@ -1,7 +1,5 @@
 #include "app/AppWindow.h"
 
-#include "app/ReducedMotion.h"
-
 namespace rngtk {
 
 AppWindow::AppWindow(
@@ -29,41 +27,11 @@ AppWindow::AppWindow(
   for (const char* signal : {"notify::maximized", "notify::fullscreened"}) {
     g_signal_connect(window_, signal, G_CALLBACK(onPlacementChanged), this);
   }
-  g_signal_connect(
-      gtk_settings_get_default(),
-      "notify::gtk-xft-dpi",
-      G_CALLBACK(onMetricsSourceChanged),
-      this);
-  g_signal_connect(
-      gtk_settings_get_default(),
-      "notify::gtk-interface-color-scheme",
-      G_CALLBACK(onColorSchemeChanged),
-      this);
-  for (const char* signal :
-       {"notify::gtk-enable-animations",
-        "notify::gtk-interface-reduced-motion",
-        "notify::gtk-interface-contrast"}) {
-    g_signal_connect(
-        gtk_settings_get_default(),
-        signal,
-        G_CALLBACK(onAccessibilityChanged),
-        this);
-  }
-  g_signal_connect(
-      gtk_settings_get_default(),
-      "notify::gtk-overlay-scrolling",
-      G_CALLBACK(onOverlayScrollingChanged),
-      this);
-  // Before JavaScript reads Dimensions, Appearance and AccessibilityInfo, as
-  // the bundle loads, and lays out its first ScrollViews.
+  // Before JavaScript reads Dimensions, as the bundle loads.
   windowState_->setMetrics(metrics());
-  updateColorScheme();
-  updateAccessibility();
-  updateScrollbars();
 }
 
 AppWindow::~AppWindow() {
-  g_signal_handlers_disconnect_by_data(gtk_settings_get_default(), this);
   g_signal_handlers_disconnect_by_data(window_, this);
   if (GdkSurface* surface = gtk_native_get_surface(GTK_NATIVE(window_))) {
     g_signal_handlers_disconnect_by_data(surface, this);
@@ -109,10 +77,6 @@ WindowState::Metrics AppWindow::metrics() const {
   if (monitor != nullptr) {
     gdk_monitor_get_geometry(monitor, &screen);
   }
-  // GTK scales text through its font resolution: 96 dots per inch, in 1024ths,
-  // is no scaling. -1 is the default.
-  int dpi = -1;
-  g_object_get(gtk_settings_get_default(), "gtk-xft-dpi", &dpi, nullptr);
   const int width =
       surfaceView_ != nullptr ? gtk_widget_get_width(surfaceView_) : 0;
   const int height =
@@ -129,8 +93,7 @@ WindowState::Metrics AppWindow::metrics() const {
       // fractional scale; the widget's scale factor rounds it up.
       .scale = static_cast<float>(
           surface != nullptr ? gdk_surface_get_scale(surface)
-                             : gtk_widget_get_scale_factor(window)),
-      .fontScale = dpi > 0 ? static_cast<float>(dpi) / (96 * 1024) : 1};
+                             : gtk_widget_get_scale_factor(window))};
 }
 
 // Active with the focus, inactive without it, and background while the
@@ -148,68 +111,6 @@ void AppWindow::updateActivity() {
     windowState_->setActivity(
         gtk_window_is_active(window_) ? Activity::Active : Activity::Inactive);
   }
-}
-
-// The desktop's preference, or the app's choice (Appearance.setColorScheme).
-void AppWindow::updateColorScheme() {
-  GtkInterfaceColorScheme colorScheme = GTK_INTERFACE_COLOR_SCHEME_DEFAULT;
-  g_object_get(
-      gtk_settings_get_default(),
-      "gtk-interface-color-scheme",
-      &colorScheme,
-      nullptr);
-  windowState_->setColorScheme(
-      colorScheme == GTK_INTERFACE_COLOR_SCHEME_DARK
-          ? WindowState::ColorScheme::Dark
-          : WindowState::ColorScheme::Light);
-}
-
-void AppWindow::updateAccessibility() {
-  GtkInterfaceContrast contrast = GTK_INTERFACE_CONTRAST_NO_PREFERENCE;
-  g_object_get(
-      gtk_settings_get_default(), "gtk-interface-contrast", &contrast, nullptr);
-  auto accessibility = windowState_->accessibility();
-  accessibility.reduceMotion = prefersReducedMotion(gtk_settings_get_default());
-  accessibility.highContrast = contrast == GTK_INTERFACE_CONTRAST_MORE;
-  windowState_->setAccessibility(accessibility);
-}
-
-// As a new scrolled window measures them, unless they overlay its child: at
-// their minimum size, which it gives them.
-void AppWindow::updateScrollbars() {
-  gboolean overlayScrolling = TRUE;
-  g_object_get(
-      gtk_settings_get_default(),
-      "gtk-overlay-scrolling",
-      &overlayScrolling,
-      nullptr);
-  if (overlayScrolling != FALSE) {
-    windowState_->setScrollbars({});
-    return;
-  }
-  g_autoptr(GtkWidget) scrolledWindow =
-      GTK_WIDGET(g_object_ref_sink(gtk_scrolled_window_new()));
-  int width = 0;
-  int height = 0;
-  gtk_widget_measure(
-      gtk_scrolled_window_get_vscrollbar(GTK_SCROLLED_WINDOW(scrolledWindow)),
-      GTK_ORIENTATION_HORIZONTAL,
-      -1,
-      &width,
-      nullptr,
-      nullptr,
-      nullptr);
-  gtk_widget_measure(
-      gtk_scrolled_window_get_hscrollbar(GTK_SCROLLED_WINDOW(scrolledWindow)),
-      GTK_ORIENTATION_VERTICAL,
-      -1,
-      &height,
-      nullptr,
-      nullptr,
-      nullptr);
-  windowState_->setScrollbars(
-      {.width = static_cast<facebook::react::Float>(width),
-       .height = static_cast<facebook::react::Float>(height)});
 }
 
 void AppWindow::onRealize(GtkWidget* window, gpointer appWindow) {
@@ -235,27 +136,6 @@ void AppWindow::onMonitorEntered(
     GdkMonitor* /*monitor*/,
     gpointer appWindow) {
   static_cast<AppWindow*>(appWindow)->updateMetrics();
-}
-
-void AppWindow::onColorSchemeChanged(
-    GObject* /*settings*/,
-    GParamSpec* /*property*/,
-    gpointer appWindow) {
-  static_cast<AppWindow*>(appWindow)->updateColorScheme();
-}
-
-void AppWindow::onAccessibilityChanged(
-    GObject* /*settings*/,
-    GParamSpec* /*property*/,
-    gpointer appWindow) {
-  static_cast<AppWindow*>(appWindow)->updateAccessibility();
-}
-
-void AppWindow::onOverlayScrollingChanged(
-    GObject* /*settings*/,
-    GParamSpec* /*property*/,
-    gpointer appWindow) {
-  static_cast<AppWindow*>(appWindow)->updateScrollbars();
 }
 
 void AppWindow::onPlacementChanged(

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "app/WindowState.h"
+#include "app/DesktopSettings.h"
 #include "mounting/GtkMountingManager.h"
 
 #include <FBReactNativeSpec/FBReactNativeSpecJSI.h>
@@ -20,16 +20,16 @@ namespace rngtk {
 class AccessibilityManagerModule
     : public facebook::react::NativeAccessibilityManagerCxxSpec<
           AccessibilityManagerModule>,
-      public WindowState::Observer {
+      public DesktopSettings::Observer {
  public:
   AccessibilityManagerModule(
       std::shared_ptr<facebook::react::CallInvoker> jsInvoker,
-      std::shared_ptr<const WindowState> windowState,
+      std::shared_ptr<const DesktopSettings> desktopSettings,
       std::weak_ptr<GtkMountingManager> mountingManager)
       : NativeAccessibilityManagerCxxSpec(std::move(jsInvoker)),
-        windowState_(std::move(windowState)),
+        desktopSettings_(std::move(desktopSettings)),
         mountingManager_(std::move(mountingManager)),
-        lastAccessibility_(windowState_->accessibility()) {}
+        lastAccessibility_(desktopSettings_->accessibility()) {}
 
   void getCurrentBoldTextState(
       facebook::jsi::Runtime& rt,
@@ -82,20 +82,20 @@ class AccessibilityManagerModule
       const std::string& announcement,
       facebook::jsi::Object options);
 
-  void windowStateChanged(const WindowState& state) override;
+  void desktopSettingsChanged(const DesktopSettings& settings) override;
 
  private:
-  WindowState::Accessibility read();
+  DesktopSettings::Accessibility read();
   static void announce(
       const std::string& announcement,
       GtkAccessibleAnnouncementPriority priority);
 
-  std::shared_ptr<const WindowState> windowState_;
+  std::shared_ptr<const DesktopSettings> desktopSettings_;
   std::weak_ptr<GtkMountingManager> mountingManager_;
   // What JavaScript heard of last: read on its thread, changed on the main
   // thread.
   std::mutex mutex_;
-  WindowState::Accessibility lastAccessibility_;
+  DesktopSettings::Accessibility lastAccessibility_;
 };
 
 } // namespace rngtk

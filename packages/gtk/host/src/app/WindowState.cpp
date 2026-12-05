@@ -17,21 +17,6 @@ WindowState::Placement WindowState::placement() const {
   return placement_;
 }
 
-WindowState::ColorScheme WindowState::colorScheme() const {
-  std::scoped_lock lock(mutex_);
-  return colorScheme_;
-}
-
-WindowState::Accessibility WindowState::accessibility() const {
-  std::scoped_lock lock(mutex_);
-  return accessibility_;
-}
-
-facebook::react::Size WindowState::scrollbars() const {
-  std::scoped_lock lock(mutex_);
-  return scrollbars_;
-}
-
 void WindowState::setMetrics(const Metrics& metrics) {
   {
     std::scoped_lock lock(mutex_);
@@ -61,39 +46,6 @@ void WindowState::setPlacement(Placement placement) {
       return;
     }
     placement_ = placement;
-  }
-  notify();
-}
-
-void WindowState::setColorScheme(ColorScheme colorScheme) {
-  {
-    std::scoped_lock lock(mutex_);
-    if (colorScheme_ == colorScheme) {
-      return;
-    }
-    colorScheme_ = colorScheme;
-  }
-  notify();
-}
-
-void WindowState::setAccessibility(const Accessibility& accessibility) {
-  {
-    std::scoped_lock lock(mutex_);
-    if (accessibility_ == accessibility) {
-      return;
-    }
-    accessibility_ = accessibility;
-  }
-  notify();
-}
-
-void WindowState::setScrollbars(facebook::react::Size scrollbars) {
-  {
-    std::scoped_lock lock(mutex_);
-    if (scrollbars_ == scrollbars) {
-      return;
-    }
-    scrollbars_ = scrollbars;
   }
   notify();
 }

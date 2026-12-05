@@ -34,7 +34,7 @@ development scenarios then run one at a time, with nothing else running. The win
 screen, 800 by 600, without its title bar; in a windowed scenario (`windowed`), it takes its own
 size, with its title bar, and its steps can resize it (`resize(width, height)`), as dragging its
 edge does, down to its minimum size. A scenario can set the desktop's text scaling
-(`textScale`), color scheme (`colorScheme`), animations (`animations`), reduced motion
+(`textScale`), interface font (`fontName`, a Pango font name such as `'Adwaita Mono 11'`), color scheme (`colorScheme`), animations (`animations`), reduced motion
 (`reducedMotion`) and overlay scrollbars (`overlayScrolling: false` for scrollbars beside the
 content), which GTK and libadwaita read from the desktop's Settings portal, as on GNOME, over
 GNOME's defaults, with animations off unless set, as they draw differently each run, and the

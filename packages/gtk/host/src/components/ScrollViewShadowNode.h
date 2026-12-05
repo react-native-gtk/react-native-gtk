@@ -22,7 +22,7 @@ struct ScrollViewState {
   // What its content takes, from its children's frames.
   facebook::react::Rect contentBoundingRect;
   // The room the desktop's scrollbars take beside the content, as
-  // WindowState has it, which the component view keeps it in step with.
+  // DesktopSettings has it, which the component view keeps it in step with.
   facebook::react::Size scrollbars;
 };
 

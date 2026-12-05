@@ -18,7 +18,7 @@ The host's C++ is grouped by feature, as Android's `ReactAndroid` and iOS's `Rea
 | Path | Contents |
 | --- | --- |
 | `include/rngtk` | The public API, which native packages build on |
-| `src/app` | The application: its lifecycle (`Host.cpp`), its packages, the command line, the window and what it reports to React Native |
+| `src/app` | The application: its lifecycle (`Application.cpp`), its packages, the command line, what it shares with React Native (`HostContext.cpp`), the desktop's settings and the window, and what they report to React Native |
 | `src/runtime` | Runs React Native: the React host, its instances and surfaces, their native modules (`TurboModuleManager`), the JavaScript thread, the main thread and its loop, and timers |
 | `src/CorePackage.cpp` | React Native's core components and the host's native modules, as a package |
 | `src/mounting` | The mounting manager and its view registry, the view widget (`ViewWidget.cpp`) with its drawing, its hit testing and its surface's settling, and the component view factory, which keeps the components packages register |
@@ -57,7 +57,7 @@ modules and application hooks, and `runHost`, which runs an `App`: its name, tit
 application ID, from `app.json`, its packages, and its bundle. The built-in components use the
 same API as packages. Everything in `src` is private.
 
-The app is a `GtkApplication`, run as GTK's apps are: GApplication parses the whole command
+The app is a `GtkApplication`, which `Application` runs as GTK's apps are: GApplication parses the whole command
 line, with its own options, such as D-Bus activation's, and the host's (`Options.cpp`), which
 development builds alone have, and reads them before it registers the application
 (`handle-local-options`), so a second launch only activates the running app. The primary
@@ -183,7 +183,17 @@ React Native's core components are a package of their own (`CorePackage.cpp`), w
 links first, as Android's apps list `MainReactPackage`:
 
 - **Text** is measured and drawn with the same Pango layout
-  (`TextLayoutManager::createLayout`), so measurement and drawing cannot disagree. Its view is a
+  (`TextLayoutManager::createLayout`), so measurement and drawing cannot disagree. Text that sets
+  no `fontFamily` is in the desktop's interface font, the family of GTK's `gtk-font-name`, and
+  renders as GTK renders its widgets' text, from the Pango context GTK makes for the window.
+  `DesktopSettings` follows them as the desktop changes them, and as fonts are installed or
+  removed, which GTK reloads. Each change has another revision, which the text caches' keys
+  take, so what was measured with the old fonts ages out. Android and iOS never change fonts
+  while an app runs, so nothing React Native lays out with says they changed, and Yoga keeps
+  what each node measured: from a change on, each commit marks the nodes laid out with other
+  fonts dirty, in clones (`TextFontsCommitHook`), as upstream does nodes laid out with another
+  font scale, until React has replaced its own; each surface commits its tree as it is to start
+  (`ReactHost::remeasureSurface`), and text views lay their text out again. Its view is a
   widget of its own type (`RngtkParagraphView`), which is what GTK's accessible text interfaces and
   key bindings ask of a widget, and whose CSS node is a `label`, which themes style selections in.
   With `selectable` (or `userSelect`), its text selects as a selectable `GtkLabel`'s does: by
@@ -210,11 +220,11 @@ links first, as Android's apps list `MainReactPackage`:
   leaves out as iOS takes the direction from the content's size, is sent on gtk, as the scrolled
   window shows the scrollbar of the way it scrolls.
   With the desktop's overlay scrollbars off, GTK's scrollbar takes room beside the content,
-  which React Native's layout must leave it. The window measures that room, as it reads GTK's
-  other settings, into its `WindowState`. The host's own `ScrollViewShadowNode` replaces React
+  which React Native's layout must leave it. The host measures that room, as it reads GTK's
+  other settings, into `DesktopSettings`. The host's own `ScrollViewShadowNode` replaces React
   Native's to add it to the border on the scrollbar's side, where CSS puts a scrollbar's gutter,
-  from its state, which starts from the window state's, and which the component view updates as
-  the setting changes.
+  from its state, which starts from the desktop settings', and which the component view updates
+  as the setting changes.
   An inverted list flips its ScrollView, then each row back, as on every platform. GTK would
   take its input the wrong way round in a flipped widget, so the flip goes on the content, in a
   `GtkFixed` in the viewport (`showsTransformItself`): to GTK, it is a plain list, with its
@@ -285,10 +295,14 @@ its layout at the window's size, which it follows while it runs. A new size comm
 surface settles, once GTK has allocated the window, then the views take the frames of that size
 in the same frame: see [layout](/architecture/native-extensions/#layout). A surface starts once the window shows, so
 the size it opens at reaches it before React's first commit. Layout uses the window surface's fractional scale, and runs again when it changes.
-`WindowState` holds what `Dimensions`, `PixelRatio` and `AppState` report: the window's and
-the screen's sizes, the scale, the font scale from GTK's text scaling, and the window's focus
-and visibility. `Appearance` reports and sets GTK's color scheme, so GTK's widgets follow the
-app's. The window opens at the size the app gives (`App::windowSize`), and its minimum size is
+A window's `WindowState` holds what is its own: its size and the screen's, its scale, its focus
+and visibility, and whether it is maximized or full screen. `DesktopSettings` holds what GTK's
+settings give the whole app: the color scheme, the accessibility settings, the room scrollbars
+take, the font scale from GTK's text scaling, and the fonts. `GtkSettingsWatch` keeps it
+current. `Dimensions` and `PixelRatio` report the main window's state, with the desktop's font
+scale, as iOS reports its main scene's, and a surface lays out with its window's scale and the
+desktop's font scale. `AppState` reports the main window's activity. `Appearance` reports and
+sets GTK's color scheme, so GTK's widgets follow the app's. The window opens at the size the app gives (`App::windowSize`), and its minimum size is
 the app's too (`minimumWindowSize`), as libadwaita's apps set theirs: the surface's root view
 measures as nothing, as React Native's layout has no minimum size. A package can create the
 window itself (`createWindow`), as the Adwaita package makes it an `AdwApplicationWindow`.

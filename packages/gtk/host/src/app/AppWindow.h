@@ -15,9 +15,8 @@ namespace rngtk {
 
 // The app's window, which shows its surface. Keeps the window state current
 // as the window resizes, moves between monitors, changes scale, gains or
-// loses the focus, is hidden, maximized or made full screen, and as the
-// desktop's text scaling, color scheme, animations or contrast change. Use on
-// the main thread.
+// loses the focus, is hidden, maximized or made full screen. Use on the main
+// thread.
 class AppWindow {
  public:
   // Creates the window, with `content` as its content
@@ -59,9 +58,6 @@ class AppWindow {
  private:
   WindowState::Metrics metrics() const;
   void updateActivity();
-  void updateColorScheme();
-  void updateAccessibility();
-  void updateScrollbars();
 
   static void onRealize(GtkWidget* window, gpointer appWindow);
   static void onMetricsSourceChanged(
@@ -76,18 +72,6 @@ class AppWindow {
   onPlacementChanged(GObject* window, GParamSpec* property, gpointer appWindow);
   static void onActivitySourceChanged(
       GObject* source,
-      GParamSpec* property,
-      gpointer appWindow);
-  static void onColorSchemeChanged(
-      GObject* settings,
-      GParamSpec* property,
-      gpointer appWindow);
-  static void onAccessibilityChanged(
-      GObject* settings,
-      GParamSpec* property,
-      gpointer appWindow);
-  static void onOverlayScrollingChanged(
-      GObject* settings,
       GParamSpec* property,
       gpointer appWindow);
 

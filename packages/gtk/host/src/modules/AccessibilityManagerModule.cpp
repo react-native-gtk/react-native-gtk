@@ -18,7 +18,7 @@ void resolve(
 
 } // namespace
 
-WindowState::Accessibility AccessibilityManagerModule::read() {
+DesktopSettings::Accessibility AccessibilityManagerModule::read() {
   std::scoped_lock lock(mutex_);
   return lastAccessibility_;
 }
@@ -128,9 +128,10 @@ void AccessibilityManagerModule::announce(
   });
 }
 
-void AccessibilityManagerModule::windowStateChanged(const WindowState& state) {
-  const auto accessibility = state.accessibility();
-  WindowState::Accessibility previous;
+void AccessibilityManagerModule::desktopSettingsChanged(
+    const DesktopSettings& settings) {
+  const auto accessibility = settings.accessibility();
+  DesktopSettings::Accessibility previous;
   {
     std::scoped_lock lock(mutex_);
     if (accessibility == lastAccessibility_) {
@@ -141,7 +142,7 @@ void AccessibilityManagerModule::windowStateChanged(const WindowState& state) {
   }
   const auto send = [this, &previous, &accessibility](
                         const char* eventName,
-                        bool WindowState::Accessibility::* setting) {
+                        bool DesktopSettings::Accessibility::* setting) {
     if (previous.*setting == accessibility.*setting) {
       return;
     }
@@ -153,9 +154,13 @@ void AccessibilityManagerModule::windowStateChanged(const WindowState& state) {
           args.emplace_back(value);
         });
   };
-  send("reduceMotionChanged", &WindowState::Accessibility::reduceMotion);
-  send("darkerSystemColorsChanged", &WindowState::Accessibility::highContrast);
-  send("screenReaderChanged", &WindowState::Accessibility::screenReaderEnabled);
+  send("reduceMotionChanged", &DesktopSettings::Accessibility::reduceMotion);
+  send(
+      "darkerSystemColorsChanged",
+      &DesktopSettings::Accessibility::highContrast);
+  send(
+      "screenReaderChanged",
+      &DesktopSettings::Accessibility::screenReaderEnabled);
 }
 
 } // namespace rngtk

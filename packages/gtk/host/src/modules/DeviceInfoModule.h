@@ -1,5 +1,6 @@
 #pragma once
 
+#include "app/DesktopSettings.h"
 #include "app/WindowState.h"
 
 #include <FBReactNativeSpec/FBReactNativeSpecJSI.h>
@@ -52,28 +53,45 @@ struct Bridging<DeviceInfoConstants>
 
 namespace rngtk {
 
-// React Native's DeviceInfo module, which reports the window's and the
-// screen's sizes, scale and font scale, for Dimensions and PixelRatio, and
-// sends didUpdateDimensions when they change, as iOS and Android do.
+// React Native's DeviceInfo module, which reports the main window's and the
+// screen's sizes and scale, and the desktop's font scale, for Dimensions and
+// PixelRatio, and sends didUpdateDimensions when they change, as iOS and
+// Android do.
 class DeviceInfoModule
     : public facebook::react::NativeDeviceInfoCxxSpec<DeviceInfoModule>,
-      public WindowState::Observer {
+      public WindowState::Observer,
+      public DesktopSettings::Observer {
  public:
   DeviceInfoModule(
       std::shared_ptr<facebook::react::CallInvoker> jsInvoker,
-      std::shared_ptr<const WindowState> windowState)
+      std::shared_ptr<const WindowState> windowState,
+      std::shared_ptr<const DesktopSettings> desktopSettings)
       : NativeDeviceInfoCxxSpec(std::move(jsInvoker)),
-        windowState_(std::move(windowState)) {}
+        windowState_(std::move(windowState)),
+        desktopSettings_(std::move(desktopSettings)) {}
 
   facebook::react::DeviceInfoConstants getConstants(facebook::jsi::Runtime& rt);
 
   void windowStateChanged(const WindowState& state) override;
+  void desktopSettingsChanged(const DesktopSettings& settings) override;
+
+  // What Dimensions reports.
+  struct Metrics {
+    WindowState::Metrics window;
+    float fontScale{1};
+
+    bool operator==(const Metrics& other) const = default;
+  };
 
  private:
+  Metrics metrics() const;
+  void update();
+
   std::shared_ptr<const WindowState> windowState_;
+  std::shared_ptr<const DesktopSettings> desktopSettings_;
   // What JavaScript has: read on its thread, changed on the main thread.
   std::mutex mutex_;
-  WindowState::Metrics lastMetrics_;
+  Metrics lastMetrics_;
 };
 
 } // namespace rngtk

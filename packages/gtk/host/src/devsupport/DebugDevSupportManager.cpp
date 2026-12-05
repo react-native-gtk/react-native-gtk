@@ -46,7 +46,8 @@ class DebugDevSupportManager final
                 kLogBoxSurfaceId,
                 "LogBox",
                 params.mountingManager,
-                std::move(params.windowState))),
+                std::move(params.windowState),
+                std::move(params.desktopSettings))),
         devUI_(DevUI::create(window_, devServerAddress().value_or("Metro"))),
         // Before the window shows, which the driver's compositor then knows
         // will say when it is ready.

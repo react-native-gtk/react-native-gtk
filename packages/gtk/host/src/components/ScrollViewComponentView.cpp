@@ -51,11 +51,11 @@ HighResDuration scrollEventThrottle(const ScrollViewProps& props) {
 
 ScrollViewComponentView::ScrollViewComponentView(
     RngtkView* view,
-    std::shared_ptr<const WindowState> windowState)
+    std::shared_ptr<const DesktopSettings> desktopSettings)
     : ComponentView(view),
       scrolledWindow_(GTK_SCROLLED_WINDOW(gtk_scrolled_window_new())),
       viewport_(GTK_VIEWPORT(gtk_viewport_new(nullptr, nullptr))),
-      windowState_(std::move(windowState)) {
+      desktopSettings_(std::move(desktopSettings)) {
   gtk_scrolled_window_set_child(scrolledWindow_, GTK_WIDGET(viewport_));
   // At the content's size, its natural size: it asks for no minimum, so a
   // scrolled window that does not scroll does not grow to it.
@@ -136,12 +136,13 @@ void ScrollViewComponentView::updateState(
   updateScrollbars();
 }
 
-void ScrollViewComponentView::windowStateChanged(const WindowState& /*state*/) {
+void ScrollViewComponentView::desktopSettingsChanged(
+    const DesktopSettings& /*settings*/) {
   updateScrollbars();
 }
 
 void ScrollViewComponentView::updateScrollbars() {
-  const auto scrollbars = windowState_->scrollbars();
+  const auto scrollbars = desktopSettings_->scrollbars();
   if (!state_ || state_->getData().scrollbars == scrollbars) {
     return;
   }

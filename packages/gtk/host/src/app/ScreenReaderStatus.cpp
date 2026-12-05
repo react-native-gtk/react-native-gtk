@@ -2,8 +2,10 @@
 
 namespace rngtk {
 
-ScreenReaderStatus::ScreenReaderStatus(std::shared_ptr<WindowState> windowState)
-    : windowState_(std::move(windowState)), cancellable_(g_cancellable_new()) {
+ScreenReaderStatus::ScreenReaderStatus(
+    std::shared_ptr<DesktopSettings> desktopSettings)
+    : desktopSettings_(std::move(desktopSettings)),
+      cancellable_(g_cancellable_new()) {
   g_dbus_proxy_new_for_bus(
       G_BUS_TYPE_SESSION,
       G_DBUS_PROXY_FLAGS_DO_NOT_AUTO_START,
@@ -56,9 +58,9 @@ void ScreenReaderStatus::update() {
   if (value != nullptr) {
     enabled = g_variant_get_boolean(value) != FALSE;
   }
-  auto accessibility = windowState_->accessibility();
+  auto accessibility = desktopSettings_->accessibility();
   accessibility.screenReaderEnabled = enabled;
-  windowState_->setAccessibility(accessibility);
+  desktopSettings_->setAccessibility(accessibility);
 }
 
 } // namespace rngtk

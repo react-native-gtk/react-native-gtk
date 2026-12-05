@@ -99,6 +99,27 @@ export const DESKTOP_SCENARIOS = [
       'desktop-dark-gtk': [...changeSettings({colorScheme: 'dark'}), 'screenshot appearance-dark'],
     },
   ),
+  // Text in another interface font, as the app starts with it, and as the
+  // desktop changes to it while the app runs, which must look the same: the
+  // text measured and laid out again, and drawn, in the new font; and still
+  // once React renders again, typing in the input.
+  ...screen(
+    'DesktopFont',
+    {},
+    {
+      '': [],
+      mono: {fontName: 'Adwaita Mono 11', steps: []},
+      changed: [
+        'screenshot desktop-font',
+        ...changeSettings({fontName: 'Adwaita Mono 11'}),
+        'screenshot desktop-font-mono',
+        ...click(174, 138),
+        ...text('!'),
+        'screenshot desktop-font-mono-typed',
+      ],
+      'mono-typed': {fontName: 'Adwaita Mono 11', steps: [...click(174, 138), ...text('!')]},
+    },
+  ),
   // Dark, chosen in an Adwaita app, through libadwaita's style manager, and
   // the desktop turning dark while it runs.
   ...screen(

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "app/WindowState.h"
+#include "app/DesktopSettings.h"
 #include "components/ScrollViewShadowNode.h"
 
 #include <rngtk/ComponentView.h>
@@ -24,11 +24,11 @@ namespace rngtk {
 // turns overlay scrollbars on or off.
 class ScrollViewComponentView : public ComponentView,
                                 public MountingTransactionObserving,
-                                public WindowState::Observer {
+                                public DesktopSettings::Observer {
  public:
   ScrollViewComponentView(
       RngtkView* view,
-      std::shared_ptr<const WindowState> windowState);
+      std::shared_ptr<const DesktopSettings> desktopSettings);
   ~ScrollViewComponentView() override;
 
   void handleCommand(const std::string& commandName, const folly::dynamic& args)
@@ -46,7 +46,7 @@ class ScrollViewComponentView : public ComponentView,
       const facebook::react::MountingTransaction& transaction) override;
   void mountingTransactionDidMount(
       const facebook::react::MountingTransaction& transaction) override;
-  void windowStateChanged(const WindowState& state) override;
+  void desktopSettingsChanged(const DesktopSettings& settings) override;
 
  protected:
   void updateProps(
@@ -131,7 +131,7 @@ class ScrollViewComponentView : public ComponentView,
 
   // Where scrolling keeps the content offset.
   std::shared_ptr<const ScrollViewShadowNode::ConcreteState> state_;
-  std::shared_ptr<const WindowState> windowState_;
+  std::shared_ptr<const DesktopSettings> desktopSettings_;
   // The shortest time between two onScroll events.
   facebook::react::HighResDuration scrollEventThrottle_;
   std::optional<facebook::react::HighResTimeStamp> lastScrollEventTime_;

@@ -142,8 +142,12 @@ add_library(rngtk_host STATIC
   src/CorePackage.cpp
   src/app/AppDirectories.cpp
   src/app/AppWindow.cpp
+  src/app/Application.cpp
   src/app/BackgroundTask.cpp
+  src/app/DesktopSettings.cpp
+  src/app/GtkSettingsWatch.cpp
   src/app/Host.cpp
+  src/app/HostContext.cpp
   src/app/OpenedUrls.cpp
   src/app/Options.cpp
   src/app/Packages.cpp
@@ -221,6 +225,7 @@ add_library(rngtk_host STATIC
   src/runtime/MessageThread.cpp
   src/runtime/ReactHost.cpp
   src/runtime/ReactSurface.cpp
+  src/runtime/TextFontsCommitHook.cpp
   src/runtime/TimerRegistry.cpp
   src/runtime/TurboModuleManager.cpp)
 add_library(rngtk::host ALIAS rngtk_host)

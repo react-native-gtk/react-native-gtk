@@ -32,6 +32,8 @@ export type Scenario = {
   steps: Step[];
   // The desktop's text scaling, as GNOME's Large Text sets it (1.25).
   textScale?: number;
+  // The desktop's interface font, a Pango font name, as GNOME Tweaks sets it.
+  fontName?: string;
   // Runs with the desktop's animations on, which draw differently each run, so
   // the screen must end the same.
   animations?: true;

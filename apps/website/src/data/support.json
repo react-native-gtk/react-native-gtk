@@ -8,7 +8,7 @@
   {
     "name": "Text",
     "status": "supported",
-    "notes": "Measured and drawn with Pango: styles, alignment, truncation, shadows, inline views, presses on nested Text, selectable as a GtkLabel is, and links the keyboard reaches. Without a color, it is in the theme's, which follows dark mode, as a GtkLabel is. selectionColor is not supported: the theme colors the selection",
+    "notes": "Measured and drawn with Pango: styles, alignment, truncation, shadows, inline views, presses on nested Text, selectable as a GtkLabel is, and links the keyboard reaches. Without a color, it is in the theme's, which follows dark mode, as a GtkLabel is. Without a fontFamily, it is in the desktop's interface font, which it follows as it changes. selectionColor is not supported: the theme colors the selection",
     "screenshot": "text"
   },
   {

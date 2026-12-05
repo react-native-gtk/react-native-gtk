@@ -10,31 +10,56 @@
 #include <react/renderer/textlayoutmanager/TextLayoutContext.h>
 #include <react/renderer/textlayoutmanager/TextMeasureCache.h>
 #include <react/utils/ContextContainer.h>
+#include <react/utils/hash_combine.h>
 
 #include <cairo.h>
 #include <pango/pango.h>
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
 
 namespace facebook::react {
 
-// Context container key for the font family of text that sets none, as a
-// std::string. The host sets it to GTK's interface font.
-inline constexpr char DefaultFontFamilyKey[] = "RNGtkDefaultFontFamily";
-
 // How text renders, as GTK renders a widget's: its font options (hinting,
 // antialiasing) and whether glyph positions are rounded to whole pixels.
 struct FontRendering {
   std::shared_ptr<const cairo_font_options_t> options;
   bool roundGlyphPositions = false;
+
+  bool operator==(const FontRendering& other) const;
 };
 
-// Context container key for the font rendering of every text, as a
-// FontRendering. The host sets it to its window's, which GTK's settings
-// decide.
-inline constexpr char FontRenderingKey[] = "RNGtkFontRendering";
+// The fonts text takes from the desktop: the family of text that sets no
+// fontFamily, GTK's interface font, and how GTK renders text. Each change,
+// of these or of the installed fonts, has another revision.
+struct TextFonts {
+  std::string defaultFamily{"Sans"};
+  FontRendering rendering;
+  uint64_t revision{0};
+};
+
+// What gives text its fonts, as they change while the app runs. The host
+// provides it in the context container, under TextFontsKey, as a
+// std::shared_ptr<const TextFontsSource>. Any thread.
+class TextFontsSource {
+ public:
+  virtual ~TextFontsSource() = default;
+  virtual std::shared_ptr<const TextFonts> textFonts() const = 0;
+};
+
+inline constexpr char TextFontsKey[] = "RNGtkTextFonts";
+
+// A key of upstream's text caches, for the fonts of `revision`: once the
+// fonts change, what was measured with the last ages out of the cache.
+template <typename KeyT>
+struct FontsCacheKey {
+  KeyT key;
+  uint64_t revision;
+
+  bool operator==(const FontsCacheKey& other) const = default;
+};
 
 struct PangoLayoutDeleter {
   void operator()(PangoLayout* layout) const noexcept {
@@ -42,6 +67,17 @@ struct PangoLayoutDeleter {
   }
 };
 using PangoLayoutPtr = std::unique_ptr<PangoLayout, PangoLayoutDeleter>;
+
+} // namespace facebook::react
+
+template <typename KeyT>
+struct std::hash<facebook::react::FontsCacheKey<KeyT>> {
+  size_t operator()(const facebook::react::FontsCacheKey<KeyT>& key) const {
+    return facebook::react::hash_combine(key.key, key.revision);
+  }
+};
+
+namespace facebook::react {
 
 class TextLayoutManager {
  public:
@@ -95,11 +131,21 @@ class TextLayoutManager {
       const TextAttributes& textAttributes) const;
 
  protected:
+  // The fonts now, or the defaults without a source.
+  std::shared_ptr<const TextFonts> fonts() const;
+
   std::shared_ptr<const ContextContainer> contextContainer_;
-  TextMeasureCache textMeasureCache_;
-  LineMeasureCache lineMeasureCache_;
-  std::string defaultFontFamily_;
-  FontRendering fontRendering_;
+  std::shared_ptr<const TextFontsSource> fontsSource_;
+  SimpleThreadSafeCache<
+      FontsCacheKey<TextMeasureCacheKey>,
+      TextMeasurement,
+      kSimpleThreadSafeCacheSizeCap>
+      textMeasureCache_;
+  SimpleThreadSafeCache<
+      FontsCacheKey<LineMeasureCacheKey>,
+      LinesMeasurements,
+      kSimpleThreadSafeCacheSizeCap>
+      lineMeasureCache_;
 };
 
 } // namespace facebook::react

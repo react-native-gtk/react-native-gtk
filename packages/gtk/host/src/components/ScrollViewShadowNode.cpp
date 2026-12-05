@@ -1,6 +1,6 @@
 #include "components/ScrollViewShadowNode.h"
 
-#include "app/WindowState.h"
+#include "app/DesktopSettings.h"
 
 #include <initializer_list>
 
@@ -54,14 +54,15 @@ ScrollViewState ScrollViewShadowNode::initialStateData(
     const ShadowNodeFamily::Shared& /*family*/,
     const ComponentDescriptor& componentDescriptor) {
   // The desktop's, so it lays out with them from the start.
-  const auto& windowState = componentDescriptor.getContextContainer()
-                                ->at<std::shared_ptr<const WindowState>>(
-                                    WindowState::kContextContainerKey);
+  const auto& desktopSettings =
+      componentDescriptor.getContextContainer()
+          ->at<std::shared_ptr<const DesktopSettings>>(
+              DesktopSettings::kContextContainerKey);
   return {
       .contentOffset =
           static_cast<const ScrollViewProps&>(*props).contentOffset,
       .contentBoundingRect = {},
-      .scrollbars = windowState->scrollbars()};
+      .scrollbars = desktopSettings->scrollbars()};
 }
 
 void ScrollViewShadowNode::reserveScrollbarRoom() {

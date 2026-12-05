@@ -116,11 +116,14 @@ TextInputComponentView::TextInputComponentView(
     RngtkView* view,
     std::shared_ptr<const TextLayoutManager> textLayoutManager,
     std::shared_ptr<const WindowState> windowState,
+    std::shared_ptr<const DesktopSettings> desktopSettings,
     std::optional<EntryType> entryType)
     : ComponentView(view),
       textLayoutManager_(std::move(textLayoutManager)),
       windowState_(std::move(windowState)),
-      entryType_(std::move(entryType)) {
+      desktopSettings_(std::move(desktopSettings)),
+      entryType_(std::move(entryType)),
+      fontsRevision_(desktopSettings_->textFonts()->revision) {
   if (entryType_) {
     sizedByGtk_.emplace(view_);
   }
@@ -264,6 +267,20 @@ void TextInputComponentView::finalizeUpdates(UpdateMask updateMask) {
 
 void TextInputComponentView::themeColorsChanged() {
   updateProps(props_, props_);
+  reapplyTextAttributes();
+}
+
+void TextInputComponentView::desktopSettingsChanged(
+    const DesktopSettings& settings) {
+  const auto revision = settings.textFonts()->revision;
+  if (revision == fontsRevision_) {
+    return;
+  }
+  fontsRevision_ = revision;
+  reapplyTextAttributes();
+}
+
+void TextInputComponentView::reapplyTextAttributes() {
   auto textAttributes = baseTextAttributes();
   applyTextAttributes(textAttributes);
   appliedTextAttributes_ = std::move(textAttributes);
@@ -628,7 +645,7 @@ TextAttributes TextInputComponentView::baseTextAttributes() const {
   // RCTFontSizeMultiplier.
   const auto* props = textInputProps();
   return props != nullptr
-      ? props->getEffectiveTextAttributes(windowState_->metrics().fontScale)
+      ? props->getEffectiveTextAttributes(desktopSettings_->fontScale())
       : TextAttributes::defaultTextAttributes();
 }
 
@@ -715,11 +732,17 @@ ComponentRegistry::CreateView createEntryView(
       std::make_shared<const TextLayoutManager>(contextContainer);
   auto windowState = contextContainer->at<std::shared_ptr<const WindowState>>(
       WindowState::kContextContainerKey);
+  auto desktopSettings =
+      contextContainer->at<std::shared_ptr<const DesktopSettings>>(
+          DesktopSettings::kContextContainerKey);
   return [textLayoutManager = std::move(textLayoutManager),
           windowState = std::move(windowState),
+          desktopSettings = std::move(desktopSettings),
           type](RngtkView* view) {
-    return std::make_shared<TextInputComponentView>(
-        view, textLayoutManager, windowState, type);
+    auto componentView = std::make_shared<TextInputComponentView>(
+        view, textLayoutManager, windowState, desktopSettings, type);
+    desktopSettings->addObserver(componentView);
+    return componentView;
   };
 }
 

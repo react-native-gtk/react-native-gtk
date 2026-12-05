@@ -106,8 +106,11 @@ bool hasLinkRole(const TextAttributes& attributes) {
 
 } // namespace
 
-ParagraphComponentView::ParagraphComponentView(RngtkView* view)
+ParagraphComponentView::ParagraphComponentView(
+    RngtkView* view,
+    const std::shared_ptr<const DesktopSettings>& desktopSettings)
     : ComponentView(view),
+      fontsRevision_(desktopSettings->textFonts()->revision),
       focusWatch_(
           std::make_unique<KeyboardFocusWatch>(
               GTK_WIDGET(view_),
@@ -123,6 +126,16 @@ ParagraphComponentView::~ParagraphComponentView() {
   updateSelectable(false);
   clearLinks();
   updateLinkTracking();
+}
+
+void ParagraphComponentView::desktopSettingsChanged(
+    const DesktopSettings& settings) {
+  const auto revision = settings.textFonts()->revision;
+  if (revision == fontsRevision_) {
+    return;
+  }
+  fontsRevision_ = revision;
+  finalizeUpdates(kUpdateMaskState);
 }
 
 void ParagraphComponentView::updateState(

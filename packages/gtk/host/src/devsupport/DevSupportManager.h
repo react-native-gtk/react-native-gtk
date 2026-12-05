@@ -20,6 +20,7 @@ class HostTarget;
 namespace rngtk {
 
 class AppWindow;
+class DesktopSettings;
 class GtkMountingManager;
 class ImageLoader;
 class ReactHost;
@@ -45,6 +46,7 @@ class DevSupportManager {
     AppWindow& window;
     std::shared_ptr<GtkMountingManager> mountingManager;
     std::shared_ptr<const WindowState> windowState;
+    std::shared_ptr<const DesktopSettings> desktopSettings;
     // Whose loads the driver's settling waits for.
     std::shared_ptr<ImageLoader> imageLoader;
   };

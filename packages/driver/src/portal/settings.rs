@@ -105,6 +105,9 @@ fn apply(namespaces: &mut Namespaces, settings: &protocol::Settings) {
     if let Some(scale) = settings.text_scale {
         set(namespaces, INTERFACE, "text-scaling-factor", scale.into());
     }
+    if let Some(font) = &settings.font_name {
+        set(namespaces, INTERFACE, "font-name", string(font));
+    }
     if let Some(scheme) = settings.color_scheme {
         let scheme = match scheme {
             ColorScheme::Light => "default",
@@ -258,6 +261,18 @@ mod tests {
         assert_eq!(value::<u32>(namespaces, APPEARANCE, "contrast"), 0);
         // GNOME's own, which the launch doesn't change.
         assert!(value::<String>(namespaces, INTERFACE, "font-name").starts_with("Adwaita Sans "));
+    }
+
+    #[test]
+    fn the_font_name_is_gnome_s_interface_font() {
+        let values = Values::new(&protocol::Settings {
+            font_name: Some("Noto Serif 12".to_owned()),
+            ..protocol::Settings::default()
+        });
+        assert_eq!(
+            value::<String>(&values.lock(), INTERFACE, "font-name"),
+            "Noto Serif 12"
+        );
     }
 
     #[test]

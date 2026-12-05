@@ -1,5 +1,6 @@
 #pragma once
 
+#include "app/DesktopSettings.h"
 #include "app/WindowState.h"
 #include "components/textinput/TextInputEditor.h"
 
@@ -24,13 +25,15 @@ namespace rngtk {
 // the event counting protocol of the iOS implementation, whose shadow node
 // this platform uses. Main thread only.
 class TextInputComponentView : public ComponentView,
-                               public TextInputEditor::Delegate {
+                               public TextInputEditor::Delegate,
+                               public DesktopSettings::Observer {
  public:
   TextInputComponentView(
       RngtkView* view,
       std::shared_ptr<const facebook::react::TextLayoutManager>
           textLayoutManager,
       std::shared_ptr<const WindowState> windowState,
+      std::shared_ptr<const DesktopSettings> desktopSettings,
       std::optional<EntryType> entryType = std::nullopt);
   ~TextInputComponentView() override;
 
@@ -40,6 +43,8 @@ class TextInputComponentView : public ComponentView,
   // The editor, which describes its role and its text.
   GtkAccessible* accessibilityElement() const override;
   void themeColorsChanged() override;
+  // Styles its text again with other fonts.
+  void desktopSettingsChanged(const DesktopSettings& settings) override;
 
   void textInputDidChange() override;
   void textInputDidChangeSelection() override;
@@ -73,6 +78,8 @@ class TextInputComponentView : public ComponentView,
   void applyState(bool isFirstState);
   void applyTextAttributes(
       const facebook::react::TextAttributes& textAttributes);
+  // Styles the text, and the placeholder, again, as what they take changed.
+  void reapplyTextAttributes();
   void updatePlaceholder();
   // Where the line of a single-line input goes: its baseline, from the top of
   // the editor.
@@ -107,8 +114,9 @@ class TextInputComponentView : public ComponentView,
   auto visitState(Visitor&& visitor) const;
 
   std::shared_ptr<const facebook::react::TextLayoutManager> textLayoutManager_;
-  // For the font scale.
+  // For the scale, and the font scale, as its surface lays it out with.
   std::shared_ptr<const WindowState> windowState_;
+  std::shared_ptr<const DesktopSettings> desktopSettings_;
   // The entry its editor is in, which is the component's. An entry has one
   // line.
   const std::optional<EntryType> entryType_;
@@ -128,8 +136,9 @@ class TextInputComponentView : public ComponentView,
   facebook::react::PangoLayoutPtr placeholderLayout_;
   graphene_point_t placeholderOrigin_{};
   bool placeholderTakesThemeColor_{false};
-  // What the editor's text was last styled with.
+  // What the editor's text was last styled with, and the fonts' revision.
   std::optional<facebook::react::TextAttributes> appliedTextAttributes_;
+  uint64_t fontsRevision_;
   // What onContentSizeChange sent last.
   facebook::react::Size previousContentSize_{};
   // Counts native edits, so React Native can tell when JavaScript has seen

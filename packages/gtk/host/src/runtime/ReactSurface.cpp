@@ -20,10 +20,12 @@ LayoutConstraints layoutConstraints(const WindowState::Metrics& metrics) {
 
 // Text scales with the desktop's text scaling, as iOS and Android scale it
 // with their accessibility settings.
-LayoutContext layoutContext(const WindowState::Metrics& metrics) {
+LayoutContext layoutContext(
+    const WindowState::Metrics& metrics,
+    const DesktopSettings& desktopSettings) {
   return LayoutContext{
       .pointScaleFactor = metrics.scale,
-      .fontSizeMultiplier = metrics.fontScale};
+      .fontSizeMultiplier = desktopSettings.fontScale()};
 }
 
 } // namespace
@@ -33,6 +35,7 @@ std::shared_ptr<ReactSurface> ReactSurface::create(
     std::string moduleName,
     const std::shared_ptr<GtkMountingManager>& mountingManager,
     std::shared_ptr<const WindowState> windowState,
+    std::shared_ptr<const DesktopSettings> desktopSettings,
     std::function<void(int width, int height)> onResize) {
   // The constructor is private, so make_shared cannot call it.
   auto surface = std::shared_ptr<ReactSurface>(new ReactSurface(
@@ -40,8 +43,10 @@ std::shared_ptr<ReactSurface> ReactSurface::create(
       std::move(moduleName),
       mountingManager,
       std::move(windowState),
+      std::move(desktopSettings),
       std::move(onResize)));
   surface->windowState_->addObserver(surface);
+  surface->desktopSettings_->addObserver(surface);
   return surface;
 }
 
@@ -50,10 +55,13 @@ ReactSurface::ReactSurface(
     std::string moduleName,
     const std::shared_ptr<GtkMountingManager>& mountingManager,
     std::shared_ptr<const WindowState> windowState,
+    std::shared_ptr<const DesktopSettings> desktopSettings,
     std::function<void(int width, int height)> onResize)
     : surfaceId_(surfaceId),
       moduleName_(std::move(moduleName)),
       windowState_(std::move(windowState)),
+      desktopSettings_(std::move(desktopSettings)),
+      fontsRevision_(desktopSettings_->textFonts()->revision),
       view_(
           mountingManager->createSurfaceView(surfaceId, std::move(onResize))) {
   const auto findTarget =
@@ -88,11 +96,12 @@ void ReactSurface::start() {
     return;
   }
   const auto metrics = windowState_->metrics();
+  fontsRevision_ = desktopSettings_->textFonts()->revision;
   reactHost->startSurface(
       surfaceId_,
       moduleName_,
       layoutConstraints(metrics),
-      layoutContext(metrics));
+      layoutContext(metrics, *desktopSettings_));
 }
 
 void ReactSurface::stop() {
@@ -107,15 +116,36 @@ bool ReactSurface::isRunning() const {
   return reactHost && reactHost->isSurfaceRunning(surfaceId_);
 }
 
-void ReactSurface::windowStateChanged(const WindowState& state) {
+void ReactSurface::windowStateChanged(const WindowState& /*state*/) {
+  updateConstraints();
+}
+
+void ReactSurface::desktopSettingsChanged(const DesktopSettings& settings) {
+  updateConstraints();
+  // Text measures anew with other fonts, which nothing React Native lays out
+  // with says.
+  const auto revision = settings.textFonts()->revision;
+  if (revision == fontsRevision_) {
+    return;
+  }
+  fontsRevision_ = revision;
+  if (auto reactHost = reactHost_.lock();
+      reactHost && reactHost->isSurfaceRunning(surfaceId_)) {
+    reactHost->remeasureSurface(surfaceId_);
+  }
+}
+
+void ReactSurface::updateConstraints() {
   auto reactHost = reactHost_.lock();
   if (!reactHost || !reactHost->isSurfaceRunning(surfaceId_)) {
     return;
   }
   // React Native ignores constraints that have not changed.
-  const auto metrics = state.metrics();
+  const auto metrics = windowState_->metrics();
   reactHost->setSurfaceConstraints(
-      surfaceId_, layoutConstraints(metrics), layoutContext(metrics));
+      surfaceId_,
+      layoutConstraints(metrics),
+      layoutContext(metrics, *desktopSettings_));
 }
 
 } // namespace rngtk

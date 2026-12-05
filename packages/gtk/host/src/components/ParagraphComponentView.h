@@ -1,5 +1,6 @@
 #pragma once
 
+#include "app/DesktopSettings.h"
 #include "input/KeyboardFocus.h"
 
 #include <rngtk/ComponentView.h>
@@ -20,9 +21,12 @@ namespace rngtk {
 // gives assistive technologies its text, by character, word or line, and its
 // links: the nested Texts with the link role, which Text gives those that can
 // be pressed.
-class ParagraphComponentView : public ComponentView {
+class ParagraphComponentView : public ComponentView,
+                               public DesktopSettings::Observer {
  public:
-  explicit ParagraphComponentView(RngtkView* view);
+  ParagraphComponentView(
+      RngtkView* view,
+      const std::shared_ptr<const DesktopSettings>& desktopSettings);
   ~ParagraphComponentView() override;
 
   // A nested Text's, under the point, as iOS's RCTParagraphComponentView
@@ -33,6 +37,8 @@ class ParagraphComponentView : public ComponentView {
   facebook::react::EventEmitter::Shared activationEventEmitter() const override;
   // While its text can be selected, or it has links to reach.
   bool takesKeyboardFocus() const override;
+  // Lays its text out again with other fonts.
+  void desktopSettingsChanged(const DesktopSettings& settings) override;
 
   // A label, named by its text, as GTK's labels are.
   GtkAccessibleRole accessibleRole() const override;
@@ -140,6 +146,8 @@ class ParagraphComponentView : public ComponentView {
       state_;
   // The text, laid out, and where its top left corner goes.
   facebook::react::PangoLayoutPtr layout_;
+  // The fonts' revision it was laid out with.
+  uint64_t fontsRevision_;
   graphene_point_t origin_{};
   std::optional<graphene_rect_t> clip_;
   // The text's shadow: the first its fragments set, for the whole paragraph.

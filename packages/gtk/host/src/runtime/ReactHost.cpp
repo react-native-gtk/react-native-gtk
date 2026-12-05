@@ -8,6 +8,7 @@
 #include "runtime/MainLoopObserver.h"
 #include "runtime/MainThread.h"
 #include "runtime/MessageThread.h"
+#include "runtime/TextFontsCommitHook.h"
 #include "runtime/TimerRegistry.h"
 #include "runtime/TurboModuleManager.h"
 
@@ -18,6 +19,7 @@
 #include <jserrorhandler/JsErrorHandler.h>
 #include <logger/react_native_log.h>
 #include <react/renderer/componentregistry/native/NativeComponentRegistryBinding.h>
+#include <react/renderer/components/root/RootShadowNode.h>
 #include <react/renderer/runtimescheduler/RuntimeScheduler.h>
 #include <react/renderer/scheduler/Scheduler.h>
 #include <react/renderer/scheduler/SurfaceManager.h>
@@ -254,6 +256,13 @@ void ReactHost::createInstance() {
       reactInstance.getUnbufferedRuntimeExecutor();
   toolbox.componentRegistryFactory =
       config_.mountingManager->getComponentRegistryFactory();
+  // Text follows the desktop's fonts as they change.
+  if (auto fontsSource =
+          config_.contextContainer
+              ->find<std::shared_ptr<const TextFontsSource>>(TextFontsKey)) {
+    toolbox.commitHooks.push_back(
+        std::make_shared<TextFontsCommitHook>(*fontsSource));
+  }
   // Events reach JavaScript on each main loop iteration, as iOS's do on
   // each run loop iteration.
   toolbox.eventBeatFactory = [runtimeScheduler =
@@ -416,6 +425,23 @@ void ReactHost::setSurfaceConstraints(
 
 void ReactHost::stopSurface(SurfaceId surfaceId) {
   instance_->surfaceManager->stopSurface(surfaceId);
+}
+
+void ReactHost::remeasureSurface(SurfaceId surfaceId) {
+  if (!instance_) {
+    return;
+  }
+  // The tree as it is, which TextFontsCommitHook lays out again with the
+  // fonts there are now.
+  instance_->scheduler->getUIManager()->getShadowTreeRegistry().visit(
+      surfaceId, [](const ShadowTree& shadowTree) {
+        shadowTree.commit(
+            [](const RootShadowNode& oldRootShadowNode) {
+              return std::make_shared<RootShadowNode>(
+                  oldRootShadowNode, ShadowNodeFragment{});
+            },
+            {});
+      });
 }
 
 bool ReactHost::isSurfaceRunning(SurfaceId surfaceId) const {

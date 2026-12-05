@@ -520,27 +520,42 @@ PangoLayoutPtr buildLayout(
 
 } // namespace
 
+bool FontRendering::operator==(const FontRendering& other) const {
+  if (roundGlyphPositions != other.roundGlyphPositions) {
+    return false;
+  }
+  if (options == nullptr || other.options == nullptr) {
+    return options == other.options;
+  }
+  return cairo_font_options_equal(options.get(), other.options.get()) != 0;
+}
+
 TextLayoutManager::TextLayoutManager(
     const std::shared_ptr<const ContextContainer>& contextContainer)
     : contextContainer_(contextContainer),
+      fontsSource_(
+          contextContainer
+              ->find<std::shared_ptr<const TextFontsSource>>(TextFontsKey)
+              .value_or(nullptr)),
       textMeasureCache_(kSimpleThreadSafeCacheSizeCap),
-      lineMeasureCache_(kSimpleThreadSafeCacheSizeCap),
-      defaultFontFamily_(
-          contextContainer->find<std::string>(DefaultFontFamilyKey)
-              .value_or("Sans")),
-      fontRendering_(contextContainer->find<FontRendering>(FontRenderingKey)
-                         .value_or(FontRendering{})) {}
+      lineMeasureCache_(kSimpleThreadSafeCacheSizeCap) {}
+
+std::shared_ptr<const TextFonts> TextLayoutManager::fonts() const {
+  static const auto defaults = std::make_shared<const TextFonts>();
+  return fontsSource_ != nullptr ? fontsSource_->textFonts() : defaults;
+}
 
 PangoLayoutPtr TextLayoutManager::createLayout(
     const AttributedString& attributedString,
     const ParagraphAttributes& paragraphAttributes,
     Float width) const {
+  const auto textFonts = fonts();
   return buildLayout(
       attributedString,
       paragraphAttributes,
       width,
-      defaultFontFamily_,
-      fontRendering_,
+      textFonts->defaultFamily,
+      textFonts->rendering,
       /*inlineViews=*/nullptr);
 }
 
@@ -587,7 +602,7 @@ PangoAttrList* TextLayoutManager::createTextAttributes(
   insertTextAttributes(
       attributes,
       textAttributes,
-      defaultFontFamily_,
+      fonts()->defaultFamily,
       PANGO_ATTR_INDEX_FROM_TEXT_BEGINNING,
       PANGO_ATTR_INDEX_TO_TEXT_END);
   return g_steal_pointer(&attributes);
@@ -599,19 +614,22 @@ TextMeasurement TextLayoutManager::measure(
     const TextLayoutContext& layoutContext,
     const LayoutConstraints& layoutConstraints) const {
   const auto& attributedString = attributedStringBox.getValue();
+  const auto textFonts = fonts();
   auto measurement = textMeasureCache_.get(
-      {.attributedString = attributedString,
-       .paragraphAttributes = paragraphAttributes,
-       .layoutConstraints = layoutConstraints,
-       .pointScaleFactor = layoutContext.pointScaleFactor},
+      {.key =
+           {.attributedString = attributedString,
+            .paragraphAttributes = paragraphAttributes,
+            .layoutConstraints = layoutConstraints,
+            .pointScaleFactor = layoutContext.pointScaleFactor},
+       .revision = textFonts->revision},
       [&] {
         std::vector<InlineView> inlineViews;
         auto layout = buildLayout(
             attributedString,
             paragraphAttributes,
             layoutConstraints.maximumSize.width,
-            defaultFontFamily_,
-            fontRendering_,
+            textFonts->defaultFamily,
+            textFonts->rendering,
             &inlineViews);
         auto size = internal_roundTextMeasurementToPixelGrid(
             measureLayout(layout.get(), paragraphAttributes),
@@ -631,13 +649,21 @@ LinesMeasurements TextLayoutManager::measureLines(
     const ParagraphAttributes& paragraphAttributes,
     const Size& size) const {
   const auto& attributedString = attributedStringBox.getValue();
+  const auto textFonts = fonts();
   return lineMeasureCache_.get(
-      {.attributedString = attributedString,
-       .paragraphAttributes = paragraphAttributes,
-       .size = size},
+      {.key =
+           {.attributedString = attributedString,
+            .paragraphAttributes = paragraphAttributes,
+            .size = size},
+       .revision = textFonts->revision},
       [&] {
-        auto layout =
-            createLayout(attributedString, paragraphAttributes, size.width);
+        auto layout = buildLayout(
+            attributedString,
+            paragraphAttributes,
+            size.width,
+            textFonts->defaultFamily,
+            textFonts->rendering,
+            /*inlineViews=*/nullptr);
         const char* text = pango_layout_get_text(layout.get());
         const int lineCount =
             visibleLineCount(layout.get(), paragraphAttributes);

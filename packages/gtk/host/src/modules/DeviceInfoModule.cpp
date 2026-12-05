@@ -6,26 +6,32 @@ using namespace facebook::react;
 
 namespace {
 
-DimensionsPayload dimensions(const WindowState::Metrics& metrics) {
+DimensionsPayload dimensions(const DeviceInfoModule::Metrics& metrics) {
   const auto displayMetrics = [&metrics](const Size& size) {
     return DisplayMetrics{
         .width = size.width,
         .height = size.height,
-        .scale = metrics.scale,
+        .scale = metrics.window.scale,
         .fontScale = metrics.fontScale};
   };
   return DimensionsPayload{
-      .window = displayMetrics(metrics.window),
-      .screen = displayMetrics(metrics.screen),
+      .window = displayMetrics(metrics.window.window),
+      .screen = displayMetrics(metrics.window.screen),
       .windowPhysicalPixels = std::nullopt,
       .screenPhysicalPixels = std::nullopt};
 }
 
 } // namespace
 
+DeviceInfoModule::Metrics DeviceInfoModule::metrics() const {
+  return {
+      .window = windowState_->metrics(),
+      .fontScale = desktopSettings_->fontScale()};
+}
+
 DeviceInfoConstants DeviceInfoModule::getConstants(
     facebook::jsi::Runtime& /*rt*/) {
-  const auto metrics = windowState_->metrics();
+  const auto metrics = this->metrics();
   {
     std::scoped_lock lock(mutex_);
     lastMetrics_ = metrics;
@@ -36,8 +42,17 @@ DeviceInfoConstants DeviceInfoModule::getConstants(
       .isIPhoneX_deprecated = std::nullopt};
 }
 
-void DeviceInfoModule::windowStateChanged(const WindowState& state) {
-  const auto metrics = state.metrics();
+void DeviceInfoModule::windowStateChanged(const WindowState& /*state*/) {
+  update();
+}
+
+void DeviceInfoModule::desktopSettingsChanged(
+    const DesktopSettings& /*settings*/) {
+  update();
+}
+
+void DeviceInfoModule::update() {
+  const auto metrics = this->metrics();
   {
     std::scoped_lock lock(mutex_);
     if (metrics == lastMetrics_) {
