@@ -356,6 +356,14 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
       act({type: 'notification', id, ...(button != null ? {button} : {})}),
     );
   program
+    .command('open')
+    .description(
+      'Opens files and URLs with the running app, as a person does from another app; ' +
+        'the app needs an application ID',
+    )
+    .argument('<uris...>', "URIs, or absolute paths or paths in the app's home, as ~/notes.txt")
+    .action((uris: string[]) => act({type: 'open', uris}));
+  program
     .command('choose-files')
     .description(
       'Chooses files in the file dialog the app opened, and presses its button, as a person does',

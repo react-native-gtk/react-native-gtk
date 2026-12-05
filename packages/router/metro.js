@@ -1,7 +1,7 @@
 /**
  * `withRouter(config)`, for an app's metro.config.js: lets Metro find the
- * routes, gives the router's entry the app's routes and name, and keeps the
- * routes' types up to date.
+ * routes, gives the router's entry the app's routes, name and URL schemes,
+ * and keeps the routes' types up to date.
  */
 
 'use strict';
@@ -11,7 +11,7 @@ const path = require('node:path');
 
 const {defaultRoutesDirectory, generateRouteTypes} = require('./cli/routeTypes');
 
-// What the router's entry imports the app's routes and name from.
+// What the router's entry imports the app's routes, name and schemes from.
 const APP_MODULE = '@react-native-gtk/router/app';
 
 // Writes the module the router's entry imports, in the app's
@@ -21,10 +21,13 @@ function writeAppModule(root, routesDirectory) {
   const file = path.join(root, '.react-native-gtk/app.js');
   const routes = path.relative(path.dirname(file), path.resolve(root, routesDirectory));
   const text = [
-    "// Written by @react-native-gtk/router's withRouter: the app's routes and",
-    "// name, which the router's entry runs.",
+    "// Written by @react-native-gtk/router's withRouter: the app's routes, name",
+    "// and URL schemes, which the router's entry runs.",
+    "import app from '../app.json';",
+    '',
     `export const routes = require.context(${JSON.stringify(routes)}, true, /\\.[jt]sx?$/);`,
-    "export {name} from '../app.json';",
+    'export const name = app.name;',
+    'export const schemes = app.gtk?.schemes ?? [];',
     '',
   ].join('\n');
   if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== text) {

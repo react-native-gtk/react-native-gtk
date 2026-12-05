@@ -4,6 +4,7 @@
 #include "app/AppDirectories.h"
 #include "app/AppWindow.h"
 #include "app/BackgroundTasks.h"
+#include "app/OpenedUrls.h"
 #include "app/Options.h"
 #include "app/Packages.h"
 #include "app/ScreenReaderStatus.h"
@@ -33,6 +34,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -71,6 +73,9 @@ struct Host {
   std::unique_ptr<rngtk::BackgroundTasksWait> sessionEnding;
   std::shared_ptr<rngtk::WindowState> windowState{
       std::make_shared<rngtk::WindowState>()};
+  // The files and URLs the app is opened with, which Linking gives.
+  std::shared_ptr<rngtk::OpenedUrls> openedUrls{
+      std::make_shared<rngtk::OpenedUrls>()};
   std::unique_ptr<rngtk::AppWindow> window;
   std::unique_ptr<rngtk::ScreenReaderStatus> screenReaderStatus;
   // JavaScript's Blobs, which networking, WebSockets and images share.
@@ -226,9 +231,9 @@ FontRendering windowFontRendering(GtkWindow* window) {
 // What the host shares with React Native's C++ and with the core package's
 // components and modules (CorePackage), as React Native's platforms share
 // theirs: the default font and how text renders, the image loader, the window's
-// state and the window, the Blobs, ending the app, and the application's color
-// scheme and alert hooks. The mounting manager, which is created with it, adds
-// itself.
+// state and the window, the Blobs, ending the app, what it is opened with, and
+// the application's color scheme and alert hooks. The mounting manager, which
+// is created with it, adds itself.
 std::shared_ptr<const ContextContainer> createContextContainer(Host& host) {
   auto contextContainer = std::make_shared<const ContextContainer>();
   contextContainer->insert(DefaultFontFamilyKey, interfaceFontFamily());
@@ -250,14 +255,16 @@ std::shared_ptr<const ContextContainer> createContextContainer(Host& host) {
       std::function<void()>([host = &host] { quit(host); }));
   contextContainer->insert(rngtk::BlobStore::kContextContainerKey, host.blobs);
   contextContainer->insert(
+      rngtk::OpenedUrls::kContextContainerKey, host.openedUrls);
+  contextContainer->insert(
       rngtk::AppearanceModule::kSetColorSchemeKey, host.config.setColorScheme);
   contextContainer->insert(
       rngtk::AlertModule::kShowAlertKey, host.config.showAlert);
   return contextContainer;
 }
 
-void onActivate(GtkApplication* application, gpointer data) {
-  auto* host = static_cast<Host*>(data);
+// Shows the app, as it is activated or opened with files and URLs.
+void show(Host* host, GtkApplication* application) {
   // Launched again, with an application ID: the running app shows its
   // window, even one that has closed while the app ends, which then goes on,
   // even if JavaScript had quit it.
@@ -349,6 +356,31 @@ void onActivate(GtkApplication* application, gpointer data) {
   gtk_window_present(host->window->window());
 }
 
+void onActivate(GtkApplication* application, gpointer data) {
+  show(static_cast<Host*>(data), application);
+}
+
+// Opened with files and URIs, from the command line or the desktop: the app
+// shows, as when it is activated, and Linking gives each URI, its initial URL
+// first if the app launches with them. GLib gives a URI with a scheme it
+// doesn't know as it is, and a path as a file:// URI.
+void onOpen(
+    GtkApplication* application,
+    GFile** files,
+    gint fileCount,
+    const gchar* /*hint*/,
+    gpointer data) {
+  auto* host = static_cast<Host*>(data);
+  std::vector<std::string> urls;
+  urls.reserve(fileCount);
+  for (gint index = 0; index < fileCount; ++index) {
+    g_autofree gchar* uri = g_file_get_uri(files[index]);
+    urls.emplace_back(uri);
+  }
+  host->openedUrls->open(std::move(urls), !host->window);
+  show(host, application);
+}
+
 void onShutdown(GApplication* /*application*/, gpointer data) {
   auto* host = static_cast<Host*>(data);
   host->closing.reset();
@@ -418,7 +450,7 @@ int runApplication(int argc, char** argv, App app) {
       "application-id",
       app.applicationId.empty() ? nullptr : app.applicationId.c_str(),
       "flags",
-      G_APPLICATION_DEFAULT_FLAGS,
+      G_APPLICATION_HANDLES_OPEN,
       nullptr));
   if (!app.version.empty()) {
     g_application_set_version(G_APPLICATION(application), app.version.c_str());
@@ -434,6 +466,7 @@ int runApplication(int argc, char** argv, App app) {
       &host);
   g_signal_connect(application, "startup", G_CALLBACK(onStartup), &host);
   g_signal_connect(application, "activate", G_CALLBACK(onActivate), &host);
+  g_signal_connect(application, "open", G_CALLBACK(onOpen), &host);
   g_signal_connect(application, "query-end", G_CALLBACK(onQueryEnd), &host);
   g_signal_connect(application, "shutdown", G_CALLBACK(onShutdown), &host);
   // After the host's handlers, so a package's shutdown comes once React Native

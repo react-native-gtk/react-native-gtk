@@ -423,8 +423,8 @@ gtk/
 
 The platform's `react-native.config.js` (`cli/`):
 
-- `projectConfig` finds `gtk/`, and reads the app's name, display name, application ID and
-  window sizes from `app.json`.
+- `projectConfig` finds `gtk/`, and reads the app's name, display name, application ID,
+  window sizes, and the MIME types and URL schemes it opens from `app.json`.
 - `dependencyConfig` returns a dependency's `gtk/` directory, CMake target, and the header
   and factory function of its package, and what it needs of the app's Flatpak, from the
   dependency's `react-native.config.js`, and its `codegenConfig`.
@@ -434,7 +434,7 @@ into the build directory:
 
 - `autolinking.cmake`: the host, unless the build has it, and each package's codegen library
   and `add_subdirectory`, with `RNGTK_LINKED_LIBRARIES` for the app's executable, and the
-  application ID and title from `app.json` for its launcher;
+  application ID, title, and MIME types and schemes from `app.json` for its launcher;
 - `LinkedApp.cpp`: `rngtk::App linkedApp()`, the app as `app.json` describes it, with its
   packages, which the template's `main.cpp` runs with `runHost`;
 - each package's codegen output, from its `codegenConfig`, generated as on Android, with

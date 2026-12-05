@@ -305,8 +305,9 @@ async function runHostOn(
     scenario.dev === true
       ? `--dev-server=localhost:${METRO_PORT}`
       : `--bundle=${path.join(appDirectory(scenario), 'build/index.gtk.bundle')}`,
-    scenario.screen,
+    `--app=${scenario.screen}`,
   ];
+  const opened = scenario.opened ?? [];
   const executable = appExecutable(buildDir, scenario);
   try {
     await driver.request('launch', {
@@ -315,8 +316,10 @@ async function runHostOn(
         executable,
         ...(scenario.dbusActivated === true ? ['--gapplication-service'] : []),
         ...appArguments,
+        ...(scenario.dbusActivated === true ? [] : opened),
       ],
       dbusActivate: scenario.dbusActivated === true ? TESTS_APPLICATION_ID : undefined,
+      open: scenario.dbusActivated === true && opened.length > 0 ? opened : undefined,
       env: {
         PATH: process.env.PATH ?? '',
         // Where an app built in GNOME's Flatpak SDK finds the libraries the

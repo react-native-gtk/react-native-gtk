@@ -33,7 +33,6 @@ Each feature is a package of its own, with a JavaScript API like Expo's where th
 - **[Portals](/guides/portals/):** running in the background, then the rest of freedesktop's
   portals.
 - **Secure storage**, through the system's secret service.
-- **Apps receiving URLs** through `Linking`.
 - **Native libraries:** [the extension API](/architecture/native-extensions/) grows as packages need
   it. These packages show how others map to it:
 

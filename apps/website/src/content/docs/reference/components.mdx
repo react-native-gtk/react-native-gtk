@@ -354,8 +354,28 @@ shows libadwaita's alert dialog instead, where a `style: 'destructive'` button i
 
 `Linking.openURL` opens URLs with the desktop's apps, through GTK's URI launcher, which uses
 the OpenURI portal in a sandbox, and `canOpenURL` tells whether one can. `openSettings`
-rejects, as the desktop has no settings page for an app, and apps do not receive URLs yet:
-`getInitialURL` gives `null`.
+rejects, as the desktop has no settings page for an app.
+
+The app receives the files and URLs it's opened with, from its command line or from the
+desktop, as when a person opens a file with it in Files or a link of its scheme: a file as its
+`file://` URI, and a URL as it is. `getInitialURL` gives the first the app launched with, and
+the others come as `url` events, as do those it's opened with as it runs, its window shown:
+
+```tsx
+import {useEffect} from 'react';
+import {Linking} from 'react-native';
+
+useEffect(() => {
+  Linking.getInitialURL().then(url => url != null && open(url));
+  const subscription = Linking.addEventListener('url', ({url}) => open(url));
+  return () => subscription.remove();
+}, []);
+```
+
+The app holds the URLs it's opened with until JavaScript first listens for `url` events, so
+none is lost while it starts. The launcher declares what the app opens, `app.json`'s
+`gtk.mimeTypes` and `gtk.schemes` ([Native packages](/guides/native-packages/#the-apps-native-project)). With
+the [router](/guides/routing/#urls), a URL of the app's scheme opens its page.
 
 ## AppWindow
 

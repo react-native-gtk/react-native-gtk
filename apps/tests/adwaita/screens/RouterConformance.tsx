@@ -13,7 +13,7 @@ import {
 } from '@react-native-gtk/router';
 import {currentPath, focusedRoutes, focusedSegments} from '@react-native-gtk/router/src/store';
 import {type ComponentType, useEffect, useState} from 'react';
-import {Linking, StyleSheet, Text, View} from 'react-native';
+import {DeviceEventEmitter, Linking, StyleSheet, Text, View} from 'react-native';
 
 // How the router navigates, on the Adwaita navigators: each case mounts routes
 // from memory and goes through them, most from Expo Router's navigation tests.
@@ -74,6 +74,8 @@ type Case = {
   name: string;
   routes: Record<string, RouteModule>;
   initialHref?: string;
+  // The app's URL schemes.
+  schemes?: string[];
   // Before the router has mounted.
   before?: () => void;
   run: () => Promise<void>;
@@ -109,6 +111,18 @@ const GROUPS: Record<string, RouteModule> = {
   '(tabs)/(profile)/index': Page,
   '(tabs)/(profile)/shared': Page,
 };
+
+const NOTES: Record<string, RouteModule> = {
+  _layout: StackLayout,
+  index: Page,
+  'notes/[id]': Page,
+};
+
+// Linking's answer to getInitialURL while a case's router mounts.
+const getInitialURL = Linking.getInitialURL;
+
+// The app opened with `url` as it runs, as the host sends it.
+const openUrl = (url: string) => DeviceEventEmitter.emit('url', {url});
 
 const CASES: Case[] = [
   {
@@ -581,6 +595,49 @@ const CASES: Case[] = [
     },
   },
   {
+    name: 'starts at the page of the URL of its scheme the app launched with',
+    routes: NOTES,
+    schemes: ['rngtk-test'],
+    before: () => {
+      Linking.getInitialURL = async () => 'rngtk-test://notes/2?from=files';
+    },
+    run: async () => {
+      Linking.getInitialURL = getInitialURL;
+      expectPath('/notes/2');
+      expectParams({id: '2', from: 'files'});
+      expectCanGoBack(false);
+    },
+  },
+  {
+    name: 'starts at its own page when the app launched with a file',
+    routes: NOTES,
+    schemes: ['rngtk-test'],
+    initialHref: '/notes/1',
+    before: () => {
+      Linking.getInitialURL = async () => 'file:///notes.txt';
+    },
+    run: async () => {
+      Linking.getInitialURL = getInitialURL;
+      expectPath('/notes/1');
+    },
+  },
+  {
+    name: 'goes to the page of each URL of its scheme the app is opened with',
+    routes: NOTES,
+    schemes: ['rngtk-test'],
+    run: async () => {
+      await act(() => openUrl('rngtk-test://notes/1?a=b'));
+      expectPath('/notes/1');
+      expectParams({id: '1', a: 'b'});
+      expectCanGoBack(true);
+      await act(() => openUrl('file:///notes.txt'));
+      await act(() => openUrl('rngtk-test:notes/1?a=b'));
+      expectPath('/notes/1');
+      await act(() => router.back());
+      expectCanGoBack(false);
+    },
+  },
+  {
     name: 'an href to another app leaves the router alone',
     routes: {_layout: StackLayout, index: Page},
     run: async () => {
@@ -650,6 +707,7 @@ export default function RouterConformanceScreen() {
           key={current}
           context={memory(running.routes)}
           initialHref={running.initialHref}
+          schemes={running.schemes}
         />
       )}
       {failures != null && (

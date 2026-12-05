@@ -14,6 +14,13 @@ const {fail} = require('./fail');
 // separated by dots, none starting with a digit.
 const APPLICATION_ID = /^[A-Za-z_-][A-Za-z0-9_-]*(\.[A-Za-z_-][A-Za-z0-9_-]*)+$/;
 
+// A URI scheme, as RFC 3986 has them, in lowercase, as the desktop matches
+// x-scheme-handler/<scheme>.
+const SCHEME = /^[a-z][a-z0-9+.-]*$/;
+
+// A MIME type, such as text/plain.
+const MIME_TYPE = /^[A-Za-z0-9][\w.+-]*\/[A-Za-z0-9][\w.+-]*$/;
+
 // The sizes app.json's `gtk.window` may give, in logical pixels.
 const WINDOW_SIZES = ['width', 'height', 'minimumWidth', 'minimumHeight'];
 
@@ -55,6 +62,7 @@ function appEntry(projectRoot) {
  *    "gtk": {"applicationId": "org.example.MyApp",
  *            "window": {"width": 800, "height": 600,
  *                       "minimumWidth": 360, "minimumHeight": 294},
+ *            "schemes": ["myapp"], "mimeTypes": ["text/markdown"],
  *            "flatpak": {"finishArgs": ["--share=network"]}}}
  *
  * @param {string} projectRoot
@@ -94,6 +102,20 @@ function projectConfig(projectRoot) {
       );
     }
   }
+  const schemes = stringList(
+    appJsonPath,
+    appJson.gtk,
+    'schemes',
+    SCHEME,
+    'a scheme, such as myapp',
+  );
+  const mimeTypes = stringList(
+    appJsonPath,
+    appJson.gtk,
+    'mimeTypes',
+    MIME_TYPE,
+    'a MIME type, such as text/markdown',
+  );
   return {
     name: appName(projectRoot),
     displayName: appJson.displayName ?? null,
@@ -102,7 +124,24 @@ function projectConfig(projectRoot) {
     version: appJson.version ?? null,
     window,
     flatpak,
+    schemes,
+    mimeTypes,
   };
+}
+
+// app.json's `gtk.<key>`, a list of strings that each match `pattern`, or
+// none.
+function stringList(appJsonPath, gtk, key, pattern, what) {
+  const list = gtk?.[key] ?? [];
+  if (!Array.isArray(list)) {
+    fail(`${appJsonPath}: gtk.${key} is no list.`);
+  }
+  for (const each of list) {
+    if (typeof each !== 'string' || !pattern.test(each)) {
+      fail(`${appJsonPath}: gtk.${key} has ${JSON.stringify(each)}, which isn't ${what}.`);
+    }
+  }
+  return list;
 }
 
 // A Flatpak module's source, which must build the same each time, with its local

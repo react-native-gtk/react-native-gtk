@@ -286,12 +286,22 @@ impl Driver {
         let timeout = params
             .timeout_ms
             .map_or(LAUNCH_TIMEOUT, |ms| Duration::from_millis(u64::from(ms)));
+        if params.open.is_some() && params.dbus_activate.is_none() {
+            return Err((
+                ErrorCode::InvalidRequest,
+                "the desktop opens files with the app as it activates it, which takes \
+                 `dbusActivate`: without it, put them in `argv`"
+                    .to_owned(),
+            ));
+        }
         let number = self.start_launch(&params)?;
         let activation = match &params.dbus_activate {
             Some(app_id) => Some(self.with_launch(number, |launch| {
+                let uris = open_uris(&launch.home(), params.open.as_deref().unwrap_or_default())
+                    .map_err(|why| (ErrorCode::InvalidRequest, why))?;
                 launch
                     .portal()
-                    .map(|portal| portal.activate(app_id.clone()))
+                    .map(|portal| portal.activate(app_id.clone(), uris))
             })??),
             None => None,
         };
@@ -710,6 +720,20 @@ fn geometry(compositor: &Compositor, window: &Window) -> WindowGeometry {
     }
 }
 
+/// What a person opens with the app: URIs as they are, and the `file://` URIs
+/// of paths, absolute or in the app's `home`.
+fn open_uris(home: &std::path::Path, uris: &[String]) -> Result<Vec<String>, String> {
+    uris.iter()
+        .map(|uri| {
+            if uri.starts_with('/') || uri.starts_with("~/") {
+                file_uri(home, uri)
+            } else {
+                Ok(uri.clone())
+            }
+        })
+        .collect()
+}
+
 /// The `file://` URI of a path a person chooses: an absolute one, or one in
 /// the app's `home`, `~/notes.txt`.
 fn file_uri(home: &std::path::Path, path: &str) -> Result<String, String> {
@@ -740,6 +764,11 @@ fn ask_portal(launch: &Launch, action: DesktopAction) -> Result<portal::Answer<(
     let pid = launch.app.pid();
     Ok(match action {
         DesktopAction::Notification { id, button } => portal.press(id, button),
+        DesktopAction::Open { uris } => {
+            let uris =
+                open_uris(&launch.home(), &uris).map_err(|why| (ErrorCode::InvalidAction, why))?;
+            portal.open(pid, uris)
+        }
         DesktopAction::ChooseFiles { paths } => {
             let uris = paths
                 .iter()

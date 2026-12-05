@@ -8,7 +8,7 @@ import {describe, it} from 'node:test';
 
 import {createRequire} from 'node:module';
 
-import {isExternalHref, matchHref, parseHref, pathOfRoute} from '../src/href.ts';
+import {hrefOfUrl, isExternalHref, matchHref, parseHref, pathOfRoute} from '../src/href.ts';
 import {type RouteContext, type RouteNode, routeTree} from '../src/routes.ts';
 
 const {defaultRoutesDirectory, generateRouteTypes, routeTypes} = createRequire(import.meta.url)(
@@ -300,6 +300,22 @@ describe('hrefs', () => {
     for (const href of ['/a', './a:b', '/a:b', '/https://a']) {
       assert.ok(!isExternalHref(href), href);
     }
+  });
+});
+
+describe('URLs the app is opened with', () => {
+  it("lead to the page of their path with one of the app's schemes", () => {
+    const schemes = ['myapp'];
+    assert.equal(hrefOfUrl('myapp://notes/1?sort=new', schemes), '/notes/1?sort=new');
+    assert.equal(hrefOfUrl('myapp:notes/1', schemes), '/notes/1');
+    assert.equal(hrefOfUrl('MyApp:///notes', schemes), '/notes');
+    assert.equal(hrefOfUrl('myapp://', schemes), '/');
+  });
+
+  it('lead nowhere with another scheme', () => {
+    assert.equal(hrefOfUrl('file:///notes.txt', ['myapp']), null);
+    assert.equal(hrefOfUrl('myapps://notes', ['myapp']), null);
+    assert.equal(hrefOfUrl('notes/1', ['myapp']), null);
   });
 });
 

@@ -2,7 +2,7 @@
 // the network, animations, and what the platform's modules and the linked
 // packages answer. Coordinates are documented in each screen.
 
-import {click, wait} from '../harness/input.mts';
+import {click, open, wait} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 
 // What the Components screen causes: the exports that throw, which it lists.
@@ -81,7 +81,32 @@ export const VIEWS_SCENARIOS = [
   ...screen('Locale', {}, {'': [], language: {languages: 'sr_RS.UTF-8@latin:sr:en', steps: []}}),
   // What Platform reports of GTK and the system.
   ...screen('Platform', {}, {'': []}),
-  ...screen('Linking', {}, {'': ['until Linking: done']}),
+  // Linking, as the app launches without a URL; then with a URL and a file,
+  // which the screen shows as the initial URL and a url event, from its
+  // command line and from the desktop, which then opens another URL with
+  // the running app.
+  ...screen(
+    'Linking',
+    {},
+    {
+      '': ['until Linking: 0 opened'],
+      opened: {
+        opened: ['rngtk-test:notes/1', '/notes.txt'],
+        steps: [
+          'until Linking: 1 opened',
+          'screenshot',
+          ...open('rngtk-test:notes/2?from=files'),
+          'until Linking: 2 opened',
+          'screenshot linking-opened-again',
+        ],
+      },
+      'opened-dbus': {
+        dbusActivated: true,
+        opened: ['rngtk-test:notes/1', '/notes.txt'],
+        steps: ['until Linking: 1 opened', 'screenshot linking-opened'],
+      },
+    },
+  ),
   // Animations with the native driver: as the screen starts, after a press,
   // and as a list scrolls.
   ...screen(

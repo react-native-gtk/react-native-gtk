@@ -86,6 +86,12 @@ export const pressNotification = (id: string, button?: string): Action[] => [
 ];
 
 /**
+ * Opens files and URLs with the running app, as a person does from another
+ * app: URIs, or absolute paths or paths in the app's home, `~/notes.txt`.
+ */
+export const open = (...uris: string[]): Action[] => [{type: 'open', uris}];
+
+/**
  * Chooses files in the file dialog the app opened last, and presses its
  * button, as a person does: absolute paths, or paths in the app's home,
  * `~/notes.txt`.

@@ -64,6 +64,11 @@ application ID, a reverse domain name that GTK apps have:
 }
 ```
 
+`gtk.mimeTypes` and `gtk.schemes` are what the app opens, which its launcher declares, so the
+desktop offers it for those files and opens those links with it: `"mimeTypes": ["text/markdown"]`,
+`"schemes": ["myapp"]` for `myapp://` URLs. The app gets them through
+[`Linking`](/reference/components/#linking).
+
 With an application ID, launching the app again shows the running app's window rather than a
 second one, and the app is named in the desktop and to assistive technologies by its
 `displayName`. The window opens at `width` by `height`, 800 by 600 without them, and the user can
@@ -79,7 +84,8 @@ overrides it).
 `cmake --install build/gtk` installs the executable, the bundle and the host's shared
 libraries in the prefix the build is configured with (`-DCMAKE_INSTALL_PREFIX`), and, with an
 application ID, what the desktop knows the app by, as GNOME's apps install it: its launcher,
-`gtk/app.desktop.in`, which starts it through D-Bus activation (`gtk/app.service.in`), and its
+`gtk/app.desktop.in`, which starts it through D-Bus activation (`gtk/app.service.in`) and
+declares what it opens, and its
 icon, `gtk/icons/hicolor/scalable/apps/<application ID>.svg`, if it has one. The launcher
 and the D-Bus service name the installed executable, so configure the build with the prefix
 it installs to. `app.desktop.in` is the app's to change, as its categories. So is `gtk/app.metainfo.xml.in`,
@@ -87,9 +93,10 @@ which software stores such as GNOME Software and Flathub list the app by: its `s
 writing, and the app's `version` from `app.json`, which `--version` prints too, is its release.
 
 The app is a `GtkApplication`, which parses the command line, with GApplication's own options,
-such as D-Bus activation's. A release build takes no others, as Android's and iOS's apps take
-none: it runs its own bundle, without Metro or the debugger. A development build can also run
-another bundle (`--bundle=<file>`) or app name, or load from Metro elsewhere
+such as D-Bus activation's, and opens the files and URLs it's given, as `Linking` gives them. A
+release build takes no other options, as Android's and iOS's apps take none: it runs its own
+bundle, without Metro or the debugger. A development build can also run another bundle
+(`--bundle=<file>`) or app (`--app=<name>`), or load from Metro elsewhere
 (`--dev-server=<host>:<port>`).
 
 In Flatpak's SDK, where `npm run gtk` builds it, its build uses the prebuilt host,

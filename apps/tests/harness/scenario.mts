@@ -57,6 +57,10 @@ export type Scenario = {
   // Starts the app as the desktop does an app with DBusActivatable: as a
   // D-Bus service, which the desktop's Activate call opens.
   dbusActivated?: boolean;
+  // The files and URLs the app launches with: on its command line, or, with
+  // dbusActivated, in the desktop's Open call in place of Activate. URIs, or
+  // absolute paths.
+  opened?: string[];
   // The person's languages, as LANGUAGE lists them, which GLib reads first.
   languages?: string;
   // Runs without the desktop's portal on the session bus, as a desktop

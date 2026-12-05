@@ -81,7 +81,7 @@ it('says what it cannot start', () => {
 });
 
 it('rejects input it cannot send', () => {
-  succeeds('start', '--', TESTS_APP, `--bundle=${BUNDLE}`, 'Accessibility');
+  succeeds('start', '--', TESTS_APP, `--bundle=${BUNDLE}`, '--app=Accessibility');
   assert.match(fails('click', '1'), /missing required argument 'y'/);
   assert.match(fails('key', 'Hyper+a'), /Hyper in "Hyper\+a" is no modifier/);
   assert.match(fails('key', 'NoSuchKey'), /NoSuchKey/);
@@ -89,7 +89,7 @@ it('rejects input it cannot send', () => {
 });
 
 it('drives an app', () => {
-  succeeds('start', '--', TESTS_APP, `--bundle=${BUNDLE}`, 'Accessibility');
+  succeeds('start', '--', TESTS_APP, `--bundle=${BUNDLE}`, '--app=Accessibility');
   assert.match(
     fails('start', '--', TESTS_APP),
     new RegExp(`this project's session, "${PROJECT_SESSION}", is running already`),
@@ -134,7 +134,14 @@ it('drives an app', () => {
   assert.doesNotMatch(succeeds('logs'), /Running "Accessibility"/);
 
   // A second session, beside the first.
-  succeeds('--session=second', 'start', '--', TESTS_APP, `--bundle=${BUNDLE}`, 'Accessibility');
+  succeeds(
+    '--session=second',
+    'start',
+    '--',
+    TESTS_APP,
+    `--bundle=${BUNDLE}`,
+    '--app=Accessibility',
+  );
   assert.deepEqual(
     succeeds('sessions').trim().split('\n').sort(),
     [PROJECT_SESSION, 'second'].sort(),

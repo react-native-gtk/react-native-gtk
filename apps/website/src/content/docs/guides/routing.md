@@ -137,6 +137,24 @@ its one child. `Redirect` replaces its page as soon as it's focused.
 | `dismiss(count)`, `dismissAll()`, `canDismiss()` | Pops pages from the stack in focus, and whether it has any to pop. |
 | `setParams(params)` | Changes the page's params. |
 
+## URLs
+
+A URL of one of the app's schemes, `app.json`'s `gtk.schemes`, leads to the page of its path, as
+in Expo Router: `myapp://notes/1` and `myapp:notes/1` to `/notes/1`, with its query as params.
+
+```json
+// app.json
+{
+  "name": "Notes",
+  "gtk": {"applicationId": "org.example.Notes", "schemes": ["myapp"]}
+}
+```
+
+The app's launcher declares the scheme, so the desktop opens its links with the app. Launched
+with one, the app starts at its page, and as it runs, it goes to the page of each it's opened
+with, as `navigate` does. Other URLs, such as the files it's opened with, are the app's to
+handle, through [`Linking`](/reference/components/#linking).
+
 ## Hooks
 
 | Hook | |
@@ -212,7 +230,7 @@ Add `.react-native-gtk/*.d.ts` to `include` in `tsconfig.json`, and `.react-nati
 `.gitignore`, and run `generate-route-types` before type-checking.
 
 Then name the router's entry as the app's `main`, as Expo Router's apps name `expo-router/entry`. It
-runs the routes, under the app's name in `app.json`, and needs no `index.js`:
+runs the routes, under the app's name in `app.json`, with its schemes, and needs no `index.js`:
 
 ```json
 // package.json
@@ -223,15 +241,16 @@ runs the routes, under the app's name in `app.json`, and needs no `index.js`:
 
 An app that runs code before its routes, or starts at another page, has an entry of its own
 instead, which `main` names, such as `"main": "index.js"`. It renders `RouterRoot` with the routes
-`withRouter` finds, and `initialHref` starts the app at another page:
+and schemes `withRouter` finds, and `initialHref` starts the app at another page, unless it
+launches with a URL of its scheme:
 
 ```js
 // index.js
 import {RouterRoot} from '@react-native-gtk/router';
-import {name, routes} from '@react-native-gtk/router/app';
+import {name, routes, schemes} from '@react-native-gtk/router/app';
 import {AppRegistry} from 'react-native';
 
 AppRegistry.registerComponent(name, () => () => (
-  <RouterRoot context={routes} initialHref="/notes" />
+  <RouterRoot context={routes} schemes={schemes} initialHref="/notes" />
 ));
 ```

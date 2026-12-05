@@ -152,7 +152,10 @@ const std::unordered_map<std::string_view, CreateModule>& coreModules() {
        }},
       {LinkingModule::kModuleName,
        [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
-         return std::make_shared<LinkingModule>(context.jsInvoker());
+         return std::make_shared<LinkingModule>(
+             context.jsInvoker(),
+             fromContext<std::shared_ptr<OpenedUrls>>(
+                 context, OpenedUrls::kContextContainerKey));
        }},
       {GtkIconsModule::kModuleName,
        [](const ReactContext& context) -> std::shared_ptr<TurboModule> {

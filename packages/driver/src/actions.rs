@@ -38,6 +38,7 @@ pub enum Step {
 /// What the desktop's portal does for a person (protocol.rs says each).
 pub enum DesktopAction {
     Notification { id: String, button: Option<String> },
+    Open { uris: Vec<String> },
     ChooseFiles { paths: Vec<String> },
     CancelFileChooser,
     ChangeSettings { settings: Settings },
@@ -178,6 +179,10 @@ pub fn step(action: Action, finger: u32) -> Result<Step, String> {
         Action::Notification { id, button } => {
             Step::Desktop(DesktopAction::Notification { id, button })
         }
+        Action::Open { uris } if uris.is_empty() => {
+            return Err("`open` opens one file or URL at least".to_owned());
+        }
+        Action::Open { uris } => Step::Desktop(DesktopAction::Open { uris }),
         Action::ChooseFiles { paths } => Step::Desktop(DesktopAction::ChooseFiles { paths }),
         Action::CancelFileChooser => Step::Desktop(DesktopAction::CancelFileChooser),
         Action::ChangeSettings { settings } => {

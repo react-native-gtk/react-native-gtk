@@ -160,7 +160,10 @@ pub struct Empty {}
 /// service runs it, with `--gapplication-service`, and once the app owns
 /// its ID on its session bus, the desktop calls its
 /// `org.freedesktop.Application`'s `Activate`, which opens its window. The
-/// desktop's portal does that, so it needs `portal`.
+/// desktop's portal does that, so it needs `portal`. With `open` too, it
+/// calls `Open` instead, as when a person opens files or URLs with the app:
+/// URIs, or paths, absolute or in the app's home (`~/notes.txt`), which it
+/// passes as `file://` URIs.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
@@ -176,6 +179,7 @@ pub struct LaunchParams {
     pub accessibility: Option<bool>,
     pub portal: Option<bool>,
     pub dbus_activate: Option<String>,
+    pub open: Option<Vec<String>>,
     pub timeout_ms: Option<u32>,
 }
 
@@ -534,6 +538,12 @@ pub enum Action {
     /// other with the portal's `ActionInvoked`; one with no default action
     /// activates the app. Done once the app has answered.
     Notification { id: String, button: Option<String> },
+    /// Opens files and URLs with the app as it runs, as a person opens them
+    /// from another app: its `org.freedesktop.Application`'s `Open`, with
+    /// URIs, or paths, absolute or in the app's home (`~/notes.txt`), which
+    /// it passes as `file://` URIs. The app needs an application ID. Done
+    /// once the app has the call.
+    Open { uris: Vec<String> },
     /// Chooses files in the file dialog the app opened last, as a person
     /// does, and presses its button: their absolute paths, or paths in the
     /// app's home, `~/Documents/notes.txt`. A directory, for a dialog that

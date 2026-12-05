@@ -1,17 +1,26 @@
 import {useEffect, useState} from 'react';
 import {Linking, StyleSheet, Text, View} from 'react-native';
 
-import {useLogWhenDone} from '../support/useLogWhenDone';
-
 // What Linking answers for a scheme no app handles, so the answers are the
-// same on every machine, and for openSettings and getInitialURL. Logs
-// "Linking: done" once all four have answered.
+// same on every machine, and for openSettings and getInitialURL, the URL the
+// app launched with, in lines from (24, 24), 30 apart. Then each url event,
+// for the other files and URLs the app is opened with. Once all four have
+// answered, and with each url event, logs "Linking: <N> opened".
 const URL = 'rngtk-test-unknown:example';
 
 export default function LinkingScreen() {
   const [answers, setAnswers] = useState<string[]>([]);
-  useLogWhenDone('Linking: done', answers.length === 4);
+  const [opened, setOpened] = useState<string[]>([]);
+  const done = answers.length === 4;
   useEffect(() => {
+    if (done) {
+      console.log(`Linking: ${opened.length} opened`);
+    }
+  }, [done, opened.length]);
+  useEffect(() => {
+    const subscription = Linking.addEventListener('url', ({url}) =>
+      setOpened(current => [...current, url]),
+    );
     const answer = (line: string) => setAnswers(current => [...current, line]);
     (async () => {
       answer(`canOpenURL: ${String(await Linking.canOpenURL(URL))}`);
@@ -25,12 +34,18 @@ export default function LinkingScreen() {
       );
       answer(`getInitialURL: ${String(await Linking.getInitialURL())}`);
     })();
+    return () => subscription.remove();
   }, []);
   return (
     <View style={styles.screen}>
       {answers.map(line => (
         <Text key={line} style={styles.text}>
           {line}
+        </Text>
+      ))}
+      {opened.map((url, index) => (
+        <Text key={index} style={styles.text}>
+          url: {url}
         </Text>
       ))}
     </View>

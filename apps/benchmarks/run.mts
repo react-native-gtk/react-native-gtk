@@ -375,7 +375,7 @@ async function main() {
     adwaita: path.join(build, 'benchmarks-adwaita/bin/adwaita-benchmarks'),
   };
   const executableArguments = process.argv
-    .filter(arg => arg.startsWith('--bundle=') || arg === 'Benchmarks')
+    .filter(arg => arg.startsWith('--bundle=') || arg === '--app=Benchmarks')
     .map(arg => arg);
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'rngtk-bench-'));
   const session = process.argv.includes('--session');

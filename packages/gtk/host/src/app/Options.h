@@ -31,11 +31,12 @@ struct Options {
 };
 
 // Adds the host's options to the command line GApplication parses, with its
-// own: in development builds, --bundle, --dev-server, --entry and the name
-// of the app to run. Release builds add none, as Android's and iOS's apps
-// take none: they run the app they were built for, and GApplication's own
-// options, such as D-Bus activation's, still work. `defaultAppName` is the
-// app the command line need not name, or empty for none; `defaultBundle` is
+// own: in development builds, --bundle, --dev-server, --entry and --app, the
+// name of the app to run. Release builds add none, as Android's and iOS's
+// apps take none: they run the app they were built for, and GApplication's
+// own options, such as D-Bus activation's, still work. In every build, the
+// arguments left are the files and URIs GApplication opens. `defaultAppName` is
+// the app the command line need not name, or empty for none; `defaultBundle` is
 // the app's bundle file, or empty for none.
 void addOptions(
     GApplication* application,

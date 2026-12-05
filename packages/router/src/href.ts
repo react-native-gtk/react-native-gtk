@@ -45,6 +45,17 @@ export function isExternalHref(href: UntypedHref) {
   return /^([\w+.-]+:\/\/|mailto:|tel:)/.test(text);
 }
 
+// The href of a URL with one of the app's `schemes`, which the desktop opens
+// the app with: `myapp://notes/1` and `myapp:notes/1` are `/notes/1`, as in
+// Expo Router. Null for any other URL, such as a file's.
+export function hrefOfUrl(url: string, schemes: readonly string[]): string | null {
+  const colon = url.indexOf(':');
+  if (colon < 0 || !schemes.includes(url.slice(0, colon).toLowerCase())) {
+    return null;
+  }
+  return `/${url.slice(colon + 1).replace(/^\/+/, '')}`;
+}
+
 // An href's path, resolved against the directory it's relative to, and its
 // query.
 export function parseHref(href: UntypedHref, base: string[]): {path: string[]; query: Params} {

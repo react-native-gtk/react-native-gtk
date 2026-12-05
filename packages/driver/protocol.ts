@@ -5,7 +5,7 @@ export type AccessibilityTree = { application: Node, announcements: Array<Announ
 
 export type ActParams = { actions: Array<Action>, window?: WindowId, };
 
-export type Action = { "type": "click", x: number, y: number, button?: MouseButton, count?: number, } | { "type": "drag", from: Point, to: Point, durationMs?: number, button?: MouseButton, } | { "type": "scroll", x: number, y: number, dx?: number, dy?: number, } | { "type": "tap", x: number, y: number, } | { "type": "swipe", from: Point, to: Point, durationMs?: number, finger?: number, } | { "type": "move", x: number, y: number, } | { "type": "button", button: MouseButton, pressed: boolean, } | { "type": "wheel", dx?: number, dy?: number, } | { "type": "key", key: string, pressed: boolean, } | { "type": "keys", combinations: Array<string>, } | { "type": "text", text: string, } | { "type": "touchDown", finger: number, x: number, y: number, } | { "type": "touchMove", finger: number, x: number, y: number, } | { "type": "touchUp", finger: number, } | { "type": "resize", width: number, height: number, } | { "type": "wait", ms: number, } | { "type": "focusMoved" } | { "type": "notification", id: string, button?: string, } | { "type": "chooseFiles", paths: Array<string>, } | { "type": "cancelFileChooser" } | { "type": "changeSettings", settings: Settings, };
+export type Action = { "type": "click", x: number, y: number, button?: MouseButton, count?: number, } | { "type": "drag", from: Point, to: Point, durationMs?: number, button?: MouseButton, } | { "type": "scroll", x: number, y: number, dx?: number, dy?: number, } | { "type": "tap", x: number, y: number, } | { "type": "swipe", from: Point, to: Point, durationMs?: number, finger?: number, } | { "type": "move", x: number, y: number, } | { "type": "button", button: MouseButton, pressed: boolean, } | { "type": "wheel", dx?: number, dy?: number, } | { "type": "key", key: string, pressed: boolean, } | { "type": "keys", combinations: Array<string>, } | { "type": "text", text: string, } | { "type": "touchDown", finger: number, x: number, y: number, } | { "type": "touchMove", finger: number, x: number, y: number, } | { "type": "touchUp", finger: number, } | { "type": "resize", width: number, height: number, } | { "type": "wait", ms: number, } | { "type": "focusMoved" } | { "type": "notification", id: string, button?: string, } | { "type": "open", uris: Array<string>, } | { "type": "chooseFiles", paths: Array<string>, } | { "type": "cancelFileChooser" } | { "type": "changeSettings", settings: Settings, };
 
 export type Announcement = { politeness: Politeness, text: string, };
 
@@ -33,7 +33,7 @@ export type FileFilter = { name: string, patterns: Array<string>, };
 
 export type Hello = { protocol: number, driver: string, };
 
-export type LaunchParams = { argv: Array<string>, env: { [key in string]: string }, cwd?: string, window: WindowMode, output: OutputSize, settings?: Settings, languages?: string, inherit?: Array<string>, accessibility?: boolean, portal?: boolean, dbusActivate?: string, timeoutMs?: number, };
+export type LaunchParams = { argv: Array<string>, env: { [key in string]: string }, cwd?: string, window: WindowMode, output: OutputSize, settings?: Settings, languages?: string, inherit?: Array<string>, accessibility?: boolean, portal?: boolean, dbusActivate?: string, open?: Array<string>, timeoutMs?: number, };
 
 export type Launched = { pid: number, };
 

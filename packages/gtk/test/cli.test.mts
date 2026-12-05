@@ -456,8 +456,23 @@ describe('projectConfig', () => {
     assert.throws(() => entry({}, 'missing.js'), /its main, missing\.js, is no file/);
   });
 
+  it('reads the schemes and MIME types the app opens', () => {
+    const config = projectConfig(
+      appWith({
+        ...APP,
+        'app.json': {name: 'A', gtk: {schemes: ['myapp'], mimeTypes: ['text/markdown']}},
+      }),
+    );
+    assert.deepEqual(config?.schemes, ['myapp']);
+    assert.deepEqual(config?.mimeTypes, ['text/markdown']);
+    assert.deepEqual(projectConfig(appWith(APP))?.schemes, []);
+  });
+
   for (const [title, gtk, message] of [
     ['an application ID', {applicationId: 'nodots'}, /no application ID/],
+    ['a scheme', {schemes: ['MyApp://']}, /gtk\.schemes has "MyApp:\/\/", which isn't a scheme/],
+    ['schemes', {schemes: 'myapp'}, /gtk\.schemes is no list/],
+    ['a MIME type', {mimeTypes: ['markdown']}, /which isn't a MIME type/],
     ['a window size', {window: {width: -1}}, /not a number of pixels/],
     ['a window setting', {window: {depth: 1}}, /gtk\.window has depth/],
     ['a Flatpak setting', {flatpak: {modules: []}}, /gtk\.flatpak has modules/],

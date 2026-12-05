@@ -63,7 +63,12 @@ development builds alone have, and reads them before it registers the applicatio
 (`handle-local-options`), so a second launch only activates the running app. The primary
 instance sets up what the application has whatever its windows in `startup`: the name the
 desktop and assistive technologies know it by (`g_set_application_name`) and the cookie jar.
-It creates the window and starts React Native in `activate`.
+It creates the window and starts React Native in `activate`, or in `open` (the app handles
+`G_APPLICATION_HANDLES_OPEN`), as it is launched with files and URLs, from its command line or
+the desktop's `Open`, which GLib gives as URIs. `OpenedUrls`, in the context container, keeps
+them for `Linking`, as iOS's `RCTLinkingManager` gets its launch's URL and its app delegate's: the
+first the app launches with is the initial URL, which a reload keeps, and the others go to the
+React instance's `LinkingModule` as `url` events, held until JavaScript first listens.
 
 An app's `gtk/` project builds the library, and installs Hermes and JSI with the app. The
 repository's build, `CMakeLists.txt` at its root, builds it with the apps' `gtk/` projects:

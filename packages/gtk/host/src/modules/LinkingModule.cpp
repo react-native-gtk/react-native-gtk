@@ -33,7 +33,7 @@ void onLaunched(GObject* launcher, GAsyncResult* result, gpointer data) {
 AsyncPromise<std::optional<std::string>> LinkingModule::getInitialURL(
     facebook::jsi::Runtime& rt) {
   AsyncPromise<std::optional<std::string>> promise(rt, jsInvoker_);
-  promise.resolve(std::nullopt);
+  promise.resolve(openedUrls_->initialUrl());
   return promise;
 }
 
@@ -72,13 +72,33 @@ AsyncPromise<> LinkingModule::openSettings(facebook::jsi::Runtime& rt) {
   return promise;
 }
 
-// The host sends no url events yet.
 void LinkingModule::addListener(
     facebook::jsi::Runtime& /*rt*/,
-    const std::string& /*eventName*/) {}
+    const std::string& eventName) {
+  if (eventName == "url" && !listening_) {
+    listening_ = true;
+    openedUrls_->setReceiver(weak_from_this());
+  }
+}
 
 void LinkingModule::removeListeners(
     facebook::jsi::Runtime& /*rt*/,
     double /*count*/) {}
+
+// Emitting only queues the events for JavaScript, in the order OpenedUrls
+// keeps.
+void LinkingModule::urlsOpened(std::vector<std::string> urls) {
+  for (auto& url : urls) {
+    emitDeviceEvent(
+        "url",
+        [url = std::move(url)](
+            facebook::jsi::Runtime& rt,
+            std::vector<facebook::jsi::Value>& args) {
+          facebook::jsi::Object event(rt);
+          event.setProperty(rt, "url", url);
+          args.emplace_back(std::move(event));
+        });
+  }
+}
 
 } // namespace rngtk

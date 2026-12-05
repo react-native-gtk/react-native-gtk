@@ -41,6 +41,9 @@ export const ROUTER_SCENARIOS = [
     {app: 'adwaita'},
     {'': [], dark: {colorScheme: 'dark', steps: []}, search: [...click(500, 87), ...text('id')]},
   ),
+  // That app launched with a URL of its scheme, which starts it at the page
+  // the URL names: Starred.
+  ...screen('RouterOpened', {app: 'adwaita', opened: ['rngtk-test://starred']}, {'': []}),
   // A sidebar as the root layout, with rows only for its pages, not a
   // message; a pick there, and the message, from the page beside it.
   ...screen(

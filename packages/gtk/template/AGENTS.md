@@ -67,6 +67,7 @@ npx react-native drive-gtk key Tab Control+a Return
 npx react-native drive-gtk scroll 400 300 down 3
 npx react-native drive-gtk resize 360 600     # as dragging its edge does, down to its minimum
 npx react-native drive-gtk logs               # what the app logged since the last logs
+npx react-native drive-gtk open myapp://notes/1   # as another app opens a link or file with it
 npx react-native drive-gtk stop
 ```
 

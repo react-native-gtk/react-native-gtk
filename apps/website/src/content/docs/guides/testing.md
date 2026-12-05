@@ -6,7 +6,8 @@ description: Check what the host renders, and how it responds to input.
 `apps/tests` holds the host's screenshot tests, in two apps, built from their `gtk/` projects
 as any app is: the tests app, which links the tests' native package, and, in
 `apps/tests/adwaita`, the tests' Adwaita app, which links the Adwaita package, with the Adwaita
-screens and some of the tests app's. Each screen is an app the executable runs by name; each
+screens and some of the tests app's. Each screen is an app the executable runs by name
+(`--app=<Screen>`); each
 scenario, in `apps/tests/scenarios`, an area in each file, runs a screen, sends it input, and
 compares its
 screenshots with their references. The harness that runs them is in `apps/tests/harness`, on
@@ -39,7 +40,8 @@ content), which GTK and libadwaita read from the desktop's Settings portal, as o
 GNOME's defaults, with animations off unless set, as they draw differently each run, and the
 caret not blinking. A step can change them while the app runs
 (`changeSettings({colorScheme: 'dark'})`), as a person does in GNOME's Settings, to check how the
-app follows them. A scenario can also set the person's languages (`languages`), and run a
+app follows them. A scenario can also set the person's languages (`languages`), launch the app
+with files and URLs (`opened`), which a step can open with the running app too (`open`), and run a
 screen of the Adwaita app
 (`app: 'adwaita'`). A development scenario (`dev`) runs from Metro, which
 the runner starts on port 48081, to check what React Native shows while developing, such as
@@ -209,7 +211,8 @@ screen; a dialog shows over the window, in the same coordinates. `scroll` then t
 prints the tree as data, each object with a ref; `windows` lists the app's windows;
 `desktop` shows what the app shows on the desktop, its notifications and the file dialog it
 opened; `press-notification <id> [button]` presses a notification, or its button with that label,
-as a person does on the desktop; `choose-files <path…>` chooses files in the file dialog, absolute
+as a person does on the desktop; `open <uri…>` opens files and URLs with the running app, as
+another app does; `choose-files <path…>` chooses files in the file dialog, absolute
 or in the app's home (`~/notes.txt`), or `cancel-file-chooser` cancels it;
 `start --color-scheme=dark` runs the desktop dark. `pnpm drive help` lists them. Each command
 prints the errors the app logged since the last.
@@ -240,7 +243,9 @@ reads it; the host says only when what the app committed shows, which only it kn
 driver also answers the desktop's portal on the app's session bus, with its Notification portal:
 it keeps the app's notifications as the desktop's list, and pressing
 one activates its action as GNOME Shell does, through the app's `org.freedesktop.Application`.
-It knows the app by the name it owns on the bus, as a `GApplication` owns its ID. Its
+It knows the app by the name it owns on the bus, as a `GApplication` owns its ID, which it
+also starts the app with as the desktop does, calling `Activate`, or `Open` with the files and URLs
+the app launches with, and calls `Open` on to open more as it runs. Its
 FileChooser portal keeps the file dialog the app opens, which it answers with `chooseFiles` or
 `cancelFileChooser`. A scenario's `desktop` step reads both into a reference. The
 bus lists the portal as a service it could start, as GTK uses a portal outside a sandbox only

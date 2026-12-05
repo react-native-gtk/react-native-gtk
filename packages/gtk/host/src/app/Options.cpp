@@ -46,30 +46,27 @@ void addOptions(
        nullptr,
        "The entry file Metro bundles, without extension (default: the app's)",
        "PATH"},
-      // The app's name, which GApplication would otherwise take for a file
-      // to open.
-      {G_OPTION_REMAINING,
+      {"app",
        0,
        0,
-       G_OPTION_ARG_STRING_ARRAY,
+       G_OPTION_ARG_STRING,
        nullptr,
-       nullptr,
-       nullptr},
+       "Run the app registered under this name (default: the app's own)",
+       "NAME"},
       // Ends the list. G_OPTION_ENTRY_NULL does not compile as C++.
       {}};
   g_application_add_main_option_entries(application, entries);
-  g_application_set_option_context_parameter_string(
-      application, defaultAppName.empty() ? "APP-NAME" : "[APP-NAME]");
+  g_application_set_option_context_parameter_string(application, "[FILE|URI…]");
   g_application_set_option_context_summary(
       application,
       hasBundle(defaultBundle)
-          ? "Runs the app registered as APP-NAME. Loads the app's bundle, "
-            "unless --bundle or --dev-server says otherwise. With both, the "
-            "bundle is the fallback when Metro is not running."
-          : "Runs the app registered as APP-NAME. Loads it from Metro, with "
-            "reload, Fast Refresh and the debugger, unless --bundle is "
-            "given. With both --bundle and --dev-server, the bundle is the "
-            "fallback when Metro is not running.");
+          ? "Runs the app, opening the files and URIs given. Loads the app's "
+            "bundle, unless --bundle or --dev-server says otherwise. With "
+            "both, the bundle is the fallback when Metro is not running."
+          : "Runs the app, opening the files and URIs given. Loads it from "
+            "Metro, with reload, Fast Refresh and the debugger, unless "
+            "--bundle is given. With both --bundle and --dev-server, the "
+            "bundle is the fallback when Metro is not running.");
 }
 
 std::optional<Options> readOptions(
@@ -77,20 +74,13 @@ std::optional<Options> readOptions(
     const std::string& defaultAppName,
     const std::string& defaultBundle,
     const std::string& defaultEntry) {
-  // The strings are the dictionary's; only the array is the caller's.
-  const g_autofree gchar** names = nullptr;
-  g_variant_dict_lookup(options, G_OPTION_REMAINING, "^a&s", &names);
-  const guint nameCount =
-      names != nullptr ? g_strv_length(const_cast<gchar**>(names)) : 0;
-  std::string appName = nameCount == 1 ? names[0] : defaultAppName;
-  if (nameCount > 1) {
-    std::cerr << "Give one app name, not " << nameCount << ".\n";
-    return std::nullopt;
-  }
+  const char* app = nullptr;
+  g_variant_dict_lookup(options, "app", "&s", &app);
+  std::string appName = app != nullptr ? app : defaultAppName;
   if (appName.empty()) {
     std::cerr << "Give the name of the app to run, as AppRegistry registers "
                  "it: "
-              << g_get_prgname() << " APP-NAME\n";
+              << g_get_prgname() << " --app=NAME\n";
     return std::nullopt;
   }
 

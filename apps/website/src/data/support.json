@@ -178,7 +178,7 @@
   {
     "name": "Linking",
     "status": "supported",
-    "notes": "openURL and canOpenURL with the desktop's apps; openSettings rejects; no incoming URLs yet"
+    "notes": "openURL and canOpenURL with the desktop's apps; the files and URLs the app is opened with, getInitialURL and url events, with the MIME types and URL schemes its launcher declares; openSettings rejects"
   },
   {
     "name": "Networking: fetch, XMLHttpRequest and WebSocket",

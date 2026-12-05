@@ -24,6 +24,17 @@
       ]
     },
     {
+      "file": "Libraries/Linking/Linking.gtk.js",
+      "baseFile": "Libraries/Linking/Linking.js",
+      "replacements": [
+        {
+          "find": "super(Platform.OS === 'ios' ? nullthrows(NativeLinkingManager) : undefined);",
+          "replace": "super(\n      Platform.OS === 'ios' || Platform.OS === 'gtk'\n        ? nullthrows(NativeLinkingManager)\n        : undefined,\n    );",
+          "count": 1
+        }
+      ]
+    },
+    {
       "file": "Libraries/Components/TextInput/TextInput.gtk.js",
       "baseFile": "Libraries/Components/TextInput/TextInput.js",
       "replacements": [

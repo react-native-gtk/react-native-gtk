@@ -93,8 +93,19 @@ enum Request {
     /// Ends the session, as at logout, waiting `timeout` at most for the app
     /// to let it end.
     EndSession { timeout: Duration },
-    /// Activates the app with the ID `app_id`, once it owns it on the bus.
-    Activate { app_id: String, reply: Reply<()> },
+    /// Activates the app with the ID `app_id`, once it owns it on the bus,
+    /// or opens `uris` with it.
+    Activate {
+        app_id: String,
+        uris: Vec<String>,
+        reply: Reply<()>,
+    },
+    /// Opens `uris` with the app process `pid` started.
+    Open {
+        pid: u32,
+        uris: Vec<String>,
+        reply: Reply<()>,
+    },
     /// Changes the desktop's settings, for what the app process `pid`
     /// started.
     ChangeSettings {
@@ -193,10 +204,23 @@ impl Portal {
     /// Activates the app with the ID `app_id`, as the desktop starts an app
     /// with `DBusActivatable` that runs as its D-Bus service: once the app
     /// owns its ID on the bus, it calls its `org.freedesktop.Application`'s
-    /// `Activate`, answered once the app has the call. It waits for the app
-    /// for as long as the portal runs.
-    pub fn activate(&self, app_id: String) -> Answer<()> {
-        self.ask(|reply| Request::Activate { app_id, reply })
+    /// `Activate`, or `Open` with `uris` if there are any, as when a person
+    /// opens files with it, answered once the app has the call. It waits for
+    /// the app for as long as the portal runs.
+    pub fn activate(&self, app_id: String, uris: Vec<String>) -> Answer<()> {
+        self.ask(|reply| Request::Activate {
+            app_id,
+            uris,
+            reply,
+        })
+    }
+
+    /// Opens `uris` with the app process `pid` started, as a person opens
+    /// files with a running app: calls `Open` on the
+    /// `org.freedesktop.Application` of the ID it owns on the bus, answered
+    /// once the app has the call.
+    pub fn open(&self, pid: u32, uris: Vec<String>) -> Answer<()> {
+        self.ask(|reply| Request::Open { pid, uris, reply })
     }
 
     /// Changes the settings `settings` gives, as a person does in GNOME's
@@ -311,8 +335,24 @@ async fn serve(
                     .await
                     .map_err(|error| failed(&error))?;
             }
-            Request::Activate { app_id, reply } => {
-                respond(reply, activate(connection, &app_id).await, failure)?;
+            Request::Activate {
+                app_id,
+                uris,
+                reply,
+            } => {
+                respond(reply, activate(connection, &app_id, uris).await, failure)?;
+            }
+            Request::Open { pid, uris, reply } => {
+                let opened = async {
+                    match application_id(connection, pid).await? {
+                        Some(app_id) => call_application(connection, &app_id, uris).await,
+                        None => Ok(Err("the app owns no application ID on the bus, as a \
+                                        GApplication with one does, so the desktop can't open \
+                                        files with it"
+                            .to_owned())),
+                    }
+                };
+                respond(reply, opened.await, failure)?;
             }
             Request::ChangeSettings {
                 pid,
@@ -510,7 +550,11 @@ async fn press(
 
 /// Activates the app with the ID `app_id` once it owns the ID on the bus, as
 /// the desktop does an app with `DBusActivatable`.
-async fn activate(connection: &Connection, app_id: &str) -> zbus::Result<Result<(), String>> {
+async fn activate(
+    connection: &Connection,
+    app_id: &str,
+    uris: Vec<String>,
+) -> zbus::Result<Result<(), String>> {
     if WellKnownName::try_from(app_id).is_err() {
         return Ok(Err(format!("\"{app_id}\" is no application ID")));
     }
@@ -535,18 +579,62 @@ async fn activate(connection: &Connection, app_id: &str) -> zbus::Result<Result<
             }
         }
     }
+    call_application(connection, app_id, uris).await
+}
+
+/// Calls the `org.freedesktop.Application` of the app with the ID `app_id`:
+/// `Activate`, or `Open` with `uris` if there are any.
+async fn call_application(
+    connection: &Connection,
+    app_id: &str,
+    uris: Vec<String>,
+) -> zbus::Result<Result<(), String>> {
     let platform_data: HashMap<&str, Variant<'_>> = HashMap::new();
-    Ok(connection
-        .call_method(
-            Some(app_id),
-            application_path(app_id).as_str(),
-            Some("org.freedesktop.Application"),
-            "Activate",
-            &(platform_data,),
-        )
-        .await
+    let path = application_path(app_id);
+    let call = if uris.is_empty() {
+        connection
+            .call_method(
+                Some(app_id),
+                path.as_str(),
+                Some("org.freedesktop.Application"),
+                "Activate",
+                &(platform_data,),
+            )
+            .await
+    } else {
+        connection
+            .call_method(
+                Some(app_id),
+                path.as_str(),
+                Some("org.freedesktop.Application"),
+                "Open",
+                &(uris, platform_data),
+            )
+            .await
+    };
+    Ok(call
         .map(drop)
         .map_err(|error| format!("the app did not take its activation: {error}")))
+}
+
+/// The application ID the app process `pid` started owns on the bus, as a
+/// `GApplication` owns its ID, if any.
+async fn application_id(connection: &Connection, pid: u32) -> zbus::Result<Option<String>> {
+    let names: Vec<String> = bus_call(connection, "ListNames", &()).await?;
+    let own = connection.unique_name().map(ToString::to_string);
+    for name in names.into_iter().filter(|name| !name.starts_with(':')) {
+        // The portal's own names are none of the app's.
+        let owner: Option<String> = bus_call(connection, "GetNameOwner", &name).await.ok();
+        if owner.is_none() || owner == own {
+            continue;
+        }
+        let owner_pid: Result<u32, _> =
+            bus_call(connection, "GetConnectionUnixProcessID", &name).await;
+        if owner_pid.is_ok_and(|owner_pid| owner_pid == pid) {
+            return Ok(Some(name));
+        }
+    }
+    Ok(None)
 }
 
 /// The path of the Request a call from `sender` with `token` answers on, as
@@ -595,6 +683,14 @@ mod tests {
                 .lock()
                 .unwrap()
                 .push(("Activate".to_owned(), vec![]));
+        }
+
+        fn open(&self, uris: Vec<String>, platform_data: HashMap<String, OwnedVariant>) {
+            assert!(platform_data.is_empty());
+            self.activated
+                .lock()
+                .unwrap()
+                .push(("Open".to_owned(), uris));
         }
 
         fn activate_action(
@@ -783,7 +879,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let bus = Bus::session(&dir, true).unwrap();
         let portal = Portal::start(bus.address(), Settings::default()).unwrap();
-        let answer = portal.activate(APP_ID.to_owned());
+        let answer = portal.activate(APP_ID.to_owned(), vec![]);
         // The app starts once it is asked for, as a D-Bus service does.
         let activated = Activated::default();
         let _app = zbus::block_on(
@@ -803,11 +899,32 @@ mod tests {
             *activated.lock().unwrap(),
             [("Activate".to_owned(), vec![])]
         );
-        let refused = zbus::block_on(portal.activate("no app".to_owned())).unwrap();
+        let refused = zbus::block_on(portal.activate("no app".to_owned(), vec![])).unwrap();
         assert_eq!(refused, Err("\"no app\" is no application ID".to_owned()));
         drop(portal);
         drop(bus);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn files_open_with_the_app_that_owns_an_id() {
+        let desktop = Desktop::new("open");
+        let uris = vec![
+            "file:///home/notes.txt".to_owned(),
+            "myapp://notes/1".to_owned(),
+        ];
+        let opened = zbus::block_on(desktop.portal.open(std::process::id(), uris.clone()));
+        assert_eq!(opened.unwrap(), Ok(()));
+        assert_eq!(
+            *desktop.activated.lock().unwrap(),
+            [("Open".to_owned(), uris)]
+        );
+        let refused = zbus::block_on(desktop.portal.open(u32::MAX, vec![])).unwrap();
+        assert!(
+            refused
+                .unwrap_err()
+                .starts_with("the app owns no application ID")
+        );
     }
 
     #[test]
