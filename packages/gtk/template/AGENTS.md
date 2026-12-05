@@ -21,8 +21,8 @@ at https://reactnative.dev.
   `EntryRow` and `PasswordEntryRow` for settings and forms, `StatusPage` for an empty pane,
   `Spinner` while something loads, `Avatar` for a person's picture (`guides/adwaita.md`).
 - For text, use `Text` from `@react-native-gtk/adwaita`, with libadwaita's typography
-  (`variant="title-1"`, `heading`, `caption`…), which follows dark mode. React Native's `Text` is
-  black unless its style sets a color.
+  (`variant="title-1"`, `heading`, `caption`…). Text without a color, React Native's too, is in the
+  theme's, which follows dark mode.
 - Take colors from the theme, never hardcoded: `PlatformColor('accent-bg-color')` and libadwaita's
   other [variables](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/css-variables.html),
   which follow dark mode and the accent color.
