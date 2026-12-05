@@ -19,8 +19,8 @@ On Fedora:
 
 ```sh
 sudo dnf install clang cmake ninja-build gtk4-devel libadwaita-devel libsoup3-devel \
-  glycin-devel glycin-gtk4-devel wayland-devel libatomic libicu-devel readline-devel python3 \
-  rustup gcc libxkbcommon-devel
+  glycin-devel glycin-gtk4-devel libportal-gtk4-devel wayland-devel libatomic libicu-devel \
+  readline-devel python3 rustup gcc libxkbcommon-devel
 rustup-init -y --profile minimal --default-toolchain none
 ```
 
