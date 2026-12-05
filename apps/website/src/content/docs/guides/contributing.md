@@ -44,7 +44,7 @@ as they are.
 CI (`.github/workflows/ci.yml`) checks all of it, builds the host and runs the screenshot tests in a
 Fedora 45 container, on every push to `main` and every pull request. It doesn't build for release
 (`-DCMAKE_BUILD_TYPE=Release`), which has none of the development builds' code, as
-`pnpm test:new-app` does.
+`pnpm test:new-app` does, and doesn't run `pnpm test:styles`, which needs the GNOME SDK.
 
 ## JavaScript variants
 

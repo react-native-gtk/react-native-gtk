@@ -54,6 +54,9 @@ jobs:
       - name: Test the icons' Babel plugin
         run: pnpm test:icons
 
+      - name: Test the packages' mocks
+        run: pnpm test:jest
+
   host:
     name: Build and test the host
     runs-on: ubuntu-24.04
