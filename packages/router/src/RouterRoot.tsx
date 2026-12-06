@@ -77,7 +77,7 @@ function useInitialLink(schemes: readonly string[]): string | null | undefined {
 // own. The active window's goes to the page of each URL of `schemes` the app
 // is opened with as it runs.
 export function RouterRoot({context, initialHref = '/', appKey, schemes = NO_SCHEMES}: Props) {
-  const [store] = useState(() => new RouterStore(appKey ?? null));
+  const [store] = useState(() => new RouterStore(appKey ?? null, schemes));
   const {active} = useWindowState();
   useEffect(() => {
     addStore(store);

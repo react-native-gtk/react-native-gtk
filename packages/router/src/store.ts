@@ -29,6 +29,8 @@ export class RouterStore {
   readonly containerRef = createNavigationContainerRef<any>();
   // What the app registered its RouterRoot as, which openWindow opens.
   readonly appKey: string | null;
+  // The app's URL schemes, whose URLs are its pages.
+  readonly schemes: readonly string[];
   root: RouteNode | null = null;
   initial: MatchedRoute[] = [];
   private listeners = new Set<() => void>();
@@ -36,8 +38,9 @@ export class RouterStore {
   // in the first screen, waits until it is.
   private pending: (() => void)[] = [];
 
-  constructor(appKey: string | null) {
+  constructor(appKey: string | null, schemes: readonly string[]) {
     this.appKey = appKey;
+    this.schemes = schemes;
   }
 
   // The routes in focus, from the root layout's screen to the page. A nested

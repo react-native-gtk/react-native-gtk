@@ -664,6 +664,22 @@ const CASES: Case[] = [
     },
   },
   {
+    name: 'pushes and replaces with an href of its own scheme, in the app',
+    routes: NOTES,
+    schemes: ['rngtk-test'],
+    run: async () => {
+      await act(() => router.push('rngtk-test://notes/1'));
+      expectPath('/notes/1');
+      await act(() => router.push('rngtk-test:notes/2?a=b' as Href));
+      expectPath('/notes/2');
+      expectParams({id: '2', a: 'b'});
+      await act(() => router.replace('rngtk-test://notes/3'));
+      expectPath('/notes/3');
+      await act(() => router.back());
+      expectPath('/notes/1');
+    },
+  },
+  {
     name: 'an href to another app leaves the router alone',
     routes: {_layout: StackLayout, index: Page},
     run: async () => {

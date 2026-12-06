@@ -156,7 +156,8 @@ in Expo Router: `myapp://notes/1` and `myapp:notes/1` to `/notes/1`, with its qu
 
 The app's launcher declares the scheme, so the desktop opens its links with the app. Launched
 with one, the app's first window starts at its page, and as it runs, the active window goes to the
-page of each it's opened with, as `navigate` does. Other URLs, such as the files it's opened with, are the app's to
+page of each it's opened with, as `navigate` does. In the app, such a URL is an href to its page:
+`router.push('myapp://notes/1')` pushes `/notes/1` in its own window. Other URLs, such as the files it's opened with, are the app's to
 handle, through [`Linking`](/reference/components/#linking).
 
 ## Hooks

@@ -8,6 +8,7 @@ import {Linking} from 'react-native';
 
 import {
   hrefOfPath,
+  hrefOfUrl,
   isExternalHref,
   matchHref,
   type MatchedRoute,
@@ -160,11 +161,15 @@ function focusedStack(store: RouterStore) {
 
 // The router of the window `store` is in.
 function createRouter(store: RouterStore) {
+  // A URL of one of the app's schemes is its page, which stays in this window.
+  const pageOf = (href: Href): UntypedHref =>
+    (typeof href === 'string' && hrefOfUrl(href, store.schemes)) || (href as UntypedHref);
   const open = (href: Href, kind: Kind) => {
-    if (isExternalHref(href as UntypedHref)) {
-      Linking.openURL(typeof href === 'string' ? href : (href as {pathname: string}).pathname);
+    const page = pageOf(href);
+    if (isExternalHref(page)) {
+      Linking.openURL(typeof page === 'string' ? page : page.pathname);
     } else {
-      store.whenReady(() => go(store, href as UntypedHref, kind));
+      store.whenReady(() => go(store, page, kind));
     }
   };
   const {containerRef} = store;
@@ -193,7 +198,7 @@ function createRouter(store: RouterStore) {
       if (store.appKey == null) {
         throw new Error("openWindow needs RouterRoot's appKey, which the router's entry gives");
       }
-      const {path, query} = parseHref(href as UntypedHref, store.relativeBase());
+      const {path, query} = parseHref(pageOf(href), store.relativeBase());
       return AppWindow.open(store.appKey, {
         ...options,
         initialProps: {initialHref: hrefOfPath(path, query)},
