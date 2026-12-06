@@ -1,6 +1,9 @@
 /** A mode. */
 export type Mode = 'on' | 'off';
 
+/** Modes, in order. */
+export type Modes = Mode[];
+
 /** What a counter starts with. */
 export type Options = {
   /** Where it starts. */

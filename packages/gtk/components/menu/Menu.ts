@@ -1,24 +1,34 @@
 // The menus MenuButton and ContextMenu show, as their props take them, and as
 // the host's Menu takes them.
 
+/** An item of a {@link MenuButton}'s or a {@link ContextMenu}'s menu. */
 export type MenuItem = {
+  /** Its label. */
   label: string;
-  // A person chose it. Not called for an item with a submenu, which opens
-  // it.
+  /**
+   * Called when a person chooses it. An item with a submenu opens it
+   * instead.
+   */
   onSelect?: () => void;
+  /** Whether a person can't choose it, which dims it. */
   disabled?: boolean;
-  // A check mark, checked or not. Without it, the item has none.
+  /**
+   * Whether its check mark is checked. Without it, the item has none.
+   * Choosing the item doesn't change it: its `onSelect` does.
+   */
   checked?: boolean;
-  // Its keyboard shortcut, in GTK's syntax, such as '<Control>n', which the
-  // menu shows beside it, and which chooses it while the menu's component is
-  // mounted: anywhere in the window for a MenuButton, while the focus is in
-  // its view for a ContextMenu.
+  /**
+   * Its keyboard shortcut, in GTK's syntax, such as `'<Control>n'`, which
+   * the menu shows beside it, and which chooses it while the menu's
+   * component is mounted: anywhere in the window for a `MenuButton`, while
+   * the keyboard focus is in its view for a `ContextMenu`.
+   */
   shortcut?: string;
-  // The sections of the menu it opens.
+  /** The sections of the submenu it opens. */
   submenu?: MenuSection[];
 };
 
-// Items the menu shows together, separated from the other sections.
+/** Items a menu shows together, separated from the other sections by a line. */
 export type MenuSection = MenuItem[];
 
 // An item of the menu, or of one of its submenus, in the order they show, as

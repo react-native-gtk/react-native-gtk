@@ -31,6 +31,7 @@ describe('kinds', () => {
       'type CardProps',
       'type GaugeProps',
       'type Mode',
+      'type Modes',
       'type Options',
     ]);
   });
@@ -151,6 +152,12 @@ describe('types', () => {
     const mode = exported('Mode', 'type');
     assert.equal(mode.declaration, "type Mode = 'on' | 'off'");
     assert.deepEqual(mode.fields, []);
+  });
+
+  it('shows an array as its declaration', () => {
+    const modes = exported('Modes', 'type');
+    assert.equal(modes.declaration, 'type Modes = Mode[]');
+    assert.deepEqual(modes.fields, []);
   });
 
   it("lists an object type's fields", () => {

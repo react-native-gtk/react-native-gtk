@@ -45,21 +45,37 @@ export type ListBoxProps = Omit<ViewProps, 'children'> & {
    * selected row do.
    */
   onUnselect?: () => void;
-  /** Its rows: `ListBoxRow`s, or rows of packages, such as the Adwaita package's. */
+  /** Its rows: {@link ListBoxRow}s, or rows of packages, such as the Adwaita package's. */
   children?: ReactNode;
 };
 
 // What a row calls as a person selects it.
 const SelectionContext = createContext<() => void>(() => {});
 
-// A GtkListBox: rows, one below the other, which a person selects and
-// activates with the pointer and the keyboard, as GTK has it, and which
-// assistive technologies read as a list. It is as tall as its rows, for the
-// width its style or its parent gives it; a ScrollView or a FlatList
-// (ListBoxFlatList) scrolls it. The rows' selected props say which are
-// selected: after a person selects another, they apply again once the app has
-// rendered, as a Switch's value does, so a selection the app ignores does not
-// stay.
+/**
+ * Rows, one below the other, GTK's `GtkListBox`, which GTK draws in the
+ * theme's style, and which a person selects and activates as in GNOME's
+ * apps: with the pointer, or with the arrow keys, Page Up and Page Down, and
+ * Enter or Space. Assistive technologies read it as a list. It's as tall as
+ * its rows, for the width its style or its parent gives it: a `ScrollView`
+ * scrolls it, and a {@link ListBoxFlatList} is one for many items.
+ *
+ * The rows' `selected` props say which are selected: after a person selects
+ * another, they apply again once the app has rendered, as a `Switch`'s
+ * `value` does, so a selection the app ignores doesn't stay.
+ *
+ * @example
+ * ```tsx
+ * <ListBox appearance="rich-list" selectionMode="none">
+ *   <ListBoxRow onActivate={openAccount}>
+ *     <Text>Account</Text>
+ *   </ListBoxRow>
+ *   <ListBoxRow onActivate={openStorage}>
+ *     <Text>Storage</Text>
+ *   </ListBoxRow>
+ * </ListBox>
+ * ```
+ */
 export function ListBox({onUnselect, children, ...props}: ListBoxProps) {
   const ref = useRef<ComponentRef<typeof GtkListBox>>(null);
   // Changes as a person selects, as Switch keeps its native value.
@@ -85,19 +101,33 @@ export function ListBox({onUnselect, children, ...props}: ListBoxProps) {
   );
 }
 
+/** {@link ListBoxRow}'s props. */
 export type ListBoxRowProps = Omit<ViewProps, 'children'> & {
+  /** Whether it's selected. */
   selected?: boolean;
-  // Whether a person can select it; true by default, as GTK's.
+  /**
+   * Whether a person can select it.
+   *
+   * @default true
+   */
   selectable?: boolean;
-  // Whether a person can activate it, which highlights it under the pointer;
-  // true by default, as GTK's.
+  /**
+   * Whether a person can activate it, which highlights it under the pointer.
+   *
+   * @default true
+   */
   activatable?: boolean;
-  // When a person selected it.
+  /**
+   * Called when a person selects it. The rows' `selected` props apply again
+   * once the app has rendered.
+   */
   onSelect?: () => void;
-  // When a person activated it: a click, or Enter or Space while it has the
-  // keyboard focus.
+  /**
+   * Called when a person activates it: a click, or Enter or Space while it
+   * has the keyboard focus.
+   */
   onActivate?: () => void;
-  // What it shows, which `style` lays out.
+  /** What it shows, which its `style` lays out. */
   children?: ReactNode;
 };
 
@@ -125,10 +155,19 @@ export function Row({style, children, onSelect, onActivate, onFocusEnter, ...pro
   );
 }
 
-// A GtkListBoxRow of a ListBox, which the theme styles, and GTK lays out: as
-// wide as the list, and as tall as what it holds, which it centers in itself,
-// with the theme's padding around it. It takes the keyboard focus, and
-// assistive technologies read it as an item of the list, by what it holds.
+/**
+ * A row of a {@link ListBox}, GTK's `GtkListBoxRow`, which the theme styles
+ * and GTK lays out: as wide as the list, and as tall as what it holds, inside
+ * the theme's padding. It takes the keyboard focus, and assistive
+ * technologies read it as an item of the list, by what it holds.
+ *
+ * @example
+ * ```tsx
+ * <ListBoxRow selected={chat.id === selected} onSelect={() => setSelected(chat.id)}>
+ *   <Text>{chat.name}</Text>
+ * </ListBoxRow>
+ * ```
+ */
 export function ListBoxRow(props: ListBoxRowProps) {
   return <Row {...props} />;
 }

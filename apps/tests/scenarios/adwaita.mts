@@ -318,7 +318,9 @@ export const ADWAITA_SCENARIOS = [
   ),
   // The apps the API reference shows on the components' pages, light and
   // dark: a profile, preferences, empty playlists, albums loading, a dialog
-  // over notes, an album, and recipes with a view switcher bar. The dialog
+  // over notes, an album, and recipes with a view switcher bar, then, for
+  // GTK's components, an album's buttons, a sign-in's entries, lists of
+  // playlists and albums, and a forecast's SVGs. The dialog
   // closes with Escape, once a click on its title gives it the keyboard, as
   // the window would first ask it to. The spinner
   // turns, so what is inside it is left out.
@@ -328,6 +330,10 @@ export const ADWAITA_SCENARIOS = [
     'ReferenceEmpty',
     'ReferenceAlbum',
     'ReferenceSwitcherBar',
+    'ReferenceButtons',
+    'ReferenceEntries',
+    'ReferenceLists',
+    'ReferenceSvg',
   ].flatMap(name =>
     screen(name, {app: 'adwaita'}, {'': [], dark: {colorScheme: 'dark', steps: []}}),
   ),
@@ -337,6 +343,23 @@ export const ADWAITA_SCENARIOS = [
     {
       '': ['screenshot', ...CLOSE_REFERENCE_DIALOG],
       dark: {colorScheme: 'dark', steps: ['screenshot', ...CLOSE_REFERENCE_DIALOG]},
+    },
+  ),
+  // The main menu open, and a track's context menu.
+  ...screen(
+    'ReferenceMenu',
+    {app: 'adwaita', expectedErrors: POPUP_ERRORS},
+    {
+      '': [...click(737, 23), FOCUS_MOVED],
+      dark: {colorScheme: 'dark', steps: [...click(737, 23), FOCUS_MOVED]},
+    },
+  ),
+  ...screen(
+    'ReferenceContextMenu',
+    {app: 'adwaita', expectedErrors: POPUP_ERRORS},
+    {
+      '': [...rightClick(300, 142), FOCUS_MOVED],
+      dark: {colorScheme: 'dark', steps: [...rightClick(300, 142), FOCUS_MOVED]},
     },
   ),
   ...screen(

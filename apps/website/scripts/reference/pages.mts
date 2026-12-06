@@ -34,6 +34,10 @@ export type PackageConfig = {
   package: string;
   slug: string;
   title: string;
+  // What its overview says it is, when its package.json's description
+  // doesn't, as for an entry point of a package's, such as
+  // `@react-native-gtk/gtk/components`.
+  summary?: string;
   // The package's guide, on the website.
   guide?: string;
   // What its overview shows an app importing.
@@ -63,6 +67,15 @@ const SCREENSHOTS: Record<'Stack' | 'Tab' | 'Sidebar', Screenshot> = {
   },
 };
 
+// The GTK components' lists, of which a list box's rows show on its page and
+// its rows'.
+const LIST_BOX: Screenshot = {
+  name: 'reference-lists',
+  alt: 'A list of albums in the rich list style, each a row with its cover, title and artist',
+  dark: true,
+  crop: [248, 8, 544, 256],
+};
+
 // The tab navigator's app's view switcher.
 const VIEW_SWITCHER: Screenshot = {
   name: 'reference-tabs',
@@ -72,6 +85,99 @@ const VIEW_SWITCHER: Screenshot = {
 };
 
 export const PACKAGES: PackageConfig[] = [
+  {
+    package: '@react-native-gtk/gtk/components',
+    slug: 'gtk',
+    title: 'GTK components',
+    summary:
+      "GTK's own components, which React Native has no counterpart for, and the app's windows, for any React Native GTK app",
+    guide: '/reference/components/',
+    imports: '{AppWindow, Button, MenuButton}',
+    pages: [
+      {
+        export: 'AppWindow',
+        with: [
+          'AppWindowHandle',
+          'AppWindowOptions',
+          'useAppWindow',
+          'useWindowState',
+          'WindowState',
+        ],
+      },
+      {
+        export: 'Button',
+        screenshot: {
+          name: 'reference-buttons',
+          alt: 'An album with a blue Play pill, a gray Shuffle pill, and flat heart and share buttons',
+          dark: true,
+          crop: [150, 230, 500, 150],
+        },
+      },
+      {
+        export: 'ContextMenu',
+        screenshot: {
+          name: 'reference-context-menu',
+          alt: "A track's context menu open at the pointer: Play Next, Add to Queue, and Remove From Playlist",
+          dark: true,
+          crop: [140, 60, 520, 230],
+        },
+      },
+      {
+        export: 'Entry',
+        with: ['SearchEntry', 'PasswordEntry'],
+        screenshot: {
+          name: 'reference-entries',
+          alt: 'A search entry with Odile in it, an email entry with its placeholder, and a password entry',
+          dark: true,
+          crop: [220, 60, 360, 240],
+        },
+      },
+      {
+        export: 'ListBox',
+        with: ['ListBoxAppearance', 'ListBoxSelectionMode'],
+        screenshot: LIST_BOX,
+      },
+      {
+        export: 'ListBoxFlatList',
+        with: ['ListBoxItem'],
+        screenshot: {
+          name: 'reference-lists',
+          alt: 'A sidebar of playlists, Road Trip selected',
+          dark: true,
+          crop: [0, 0, 240, 160],
+        },
+      },
+      {export: 'ListBoxRow', screenshot: LIST_BOX},
+      {
+        export: 'MenuButton',
+        with: ['MenuItem', 'MenuSection'],
+        screenshot: {
+          name: 'reference-menu',
+          alt: 'A main menu open below its button: Preferences, Keyboard Shortcuts, About Music, and a checked Show Lyrics',
+          dark: true,
+          crop: [440, 0, 360, 220],
+        },
+      },
+      {
+        export: 'Shortcuts',
+        screenshot: {
+          name: 'reference-menu',
+          alt: 'A menu with Ctrl+, beside Preferences, and Ctrl+? beside Keyboard Shortcuts',
+          dark: true,
+          crop: [540, 44, 260, 170],
+        },
+      },
+      {
+        export: 'Svg',
+        screenshot: {
+          name: 'reference-svg',
+          alt: 'A forecast: a yellow sun, a gray cloud, and a blue raindrop, each drawn from an SVG',
+          dark: true,
+          crop: [130, 55, 540, 200],
+        },
+      },
+    ],
+  },
   {
     package: '@react-native-gtk/router',
     slug: 'router',
@@ -258,6 +364,7 @@ export const PACKAGES: PackageConfig[] = [
 // The packages whose exports, props and members all have doc comments,
 // which the reference's test checks, until every package's do.
 export const DOCUMENTED: string[] = [
+  '@react-native-gtk/gtk/components',
   '@react-native-gtk/router',
   '@react-native-gtk/adwaita-navigation',
   '@react-native-gtk/adwaita',
@@ -268,6 +375,10 @@ export const DOCUMENTED: string[] = [
 export const INHERITED: Record<string, {label: string; url: string}> = {
   'react-native:ViewProps': {label: "View's props", url: 'https://reactnative.dev/docs/view#props'},
   'react-native:TextProps': {label: "Text's props", url: 'https://reactnative.dev/docs/text#props'},
+  'react-native:FlatListProps': {
+    label: "FlatList's props",
+    url: 'https://reactnative.dev/docs/flatlist#props',
+  },
   'react-native:TextInputProps': {
     label: "TextInput's props",
     url: 'https://reactnative.dev/docs/textinput#props',

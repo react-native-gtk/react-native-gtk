@@ -15,6 +15,8 @@ such as `MenuButton` or `ListBox`, and the app's window, `AppWindow`, come from 
 import {AppWindow, Button, ListBox, MenuButton, Shortcuts} from '@react-native-gtk/gtk/components';
 ```
 
+[Their API reference](/api/gtk/) has a page for each, with all its props.
+
 <SupportTable />
 
 ## Views
@@ -203,7 +205,7 @@ except `multiline`, and works the same, controlled or not. Its `style` lays it o
 font props have no effect.
 
 ```tsx
-import {Entry} from '@react-native-gtk/gtk/entry';
+import {Entry} from '@react-native-gtk/gtk/components';
 
 <Entry value={name} onChangeText={setName} placeholder="Name" style={{width: 300}} />
 ```
@@ -396,14 +398,9 @@ AppRegistry.registerComponent('Conversation', () => Conversation);
 await AppWindow.open('Conversation', {initialProps: {id}, title: name, width: 480, height: 640});
 ```
 
-`useAppWindow()` gives the window the component shows in:
-
-| Call | What it does |
-| --- | --- |
-| `setTitle(title)` | The title the desktop shows for it, in its switcher and window list. A header bar shows its own. |
-| `close()` | Closes it, as its close button does. The app goes on with its other windows; once the last closes, the app goes to the background, which `AppState` reports, then ends. |
-| `setFullscreen(fullscreen)` | Makes it full screen, as a video player does, or not. |
-| `maximize()`, `unmaximize()`, `minimize()` | As the desktop's window controls do. |
+`useAppWindow()` gives the window the component shows in, which sets its title, closes it,
+makes it full screen, and maximizes, unmaximizes or minimizes it: [its page in the API
+reference](/api/gtk/app-window/#appwindowhandle) has each method.
 
 `useWindowState()` gives that window's `{maximized, fullscreen, active}`, and renders again as
 they change: `active` while it has the keyboard focus.

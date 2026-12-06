@@ -18,9 +18,20 @@ import {
 
 import {ListBox, type ListBoxAppearance, type ListBoxSelectionMode, Row, Spacer} from './ListBox';
 
-// An item of a ListBoxFlatList, with its index and its key (keyExtractor's).
-export type ListBoxItem<ItemT> = {item: ItemT; index: number; key: string};
+/**
+ * An item of a {@link ListBoxFlatList}, with its index, and its key, as
+ * `keyExtractor` gives it.
+ */
+export type ListBoxItem<ItemT> = {
+  /** The item, of the list's `data`. */
+  item: ItemT;
+  /** Its index in `data`. */
+  index: number;
+  /** Its key, as `keyExtractor` gives it. */
+  key: string;
+};
 
+/** {@link ListBoxFlatList}'s props. */
 export type ListBoxFlatListProps<ItemT> = Omit<
   FlatListProps<ItemT>,
   | 'horizontal'
@@ -31,16 +42,27 @@ export type ListBoxFlatListProps<ItemT> = Omit<
   | 'renderScrollComponent'
   | 'CellRendererComponent'
 > & {
+  /** The theme's style for the list. */
   appearance?: ListBoxAppearance;
-  // 'single' by default, as GTK's.
+  /**
+   * How many rows a person can select.
+   *
+   * @default 'single'
+   */
   selectionMode?: ListBoxSelectionMode;
-  // The key of the selected item, if any.
+  /** The key of the selected item, if any. */
   selectedKey?: string | null;
-  // When a person selected an item, or left none selected.
+  /**
+   * Called when a person selects an item, or with `null` when they leave
+   * none selected.
+   */
   onSelect?: (item: ListBoxItem<ItemT> | null) => void;
-  // When a person activated an item: a click, or Enter or Space while its row
-  // has the keyboard focus.
+  /**
+   * Called when a person activates an item: a click, or Enter or Space while
+   * its row has the keyboard focus.
+   */
   onActivate?: (item: ListBoxItem<ItemT>) => void;
+  /** A ref to its `FlatList`, for its methods. */
   ref?: Ref<FlatList<ItemT>>;
 };
 
@@ -120,10 +142,30 @@ function ListBoxScrollView({
   );
 }
 
-// A FlatList whose items are a ListBox's rows: GTK draws them in the theme's
-// style, and a person selects and activates them with the pointer and the
-// keyboard, as GTK has it, while FlatList renders only those near what shows.
-// It scrolls vertically; renderItem gives what each row holds.
+/**
+ * A [`FlatList`](https://reactnative.dev/docs/flatlist) whose items are a
+ * {@link ListBox}'s rows: GTK draws them in the theme's style, and a person
+ * selects and activates them as in a `ListBox`, while it renders only those
+ * near what shows. It takes `FlatList`'s props and methods, except those for
+ * horizontal lists, columns and sticky headers, and scrolls vertically;
+ * `renderItem` gives what each row holds. Its header, its footer and what it
+ * shows while empty are in rows the theme leaves alone. The row with the
+ * keyboard focus stays rendered, so the keys go on from it however far a
+ * person moves.
+ *
+ * @example
+ * ```tsx
+ * <ListBoxFlatList
+ *   appearance="navigation-sidebar"
+ *   data={chats}
+ *   keyExtractor={chat => chat.id}
+ *   selectedKey={selected}
+ *   onSelect={item => setSelected(item?.key ?? null)}
+ *   onActivate={({item}) => openChat(item)}
+ *   renderItem={({item}) => <ChatRow chat={item} />}
+ * />
+ * ```
+ */
 export function ListBoxFlatList<ItemT>({
   appearance,
   selectionMode,

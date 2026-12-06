@@ -2,19 +2,42 @@ import type {ViewProps} from 'react-native';
 
 import GtkShortcuts from './ShortcutsNativeComponent';
 
+/** {@link Shortcuts}'s props. */
 export type ShortcutsProps = ViewProps & {
-  // What each shortcut does, by its trigger, in GTK's syntax: '<Control>n',
-  // '<Control><Shift>f', 'F5', '<Control>comma'.
+  /**
+   * What each shortcut does, by its trigger, in GTK's syntax: a key's name,
+   * after its modifiers, `<Control>`, `<Shift>`, `<Alt>` and `<Super>`, as
+   * `'<Control>n'`, `'<Control><Shift>f'`, `'<Control>comma'` or `'F5'`. A
+   * trigger GTK can't read does nothing, with a warning in the log.
+   */
   shortcuts: Readonly<Record<string, () => void>>;
-  // 'window', by default: anywhere in the window, after what has the focus,
-  // which handles its own keys first, as a text input does Ctrl+A. 'view':
-  // only while the focus is in the view's children.
+  /**
+   * Where its shortcuts work: anywhere in the window (`'window'`), after
+   * what has the keyboard focus, which handles its own keys first, as a
+   * `TextInput` does Ctrl+A, or only while the focus is in the view's
+   * children (`'view'`).
+   *
+   * @default 'window'
+   */
   scope?: 'window' | 'view';
 };
 
-// Keyboard shortcuts, as GTK's shortcut controllers have them, while the view
-// is mounted: those of a screen go with it. A view, which lays its children
-// out as any.
+/**
+ * Keyboard shortcuts, while it's mounted, as GTK's shortcut controllers have
+ * them: a screen's go with it. It's a view, which lays its children out as
+ * any. While a `Modal` shows, only the shortcuts in it work.
+ *
+ * @example
+ * ```tsx
+ * <Shortcuts shortcuts={{'<Control>n': newNote, '<Control>f': () => setSearching(true)}}>
+ *   <NoteList />
+ * </Shortcuts>
+ *
+ * <Shortcuts scope="view" shortcuts={{'<Control>Return': send}}>
+ *   <TextInput multiline value={draft} onChangeText={setDraft} />
+ * </Shortcuts>
+ * ```
+ */
 export function Shortcuts({shortcuts, ...props}: ShortcutsProps) {
   return (
     <GtkShortcuts

@@ -795,8 +795,11 @@ class Extractor {
       each => ts.isTypeAliasDeclaration(each) || ts.isInterfaceDeclaration(each),
     ) as ts.TypeAliasDeclaration | ts.InterfaceDeclaration;
     const type = this.checker.getDeclaredTypeOfSymbol(symbol);
+    // An array or a tuple, as `MenuItem[]`, is its declaration.
     const isObject =
       (type.flags & ts.TypeFlags.Object) !== 0 &&
+      !this.checker.isArrayType(type) &&
+      !this.checker.isTupleType(type) &&
       this.checker.getSignaturesOfType(type, ts.SignatureKind.Call).length === 0 &&
       this.checker.getPropertiesOfType(type).length > 0;
     // Or a union of objects, as React Navigation's navigator props are: the

@@ -9,35 +9,51 @@ import {
 
 import NativeGtkWindow, {type WindowState as NativeWindowState} from './NativeGtkWindow';
 
-// Whether a window is maximized, full screen and active: has the keyboard
-// focus.
+/** A window's state, which {@link useWindowState} gives. */
 export type WindowState = {
+  /** Whether it's maximized. */
   maximized: boolean;
+  /** Whether it's full screen. */
   fullscreen: boolean;
+  /** Whether it's active: whether it has the keyboard focus. */
   active: boolean;
 };
 
-// One of the app's windows.
+/**
+ * One of the app's windows, which {@link useAppWindow} and
+ * {@link AppWindow.open} give.
+ */
 export type AppWindowHandle = {
-  // The title the desktop shows for it, in its switcher and window list. A
-  // header bar shows its own.
+  /**
+   * Sets the title the desktop shows for it, in its switcher and window
+   * list. A header bar shows its own.
+   */
   setTitle(title: string): void;
-  // Closes it, as its close button does. Its component unmounts, unless it
-  // is the app's last window: the app then goes to the background, which
-  // AppState reports, then ends.
+  /**
+   * Closes it, as its close button does. The app goes on with its other
+   * windows; once the last closes, the app goes to the background, which
+   * `AppState` reports, then ends.
+   */
   close(): void;
+  /** Makes it full screen, as a video player does, or not. */
   setFullscreen(fullscreen: boolean): void;
+  /** Maximizes it, as the desktop's window controls do. */
   maximize(): void;
+  /** Gives it back the size it had before it was maximized. */
   unmaximize(): void;
+  /** Minimizes it, as the desktop's window controls do. */
   minimize(): void;
 };
 
-// What a window opens with: its component's props, its title, the app's
-// without one, and its size, the app's window size without one.
+/** What {@link AppWindow.open} opens a window with. */
 export type AppWindowOptions = {
+  /** Its component's props. */
   initialProps?: object;
+  /** Its title. Without one, the app's. */
   title?: string;
+  /** Its width. Without one, the app's window's. */
   width?: number;
+  /** Its height. Without one, the app's window's. */
   height?: number;
 };
 
@@ -60,24 +76,63 @@ function handleOf(rootTag: number): AppWindowHandle {
   return handle;
 }
 
-// The app's windows.
+/**
+ * The app's windows. An app has one, its main component's, and can open more,
+ * each with a root component of its own, as GNOME's apps open a document or a
+ * conversation in a window of its own. A dialog is no window: `Modal` and
+ * `Alert` show over the window they're called from.
+ *
+ * GNOME Shell offers New Window in an app's menu when its `app.json` names
+ * the component it opens, as [`gtk.newWindow`](/reference/app-json/#its-window).
+ *
+ * @example
+ * ```tsx
+ * AppRegistry.registerComponent('Conversation', () => Conversation);
+ *
+ * await AppWindow.open('Conversation', {initialProps: {id}, title: name, width: 480, height: 640});
+ * ```
+ */
 export const AppWindow = {
-  // Opens a window showing `component`, which the app registered with
-  // AppRegistry, as its main one. Resolves to the window once it opens.
+  /**
+   * Opens a window showing `component`, as its main component.
+   *
+   * @param component The name the app registered the component with, in
+   *   `AppRegistry`.
+   * @param options What the window opens with.
+   * @returns The window, once it opens.
+   */
   async open(component: string, options: AppWindowOptions = {}): Promise<AppWindowHandle> {
     if (!AppRegistry.getAppKeys().includes(component)) {
       throw new Error(`"${component}" is no component the app registered with AppRegistry`);
     }
     return handleOf(await NativeGtkWindow.open(component, options));
   },
-  // Ends the app, closing its windows, even while a package would keep it
-  // running.
+  /**
+   * Ends the app, closing its windows, even while a package would keep it
+   * running.
+   */
   quit() {
     NativeGtkWindow.quit();
   },
 };
 
-// The window of the component that calls it.
+/**
+ * The window the component shows in.
+ *
+ * @example
+ * ```tsx
+ * function FullscreenButton() {
+ *   const window = useAppWindow();
+ *   const {fullscreen} = useWindowState();
+ *   return (
+ *     <Button
+ *       title={fullscreen ? 'Leave Fullscreen' : 'Fullscreen'}
+ *       onPress={() => window.setFullscreen(!fullscreen)}
+ *     />
+ *   );
+ * }
+ * ```
+ */
 export function useAppWindow(): AppWindowHandle {
   return handleOf(useRootTag());
 }
@@ -140,7 +195,10 @@ const windowStates = new Map<number, WindowState>();
 // What a component in no window, or in one that closed, has.
 const noWindow: WindowState = {maximized: false, fullscreen: false, active: false};
 
-// The state of the window of the component that calls it, as it changes.
+/**
+ * The state of the window the component shows in, which renders it again as
+ * the state changes.
+ */
 export function useWindowState(): WindowState {
   const rootTag = useRootTag();
   return useSyncExternalStore(subscribe, () => {

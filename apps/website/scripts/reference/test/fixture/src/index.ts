@@ -3,4 +3,4 @@ export {useFocusEffect} from '@react-navigation/native';
 
 export {default as Gauge, type NativeProps as GaugeProps} from './GaugeNativeComponent';
 export {Card, Label, type CardProps} from './components';
-export {Counter, useCounter, settings, type Mode, type Options} from './api';
+export {Counter, useCounter, settings, type Mode, type Modes, type Options} from './api';

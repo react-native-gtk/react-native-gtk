@@ -15,7 +15,10 @@ export function buildReference(dialect: Dialect): {
   pages: Map<string, string>;
   errors: string[];
 } {
-  const packages = extract(PACKAGES.map(config => ({name: config.package})));
+  const packages = extract(PACKAGES.map(config => ({name: config.package}))).map((pkg, index) => ({
+    ...pkg,
+    summary: PACKAGES[index].summary ?? pkg.summary,
+  }));
   const plan = planPages(packages);
   const {pages, errors} = renderPages(plan, dialect);
   return {
