@@ -242,6 +242,13 @@ describe('doc comments', () => {
     assert.deepEqual(doc.examples, ['```ts\n@decorate\n  indented();\n```']);
   });
 
+  it('reads what @deprecated says', () => {
+    const errors: string[] = [];
+    const doc = parseDoc('/**\n * Old.\n *\n * @deprecated Use `New`.\n */', 'test', errors);
+    assert.deepEqual(errors, []);
+    assert.equal(doc.deprecated, 'Use `New`.');
+  });
+
   it('reads a comment on one line, and a summary over several', () => {
     const errors: string[] = [];
     assert.equal(parseDoc('/** On one line. */', 'test', errors).summary, 'On one line.');

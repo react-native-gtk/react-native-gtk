@@ -111,10 +111,18 @@ class Renderer {
     if (doc == null) {
       return '';
     }
-    return [doc.summary, doc.body]
+    return [this.deprecation(doc, where), doc.summary, doc.body]
       .filter(each => each !== '')
       .map(each => this.text(each, where))
       .join('\n\n');
+  }
+
+  // What `@deprecated` says, ahead of the description.
+  deprecation(doc: Doc | null, where: string): string {
+    if (doc?.deprecated == null) {
+      return '';
+    }
+    return this.text(`**Deprecated.** ${doc.deprecated}`.trim(), where);
   }
 
   props(props: Prop[], anchor: string, where: string): string {
@@ -331,7 +339,7 @@ class Renderer {
   // An export's own page.
   main(page: Page, main: Export): string[] {
     const where = main.name;
-    const blocks = [this.dialect.meta(main.kind, page)];
+    const blocks = [this.dialect.meta(main.kind, page), this.deprecation(main.doc, where)];
     if (main.doc?.summary) {
       blocks.push(this.text(main.doc.summary, where));
     }

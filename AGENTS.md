@@ -74,8 +74,9 @@ JavaScript:
   with a test in `<package>/jest/test/`. A component's mock renders what a person perceives:
   the text, role, name and states its accessibility tree reference shows, and what a press does.
 - A package's exports, and their props, options and members, have `/** */` doc comments written
-  for apps: the API reference is generated from them (`pnpm test:reference`). Comments about the
-  implementation stay `//`.
+  for apps: the API reference is generated from them (`pnpm test:reference`), as
+  `guides/contributing.md` says, with each component's screenshot from a screen of its own.
+  Comments about the implementation stay `//`.
 - A variant must call a native module the host provides, with the spec it implements: take
   Android's variant for what the host implements Android's spec for (`Image`,
   `RCTNetworking`), and iOS's for what it implements iOS's spec for (`RCTAlertManager`). For an API GTK has no counterpart for, take the variant that does

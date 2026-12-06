@@ -29,8 +29,67 @@ A change is complete with:
 - **A test.** Each feature has a screen in `apps/tests/screens`, or extends one, and scenarios
   for its input in `apps/tests/scenarios`. Look at every new or changed reference before committing it.
 - **Its documentation.** Document what is specific to GTK, and link to reactnative.dev for
-  React Native's shared API. `apps/website/src/data/support.json` lists what works.
+  React Native's shared API. `apps/website/src/data/support.json` lists what works. What a
+  package exports has doc comments, which [the API reference](#the-api-reference) is made from.
 - **Checks.** The tests pass, `pnpm typecheck` passes, and the code is formatted.
+
+## The API reference
+
+The [API reference](/api/gtk/) is written from the packages' code: their TypeScript, read with
+the TypeScript compiler from each package's entry point, as an app imports it, and the `/** */`
+doc comments on what it exports. None of its pages is written by hand, so a change to a
+component's props is a change to its page. `apps/website/scripts/reference` makes it:
+
+| File | What it does |
+| --- | --- |
+| `pages.mts` | The packages it documents, and of each, the exports with a page of their own, what shares a page, and each page's screenshot |
+| `extract.mts` | Reads a package's exports: each one's kind, its props, members, signatures and types, and its doc comment |
+| `plan.mts` | Places each export on a page, and knows where each is, for links |
+| `render.mts` | Writes a page, in the website's dialect (`render-site.mts`, MDX with the components in `src/components/api`) or as Markdown (`render-markdown.mts`) |
+| `integration.mts` | Writes the website's pages, git-ignored, in `src/content/docs/api`, before it builds, and again as the packages' code changes while `pnpm docs:dev` serves it |
+| `icons.mts` | Reads each icon's SVG back from its module's GResource for the icons' gallery, and makes it a browser's |
+
+The same pages ship as Markdown in `@react-native-gtk/gtk` (`scripts/docs.mts`), with the other
+pages for apps.
+
+### Doc comments
+
+A doc comment is written for an app. Its first paragraph is the summary, which the package's
+overview shows on its card, and the rest follows it on the page. It takes these tags, and any
+other fails, so a typo doesn't show as text:
+
+| Tag | |
+| --- | --- |
+| `@param name` | A function's parameter |
+| `@returns` | What a function gives |
+| `@default` | A prop's or an option's value without one. A native component's props take theirs from Codegen's `WithDefault`, and a parameter's from its initializer |
+| `@example` | Code, in a fence, shown under the description |
+| `@deprecated` | What to use instead, which the page shows ahead of the description |
+
+`{@link Name}` links to another export the reference documents, or to its member, as
+`{@link File.copy}`, and a link to nothing fails. Props a component takes from React Native's or
+React Navigation's types, such as a view's, link to their docs, as `INHERITED` in `pages.mts` lists
+them, rather than being listed again. Comments about how something works stay `//`.
+
+### Adding an export
+
+1. Export it from the package's entry point, with a doc comment on it and on each of its props,
+   options and members.
+2. A component gets a page of its own. A hook, a function, a class, an object or a type goes on its
+   package's overview, unless `pages` in `pages.mts` gives it a page; its `with` puts the types it
+   takes on that page too.
+3. A component's page shows a screenshot of an app of its own, never a test's screen: add a
+   screen to the tests' apps, such as `apps/tests/adwaita/screens/ReferenceButtons.tsx`, with its
+   scenarios, light and dark, in `apps/tests/scenarios`, and name its reference and its crop, in
+   the reference's pixels, in `pages.mts`.
+4. Run `pnpm test:reference`. It checks that every export of a package `DOCUMENTED` lists, with its
+   props and members, has a doc comment, that the tags are known and the links reach something,
+   and that the screenshots exist, with their crops inside them. `pnpm docs:dev` shows the page as
+   you write it.
+
+A new package goes in `PACKAGES` and `DOCUMENTED`, with a guide that links to its reference. Its
+`omit` leaves out a module it generates that would add an export each, as the icons package's
+icons would.
 
 ## Formatting and CI
 
@@ -97,7 +156,7 @@ on Linux.
 ## Updating the icons
 
 `packages/icons` is generated from GNOME's Icon Development Kit, whose commit is at the top of
-`src/icons.ts`, and its generated files are committed:
+`src/icons.js`, and its generated files are committed:
 
 ```sh
 git clone https://gitlab.gnome.org/Teams/Design/icon-development-kit.git
@@ -156,8 +215,8 @@ The package is only filled to publish, or to test this path, and git ignores wha
   namespaces or parameter properties. The apps follow React Native's app template.
 - **CommonJS.** The CLI's code (`cli/`, and each package's `react-native.config.js`) is plain
   CommonJS, as it runs from `node_modules`, where Node strips no types.
-- **The driver** (`packages/driver`) is TypeScript, as ES modules, which Node runs as they are
-  in the repository. Packing it compiles them to `dist/`, which its `publishConfig` points the
+- **The driver** (`packages/driver`) is Rust, and its client TypeScript, as ES modules, which
+  Node runs as they are in the repository. Packing it compiles them to `dist/`, which its `publishConfig` points the
   published package to, as Node strips no types in `node_modules`.
 - **The website** uses GNOME's design language under the project's own name, never GNOME's
   logo or branding. Its screenshots are the tests' references, copied when it is built.
