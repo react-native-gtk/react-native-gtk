@@ -37,6 +37,7 @@ export type ErrorBoundaryProps = {
  * {@link RouterRoot}'s `context`.
  */
 export type RouteContext = {
+  /** The routes' files, relative to the directory, such as `./index.tsx`. */
   keys(): string[];
   (id: string): {
     default?: ComponentType<any>;

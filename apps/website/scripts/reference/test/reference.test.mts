@@ -28,7 +28,7 @@ it('documents every export of a documented package, and its props and members', 
       `${name} is documented but not in the reference`,
     );
   }
-  const packages = extract(PACKAGES.map(config => ({name: config.package})));
+  const packages = extract(PACKAGES.map(config => ({name: config.package, omit: config.omit})));
   const missing = packages
     .filter(pkg => DOCUMENTED.includes(pkg.name))
     .flatMap(pkg => pkg.missing.map(each => `${each.package}: ${each.name}`));

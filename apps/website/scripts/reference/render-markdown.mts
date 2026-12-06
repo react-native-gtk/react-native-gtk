@@ -59,6 +59,9 @@ export const markdownDialect: Dialect = {
       .map(card => `- [\`${card.name}\`](${card.href})${card.summary ? `: ${card.summary}` : ''}`)
       .join('\n');
   },
+  gallery() {
+    return '';
+  },
 };
 
 export type MarkdownPage = {path: string; title: string; description: string; body: string};

@@ -43,6 +43,12 @@ export type PackageConfig = {
   // What its overview shows an app importing.
   imports: string;
   pages: PageConfig[];
+  // A module of the package's, relative to it, whose exports the reference
+  // leaves out, as the icons package's generated icons, which its gallery
+  // shows instead.
+  omit?: string;
+  // Whether its overview ends with the gallery of the icons.
+  gallery?: boolean;
 };
 
 // The navigators' apps, which the router's and the navigation package's pages
@@ -387,6 +393,16 @@ export const PACKAGES: PackageConfig[] = [
       },
     ],
   },
+  {
+    package: '@react-native-gtk/icons',
+    slug: 'icons',
+    title: 'Icons',
+    guide: '/guides/icons/',
+    imports: '{EditCopyIcon, StarIcon}',
+    pages: [],
+    omit: 'src/icons.d.ts',
+    gallery: true,
+  },
 ];
 
 // The packages whose exports, props and members all have doc comments,
@@ -398,6 +414,7 @@ export const DOCUMENTED: string[] = [
   '@react-native-gtk/adwaita',
   '@react-native-gtk/file-system',
   '@react-native-gtk/portals',
+  '@react-native-gtk/icons',
 ];
 
 // Props a component takes from another library's type, which the reference

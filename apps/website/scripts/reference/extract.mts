@@ -822,6 +822,12 @@ class Extractor {
       const {props, inherits} = this.props(type, name, new Map(), declaration);
       return {kind: 'type', name, doc, declaration: null, fields: props, inherits};
     }
+    // A function with properties, as a component with statics, is its
+    // declaration, then its properties.
+    const isCallable =
+      (type.flags & ts.TypeFlags.Object) !== 0 &&
+      this.checker.getSignaturesOfType(type, ts.SignatureKind.Call).length > 0 &&
+      this.checker.getPropertiesOfType(type).length > 0;
     return {
       kind: 'type',
       name,
@@ -830,7 +836,7 @@ class Extractor {
       // as how routes type an href, says nothing to them: its doc comment
       // does.
       declaration: this.namesPrivateTypes(declaration) ? null : this.declarationText(declaration),
-      fields: [],
+      fields: isCallable ? this.props(type, name, new Map(), declaration).props : [],
       inherits: [],
     };
   }
@@ -953,7 +959,7 @@ class Extractor {
     };
   }
 
-  package(name: string, entry: string): Package {
+  package(name: string, entry: string, omit?: string): Package {
     const sourceFile = this.program.getSourceFile(entry);
     if (sourceFile == null) {
       throw new Error(`${name}'s entry point, ${entry}, isn't in the program`);
@@ -968,12 +974,18 @@ class Extractor {
           symbol.flags & ts.SymbolFlags.Alias ? this.checker.getAliasedSymbol(symbol) : symbol,
         ),
     );
+    const root = path.dirname(this.packageJsonOf(entry));
+    const omitted = omit != null ? path.join(root, omit) : null;
     const exports = this.checker
       .getExportsOfModule(module)
+      .filter(symbol => {
+        const declaration = (
+          symbol.flags & ts.SymbolFlags.Alias ? this.checker.getAliasedSymbol(symbol) : symbol
+        ).declarations?.[0];
+        return omitted == null || declaration?.getSourceFile().fileName !== omitted;
+      })
       .map(symbol => this.export(symbol.name, symbol));
-    const manifest = JSON.parse(
-      fs.readFileSync(path.join(path.dirname(this.packageJsonOf(entry)), 'package.json'), 'utf8'),
-    );
+    const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
     return {
       name,
       entry,
@@ -994,8 +1006,9 @@ class Extractor {
 }
 
 // Reads the packages' API, each from its entry point: a file, or a package's
-// name, which resolves as an app's import does.
-export function extract(packages: {name: string; entry?: string}[]): Package[] {
+// name, which resolves as an app's import does. What a package's `omit`
+// module, relative to the package, declares is left out.
+export function extract(packages: {name: string; entry?: string; omit?: string}[]): Package[] {
   const options = appOptions();
   const entries = packages.map(({name, entry}) => {
     if (entry != null) {
@@ -1014,5 +1027,5 @@ export function extract(packages: {name: string; entry?: string}[]): Package[] {
   });
   const program = ts.createProgram(entries, options);
   const extractor = new Extractor(program);
-  return packages.map(({name}, index) => extractor.package(name, entries[index]));
+  return packages.map(({name, omit}, index) => extractor.package(name, entries[index], omit));
 }

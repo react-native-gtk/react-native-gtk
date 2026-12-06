@@ -23,6 +23,8 @@ export type Dialect = {
   props(props: RenderedProp[], anchor: string): string;
   header(page: Page, summary: string): string;
   cards(cards: Card[]): string;
+  // The icons, to search and copy, where the site has them.
+  gallery(): string;
 };
 
 export type RenderedProp = {
@@ -436,6 +438,15 @@ class Renderer {
       for (const entry of entries) {
         blocks.push(...this.entry(entry, '###'));
       }
+    }
+    if (page.config.gallery === true) {
+      blocks.push(
+        '## The icons',
+        this.dialect.prose(
+          "Each icon is a component, its name in PascalCase with `Icon` at the end: `edit-copy` is `EditCopyIcon`. The package's `icons.json` lists each icon's name, component, keywords and states.",
+        ),
+        this.dialect.gallery(),
+      );
     }
     return blocks;
   }

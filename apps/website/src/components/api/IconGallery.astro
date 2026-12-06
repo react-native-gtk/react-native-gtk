@@ -1,0 +1,202 @@
+---
+// The icons package's icons, to search by name or keyword: each a button
+// that copies its import. Each shows its first state, as its component does
+// without a `state`.
+import list from '../../../../../packages/icons/icons.json';
+import {galleryIcon} from '../../../scripts/reference/icons.mts';
+
+const modules = import.meta.glob<string>('../../../../../packages/icons/src/icons/*.js', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+const icons = list.map(icon =>
+  galleryIcon(icon, modules[`../../../../../packages/icons/src/icons/${icon.name}.js`]),
+);
+---
+
+<div class="icon-gallery not-content">
+  <div class="icon-gallery-bar">
+    <input
+      class="icon-gallery-search"
+      type="search"
+      placeholder="Search by name or keyword"
+      aria-label="Search the icons"
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <p class="icon-gallery-count" aria-live="polite">{icons.length} icons</p>
+  </div>
+  <p class="icon-gallery-hint">Press an icon to copy its import.</p>
+  <ul class="icon-gallery-grid">
+    {
+      icons.map(icon => (
+        <li
+          data-search={`${icon.name} ${icon.component} ${icon.keywords}`.toLowerCase()}
+        >
+          <button
+            type="button"
+            class="icon-gallery-tile"
+            data-import={`import {${icon.component}} from '@react-native-gtk/icons';`}
+          >
+            <span class="icon-gallery-icon" aria-hidden="true" set:html={icon.svg} />
+            <code class="icon-gallery-name">{icon.component}</code>
+          </button>
+        </li>
+      ))
+    }
+  </ul>
+  <p class="icon-gallery-empty" hidden>No icons match.</p>
+</div>
+
+<script>
+  for (const gallery of document.querySelectorAll<HTMLElement>('.icon-gallery')) {
+    const search = gallery.querySelector<HTMLInputElement>('.icon-gallery-search')!;
+    const count = gallery.querySelector<HTMLElement>('.icon-gallery-count')!;
+    const empty = gallery.querySelector<HTMLElement>('.icon-gallery-empty')!;
+    const items = [...gallery.querySelectorAll<HTMLElement>('li[data-search]')];
+
+    search.addEventListener('input', () => {
+      const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+      let shown = 0;
+      for (const item of items) {
+        const matches = words.every(word => item.dataset.search!.includes(word));
+        item.hidden = !matches;
+        shown += matches ? 1 : 0;
+      }
+      count.textContent = shown === 1 ? '1 icon' : `${shown} icons`;
+      empty.hidden = shown > 0;
+    });
+
+    gallery.addEventListener('click', async event => {
+      const tile = (event.target as Element).closest<HTMLButtonElement>('.icon-gallery-tile');
+      if (tile == null) {
+        return;
+      }
+      const name = tile.querySelector('.icon-gallery-name')!.textContent;
+      try {
+        await navigator.clipboard.writeText(tile.dataset.import!);
+        count.textContent = `Copied the import of ${name}`;
+      } catch {
+        // Without the clipboard, the import, to copy by hand.
+        count.textContent = tile.dataset.import!;
+      }
+      tile.classList.add('copied');
+      setTimeout(() => tile.classList.remove('copied'), 1200);
+    });
+  }
+</script>
+
+<style>
+  /* GTK's named colors, as libadwaita's, darker on light and lighter on dark. */
+  .icon-gallery {
+    --rngtk-icon-accent: var(--sl-color-accent);
+    --rngtk-icon-success: #78e9ab;
+    --rngtk-icon-warning: #ffc252;
+    --rngtk-icon-error: #ff938c;
+    margin-top: 1rem;
+  }
+
+  :global(:root[data-theme='light']) .icon-gallery {
+    --rngtk-icon-success: #1b8553;
+    --rngtk-icon-warning: #9c6e03;
+    --rngtk-icon-error: #c01c28;
+  }
+
+  .icon-gallery-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+  }
+
+  .icon-gallery-search {
+    flex: 1 1 16rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--rngtk-card-border);
+    border-radius: var(--rngtk-radius);
+    background: var(--rngtk-card);
+    color: var(--sl-color-white);
+    font: inherit;
+  }
+
+  .icon-gallery-search:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 2px;
+  }
+
+  .icon-gallery-count,
+  .icon-gallery-hint,
+  .icon-gallery-empty {
+    margin: 0;
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+  }
+
+  .icon-gallery-hint {
+    margin-top: 0.5rem;
+  }
+
+  .icon-gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: 0.5rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Only the tiles on screen are laid out and painted. */
+  .icon-gallery-grid li {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 5.5rem;
+  }
+
+  .icon-gallery-grid li[hidden] {
+    display: none;
+  }
+
+  .icon-gallery-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: center;
+    width: 100%;
+    height: 5.5rem;
+    padding: 0.75rem 0.5rem;
+    border: 1px solid var(--rngtk-card-border);
+    border-radius: var(--rngtk-radius);
+    background: var(--rngtk-card);
+    color: var(--sl-color-white);
+    cursor: pointer;
+  }
+
+  .icon-gallery-tile:hover {
+    border-color: var(--sl-color-gray-4);
+  }
+
+  .icon-gallery-tile:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 2px;
+  }
+
+  .icon-gallery-tile.copied {
+    border-color: var(--sl-color-accent);
+  }
+
+  .icon-gallery-icon :global(svg) {
+    display: block;
+    width: 32px;
+    height: 32px;
+  }
+
+  .icon-gallery-name {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--sl-color-gray-2);
+    font-family: var(--sl-font-mono);
+    font-size: var(--sl-text-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+</style>

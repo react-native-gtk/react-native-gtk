@@ -69,6 +69,13 @@ export function useCounter<T extends number = number>(initial: T): T {
   return initial;
 }
 
+/** A counter as a function, with its name. */
+export type Named = {
+  (start: number): Counter;
+  /** What it's called. */
+  label: string;
+};
+
 /** The limits, which no one makes. */
 export class Limits {
   private constructor() {}

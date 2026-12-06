@@ -5,7 +5,7 @@ description: GNOME's symbolic icons, as components, which follow the theme.
 
 `@react-native-gtk/icons` has the 1,112 symbolic icons of GNOME's
 [Icon Development Kit](https://gitlab.gnome.org/Teams/Design/icon-development-kit), under its names.
-New apps have it. It's JavaScript only, on [`Svg`](/reference/components/#svg), so it works in any GTK
+New apps have it. It's JavaScript only, on [`Svg`](/api/gtk/svg/), so it works in any GTK
 app, with or without libadwaita.
 
 ```tsx
@@ -16,20 +16,18 @@ import {EditCopyIcon, LoupeIcon, StarIcon} from '@react-native-gtk/icons';
 <StarIcon state={favorite ? 'filled' : 'outline'} />
 ```
 
-| Prop | |
-| --- | --- |
-| `size` | Its width and height; by default the theme's normal icon size, as a GTK image's: 16 in GTK's and libadwaita's themes. |
-| `color` | Its color. Without one, the text color around it, which follows the theme, dark included. |
-| `state` | Which of its states it shows, the first by default. The type lists each icon's own. It moves between them as the icon animates it, if it does. |
-
-It takes a view's props too, such as `style`. With an `accessibilityLabel`, it's an image to
-assistive technologies; without one, it's decoration, and what's around it describes it.
+An icon takes a `size`, 16 by default, as GTK's and libadwaita's themes have it, a `color`, the
+text color around it by default, and a `state`, among those its type lists, which it animates
+to if GNOME's icon does: [`IconProps`](/api/icons/#iconprops). It takes a view's props too, such
+as `style`. With an `accessibilityLabel`, it's an image to assistive technologies; without one,
+it's decoration, and what's around it describes it.
 
 ## Finding an icon
 
-A component is the icon's name in PascalCase, with `Icon` at the end: `edit-copy` is `EditCopyIcon`.
-The package's `icons.json` lists each icon's name, component, keywords and states, to search by what
-it shows. What can't start a component's name is spelled out: `3d-box` is `ThreeDBoxIcon`, and
+[The API reference's gallery](/api/icons/#the-icons) shows every icon, to search by name or
+keyword and copy its import. A component is the icon's name in PascalCase, with `Icon` at the
+end: `edit-copy` is `EditCopyIcon`. The package's `icons.json` lists each icon's name, component,
+keywords and states. What can't start a component's name is spelled out: `3d-box` is `ThreeDBoxIcon`, and
 `△-button` is `TriangleButtonIcon`.
 
 ## In tabs and sidebars

@@ -7,7 +7,11 @@ import {describe, it} from 'node:test';
 import {type Export, extract, parseDoc} from '../extract.mts';
 
 const [fixture] = extract([
-  {name: 'fixture', entry: path.join(import.meta.dirname, 'fixture/src/index.ts')},
+  {
+    name: 'fixture',
+    entry: path.join(import.meta.dirname, 'fixture/src/index.ts'),
+    omit: 'src/generated.ts',
+  },
 ]);
 
 // The export of that kind: hooks and functions share a variant of `Export`.
@@ -19,7 +23,7 @@ function exported<K extends Export['kind']>(name: string, kind: K): Export & {ki
 }
 
 describe('kinds', () => {
-  it('reads every export, in its entry point', () => {
+  it('reads every export, in its entry point, but what the omitted module declares', () => {
     assert.deepEqual(fixture.exports.map(each => `${each.kind} ${each.name}`).sort(), [
       'class Counter',
       'class Limits',
@@ -33,6 +37,7 @@ describe('kinds', () => {
       'type GaugeProps',
       'type Mode',
       'type Modes',
+      'type Named',
       'type Options',
     ]);
   });
@@ -158,6 +163,15 @@ describe('types', () => {
     const mode = exported('Mode', 'type');
     assert.equal(mode.declaration, "type Mode = 'on' | 'off'");
     assert.deepEqual(mode.fields, []);
+  });
+
+  it("shows a callable type's declaration, then its properties", () => {
+    const named = exported('Named', 'type');
+    assert.match(named.declaration ?? '', /^type Named = \{/);
+    assert.deepEqual(
+      named.fields.map(field => [field.name, field.doc?.summary]),
+      [['label', "What it's called."]],
+    );
   });
 
   it('shows an array as its declaration', () => {
