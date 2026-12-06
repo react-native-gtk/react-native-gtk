@@ -10,7 +10,8 @@ asks the user for files with the desktop's file dialog.
 npm install @react-native-gtk/file-system
 ```
 
-It's a native package, which `npm run gtk` links into the app.
+It's a native package, which `npm run gtk` links into the app. [Its API reference](/api/file-system/)
+has each class, method and option.
 
 ```tsx
 import {Directory, File, Paths} from '@react-native-gtk/file-system';

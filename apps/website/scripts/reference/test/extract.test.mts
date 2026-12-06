@@ -22,6 +22,7 @@ describe('kinds', () => {
   it('reads every export, in its entry point', () => {
     assert.deepEqual(fixture.exports.map(each => `${each.kind} ${each.name}`).sort(), [
       'class Counter',
+      'class Limits',
       'component Card',
       'component Gauge',
       'component Label',
@@ -119,6 +120,7 @@ describe('functions, classes and objects', () => {
     const counter = exported('Counter', 'class');
     assert.equal(counter.constructors[0].code, 'new Counter(options: Options): Counter');
     assert.equal(counter.constructors[0].parameters[0].doc?.summary, 'Where it starts.');
+    assert.equal(counter.constructorDoc?.summary, 'Makes a counter.');
     assert.deepEqual(
       counter.members.map(
         member => `${member.static ? 'static ' : ''}${member.kind} ${member.name}`,
@@ -132,6 +134,10 @@ describe('functions, classes and objects', () => {
       counter.members.find(member => member.name === 'zero')?.signatures[0].code,
       'Counter.zero(): Counter',
     );
+  });
+
+  it('leaves out a private constructor', () => {
+    assert.deepEqual(exported('Limits', 'class').constructors, []);
   });
 
   it("reads an object's methods and properties", () => {

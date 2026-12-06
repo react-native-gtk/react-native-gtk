@@ -359,6 +359,34 @@ export const PACKAGES: PackageConfig[] = [
       },
     ],
   },
+  {
+    package: '@react-native-gtk/file-system',
+    slug: 'file-system',
+    title: 'File system',
+    guide: '/guides/file-system/',
+    imports: '{Directory, File, Paths}',
+    pages: [
+      {
+        export: 'File',
+        with: ['FileInfo', 'FileWriteOptions', 'FileCopyOptions', 'PickOptions', 'PickSaveOptions'],
+      },
+      {export: 'Directory', with: ['DirectoryCreateOptions']},
+      {export: 'Paths'},
+    ],
+  },
+  {
+    package: '@react-native-gtk/portals',
+    slug: 'portals',
+    title: 'Portals',
+    guide: '/guides/portals/',
+    imports: '{Notification}',
+    pages: [
+      {
+        export: 'Notification',
+        with: ['NotificationContent', 'NotificationButton', 'NotificationResponse'],
+      },
+    ],
+  },
 ];
 
 // The packages whose exports, props and members all have doc comments,
@@ -368,6 +396,8 @@ export const DOCUMENTED: string[] = [
   '@react-native-gtk/router',
   '@react-native-gtk/adwaita-navigation',
   '@react-native-gtk/adwaita',
+  '@react-native-gtk/file-system',
+  '@react-native-gtk/portals',
 ];
 
 // Props a component takes from another library's type, which the reference

@@ -1,30 +1,38 @@
 import {type CodegenTypes, type TurboModule, TurboModuleRegistry} from 'react-native';
 
-// A button on a notification.
+/** A button on a notification. */
 export type NotificationButton = {
-  // What it says.
+  /** What it says. */
   label: string;
-  // What a response to it says, the app's own: anything but 'default'.
+  /** What a response to it says, the app's own: anything but `'default'`. */
   action: string;
 };
 
-// A notification, as the Notification portal takes it.
+/** A notification, as {@link Notification.add} shows it. */
 export type NotificationContent = {
-  // What it is about, in a line, such as the sender's name.
+  /** What it's about, in a line, such as the sender's name. */
   title: string;
-  // What it says, under the title.
+  /** What it says, under the title. */
   body?: string;
-  // How urgent it is, which decides how the desktop shows it: 'normal'
-  // without it. The desktop shows an urgent one until it is dismissed.
+  /**
+   * How urgent it is, which decides how the desktop shows it. GNOME shows an
+   * urgent one until it's dismissed.
+   *
+   * @default 'normal'
+   */
   priority?: 'low' | 'normal' | 'high' | 'urgent';
-  // Its buttons, in order.
+  /** Its buttons, in order. */
   buttons?: NotificationButton[];
 };
 
-// What the user pressed: the notification with the ID, itself ('default'),
-// or its button with the action.
+/** What the user pressed, which {@link Notification.addResponseListener}'s listener gets. */
 export type NotificationResponse = {
+  /** The ID of the notification. */
   id: string;
+  /**
+   * `'default'` for the notification itself, which also shows the app's
+   * window, or the `action` of the button.
+   */
   action: string;
 };
 

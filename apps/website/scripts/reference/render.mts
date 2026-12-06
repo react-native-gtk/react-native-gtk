@@ -160,8 +160,24 @@ class Renderer {
     return blocks.concat(this.signatureDetails(signature, where));
   }
 
+  // A class's constructors, each with its parameters, after its own
+  // description. What it returns goes without saying.
+  constructors(entry: Extract<Export, {kind: 'class'}>, where: string): string[] {
+    const blocks: string[] = [];
+    for (const signature of entry.constructors) {
+      blocks.push(this.dialect.signature(signature.code));
+    }
+    if (entry.constructorDoc != null) {
+      blocks.push(this.description(entry.constructorDoc, where));
+    }
+    for (const signature of entry.constructors) {
+      blocks.push(...this.signatureDetails(signature, where, false));
+    }
+    return blocks;
+  }
+
   // A signature's type parameters, parameters and return, as lists.
-  signatureDetails(signature: Signature, where: string): string[] {
+  signatureDetails(signature: Signature, where: string, returns = true): string[] {
     const blocks: string[] = [];
     const anchor = slug(where);
     if (signature.typeParameters.length > 0) {
@@ -174,7 +190,7 @@ class Renderer {
       blocks.push('**Parameters**', this.props(signature.parameters, `${anchor}-param`, where));
     }
     const {type, doc} = signature.returns;
-    if (type !== 'void' || doc != null) {
+    if (returns && (type !== 'void' || doc != null)) {
       blocks.push(`**Returns** \`${type}\`${doc != null ? `: ${this.text(doc, where)}` : ''}`);
     }
     return blocks;
@@ -301,9 +317,7 @@ class Renderer {
       case 'object':
         blocks.push(this.description(entry.doc, where));
         if (entry.kind === 'class') {
-          for (const signature of entry.constructors) {
-            blocks.push(...this.signature(signature, `${where}.constructor`));
-          }
+          blocks.push(...this.constructors(entry, `${where}.constructor`));
         }
         blocks.push(...this.members(entry, level, true));
         break;
@@ -343,10 +357,7 @@ class Renderer {
         break;
       case 'class':
         if (main.constructors.length > 0) {
-          blocks.push('## Constructor');
-          for (const signature of main.constructors) {
-            blocks.push(...this.signature(signature, `${where}.constructor`));
-          }
+          blocks.push('## Constructor', ...this.constructors(main, `${where}.constructor`));
         }
         blocks.push(...this.members(main, '##', false));
         break;

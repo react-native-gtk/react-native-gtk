@@ -13,7 +13,8 @@ npm install @react-native-gtk/portals
 ```
 
 It's a native package, which `npm run gtk` links into the app. It uses libportal, which GNOME's
-runtime has, so the app's Flatpak manifest needs nothing more.
+runtime has, so the app's Flatpak manifest needs nothing more. [Its API reference](/api/portals/)
+has each method and option.
 
 ```tsx
 import {Notification} from '@react-native-gtk/portals';
@@ -22,7 +23,7 @@ await Notification.add('chat-42', {
   title: 'Ada',
   body: 'Are we still on for lunch?',
   priority: 'high',
-  buttons: [{label: 'Mark as read', action: 'mark-read'}],
+  buttons: [{label: 'Mark as Read', action: 'mark-read'}],
 });
 
 Notification.remove('chat-42');

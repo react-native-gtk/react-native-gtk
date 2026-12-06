@@ -69,6 +69,14 @@ export function useCounter<T extends number = number>(initial: T): T {
   return initial;
 }
 
+/** The limits, which no one makes. */
+export class Limits {
+  private constructor() {}
+
+  /** The most it counts. */
+  static readonly most = 10;
+}
+
 /** The settings. */
 export const settings = {
   /**

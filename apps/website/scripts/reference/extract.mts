@@ -75,7 +75,16 @@ export type Export =
       statics: Export[];
     }
   | {kind: 'hook' | 'function'; name: string; doc: Doc | null; signatures: Signature[]}
-  | {kind: 'class'; name: string; doc: Doc | null; constructors: Signature[]; members: Member[]}
+  | {
+      kind: 'class';
+      name: string;
+      doc: Doc | null;
+      // The constructor's own comment, which its parameters' docs come from,
+      // with the class's when it has none.
+      constructorDoc: Doc | null;
+      constructors: Signature[];
+      members: Member[];
+    }
   | {kind: 'object'; name: string; doc: Doc | null; type: string; members: Member[]}
   | {
       kind: 'type';
@@ -884,22 +893,27 @@ class Extractor {
       const constructorDeclaration = (declaration as ts.ClassDeclaration).members.find(
         ts.isConstructorDeclaration,
       );
-      const constructorDoc = this.doc(constructorDeclaration, `${name}.constructor`) ?? doc;
+      const ownConstructorDoc = this.doc(constructorDeclaration, `${name}.constructor`);
+      const constructorDoc = ownConstructorDoc ?? doc;
       return {
         kind: 'class',
         name,
         doc,
-        constructors: this.checker
-          .getSignaturesOfType(classType, ts.SignatureKind.Construct)
-          .map(signature =>
-            this.signature(
-              signature,
-              name,
-              constructorDoc,
-              `${name}.constructor`,
-              this.signatureCode(signature, name, 'new '),
-            ),
+        constructorDoc: ownConstructorDoc,
+        // A private constructor, as a class of statics has, is no API.
+        constructors: (constructorDeclaration != null &&
+        ts.getCombinedModifierFlags(constructorDeclaration) & ts.ModifierFlags.Private
+          ? []
+          : this.checker.getSignaturesOfType(classType, ts.SignatureKind.Construct)
+        ).map(signature =>
+          this.signature(
+            signature,
+            name,
+            constructorDoc,
+            `${name}.constructor`,
+            this.signatureCode(signature, name, 'new '),
           ),
+        ),
         members: [
           ...this.members(classType, name, true),
           ...this.members(instanceType, name, false),
