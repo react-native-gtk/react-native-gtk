@@ -48,23 +48,16 @@ function expectEqual(what: string, actual: unknown, expected: unknown) {
 
 // The window's router's store, as the case's RouterRoot mounted it.
 const store = () => currentStore()!;
-const expectPath = (expected: string) =>
-  expectEqual('pathname', `/${store().currentPath().join('/')}`, expected);
+const expectPath = (expected: string) => expectEqual('pathname', store().pathname(), expected);
 const expectSegments = (expected: string[]) =>
-  expectEqual(
-    'segments',
-    store()
-      .focusedSegments()
-      .filter(segment => segment !== 'index'),
-    expected,
-  );
+  expectEqual('segments', store().segments(), expected);
 // The params, whatever order they are in.
 const sorted = (params: object | undefined) =>
   params != null
     ? Object.fromEntries(Object.entries(params).sort(([a], [b]) => a.localeCompare(b)))
     : params;
 const expectParams = (expected: object) =>
-  expectEqual('params', sorted(store().focusedRoutes().at(-1)?.params), sorted(expected));
+  expectEqual('params', sorted(store().searchParams()), sorted(expected));
 const expectCanGoBack = (expected: boolean) =>
   expectEqual('canGoBack', router.canGoBack(), expected);
 

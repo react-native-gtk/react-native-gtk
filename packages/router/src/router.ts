@@ -118,7 +118,9 @@ function dispatchTo(
 // part from what's in focus.
 function go(store: RouterStore, href: UntypedHref, kind: Kind) {
   const {path, query} = parseHref(href, store.relativeBase());
-  let routes = matchHref(store.root!, path, query, store.focusedSegments());
+  // Where the app is, as the routes' names have it, to stay in its group.
+  const focused = store.focusedRoutes().flatMap(route => route.name.split('/'));
+  let routes = matchHref(store.root!, path, query, focused);
   let state = store.containerRef.getRootState() as NavigationState;
   if (routes.length === 0) {
     routes = [{name: state.routeNames[0], params: {}}];

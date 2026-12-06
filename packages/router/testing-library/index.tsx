@@ -12,6 +12,7 @@ import {catchAllParam, dynamicParam} from '../src/routes';
 import type {Href} from '../src/typedRoutes';
 import {type Params, type Router, router, RouterRoot, type RouteContext} from '../src';
 import type {WindowOptions} from '../src/router';
+import type {RouterStore} from '../src/store';
 import {currentStore} from '../src/windows';
 import {routeFiles} from './files';
 
@@ -109,26 +110,19 @@ export const testRouter = {
   canDismiss: () => router.canDismiss(),
 } satisfies Record<keyof Router, unknown>;
 
-// What the hooks give, of the page in focus in the rendered window.
-const focusedRoutes = () => currentStore()?.focusedRoutes() ?? [];
-const pathname = () => `/${currentStore()?.currentPath().join('/') ?? ''}`;
-const segments = () =>
-  focusedRoutes()
-    .flatMap(route => route.name.split('/'))
-    .filter(segment => segment !== 'index');
-const searchParams = (): Params => focusedRoutes().at(-1)?.params ?? {};
-
 // The pathname, with the params its routes' names don't hold as a query.
-function pathnameWithParams() {
+function pathnameWithParams(store: RouterStore) {
   const inPath = new Set(
-    focusedRoutes().flatMap(route =>
-      route.name
-        .split('/')
-        .flatMap(segment => catchAllParam(segment) ?? dynamicParam(segment) ?? []),
-    ),
+    store
+      .focusedRoutes()
+      .flatMap(route =>
+        route.name
+          .split('/')
+          .flatMap(segment => catchAllParam(segment) ?? dynamicParam(segment) ?? []),
+      ),
   );
   const query = new URLSearchParams();
-  for (const [name, value] of Object.entries(searchParams())) {
+  for (const [name, value] of Object.entries(store.searchParams())) {
     if (!inPath.has(name)) {
       for (const each of [value].flat()) {
         query.append(name, String(each));
@@ -136,18 +130,22 @@ function pathnameWithParams() {
     }
   }
   const search = query.toString();
-  return search === '' ? pathname() : `${pathname()}?${search}`;
+  return search === '' ? store.pathname() : `${store.pathname()}?${search}`;
 }
 
+// Whether what `read` gives of the page in focus, in the rendered window,
+// equals `expected`.
 function matches(
   context: jest.MatcherContext,
   name: string,
-  received: unknown,
+  read: (store: RouterStore) => unknown,
   expected: unknown,
 ): jest.CustomMatcherResult {
-  if (!currentStore()?.containerRef.isReady()) {
+  const store = currentStore();
+  if (!store?.containerRef.isReady()) {
     return {pass: false, message: () => `${name}: renderRouter hasn't rendered the routes`};
   }
+  const received = read(store);
   const pass = context.equals(received, expected);
   return {
     pass,
@@ -160,16 +158,16 @@ function matches(
 
 expect.extend({
   toHavePathname(_screen: unknown, expected: string) {
-    return matches(this, 'toHavePathname', pathname(), expected);
+    return matches(this, 'toHavePathname', store => store.pathname(), expected);
   },
   toHavePathnameWithParams(_screen: unknown, expected: string) {
-    return matches(this, 'toHavePathnameWithParams', pathnameWithParams(), expected);
+    return matches(this, 'toHavePathnameWithParams', pathnameWithParams, expected);
   },
   toHaveSegments(_screen: unknown, expected: string[]) {
-    return matches(this, 'toHaveSegments', segments(), expected);
+    return matches(this, 'toHaveSegments', store => store.segments(), expected);
   },
   toHaveSearchParams(_screen: unknown, expected: Params) {
-    return matches(this, 'toHaveSearchParams', searchParams(), expected);
+    return matches(this, 'toHaveSearchParams', store => store.searchParams(), expected);
   },
 });
 

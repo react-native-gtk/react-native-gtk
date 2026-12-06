@@ -42,22 +42,17 @@ function useFocused<T>(read: (store: RouterStore) => T): T {
 export function useGlobalSearchParams<
   T extends RouteName | SearchParams = SearchParams,
 >(): ParamsOf<T> {
-  return useFocused(store => (store.focusedRoutes().at(-1)?.params ?? {}) as ParamsOf<T>);
+  return useFocused(store => store.searchParams() as ParamsOf<T>);
 }
 
 // The path in focus in this window, without groups or the query.
 export function usePathname(): string {
   const store = useStore();
-  return useSyncExternalStore(store.subscribe, () => `/${store.currentPath().join('/')}`);
+  return useSyncExternalStore(store.subscribe, () => store.pathname());
 }
 
 // The files' path in focus in this window, with groups and dynamic segments as
 // they're named.
 export function useSegments(): string[] {
-  return useFocused(store =>
-    store
-      .focusedRoutes()
-      .flatMap(route => route.name.split('/'))
-      .filter(segment => segment !== 'index'),
-  );
+  return useFocused(store => store.segments());
 }

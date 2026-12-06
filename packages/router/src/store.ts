@@ -61,18 +61,32 @@ export class RouterStore {
     return routes;
   }
 
-  // The files' path in focus, with groups.
-  focusedSegments() {
-    return this.focusedRoutes().flatMap(route => route.name.split('/'));
-  }
-
-  currentPath() {
+  // The path in focus, as its segments, with its params.
+  private path(): string[] {
     return this.focusedRoutes().flatMap(route => pathOfRoute(route.name, route.params));
   }
 
+  // The path in focus, without groups or the query: usePathname's.
+  pathname(): string {
+    return `/${this.path().join('/')}`;
+  }
+
+  // The files' path in focus, with groups and dynamic segments as they're
+  // named, without an index: useSegments'.
+  segments(): string[] {
+    return this.focusedRoutes()
+      .flatMap(route => route.name.split('/'))
+      .filter(segment => segment !== 'index');
+  }
+
+  // The params of the page in focus: useGlobalSearchParams'.
+  searchParams(): Params {
+    return this.focusedRoutes().at(-1)?.params ?? {};
+  }
+
   // The directory a relative href starts from: the page's own.
-  relativeBase() {
-    const path = this.currentPath();
+  relativeBase(): string[] {
+    const path = this.path();
     const page = this.focusedRoutes().at(-1)?.name.split('/').at(-1);
     return page === 'index' ? path : path.slice(0, -1);
   }
