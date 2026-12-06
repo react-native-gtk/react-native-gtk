@@ -2,6 +2,7 @@ import {
   HeaderBar,
   NavigationPage,
   NavigationSplitView,
+  NavigationView,
   ViewStack,
   ViewStackPage,
   ViewSwitcherBar,
@@ -61,4 +62,37 @@ test("a switcher bar shows its stack's pages while it's revealed", async () => {
   expect(screen.getByRole('tab', {name: 'Sent'})).toBeSelected();
   expect(screen.getByText('The sent mail')).toBeOnTheScreen();
   expect(screen.queryByText('The inbox')).not.toBeOnTheScreen();
+});
+
+test("a page the user pops from a navigation view's back button reports it", async () => {
+  const onPopped = jest.fn();
+  await render(
+    <NavigationView>
+      <NavigationPage key="notes" title="Notes">
+        <Text>The notes</Text>
+      </NavigationPage>
+      <NavigationPage key="note" title="Note" onPopped={onPopped}>
+        <HeaderBar />
+        <Text>The note</Text>
+      </NavigationPage>
+    </NavigationView>,
+  );
+  await userEvent.press(screen.getByRole('button', {name: 'Back'}));
+  expect(onPopped).toHaveBeenCalledWith();
+});
+
+test("a view stack page's icon of the icons package joins the icon theme", async () => {
+  const icon = {iconName: 'mail-unread-symbolic', addToTheme: jest.fn()};
+  await render(
+    <>
+      <ViewStack nativeID="mail">
+        <ViewStackPage name="inbox" title="Inbox" icon={icon}>
+          <Text>The inbox</Text>
+        </ViewStackPage>
+      </ViewStack>
+      <ViewSwitcherBar stack="mail" reveal />
+    </>,
+  );
+  expect(icon.addToTheme).toHaveBeenCalled();
+  expect(screen.getByRole('tab', {name: 'Inbox'})).toBeOnTheScreen();
 });

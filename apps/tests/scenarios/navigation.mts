@@ -73,7 +73,8 @@ export const NAVIGATION_SCENARIOS = [
     'ViewStack',
     {app: 'adwaita'},
     {
-      // A view stack, with a view switcher in its header bar.
+      // A view stack, with a view switcher in its header bar, which shows
+      // Archive's icon of the icons package.
       '': ['screenshot', 'tree'],
       // The user switches to Sent from the switcher, and the view stack shows
       // it, as it follows the switches, or shows the inbox again, as it does

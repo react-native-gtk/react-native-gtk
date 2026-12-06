@@ -135,9 +135,10 @@ export default function App() {
   changes it to that page, as a `Switch` does with its value. It fills its parent unless its
   style says otherwise.
 - **`ViewStackPage`**, a page of a view stack, which takes the size GTK gives it: its `name`,
-  and what switchers show for it, its `title`, the icon theme's icon `iconName`, a
-  `badgeNumber`, and whether it `needsAttention`. In a view switcher sidebar, a page that
-  `startsSection` starts a new section, titled `sectionTitle`, if any.
+  and what switchers show for it, its `title`, its `icon` (from `@react-native-gtk/icons`, or an
+  `iconName` from the icon theme), a `badgeNumber`, and whether it `needsAttention`. In a
+  view switcher sidebar, a page that `startsSection` starts a new section, titled
+  `sectionTitle`, if any.
 - **`ViewSwitcher`**, an `AdwViewSwitcher`, buttons that switch the view stack whose
   `nativeID` its `stack` gives, as a header bar's `titleWidget`, with its `policy`: `'wide'`
   shows icons beside titles, as in a header bar, and `'narrow'` above them.
@@ -149,10 +150,10 @@ export default function App() {
   topBar={<HeaderBar titleWidget={<ViewSwitcher stack="mail" policy="wide" />} />}
   bottomBar={<ViewSwitcherBar stack="mail" reveal={narrow} />}>
   <ViewStack nativeID="mail" visiblePage={page} onVisiblePageChange={setPage}>
-    <ViewStackPage name="inbox" title="Inbox" iconName="mail-unread-symbolic">
+    <ViewStackPage name="inbox" title="Inbox" icon={MailUnreadIcon}>
       <Inbox />
     </ViewStackPage>
-    <ViewStackPage name="sent" title="Sent" iconName="document-send-symbolic">
+    <ViewStackPage name="sent" title="Sent" icon={MailSendIcon}>
       <Sent />
     </ViewStackPage>
   </ViewStack>

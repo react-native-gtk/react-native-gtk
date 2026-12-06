@@ -11,13 +11,14 @@ import {
 import {type NativeSyntheticEvent, StyleSheet, Text} from 'react-native';
 
 import type {NativeProps as ViewStackProps} from '../src/ViewStackNativeComponent';
-import type {NativeProps as PageProps} from '../src/ViewStackPageNativeComponent';
+import type {ViewStackPageProps as PageProps} from '../src/ViewStackPage';
+import type {NativeProps as NativePageProps} from '../src/ViewStackPageNativeComponent';
 import type {NativeProps as SwitcherBarProps} from '../src/ViewSwitcherBarNativeComponent';
 import type {NativeProps as SwitcherProps} from '../src/ViewSwitcherNativeComponent';
 import type {NativeProps as SidebarProps} from '../src/ViewSwitcherSidebarNativeComponent';
 
-// What switchers know of a view stack, by its nativeID: its pages, the one it
-// shows, and how a switcher shows another.
+// What switchers know of a view stack, by its nativeID: its pages, as the app
+// renders them, the one it shows, and how a switcher shows another.
 type Stack = {pages: PageProps[]; visible: string | undefined; show: (name: string) => void};
 
 const stacks = new Map<string, Stack>();
@@ -85,7 +86,7 @@ export function AdwViewStack({
 
 // An AdwViewStackPage: a tab panel, named by its title, which shows while it's
 // its stack's visible page.
-export function AdwViewStackPage({name, title, style, children, ...props}: PageProps) {
+export function AdwViewStackPage({name, title, style, children, ...props}: NativePageProps) {
   const shown = use(VisibleContext) === name;
   return createElement(
     'AdwViewStackPage',

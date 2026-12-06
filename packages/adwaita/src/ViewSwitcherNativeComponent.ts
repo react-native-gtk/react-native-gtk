@@ -6,10 +6,12 @@ import {
 } from 'react-native';
 
 export interface NativeProps extends ViewProps {
-  // The nativeID of the view stack it switches.
+  /** The `nativeID` of the view stack it switches. */
   stack: string;
-  // How it shows the pages: their icons above their titles ('narrow'), or
-  // beside them ('wide'), as in a header bar.
+  /**
+   * How it shows the pages: their icons above their titles (`'narrow'`), or
+   * beside them (`'wide'`), as in a header bar.
+   */
   policy?: CodegenTypes.WithDefault<'narrow' | 'wide', 'narrow'>;
 }
 

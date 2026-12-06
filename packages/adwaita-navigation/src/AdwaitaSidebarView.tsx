@@ -135,13 +135,13 @@ export default function AdwaitaSidebarView({
               if (sidebarHidden && route.key !== focusedRoute.key) {
                 return null;
               }
-              sidebarIcon?.addToTheme();
               return (
                 <ViewStackPage
                   key={route.key}
                   name={route.key}
                   title={sidebarLabel ?? title ?? route.name}
-                  iconName={sidebarIcon?.iconName ?? sidebarIconName}
+                  icon={sidebarIcon}
+                  iconName={sidebarIconName}
                   badgeNumber={sidebarBadge}
                   startsSection={sidebarStartsSection}
                   sectionTitle={sidebarSectionTitle}>

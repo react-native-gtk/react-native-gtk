@@ -6,10 +6,12 @@ import {
 } from 'react-native';
 
 export interface NativeProps extends ViewProps {
-  // The nativeID of the view stack it switches.
+  /** The `nativeID` of the view stack it switches. */
   stack: string;
-  // Whether it shows, as when the window is too narrow for a switcher in
-  // the header bar.
+  /**
+   * Whether it shows, as when the window is too narrow for a switcher in the
+   * header bar.
+   */
   reveal?: CodegenTypes.WithDefault<boolean, false>;
 }
 

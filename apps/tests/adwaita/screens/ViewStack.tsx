@@ -6,12 +6,14 @@ import {
   ViewSwitcher,
   ViewSwitcherBar,
 } from '@react-native-gtk/adwaita';
+import {FolderIcon} from '@react-native-gtk/icons';
 import {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 
 // A view stack of three pages, Inbox, with a badge of 3, Sent and Archive,
-// which a view switcher in the header bar switches, and a view switcher bar
-// at the bottom, while it shows. Each page has, at (24, 70), a 160 by 40
+// whose icon is the icons package's rather than the icon theme's, which a
+// view switcher in the header bar switches, and a view switcher bar at the
+// bottom, while it shows. Each page has, at (24, 70), a 160 by 40
 // button that makes the view stack follow the switchers or not, and at
 // (24, 134) one that shows the bar or hides it, and shows the page the user
 // switched to last.
@@ -51,7 +53,7 @@ export default function ViewStackScreen() {
         <ViewStackPage name="sent" title="Sent" iconName="document-send-symbolic">
           {content('Sent mail')}
         </ViewStackPage>
-        <ViewStackPage name="archive" title="Archive" iconName="folder-symbolic">
+        <ViewStackPage name="archive" title="Archive" icon={FolderIcon}>
           {content('The archive')}
         </ViewStackPage>
       </ViewStack>
