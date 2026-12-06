@@ -19,7 +19,7 @@ import {routeFiles} from './files';
 export * from '@testing-library/react-native';
 
 // A route's module: its component, or what a file exports.
-type RouteModule = ComponentType<any> | {default?: ComponentType<any>; unstable_settings?: object};
+type RouteModule = ComponentType<any> | ReturnType<RouteContext>;
 
 // The routes, by their paths in the routes directory, without an extension:
 // `index`, `notes/[id]`, `(tabs)/_layout`.

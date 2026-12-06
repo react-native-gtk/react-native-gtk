@@ -20,5 +20,5 @@ export {Link, Redirect} from './Link';
 export {Sidebar, Stack, Tabs} from './navigators';
 export {type Router, router, type WindowOptions} from './router';
 export {RouterRoot} from './RouterRoot';
-export type {RouteContext} from './routes';
+export type {ErrorBoundaryProps, RouteContext} from './routes';
 export {Slot} from './Slot';

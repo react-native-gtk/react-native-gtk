@@ -141,6 +141,29 @@ same.
 | `setParams(params)` | Changes the page's params. |
 | `openWindow(href, {title, width, height})` | Opens a window of the app at that page, and resolves with it once it opens. |
 
+## Errors
+
+What a page throws while rendering shows in its place, under its header, so the back button still
+works: the page's `ErrorBoundary` export, or else its nearest layout's, or else the router's own
+page, with the error and a "Try Again" button. `retry` renders the page again. React still reports
+the error, so development shows it.
+
+```tsx
+import {StatusPage} from '@react-native-gtk/adwaita';
+import {Button} from '@react-native-gtk/gtk/components';
+import type {ErrorBoundaryProps} from '@react-native-gtk/router';
+
+export function ErrorBoundary({error, retry}: ErrorBoundaryProps) {
+  return (
+    <StatusPage title="Couldn't load the note" description={error.message}>
+      <Button title="Try Again" shape="pill" onPress={retry} />
+    </StatusPage>
+  );
+}
+```
+
+A layout's `ErrorBoundary` also shows for what the layout itself throws, in its place.
+
 ## URLs
 
 A URL of one of the app's schemes, `app.json`'s `gtk.schemes`, leads to the page of its path, as
@@ -225,6 +248,8 @@ The conventions and the API are Expo Router's, tested against its cases, with th
 - `navigate` goes back to a page the stack has, and `tabBarHidden` or `sidebarHidden` hides a screen,
   rather than `href: null`.
 - An array in an href's params stays an array.
+- A layout's `ErrorBoundary` shows in the page that threw, under its header, rather than in the
+  layout's place, and without one the router shows its own error page.
 - [Testing](/guides/testing-apps/#routes) has no `toHaveRouterState`.
 - `openWindow` opens a page in a window of its own, which Expo Router has no counterpart for, and
   `router` acts on the active window.

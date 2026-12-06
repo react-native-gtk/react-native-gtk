@@ -1,5 +1,5 @@
 import {AppWindow} from '@react-native-gtk/gtk/components';
-import {Stack} from '@react-native-gtk/router';
+import {type ErrorBoundaryProps, Stack} from '@react-native-gtk/router';
 import {
   renderRouter,
   screen,
@@ -60,6 +60,49 @@ test('gives a page the options it sets from its route', async () => {
     {initialUrl: '/notes/4'},
   );
   expect(screen.getByText('At notes/[id]')).toBeOnTheScreen();
+});
+
+test('shows the error a page throws, and renders it again', async () => {
+  const report = jest.spyOn(console, 'error').mockImplementation(() => {});
+  let broken = true;
+  const Page = () => {
+    if (broken) {
+      throw new Error('No notes');
+    }
+    return <Text>Notes</Text>;
+  };
+  await renderRouter({_layout: () => <Stack />, index: Page});
+  expect(screen.getByText('No notes')).toBeOnTheScreen();
+
+  broken = false;
+  await userEvent.press(screen.getByRole('button', {name: 'Try Again'}));
+  expect(screen.getByText('Notes')).toBeOnTheScreen();
+  // React still reports what the page threw.
+  expect(report).toHaveBeenCalled();
+  report.mockRestore();
+});
+
+test("shows a page's own ErrorBoundary, or its layout's", async () => {
+  const report = jest.spyOn(console, 'error').mockImplementation(() => {});
+  const fail = () => {
+    throw new Error('Broken');
+  };
+  await renderRouter({
+    _layout: {
+      default: () => <Stack />,
+      ErrorBoundary: ({error}: ErrorBoundaryProps) => <Text>Layout: {error.message}</Text>,
+    },
+    index: fail,
+    own: {
+      default: fail,
+      ErrorBoundary: ({error}: ErrorBoundaryProps) => <Text>Own: {error.message}</Text>,
+    },
+  });
+  expect(screen.getByText('Layout: Broken')).toBeOnTheScreen();
+
+  await testRouter.push('/own');
+  expect(screen.getByText('Own: Broken')).toBeOnTheScreen();
+  report.mockRestore();
 });
 
 test("overrides some of a directory's files", async () => {

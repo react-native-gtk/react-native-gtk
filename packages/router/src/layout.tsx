@@ -10,6 +10,7 @@ import {
   useLayoutEffect,
 } from 'react';
 
+import {ErrorBoundaryContext, RouteErrorBoundary} from './ErrorBoundary';
 import {isNotFound} from './routeFiles';
 import type {RouteNode} from './routes';
 
@@ -20,15 +21,23 @@ const RouteNodeContext = createContext<RouteNode | null>(null);
 const components = new WeakMap<RouteNode, ComponentType>();
 
 // A route's component, which stays the same so that its screen isn't remounted,
-// but renders what its file exports at the time.
+// but renders what its file exports at the time. What it throws shows its
+// file's ErrorBoundary, or its nearest layout's, in its screen, whose header
+// stays.
 export function routeComponent(node: RouteNode): ComponentType {
   let component = components.get(node);
   if (component == null) {
     component = function Route() {
       const Page = node.load();
+      const inherited = useContext(ErrorBoundaryContext);
+      const fallback = node.errorBoundary() ?? inherited;
       return (
         <RouteNodeContext.Provider value={node}>
-          <Page />
+          <ErrorBoundaryContext.Provider value={fallback}>
+            <RouteErrorBoundary fallback={fallback}>
+              <Page />
+            </RouteErrorBoundary>
+          </ErrorBoundaryContext.Provider>
         </RouteNodeContext.Provider>
       );
     };

@@ -44,6 +44,28 @@ export const ROUTER_SCENARIOS = [
   // fails as an error, which fails the scenario, then that it is done, and
   // shows how many passed.
   ...screen('RouterConformance', {app: 'adwaita'}, {'': ['until Router conformance: done']}),
+  // A page that throws while rendering: the router's error page in its stack
+  // page, under its header, then the page, repaired, once tried again.
+  ...screen(
+    'RouterErrors',
+    {app: 'adwaita'},
+    {
+      '': {
+        // React reports what the boundary caught, which the host logs as a
+        // non-fatal exception, its message on the lines below.
+        expectedErrors: ['The note could not be read', 'ProcessedError {'],
+        // The note, at (104, 90); then Repair, in the header at (713, 22), and
+        // Try Again, at (399, 373).
+        steps: [
+          ...click(104, 90),
+          'screenshot',
+          ...click(713, 22),
+          ...click(399, 373),
+          'screenshot router-errors-retried',
+        ],
+      },
+    },
+  ),
   // The app the website's home page shows, light and dark, and a person
   // searching its notes.
   ...screen(

@@ -9,11 +9,16 @@ import {
   NOT_FOUND,
 } from './routeFiles';
 
+// What a route file's ErrorBoundary export shows instead of the route: what
+// the route threw, and how to render it again.
+export type ErrorBoundaryProps = {error: Error; retry: () => void};
+
 // What Metro's require.context gives for the app's directory.
 export type RouteContext = {
   keys(): string[];
   (id: string): {
     default?: ComponentType<any>;
+    ErrorBoundary?: ComponentType<ErrorBoundaryProps>;
     unstable_settings?: {anchor?: string};
   };
 };
@@ -27,6 +32,8 @@ export type RouteNode = {
   load: () => ComponentType<any>;
   // The screen a layout's stack has below any other it shows.
   anchor: () => string | undefined;
+  // What shows instead of the route, and the routes in it, when one throws.
+  errorBoundary: () => ComponentType<ErrorBoundaryProps> | undefined;
   children: RouteNode[] | null;
 };
 
@@ -68,6 +75,7 @@ function screens(context: RouteContext, directory: Directory, prefix: string): R
         segments: name.split('/'),
         load: loader(context, key),
         anchor: () => undefined,
+        errorBoundary: () => context(key).ErrorBoundary,
         children: null,
       });
     }
@@ -83,6 +91,7 @@ function screens(context: RouteContext, directory: Directory, prefix: string): R
         segments: name.split('/'),
         load: loader(context, layout.key),
         anchor: () => context(layout.key).unstable_settings?.anchor,
+        errorBoundary: () => context(layout.key).ErrorBoundary,
         children: sorted(screens(context, child, '')),
       });
     }
@@ -109,6 +118,7 @@ export function routeTree(
       segments: [NOT_FOUND],
       load: () => defaults.notFound,
       anchor: () => undefined,
+      errorBoundary: () => undefined,
       children: null,
     });
   }
@@ -117,6 +127,7 @@ export function routeTree(
     segments: [],
     load: layout == null ? () => defaults.layout : loader(context, layout.key),
     anchor: () => (layout == null ? undefined : context(layout.key).unstable_settings?.anchor),
+    errorBoundary: () => (layout == null ? undefined : context(layout.key).ErrorBoundary),
     children,
   };
 }
