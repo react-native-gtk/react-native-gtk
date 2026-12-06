@@ -23,7 +23,7 @@ export default function Home() {
       />
       <Text>Hello, {name || 'world'}!</Text>
       <Link href="/details" asChild>
-        <Button title="Open details" appearance="suggested" />
+        <Button title="Open Details" appearance="suggested" />
       </Link>
     </View>
   );

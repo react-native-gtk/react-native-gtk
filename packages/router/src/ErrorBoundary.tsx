@@ -9,7 +9,7 @@ import type {ErrorBoundaryProps} from './routes';
 // what matches nothing.
 function RouterErrorPage({error, retry}: ErrorBoundaryProps) {
   return (
-    <StatusPage title="Something went wrong" description={error.message}>
+    <StatusPage title="Something Went Wrong" description={error.message}>
       <Button title="Try Again" shape="pill" appearance="suggested" onPress={retry} />
     </StatusPage>
   );

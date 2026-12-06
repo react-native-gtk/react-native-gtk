@@ -4,7 +4,7 @@ import {useLayoutEffect} from 'react';
 
 import {usePathname} from './hooks';
 
-const TITLE = 'Page not found';
+const TITLE = 'Page Not Found';
 
 // What shows for what matches no route, without a +not-found file: a status
 // page, as GNOME's apps show an empty state, with the path that matched

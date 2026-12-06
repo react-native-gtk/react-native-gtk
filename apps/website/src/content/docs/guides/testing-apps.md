@@ -18,7 +18,7 @@ test('greets the name typed, and opens the details', async () => {
   await user.type(screen.getByLabelText('Your name'), 'Ada');
   expect(screen.getByText('Hello, Ada!')).toBeOnTheScreen();
 
-  await user.press(screen.getByRole('button', {name: 'Open details'}));
+  await user.press(screen.getByRole('button', {name: 'Open Details'}));
   expect(screen).toHavePathname('/details');
 });
 ```

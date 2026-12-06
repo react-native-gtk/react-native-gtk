@@ -155,7 +155,7 @@ import type {ErrorBoundaryProps} from '@react-native-gtk/router';
 
 export function ErrorBoundary({error, retry}: ErrorBoundaryProps) {
   return (
-    <StatusPage title="Couldn't load the note" description={error.message}>
+    <StatusPage title="Couldn't Load the Note" description={error.message}>
       <Button title="Try Again" shape="pill" onPress={retry} />
     </StatusPage>
   );
