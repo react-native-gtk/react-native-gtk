@@ -1,5 +1,6 @@
-// What types the app's routes: the file the router generates from app/ adds
-// its routes here. Without that file, any href type-checks.
+// What types the app's routes: the file the router generates from them
+// adds them here, through the package, which exports it. Without that file,
+// any href type-checks.
 export interface Register {}
 
 type GeneratedRoute = {params: object; href: string};

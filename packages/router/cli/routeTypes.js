@@ -104,9 +104,9 @@ function routeTypes(directory) {
       `      ${JSON.stringify(name)}: {params: ${params}; href: ${[...hrefs].join(' | ')}};`,
   );
   return `// Generated from the app's routes. Don't edit it.
-import '@react-native-gtk/router/src/typedRoutes';
+import '@react-native-gtk/router';
 
-declare module '@react-native-gtk/router/src/typedRoutes' {
+declare module '@react-native-gtk/router' {
   interface Register {
     routes: {
 ${lines.join('\n')}

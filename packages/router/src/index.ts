@@ -14,7 +14,7 @@ export {
   useSegments,
 } from './hooks';
 export type {Params} from './href';
-export type {Href} from './typedRoutes';
+export type {Href, Register} from './typedRoutes';
 export {withLayoutContext} from './layout';
 export {Link, Redirect} from './Link';
 export {Sidebar, Stack, Tabs} from './navigators';

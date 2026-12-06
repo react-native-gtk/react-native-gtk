@@ -4,6 +4,16 @@
   "description": "File-based routing for React Native GTK apps, with Expo Router's conventions, on libadwaita's navigators",
   "license": "MIT",
   "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./app": {
+      "types": "./app.d.ts"
+    },
+    "./entry": "./entry.js",
+    "./metro": "./metro.js",
+    "./testing-library": "./testing-library/index.tsx",
+    "./package.json": "./package.json"
+  },
   "bin": {
     "generate-route-types": "cli/generate-route-types.js"
   },

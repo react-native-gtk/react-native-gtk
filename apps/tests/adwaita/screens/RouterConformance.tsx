@@ -8,10 +8,11 @@ import {
   Stack,
   Tabs,
   router,
+  useGlobalSearchParams,
   usePathname,
   useRouter,
+  useSegments,
 } from '@react-native-gtk/router';
-import {currentStore} from '@react-native-gtk/router/src/windows';
 import {type ComponentType, useEffect, useState} from 'react';
 import {DeviceEventEmitter, Linking, StyleSheet, Text, View} from 'react-native';
 
@@ -28,12 +29,43 @@ const HistoryTabsLayout = () => <Tabs backBehavior="history" />;
 
 type RouteModule = ComponentType | {default: ComponentType; unstable_settings: {anchor: string}};
 
+// What's in focus in the case's window, as its hooks give it to an app,
+// from none as each case starts.
+const NOTHING_FOCUSED = {pathname: '', segments: [] as string[], params: {} as object};
+let focused = NOTHING_FOCUSED;
+
+function Focused() {
+  const pathname = usePathname();
+  const segments = useSegments();
+  const params = useGlobalSearchParams();
+  useEffect(() => {
+    focused = {pathname, segments, params};
+  });
+  return null;
+}
+
+// The case's routes, its root layout, or the router's Slot, with what reads
+// the hooks beside it.
 function memory(routes: Record<string, RouteModule>): RouteContext {
-  const context = ((id: string) => {
-    const route = routes[id.replace(/^\.\/|\.tsx$/g, '')];
-    return typeof route === 'function' ? {default: route} : route;
-  }) as RouteContext;
-  context.keys = () => Object.keys(routes).map(name => `./${name}.tsx`);
+  const modules = new Map<string, {default: ComponentType; unstable_settings?: {anchor: string}}>(
+    Object.entries({_layout: SlotLayout, ...routes}).map(([name, route]) => [
+      `./${name}.tsx`,
+      typeof route === 'function' ? {default: route} : route,
+    ]),
+  );
+  const root = modules.get('./_layout.tsx')!;
+  const Layout = root.default;
+  modules.set('./_layout.tsx', {
+    ...root,
+    default: () => (
+      <>
+        <Focused />
+        <Layout />
+      </>
+    ),
+  });
+  const context = ((id: string) => modules.get(id)!) as RouteContext;
+  context.keys = () => [...modules.keys()];
   return context;
 }
 
@@ -46,18 +78,15 @@ function expectEqual(what: string, actual: unknown, expected: unknown) {
   }
 }
 
-// The window's router's store, as the case's RouterRoot mounted it.
-const store = () => currentStore()!;
-const expectPath = (expected: string) => expectEqual('pathname', store().pathname(), expected);
-const expectSegments = (expected: string[]) =>
-  expectEqual('segments', store().segments(), expected);
+const expectPath = (expected: string) => expectEqual('pathname', focused.pathname, expected);
+const expectSegments = (expected: string[]) => expectEqual('segments', focused.segments, expected);
 // The params, whatever order they are in.
 const sorted = (params: object | undefined) =>
   params != null
     ? Object.fromEntries(Object.entries(params).sort(([a], [b]) => a.localeCompare(b)))
     : params;
 const expectParams = (expected: object) =>
-  expectEqual('params', sorted(store().searchParams()), sorted(expected));
+  expectEqual('params', sorted(focused.params), sorted(expected));
 const expectCanGoBack = (expected: boolean) =>
   expectEqual('canGoBack', router.canGoBack(), expected);
 
@@ -667,6 +696,7 @@ export default function RouterConformanceScreen() {
       for (let index = 0; index < CASES.length && !cancelled; index++) {
         setCurrent(null);
         await settle();
+        focused = NOTHING_FOCUSED;
         CASES[index].before?.();
         setCurrent(index);
         await settle();
