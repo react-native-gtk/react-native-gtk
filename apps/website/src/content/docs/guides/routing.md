@@ -226,6 +226,7 @@ The conventions and the API are Expo Router's, tested against its cases, with th
 - [Testing](/guides/testing-apps/#routes) has no `toHaveRouterState`.
 - `openWindow` opens a page in a window of its own, which Expo Router has no counterpart for, and
   `router` acts on the active window.
+- The routes are in `src/app` or `app`, with no option for another directory.
 - There are no server features, and nothing specific to the web. `Stack.Protected`, typed `name`s in
   `Stack.Screen`, and `dangerouslySingular` aren't there yet: use `Redirect` for a login.
 
@@ -236,17 +237,15 @@ Add `@react-native-gtk/router`, with `@react-native-gtk/adwaita-navigation`, its
 there is one, and in `app/` otherwise, with the platform's
 [default Metro config](/getting-started/quick-start/#metro-and-babel), so an app without a
 `metro.config.js` needs none. One with its own starts from that default, or adds `withRouter`,
-which is what the default applies, and which takes the routes from another directory:
+which is what the default applies:
 
 ```js
 // metro.config.js
 const {getDefaultConfig} = require('@react-native/metro-config');
 const {withRouter} = require('@react-native-gtk/router/metro');
 
-module.exports = withRouter(getDefaultConfig(__dirname), {routesDirectory: 'routes'});
+module.exports = withRouter(getDefaultConfig(__dirname));
 ```
-
-`generate-route-types` takes that directory too, as `generate-route-types routes`.
 
 Add `.react-native-gtk/*.d.ts` to `include` in `tsconfig.json`, and `.react-native-gtk/` to
 `.gitignore`, and run `generate-route-types` before type-checking.

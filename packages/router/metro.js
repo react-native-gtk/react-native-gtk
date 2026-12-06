@@ -15,8 +15,8 @@ const {defaultRoutesDirectory, generateRouteTypes} = require('./cli/routeTypes')
 const APP_MODULE = '@react-native-gtk/router/app';
 
 // Writes the module the router's entry imports, in the app's
-// .react-native-gtk/, which finds the routes from there: where they are is
-// the app's to say. Returns its path.
+// .react-native-gtk/, which finds the routes from there, as require.context
+// takes a path relative to its module. Returns its path.
 function writeAppModule(root, routesDirectory) {
   const file = path.join(root, '.react-native-gtk/app.js');
   const routes = path.relative(path.dirname(file), path.resolve(root, routesDirectory));
@@ -61,9 +61,10 @@ function watchRoutes(root, routesDirectory) {
   });
 }
 
-function withRouter(config, options = {}) {
+function withRouter(config) {
   const root = config.projectRoot ?? process.cwd();
-  const routesDirectory = options.routesDirectory ?? defaultRoutesDirectory(root);
+  // `src/app` if there is one, and `app` otherwise, as in Expo Router.
+  const routesDirectory = defaultRoutesDirectory(root);
   updateRouteTypes(root, routesDirectory);
   watchRoutes(root, routesDirectory);
   const appModule = writeAppModule(root, routesDirectory);
