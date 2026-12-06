@@ -253,6 +253,15 @@ function docHolder(node: ts.Node): ts.Node {
   if (ts.isVariableDeclaration(node) && ts.isVariableDeclarationList(node.parent)) {
     return node.parent.parent;
   }
+  // A static assigned as `Layout.Screen = Screen`, documented on the
+  // statement.
+  let assigned: ts.Node = node;
+  while (ts.isPropertyAccessExpression(assigned) || ts.isBinaryExpression(assigned)) {
+    assigned = assigned.parent;
+  }
+  if (assigned !== node && ts.isExpressionStatement(assigned)) {
+    return assigned;
+  }
   return node;
 }
 

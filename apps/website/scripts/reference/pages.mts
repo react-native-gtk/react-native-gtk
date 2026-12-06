@@ -44,13 +44,39 @@ export const PACKAGES: PackageConfig[] = [
     title: 'Router',
     guide: '/guides/routing/',
     imports: '{Link, Stack, useRouter}',
-    pages: [{export: 'router', with: ['Router', 'WindowOptions']}],
+    pages: [
+      {export: 'router', with: ['Router', 'WindowOptions']},
+      {
+        export: 'Stack',
+        screenshot: {
+          name: 'router-dynamic',
+          alt: "A note's page in a stack: a header bar with a back button and the title Note 1",
+          crop: [0, 0, 800, 340],
+        },
+      },
+      {
+        export: 'Tabs',
+        screenshot: {
+          name: 'router-tabs',
+          alt: 'Tabs: a view switcher with index and second in the header bar',
+          crop: [0, 0, 800, 280],
+        },
+      },
+      {
+        export: 'Sidebar',
+        screenshot: {
+          name: 'router-home',
+          alt: 'A notes app: a sidebar with All Notes and Starred, beside a list of notes',
+          dark: true,
+        },
+      },
+    ],
   },
 ];
 
 // The packages whose exports, props and members all have doc comments,
 // which the reference's test checks, until every package's do.
-export const DOCUMENTED: string[] = [];
+export const DOCUMENTED: string[] = ['@react-native-gtk/router'];
 
 // Props a component takes from another library's type, which the reference
 // links to rather than lists, by library and type.

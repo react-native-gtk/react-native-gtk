@@ -37,5 +37,21 @@ const createSlotNavigator = createNavigatorFactory(SlotNavigator) as () => Typed
   StaticConfig<any>
 >;
 
-// Where a layout shows its screen in focus, around what it renders itself.
+/**
+ * Where a `_layout` shows its screen in focus, inside what it renders itself,
+ * with no navigator's header or switcher. A directory without a `_layout`
+ * has one.
+ *
+ * @example
+ * ```tsx
+ * // app/_layout.tsx
+ * export default function RootLayout() {
+ *   return (
+ *     <AccountProvider>
+ *       <Slot />
+ *     </AccountProvider>
+ *   );
+ * }
+ * ```
+ */
 export const Slot = withLayoutContext(createSlotNavigator());

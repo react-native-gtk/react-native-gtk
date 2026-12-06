@@ -143,7 +143,10 @@ function go(store: RouterStore, href: UntypedHref, kind: Kind) {
   dispatchTo(store, state, routes.slice(depth), kind);
 }
 
-// What a window opens with, other than its page: its title and size.
+/**
+ * What {@link router.openWindow} opens a window with, besides its page: its
+ * title and size.
+ */
 export type WindowOptions = Omit<AppWindowOptions, 'initialProps'>;
 
 // The deepest stack in focus, if any.
@@ -174,26 +177,62 @@ function createRouter(store: RouterStore) {
   };
   const {containerRef} = store;
   return {
-    // To that page: back to it if the stack has it, or pushed if not. An href
-    // to another app, such as `https://`, opens it.
+    /**
+     * Goes to a page: back to it if the stack has it, or a new one if not,
+     * as {@link Link} does. In tabs or a sidebar, it shows that screen. An
+     * href to another app, such as `https://` or `mailto:`, opens it.
+     *
+     * @param href The page, absolute or relative to the page in focus.
+     */
     navigate: (href: Href) => open(href, 'navigate'),
-    // A new page, even if the stack has it.
+    /**
+     * Opens a page on top of the stack, even if the stack has it.
+     *
+     * @param href The page.
+     */
     push: (href: Href) => open(href, 'push'),
-    // That page instead of the one shown.
+    /**
+     * Shows a page instead of the one shown, which leaves the history.
+     *
+     * @param href The page.
+     */
     replace: (href: Href) => open(href, 'replace'),
-    // Back to that page if the stack has it, or that page instead of the one
-    // shown: never a new page on top.
+    /**
+     * Goes back to a page if the stack has it, or shows it instead of the
+     * one shown: never a new page on top.
+     *
+     * @param href The page.
+     */
     dismissTo: (href: Href) => open(href, 'dismissTo'),
+    /** Goes back, by the navigators' own rules, as the back button does. */
     back: () => store.whenReady(() => containerRef.goBack()),
+    /** Whether there's anywhere to go back to. */
     canGoBack: () => containerRef.isReady() && containerRef.canGoBack(),
-    // Pops pages from the stack in focus.
+    /**
+     * Pops pages from the stack in focus.
+     *
+     * @param count How many.
+     */
     dismiss: (count: number = 1) =>
       store.whenReady(() => containerRef.dispatch(StackActions.pop(count))),
+    /** Pops every page from the stack in focus but its first. */
     dismissAll: () => store.whenReady(() => containerRef.dispatch(StackActions.popToTop())),
+    /** Whether the stack in focus has pages to pop. */
     canDismiss: () => containerRef.isReady() && (focusedStack(store)?.index ?? 0) > 0,
+    /**
+     * Changes the params of the page in focus, which its hooks then give.
+     *
+     * @param params The params to change, by name.
+     */
     setParams: (params: Params) => store.whenReady(() => containerRef.setParams(params as never)),
-    // Opens a window of the app at that page, a relative href from this
-    // window's. Resolves with the window once it opens.
+    /**
+     * Opens a window of the app at a page, with a history of its own, as
+     * "Open in New Window" does.
+     *
+     * @param href The page, relative to the page in focus if it's relative.
+     * @param options The window's title and size.
+     * @returns The window, once it opens.
+     */
     openWindow: async (href: Href, options: WindowOptions = {}): Promise<AppWindowHandle> => {
       if (store.appKey == null) {
         throw new Error("openWindow needs RouterRoot's appKey, which the router's entry gives");
@@ -207,6 +246,7 @@ function createRouter(store: RouterStore) {
   };
 }
 
+/** A router: {@link router}, and what {@link useRouter} gives. */
 export type Router = ReturnType<typeof createRouter>;
 
 const routers = new WeakMap<RouterStore, Router>();
@@ -220,9 +260,23 @@ export function routerOf(store: RouterStore): Router {
   return router;
 }
 
-// The active window's router: what has no window of its own acts on the
-// window the person uses, as Dimensions reports it. A component's own window
-// is useRouter's.
+/**
+ * The router of the active window: the one with the focus, or that last had
+ * it. It works from anywhere, such as an action or a shortcut outside the
+ * routes. A component navigates in its own window with {@link useRouter}. In
+ * an app with one window, they're the same.
+ *
+ * Navigating before the routes first render waits for them.
+ *
+ * @example
+ * ```tsx
+ * import {router} from '@react-native-gtk/router';
+ *
+ * router.push('/notes/1');
+ * router.push({pathname: '/notes/[id]', params: {id: 1}});
+ * router.openWindow('/notes/1', {title: 'Groceries'});
+ * ```
+ */
 export const router: Router = {
   navigate: href => withCurrentStore(store => routerOf(store).navigate(href)),
   push: href => withCurrentStore(store => routerOf(store).push(href)),

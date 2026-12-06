@@ -51,6 +51,8 @@ class Renderer {
   readonly errors: string[];
   // What a page's links are resolved in, for errors.
   where = '';
+  // The export the page being written is about, if any.
+  subject: Export | null = null;
 
   constructor(plan: Plan, dialect: Dialect, errors: string[]) {
     this.plan = plan;
@@ -222,6 +224,17 @@ class Renderer {
     return blocks;
   }
 
+  // Whether a type is the type of the object its page is about, as `Router`
+  // is `router`'s, whose members the page already lists.
+  isTypeOfMain(entry: Export & {kind: 'type'}): boolean {
+    const main = this.subject;
+    if (main?.kind !== 'object') {
+      return false;
+    }
+    const names = (list: {name: string}[]) => list.map(each => each.name).join();
+    return entry.fields.length > 0 && names(entry.fields) === names(main.members);
+  }
+
   // An export as an entry among others, under a heading at `level`.
   entry(entry: Export, level: string): string[] {
     const where = entry.name;
@@ -247,6 +260,10 @@ class Renderer {
         break;
       case 'type':
         blocks.push(this.description(entry.doc, where));
+        if (this.isTypeOfMain(entry)) {
+          blocks.push(`Its fields are \`${this.subject!.name}\`'s, above.`);
+          break;
+        }
         if (entry.declaration != null) {
           blocks.push(this.dialect.signature(entry.declaration));
         }
@@ -376,6 +393,7 @@ class Renderer {
 
   page(page: Page): string {
     this.where = page.path;
+    this.subject = page.main;
     const blocks = page.main == null ? this.overview(page) : this.main(page, page.main);
     return `${this.dialect.frontMatter(page)}${blocks.filter(each => each !== '').join('\n\n')}\n`;
   }

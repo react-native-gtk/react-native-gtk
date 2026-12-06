@@ -34,16 +34,25 @@ function initialState(
 }
 
 type Props = {
-  // The app's routes: `require.context('./app', true, /\.[jt]sx?$/)`.
+  /** The app's routes: `require.context('./app', true, /\.[jt]sx?$/)`. */
   context: RouteContext;
-  // The page to start at. The first window to show the routes starts at the
-  // URL the app launched with instead, if it has one of `schemes`.
+  /**
+   * The page to start at. The first window to show the routes starts at the
+   * URL the app launched with instead, if it has one of `schemes`.
+   */
   initialHref?: string;
-  // The key the app registered this component under with AppRegistry, which
-  // windows the router opens show, with the page as `initialHref`.
+  /**
+   * The key the app registered this component under with `AppRegistry`,
+   * which the windows {@link router.openWindow} opens show, with their page
+   * as `initialHref`. Without it, the router opens no windows.
+   */
   appKey?: string;
-  // The app's URL schemes, app.json's `gtk.schemes`, whose URLs lead to its
-  // pages: `myapp://notes/1` to `/notes/1`.
+  /**
+   * The app's URL schemes, `app.json`'s `gtk.schemes`, whose URLs lead to its
+   * pages: `myapp://notes/1` to `/notes/1`.
+   *
+   * @default []
+   */
   schemes?: readonly string[];
 };
 
@@ -73,9 +82,26 @@ function useInitialLink(schemes: readonly string[]): string | null | undefined {
   return link;
 }
 
-// A window of the app, from its directory of routes, with a router of its
-// own. The active window's goes to the page of each URL of `schemes` the app
-// is opened with as it runs.
+/**
+ * A window's routes, from the app's directory of them, with a router of its
+ * own. The router's entry, which an app's `package.json` names as its
+ * `main`, renders it in each of the app's windows, so an app renders it
+ * itself only without that entry, such as in a test.
+ *
+ * The active window goes to the page of each URL of `schemes` the app is
+ * opened with as it runs.
+ *
+ * @example
+ * ```tsx
+ * AppRegistry.registerComponent('Notes', () => ({initialHref}) => (
+ *   <RouterRoot
+ *     context={require.context('./app', true, /\.[jt]sx?$/)}
+ *     appKey="Notes"
+ *     initialHref={initialHref}
+ *   />
+ * ));
+ * ```
+ */
 export function RouterRoot({context, initialHref = '/', appKey, schemes = NO_SCHEMES}: Props) {
   const [store] = useState(() => new RouterStore(appKey ?? null, schemes));
   const {active} = useWindowState();

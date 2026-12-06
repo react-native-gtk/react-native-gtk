@@ -9,11 +9,33 @@ import {
   NOT_FOUND,
 } from './routeFiles';
 
-// What a route file's ErrorBoundary export shows instead of the route: what
-// the route threw, and how to render it again.
-export type ErrorBoundaryProps = {error: Error; retry: () => void};
+/**
+ * The props of a route file's `ErrorBoundary` export, which shows in the
+ * route's place, under its header, when it throws while rendering. A
+ * layout's shows for its pages too, unless they have their own.
+ *
+ * @example
+ * ```tsx
+ * export function ErrorBoundary({error, retry}: ErrorBoundaryProps) {
+ *   return (
+ *     <StatusPage title="Couldn't Load the Note" description={error.message}>
+ *       <Button title="Try Again" shape="pill" onPress={retry} />
+ *     </StatusPage>
+ *   );
+ * }
+ * ```
+ */
+export type ErrorBoundaryProps = {
+  /** What the route threw. */
+  error: Error;
+  /** Renders the route again. */
+  retry: () => void;
+};
 
-// What Metro's require.context gives for the app's directory.
+/**
+ * The app's directory of routes, as Metro's `require.context` gives it, for
+ * {@link RouterRoot}'s `context`.
+ */
 export type RouteContext = {
   keys(): string[];
   (id: string): {

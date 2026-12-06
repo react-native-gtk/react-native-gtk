@@ -7,7 +7,7 @@ description: Each file in app/ is a route, with Expo Router's conventions, on li
 [Expo Router](https://docs.expo.dev/router/introduction/)'s conventions and API, on
 [the Adwaita navigators](/guides/navigation/). New apps use it. It doesn't depend on Expo. As in
 Expo Router, an app with a `src/app/` directory has its routes there instead, and needs no config
-for it.
+for it. Its [API reference](/api/router/) documents each of its exports.
 
 ```text
 app/
@@ -130,16 +130,8 @@ its one child. `Redirect` replaces its page as soon as it's focused.
 anywhere, acts on the active window ([Windows](#windows)): in an app with one window, they're the
 same.
 
-| Method | |
-| --- | --- |
-| `navigate(href)` | To that page: back to it if the stack has it, or a new one if not, as `Link` does. |
-| `push(href)` | A new page, even if the stack has it. |
-| `replace(href)` | That page instead of the one shown, which leaves the history. |
-| `dismissTo(href)` | Back to that page if the stack has it, or `replace`: never a new page on top. |
-| `back()`, `canGoBack()` | Back, by the navigators' own rules, and whether there's anywhere to go. |
-| `dismiss(count)`, `dismissAll()`, `canDismiss()` | Pops pages from the stack in focus, and whether it has any to pop. |
-| `setParams(params)` | Changes the page's params. |
-| `openWindow(href, {title, width, height})` | Opens a window of the app at that page, and resolves with it once it opens. |
+[`router`'s page](/api/router/router/) has its methods: `navigate`, `push`, `replace`,
+`dismissTo`, `back`, `dismiss`, `setParams` and `openWindow`.
 
 ## Errors
 
@@ -185,15 +177,10 @@ handle, through [`Linking`](/reference/components/#linking).
 
 ## Hooks
 
-| Hook | |
-| --- | --- |
-| `useLocalSearchParams()` | The params of the route it's rendered in, from its path and query. Values are strings, or arrays of them. |
-| `useGlobalSearchParams()` | The params of the route in focus in its window, wherever it's rendered. |
-| `usePathname()` | The path in focus in its window, without groups or the query. |
-| `useSegments()` | The files' path in focus in its window, such as `['(tabs)', 'settings']`. |
-| `useRouter()` | Its window's router. |
-
-`useFocusEffect`, `useIsFocused`, `useNavigation` and `usePreventRemove` are React Navigation's.
+`useLocalSearchParams` gives the params of the route a component is rendered in, and
+`useGlobalSearchParams`, `usePathname` and `useSegments` what's in focus in its window. The
+[API reference](/api/router/#hooks) has them all. `useFocusEffect`, `useIsFocused`, `useNavigation`
+and `usePreventRemove` are React Navigation's.
 
 ## Windows
 

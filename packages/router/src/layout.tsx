@@ -66,14 +66,26 @@ type OptionsOf<N extends LayoutNavigator> = Exclude<
 type LayoutScreenProps<N extends LayoutNavigator> = Omit<
   NavigatorScreenProps<N>,
   'name' | 'component' | 'getComponent' | 'children'
-> & {name?: string};
+> & {
+  /**
+   * The screen's file, as its layout names it, such as `index` or
+   * `notes/[id]`. A page configuring itself leaves it out.
+   */
+  name?: string;
+};
 
 // The navigator's props, but what the router gives it: the directory's
 // screens, and the one it starts at, the layout's anchor.
 type LayoutProps<N extends LayoutNavigator> = Omit<
   ComponentProps<N['Navigator']>,
   'children' | 'initialRouteName'
-> & {children?: ReactNode};
+> & {
+  /**
+   * Its `Screen`s, which configure the directory's screens and order them:
+   * those first, in their order, then the others, the index first.
+   */
+  children?: ReactNode;
+};
 
 type Options = object | ((props: {route: unknown; navigation: unknown; theme: unknown}) => object);
 
@@ -94,12 +106,23 @@ function Screen({name, options}: {name?: string; options?: Options}): null {
   return null;
 }
 
-// Makes a layout's component of a navigator, whose screens are the directory's:
-// those its children configure first, in their order, then the others. Pass
-// React Navigation's navigator of your own to use it in a _layout.
+/**
+ * Makes a layout's navigator of a React Navigation navigator, as `Stack`,
+ * `Tabs` and `Sidebar` are, so that a `_layout` can use a navigator of its
+ * own: its screens are the directory's files, and it has a `Screen` that
+ * configures them.
+ *
+ * @param navigator The navigator, as React Navigation's `create…Navigator()`
+ * makes it.
+ * @param optionsOfInternalScreen The options of the router's own screens,
+ * such as `+not-found`, which a tab bar or a sidebar shouldn't list.
+ * @example
+ * ```tsx
+ * export const Drawer = withLayoutContext(createDrawerNavigator());
+ * ```
+ */
 export function withLayoutContext<N extends LayoutNavigator>(
   navigator: N,
-  // Options of screens that aren't meant to be listed, for tabs and sidebars.
   optionsOfInternalScreen?: OptionsOf<N>,
 ) {
   const {Navigator, Screen: NavigatorScreen} = navigator;
@@ -151,6 +174,25 @@ export function withLayoutContext<N extends LayoutNavigator>(
     );
   }
 
+  /**
+   * Configures a screen: in a layout, the file it names, which it also
+   * orders among the others. In a page, without a name, the page itself, as
+   * what it shows decides. Its `options` are an object, or a function of the
+   * page's `route`, `navigation` and `theme` that gives them.
+   *
+   * @example
+   * ```tsx
+   * export default function Note() {
+   *   const {id} = useLocalSearchParams<'/notes/[id]'>();
+   *   return (
+   *     <>
+   *       <Stack.Screen options={{title: `Note ${id}`}} />
+   *       <NoteContent id={id} />
+   *     </>
+   *   );
+   * }
+   * ```
+   */
   Layout.Screen = Screen as (props: LayoutScreenProps<N>) => null;
   return Layout;
 }

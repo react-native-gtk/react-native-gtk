@@ -97,7 +97,7 @@ function relativeLink(page: string, href: string, shipped: Set<string>): string 
   if (!shipped.has(target)) {
     return null;
   }
-  return `${path.relative(path.dirname(page), target)}.md${anchor}`;
+  return `${path.relative(path.dirname(page), `${target}.md`)}${anchor}`;
 }
 
 // `text` with each link of the website's in it made relative, or its text,

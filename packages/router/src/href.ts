@@ -2,6 +2,10 @@ import {catchAllParam, dynamicParam, isGroup, isNotFound, NOT_FOUND} from './rou
 import type {RouteNode} from './routes';
 import type {SearchParams, UntypedHref} from './typedRoutes';
 
+/**
+ * A route's params, by name: each a string, or an array of them for a
+ * catch-all segment or a repeated query param.
+ */
 export type Params = SearchParams;
 
 // A route of the chain, from the root layout's screen to the page, that an
