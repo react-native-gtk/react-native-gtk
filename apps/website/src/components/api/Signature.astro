@@ -1,0 +1,25 @@
+---
+// An export's signature or declaration: highlighted, wrapped, with a copy
+// button, in the reference's card frame.
+import {Code} from '@astrojs/starlight/components';
+
+interface Props {
+  code: string;
+}
+
+const {code} = Astro.props;
+---
+
+<div class="api-signature"><Code code={code} lang="tsx" wrap /></div>
+
+<style>
+  .api-signature :global(.expressive-code .frame) {
+    box-shadow: none;
+  }
+
+  .api-signature :global(.expressive-code .frame pre) {
+    border: 1px solid var(--rngtk-card-border);
+    border-radius: var(--rngtk-radius);
+    background: var(--rngtk-card);
+  }
+</style>

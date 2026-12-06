@@ -1,0 +1,47 @@
+---
+// A package's overview: its name, what it is (the slot), how to install and
+// import it, and its guide.
+import {Code} from '@astrojs/starlight/components';
+
+interface Props {
+  name: string;
+  // What an app imports, such as `{StatusPage}`.
+  imports: string;
+  guide?: string;
+}
+
+const {name, imports, guide} = Astro.props;
+---
+
+<div class="api-package">
+  <div class="api-package-summary"><slot /></div>
+  <Code code={`npm install ${name}`} lang="sh" frame="code" />
+  <Code code={`import ${imports} from '${name}';`} lang="tsx" />
+  {
+    guide != null && (
+      <a class="api-package-guide" href={guide}>
+        Guide <span aria-hidden="true">→</span>
+      </a>
+    )
+  }
+</div>
+
+<style>
+  .api-package {
+    padding: 1.25rem 1.5rem;
+    border: 1px solid var(--rngtk-card-border);
+    border-radius: var(--rngtk-radius);
+    background: var(--rngtk-card);
+  }
+
+  .api-package-summary > :global(*:first-child) {
+    margin-top: 0;
+  }
+
+  .api-package-guide {
+    display: inline-block;
+    margin-top: 1rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+</style>

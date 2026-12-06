@@ -1,0 +1,15 @@
+---
+// A type as its declaration writes it, with the names of other exports in it
+// as links to them.
+export type TypePart = string | [text: string, href: string];
+
+interface Props {
+  parts: TypePart[];
+}
+
+const {parts} = Astro.props;
+---
+
+<code class="type-text"
+  >{parts.map(part => (typeof part === 'string' ? part : <a href={part[1]}>{part[0]}</a>))}</code
+>

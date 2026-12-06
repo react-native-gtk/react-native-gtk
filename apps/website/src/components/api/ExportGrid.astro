@@ -1,0 +1,125 @@
+---
+// A package's exports, as cards: a cropped screenshot each where there is
+// one, the name, and the summary.
+import Window from './Window.astro';
+
+export type ExportCard = {
+  name: string;
+  href: string;
+  summary: string;
+  screenshot?: {name: string; alt: string; dark?: boolean; crop?: [number, number, number, number]};
+};
+
+interface Props {
+  exports: ExportCard[];
+}
+
+const {exports} = Astro.props;
+---
+
+<ul class="api-grid not-content">
+  {
+    exports.map(entry => (
+      <li class="api-card">
+        {entry.screenshot != null && (
+          <Window
+            class="api-card-stage"
+            name={entry.screenshot.name}
+            alt={entry.screenshot.alt}
+            dark={entry.screenshot.dark}
+            crop={entry.screenshot.crop}
+            width={240}
+            height={144}
+          />
+        )}
+        <a class="api-card-name" href={entry.href}>
+          <code>{entry.name}</code>
+        </a>
+        <p class="api-card-summary">{entry.summary}</p>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .api-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .api-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid var(--rngtk-card-border);
+    border-radius: var(--rngtk-radius);
+    background: var(--rngtk-card);
+    transition:
+      transform 120ms,
+      border-color 120ms,
+      box-shadow 120ms;
+  }
+
+  .api-card:hover {
+    transform: translateY(-1px);
+    border-color: var(--sl-color-gray-4);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
+  }
+
+  /* Every card's stage is as tall, whatever its crop's shape. */
+  .api-card :global(.api-card-stage) {
+    height: calc(144px + 2rem);
+    padding: 1rem;
+  }
+
+  /* The whole card is the link. */
+  .api-card-name {
+    color: var(--sl-color-white);
+    font-family: var(--sl-font-mono);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .api-card-name::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .api-card-name:focus-visible {
+    outline: none;
+  }
+
+  .api-card:has(.api-card-name:focus-visible) {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 2px;
+  }
+
+  .api-card-summary {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .api-card {
+      transition: none;
+    }
+
+    .api-card:hover {
+      transform: none;
+    }
+  }
+</style>

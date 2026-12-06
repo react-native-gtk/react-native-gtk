@@ -117,3 +117,41 @@
 :root:not([data-theme='light']) .light-only {
   display: none;
 }
+
+/* The API reference's kinds, as pills: libadwaita's accent colors, as a
+   tinted background, and as text darkened on light and lightened on dark,
+   at least 4.5:1 on the page and on cards in both themes. */
+:root {
+  --rngtk-kind-component: #3584e4;
+  --rngtk-kind-hook: #3a944a;
+  --rngtk-kind-function: #9141ac;
+  --rngtk-kind-class: #ed5b00;
+  --rngtk-kind-object: #2190a4;
+  --rngtk-kind-type: #6f8396;
+  --rngtk-kind-external: #77767b;
+  --rngtk-kind-component-text: #9ac2f2;
+  --rngtk-kind-hook-text: #9dcaa5;
+  --rngtk-kind-function-text: #c8a0d6;
+  --rngtk-kind-class-text: #f6ad80;
+  --rngtk-kind-object-text: #90c8d2;
+  --rngtk-kind-type-text: #b7c1cb;
+  --rngtk-kind-external-text: #bbbbbd;
+
+  /* A surface a step off the page, which boxed lists, signatures and
+     headers share, so the reference's pages feel made of one material. */
+  --rngtk-card: var(--sl-color-gray-6);
+  --rngtk-card-border: rgb(255 255 255 / 0.08);
+  --rngtk-stage: color-mix(in srgb, var(--sl-color-accent) 8%, transparent);
+}
+
+:root[data-theme='light'] {
+  --rngtk-kind-component-text: #21528d;
+  --rngtk-kind-hook-text: #245c2e;
+  --rngtk-kind-function-text: #5a286b;
+  --rngtk-kind-class-text: #933800;
+  --rngtk-kind-object-text: #145966;
+  --rngtk-kind-type-text: #45515d;
+  --rngtk-kind-external-text: #4a494c;
+  --rngtk-card-border: rgb(0 0 0 / 0.08);
+  --rngtk-stage: color-mix(in srgb, var(--sl-color-accent) 6%, transparent);
+}

@@ -1,0 +1,40 @@
+---
+// What an export of the API reference is, as a pill: its label in its kind's
+// color, so the color is never the only cue.
+export type Kind = 'component' | 'hook' | 'function' | 'class' | 'object' | 'type' | 'external';
+
+interface Props {
+  kind: Kind;
+}
+
+const labels: Record<Kind, string> = {
+  component: 'Component',
+  hook: 'Hook',
+  function: 'Function',
+  class: 'Class',
+  object: 'Object',
+  type: 'Type',
+  external: 'External',
+};
+const {kind} = Astro.props;
+---
+
+<span class="kind-badge" style={`--kind: var(--rngtk-kind-${kind}); --kind-text: var(--rngtk-kind-${kind}-text)`}
+  >{labels[kind]}</span
+>
+
+<style>
+  .kind-badge {
+    display: inline-block;
+    padding: 0.125rem 0.625rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--kind) 15%, transparent);
+    color: var(--kind-text);
+    font-family: var(--sl-font);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.5;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+</style>

@@ -23,6 +23,16 @@ export default defineConfig({
       sidebar: [
         {label: 'Getting started', items: [{autogenerate: {directory: 'getting-started'}}]},
         {label: 'Guides', items: [{autogenerate: {directory: 'guides'}}]},
+        {
+          label: 'API',
+          items: [
+            {
+              label: 'Adwaita',
+              collapsed: true,
+              items: [{autogenerate: {directory: 'api/adwaita'}}],
+            },
+          ],
+        },
         {label: 'Reference', items: [{autogenerate: {directory: 'reference'}}]},
         {label: 'Architecture', items: [{autogenerate: {directory: 'architecture'}}]},
       ],

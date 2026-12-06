@@ -1,0 +1,35 @@
+---
+// Under an export's title: what it is, and which package it's in.
+import KindBadge, {type Kind} from './KindBadge.astro';
+
+interface Props {
+  kind: Kind;
+  package: string;
+  // The package's overview.
+  href: string;
+}
+
+const {kind, package: name, href} = Astro.props;
+---
+
+<p class="api-meta">
+  <KindBadge kind={kind} />
+  <a href={href}><code>{name}</code></a>
+</p>
+
+<style>
+  .api-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .api-meta a {
+    text-decoration: none;
+  }
+
+  .api-meta code {
+    color: var(--sl-color-gray-2);
+  }
+</style>

@@ -1,0 +1,100 @@
+---
+// A screenshot test's reference, in a window on a tinted stage: rounded, with
+// a window's shadow. With `dark`, it shows the `-dark` reference on the dark
+// theme. A crop, in the reference's pixels, shows only that part of it.
+import {Image} from 'astro:assets';
+
+interface Props {
+  name: string;
+  alt: string;
+  dark?: boolean;
+  // x, y, width and height.
+  crop?: [number, number, number, number];
+  // The width and height it's shown at, at most, in CSS pixels.
+  width?: number;
+  height?: number;
+  class?: string;
+}
+
+const {name, alt, dark = false, crop, width, height, class: className} = Astro.props;
+const screenshots = import.meta.glob<{default: ImageMetadata}>('../../assets/screenshots/*.png', {
+  eager: true,
+});
+const reference = (file: string) => {
+  const screenshot = screenshots[`../../assets/screenshots/${file}.png`];
+  if (screenshot == null) {
+    throw new Error(`No screenshot test named ${file}`);
+  }
+  return screenshot.default;
+};
+const variants = dark
+  ? [
+      {image: reference(name), class: 'light-only'},
+      {image: reference(`${name}-dark`), class: 'dark-only'},
+    ]
+  : [{image: reference(name), class: undefined}];
+const full = variants[0].image;
+const [x, y, cropWidth, cropHeight] = crop ?? [0, 0, full.width, full.height];
+if (x < 0 || y < 0 || x + cropWidth > full.width || y + cropHeight > full.height) {
+  throw new Error(`The crop of ${name} doesn't fit in it`);
+}
+const shownWidth = Math.min(
+  width ?? cropWidth,
+  height == null ? Infinity : (height * cropWidth) / cropHeight,
+);
+// The whole reference, scaled and moved so that the crop fills the frame.
+const placement = [
+  `width: ${(full.width / cropWidth) * 100}%`,
+  `left: ${(-x / cropWidth) * 100}%`,
+  `top: ${(-y / cropHeight) * 100}%`,
+].join('; ');
+---
+
+<div class:list={['api-window-stage', className]}>
+  <div
+    class="api-window"
+    style={`aspect-ratio: ${cropWidth} / ${cropHeight}; max-width: ${shownWidth}px`}>
+    {
+      variants.map(variant => (
+        <Image
+          class={variant.class}
+          src={variant.image}
+          alt={alt}
+          style={placement}
+          widths={[full.width, full.width * 2].filter(w => w <= variant.image.width)}
+          sizes={`${Math.round((shownWidth * full.width) / cropWidth)}px`}
+        />
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .api-window-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1.5rem;
+    border-radius: var(--rngtk-radius);
+    background: var(--rngtk-stage);
+  }
+
+  .api-window {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border-radius: var(--rngtk-radius);
+    /* libadwaita's window shadow. */
+    box-shadow:
+      0 1px 3px 1px rgb(0 0 0 / 0.09),
+      0 2px 14px 5px rgb(0 0 0 / 0.05),
+      0 0 0 1px rgb(0 0 0 / 0.12);
+  }
+
+  .api-window img {
+    position: absolute;
+    max-width: none;
+    height: auto;
+    margin: 0;
+  }
+</style>
