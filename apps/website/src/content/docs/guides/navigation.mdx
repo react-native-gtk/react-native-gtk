@@ -8,7 +8,8 @@ import Screenshot from '../../../components/Screenshot.astro';
 New apps use these navigators through [file-based routing](/guides/routing/); this page is about
 the navigators themselves. GNOME apps navigate with [React Navigation](https://reactnavigation.org/), whose navigators
 `@react-native-gtk/adwaita-navigation` builds on libadwaita's widgets, as `native-stack` builds
-on iOS's and Android's through `react-native-screens`. React Navigation's core is unchanged:
+on iOS's and Android's through `react-native-screens`. [Its API reference](/api/navigation/) lists
+each navigator's props, options and events. React Navigation's core is unchanged:
 its navigation state, actions, linking, state persistence and typed routes work as on any
 platform.
 
@@ -52,14 +53,8 @@ user goes back from the header bar's back button, whose menu goes back several s
 once, a swipe, Escape, Alt+Left or the mouse's back button; the navigator pops those routes from
 React Navigation's state.
 
-Its screens' options:
-
-| Option | |
-| --- | --- |
-| `title` | The page's title, which its header bar shows. The route's name without it. |
-| `headerShown` | Whether the screen is shown below a header bar. True by default; without one, the screen shows its own, in a `ToolbarView` of its own. |
-| `headerLeft`, `headerRight` | What the header bar shows at its start, after the back button, and at its end: functions of `{canGoBack}`. |
-| `gestureEnabled` | Whether the user can go back from the screen. True by default. |
+Its screens' options, such as `title`, `headerLeft` and `headerRight`, are on
+[its page in the API reference](/api/navigation/stack/#adwaitastacknavigationoptions).
 
 `usePreventRemove` keeps the user from going back, and hides the back button, while it
 prevents removing the screen, as libadwaita lets nothing stop going back once the user does:
@@ -93,19 +88,8 @@ const Tab = createAdwaitaTabNavigator<ParamList>();
 </Tab.Navigator>
 ```
 
-Its screens' options:
-
-| Option | |
-| --- | --- |
-| `title` | The screen's title, which the header bar shows on narrow windows. The route's name without it. |
-| `tabBarLabel` | The tab's label, the title without it. |
-| `tabBarIcon` | An icon of [the icons package](/guides/icons/#in-tabs-and-sidebars) the tab shows. |
-| `tabBarIconName` | The icon theme's icon the tab shows. |
-| `tabBarBadge` | A number the tab shows, such as unread messages. |
-| `tabBarHidden` | Whether the screen has a tab only while it's focused, for a screen only navigating leads to. |
-| `headerShown` | Whether the screens are shown below a header bar, as the focused screen says. True by default; without one, the tabs are below the screens. |
-| `headerLeft`, `headerRight` | What the header bar shows at its start and end while the screen is focused. |
-| `lazy` | Whether the screen renders only once it is first focused. True by default. |
+Its screens' options, such as `tabBarIcon` and `tabBarBadge`, are on
+[its page in the API reference](/api/navigation/tab/#adwaitatabnavigationoptions).
 
 <Screenshot name="tabs" alt="A tab navigator, with its tabs in the header bar" />
 
@@ -148,21 +132,9 @@ const Sidebar = createAdwaitaSidebarNavigator<ParamList>();
 The navigator's own props give the sidebar's header bar: its `sidebarTitle`, and what it
 shows at its start and end, `sidebarHeaderLeft` and `sidebarHeaderRight`, such as the app's
 main menu. `minSidebarWidth`, `maxSidebarWidth` and `sidebarWidthFraction` size the sidebar, as
-`NavigationSplitView`'s do. Its screens' options:
-
-| Option | |
-| --- | --- |
-| `title` | The screen's title, which its header bar shows. The route's name without it. |
-| `sidebarLabel` | The screen's row's label, the title without it. |
-| `sidebarIcon` | An icon of [the icons package](/guides/icons/#in-tabs-and-sidebars) the row shows. |
-| `sidebarIconName` | The icon theme's icon the row shows. |
-| `sidebarBadge` | A number the row shows, such as unread messages. |
-| `sidebarHidden` | Whether the screen has a row only while it's focused, for a screen only navigating leads to. |
-| `sidebarStartsSection`, `sidebarSectionTitle` | Whether the row starts a section of the sidebar, and the section's title, if any. |
-| `headerShown` | Whether the screen is shown below a header bar. True by default. |
-| `headerTitle` | What the screen's header bar shows in place of its title. |
-| `headerLeft`, `headerRight` | What the screen's header bar shows at its start and end. |
-| `lazy` | Whether the screen renders only once it is first focused. True by default. |
+`NavigationSplitView`'s do. Its props and its screens' options, such as `sidebarIcon` and
+`sidebarStartsSection`, are on
+[its page in the API reference](/api/navigation/sidebar/#adwaitasidebarnavigationoptions).
 
 <Screenshot name="sidebar-pick" alt="A sidebar navigator, with the screen picked in its sidebar beside it" />
 

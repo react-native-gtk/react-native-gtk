@@ -12,44 +12,79 @@ import type {ReactNode} from 'react';
 
 import type {AdwaitaSidebarNavigationState} from './AdwaitaSidebarRouter';
 
+/** The sidebar navigator's events, besides React Navigation's `focus`, `blur` and `state`. */
 export type AdwaitaSidebarNavigationEventMap = {
-  // When the user picks the screen in the sidebar, before the navigator
-  // shows it, which preventDefault stops.
+  /**
+   * When the user picks the screen in the sidebar, before the navigator
+   * shows it, which `preventDefault` stops.
+   */
   sidebarItemPress: {data: undefined; canPreventDefault: true};
 };
 
+/**
+ * The options of a sidebar navigator's screen, as `options` or the
+ * navigator's `screenOptions` give them.
+ *
+ * @example
+ * ```tsx
+ * <Sidebar.Screen
+ *   name="Archive"
+ *   component={ArchiveScreen}
+ *   options={{
+ *     sidebarIcon: FolderIcon,
+ *     sidebarStartsSection: true,
+ *     sidebarSectionTitle: 'Folders',
+ *   }}
+ * />
+ * ```
+ */
 export type AdwaitaSidebarNavigationOptions = {
-  // The screen's title, which its header bar shows. The route's name
-  // without it.
+  /** The screen's title, which its header bar shows. The route's name without it. */
   title?: string;
-  // What the screen's row in the sidebar shows: its label, the title
-  // without it, the icon theme's icon with this name, and a number, such as
-  // unread messages.
+  /** The screen's row's label in the sidebar, the title without it. */
   sidebarLabel?: string;
+  /** The icon theme's icon the row shows, by its name. */
   sidebarIconName?: string;
-  // An icon of the icons package, rather than one the icon theme has.
+  /**
+   * An icon of [`@react-native-gtk/icons`](/guides/icons/#in-tabs-and-sidebars)
+   * the row shows, such as `sidebarIcon: FolderIcon`.
+   */
   sidebarIcon?: {iconName: string; addToTheme: () => void};
+  /** A number the row shows, such as unread messages. */
   sidebarBadge?: number;
-  // Whether the screen has no row while it isn't focused, for a screen only
-  // navigating leads to.
+  /**
+   * Whether the screen has a row only while it's focused, for a screen only
+   * navigating leads to.
+   */
   sidebarHidden?: boolean;
-  // Whether the screen's row starts a section of the sidebar, and the
-  // section's title, if any.
+  /** Whether the screen's row starts a section of the sidebar. */
   sidebarStartsSection?: boolean;
+  /** The title of the section the row starts, if any. */
   sidebarSectionTitle?: string;
-  // Whether the screen is shown below a header bar, in a toolbar view. True
-  // by default.
+  /**
+   * Whether the screen is shown below a header bar, in a toolbar view.
+   *
+   * @default true
+   */
   headerShown?: boolean;
-  // What the screen's header bar shows in place of its title, and at its
-  // start and end.
+  /** What the screen's header bar shows in place of its title. */
   headerTitle?: () => ReactNode;
+  /** What the screen's header bar shows at its start. */
   headerLeft?: () => ReactNode;
+  /** What the screen's header bar shows at its end. */
   headerRight?: () => ReactNode;
-  // Whether the screen renders only once it is first focused. True by
-  // default.
+  /**
+   * Whether the screen renders only once it's first focused.
+   *
+   * @default true
+   */
   lazy?: boolean;
 };
 
+/**
+ * A sidebar screen's `navigation`: React Navigation's, with the tabs'
+ * actions, such as `jumpTo`.
+ */
 export type AdwaitaSidebarNavigationProp<
   ParamList extends ParamListBase,
   RouteName extends keyof ParamList = string,
@@ -64,12 +99,15 @@ export type AdwaitaSidebarNavigationProp<
 > &
   TabActionHelpers<ParamList>;
 
+/** The props of a sidebar navigator's screen component, to type it. */
 export type AdwaitaSidebarScreenProps<
   ParamList extends ParamListBase,
   RouteName extends keyof ParamList = string,
   NavigatorID extends string | undefined = undefined,
 > = {
+  /** What navigates from the screen. */
   navigation: AdwaitaSidebarNavigationProp<ParamList, RouteName, NavigatorID>;
+  /** The screen's route, with its params. */
   route: RouteProp<ParamList, RouteName>;
 };
 
@@ -78,35 +116,60 @@ export type AdwaitaSidebarNavigationHelpers = NavigationHelpers<
   AdwaitaSidebarNavigationEventMap
 >;
 
-// What the navigator's sidebarContent renders with: the navigator's state,
-// and whether the split view shows one page at a time, the sidebar or the
-// screen, as narrow windows do.
+/**
+ * What the navigator's `sidebarContent` renders with, to navigate to its
+ * screens and show which is focused.
+ */
 export type AdwaitaSidebarContentProps = {
+  /** The navigator's state: its routes, and which is focused. */
   state: AdwaitaSidebarNavigationState;
+  /** What navigates to the navigator's screens. */
   navigation: AdwaitaSidebarNavigationHelpers;
+  /** Each route's options, by its key. */
   descriptors: AdwaitaSidebarDescriptorMap;
+  /**
+   * Whether the window shows one page at a time, the sidebar or the screen,
+   * as narrow windows do. A list's rows shouldn't be selectable then, as
+   * libadwaita's sidebars aren't.
+   */
   collapsed: boolean;
 };
 
 // What the navigator shows in its sidebar, and how wide it is.
 export type AdwaitaSidebarViewProps = {
-  // The sidebar's header bar: its title, and what it shows at its start and
-  // end, such as the app's main menu.
+  /** The title of the sidebar's header bar. */
   sidebarTitle: string;
+  /** What the sidebar's header bar shows at its start. */
   sidebarHeaderLeft?: () => ReactNode;
+  /** What the sidebar's header bar shows at its end, such as the app's main menu. */
   sidebarHeaderRight?: () => ReactNode;
-  // What the sidebar shows below its header bar, in place of a row for each
-  // screen, such as a list of chats: it navigates to the screens itself.
+  /**
+   * What the sidebar shows below its header bar, in place of a row for each
+   * screen, such as a list of chats, which navigates to the screens itself.
+   * On a narrow window, each navigation shows the screen.
+   */
   sidebarContent?: (props: AdwaitaSidebarContentProps) => ReactNode;
-  // The sidebar's width beside the screen, as NavigationSplitView's.
+  /** The sidebar's least width beside the screen, as `NavigationSplitView`'s. */
   minSidebarWidth?: number;
+  /** The sidebar's greatest width beside the screen, as `NavigationSplitView`'s. */
   maxSidebarWidth?: number;
+  /** The fraction of the window's width the sidebar takes, between its least and greatest. */
   sidebarWidthFraction?: number;
-  // The window's width, in sp, below which the split view collapses. 400 by
-  // default, as libadwaita's documentation collapses it.
+  /**
+   * The window's width, in sp, below which the window shows the sidebar and
+   * the screen one at a time, as libadwaita's documentation collapses a
+   * split view.
+   *
+   * @default 400
+   */
   collapsedWidth?: number;
 };
 
+/**
+ * The sidebar navigator's props, as `Sidebar.Navigator` takes them: its own
+ * sidebar's, and React Navigation's, such as `initialRouteName`,
+ * `screenOptions` and `backBehavior`.
+ */
 export type AdwaitaSidebarNavigatorProps = DefaultNavigatorOptions<
   ParamListBase,
   string | undefined,

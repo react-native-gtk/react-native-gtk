@@ -8,10 +8,16 @@ import {
   type TabRouterOptions,
 } from '@react-navigation/native';
 
+/**
+ * The sidebar navigator's state: React Navigation's tab state, and which of
+ * the sidebar and the screen a narrow window shows.
+ */
 export type AdwaitaSidebarNavigationState<ParamList extends ParamListBase = ParamListBase> =
   TabNavigationState<ParamList> & {
-    // Whether the split view shows the focused screen rather than the
-    // sidebar while collapsed, as narrow windows show one at a time.
+    /**
+     * Whether a narrow window shows the focused screen rather than the
+     * sidebar, as it shows one at a time.
+     */
     contentShown: boolean;
   };
 

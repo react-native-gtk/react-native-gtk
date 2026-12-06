@@ -5,6 +5,8 @@ import Window from './Window.astro';
 
 export type ExportCard = {
   name: string;
+  // The page's title, when it isn't the export's name.
+  title?: string;
   href: string;
   summary: string;
   screenshot?: {name: string; alt: string; dark?: boolean; crop?: [number, number, number, number]};
@@ -33,7 +35,7 @@ const {exports} = Astro.props;
           />
         )}
         <a class="api-card-name" href={entry.href}>
-          <code>{entry.name}</code>
+          {entry.title != null ? entry.title : <code>{entry.name}</code>}
         </a>
         <p class="api-card-summary">{entry.summary}</p>
       </li>
@@ -81,9 +83,13 @@ const {exports} = Astro.props;
   /* The whole card is the link. */
   .api-card-name {
     color: var(--sl-color-white);
-    font-family: var(--sl-font-mono);
     font-weight: 700;
     text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .api-card-name code {
+    font-family: var(--sl-font-mono);
   }
 
   .api-card-name::after {

@@ -83,7 +83,10 @@ export function planPages(packages: Package[]): Plan {
     const base = `api/${config.slug}`;
     // What has a page of its own: each component, and what the config gives
     // one.
-    const own = new Map<string, {screenshot?: Screenshot; with: string[]}>();
+    const own = new Map<
+      string,
+      {screenshot?: Screenshot; with: string[]; title?: string; slug?: string}
+    >();
     for (const each of pkg.exports) {
       if (each.kind === 'component') {
         own.set(each.name, {with: []});
@@ -91,7 +94,12 @@ export function planPages(packages: Package[]): Plan {
     }
     for (const page of config.pages) {
       if (find(page.export) != null) {
-        own.set(page.export, {screenshot: page.screenshot, with: page.with ?? []});
+        own.set(page.export, {
+          screenshot: page.screenshot,
+          with: page.with ?? [],
+          title: page.title,
+          slug: page.slug,
+        });
       }
       for (const name of page.with ?? []) {
         find(name);
@@ -131,16 +139,19 @@ export function planPages(packages: Package[]): Plan {
       addHrefs(hrefs, entry, `/${base}/`, true);
     }
     let order = 1;
-    for (const [name, page] of [...own].sort(([a], [b]) => a.localeCompare(b))) {
+    const titled = [...own].map(
+      ([name, page]) => [name, {...page, title: page.title ?? name}] as const,
+    );
+    for (const [name, page] of titled.sort(([, a], [, b]) => a.title.localeCompare(b.title))) {
       if (placed.has(name)) {
         continue;
       }
       const main = byName.get(name)!;
-      const path = `${base}/${pageName(name)}`;
+      const path = `${base}/${page.slug ?? pageName(name)}`;
       const entries = page.with.map(each => byName.get(each)).filter(each => each != null);
       pages.push({
         path,
-        title: name,
+        title: page.title,
         description: plainText(main.doc?.summary ?? ''),
         package: pkg,
         config,

@@ -33,7 +33,13 @@ export type RenderedProp = {
   description: string;
 };
 
-export type Card = {name: string; href: string; summary: string; screenshot?: Screenshot};
+export type Card = {
+  name: string;
+  title?: string;
+  href: string;
+  summary: string;
+  screenshot?: Screenshot;
+};
 
 const GROUPS: [Export['kind'], string][] = [
   ['component', 'Components'],
@@ -335,9 +341,10 @@ class Renderer {
         break;
       case 'hook':
       case 'function':
-        blocks.push('## Signature');
-        for (const signature of main.signatures) {
-          blocks.push(...this.signature(signature, where));
+        // A function with others on its page, as a navigator's factory with
+        // its options, leads with them, and gives its long signature last.
+        if (page.entries.length === 0) {
+          blocks.push(...this.functionSignature(main, where));
         }
         break;
       case 'type':
@@ -357,6 +364,17 @@ class Renderer {
     for (const entry of page.entries) {
       blocks.push(...this.entry(entry, '##'));
     }
+    if ((main.kind === 'function' || main.kind === 'hook') && page.entries.length > 0) {
+      blocks.push(...this.functionSignature(main, where));
+    }
+    return blocks;
+  }
+
+  functionSignature(main: Export & {kind: 'hook' | 'function'}, where: string): string[] {
+    const blocks = ['## Signature'];
+    for (const signature of main.signatures) {
+      blocks.push(...this.signature(signature, where));
+    }
     return blocks;
   }
 
@@ -370,17 +388,23 @@ class Renderer {
       }
       blocks.push(`## ${title}`);
       if (linked.length > 0) {
-        const screenshots = new Map(
-          page.config.pages.map(each => [each.export, each.screenshot] as const),
-        );
+        const configs = new Map(page.config.pages.map(each => [each.export, each] as const));
+        const cards = linked.map(each => ({
+          each,
+          title: configs.get(each.name)?.title,
+          sort: configs.get(each.name)?.title ?? each.name,
+        }));
         blocks.push(
           this.dialect.cards(
-            linked.map(each => ({
-              name: each.name,
-              href: this.plan.hrefs.get(each.name)!,
-              summary: this.dialect.prose(plainText(each.doc?.summary ?? '')),
-              screenshot: screenshots.get(each.name),
-            })),
+            cards
+              .sort((a, b) => a.sort.localeCompare(b.sort))
+              .map(({each, title}) => ({
+                name: each.name,
+                title,
+                href: this.plan.hrefs.get(each.name)!,
+                summary: this.dialect.prose(plainText(each.doc?.summary ?? '')),
+                screenshot: configs.get(each.name)?.screenshot,
+              })),
           ),
         );
       }

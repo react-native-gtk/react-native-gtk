@@ -797,7 +797,14 @@ class Extractor {
       (type.flags & ts.TypeFlags.Object) !== 0 &&
       this.checker.getSignaturesOfType(type, ts.SignatureKind.Call).length === 0 &&
       this.checker.getPropertiesOfType(type).length > 0;
-    if (isObject || (type.flags & ts.TypeFlags.Intersection) !== 0) {
+    // Or a union of objects, as React Navigation's navigator props are: the
+    // fields they all have.
+    const isObjects =
+      type.isUnion() &&
+      type.types.every(
+        each => (each.flags & (ts.TypeFlags.Object | ts.TypeFlags.Intersection)) !== 0,
+      );
+    if (isObject || isObjects || (type.flags & ts.TypeFlags.Intersection) !== 0) {
       const {props, inherits} = this.props(type, name, new Map(), declaration);
       return {kind: 'type', name, doc, declaration: null, fields: props, inherits};
     }
