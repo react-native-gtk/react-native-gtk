@@ -13,12 +13,13 @@ export type ValueChangeEvent = Readonly<{
 }>;
 
 export interface NativeProps extends ViewProps {
+  /** The row's title. */
   title?: CodegenTypes.WithDefault<string, ''>;
-  // A line below the title, which wraps.
+  /** A line below the title, which wraps. */
   subtitle?: CodegenTypes.WithDefault<string, ''>;
-  // Whether the switch is on.
+  /** Whether the switch is on. */
   value?: CodegenTypes.WithDefault<boolean, false>;
-  // Whether a person can't toggle it, which dims the row.
+  /** Whether a person can't toggle it, which dims the row. */
   disabled?: CodegenTypes.WithDefault<boolean, false>;
   // A person toggled the switch: a click on the row or the switch, or Enter
   // or Space while it has the keyboard focus.

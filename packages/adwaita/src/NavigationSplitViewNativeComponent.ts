@@ -13,16 +13,28 @@ export type ShowContentChangeEvent = Readonly<{
 }>;
 
 export interface NativeProps extends ViewProps {
-  // Whether it shows one page at a time, the sidebar or the content, as
-  // narrow windows do, rather than both side by side.
+  /**
+   * Whether it shows one page at a time, the sidebar or the content, as
+   * narrow windows do, rather than both side by side.
+   */
   collapsed?: CodegenTypes.WithDefault<boolean, false>;
-  // Whether it shows the content rather than the sidebar while collapsed.
+  /** Whether it shows the content rather than the sidebar while collapsed. */
   showContent?: CodegenTypes.WithDefault<boolean, false>;
-  // The sidebar's width beside the content: sidebarWidthFraction of the
-  // split view's width, between minSidebarWidth and maxSidebarWidth, in sp.
-  // Unset, or 0, each is libadwaita's own.
+  /**
+   * The sidebar's least width beside the content, in sp. Without one,
+   * libadwaita's.
+   */
   minSidebarWidth?: CodegenTypes.WithDefault<CodegenTypes.Float, null>;
+  /**
+   * The sidebar's greatest width beside the content, in sp. Without one,
+   * libadwaita's.
+   */
   maxSidebarWidth?: CodegenTypes.WithDefault<CodegenTypes.Float, null>;
+  /**
+   * The share of the split view's width the sidebar takes beside the
+   * content, between its least and greatest widths. Without one,
+   * libadwaita's.
+   */
   sidebarWidthFraction?: CodegenTypes.WithDefault<CodegenTypes.Float, null>;
   // When the user went from the content back to the sidebar while
   // collapsed: from the content's header bar's back button, a swipe,

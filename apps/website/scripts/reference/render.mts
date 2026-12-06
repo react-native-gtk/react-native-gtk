@@ -230,15 +230,25 @@ class Renderer {
     return blocks;
   }
 
-  // Whether a type is the type of the object its page is about, as `Router`
-  // is `router`'s, whose members the page already lists.
-  isTypeOfMain(entry: Export & {kind: 'type'}): boolean {
+  // Whether the page already lists a type's fields: the members of the
+  // object it's about, as `Router`'s are `router`'s, or the props of the
+  // component it's about, as `StatusPageProps`'s are `StatusPage`'s, which
+  // its comment says.
+  fieldsOfMain(entry: Export & {kind: 'type'}): 'members' | 'props' | null {
     const main = this.subject;
-    if (main?.kind !== 'object') {
-      return false;
-    }
     const names = (list: {name: string}[]) => list.map(each => each.name).join();
-    return entry.fields.length > 0 && names(entry.fields) === names(main.members);
+    if (main?.kind === 'object') {
+      return entry.fields.length > 0 && names(entry.fields) === names(main.members)
+        ? 'members'
+        : null;
+    }
+    if (main?.kind === 'component') {
+      return names(entry.fields) === names(main.props) &&
+        names(entry.inherits) === names(main.inherits)
+        ? 'props'
+        : null;
+    }
+    return null;
   }
 
   // An export as an entry among others, under a heading at `level`.
@@ -264,10 +274,13 @@ class Renderer {
           blocks.push(...this.signatureDetails(signature, where));
         }
         break;
-      case 'type':
+      case 'type': {
         blocks.push(this.description(entry.doc, where));
-        if (this.isTypeOfMain(entry)) {
+        const fieldsOfMain = this.fieldsOfMain(entry);
+        if (fieldsOfMain === 'members') {
           blocks.push(`Its fields are \`${this.subject!.name}\`'s, above.`);
+        }
+        if (fieldsOfMain != null) {
           break;
         }
         if (entry.declaration != null) {
@@ -278,6 +291,7 @@ class Renderer {
         }
         blocks.push(this.inherited(entry.inherits, where));
         break;
+      }
       case 'component':
         blocks.push(this.description(entry.doc, where));
         blocks.push(this.props(entry.props, slug(entry.name), where));

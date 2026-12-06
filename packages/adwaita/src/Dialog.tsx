@@ -4,29 +4,64 @@ import {StyleSheet, type ViewProps} from 'react-native';
 
 import DialogNativeComponent from './DialogNativeComponent';
 
+/** {@link Dialog}'s props. */
 export type DialogProps = Omit<ViewProps, 'children' | 'style'> & {
-  // Whether it is presented, over the window; true unless set, as a Modal's.
+  /** Whether it's presented over the window, as a `Modal`'s. */
   visible?: boolean;
-  // The user asked to close it, with Escape, its close button, or a swipe
-  // down of a bottom sheet: it stays until `visible` is false.
+  /**
+   * Called when the user asks to close it: with Escape, its close button, or
+   * a swipe down of a bottom sheet. It stays until `visible` is false.
+   */
   onRequestClose?: () => void;
-  // It has closed, once it has hidden, as a Modal's.
+  /** Called once it has closed and hidden, as a `Modal`'s. */
   onDismiss?: () => void;
-  // What its header bars show, and assistive technologies name it by.
+  /** Its title, which its header bars show, and assistive technologies name it by. */
   title?: string;
-  // The size of its content, which it fills, up to the window's. Without
-  // one, it is as wide, or as tall, as what it holds.
+  /**
+   * The width of its content, which it fills, up to the window's. Without
+   * one, it's as wide as what it holds.
+   */
   contentWidth?: number;
+  /**
+   * The height of its content, which it fills, up to the window's. Without
+   * one, it's as tall as what it holds.
+   */
   contentHeight?: number;
-  // A floating dialog, a bottom sheet, or either, as the window's size
-  // suits.
+  /**
+   * A floating dialog, a bottom sheet, or either, as the window's size suits:
+   * a bottom sheet on a narrow window.
+   *
+   * @default 'auto'
+   */
   presentationMode?: 'auto' | 'floating' | 'bottom-sheet';
+  /**
+   * What it shows, usually a {@link ToolbarView} with a {@link HeaderBar},
+   * which fills the dialog, so the dialog needs a `contentHeight`.
+   */
   children?: ReactNode;
 };
 
-// An AdwDialog: what it holds, presented over the window while `visible`,
-// as a floating dialog, or a bottom sheet on narrow windows. It takes no
-// room where it is rendered.
+/**
+ * A dialog over the window, libadwaita's `AdwDialog`, which shows what it
+ * holds while `visible`: floating, or as a bottom sheet on a narrow window.
+ * It takes no room where it's rendered.
+ *
+ * @example
+ * ```tsx
+ * <Dialog
+ *   title="Rename Note"
+ *   visible={renaming}
+ *   onRequestClose={() => setRenaming(false)}
+ *   contentWidth={360}
+ *   contentHeight={140}>
+ *   <ToolbarView topBar={<HeaderBar />}>
+ *     <BoxedList>
+ *       <EntryRow title="Title" value={title} onChangeText={setTitle} />
+ *     </BoxedList>
+ *   </ToolbarView>
+ * </Dialog>
+ * ```
+ */
 export default function Dialog({
   visible = true,
   onDismiss,

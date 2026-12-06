@@ -6,18 +6,49 @@ import NavigationSplitViewNativeComponent, {
   type NativeProps,
 } from './NavigationSplitViewNativeComponent';
 
+/** {@link NavigationSplitView}'s props. */
 export type NavigationSplitViewProps = Omit<NativeProps, 'onShowContentChange'> & {
-  // Its sidebar and its content: two NavigationPages, in that order.
+  /** Its sidebar and its content: two {@link NavigationPage}s, in that order. */
   children?: ReactNode;
-  // When the user went back from the content to the sidebar while
-  // collapsed. It shows showContent's page again unless it changes.
+  /**
+   * Called when the user goes back from the content to the sidebar while
+   * it's collapsed. It shows `showContent`'s page again unless `showContent`
+   * changes, as a `Switch` does with its value.
+   */
   onShowContentChange?: (showContent: boolean) => void;
 };
 
-// An AdwNavigationSplitView: a sidebar beside its content, or, collapsed,
-// as narrow windows show it, one of them, which showContent picks, with a
-// back button in the content's header bar. It fills its parent unless its
-// style says otherwise.
+/**
+ * A sidebar beside its content, libadwaita's `AdwNavigationSplitView`. While
+ * `collapsed`, as narrow windows show it, it shows one of them, which
+ * `showContent` picks, with a back button in the content's header bar. It
+ * fills its parent unless its style says otherwise.
+ *
+ * The sidebar navigator, of `@react-native-gtk/adwaita-navigation`, and the
+ * router's `Sidebar` are this view, with a {@link ViewSwitcherSidebar}, and
+ * React Navigation's API.
+ *
+ * @example
+ * ```tsx
+ * const {width} = useWindowDimensions();
+ *
+ * <NavigationSplitView
+ *   collapsed={width < 600}
+ *   showContent={opened != null}
+ *   onShowContentChange={shown => !shown && setOpened(null)}>
+ *   <NavigationPage title="Notes">
+ *     <ToolbarView topBar={<HeaderBar />}>
+ *       <NoteList onOpen={setOpened} />
+ *     </ToolbarView>
+ *   </NavigationPage>
+ *   <NavigationPage title={opened?.title ?? ''}>
+ *     <ToolbarView topBar={<HeaderBar />}>
+ *       <Note note={opened} />
+ *     </ToolbarView>
+ *   </NavigationPage>
+ * </NavigationSplitView>
+ * ```
+ */
 export default function NavigationSplitView({
   showContent: showContentProp,
   onShowContentChange,

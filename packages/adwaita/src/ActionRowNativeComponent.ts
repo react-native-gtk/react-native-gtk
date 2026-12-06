@@ -6,11 +6,14 @@ import {
 } from 'react-native';
 
 export interface NativeProps extends ViewProps {
+  /** The row's title. */
   title?: CodegenTypes.WithDefault<string, ''>;
-  // A line below the title, which wraps.
+  /** A line below the title, which wraps. */
   subtitle?: CodegenTypes.WithDefault<string, ''>;
-  // 'property' shows the subtitle as the row's value, the title above it as
-  // its name, smaller and dimmed, as libadwaita's property style does.
+  /**
+   * `'property'` shows the subtitle as the row's value, with the title above
+   * it as its name, smaller and dimmed, as libadwaita's property rows do.
+   */
   appearance?: CodegenTypes.WithDefault<'default' | 'property', 'default'>;
   // Whether a person can activate the row, which highlights it under the
   // pointer.

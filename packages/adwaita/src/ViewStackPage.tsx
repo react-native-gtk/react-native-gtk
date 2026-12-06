@@ -1,18 +1,19 @@
 import ViewStackPageNativeComponent, {type NativeProps} from './ViewStackPageNativeComponent';
 
+/** {@link ViewStackPage}'s props. */
 export type ViewStackPageProps = Omit<NativeProps, 'iconName'> & {
   /**
    * An icon of `@react-native-gtk/icons` switchers show for the page, such
    * as `icon={MailUnreadIcon}`.
    */
   icon?: {iconName: string; addToTheme: () => void};
-  /** Or the name of one in the icon theme. */
+  /** Or the name of an icon in the icon theme. */
   iconName?: string;
 };
 
 /**
- * A page of a [`ViewStack`](/guides/adwaita/#components), which switchers show
- * by its title, icon and badge.
+ * A page of a {@link ViewStack}, which switchers show by its title, icon and
+ * badge. It takes the size GTK gives it.
  *
  * @example
  * ```tsx

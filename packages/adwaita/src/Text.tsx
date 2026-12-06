@@ -10,8 +10,13 @@ import {
 import NativeAdwaitaFonts from './NativeAdwaitaFonts';
 import {dimOpacity, numericFontVariant, typography} from './style.generated';
 
-// libadwaita's typography style classes, which change the font
-// (https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/style-classes.html#typography).
+/**
+ * libadwaita's [typography styles](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/style-classes.html#typography),
+ * which change the font: titles from the largest, `title-1`, down,
+ * `heading` for a heading in the body, `caption` and `caption-heading` for
+ * smaller text, `document` for long text in the desktop's document font,
+ * and `monospace` in its monospace font.
+ */
 export type TextVariant =
   | 'title-1'
   | 'title-2'
@@ -24,13 +29,16 @@ export type TextVariant =
   | 'document'
   | 'monospace';
 
+/** {@link Text}'s props. */
 export type TextProps = ReactNativeTextProps & {
-  // The style class it has, as a GtkLabel's.
+  /** Its typography style, as a GTK label's style class gives it. */
   variant?: TextVariant;
-  // Less prominent, as .dimmed: for secondary text.
+  /** Less prominent, as libadwaita's `.dimmed`: for secondary text. */
   dimmed?: boolean;
-  // Digits all as wide, as .numeric: for numbers that change, or line up in
-  // columns.
+  /**
+   * Digits all as wide, as libadwaita's `.numeric`: for numbers that change,
+   * or line up in columns.
+   */
   numeric?: boolean;
 };
 
@@ -92,8 +100,21 @@ function DimmedText(props: ReactNativeTextProps) {
   return <ReactNativeText {...props} style={[{opacity}, props.style]} />;
 }
 
-// React Native's Text, as a GtkLabel in libadwaita's style looks: in the
-// interface font, or in a variant's.
+/**
+ * React Native's `Text`, as a label looks in libadwaita's style: in the
+ * desktop's interface font, or in a typography style's, with libadwaita's
+ * dimmed and numeric styles. Nested in another text, it takes that one's
+ * style, as `Text` does.
+ *
+ * @example
+ * ```tsx
+ * <Text variant="title-1">Field Notes</Text>
+ * <Text variant="caption" dimmed>
+ *   Odile · 2024
+ * </Text>
+ * <Text numeric>{duration}</Text>
+ * ```
+ */
 export default function Text({variant, dimmed, numeric, style, ...props}: TextProps) {
   // In another text, it takes that one's style, as React Native's Text does.
   const nested = use(TextAncestorContext);

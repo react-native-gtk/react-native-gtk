@@ -15,23 +15,37 @@ import GtkListBox, {Commands} from './ListBoxNativeComponent';
 import GtkListBoxRow, {type ExtentChangeEvent} from './ListBoxRowNativeComponent';
 import GtkListBoxSpacer from './ListBoxSpacerNativeComponent';
 
-// The theme's styles for lists: a sidebar to navigate with, as in Files, a
-// list of rows with more space, or libadwaita's boxed list, which the Adwaita
-// package's BoxedList has.
+/**
+ * The theme's styles for lists: a sidebar to navigate with, as in Files
+ * (`'navigation-sidebar'`), rows with more space (`'rich-list'`), or
+ * libadwaita's boxed list (`'boxed-list'`), as the Adwaita package's
+ * `BoxedList` is.
+ */
 export type ListBoxAppearance = 'navigation-sidebar' | 'rich-list' | 'boxed-list';
 
-// How many rows a person can select, as GtkSelectionMode says: none, at most
-// one, or one, which a click or the keys move.
+/**
+ * How many rows a person can select: none (`'none'`), at most one
+ * (`'single'`), or always one, which a click or the arrow keys move
+ * (`'browse'`).
+ */
 export type ListBoxSelectionMode = 'none' | 'single' | 'browse';
 
+/** {@link ListBox}'s props. */
 export type ListBoxProps = Omit<ViewProps, 'children'> & {
+  /** The theme's style for the list. */
   appearance?: ListBoxAppearance;
-  // 'single' by default, as GTK's.
+  /**
+   * How many rows a person can select.
+   *
+   * @default 'single'
+   */
   selectionMode?: ListBoxSelectionMode;
-  // When a person left no row selected, as Ctrl and a click on the selected
-  // row do.
+  /**
+   * Called when a person leaves no row selected, as Ctrl and a click on the
+   * selected row do.
+   */
   onUnselect?: () => void;
-  // Its rows: ListBoxRows, or rows packages add, as the Adwaita package's.
+  /** Its rows: `ListBoxRow`s, or rows of packages, such as the Adwaita package's. */
   children?: ReactNode;
 };
 

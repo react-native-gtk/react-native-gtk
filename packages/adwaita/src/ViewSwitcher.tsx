@@ -1,10 +1,11 @@
 import ViewSwitcherNativeComponent, {type NativeProps} from './ViewSwitcherNativeComponent';
 
+/** {@link ViewSwitcher}'s props. */
 export type ViewSwitcherProps = NativeProps;
 
 /**
- * A row of buttons that switch a [`ViewStack`](/guides/adwaita/#components)'s
- * pages, as a header bar's title shows them.
+ * Buttons that switch a {@link ViewStack}'s pages, libadwaita's
+ * `AdwViewSwitcher`, as a header bar's `titleWidget`.
  *
  * @example
  * ```tsx

@@ -4,19 +4,34 @@ import {StyleSheet} from 'react-native';
 
 import ToolbarViewNativeComponent, {type NativeProps} from './ToolbarViewNativeComponent';
 
+/** {@link ToolbarView}'s props. */
 export type ToolbarViewProps = NativeProps & {
-  // The bars above the content, such as a HeaderBar. A fragment holds more
-  // than one, top to bottom.
+  /**
+   * The bars above the content, such as a {@link HeaderBar}. A fragment holds
+   * more than one, top to bottom.
+   */
   topBar?: ReactNode;
-  // The bars below the content.
+  /**
+   * The bars below the content, such as a {@link ViewSwitcherBar}. A
+   * fragment holds more than one, top to bottom.
+   */
   bottomBar?: ReactNode;
-  // The content, which fills the space between the bars.
+  /** The content, which fills the space between the bars. */
   children?: ReactNode;
 };
 
-// An AdwToolbarView: the content of a GNOME app's window, with its header
-// bar, and any other bars, above or below it. It fills its parent unless its
-// style says otherwise.
+/**
+ * A page of a GNOME app's window, libadwaita's `AdwToolbarView`: its content,
+ * with its header bar, and any other bars, above or below it. It fills its
+ * parent unless its style says otherwise.
+ *
+ * @example
+ * ```tsx
+ * <ToolbarView topBar={<HeaderBar title="Notes" />} topBarStyle="raised">
+ *   <NoteList />
+ * </ToolbarView>
+ * ```
+ */
 export default function ToolbarView({
   topBar,
   bottomBar,

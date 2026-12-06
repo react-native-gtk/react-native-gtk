@@ -6,6 +6,7 @@ import {
   ViewStack,
   ViewStackPage,
   ViewSwitcherBar,
+  ViewSwitcherSidebar,
 } from '@react-native-gtk/adwaita';
 import {render, screen, userEvent} from '@testing-library/react-native';
 import {useState} from 'react';
@@ -95,4 +96,28 @@ test("a view stack page's icon of the icons package joins the icon theme", async
   );
   expect(icon.addToTheme).toHaveBeenCalled();
   expect(screen.getByRole('tab', {name: 'Inbox'})).toBeOnTheScreen();
+});
+
+test("a view switcher sidebar's row shows its page, and reports it", async () => {
+  const onActivated = jest.fn();
+  function Library() {
+    const [page, setPage] = useState('albums');
+    return (
+      <>
+        <ViewSwitcherSidebar stack="library" onActivated={onActivated} />
+        <ViewStack nativeID="library" visiblePage={page} onVisiblePageChange={setPage}>
+          <ViewStackPage name="albums" title="Albums">
+            <Text>The albums</Text>
+          </ViewStackPage>
+          <ViewStackPage name="artists" title="Artists">
+            <Text>The artists</Text>
+          </ViewStackPage>
+        </ViewStack>
+      </>
+    );
+  }
+  await render(<Library />);
+  await userEvent.press(screen.getByRole('listitem', {name: 'Artists'}));
+  expect(onActivated).toHaveBeenCalledWith();
+  expect(screen.getByText('The artists')).toBeOnTheScreen();
 });

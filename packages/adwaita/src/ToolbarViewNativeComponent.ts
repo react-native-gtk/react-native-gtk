@@ -6,9 +6,12 @@ import {
 } from 'react-native';
 
 export interface NativeProps extends ViewProps {
-  // How the top bars stand out from the content, as AdwToolbarStyle says.
+  /**
+   * How the top bars stand out from the content: not at all (`'flat'`), with
+   * a shadow (`'raised'`), or with a border (`'raised-border'`).
+   */
   topBarStyle?: CodegenTypes.WithDefault<'flat' | 'raised' | 'raised-border', 'flat'>;
-  // How the bottom bars stand out from the content.
+  /** How the bottom bars stand out from the content, as `topBarStyle`. */
   bottomBarStyle?: CodegenTypes.WithDefault<'flat' | 'raised' | 'raised-border', 'flat'>;
 }
 

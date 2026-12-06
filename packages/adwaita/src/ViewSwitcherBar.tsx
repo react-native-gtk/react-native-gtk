@@ -1,11 +1,12 @@
 import ViewSwitcherBarNativeComponent, {type NativeProps} from './ViewSwitcherBarNativeComponent';
 
+/** {@link ViewSwitcherBar}'s props. */
 export type ViewSwitcherBarProps = NativeProps;
 
 /**
- * A bar of buttons that switch a [`ViewStack`](/guides/adwaita/#components)'s
- * pages, as a toolbar view's bottom bar, for windows too narrow for a
- * `ViewSwitcher` in the header bar.
+ * A bar of buttons that switch a {@link ViewStack}'s pages, libadwaita's
+ * `AdwViewSwitcherBar`, as a toolbar view's `bottomBar`, for windows too
+ * narrow for a {@link ViewSwitcher} in the header bar.
  *
  * @example
  * ```tsx

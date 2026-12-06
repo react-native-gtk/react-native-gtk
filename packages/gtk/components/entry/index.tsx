@@ -3,7 +3,9 @@ import {TextInput, type TextInputProps} from 'react-native';
 
 import {entryComponent} from './entryComponent';
 
+/** {@link Entry}'s props. */
 export type EntryProps = Omit<TextInputProps, 'multiline' | 'numberOfLines'> & {
+  /** A ref to its `TextInput`, for `focus()`, `blur()` and `clear()`. */
   ref?: Ref<ComponentRef<typeof TextInput>>;
 };
 

@@ -3,17 +3,43 @@ import {StyleSheet} from 'react-native';
 
 import ViewStackNativeComponent, {Commands, type NativeProps} from './ViewStackNativeComponent';
 
+/** {@link ViewStack}'s props. */
 export type ViewStackProps = Omit<NativeProps, 'onVisiblePageChange'> & {
-  // Its pages: ViewStackPages, in the order switchers show them.
+  /** Its pages: {@link ViewStackPage}s, in the order switchers show them. */
   children?: ReactNode;
-  // When the user switched to the page with this name, from a switcher. The
-  // view stack shows visiblePage's again unless it changes to it.
+  /**
+   * Called when the user switches to the page with this name, from a
+   * switcher. The view stack shows `visiblePage`'s page again unless
+   * `visiblePage` changes to it, as a `Switch` does with its value.
+   */
   onVisiblePageChange?: (name: string) => void;
 };
 
-// An AdwViewStack: pages, of which it shows the one visiblePage names, which
-// ViewSwitchers and ViewSwitcherBars that name it by its nativeID switch
-// between. It fills its parent unless its style says otherwise.
+/**
+ * Pages, of which it shows one, libadwaita's `AdwViewStack`, which a
+ * {@link ViewSwitcher}, a {@link ViewSwitcherBar} or a
+ * {@link ViewSwitcherSidebar} switches between: those name it by its
+ * `nativeID`. It fills its parent unless its style says otherwise.
+ *
+ * The tab navigator, of `@react-native-gtk/adwaita-navigation`, and the
+ * router's `Tabs` are this view, with React Navigation's API.
+ *
+ * @example
+ * ```tsx
+ * <ToolbarView
+ *   topBar={<HeaderBar titleWidget={<ViewSwitcher stack="mail" policy="wide" />} />}
+ *   bottomBar={<ViewSwitcherBar stack="mail" reveal={narrow} />}>
+ *   <ViewStack nativeID="mail" visiblePage={page} onVisiblePageChange={setPage}>
+ *     <ViewStackPage name="inbox" title="Inbox" icon={MailUnreadIcon} badgeNumber={3}>
+ *       <Inbox />
+ *     </ViewStackPage>
+ *     <ViewStackPage name="sent" title="Sent" icon={MailSendIcon}>
+ *       <Sent />
+ *     </ViewStackPage>
+ *   </ViewStack>
+ * </ToolbarView>
+ * ```
+ */
 export default function ViewStack({
   visiblePage,
   onVisiblePageChange,

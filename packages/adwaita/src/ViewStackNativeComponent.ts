@@ -13,8 +13,10 @@ export type VisiblePageChangeEvent = Readonly<{
 }>;
 
 export interface NativeProps extends ViewProps {
-  // The name of the page it shows, or the first page's when no page has
-  // it.
+  /**
+   * The name of the page it shows, or none for the first page, as when no
+   * page has the name.
+   */
   visiblePage?: CodegenTypes.WithDefault<string, ''>;
   // When the user switched to another page, from a switcher.
   onVisiblePageChange?: CodegenTypes.DirectEventHandler<VisiblePageChangeEvent>;

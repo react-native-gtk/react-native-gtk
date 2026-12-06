@@ -4,19 +4,35 @@ import {StyleSheet} from 'react-native';
 
 import StatusPageNativeComponent, {type NativeProps} from './StatusPageNativeComponent';
 
+/** {@link StatusPage}'s props. */
 export type StatusPageProps = Omit<NativeProps, 'iconName'> & {
-  // An icon of `@react-native-gtk/icons`, such as `icon={ChatBubbleIcon}`.
+  /**
+   * An icon of `@react-native-gtk/icons`, shown large above the title, such
+   * as `icon={ChatBubbleIcon}`.
+   */
   icon?: {iconName: string; addToTheme: () => void};
-  // Or the name of one in the icon theme.
+  /** Or the name of an icon in the icon theme. */
   iconName?: string;
-  // What it shows below the description, such as a button.
+  /** What it shows below the description, such as a button. */
   children?: ReactNode;
 };
 
-// An AdwStatusPage: an icon, a title and a description, centered, for an
-// empty state or a page with nothing to show yet, with what it holds below
-// them. It fills its parent unless its style says otherwise, and scrolls when
-// that is too small.
+/**
+ * An icon, a title and a description, centered, libadwaita's
+ * `AdwStatusPage`, for an empty state, or a page with nothing to show yet,
+ * with what it holds below them. It fills its parent unless its style says
+ * otherwise, and scrolls when that's too small.
+ *
+ * @example
+ * ```tsx
+ * <StatusPage
+ *   icon={NotebookIcon}
+ *   title="No Notes"
+ *   description="Notes you write show here">
+ *   <Button title="New Note" appearance="suggested" shape="pill" onPress={newNote} />
+ * </StatusPage>
+ * ```
+ */
 export default function StatusPage({icon, iconName, children, style, ...props}: StatusPageProps) {
   icon?.addToTheme();
   return (

@@ -2,6 +2,7 @@ import type {ViewProps} from 'react-native';
 
 import SpinnerNativeComponent from './SpinnerNativeComponent';
 
+/** {@link Spinner}'s props. */
 export type SpinnerProps = ViewProps;
 
 /**

@@ -50,6 +50,13 @@ const SPINNERS: [number, number, number, number][] = [
   [247, 25, 96, 96],
 ];
 
+// Closes the reference's dialog: a click on its title, then Escape, and a
+// wait while it hides, as the window won't close while it's open.
+const CLOSE_REFERENCE_DIALOG = [...click(400, 253), ...keys('Escape'), wait(500)];
+
+// The reference's loading screen's spinner.
+const REFERENCE_SPINNER: [number, number, number, number] = [376, 282, 48, 48];
+
 export const ADWAITA_SCENARIOS = [
   // Real GtkMenuButtons, as GTK's own theme styles them, with the main menu
   // open.
@@ -308,5 +315,33 @@ export const ADWAITA_SCENARIOS = [
         'screenshot header-bar-slots-remove',
       ],
     },
+  ),
+  // The apps the API reference shows on the components' pages, light and
+  // dark: a profile, preferences, empty playlists, albums loading, a dialog
+  // over notes, an album, and recipes with a view switcher bar. The dialog
+  // closes with Escape, once a click on its title gives it the keyboard, as
+  // the window would first ask it to. The spinner
+  // turns, so what is inside it is left out.
+  ...[
+    'ReferenceProfile',
+    'ReferencePreferences',
+    'ReferenceEmpty',
+    'ReferenceAlbum',
+    'ReferenceSwitcherBar',
+  ].flatMap(name =>
+    screen(name, {app: 'adwaita'}, {'': [], dark: {colorScheme: 'dark', steps: []}}),
+  ),
+  ...screen(
+    'ReferenceRename',
+    {app: 'adwaita'},
+    {
+      '': ['screenshot', ...CLOSE_REFERENCE_DIALOG],
+      dark: {colorScheme: 'dark', steps: ['screenshot', ...CLOSE_REFERENCE_DIALOG]},
+    },
+  ),
+  ...screen(
+    'ReferenceLoading',
+    {app: 'adwaita', moving: [REFERENCE_SPINNER]},
+    {'': [], dark: {colorScheme: 'dark', steps: []}},
   ),
 ];

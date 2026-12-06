@@ -290,8 +290,9 @@ function referenceName(node: ts.TypeReferenceNode): string {
 
 // A type node as an app reads it: React Native's codegen types as the types
 // they hold (`WithDefault<string, ''>` is `string`, with `''` its default,
-// `Int32` is `number`, an event handler is a function of its event), and an
-// icon of `@react-native-gtk/icons` as `IconComponent`.
+// and `WithDefault<Float, null>` has none, `Int32` is `number`, an event
+// handler is a function of its event), and an icon of
+// `@react-native-gtk/icons` as `IconComponent`.
 export function typeNodeText(node: ts.TypeNode): TypeText {
   const sourceFile = node.getSourceFile();
   let defaultValue: string | undefined;
@@ -300,7 +301,8 @@ export function typeNodeText(node: ts.TypeNode): TypeText {
       const name = referenceName(child);
       const args = child.typeArguments ?? [];
       if (name === 'WithDefault' && args.length === 2) {
-        if (child === node) {
+        // `null` is codegen's way of having none.
+        if (child === node && args[1].getText(sourceFile) !== 'null') {
           defaultValue = args[1].getText(sourceFile);
         }
         return print(args[0]);

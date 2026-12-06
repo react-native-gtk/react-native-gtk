@@ -1,25 +1,27 @@
 import NavigationPageNativeComponent, {type NativeProps} from './NavigationPageNativeComponent';
 
+/** {@link NavigationPage}'s props. */
 export type NavigationPageProps = Omit<NativeProps, 'onPopped'> & {
   /**
-   * When the user popped it. It stays out of the stack from then on, until
-   * the app stops rendering it.
+   * Called when the user pops the page. It stays out of the stack from then
+   * on, until the app stops rendering it.
    */
   onPopped?: () => void;
 };
 
 /**
- * A page of a [`NavigationView`](/guides/adwaita/#components), which a
- * header bar on it shows the title of, with a back button from the second
- * page on.
+ * A page of a {@link NavigationView}, or a {@link NavigationSplitView}'s
+ * sidebar or content, libadwaita's `AdwNavigationPage`. A header bar on it
+ * shows its title, with a back button from the second page on. It takes the
+ * size GTK gives it.
  *
  * @example
  * ```tsx
- * <NavigationView>
- *   <NavigationPage key="notes" title="Notes">
- *     <NoteList />
- *   </NavigationPage>
- * </NavigationView>
+ * <NavigationPage key="note" title="Groceries" onPopped={() => setOpened(null)}>
+ *   <ToolbarView topBar={<HeaderBar />}>
+ *     <Note />
+ *   </ToolbarView>
+ * </NavigationPage>
  * ```
  */
 export default function NavigationPage({onPopped, ...props}: NavigationPageProps) {

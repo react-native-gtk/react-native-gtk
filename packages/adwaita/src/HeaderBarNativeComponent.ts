@@ -6,13 +6,19 @@ import {
 } from 'react-native';
 
 export interface NativeProps extends ViewProps {
-  // The title, or the window's title when empty.
+  /** Its title, or the window's title when empty. */
   title?: CodegenTypes.WithDefault<string, ''>;
-  // A line below the title.
+  /** A line below the title. */
   subtitle?: CodegenTypes.WithDefault<string, ''>;
-  // Whether it shows the window's buttons on its start and end, such as
-  // close, as the desktop's settings place them.
+  /**
+   * Whether it shows the window's buttons the desktop places at its start,
+   * such as close.
+   */
   showStartTitleButtons?: CodegenTypes.WithDefault<boolean, true>;
+  /**
+   * Whether it shows the window's buttons the desktop places at its end, such
+   * as close.
+   */
   showEndTitleButtons?: CodegenTypes.WithDefault<boolean, true>;
 }
 

@@ -52,6 +52,7 @@ describe('components', () => {
       [
         {name: 'value', type: 'number', optional: true, value: '0'},
         {name: 'steps', type: 'number', optional: false, value: undefined},
+        {name: 'min', type: 'number', optional: true, value: undefined},
         {
           name: 'onFull',
           type: '(event: {nativeEvent: {value: number}}) => void',
