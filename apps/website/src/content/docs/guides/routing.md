@@ -63,7 +63,8 @@ export default function RootLayout() {
 The navigators take the [options of the Adwaita navigators](/guides/navigation/). A layout's
 `Stack.Screen`s come first, in their order, then the directory's other files: the index, then static
 names, then dynamic ones. A page can set its own options, as what it shows decides, with a
-`Stack.Screen` without a `name`:
+`Stack.Screen` without a `name`, whose `options` may also be a function of the page's `route`,
+`navigation` and `theme`, as a layout's:
 
 ```tsx
 export default function Note() {

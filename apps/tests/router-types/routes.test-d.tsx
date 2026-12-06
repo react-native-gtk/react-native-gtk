@@ -4,6 +4,7 @@ import {
   Link,
   Redirect,
   router,
+  Stack,
   useGlobalSearchParams,
   useLocalSearchParams,
 } from '@react-native-gtk/router';
@@ -107,4 +108,18 @@ export function useParams() {
   useLocalSearchParams<'/nope'>();
 
   return {text, list, parts, part, query, named, any};
+}
+
+// A layout's screens take the navigator's own props, but their components.
+export function Layout() {
+  return (
+    <Stack screenOptions={{headerShown: false}}>
+      <Stack.Screen name="settings" options={{title: 'Settings'}} listeners={{focus: () => {}}} />
+      <Stack.Screen name="index" options={({route}) => ({title: route.name})} />
+      {/* @ts-expect-error No such option. */}
+      <Stack.Screen name="notes/[id]" options={{titel: 'Note'}} />
+      {/* @ts-expect-error Its file is its component. */}
+      <Stack.Screen name="docs/[...path]" component={() => null} />
+    </Stack>
+  );
 }

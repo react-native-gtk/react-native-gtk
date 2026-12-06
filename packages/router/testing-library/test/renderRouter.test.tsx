@@ -51,6 +51,17 @@ test("renders a directory's route files, as the app does", async () => {
   expect(screen).toHavePathname('/');
 });
 
+test('gives a page the options it sets from its route', async () => {
+  await renderRouter(
+    {
+      _layout: () => <Stack />,
+      'notes/[id]': () => <Stack.Screen options={({route}) => ({title: `At ${route.name}`})} />,
+    },
+    {initialUrl: '/notes/4'},
+  );
+  expect(screen.getByText('At notes/[id]')).toBeOnTheScreen();
+});
+
 test("overrides some of a directory's files", async () => {
   await renderRouter(
     {appDir: FIXTURE, overrides: {'notes/[id]': () => <Text>Overridden</Text>}},

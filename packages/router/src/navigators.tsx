@@ -1,10 +1,4 @@
 import {
-  type AdwaitaSidebarNavigationOptions,
-  type AdwaitaSidebarNavigatorProps,
-  type AdwaitaStackNavigationOptions,
-  type AdwaitaStackNavigatorProps,
-  type AdwaitaTabNavigationOptions,
-  type AdwaitaTabNavigatorProps,
   createAdwaitaSidebarNavigator,
   createAdwaitaStackNavigator,
   createAdwaitaTabNavigator,
@@ -13,16 +7,8 @@ import {
 import {withLayoutContext} from './layout';
 
 // The Adwaita navigators, for _layout files.
-export const Stack = withLayoutContext<AdwaitaStackNavigatorProps, AdwaitaStackNavigationOptions>(
-  createAdwaitaStackNavigator() as never,
-);
+export const Stack = withLayoutContext(createAdwaitaStackNavigator());
 
-export const Tabs = withLayoutContext<AdwaitaTabNavigatorProps, AdwaitaTabNavigationOptions>(
-  createAdwaitaTabNavigator() as never,
-  {tabBarHidden: true},
-);
+export const Tabs = withLayoutContext(createAdwaitaTabNavigator(), {tabBarHidden: true});
 
-export const Sidebar = withLayoutContext<
-  AdwaitaSidebarNavigatorProps,
-  AdwaitaSidebarNavigationOptions
->(createAdwaitaSidebarNavigator() as never, {sidebarHidden: true});
+export const Sidebar = withLayoutContext(createAdwaitaSidebarNavigator(), {sidebarHidden: true});

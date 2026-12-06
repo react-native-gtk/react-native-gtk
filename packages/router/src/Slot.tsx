@@ -38,6 +38,4 @@ const createSlotNavigator = createNavigatorFactory(SlotNavigator) as () => Typed
 >;
 
 // Where a layout shows its screen in focus, around what it renders itself.
-export const Slot = withLayoutContext<{children?: ReactNode; initialRouteName?: string}, {}>(
-  createSlotNavigator() as never,
-);
+export const Slot = withLayoutContext(createSlotNavigator());

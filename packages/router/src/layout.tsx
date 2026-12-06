@@ -1,13 +1,13 @@
-import {useNavigation} from '@react-navigation/native';
+import {useNavigation, useRoute, useTheme} from '@react-navigation/native';
 import {
   Children,
+  type ComponentProps,
   type ComponentType,
   createContext,
   isValidElement,
   type ReactNode,
   useContext,
   useLayoutEffect,
-  useMemo,
 } from 'react';
 
 import {isNotFound} from './routeFiles';
@@ -37,42 +37,65 @@ export function routeComponent(node: RouteNode): ComponentType {
   return component;
 }
 
-type ScreenProps<Options> = {
-  // Which of the layout's screens this configures. In a page, without it, the
-  // page configures its own.
-  name?: string;
-  options?: Options | ((props: any) => Options);
-  [prop: string]: unknown;
+// What a layout takes of React Navigation's navigator: its component, and
+// its screens'.
+type LayoutNavigator = {
+  Navigator: ComponentType<any>;
+  Screen: (props: any) => null;
 };
 
+type NavigatorScreenProps<N extends LayoutNavigator> = Parameters<N['Screen']>[0];
+
+// A screen's options as an object, rather than what gives them.
+type OptionsOf<N extends LayoutNavigator> = Exclude<
+  NavigatorScreenProps<N>['options'],
+  Function | undefined
+>;
+
+// A layout's Screen: the navigator's own, but its file shows it, and a page
+// configures itself without a name.
+type LayoutScreenProps<N extends LayoutNavigator> = Omit<
+  NavigatorScreenProps<N>,
+  'name' | 'component' | 'getComponent' | 'children'
+> & {name?: string};
+
+// The navigator's props, but what the router gives it: the directory's
+// screens, and the one it starts at, the layout's anchor.
+type LayoutProps<N extends LayoutNavigator> = Omit<
+  ComponentProps<N['Navigator']>,
+  'children' | 'initialRouteName'
+> & {children?: ReactNode};
+
+type Options = object | ((props: {route: unknown; navigation: unknown; theme: unknown}) => object);
+
 // In a layout, configures a screen, and orders it among them. In a page,
-// configures the page, as what it shows decides.
-function Screen<Options>({name, options}: ScreenProps<Options>): null {
+// configures the page, as what it shows decides: with options, or what gives
+// them from its route, navigation and theme, as a layout's may.
+function Screen({name, options}: {name?: string; options?: Options}): null {
   const navigation = useNavigation();
+  const route = useRoute();
+  const theme = useTheme();
   useLayoutEffect(() => {
-    if (name == null && options != null && typeof options !== 'function') {
-      navigation.setOptions(options as object);
+    if (name == null && options != null) {
+      navigation.setOptions(
+        typeof options === 'function' ? options({route, navigation, theme}) : options,
+      );
     }
-  }, [name, navigation, options]);
+  }, [name, navigation, options, route, theme]);
   return null;
 }
-
-type NavigatorProps = {children?: ReactNode};
 
 // Makes a layout's component of a navigator, whose screens are the directory's:
 // those its children configure first, in their order, then the others. Pass
 // React Navigation's navigator of your own to use it in a _layout.
-export function withLayoutContext<Props extends NavigatorProps, Options extends object>(
-  navigator: {
-    Navigator: ComponentType<any>;
-    Screen: ComponentType<any>;
-  },
+export function withLayoutContext<N extends LayoutNavigator>(
+  navigator: N,
   // Options of screens that aren't meant to be listed, for tabs and sidebars.
-  optionsOfInternalScreen?: Options,
+  optionsOfInternalScreen?: OptionsOf<N>,
 ) {
   const {Navigator, Screen: NavigatorScreen} = navigator;
 
-  function Layout({children, ...props}: Omit<Props, 'children'> & NavigatorProps) {
+  function Layout({children, ...props}: LayoutProps<N>) {
     const node = useContext(RouteNodeContext);
     if (node?.children == null) {
       throw new Error('A navigator of the router must be in a _layout file.');
@@ -85,43 +108,40 @@ export function withLayoutContext<Props extends NavigatorProps, Options extends 
           routes.map(route => route.name).join(', '),
       );
     }
-    const screens = useMemo(() => {
-      const configured = new Map<string, ScreenProps<Options>>();
-      Children.forEach(children, child => {
-        if (isValidElement<ScreenProps<Options>>(child)) {
-          const {name} = child.props;
-          if (routes.some(route => route.name === name)) {
-            configured.set(name!, child.props);
-          } else {
-            console.warn(`The layout configures "${name}", which has no file.`);
-          }
+    // Each configured screen's props, which go to the navigator's Screen.
+    const configured = new Map<string, {name?: string; options?: unknown}>();
+    Children.forEach(children, child => {
+      if (isValidElement<{name?: string; options?: unknown}>(child)) {
+        const {name} = child.props;
+        if (name != null && routes.some(route => route.name === name)) {
+          configured.set(name, child.props);
+        } else {
+          console.warn(`The layout configures "${name}", which has no file.`);
         }
-      });
-      return [
-        ...[...configured.keys()].map(name => routes.find(route => route.name === name)!),
-        ...routes.filter(route => !configured.has(route.name)),
-      ].map(route => {
-        const {options, ...screenProps} = configured.get(route.name) ?? {};
-        return (
-          <NavigatorScreen
-            {...screenProps}
-            key={route.name}
-            name={route.name}
-            component={routeComponent(route)}
-            options={isNotFound(route.name) && options == null ? optionsOfInternalScreen : options}
-          />
-        );
-      });
-    }, [children, routes]);
+      }
+    });
+    const screens = [
+      ...[...configured.keys()].map(name => routes.find(route => route.name === name)!),
+      ...routes.filter(route => !configured.has(route.name)),
+    ].map(route => {
+      const {options, ...screenProps} = configured.get(route.name) ?? {};
+      return (
+        <NavigatorScreen
+          {...screenProps}
+          key={route.name}
+          name={route.name}
+          component={routeComponent(route)}
+          options={isNotFound(route.name) && options == null ? optionsOfInternalScreen : options}
+        />
+      );
+    });
     return (
-      <Navigator {...(anchor != null ? {initialRouteName: anchor} : {})} {...props}>
+      <Navigator {...props} {...(anchor != null ? {initialRouteName: anchor} : {})}>
         {screens}
       </Navigator>
     );
   }
 
-  Layout.Screen = Screen as <Name extends string>(
-    props: {name?: Name} & ScreenProps<Options>,
-  ) => null;
+  Layout.Screen = Screen as (props: LayoutScreenProps<N>) => null;
   return Layout;
 }
