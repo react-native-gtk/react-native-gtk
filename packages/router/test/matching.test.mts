@@ -256,6 +256,20 @@ describe('hrefs', () => {
     });
   });
 
+  it('starts the query at the first ?, and a value at the first =', () => {
+    assert.deepEqual(parseHref('/search?q=a=b&next=/x?y=1&flag', []), {
+      path: ['search'],
+      query: {q: 'a=b', next: '/x?y=1', flag: ''},
+    });
+    assert.deepEqual(parseHref('/a?b#c?d=e#f', []), {path: ['a'], query: {b: ''}});
+  });
+
+  it('reads + as a space in names too', () => {
+    assert.deepEqual(parseHref('/a?first+name=Ada+Lovelace', []).query, {
+      'first name': 'Ada Lovelace',
+    });
+  });
+
   it('collects a repeated query, and ignores a hash', () => {
     assert.deepEqual(parseHref('/a?tag=x&tag=y#top', []), {
       path: ['a'],

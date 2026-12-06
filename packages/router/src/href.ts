@@ -30,6 +30,16 @@ const decode = (value: string) => {
   }
 };
 
+// A query's name or value, where `+` is a space.
+const decodeQuery = (value: string) => decode(value.replace(/\+/g, ' '));
+
+// The text before the first `separator`, and the rest after it, if it has one:
+// only the first `?` starts the query, and only the first `=` ends a name.
+function splitAtFirst(text: string, separator: string): [string, string | null] {
+  const index = text.indexOf(separator);
+  return index < 0 ? [text, null] : [text.slice(0, index), text.slice(index + 1)];
+}
+
 function addQuery(params: Params, name: string, value: string) {
   const existing = params[name];
   if (existing == null) {
@@ -63,12 +73,12 @@ export function parseHref(href: UntypedHref, base: string[]): {path: string[]; q
   let pathname: string;
   const substitutions: Params = {};
   if (typeof href === 'string') {
-    const [withoutHash] = href.split('#');
-    const [path, search] = withoutHash.split('?');
+    const [withoutHash] = splitAtFirst(href, '#');
+    const [path, search] = splitAtFirst(withoutHash, '?');
     pathname = path;
     for (const pair of (search ?? '').split('&').filter(Boolean)) {
-      const [name, value = ''] = pair.split('=');
-      addQuery(query, decode(name), decode(value.replace(/\+/g, ' ')));
+      const [name, value] = splitAtFirst(pair, '=');
+      addQuery(query, decodeQuery(name), decodeQuery(value ?? ''));
     }
   } else {
     pathname = href.pathname;
