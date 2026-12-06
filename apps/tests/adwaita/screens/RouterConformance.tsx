@@ -11,7 +11,7 @@ import {
   usePathname,
   useRouter,
 } from '@react-native-gtk/router';
-import {currentStore} from '@react-native-gtk/router/src/store';
+import {currentStore} from '@react-native-gtk/router/src/windows';
 import {type ComponentType, useEffect, useState} from 'react';
 import {DeviceEventEmitter, Linking, StyleSheet, Text, View} from 'react-native';
 

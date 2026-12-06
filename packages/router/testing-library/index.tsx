@@ -12,7 +12,7 @@ import {catchAllParam, dynamicParam} from '../src/routes';
 import type {Href} from '../src/typedRoutes';
 import {type Params, type Router, router, RouterRoot, type RouteContext} from '../src';
 import type {WindowOptions} from '../src/router';
-import {currentStore} from '../src/store';
+import {currentStore} from '../src/windows';
 import {routeFiles} from './files';
 
 export * from '@testing-library/react-native';

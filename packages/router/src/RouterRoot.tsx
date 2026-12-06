@@ -13,15 +13,9 @@ import {NotFoundPage} from './NotFoundPage';
 import {routerOf} from './router';
 import {routeTree, type RouteContext} from './routes';
 import {Slot} from './Slot';
-import {
-  activateStore,
-  addStore,
-  currentStore,
-  removeStore,
-  RouterStore,
-  RouterStoreContext,
-} from './store';
+import {RouterStore, RouterStoreContext} from './store';
 import type {Href} from './typedRoutes';
+import {activateStore, addStore, currentStore, removeStore, takesLaunchUrl} from './windows';
 
 // The state that shows the routes, with the anchor of a layout below its screen.
 function initialState(
@@ -42,8 +36,8 @@ function initialState(
 type Props = {
   // The app's routes: `require.context('./app', true, /\.[jt]sx?$/)`.
   context: RouteContext;
-  // The page to start at. The first window starts at the URL the app launched
-  // with, if it has one of `schemes`.
+  // The page to start at. The first window to show the routes starts at the
+  // URL the app launched with instead, if it has one of `schemes`.
   initialHref?: string;
   // The key the app registered this component under with AppRegistry, which
   // windows the router opens show, with the page as `initialHref`.
@@ -55,17 +49,13 @@ type Props = {
 
 const NO_SCHEMES: readonly string[] = [];
 
-// The root tag of the window that starts at the URL the app launched with:
-// the first.
-let initialLinkWindow: number | null = null;
-
 // The page of the URL the app launched with, if it has one of `schemes`, for
-// the first window: null for none, and undefined until Linking answers, as
-// React Navigation's linking waits for it.
+// the first window to show the routes: null for none, and undefined until
+// Linking answers, as React Navigation's linking waits for it.
 function useInitialLink(schemes: readonly string[]): string | null | undefined {
   const rootTag = useContext(RootTagContext) as unknown as number;
-  initialLinkWindow ??= rootTag;
-  const takesLink = initialLinkWindow === rootTag && schemes.length > 0;
+  const [startsAtLaunchUrl] = useState(() => takesLaunchUrl(rootTag));
+  const takesLink = startsAtLaunchUrl && schemes.length > 0;
   const [link, setLink] = useState<string | null | undefined>(takesLink ? undefined : null);
   useEffect(() => {
     if (!takesLink) {

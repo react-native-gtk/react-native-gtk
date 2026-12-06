@@ -15,7 +15,8 @@ import {
   type Params,
   sameNameParams,
 } from './href';
-import {currentStore, type RouterStore, withCurrentStore} from './store';
+import type {RouterStore} from './store';
+import {currentStore, withCurrentStore} from './windows';
 import type {Href, UntypedHref} from './typedRoutes';
 
 // React Navigation's params that show the rest of the routes, from a route. A
