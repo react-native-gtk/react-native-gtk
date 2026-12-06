@@ -1,0 +1,9 @@
+{
+  // The compiler options the extractor reads the packages with: an app's,
+  // React Native's with the platform's types for `react-native`.
+  "extends": ["@react-native/typescript-config", "@react-native-gtk/gtk/typescript-config"],
+  "compilerOptions": {
+    "types": []
+  },
+  "files": []
+}

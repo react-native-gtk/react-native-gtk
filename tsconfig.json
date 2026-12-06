@@ -26,6 +26,8 @@
     "apps/tests/*.mts",
     "apps/tests/harness/*.mts",
     "apps/tests/scenarios/*.mts",
-    "apps/website/scripts/*.ts"
+    "apps/website/scripts/*.ts",
+    "apps/website/scripts/reference/*.mts",
+    "apps/website/scripts/reference/test/*.mts"
   ]
 }

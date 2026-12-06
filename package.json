@@ -13,6 +13,7 @@
     "test:new-app": "node packages/gtk/scripts/test-new-app.mts",
     "test:router": "node --import ./packages/router/test/resolve-ts.mts --test packages/router/test/matching.test.mts",
     "test:driver": "cd packages/driver && cargo test --locked --target-dir ../../build/host/cargo && node --test cli/test/drive-gtk.test.mts",
+    "test:reference": "node --test apps/website/scripts/reference/test/*.test.mts",
     "test:icons": "node --test packages/icons/test/babel.test.mts",
     "test:styles": "node --test packages/gtk/test/theme.test.mts packages/adwaita/test/style.test.mts",
     "test:jest": "pnpm --filter @react-native-gtk/jest-preset test",

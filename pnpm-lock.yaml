@@ -565,6 +565,10 @@ importers:
       sharp:
         specifier: ^0.34.0
         version: 0.34.5
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
 
   packages/adwaita:
     dependencies:

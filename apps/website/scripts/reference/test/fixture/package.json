@@ -1,0 +1,6 @@
+{
+  "name": "fixture",
+  "description": "A package the extractor's tests read.",
+  "private": true,
+  "main": "src/index.ts"
+}
