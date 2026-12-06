@@ -1,7 +1,7 @@
 #include "CorePackage.h"
 
 #include "app/DesktopSettings.h"
-#include "app/WindowState.h"
+#include "app/Windows.h"
 #include "blob/BlobModule.h"
 #include "blob/BlobStore.h"
 #include "blob/FileReaderModule.h"
@@ -74,9 +74,9 @@ T fromContext(const ReactContext& context, const char* key) {
   return context.contextContainer()->at<T>(key);
 }
 
-std::shared_ptr<const WindowState> windowState(const ReactContext& context) {
-  return fromContext<std::shared_ptr<const WindowState>>(
-      context, WindowState::kContextContainerKey);
+std::shared_ptr<const Windows> windows(const ReactContext& context) {
+  return fromContext<std::shared_ptr<const Windows>>(
+      context, Windows::kContextContainerKey);
 }
 
 std::shared_ptr<const DesktopSettings> desktopSettings(
@@ -90,15 +90,15 @@ std::shared_ptr<BlobStore> blobStore(const ReactContext& context) {
       context, BlobStore::kContextContainerKey);
 }
 
-// A module that reports the window's state, which hears of its changes.
+// A module that reports the windows' states, which hears of their changes.
 template <typename Module, typename... Args>
-std::shared_ptr<TurboModule> createWindowStateModule(
+std::shared_ptr<TurboModule> createWindowsModule(
     const ReactContext& context,
     Args&&... args) {
-  auto state = windowState(context);
+  auto appWindows = windows(context);
   auto module = std::make_shared<Module>(
-      context.jsInvoker(), state, std::forward<Args>(args)...);
-  state->addObserver(module);
+      context.jsInvoker(), appWindows, std::forward<Args>(args)...);
+  appWindows->addObserver(module);
   return module;
 }
 
@@ -131,18 +131,19 @@ const std::unordered_map<std::string_view, CreateModule>& coreModules() {
        }},
       {DeviceInfoModule::kModuleName,
        [](const ReactContext& context) {
-         // The main window's size and scale, with the desktop's font scale.
+         // The active window's size and scale, with the desktop's font
+         // scale.
          auto settings = desktopSettings(context);
-         auto state = windowState(context);
+         auto appWindows = windows(context);
          auto module = std::make_shared<DeviceInfoModule>(
-             context.jsInvoker(), state, settings);
-         state->addObserver(module);
+             context.jsInvoker(), appWindows, settings);
+         appWindows->addObserver(module);
          settings->addObserver(module);
          return std::shared_ptr<TurboModule>(module);
        }},
       {AppStateModule::kModuleName,
        [](const ReactContext& context) {
-         return createWindowStateModule<AppStateModule>(context);
+         return createWindowsModule<AppStateModule>(context);
        }},
       {AppearanceModule::kModuleName,
        [](const ReactContext& context) {
@@ -153,9 +154,10 @@ const std::unordered_map<std::string_view, CreateModule>& coreModules() {
        }},
       {GtkWindowModule::kModuleName,
        [](const ReactContext& context) {
-         return createWindowStateModule<GtkWindowModule>(
+         return createWindowsModule<GtkWindowModule>(
              context,
-             fromContext<GtkWindow*>(context, GtkWindowModule::kWindowKey),
+             fromContext<GtkWindowModule::OpenWindow>(
+                 context, GtkWindowModule::kOpenWindowKey),
              fromContext<std::function<void()>>(
                  context, GtkWindowModule::kQuitKey));
        }},
@@ -236,9 +238,7 @@ const std::unordered_map<std::string_view, CreateModule>& coreModules() {
        }},
       {AnimatedModule::kModuleName,
        [](const ReactContext& context) {
-         return createAnimatedModule(
-             context.jsInvoker(),
-             fromContext<GtkWidget*>(context, kAnimationWidgetKey));
+         return createAnimatedModule(context.jsInvoker(), windows(context));
        }},
       {NativeIntersectionObserver::kModuleName,
        [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
@@ -295,8 +295,8 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
   const auto& contextContainer = registry.contextContainer();
   auto textLayoutManager =
       std::make_shared<const TextLayoutManager>(contextContainer);
-  auto windowState = contextContainer->at<std::shared_ptr<const WindowState>>(
-      WindowState::kContextContainerKey);
+  auto windows = contextContainer->at<std::shared_ptr<const Windows>>(
+      Windows::kContextContainerKey);
   auto desktopSettings =
       contextContainer->at<std::shared_ptr<const DesktopSettings>>(
           DesktopSettings::kContextContainerKey);
@@ -320,14 +320,13 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
   registry.add<MenuButtonComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<MenuButtonComponentView>(view);
   });
-  registry.add<ModalHostViewComponentDescriptor>(
-      [windowState](RngtkView* view) {
-        auto componentView =
-            std::make_shared<ModalHostViewComponentView>(view, windowState);
-        // It lays its content out at the window's size.
-        windowState->addObserver(componentView);
-        return componentView;
-      });
+  registry.add<ModalHostViewComponentDescriptor>([windows](RngtkView* view) {
+    auto componentView =
+        std::make_shared<ModalHostViewComponentView>(view, windows);
+    // It lays its content out at its window's size.
+    windows->addObserver(componentView);
+    return componentView;
+  });
   registry.add<ParagraphComponentDescriptor>(
       [desktopSettings](RngtkView* view) {
         auto componentView =
@@ -370,9 +369,9 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
   });
   registry.add<TextComponentDescriptor>();
   registry.add<TextInputComponentDescriptor>(
-      [textLayoutManager, windowState, desktopSettings](RngtkView* view) {
+      [textLayoutManager, desktopSettings](RngtkView* view) {
         auto componentView = std::make_shared<TextInputComponentView>(
-            view, textLayoutManager, windowState, desktopSettings);
+            view, textLayoutManager, desktopSettings);
         // It styles its text with the desktop's fonts.
         desktopSettings->addObserver(componentView);
         return componentView;

@@ -1,10 +1,24 @@
 #include "modules/AppStateModule.h"
 
+#include <glib.h>
+
+#include <algorithm>
+#include <utility>
+
 namespace rngtk {
 
 using namespace facebook::react;
 
 namespace {
+
+// The most a window has.
+WindowState::Activity activityOf(const Windows& windows) {
+  auto activity = WindowState::Activity::Background;
+  for (const auto& window : windows.all()) {
+    activity = std::min(activity, window.state.activity);
+  }
+  return activity;
+}
 
 std::string appState(WindowState::Activity activity) {
   switch (activity) {
@@ -21,7 +35,7 @@ std::string appState(WindowState::Activity activity) {
 } // namespace
 
 AppStateConstants AppStateModule::getConstants(facebook::jsi::Runtime& /*rt*/) {
-  const auto activity = windowState_->activity();
+  const auto activity = activityOf(*windows_);
   {
     std::scoped_lock lock(mutex_);
     lastActivity_ = activity;
@@ -33,7 +47,7 @@ void AppStateModule::getCurrentAppState(
     facebook::jsi::Runtime& /*rt*/,
     const AsyncCallback<AppState>& success,
     facebook::jsi::Function /*error*/) {
-  success.call(AppState{.app_state = appState(windowState_->activity())});
+  success.call(AppState{.app_state = appState(activityOf(*windows_))});
 }
 
 // JavaScript's listeners are its own; events go to all of them.
@@ -45,8 +59,34 @@ void AppStateModule::removeListeners(
     facebook::jsi::Runtime& /*rt*/,
     double /*count*/) {}
 
-void AppStateModule::windowStateChanged(const WindowState& state) {
-  const auto activity = state.activity();
+void AppStateModule::windowsChanged(const Windows& windows) {
+  // The app going to the background is reported at once, as the host waits
+  // for JavaScript to have handled it before the app ends.
+  if (activityOf(windows) == WindowState::Activity::Background) {
+    reportChange();
+    return;
+  }
+  if (std::exchange(changeQueued_, true)) {
+    return;
+  }
+  g_idle_add_full(
+      G_PRIORITY_DEFAULT_IDLE,
+      [](gpointer data) {
+        if (auto self =
+                static_cast<std::weak_ptr<AppStateModule>*>(data)->lock()) {
+          self->changeQueued_ = false;
+          self->reportChange();
+        }
+        return G_SOURCE_REMOVE;
+      },
+      new std::weak_ptr<AppStateModule>(weak_from_this()),
+      [](gpointer data) {
+        delete static_cast<std::weak_ptr<AppStateModule>*>(data);
+      });
+}
+
+void AppStateModule::reportChange() {
+  const auto activity = activityOf(*windows_);
   {
     std::scoped_lock lock(mutex_);
     if (activity == lastActivity_) {

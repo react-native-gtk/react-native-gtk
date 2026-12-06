@@ -1,6 +1,5 @@
 #pragma once
 
-#include "app/AppWindow.h"
 #include "devsupport/WeakWidget.h"
 
 #include <gtk/gtk.h>
@@ -9,6 +8,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace rngtk {
 
@@ -19,11 +19,12 @@ namespace rngtk {
 // widgets on the main thread.
 class DevUI : public std::enable_shared_from_this<DevUI> {
  public:
-  // Adds its widgets over `window`'s surface. `devServer`, such as
-  // localhost:8081, is where bundles load from. Call on the main thread.
-  static std::shared_ptr<DevUI> create(
-      AppWindow& window,
-      std::string devServer);
+  // `devServer`, such as localhost:8081, is where bundles load from. Call
+  // on the main thread.
+  static std::shared_ptr<DevUI> create(std::string devServer);
+
+  // Its widgets, to show over the app's surface. Main thread only.
+  std::vector<WeakWidget::Ref> widgets() const;
 
   void showDownloadBundleProgress();
   void hideDownloadBundleProgress();
@@ -57,8 +58,8 @@ class DevUI : public std::enable_shared_from_this<DevUI> {
   void hideBanner();
 
   std::string devServer_;
-  // The window's, which go with it as it closes: JavaScript may still show
-  // a banner then.
+  // The window's they show over, which go with it as the app ends:
+  // JavaScript may still show a banner then.
   WeakWidget banner_;
   WeakWidget bannerLabel_;
   WeakWidget debuggerBar_;

@@ -167,13 +167,17 @@ checkpoint takes the scenario's, and a case that checks nothing ends with `'scre
 the scenario used already must match what it saved then, as a round trip ends where it started.
 `'cursor <name>'` checks, once the app has settled, that it shows that cursor under the pointer,
 as CSS names it (`pointer`, `text`, `default`), which screenshots leave out.
+`'window <id>'` sends the input and takes the screenshots that follow in the window the driver
+names so (`w2`), in its coordinates, and `'window main'` in the main window again; a new window
+goes where it covers no other, as Mutter places it, or else in the middle of the screen.
+`activate('new-window')` activates the app's action, as GNOME Shell's "New Window" does.
 `text('Hello GTK')` types, with Shift for capitals.
 
 The harness drives the driver through its protocol, with the driver's client
 (`@react-native-gtk/driver`, typed by `packages/driver/protocol.ts`): the actions in a row go as one request, and reach the app
 over Wayland, as a person's. The driver takes the screenshots, as a desktop takes a window's: it
 composites the buffers the app gave its compositor, the window's and those of what shows over
-it, such as a dialog, a menu or a tooltip, onto a transparent image of the window, its title bar
+it, its dialogs, menus and tooltips, but not the app's other windows, onto a transparent image of the window, its title bar
 included and its shadow left out, without the pointer's cursor. It reads the accessibility
 trees over AT-SPI, as a screen reader does. Settling is exact: the host says, on a Wayland
 protocol of its own (`rngtk_driven_v1`, below), when it has handled the input and what it
@@ -206,13 +210,16 @@ The app runs in a window on a 1920 by 1080 screen, so `resize` resizes it, its t
 included, down to its minimum size. `click`, `double-click`, `hover`, `right-click`, `drag`,
 `scroll`, `tap` and `long-press` take a point, or two for a drag, in the window's pixels, as its
 screenshots show it, from its top left corner, above any title bar, wherever it is on the
-screen; a dialog shows over the window, in the same coordinates. `scroll` then takes `up`,
+screen; a dialog shows over the window, in the same coordinates. The window is the app's main
+one, or the one `--window <id>` names, as `windows` lists them, which `screenshot` then shows,
+with its dialogs. `scroll` then takes `up`,
 `down`, `left` or `right`; `key` takes keysyms' names, with modifiers (`Control+a`); `tree --json`
 prints the tree as data, each object with a ref; `windows` lists the app's windows;
 `desktop` shows what the app shows on the desktop, its notifications and the file dialog it
 opened; `press-notification <id> [button]` presses a notification, or its button with that label,
 as a person does on the desktop; `open <uri…>` opens files and URLs with the running app, as
-another app does; `choose-files <path…>` chooses files in the file dialog, absolute
+another app does; `activate <action>` activates one of the app's actions, as GNOME Shell's
+"New Window" activates `new-window`; `choose-files <path…>` chooses files in the file dialog, absolute
 or in the app's home (`~/notes.txt`), or `cancel-file-chooser` cancels it;
 `start --color-scheme=dark` runs the desktop dark. `pnpm drive help` lists them. Each command
 prints the errors the app logged since the last.

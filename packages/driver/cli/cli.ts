@@ -18,7 +18,7 @@ import readline from 'node:readline';
 
 import {Argument, Command, CommanderError, InvalidArgumentError, Option} from 'commander';
 
-import type {Action, Settlement} from '../protocol.ts';
+import type {Action, Settlement, WindowId} from '../protocol.ts';
 import {desktopText} from './desktop.ts';
 import {driverExecutable} from './executable.ts';
 import {Driver, DriverError} from './client.ts';
@@ -238,6 +238,17 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
       '--session <name>',
       "which session, to drive several apps of one project at once, the project's by default",
     )
+    .option(
+      '--window <id>',
+      "which window the input and screenshots go to, as windows prints it, w2: the app's main " +
+        'window by default',
+      (id: string) => {
+        if (!/^w[0-9]+$/.test(id)) {
+          throw new InvalidArgumentError('Not a window, as windows prints it: w2.');
+        }
+        return id as WindowId;
+      },
+    )
     .helpCommand(true)
     .showHelpAfterError()
     .exitOverride()
@@ -248,10 +259,11 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
     program.opts<{session?: string}>().session ?? projectSession(context.root ?? process.cwd());
   const use = <T>(run: (connection: Driver) => Promise<T>) =>
     withSession(session(), named(), name, run);
+  const window = () => program.opts<{window?: WindowId}>().window;
   // Sends the actions, then waits for the app to settle.
   const act = (...actions: Action[]) =>
     use(async connection => {
-      await connection.request('act', {actions});
+      await connection.request('act', {actions, window: window()});
       reportErrors(await connection.request('settle', {}));
     });
   const point = (command: Command) =>
@@ -289,7 +301,10 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
     .argument('[file]', 'where to save it')
     .action((file?: string) =>
       use(async connection => {
-        const {png, settle} = await connection.request('screenshot', {area: 'window'});
+        const {png, settle} = await connection.request('screenshot', {
+          area: 'window',
+          window: window(),
+        });
         reportErrors(settle);
         let saved;
         if (file == null) {
@@ -363,6 +378,14 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
     )
     .argument('<uris...>', "URIs, or absolute paths or paths in the app's home, as ~/notes.txt")
     .action((uris: string[]) => act({type: 'open', uris}));
+  program
+    .command('activate')
+    .description(
+      'Activates one of the running app\'s actions, as GNOME Shell\'s "New Window" ' +
+        'activates new-window; the app needs an application ID',
+    )
+    .argument('<action>', 'its name, without app.')
+    .action((action: string) => act({type: 'activate', action}));
   program
     .command('choose-files')
     .description(

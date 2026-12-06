@@ -19,13 +19,12 @@ class HostTarget;
 
 namespace rngtk {
 
-class AppWindow;
 class DesktopSettings;
 class GtkMountingManager;
 class ImageLoader;
 class ReactHost;
 class ReactSurface;
-class WindowState;
+class Windows;
 
 // What the React host does differently while developing, as Android's
 // DevSupportManager: loading the app from Metro, with reload, Fast Refresh
@@ -39,13 +38,12 @@ class DevSupportManager {
   struct Params {
     // What the command line asks for: Metro, the app's name and entry file.
     Options options;
-    // The window's title, which names the app in React Native DevTools.
+    // The windows' title, which names the app in React Native DevTools.
     std::string title;
-    // The window, which shows LogBox and the dev UI over the app, and
-    // outlives the manager.
-    AppWindow& window;
+    // The app's windows: the active one shows LogBox and the dev UI over the
+    // app.
+    std::shared_ptr<const Windows> windows;
     std::shared_ptr<GtkMountingManager> mountingManager;
-    std::shared_ptr<const WindowState> windowState;
     std::shared_ptr<const DesktopSettings> desktopSettings;
     // Whose loads the driver's settling waits for.
     std::shared_ptr<ImageLoader> imageLoader;

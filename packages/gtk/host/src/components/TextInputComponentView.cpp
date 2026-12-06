@@ -110,17 +110,26 @@ GtkInputHints inputHints(const TextInputTraits& traits) {
   return static_cast<GtkInputHints>(hints);
 }
 
+// The scale of the window `widget` is in, as React Native lays its text out
+// with: its surface's, which may be fractional.
+float windowScale(GtkWidget* widget) {
+  GtkNative* native = gtk_widget_get_native(widget);
+  GdkSurface* surface =
+      native != nullptr ? gtk_native_get_surface(native) : nullptr;
+  return static_cast<float>(
+      surface != nullptr ? gdk_surface_get_scale(surface)
+                         : gtk_widget_get_scale_factor(widget));
+}
+
 } // namespace
 
 TextInputComponentView::TextInputComponentView(
     RngtkView* view,
     std::shared_ptr<const TextLayoutManager> textLayoutManager,
-    std::shared_ptr<const WindowState> windowState,
     std::shared_ptr<const DesktopSettings> desktopSettings,
     std::optional<EntryType> entryType)
     : ComponentView(view),
       textLayoutManager_(std::move(textLayoutManager)),
-      windowState_(std::move(windowState)),
       desktopSettings_(std::move(desktopSettings)),
       entryType_(std::move(entryType)),
       fontsRevision_(desktopSettings_->textFonts()->revision) {
@@ -685,7 +694,7 @@ Size TextInputComponentView::contentSize() const {
               AttributedStringBox{shown},
               props->paragraphAttributes,
               TextLayoutContext{
-                  .pointScaleFactor = windowState_->metrics().scale},
+                  .pointScaleFactor = windowScale(GTK_WIDGET(view_))},
               LayoutConstraints{
                   .minimumSize = {},
                   .maximumSize =
@@ -730,17 +739,14 @@ ComponentRegistry::CreateView createEntryView(
   const auto& contextContainer = registry.contextContainer();
   auto textLayoutManager =
       std::make_shared<const TextLayoutManager>(contextContainer);
-  auto windowState = contextContainer->at<std::shared_ptr<const WindowState>>(
-      WindowState::kContextContainerKey);
   auto desktopSettings =
       contextContainer->at<std::shared_ptr<const DesktopSettings>>(
           DesktopSettings::kContextContainerKey);
   return [textLayoutManager = std::move(textLayoutManager),
-          windowState = std::move(windowState),
           desktopSettings = std::move(desktopSettings),
           type](RngtkView* view) {
     auto componentView = std::make_shared<TextInputComponentView>(
-        view, textLayoutManager, windowState, desktopSettings, type);
+        view, textLayoutManager, desktopSettings, type);
     desktopSettings->addObserver(componentView);
     return componentView;
   };

@@ -18,4 +18,11 @@ export type {MenuItem, MenuSection} from './menu/Menu';
 export {MenuButton, type MenuButtonProps} from './menu-button';
 export {Shortcuts, type ShortcutsProps} from './shortcuts';
 export {Svg, type SvgProps} from './svg';
-export {AppWindow, useWindowState, type WindowState} from './window';
+export {
+  AppWindow,
+  type AppWindowHandle,
+  type AppWindowOptions,
+  useAppWindow,
+  useWindowState,
+  type WindowState,
+} from './window';

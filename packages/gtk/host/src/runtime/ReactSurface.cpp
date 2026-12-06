@@ -9,7 +9,7 @@ using namespace facebook::react;
 
 namespace {
 
-// The surface fills the window exactly. GTK sizes are in logical pixels,
+// The surface fills its window exactly. GTK sizes are in logical pixels,
 // which are React Native's density-independent pixels.
 LayoutConstraints layoutConstraints(const WindowState::Metrics& metrics) {
   return LayoutConstraints{
@@ -33,19 +33,21 @@ LayoutContext layoutContext(
 std::shared_ptr<ReactSurface> ReactSurface::create(
     SurfaceId surfaceId,
     std::string moduleName,
+    folly::dynamic initialProps,
     const std::shared_ptr<GtkMountingManager>& mountingManager,
-    std::shared_ptr<const WindowState> windowState,
+    std::shared_ptr<const Windows> windows,
     std::shared_ptr<const DesktopSettings> desktopSettings,
     std::function<void(int width, int height)> onResize) {
   // The constructor is private, so make_shared cannot call it.
   auto surface = std::shared_ptr<ReactSurface>(new ReactSurface(
       surfaceId,
       std::move(moduleName),
+      std::move(initialProps),
       mountingManager,
-      std::move(windowState),
+      std::move(windows),
       std::move(desktopSettings),
       std::move(onResize)));
-  surface->windowState_->addObserver(surface);
+  surface->windows_->addObserver(surface);
   surface->desktopSettings_->addObserver(surface);
   return surface;
 }
@@ -53,13 +55,16 @@ std::shared_ptr<ReactSurface> ReactSurface::create(
 ReactSurface::ReactSurface(
     SurfaceId surfaceId,
     std::string moduleName,
+    folly::dynamic initialProps,
     const std::shared_ptr<GtkMountingManager>& mountingManager,
-    std::shared_ptr<const WindowState> windowState,
+    std::shared_ptr<const Windows> windows,
     std::shared_ptr<const DesktopSettings> desktopSettings,
     std::function<void(int width, int height)> onResize)
     : surfaceId_(surfaceId),
       moduleName_(std::move(moduleName)),
-      windowState_(std::move(windowState)),
+      initialProps_(std::move(initialProps)),
+      windows_(std::move(windows)),
+      windowId_(surfaceId),
       desktopSettings_(std::move(desktopSettings)),
       fontsRevision_(desktopSettings_->textFonts()->revision),
       view_(
@@ -90,18 +95,24 @@ void ReactSurface::attach(std::weak_ptr<ReactHost> reactHost) {
   reactHost_ = std::move(reactHost);
 }
 
+void ReactSurface::setWindow(SurfaceId windowId) {
+  windowId_ = windowId;
+  updateConstraints();
+}
+
 void ReactSurface::start() {
   auto reactHost = reactHost_.lock();
-  if (!reactHost || reactHost->isSurfaceRunning(surfaceId_)) {
+  const auto window = windows_->state(windowId_);
+  if (!reactHost || !window || reactHost->isSurfaceRunning(surfaceId_)) {
     return;
   }
-  const auto metrics = windowState_->metrics();
   fontsRevision_ = desktopSettings_->textFonts()->revision;
   reactHost->startSurface(
       surfaceId_,
       moduleName_,
-      layoutConstraints(metrics),
-      layoutContext(metrics, *desktopSettings_));
+      initialProps_,
+      layoutConstraints(window->metrics),
+      layoutContext(window->metrics, *desktopSettings_));
 }
 
 void ReactSurface::stop() {
@@ -116,7 +127,7 @@ bool ReactSurface::isRunning() const {
   return reactHost && reactHost->isSurfaceRunning(surfaceId_);
 }
 
-void ReactSurface::windowStateChanged(const WindowState& /*state*/) {
+void ReactSurface::windowsChanged(const Windows& /*windows*/) {
   updateConstraints();
 }
 
@@ -137,15 +148,15 @@ void ReactSurface::desktopSettingsChanged(const DesktopSettings& settings) {
 
 void ReactSurface::updateConstraints() {
   auto reactHost = reactHost_.lock();
-  if (!reactHost || !reactHost->isSurfaceRunning(surfaceId_)) {
+  const auto window = windows_->state(windowId_);
+  if (!reactHost || !window || !reactHost->isSurfaceRunning(surfaceId_)) {
     return;
   }
   // React Native ignores constraints that have not changed.
-  const auto metrics = windowState_->metrics();
   reactHost->setSurfaceConstraints(
       surfaceId_,
-      layoutConstraints(metrics),
-      layoutContext(metrics, *desktopSettings_));
+      layoutConstraints(window->metrics),
+      layoutContext(window->metrics, *desktopSettings_));
 }
 
 } // namespace rngtk

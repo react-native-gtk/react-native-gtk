@@ -39,6 +39,7 @@ pub enum Step {
 pub enum DesktopAction {
     Notification { id: String, button: Option<String> },
     Open { uris: Vec<String> },
+    Activate { action: String },
     ChooseFiles { paths: Vec<String> },
     CancelFileChooser,
     ChangeSettings { settings: Settings },
@@ -183,6 +184,7 @@ pub fn step(action: Action, finger: u32) -> Result<Step, String> {
             return Err("`open` opens one file or URL at least".to_owned());
         }
         Action::Open { uris } => Step::Desktop(DesktopAction::Open { uris }),
+        Action::Activate { action } => Step::Desktop(DesktopAction::Activate { action }),
         Action::ChooseFiles { paths } => Step::Desktop(DesktopAction::ChooseFiles { paths }),
         Action::CancelFileChooser => Step::Desktop(DesktopAction::CancelFileChooser),
         Action::ChangeSettings { settings } => {

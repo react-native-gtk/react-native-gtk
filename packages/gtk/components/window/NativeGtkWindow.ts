@@ -6,19 +6,36 @@ export type WindowState = {
   fullscreen: boolean;
   // Whether it has the keyboard focus, as GtkWindow's is-active says.
   active: boolean;
+  // Its size, in logical pixels, and its scale, as Dimensions reports the
+  // active window's.
+  width: number;
+  height: number;
+  scale: number;
 };
 
-// The host's GtkWindowModule: the app's window, which sends
-// gtkWindowStateDidChange, with its WindowState, as that changes.
+export type OpenOptions = {
+  initialProps?: Object;
+  title?: string;
+  width?: number;
+  height?: number;
+};
+
+// The host's GtkWindowModule: the app's windows, by their root tags, which
+// sends gtkWindowStateDidChange, with a window's root tag and WindowState, as
+// that changes, or null once the window closes.
 export interface Spec extends TurboModule {
-  getState(): WindowState;
-  setTitle(title: string): void;
-  close(): void;
+  // Opens a window showing `component`, which the app registered with
+  // AppRegistry: its root tag.
+  open(component: string, options: OpenOptions): Promise<number>;
+  // Null for a root tag no window has.
+  getState(rootTag: number): WindowState | null;
+  setTitle(rootTag: number, title: string): void;
+  close(rootTag: number): void;
   quit(): void;
-  setFullscreen(fullscreen: boolean): void;
-  maximize(): void;
-  unmaximize(): void;
-  minimize(): void;
+  setFullscreen(rootTag: number, fullscreen: boolean): void;
+  maximize(rootTag: number): void;
+  unmaximize(rootTag: number): void;
+  minimize(rootTag: number): void;
 }
 
 export default TurboModuleRegistry.getEnforcing<Spec>('GtkWindow');

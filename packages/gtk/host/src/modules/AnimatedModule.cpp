@@ -1,5 +1,6 @@
 #include "modules/AnimatedModule.h"
 
+#include "app/AppWindow.h"
 #include "runtime/MainThread.h"
 
 #include <react/renderer/animated/AnimatedModule.h>
@@ -15,12 +16,15 @@ using namespace facebook::react;
 
 namespace {
 
-// Calls a function on each frame of a widget's frame clock, from start to
-// stop, as Android's Choreographer calls animations back. Start and stop on
-// any thread; the function runs on the main thread.
-class FrameCallback : public std::enable_shared_from_this<FrameCallback> {
+// Calls a function on each frame of the active window's frame clock, from
+// start to stop, as Android's Choreographer calls animations back: another
+// window's once that one hides, as a hidden window's clock stops. Start and
+// stop on any thread; the function runs on the main thread.
+class FrameCallback : public std::enable_shared_from_this<FrameCallback>,
+                      public Windows::Observer {
  public:
-  explicit FrameCallback(GtkWidget* widget) : widget_(widget) {}
+  explicit FrameCallback(std::shared_ptr<const Windows> windows)
+      : windows_(std::move(windows)) {}
 
   void start(std::function<void()>&& onFrame) {
     {
@@ -38,35 +42,54 @@ class FrameCallback : public std::enable_shared_from_this<FrameCallback> {
     updateTickCallback();
   }
 
+  // The active window may have changed, as one hides before it closes.
+  void windowsChanged(const Windows& /*windows*/) override {
+    if (!isInFrame_) {
+      update();
+    }
+  }
+
  private:
-  // Adds the widget's tick callback while there is a function to call, and
-  // removes it otherwise.
   void updateTickCallback() {
     runOnMainThread([weakThis = weak_from_this()] {
       auto strongThis = weakThis.lock();
       // During a frame, the tick callback decides once the function returns.
-      if (!strongThis || strongThis->isInFrame_) {
-        return;
-      }
-      bool hasFunction = false;
-      {
-        std::scoped_lock lock(strongThis->mutex_);
-        hasFunction = strongThis->onFrame_ != nullptr;
-      }
-      if (hasFunction && strongThis->tickId_ == 0) {
-        strongThis->tickId_ = gtk_widget_add_tick_callback(
-            strongThis->widget_,
-            onTick,
-            new std::weak_ptr<FrameCallback>(weakThis),
-            [](gpointer data) {
-              delete static_cast<std::weak_ptr<FrameCallback>*>(data);
-            });
-      } else if (!hasFunction && strongThis->tickId_ != 0) {
-        gtk_widget_remove_tick_callback(
-            strongThis->widget_, strongThis->tickId_);
-        strongThis->tickId_ = 0;
+      if (strongThis && !strongThis->isInFrame_) {
+        strongThis->update();
       }
     });
+  }
+
+  // Ticks on the active window while there is a function to call, and not
+  // otherwise. Main thread.
+  void update() {
+    bool hasFunction = false;
+    {
+      std::scoped_lock lock(mutex_);
+      hasFunction = onFrame_ != nullptr;
+    }
+    AppWindow* active = windows_->activeWindow();
+    GtkWidget* widget = hasFunction && active != nullptr
+        ? GTK_WIDGET(active->window())
+        : nullptr;
+    if (widget == widget_) {
+      return;
+    }
+    if (tickId_ != 0) {
+      gtk_widget_remove_tick_callback(widget_, tickId_);
+      tickId_ = 0;
+    }
+    widget_ = widget;
+    if (widget == nullptr) {
+      return;
+    }
+    tickId_ = gtk_widget_add_tick_callback(
+        widget,
+        onTick,
+        new std::weak_ptr<FrameCallback>(weak_from_this()),
+        [](gpointer data) {
+          delete static_cast<std::weak_ptr<FrameCallback>*>(data);
+        });
   }
 
   static gboolean
@@ -88,13 +111,16 @@ class FrameCallback : public std::enable_shared_from_this<FrameCallback> {
       return G_SOURCE_CONTINUE;
     }
     self->tickId_ = 0;
+    self->widget_ = nullptr;
     return G_SOURCE_REMOVE;
   }
 
-  GtkWidget* const widget_;
+  const std::shared_ptr<const Windows> windows_;
   std::recursive_mutex mutex_;
   std::function<void()> onFrame_;
-  // Main thread only.
+  // Main thread only: the window it ticks on, which it leaves as the window
+  // hides, before it goes.
+  GtkWidget* widget_{nullptr};
   guint tickId_{0};
   bool isInFrame_{false};
 };
@@ -103,8 +129,9 @@ class FrameCallback : public std::enable_shared_from_this<FrameCallback> {
 
 std::shared_ptr<TurboModule> createAnimatedModule(
     std::shared_ptr<CallInvoker> jsInvoker,
-    GtkWidget* widget) {
-  auto frameCallback = std::make_shared<FrameCallback>(widget);
+    std::shared_ptr<const Windows> windows) {
+  auto frameCallback = std::make_shared<FrameCallback>(windows);
+  windows->addObserver(frameCallback);
   auto nodesManagerProvider =
       std::make_shared<NativeAnimatedNodesManagerProvider>(
           [frameCallback](std::function<void()>&& onRender, bool /*isAsync*/) {

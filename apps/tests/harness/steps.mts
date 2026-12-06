@@ -8,7 +8,7 @@
 
 import fs from 'node:fs';
 
-import {desktopText, type Action, type Driver} from '@react-native-gtk/driver';
+import {desktopText, type Action, type Driver, type WindowId} from '@react-native-gtk/driver';
 import type {Step} from './scenario.mts';
 
 // How long the app may take to log what `until` waits for.
@@ -54,10 +54,12 @@ export async function runSteps(
   const errors: string[] = [];
   let actions: Action[] = [];
   let untilFrom = 0;
+  // The window the actions and screenshots go to, or the main window.
+  let window: WindowId | undefined;
   // Sends the actions in a row, once a step that isn't one comes.
   const act = async () => {
     if (actions.length > 0) {
-      await driver.request('act', {actions});
+      await driver.request('act', {actions, window});
       actions = [];
     }
   };
@@ -73,7 +75,9 @@ export async function runSteps(
     await act();
     const kind = step.split(' ', 1)[0];
     const argument = step.slice(kind.length + 1);
-    if (kind === 'until') {
+    if (kind === 'window') {
+      window = argument === 'main' ? undefined : (argument as WindowId);
+    } else if (kind === 'until') {
       ({end: untilFrom} = await driver.request('waitLog', {
         text: argument,
         from: untilFrom,
@@ -98,7 +102,7 @@ export async function runSteps(
         fs.writeFileSync(file, desktopText(shown));
         settle = read;
       } else if (kind === 'screenshot') {
-        const {png, settle: taken} = await driver.request('screenshot', {area: 'window'});
+        const {png, settle: taken} = await driver.request('screenshot', {area: 'window', window});
         fs.writeFileSync(file, Buffer.from(png, 'base64'));
         settle = taken;
       } else {

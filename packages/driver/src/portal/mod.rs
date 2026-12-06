@@ -106,6 +106,12 @@ enum Request {
         uris: Vec<String>,
         reply: Reply<()>,
     },
+    /// Activates the action `name` of the app process `pid` started.
+    ActivateAction {
+        pid: u32,
+        name: String,
+        reply: Reply<()>,
+    },
     /// Changes the desktop's settings, for what the app process `pid`
     /// started.
     ChangeSettings {
@@ -221,6 +227,14 @@ impl Portal {
     /// once the app has the call.
     pub fn open(&self, pid: u32, uris: Vec<String>) -> Answer<()> {
         self.ask(|reply| Request::Open { pid, uris, reply })
+    }
+
+    /// Activates the action `name` of the app process `pid` started, as
+    /// GNOME Shell's "New Window" does: calls `ActivateAction` on the
+    /// `org.freedesktop.Application` of the ID it owns on the bus, answered
+    /// once the app has the call.
+    pub fn activate_action(&self, pid: u32, name: String) -> Answer<()> {
+        self.ask(|reply| Request::ActivateAction { pid, name, reply })
     }
 
     /// Changes the settings `settings` gives, as a person does in GNOME's
@@ -346,13 +360,19 @@ async fn serve(
                 let opened = async {
                     match application_id(connection, pid).await? {
                         Some(app_id) => call_application(connection, &app_id, uris).await,
-                        None => Ok(Err("the app owns no application ID on the bus, as a \
-                                        GApplication with one does, so the desktop can't open \
-                                        files with it"
-                            .to_owned())),
+                        None => Ok(Err(no_application_id("open files with it"))),
                     }
                 };
                 respond(reply, opened.await, failure)?;
+            }
+            Request::ActivateAction { pid, name, reply } => {
+                let activated = async {
+                    match application_id(connection, pid).await? {
+                        Some(app_id) => activate_action(connection, &app_id, &name).await,
+                        None => Ok(Err(no_application_id("activate its actions"))),
+                    }
+                };
+                respond(reply, activated.await, failure)?;
             }
             Request::ChangeSettings {
                 pid,
@@ -615,6 +635,36 @@ async fn call_application(
     Ok(call
         .map(drop)
         .map_err(|error| format!("the app did not take its activation: {error}")))
+}
+
+/// Calls `ActivateAction` on the `org.freedesktop.Application` of the app
+/// with the ID `app_id`, for its action `name`, which takes no parameter.
+async fn activate_action(
+    connection: &Connection,
+    app_id: &str,
+    name: &str,
+) -> zbus::Result<Result<(), String>> {
+    let platform_data: HashMap<&str, Variant<'_>> = HashMap::new();
+    let call = connection
+        .call_method(
+            Some(app_id),
+            application_path(app_id).as_str(),
+            Some("org.freedesktop.Application"),
+            "ActivateAction",
+            &(name, Vec::<OwnedVariant>::new(), platform_data),
+        )
+        .await;
+    Ok(call
+        .map(drop)
+        .map_err(|error| format!("the app did not take its action {name}: {error}")))
+}
+
+/// Why the desktop can't do `what` for an app that owns no application ID.
+fn no_application_id(what: &str) -> String {
+    format!(
+        "the app owns no application ID on the bus, as a GApplication with one does, so the \
+         desktop can't {what}"
+    )
 }
 
 /// The application ID the app process `pid` started owns on the bus, as a
@@ -924,6 +974,21 @@ mod tests {
             refused
                 .unwrap_err()
                 .starts_with("the app owns no application ID")
+        );
+    }
+
+    #[test]
+    fn actions_activate_on_the_app_that_owns_an_id() {
+        let desktop = Desktop::new("activate-action");
+        let activated = zbus::block_on(
+            desktop
+                .portal
+                .activate_action(std::process::id(), "new-window".to_owned()),
+        );
+        assert_eq!(activated.unwrap(), Ok(()));
+        assert_eq!(
+            *desktop.activated.lock().unwrap(),
+            [("new-window".to_owned(), vec![])]
         );
     }
 

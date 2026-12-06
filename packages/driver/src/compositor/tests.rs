@@ -305,6 +305,31 @@ fn a_window_is_centered_by_its_geometry_without_its_shadow() {
 }
 
 #[test]
+fn another_window_goes_beside_the_others_where_it_overlaps_none() {
+    let mut harness = Harness::new(800, 600, WindowMode::Windowed);
+    let (first, _first_xdg_surface, first_toplevel) = harness.window();
+    harness.show(&first, 300, 200, 0xff00_0000);
+    assert_eq!(harness.location(&first), (250, 200));
+    // Right of the first.
+    let (second, _second_xdg_surface, _second_toplevel) = harness.window();
+    harness.show(&second, 200, 100, 0xff00_0000);
+    assert_eq!(harness.location(&second), (550, 200));
+    // Too wide for either side, so below the first.
+    let (third, _third_xdg_surface, _third_toplevel) = harness.window();
+    harness.show(&third, 300, 100, 0xff00_0000);
+    assert_eq!(harness.location(&third), (250, 400));
+    // A dialog of the first, centered on it.
+    let (dialog, _dialog_xdg_surface, dialog_toplevel) = harness.window();
+    dialog_toplevel.set_parent(Some(&first_toplevel));
+    harness.show(&dialog, 100, 50, 0xff00_0000);
+    assert_eq!(harness.location(&dialog), (350, 275));
+    // Fitting nowhere, centered.
+    let (last, _last_xdg_surface, _last_toplevel) = harness.window();
+    harness.show(&last, 800, 300, 0xff00_0000);
+    assert_eq!(harness.location(&last), (0, 150));
+}
+
+#[test]
 fn a_window_larger_than_the_output_goes_at_its_corner() {
     let mut harness = Harness::new(800, 600, WindowMode::Windowed);
     let (surface, _xdg_surface, _toplevel) = harness.window();
@@ -478,6 +503,33 @@ fn screenshots_composite_buffers_exactly() {
             red, red, red, red, //
             red, shaded, shaded, red, //
             red, shaded, shaded, red, //
+            red, red, red, red,
+        ]
+    );
+}
+
+#[test]
+fn a_windows_screenshot_shows_its_dialogs_but_not_other_windows() {
+    let mut harness = Harness::new(4, 4, WindowMode::Fullscreen);
+    let (main, _main_xdg_surface, main_toplevel) = harness.window();
+    harness.show(&main, 4, 4, 0xffff_0000);
+    // Another window, which fills the output over it, and the main window's
+    // dialog, 2 by 2 in its middle.
+    let (other, _other_xdg_surface, _other_toplevel) = harness.window();
+    harness.show(&other, 4, 4, 0xff00_ff00);
+    let (dialog, _dialog_xdg_surface, dialog_toplevel) = harness.window();
+    dialog_toplevel.set_parent(Some(&main_toplevel));
+    harness.show(&dialog, 2, 2, 0xff00_00ff);
+
+    let window = harness.compositor.main_window().unwrap();
+    let image = capture(&harness.compositor, Area::Window(window)).unwrap();
+    let (red, blue) = (0xffff_0000, 0xff00_00ff);
+    assert_eq!(
+        image.pixels,
+        [
+            red, red, red, red, //
+            red, blue, blue, red, //
+            red, blue, blue, red, //
             red, red, red, red,
         ]
     );

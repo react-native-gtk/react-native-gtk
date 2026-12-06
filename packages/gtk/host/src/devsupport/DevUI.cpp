@@ -24,7 +24,7 @@ DevUI::DevUI(
       bannerLabel_(bannerLabel),
       debuggerBar_(debuggerBar) {}
 
-std::shared_ptr<DevUI> DevUI::create(AppWindow& window, std::string devServer) {
+std::shared_ptr<DevUI> DevUI::create(std::string devServer) {
   // Across the top, as Android's and iOS's.
   GtkWidget* banner = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
   GtkWidget* bannerLabel = gtk_label_new(nullptr);
@@ -70,9 +70,14 @@ std::shared_ptr<DevUI> DevUI::create(AppWindow& window, std::string devServer) {
       },
       GConnectFlags{});
   gtk_box_append(GTK_BOX(debuggerBar), resume);
-  window.addOverlay(banner);
-  window.addOverlay(debuggerBar);
   return devUI;
+}
+
+std::vector<WeakWidget::Ref> DevUI::widgets() const {
+  std::vector<WeakWidget::Ref> widgets;
+  widgets.push_back(banner_.get());
+  widgets.push_back(debuggerBar_.get());
+  return widgets;
 }
 
 void DevUI::showDownloadBundleProgress() {

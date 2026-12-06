@@ -13,11 +13,7 @@ namespace rngtk {
 // the interface font and how GTK renders text. Main thread only.
 class GtkSettingsWatch {
  public:
-  // `widget` is one of the app's, whose text GTK renders as it renders all
-  // its widgets'.
-  GtkSettingsWatch(
-      GtkWidget* widget,
-      std::shared_ptr<DesktopSettings> desktopSettings);
+  explicit GtkSettingsWatch(std::shared_ptr<DesktopSettings> desktopSettings);
   ~GtkSettingsWatch();
   GtkSettingsWatch(const GtkSettingsWatch&) = delete;
   GtkSettingsWatch& operator=(const GtkSettingsWatch&) = delete;
@@ -30,7 +26,6 @@ class GtkSettingsWatch {
   void updateFonts();
 
   GtkSettings* settings_;
-  GtkWidget* widget_;
   std::shared_ptr<DesktopSettings> desktopSettings_;
 };
 

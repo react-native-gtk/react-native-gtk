@@ -8,7 +8,7 @@
 #include "app/HostContext.h"
 #include "app/OpenedUrls.h"
 #include "app/ScreenReaderStatus.h"
-#include "app/WindowState.h"
+#include "app/Windows.h"
 #include "blob/BlobStore.h"
 #include "devsupport/DevSupportManager.h"
 #include "images/ImageLoader.h"
@@ -17,6 +17,7 @@
 #include "runtime/ReactHost.h"
 #include "runtime/ReactSurface.h"
 
+#include <algorithm>
 #include <iostream>
 #include <utility>
 
@@ -24,9 +25,11 @@ namespace rngtk {
 
 namespace {
 
-// The app's surface. React Native's root tags end in 1, apart from its views'
-// tags.
-constexpr facebook::react::SurfaceId kSurfaceId = 1;
+using facebook::react::SurfaceId;
+
+// The main window's surface. React Native's root tags end in 1, apart from
+// its views' tags.
+constexpr SurfaceId kMainSurfaceId = 1;
 
 // `bundle`, relative to the executable's directory, whether it exists or not,
 // or empty for none.
@@ -60,10 +63,11 @@ Application::Application(App app, ApplicationConfig config)
       title_(std::move(app.title)),
       windowSize_(app.windowSize),
       minimumWindowSize_(app.minimumWindowSize),
+      newWindow_(std::move(app.newWindow)),
       packages_(std::move(app.packages)),
       config_(std::move(config)),
       desktopSettings_(std::make_shared<DesktopSettings>()),
-      windowState_(std::make_shared<WindowState>()),
+      windows_(std::make_shared<Windows>()),
       openedUrls_(std::make_shared<OpenedUrls>()),
       blobs_(std::make_shared<BlobStore>()) {
   if (!app.version.empty()) {
@@ -132,45 +136,100 @@ gint Application::onHandleLocalOptions(
   if (app->title_.empty()) {
     app->title_ = app->options_.appName;
   }
+  if (app->newWindow_ && app->newWindow_->empty()) {
+    app->newWindow_ = app->options_.appName;
+  }
   // GApplication goes on: it registers the application, then activates it.
   return -1;
 }
 
-// The window closes as an app goes to the background on Android and iOS
-// before it ends: it hides, which AppState reports, and leaves the
-// application, which the host holds until the app has done what it does
-// then (BackgroundTasksWait). The app then ends, unless a package holds it to
-// run on.
+// A window closes as React Native's apps close a scene, unmounting its root
+// component, unless it is the last, which closes as an app goes to the
+// background on Android and iOS before it ends.
 gboolean Application::onCloseRequest(GtkWindow* window, gpointer self) {
   auto* app = static_cast<Application*>(self);
-  GtkApplication* application = gtk_window_get_application(window);
-  if (application == nullptr) {
+  Window* closed = app->findWindow(window);
+  if (closed == nullptr || closed->closing ||
+      gtk_window_get_application(window) == nullptr) {
     return TRUE;
   }
-  gtk_widget_set_visible(GTK_WIDGET(window), FALSE);
-  g_application_hold(G_APPLICATION(application));
-  gtk_window_set_application(window, nullptr);
-  app->closing_ = std::make_unique<BackgroundTasksWait>(
-      app->reactHost_->jsInvoker(), [app, application] {
-        app->closing_.reset();
-        g_application_release(G_APPLICATION(application));
-        if (app->quitting_) {
-          g_application_quit(G_APPLICATION(application));
-        }
-      });
+  if (app->openCount() > 1) {
+    app->closeWindow(*closed);
+  } else {
+    app->closeLastWindow(window);
+  }
   return TRUE;
 }
 
-// Its window closes as it does from its close button, then the app ends.
+void Application::closeWindow(Window& window) {
+  window.closing = true;
+  gtk_widget_set_visible(GTK_WIDGET(window.appWindow->window()), FALSE);
+  window.surface->stop();
+  // Once the transaction that stopping committed has mounted.
+  mountingManager_->removeSurfaceView(
+      window.surface->surfaceId(),
+      [this, surfaceId = window.surface->surfaceId()] {
+        std::erase_if(opened_, [surfaceId](const Window& each) {
+          return each.surface->surfaceId() == surfaceId;
+        });
+      });
+}
+
+// It hides, which AppState reports, and leaves the application, which the
+// host holds until the app has done what it does then (BackgroundTasksWait).
+// The app then ends, unless a package holds it to run on.
+void Application::closeLastWindow(GtkWindow* window) {
+  gtk_widget_set_visible(GTK_WIDGET(window), FALSE);
+  g_application_hold(G_APPLICATION(application_));
+  gtk_window_set_application(window, nullptr);
+  closing_ =
+      std::make_unique<BackgroundTasksWait>(reactHost_->jsInvoker(), [this] {
+        closing_.reset();
+        g_application_release(G_APPLICATION(application_));
+        if (quitting_) {
+          g_application_quit(G_APPLICATION(application_));
+        }
+      });
+}
+
+void Application::cancelClosing() {
+  quitting_ = false;
+  if (closing_) {
+    closing_.reset();
+    g_application_release(G_APPLICATION(application_));
+  }
+}
+
+// Its windows close as their close buttons close them, then the app ends.
 void Application::quit() {
   quitting_ = true;
-  GtkWindow* window = window_->window();
-  if (gtk_window_get_application(window) != nullptr) {
-    gtk_window_close(window);
-  } else if (!closing_) {
+  std::vector<GtkWindow*> windows;
+  for (const auto& window : opened_) {
+    if (!window.closing &&
+        gtk_window_get_application(window.appWindow->window()) != nullptr) {
+      windows.push_back(window.appWindow->window());
+    }
+  }
+  if (windows.empty() && !closing_) {
     // Closed already, and done with what it does then.
     g_application_quit(G_APPLICATION(application_));
   }
+  for (GtkWindow* window : windows) {
+    gtk_window_close(window);
+  }
+}
+
+Application::Window* Application::findWindow(GtkWindow* window) {
+  for (auto& each : opened_) {
+    if (each.appWindow->window() == window) {
+      return &each;
+    }
+  }
+  return nullptr;
+}
+
+size_t Application::openCount() const {
+  return std::ranges::count(opened_, false, &Window::closing);
 }
 
 // The session is about to end, as at logout: the app goes to the background,
@@ -179,16 +238,21 @@ void Application::quit() {
 // comes back if the session goes on. GTK ends the app as the session ends.
 void Application::onQueryEnd(GtkApplication* application, gpointer self) {
   auto* app = static_cast<Application*>(self);
-  if (!app->window_ || app->sessionEnding_) {
+  if (!app->reactHost_ || app->sessionEnding_) {
     return;
   }
   const guint inhibition = gtk_application_inhibit(
       application, nullptr, GTK_APPLICATION_INHIBIT_LOGOUT, nullptr);
-  app->window_->setEnding(true);
+  const auto setEnding = [app](bool ending) {
+    for (const auto& window : app->opened_) {
+      window.appWindow->setEnding(ending);
+    }
+  };
+  setEnding(true);
   app->sessionEnding_ = std::make_unique<BackgroundTasksWait>(
-      app->reactHost_->jsInvoker(), [app, application, inhibition] {
+      app->reactHost_->jsInvoker(), [app, application, inhibition, setEnding] {
         app->sessionEnding_.reset();
-        app->window_->setEnding(false);
+        setEnding(false);
         if (inhibition != 0) {
           gtk_application_uninhibit(application, inhibition);
         }
@@ -209,49 +273,49 @@ void Application::onStartup(GApplication* application, gpointer self) {
   g_autofree gchar* cookies =
       g_build_filename(appDataDirectory().c_str(), "cookies.sqlite", nullptr);
   NetworkThread::keepCookiesIn(cookies);
+  // GNOME Shell's "New Window", and the launcher's, which it offers once the
+  // app has it.
+  if (app->newWindow_) {
+    g_autoptr(GSimpleAction) newWindow =
+        g_simple_action_new("new-window", nullptr);
+    g_signal_connect(newWindow, "activate", G_CALLBACK(onNewWindow), app);
+    g_action_map_add_action(G_ACTION_MAP(application), G_ACTION(newWindow));
+  }
 }
 
-// Creates the window the first time. Launched again, with an application ID,
-// the running app shows its window, even one that has closed while the app
-// ends, which then goes on, even if JavaScript had quit it.
+// Starts the app the first time. Launched again, with an application ID, the
+// running app shows its active window, even one that has closed while the
+// app ends, which then goes on, even if JavaScript had quit it.
 void Application::show() {
-  if (!window_) {
-    createWindow();
+  if (!reactHost_) {
+    start();
     return;
   }
-  GtkWindow* window = window_->window();
-  if (gtk_window_get_application(window) == nullptr) {
-    gtk_window_set_application(window, application_);
-    quitting_ = false;
-    if (closing_) {
-      closing_.reset();
-      g_application_release(G_APPLICATION(application_));
-    }
+  AppWindow* window = windows_->activeWindow();
+  if (window == nullptr) {
+    return;
   }
-  gtk_window_present(window);
+  if (gtk_window_get_application(window->window()) == nullptr) {
+    gtk_window_set_application(window->window(), application_);
+    cancelClosing();
+  }
+  gtk_window_present(window->window());
 }
 
-void Application::createWindow() {
-  window_ = std::make_unique<AppWindow>(
-      application_,
-      title_,
-      windowSize_,
-      minimumWindowSize_,
-      windowState_,
-      config_.createWindow);
-  // The desktop's settings, as the window's text renders.
-  settingsWatch_ = std::make_unique<GtkSettingsWatch>(
-      GTK_WIDGET(window_->window()), desktopSettings_);
+void Application::start() {
+  // The desktop's settings, as the windows' text renders.
+  settingsWatch_ = std::make_unique<GtkSettingsWatch>(desktopSettings_);
   screenReaderStatus_ = std::make_unique<ScreenReaderStatus>(desktopSettings_);
 
   imageLoader_ = std::make_shared<ImageLoader>(blobs_);
   auto contextContainer = createContextContainer({
       .desktopSettings = desktopSettings_,
-      .window = window_->window(),
-      .windowState = windowState_,
+      .windows = windows_,
       .imageLoader = imageLoader_,
       .blobs = blobs_,
       .openedUrls = openedUrls_,
+      .openWindow =
+          [this](const WindowOptions& options) { return openWindow(options); },
       .quit = [this] { quit(); },
       .setColorScheme = config_.setColorScheme,
       .showAlert = config_.showAlert,
@@ -264,9 +328,8 @@ void Application::createWindow() {
   devSupport_ = createDevSupportManager({
       .options = options_,
       .title = title_,
-      .window = *window_,
+      .windows = windows_,
       .mountingManager = mountingManager_,
-      .windowState = windowState_,
       .desktopSettings = desktopSettings_,
       .imageLoader = imageLoader_,
   });
@@ -278,19 +341,7 @@ void Application::createWindow() {
       .devSupport = devSupport_});
   devSupport_->attach(reactHost_);
 
-  // The window's metrics follow its size.
-  surface_ = ReactSurface::create(
-      kSurfaceId,
-      options_.appName,
-      mountingManager_,
-      windowState_,
-      desktopSettings_,
-      [window = window_.get()](int /*width*/, int /*height*/) {
-        window->updateMetrics();
-      });
-  surface_->attach(reactHost_);
-  window_->setSurfaceView(surface_->view());
-
+  createWindow({.moduleName = options_.appName});
   reactHost_->load([this](bool loaded) {
     if (!loaded) {
       printLoadError();
@@ -298,23 +349,85 @@ void Application::createWindow() {
       g_application_quit(G_APPLICATION(application_));
       return;
     }
-    devSupport_->onAppLoaded(*surface_);
+    devSupport_->onAppLoaded(*opened_.front().surface);
   });
-  if (loadFailed_) {
+  if (!loadFailed_) {
+    gtk_window_present(opened_.front().appWindow->window());
+  }
+}
+
+SurfaceId Application::createWindow(const WindowOptions& options) {
+  const SurfaceId surfaceId = opened_.empty()
+      ? kMainSurfaceId
+      : std::exchange(nextSurfaceId_, nextSurfaceId_ + 10);
+  auto appWindow = std::make_unique<AppWindow>(
+      application_,
+      surfaceId,
+      options.title.empty() ? title_ : options.title,
+      WindowSize{
+          .width = options.width.value_or(windowSize_.width),
+          .height = options.height.value_or(windowSize_.height)},
+      minimumWindowSize_,
+      windows_,
+      config_.createWindow);
+  // The window's metrics follow its size.
+  auto surface = ReactSurface::create(
+      surfaceId,
+      options.moduleName,
+      options.initialProps,
+      mountingManager_,
+      windows_,
+      desktopSettings_,
+      [window = appWindow.get()](int /*width*/, int /*height*/) {
+        window->updateMetrics();
+      });
+  surface->attach(reactHost_);
+  appWindow->setSurfaceView(surface->view());
+  GtkWindow* window = appWindow->window();
+  g_signal_connect(window, "close-request", G_CALLBACK(onCloseRequest), this);
+  g_signal_connect(window, "map", G_CALLBACK(onMap), this);
+  opened_.push_back(
+      {.appWindow = std::move(appWindow), .surface = std::move(surface)});
+  return surfaceId;
+}
+
+SurfaceId Application::openWindow(const WindowOptions& options) {
+  const SurfaceId surfaceId = createWindow(options);
+  // The last window, closed as the app ends: it goes, as the app goes on with
+  // this one.
+  if (closing_) {
+    cancelClosing();
+    auto last = std::ranges::find_if(opened_, [](const Window& window) {
+      return gtk_window_get_application(window.appWindow->window()) == nullptr;
+    });
+    if (last != opened_.end()) {
+      gtk_window_set_application(last->appWindow->window(), application_);
+      closeWindow(*last);
+    }
+  }
+  gtk_window_present(opened_.back().appWindow->window());
+  return surfaceId;
+}
+
+// Once a window shows, whose real size then reaches its surface before
+// React's first commit, rather than during it.
+void Application::onMap(GtkWidget* window, gpointer self) {
+  if (auto* shown =
+          static_cast<Application*>(self)->findWindow(GTK_WINDOW(window))) {
+    shown->surface->start();
+  }
+}
+
+void Application::onNewWindow(
+    GSimpleAction* /*action*/,
+    GVariant* /*parameter*/,
+    gpointer self) {
+  auto* app = static_cast<Application*>(self);
+  if (!app->reactHost_) {
+    app->show();
     return;
   }
-  g_signal_connect(
-      window_->window(), "close-request", G_CALLBACK(onCloseRequest), this);
-  // Once the window shows, whose real size then reaches the surface before
-  // React's first commit, rather than during it.
-  g_signal_connect(
-      window_->window(),
-      "map",
-      G_CALLBACK(+[](GtkWidget* /*window*/, gpointer self) {
-        static_cast<Application*>(self)->surface_->start();
-      }),
-      this);
-  gtk_window_present(window_->window());
+  app->openWindow({.moduleName = *app->newWindow_});
 }
 
 void Application::onActivate(GtkApplication* /*application*/, gpointer self) {
@@ -338,7 +451,7 @@ void Application::onOpen(
     g_autofree gchar* uri = g_file_get_uri(files[index]);
     urls.emplace_back(uri);
   }
-  app->openedUrls_->open(std::move(urls), !app->window_);
+  app->openedUrls_->open(std::move(urls), !app->reactHost_);
   app->show();
 }
 
@@ -349,12 +462,14 @@ void Application::onShutdown(GApplication* /*application*/, gpointer self) {
   // Stops the surfaces and the React instance, whose JavaScript then runs no
   // more. LogBox hides as it goes.
   app->reactHost_.reset();
-  app->surface_.reset();
+  for (auto& window : app->opened_) {
+    window.surface.reset();
+  }
   app->devSupport_.reset();
   app->mountingManager_.reset();
   app->screenReaderStatus_.reset();
   app->settingsWatch_.reset();
-  app->window_.reset();
+  app->opened_.clear();
 }
 
 } // namespace rngtk

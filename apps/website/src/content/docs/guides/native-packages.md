@@ -67,10 +67,13 @@ application ID, a reverse domain name that GTK apps have:
 `gtk.mimeTypes` and `gtk.schemes` are what the app opens, which its launcher declares, so the
 desktop offers it for those files and opens those links with it: `"mimeTypes": ["text/markdown"]`,
 `"schemes": ["myapp"]` for `myapp://` URLs. The app gets them through
-[`Linking`](/reference/components/#linking).
+[`Linking`](/reference/components/#linking). `gtk.newWindow` is the component GNOME Shell's
+"New Window" opens a window of: one the app registers, or `true` for its main component
+([`AppWindow`](/reference/components/#appwindow)). Without it, the launcher declares a single
+main window.
 
-With an application ID, launching the app again shows the running app's window rather than a
-second one, and the app is named in the desktop and to assistive technologies by its
+With an application ID, launching the app again shows the running app's active window rather
+than a second one, and the app is named in the desktop and to assistive technologies by its
 `displayName`. The window opens at `width` by `height`, 800 by 600 without them, and the user can
 resize it down to `minimumWidth` by `minimumHeight`, in logical pixels, its title bar included.
 Unlike GTK's widgets, React Native's layout gives the window no minimum size, so give the

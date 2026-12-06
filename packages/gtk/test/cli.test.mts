@@ -468,6 +468,14 @@ describe('projectConfig', () => {
     assert.deepEqual(projectConfig(appWith(APP))?.schemes, []);
   });
 
+  it('reads the component "New Window" opens', () => {
+    const newWindow = (gtk?: object) =>
+      projectConfig(appWith({...APP, 'app.json': {name: 'A', gtk}}))?.newWindow;
+    assert.equal(newWindow(), null);
+    assert.equal(newWindow({newWindow: true}), true);
+    assert.equal(newWindow({newWindow: 'Document'}), 'Document');
+  });
+
   for (const [title, gtk, message] of [
     ['an application ID', {applicationId: 'nodots'}, /no application ID/],
     ['a scheme', {schemes: ['MyApp://']}, /gtk\.schemes has "MyApp:\/\/", which isn't a scheme/],
@@ -475,6 +483,7 @@ describe('projectConfig', () => {
     ['a MIME type', {mimeTypes: ['markdown']}, /which isn't a MIME type/],
     ['a window size', {window: {width: -1}}, /not a number of pixels/],
     ['a window setting', {window: {depth: 1}}, /gtk\.window has depth/],
+    ['a new window', {newWindow: false}, /gtk\.newWindow is false/],
     ['a Flatpak setting', {flatpak: {modules: []}}, /gtk\.flatpak has modules/],
     ['permissions', {flatpak: {finishArgs: 'all'}}, /no list of strings/],
   ] as const) {

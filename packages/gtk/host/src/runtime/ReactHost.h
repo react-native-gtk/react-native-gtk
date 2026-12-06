@@ -58,6 +58,7 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
   void startSurface(
       facebook::react::SurfaceId surfaceId,
       const std::string& moduleName,
+      const folly::dynamic& initialProps,
       const facebook::react::LayoutConstraints& layoutConstraints,
       const facebook::react::LayoutContext& layoutContext);
   void setSurfaceConstraints(

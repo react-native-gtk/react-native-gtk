@@ -405,14 +405,11 @@ JsErrorHandler::OnJsError ReactHost::jsErrorHandler() const {
 void ReactHost::startSurface(
     SurfaceId surfaceId,
     const std::string& moduleName,
+    const folly::dynamic& initialProps,
     const LayoutConstraints& layoutConstraints,
     const LayoutContext& layoutContext) {
   instance_->surfaceManager->startSurface(
-      surfaceId,
-      moduleName,
-      folly::dynamic::object(),
-      layoutConstraints,
-      layoutContext);
+      surfaceId, moduleName, initialProps, layoutConstraints, layoutContext);
 }
 
 void ReactHost::setSurfaceConstraints(

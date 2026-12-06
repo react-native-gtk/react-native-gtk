@@ -1,7 +1,7 @@
 #pragma once
 
 #include "app/DesktopSettings.h"
-#include "app/WindowState.h"
+#include "app/Windows.h"
 
 #include <FBReactNativeSpec/FBReactNativeSpecJSI.h>
 
@@ -53,26 +53,26 @@ struct Bridging<DeviceInfoConstants>
 
 namespace rngtk {
 
-// React Native's DeviceInfo module, which reports the main window's and the
-// screen's sizes and scale, and the desktop's font scale, for Dimensions and
-// PixelRatio, and sends didUpdateDimensions when they change, as iOS and
-// Android do.
+// React Native's DeviceInfo module, which reports the active window's and
+// its screen's sizes and scale, as iOS reports its key window's, and the
+// desktop's font scale, for Dimensions and PixelRatio, and sends
+// didUpdateDimensions when they change, as iOS and Android do.
 class DeviceInfoModule
     : public facebook::react::NativeDeviceInfoCxxSpec<DeviceInfoModule>,
-      public WindowState::Observer,
+      public Windows::Observer,
       public DesktopSettings::Observer {
  public:
   DeviceInfoModule(
       std::shared_ptr<facebook::react::CallInvoker> jsInvoker,
-      std::shared_ptr<const WindowState> windowState,
+      std::shared_ptr<const Windows> windows,
       std::shared_ptr<const DesktopSettings> desktopSettings)
       : NativeDeviceInfoCxxSpec(std::move(jsInvoker)),
-        windowState_(std::move(windowState)),
+        windows_(std::move(windows)),
         desktopSettings_(std::move(desktopSettings)) {}
 
   facebook::react::DeviceInfoConstants getConstants(facebook::jsi::Runtime& rt);
 
-  void windowStateChanged(const WindowState& state) override;
+  void windowsChanged(const Windows& windows) override;
   void desktopSettingsChanged(const DesktopSettings& settings) override;
 
   // What Dimensions reports.
@@ -87,7 +87,7 @@ class DeviceInfoModule
   Metrics metrics() const;
   void update();
 
-  std::shared_ptr<const WindowState> windowState_;
+  std::shared_ptr<const Windows> windows_;
   std::shared_ptr<const DesktopSettings> desktopSettings_;
   // What JavaScript has: read on its thread, changed on the main thread.
   std::mutex mutex_;

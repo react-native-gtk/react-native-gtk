@@ -61,6 +61,12 @@ class GtkMountingManager
   GtkWidget* createSurfaceView(
       facebook::react::SurfaceId surfaceId,
       SurfaceResizeCallback onResize);
+  // Lets the widget of a stopped surface go, once the transactions committed
+  // before, such as the one that stopping it committed, which removes its
+  // views, have mounted, then calls `onRemoved`. Call on the main thread.
+  void removeSurfaceView(
+      facebook::react::SurfaceId surfaceId,
+      std::function<void()> onRemoved);
 
   // Finds the view that a touch or the pointer at `point`, in the surface's
   // coordinates, goes to. Call on the main thread.
@@ -167,9 +173,12 @@ class GtkMountingManager
 
   struct PendingTransaction {
     facebook::react::SurfaceId surfaceId;
-    facebook::react::MountingTransaction transaction;
+    // Or none for a surface view to remove, which calls `onRemoved`.
+    std::optional<facebook::react::MountingTransaction> transaction;
+    std::function<void()> onRemoved;
   };
-  // Committed transactions not mounted yet, oldest first.
+  // Committed transactions not mounted yet, oldest first, and the surface
+  // views to remove after them.
   std::deque<PendingTransaction> pendingTransactions_;
   std::mutex pendingTransactionsMutex_;
   std::atomic<uint64_t> commitCount_{0};

@@ -24,8 +24,9 @@ DimensionsPayload dimensions(const DeviceInfoModule::Metrics& metrics) {
 } // namespace
 
 DeviceInfoModule::Metrics DeviceInfoModule::metrics() const {
+  const auto active = windows_->active();
   return {
-      .window = windowState_->metrics(),
+      .window = active ? active->state.metrics : WindowState::Metrics{},
       .fontScale = desktopSettings_->fontScale()};
 }
 
@@ -42,7 +43,7 @@ DeviceInfoConstants DeviceInfoModule::getConstants(
       .isIPhoneX_deprecated = std::nullopt};
 }
 
-void DeviceInfoModule::windowStateChanged(const WindowState& /*state*/) {
+void DeviceInfoModule::windowsChanged(const Windows& /*windows*/) {
   update();
 }
 

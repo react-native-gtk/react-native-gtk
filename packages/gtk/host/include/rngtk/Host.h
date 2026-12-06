@@ -6,6 +6,7 @@
 #include <rngtk/Package.h>
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -25,23 +26,28 @@ struct App {
   // `name`), or empty for the one the command line of a development build
   // gives.
   std::string name;
-  // The window's title, and the name the desktop and assistive technologies
+  // The windows' title, and the name the desktop and assistive technologies
   // know the app by (app.json's `displayName`), or empty for the name.
   std::string title;
   // The application's ID (app.json's `gtk.applicationId`), such as
   // org.example.MyApp, or empty for none. The desktop knows the app by it,
-  // and a second launch shows the running app's window.
+  // and a second launch shows the running app's active window.
   std::string applicationId;
   // The app's version (app.json's `version`), which `--version` prints.
   std::string version;
-  // The window's size as it opens (app.json's `gtk.window`: `width` and
+  // A window's size as it opens (app.json's `gtk.window`: `width` and
   // `height`).
   WindowSize windowSize{.width = 800, .height = 600};
-  // The least size the user can resize the window to (`minimumWidth` and
+  // The least size the user can resize a window to (`minimumWidth` and
   // `minimumHeight`), or -1 for the window's own: what its content needs,
   // which React Native's layout does not tell GTK, and at least 360 by 200
   // in an Adwaita app.
   WindowSize minimumWindowSize{.width = -1, .height = -1};
+  // The component GNOME Shell's "New Window" opens in a window of its own
+  // (app.json's `gtk.newWindow`), empty for the app's, or nothing for none:
+  // the app has one main window then, which JavaScript can open others
+  // beside.
+  std::optional<std::string> newWindow;
   // The file a development build has Metro bundle the app from, relative to
   // the app's directory and without its extension (package.json's `main`), or
   // empty for index. `--entry` can replace it.

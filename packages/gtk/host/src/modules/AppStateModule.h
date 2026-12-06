@@ -1,6 +1,6 @@
 #pragma once
 
-#include "app/WindowState.h"
+#include "app/Windows.h"
 
 #include <FBReactNativeSpec/FBReactNativeSpecJSI.h>
 
@@ -26,19 +26,23 @@ struct Bridging<AppState> : NativeAppStateAppStateBridging<AppState> {};
 
 namespace rngtk {
 
-// React Native's AppState module, which reports the window's state: active
-// while it has the focus, inactive while it is visible without it, as iOS
-// calls an app that does not get input, and background while it is not
-// visible. Sends appStateDidChange when that changes.
+// React Native's AppState module, which reports the app's state from its
+// windows': active while one has the focus, inactive while one is visible
+// without it, as iOS calls an app that does not get input, and background
+// while none is visible. Sends appStateDidChange when that changes: at once
+// as the app goes to the background, and otherwise once the main loop has
+// handled what changed the windows together, so that the app stays active as
+// the focus moves from one window to another.
 class AppStateModule
     : public facebook::react::NativeAppStateCxxSpec<AppStateModule>,
-      public WindowState::Observer {
+      public Windows::Observer,
+      public std::enable_shared_from_this<AppStateModule> {
  public:
   AppStateModule(
       std::shared_ptr<facebook::react::CallInvoker> jsInvoker,
-      std::shared_ptr<const WindowState> windowState)
+      std::shared_ptr<const Windows> windows)
       : NativeAppStateCxxSpec(std::move(jsInvoker)),
-        windowState_(std::move(windowState)) {}
+        windows_(std::move(windows)) {}
 
   facebook::react::AppStateConstants getConstants(facebook::jsi::Runtime& rt);
   void getCurrentAppState(
@@ -48,10 +52,14 @@ class AppStateModule
   void addListener(facebook::jsi::Runtime& rt, const std::string& eventName);
   void removeListeners(facebook::jsi::Runtime& rt, double count);
 
-  void windowStateChanged(const WindowState& state) override;
+  void windowsChanged(const Windows& windows) override;
 
  private:
-  std::shared_ptr<const WindowState> windowState_;
+  void reportChange();
+
+  std::shared_ptr<const Windows> windows_;
+  // Whether the main loop is to report a change. On the main thread.
+  bool changeQueued_ = false;
   // What JavaScript has: read on its thread, changed on the main thread.
   std::mutex mutex_;
   std::optional<WindowState::Activity> lastActivity_;

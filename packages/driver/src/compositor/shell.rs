@@ -6,10 +6,10 @@
 //!
 //! In `Fullscreen`, a window without a parent fills the output, and one with
 //! a parent, such as a dialog's, takes its own size; in `Windowed`, each
-//! window takes its own size, as on a desktop. A window is centered on the
-//! output by its window geometry, its shadow left out, as Mutter centers a
-//! window's frame, and goes at the output's edge on an axis it doesn't fit
-//! on. In both, a window that maps is activated and gets the keyboard focus,
+//! window takes its own size, as on a desktop. Windows are placed by their
+//! window geometry, their shadows left out, as Mutter places a window's
+//! frame: a dialog centered on its parent, another window centered on the
+//! output, or beside the others where it overlaps none (`placement`). In both, a window that maps is activated and gets the keyboard focus,
 //! and when one goes, the window above the others gets them back.
 
 use smithay::desktop::{
@@ -421,18 +421,57 @@ impl Compositor {
     }
 
     /// Where a window goes, as its location in the space: its window
-    /// geometry's top left corner, which is centered on the output, its
-    /// shadow left out, as Mutter centers a window's frame, on each axis it
-    /// fits on, and at the output's edge on one it doesn't. A window that
-    /// fills the output is as large as it.
+    /// geometry's top left corner, its shadow left out, as Mutter places a
+    /// window's frame. A dialog is centered on its parent. Another window is
+    /// centered on the output, if it overlaps no window there, or else goes
+    /// beside one where it overlaps none, as Mutter's first fit places it:
+    /// right of it, left, below or above; or centered, when it fits nowhere.
+    /// On an axis it doesn't fit on, it goes at the output's edge. A window
+    /// that fills the output is as large as it.
     fn placement(&self, window: &Window) -> Point<i32, Logical> {
         let output = self.output_geometry();
         let size = window.geometry().size;
-        let axis = |area: i32, size: i32| ((area - size) / 2).max(0);
-        Point::from((
-            output.loc.x + axis(output.size.w, size.w),
-            output.loc.y + axis(output.size.h, size.h),
-        ))
+        // Centered on `area`, then moved onto the output.
+        let centered = |area: Rectangle<i32, Logical>| {
+            let axis =
+                |start: i32, length: i32, size: i32, output_start: i32, output_length: i32| {
+                    let last = output_start + (output_length - size).max(0);
+                    (start + (length - size) / 2).clamp(output_start, last)
+                };
+            Point::from((
+                axis(area.loc.x, area.size.w, size.w, output.loc.x, output.size.w),
+                axis(area.loc.y, area.size.h, size.h, output.loc.y, output.size.h),
+            ))
+        };
+        let parent = window
+            .toplevel()
+            .and_then(ToplevelSurface::parent)
+            .and_then(|parent| self.mapped_window(&parent));
+        if let Some(parent) = parent {
+            return centered(self.space.element_geometry(&parent).unwrap_or(output));
+        }
+        let others: Vec<Rectangle<i32, Logical>> = self
+            .space
+            .elements()
+            .filter(|other| *other != window)
+            .filter_map(|other| self.space.element_geometry(other))
+            .collect();
+        let fits = |location: Point<i32, Logical>| {
+            let area = Rectangle::new(location, size);
+            output.contains_rect(area) && !others.iter().any(|other| other.overlaps(area))
+        };
+        let center = centered(output);
+        std::iter::once(center)
+            .chain(others.iter().flat_map(|other| {
+                [
+                    Point::from((other.loc.x + other.size.w, other.loc.y)),
+                    Point::from((other.loc.x - size.w, other.loc.y)),
+                    Point::from((other.loc.x, other.loc.y + other.size.h)),
+                    Point::from((other.loc.x, other.loc.y - size.h)),
+                ]
+            }))
+            .find(|location| fits(*location))
+            .unwrap_or(center)
     }
 
     /// Asks each window to close, as a person closing it does.

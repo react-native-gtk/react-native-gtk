@@ -28,10 +28,12 @@ std::string interfaceFontFamily(GtkSettings* settings) {
   return family != nullptr ? family : "Sans";
 }
 
-// How GTK renders a widget's text, from a Pango context GTK sets up for
-// `widget` as it does each widget's, from its settings as they are now.
-FontRendering fontRendering(GtkWidget* widget) {
-  g_autoptr(PangoContext) context = gtk_widget_create_pango_context(widget);
+// How GTK renders its widgets' text, from a Pango context GTK sets up for a
+// widget as it does each one's, from its settings as they are now.
+FontRendering fontRendering() {
+  g_autoptr(GtkWidget) label =
+      GTK_WIDGET(g_object_ref_sink(gtk_label_new(nullptr)));
+  g_autoptr(PangoContext) context = gtk_widget_create_pango_context(label);
   const cairo_font_options_t* options =
       pango_cairo_context_get_font_options(context);
   return {
@@ -47,10 +49,8 @@ FontRendering fontRendering(GtkWidget* widget) {
 } // namespace
 
 GtkSettingsWatch::GtkSettingsWatch(
-    GtkWidget* widget,
     std::shared_ptr<DesktopSettings> desktopSettings)
-    : settings_(gtk_widget_get_settings(widget)),
-      widget_(widget),
+    : settings_(gtk_settings_get_default()),
       desktopSettings_(std::move(desktopSettings)) {
   static constexpr Watched kWatched[] = {
       {"gtk-interface-color-scheme", &GtkSettingsWatch::updateColorScheme},
@@ -167,9 +167,7 @@ void GtkSettingsWatch::updateFonts() {
   g_object_get(
       settings_, "gtk-fontconfig-timestamp", &fontconfigTimestamp, nullptr);
   desktopSettings_->setFonts(
-      interfaceFontFamily(settings_),
-      fontRendering(widget_),
-      fontconfigTimestamp);
+      interfaceFontFamily(settings_), fontRendering(), fontconfigTimestamp);
 }
 
 } // namespace rngtk

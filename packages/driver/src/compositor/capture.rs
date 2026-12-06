@@ -1,7 +1,7 @@
 //! Screenshots: what the compositor shows, composited from the buffers its
 //! clients gave it, as a desktop takes a window's screenshot, onto a
-//! transparent image. A window's is its window geometry, with what of its
-//! app shows over it, such as a dialog, a menu or a tooltip, and without
+//! transparent image. A window's is its window geometry, with its dialogs,
+//! menus and tooltips over it, but not the app's other windows, and without
 //! its shadow; the screen's is the whole output, every window on it.
 //!
 //! Buffers composite 1:1, a buffer pixel to a screen pixel, as GTK gives them
@@ -11,10 +11,10 @@
 
 use smithay::backend::renderer::utils::RendererSurfaceStateUserData;
 use smithay::desktop::{PopupManager, Window};
-use smithay::reexports::wayland_server::Resource;
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::utils::{Logical, Point, Rectangle, Transform};
 use smithay::wayland::compositor::{TraversalAction, with_surface_tree_downward};
+use smithay::wayland::shell::xdg::ToplevelSurface;
 use smithay::wayland::single_pixel_buffer::get_single_pixel_buffer;
 
 use super::{Compositor, shm};
@@ -22,7 +22,7 @@ use super::{Compositor, shm};
 /// What a screenshot shows.
 #[derive(Debug, Clone, Copy)]
 pub enum Area<'a> {
-    /// A window, with what of its app shows over it.
+    /// A window, with its dialogs, menus and tooltips.
     Window(&'a Window),
     /// The whole output.
     Screen,
@@ -50,34 +50,25 @@ pub struct Image {
 ///
 /// If the window doesn't show, or a surface shows scaled, cropped or turned.
 pub fn capture(compositor: &Compositor, area: Area) -> Result<Image, CaptureError> {
-    let (region, client) = match area {
+    let (region, target) = match area {
         Area::Window(window) => {
             let region = compositor
                 .space
                 .element_geometry(window)
                 .ok_or(CaptureError::NoWindow)?;
-            let client = window
-                .toplevel()
-                .and_then(|toplevel| toplevel.wl_surface().client())
-                .map(|client| client.id());
-            (region, client)
+            (region, window.toplevel())
         }
         Area::Screen => (compositor.output_geometry(), None),
     };
     let mut canvas = Canvas::new(region);
     for window in compositor.space.elements() {
-        let Some(surface) = window
-            .toplevel()
-            .map(|toplevel| toplevel.wl_surface().clone())
-        else {
+        let Some(toplevel) = window.toplevel() else {
             continue;
         };
-        if client
-            .as_ref()
-            .is_some_and(|client| surface.client().map(|c| c.id()).as_ref() != Some(client))
-        {
+        if target.is_some_and(|target| !is_within(compositor, toplevel, target)) {
             continue;
         }
+        let surface = toplevel.wl_surface().clone();
         let Some(location) = compositor.space.element_location(window) else {
             continue;
         };
@@ -85,6 +76,30 @@ pub fn capture(compositor: &Compositor, area: Area) -> Result<Image, CaptureErro
         draw_popups(&mut canvas, &surface, location)?;
     }
     Ok(canvas.into_image())
+}
+
+/// Whether `toplevel` is `target`, or a dialog of it, or of one of its
+/// dialogs.
+fn is_within(
+    compositor: &Compositor,
+    toplevel: &ToplevelSurface,
+    target: &ToplevelSurface,
+) -> bool {
+    let mut current = Some(toplevel.clone());
+    while let Some(toplevel) = current {
+        if toplevel == *target {
+            return true;
+        }
+        current = toplevel.parent().and_then(|parent| {
+            compositor
+                .space
+                .elements()
+                .filter_map(Window::toplevel)
+                .find(|each| *each.wl_surface() == parent)
+                .cloned()
+        });
+    }
+    false
 }
 
 /// Draws a window's popups over it, each over its parent, with `location`

@@ -4,15 +4,19 @@ namespace rngtk {
 
 AppWindow::AppWindow(
     GtkApplication* application,
+    facebook::react::SurfaceId surfaceId,
     const std::string& title,
     WindowSize size,
     WindowSize minimumSize,
-    std::shared_ptr<WindowState> windowState,
+    std::shared_ptr<Windows> windows,
     const CreateWindow& createWindow)
-    : overlay_(gtk_overlay_new()),
+    : surfaceId_(surfaceId),
+      overlay_(gtk_overlay_new()),
       size_(size),
-      windowState_(std::move(windowState)) {
+      windows_(std::move(windows)) {
   window_ = GTK_WINDOW(g_object_ref(createWindow(application, overlay_)));
+  g_autoptr(GtkWindowGroup) group = gtk_window_group_new();
+  gtk_window_group_add_window(group, window_);
   gtk_window_set_title(window_, title.c_str());
   gtk_window_set_default_size(window_, size.width, size.height);
   // As libadwaita's apps set it: the window's content does not, as React
@@ -28,14 +32,18 @@ AppWindow::AppWindow(
     g_signal_connect(window_, signal, G_CALLBACK(onPlacementChanged), this);
   }
   // Before JavaScript reads Dimensions, as the bundle loads.
-  windowState_->setMetrics(metrics());
+  state_.metrics = metrics();
+  windows_->add(surfaceId_, this, state_);
 }
 
 AppWindow::~AppWindow() {
+  // While what shows over it can still move to another window.
+  windows_->remove(surfaceId_);
   g_signal_handlers_disconnect_by_data(window_, this);
   if (GdkSurface* surface = gtk_native_get_surface(GTK_NATIVE(window_))) {
     g_signal_handlers_disconnect_by_data(surface, this);
   }
+  gtk_window_destroy(window_);
   g_clear_object(&window_);
 }
 
@@ -48,8 +56,13 @@ void AppWindow::addOverlay(GtkWidget* widget) {
   gtk_overlay_add_overlay(GTK_OVERLAY(overlay_), widget);
 }
 
+void AppWindow::removeOverlay(GtkWidget* widget) {
+  gtk_overlay_remove_overlay(GTK_OVERLAY(overlay_), widget);
+}
+
 void AppWindow::updateMetrics() {
-  windowState_->setMetrics(metrics());
+  state_.metrics = metrics();
+  windows_->update(surfaceId_, state_);
 }
 
 void AppWindow::setEnding(bool ending) {
@@ -106,11 +119,12 @@ void AppWindow::updateActivity() {
       (surface != nullptr &&
        (gdk_toplevel_get_state(GDK_TOPLEVEL(surface)) &
         GDK_TOPLEVEL_STATE_SUSPENDED) != 0)) {
-    windowState_->setActivity(Activity::Background);
+    state_.activity = Activity::Background;
   } else {
-    windowState_->setActivity(
-        gtk_window_is_active(window_) ? Activity::Active : Activity::Inactive);
+    state_.activity =
+        gtk_window_is_active(window_) ? Activity::Active : Activity::Inactive;
   }
+  windows_->update(surfaceId_, state_);
 }
 
 void AppWindow::onRealize(GtkWidget* window, gpointer appWindow) {
@@ -143,10 +157,11 @@ void AppWindow::onPlacementChanged(
     GParamSpec* /*property*/,
     gpointer appWindow) {
   auto* self = static_cast<AppWindow*>(appWindow);
-  self->windowState_->setPlacement({
+  self->state_.placement = {
       .maximized = gtk_window_is_maximized(self->window_) != FALSE,
       .fullscreen = gtk_window_is_fullscreen(self->window_) != FALSE,
-  });
+  };
+  self->windows_->update(self->surfaceId_, self->state_);
 }
 
 void AppWindow::onActivitySourceChanged(

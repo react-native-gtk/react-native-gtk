@@ -379,38 +379,70 @@ the [router](/guides/routing/#urls), a URL of the app's scheme opens its page.
 
 ## AppWindow
 
-`AppWindow` is the app's window:
+An app has one window, its main component's, and can open more, each with a root component of
+its own, as GNOME's apps open a document or a conversation in a window of its own. A dialog is
+no window: [`Modal`](https://reactnative.dev/docs/modal) and `Alert` show over the window they're
+called from.
+
+`AppWindow.open(component, options)` opens a window showing `component`, the name the app
+registered it with in `AppRegistry`, as its main component, and resolves with the window once it
+opens. `options` are `initialProps`, the component's props, `title`, the app's without one, and
+`width` and `height`, the app's window size without them. `AppWindow.quit()` ends the app,
+closing its windows, even while a native package would keep it running.
+
+```tsx
+AppRegistry.registerComponent('Conversation', () => Conversation);
+
+await AppWindow.open('Conversation', {initialProps: {id}, title: name, width: 480, height: 640});
+```
+
+`useAppWindow()` gives the window the component shows in:
 
 | Call | What it does |
 | --- | --- |
 | `setTitle(title)` | The title the desktop shows for it, in its switcher and window list. A header bar shows its own. |
-| `close()` | Closes it, as its close button does: the app goes to the background, which `AppState` reports, then ends. |
-| `quit()` | Ends the app the same way, even while a native package would keep it running. |
+| `close()` | Closes it, as its close button does. The app goes on with its other windows; once the last closes, the app goes to the background, which `AppState` reports, then ends. |
 | `setFullscreen(fullscreen)` | Makes it full screen, as a video player does, or not. |
 | `maximize()`, `unmaximize()`, `minimize()` | As the desktop's window controls do. |
 
-`useWindowState()` gives `{maximized, fullscreen, active}`, and renders again as they change:
-`active` while it has the keyboard focus.
+`useWindowState()` gives that window's `{maximized, fullscreen, active}`, and renders again as
+they change: `active` while it has the keyboard focus.
 
 ```tsx
-import {AppWindow, useWindowState} from '@react-native-gtk/gtk/components';
+import {useAppWindow, useWindowState} from '@react-native-gtk/gtk/components';
 
 function FullscreenButton() {
+  const window = useAppWindow();
   const {fullscreen} = useWindowState();
   return (
     <Button
       title={fullscreen ? 'Leave Fullscreen' : 'Fullscreen'}
-      onPress={() => AppWindow.setFullscreen(!fullscreen)}
+      onPress={() => window.setFullscreen(!fullscreen)}
     />
   );
 }
 ```
 
-A new app binds GNOME's standard shortcuts to it in its root layout, Ctrl+Q to `quit` and Ctrl+W to
-`close`, with [`Shortcuts`](#shortcuts), which it keeps or changes, as Ctrl+W closes a tab in an
-app with tabs.
+`useWindowDimensions()` gives the size and scale of the window the component shows in. What has
+no window, `Dimensions` and `PixelRatio`, reports the active window: the one with the focus, or
+the one that last had it. `AppState` is the app's: `active` while one of its windows has the
+focus, `inactive` while one shows without it, and `background` once none shows.
+
+GNOME Shell offers "New Window" in an app's menu when its `app.json` names the component it opens,
+`gtk.newWindow`: its name, or `true` for the app's main component. Without it the app has a
+single window, which its launcher declares.
+
+```json
+{"gtk": {"newWindow": true}}
+```
+
+A new app binds GNOME's standard shortcuts in its root layout, Ctrl+Q to `AppWindow.quit` and
+Ctrl+W to its window's `close`, with [`Shortcuts`](#shortcuts), which it keeps or changes, as
+Ctrl+W closes a tab in an app with tabs.
 
 <Screenshot name="app-window-maximized" alt="An app's window maximized, with its state below its buttons" />
+
+<Screenshot name="windows-alert" alt="A second window of the app, showing an alert, while the main window still takes input" />
 
 ## I18nManager and Intl
 

@@ -29,8 +29,8 @@ struct ApplicationConfig {
   // desktop's for GTK_INTERFACE_COLOR_SCHEME_DEFAULT. Runs on the main
   // thread. Without it, the host sets GTK's gtk-interface-color-scheme.
   std::function<void(GtkInterfaceColorScheme)> setColorScheme;
-  // Creates the app's window, such as an AdwApplicationWindow, with
-  // `content` as its content: the app's surface, and what shows over it.
+  // Creates each of the app's windows, such as an AdwApplicationWindow, with
+  // `content` as its content: the window's surface, and what shows over it.
   // Runs on the main thread. Without it, the host creates a
   // GtkApplicationWindow.
   std::function<GtkWindow*(GtkApplication* application, GtkWidget* content)>

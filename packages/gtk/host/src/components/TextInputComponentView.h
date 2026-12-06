@@ -1,7 +1,6 @@
 #pragma once
 
 #include "app/DesktopSettings.h"
-#include "app/WindowState.h"
 #include "components/textinput/TextInputEditor.h"
 
 #include <gtk/gtk.h>
@@ -32,7 +31,6 @@ class TextInputComponentView : public ComponentView,
       RngtkView* view,
       std::shared_ptr<const facebook::react::TextLayoutManager>
           textLayoutManager,
-      std::shared_ptr<const WindowState> windowState,
       std::shared_ptr<const DesktopSettings> desktopSettings,
       std::optional<EntryType> entryType = std::nullopt);
   ~TextInputComponentView() override;
@@ -115,7 +113,6 @@ class TextInputComponentView : public ComponentView,
 
   std::shared_ptr<const facebook::react::TextLayoutManager> textLayoutManager_;
   // For the scale, and the font scale, as its surface lays it out with.
-  std::shared_ptr<const WindowState> windowState_;
   std::shared_ptr<const DesktopSettings> desktopSettings_;
   // The entry its editor is in, which is the component's. An entry has one
   // line.

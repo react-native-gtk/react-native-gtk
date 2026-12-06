@@ -769,6 +769,7 @@ fn ask_portal(launch: &Launch, action: DesktopAction) -> Result<portal::Answer<(
                 open_uris(&launch.home(), &uris).map_err(|why| (ErrorCode::InvalidAction, why))?;
             portal.open(pid, uris)
         }
+        DesktopAction::Activate { action } => portal.activate_action(pid, action),
         DesktopAction::ChooseFiles { paths } => {
             let uris = paths
                 .iter()

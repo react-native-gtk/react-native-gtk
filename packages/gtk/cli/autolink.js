@@ -5,8 +5,8 @@
  *
  * - autolinking.cmake: the host, rngtk_add_app, each package's codegen library
  *   and CMake project, RNGTK_LINKED_LIBRARIES and RNGTK_LINKED_SOURCES for the app's
- *   executable, and RNGTK_APPLICATION_ID, RNGTK_APP_TITLE and RNGTK_MIME_TYPES
- *   for its launcher, RNGTK_APP_VERSION for its metainfo, and RNGTK_METRO_CONFIG for
+ *   executable, and RNGTK_APPLICATION_ID, RNGTK_APP_TITLE, RNGTK_SINGLE_MAIN_WINDOW
+ *   and RNGTK_MIME_TYPES for its launcher, RNGTK_APP_VERSION for its metainfo, and RNGTK_METRO_CONFIG for
  *   its bundle;
  * - LinkedApp.h and LinkedApp.cpp: linkedApp(), the app as its app.json
  *   describes it, with its packages' rngtk::Package objects;
@@ -149,6 +149,9 @@ async function autolink(_argv, ctx, args) {
     '# which its launcher shows.',
     `set(RNGTK_APPLICATION_ID ${JSON.stringify(project.applicationId ?? '')})`,
     `set(RNGTK_APP_TITLE ${JSON.stringify(project.displayName ?? project.name ?? '')})`,
+    '# Whether the app has a single main window, without the "New Window" GNOME',
+    "# Shell offers (app.json's gtk.newWindow), which its launcher declares.",
+    `set(RNGTK_SINGLE_MAIN_WINDOW ${project.newWindow == null ? 'true' : 'false'})`,
     '# What the app opens, which its launcher declares: its MIME types, and its',
     '# URL schemes as x-scheme-handler/<scheme>.',
     `set(RNGTK_MIME_TYPES ${JSON.stringify(
@@ -212,6 +215,11 @@ async function autolink(_argv, ctx, args) {
       '#endif',
       `  app.version = ${JSON.stringify(project.version ?? DEFAULT_VERSION)};`,
       ...windowSizeLines(project.window ?? {}),
+      ...(project.newWindow == null
+        ? []
+        : [
+            `  app.newWindow = ${JSON.stringify(project.newWindow === true ? '' : project.newWindow)};`,
+          ]),
       ...packages.map(({gtk}) => `  app.packages.push_back(${gtk.packageFactory}());`),
       '  return app;',
       '}',

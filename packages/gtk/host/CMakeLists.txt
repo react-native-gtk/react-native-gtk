@@ -152,7 +152,7 @@ add_library(rngtk_host STATIC
   src/app/Options.cpp
   src/app/Packages.cpp
   src/app/ScreenReaderStatus.cpp
-  src/app/WindowState.cpp
+  src/app/Windows.cpp
   src/blob/BlobModule.cpp
   src/blob/BlobStore.cpp
   src/blob/FileReaderModule.cpp

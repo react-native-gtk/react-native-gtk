@@ -35,7 +35,7 @@ class OpenedUrls {
   std::optional<std::string> initialUrl() const;
 
   // The receiver of the URLs held and of those opened from now on, in place
-  // of the last. Held weakly, as a WindowState observer: while it is gone,
+  // of the last. Held weakly, as a Windows observer: while it is gone,
   // as the React instance reloads, the URLs wait for the next.
   void setReceiver(std::weak_ptr<Receiver> receiver);
 

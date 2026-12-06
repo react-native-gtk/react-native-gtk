@@ -5,6 +5,7 @@
 // documented in each screen.
 
 import {
+  activate,
   cancelFileChooser,
   changeSettings,
   chooseFiles,
@@ -64,6 +65,74 @@ export const DESKTOP_SCENARIOS = [
       // Closed as its close button closes it, or quit, which ends the app.
       closed: {exits: true, steps: ['screenshot app-window', ...click(50, 370)]},
       quit: {exits: true, steps: ['screenshot app-window', ...click(50, 418)]},
+    },
+  ),
+  // Several windows, at their own sizes: a second one opened over the middle
+  // of the main window, as the screen has no room beside it, which each keep
+  // their own state, and take input while the other shows an alert. Either
+  // closes, and the app goes on with the other; both, and it ends. GNOME
+  // Shell's "New Window" opens another. The buttons' centers, from (50, 138)
+  // below the title bar, one every 48: Open, Close, Alert and Press; the
+  // second window covers the main one's from (120, 60) to (520, 420).
+  ...screen(
+    'Windows',
+    {windowed: true, before: [...click(50, 138), 'until Windows Second: mounted']},
+    {
+      '': ['screenshot', 'window w2', 'screenshot windows-second'],
+      'close-second': [
+        'window w2',
+        ...click(50, 186),
+        'until Windows Second: unmounted',
+        'window main',
+        ...click(50, 282),
+        'until Windows Main: pressed 1',
+        'screenshot',
+      ],
+      // The second is the main window then.
+      'close-main': [
+        ...click(50, 186),
+        'until Windows Main: unmounted',
+        ...click(50, 282),
+        'until Windows Second: pressed 1',
+        'screenshot',
+      ],
+      'close-both': {
+        exits: true,
+        steps: [
+          'screenshot windows',
+          'window w2',
+          ...click(50, 186),
+          'until Windows Second: unmounted',
+          'window main',
+          ...click(50, 186),
+        ],
+      },
+      // GTK's alert dialog, modal in the second window only: the main window,
+      // whose buttons show left of the second, still takes input.
+      alert: [
+        'window w2',
+        ...click(50, 234),
+        'screenshot',
+        'window main',
+        ...click(50, 282),
+        'until Windows Main: pressed 1',
+        'screenshot windows-alert-main',
+      ],
+      // The focus back in the main window, right of the second: the app
+      // stays active.
+      'app-state': [...click(600, 300), 'screenshot'],
+      // Its three windows close at once as it ends: React Native's leak
+      // checker, in development builds, checks a surface as the next stops,
+      // before React has unmounted it.
+      'new-window': {
+        expectedErrors: ['[LeakChecker] Surface with id: '],
+        steps: [
+          ...activate('new-window'),
+          'until Windows Main: mounted',
+          'window w3',
+          'screenshot',
+        ],
+      },
     },
   ),
   // Text typed just before the window closes, with no wait between, which the

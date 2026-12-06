@@ -62,6 +62,7 @@ function appEntry(projectRoot) {
  *    "gtk": {"applicationId": "org.example.MyApp",
  *            "window": {"width": 800, "height": 600,
  *                       "minimumWidth": 360, "minimumHeight": 294},
+ *            "newWindow": true,
  *            "schemes": ["myapp"], "mimeTypes": ["text/markdown"],
  *            "flatpak": {"finishArgs": ["--share=network"]}}}
  *
@@ -102,6 +103,19 @@ function projectConfig(projectRoot) {
       );
     }
   }
+  // The component GNOME Shell's "New Window" opens: a registered one's name,
+  // or the app's with true.
+  const newWindow = appJson.gtk?.newWindow ?? null;
+  if (
+    newWindow != null &&
+    newWindow !== true &&
+    (typeof newWindow !== 'string' || newWindow === '')
+  ) {
+    fail(
+      `${appJsonPath}: gtk.newWindow is ${JSON.stringify(newWindow)}, not true or the name ` +
+        'of a component the app registers.',
+    );
+  }
   const schemes = stringList(
     appJsonPath,
     appJson.gtk,
@@ -123,6 +137,7 @@ function projectConfig(projectRoot) {
     applicationId,
     version: appJson.version ?? null,
     window,
+    newWindow,
     flatpak,
     schemes,
     mimeTypes,

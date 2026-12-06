@@ -204,6 +204,11 @@
       "file": "Libraries/Utilities/Platform.gtk.js",
       "baseFile": "Libraries/Utilities/Platform.android.js",
       "baseHash": "2e31b16c7bf029963c47b3792271e6cc829c582789722af7bb7d1487f8008f25"
+    },
+    {
+      "file": "Libraries/Utilities/useWindowDimensions.gtk.js",
+      "baseFile": "Libraries/Utilities/useWindowDimensions.js",
+      "baseHash": "6c6be5a93a647661af38635c3c996f1fbf01a3d78b67710ec597f8ec8207bf39"
     }
   ]
 }

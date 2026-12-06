@@ -32,28 +32,33 @@ constexpr SurfaceId kLogBoxSurfaceId = 11;
 // BridgelessDevSupportManager: while the app runs from Metro, loading it
 // from there, Metro's reloads, Fast Refresh and React Native DevTools, as
 // Android's DevServerHelper connects them; in any case LogBox, in a surface
-// of its own over the app's, the dev UI's banners, and the development aids.
+// of its own over the app's, the dev UI's banners, both in the active
+// window, and the development aids.
 class DebugDevSupportManager final
     : public DevSupportManager,
+      public Windows::Observer,
       public std::enable_shared_from_this<DebugDevSupportManager> {
  public:
   explicit DebugDevSupportManager(Params params)
       : options_(std::move(params.options)),
         title_(std::move(params.title)),
-        window_(params.window),
         logBoxSurface_(
             ReactSurface::create(
                 kLogBoxSurfaceId,
                 "LogBox",
+                folly::dynamic::object(),
                 params.mountingManager,
-                std::move(params.windowState),
+                params.windows,
                 std::move(params.desktopSettings))),
-        devUI_(DevUI::create(window_, devServerAddress().value_or("Metro"))),
+        devUI_(DevUI::create(devServerAddress().value_or("Metro"))),
         // Before the window shows, which the driver's compositor then knows
         // will say when it is ready.
         driven_(std::make_unique<DrivenClient>(drivenProbes(params))) {
     gtk_widget_set_visible(logBoxSurface_->view(), FALSE);
-    window_.addOverlay(logBoxSurface_->view());
+    overlays_.emplace_back(GTK_WIDGET(g_object_ref(logBoxSurface_->view())));
+    for (auto& widget : devUI_->widgets()) {
+      overlays_.push_back(std::move(widget));
+    }
     if (const auto& devServer = options_.devServer) {
       devServerHelper_ = std::make_unique<DevServerHelper>(
           *devServer, options_.appName, g_get_host_name(), options_.entry);
@@ -184,6 +189,27 @@ class DebugDevSupportManager final
     driven_->start(surface.view());
   }
 
+  // Shows LogBox and the dev UI in the active window, moving them as another
+  // becomes active, or as it closes.
+  void windowsChanged(const Windows& windows) override {
+    AppWindow* window = windows.activeWindow();
+    if (window == overlaid_) {
+      return;
+    }
+    for (const auto& overlay : overlays_) {
+      if (overlaid_ != nullptr) {
+        overlaid_->removeOverlay(overlay.get());
+      }
+      if (window != nullptr) {
+        window->addOverlay(overlay.get());
+      }
+    }
+    overlaid_ = window;
+    if (window != nullptr) {
+      logBoxSurface_->setWindow(window->surfaceId());
+    }
+  }
+
  private:
   // What the driver's settling reads of the app: its React instance's, as
   // the host attaches it, its mounts', its images' and its network's.
@@ -230,11 +256,14 @@ class DebugDevSupportManager final
 
   const Options options_;
   const std::string title_;
-  AppWindow& window_;
   std::weak_ptr<ReactHost> host_;
   // Over the app's surface, while LogBox shows.
   const std::shared_ptr<ReactSurface> logBoxSurface_;
   const std::shared_ptr<DevUI> devUI_;
+  // What shows over the app, LogBox's surface and the dev UI, and the
+  // window it shows in, which it leaves before the window goes.
+  std::vector<GObjectRef<GtkWidget>> overlays_;
+  AppWindow* overlaid_{nullptr};
   // While the app runs from Metro.
   std::unique_ptr<DevServerHelper> devServerHelper_;
   std::unique_ptr<ReactHostInspectorTarget> inspectorTarget_;
@@ -248,7 +277,10 @@ class DebugDevSupportManager final
 
 std::shared_ptr<DevSupportManager> createDevSupportManager(
     DevSupportManager::Params params) {
-  return std::make_shared<DebugDevSupportManager>(std::move(params));
+  auto windows = params.windows;
+  auto manager = std::make_shared<DebugDevSupportManager>(std::move(params));
+  windows->addObserver(manager);
+  return manager;
 }
 
 } // namespace rngtk

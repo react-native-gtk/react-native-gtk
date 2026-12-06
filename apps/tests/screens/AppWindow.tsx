@@ -1,23 +1,23 @@
-import {AppWindow, useWindowState} from '@react-native-gtk/gtk/components';
+import {AppWindow, useAppWindow, useWindowState} from '@react-native-gtk/gtk/components';
 import {useEffect} from 'react';
 import {Button, StyleSheet, Text, View} from 'react-native';
-
-const actions: [string, () => void][] = [
-  ['Maximize', AppWindow.maximize],
-  ['Unmaximize', AppWindow.unmaximize],
-  ['Fullscreen', () => AppWindow.setFullscreen(true)],
-  ['Leave Fullscreen', () => AppWindow.setFullscreen(false)],
-  ['Minimize', AppWindow.minimize],
-  ['Set Title', () => AppWindow.setTitle('Renamed')],
-  ['Close', AppWindow.close],
-  ['Quit', AppWindow.quit],
-];
 
 // The app's window from JavaScript. A button in each row, 40 high, from
 // (24, 24), one every 48: Maximize, Unmaximize, Fullscreen, Leave Fullscreen,
 // Minimize, Set Title, Close and Quit. The window's state, which it logs as
 // `AppWindow: <state>` as it changes, at y 416.
 export default function AppWindowScreen() {
+  const window = useAppWindow();
+  const actions: [string, () => void][] = [
+    ['Maximize', window.maximize],
+    ['Unmaximize', window.unmaximize],
+    ['Fullscreen', () => window.setFullscreen(true)],
+    ['Leave Fullscreen', () => window.setFullscreen(false)],
+    ['Minimize', window.minimize],
+    ['Set Title', () => window.setTitle('Renamed')],
+    ['Close', window.close],
+    ['Quit', AppWindow.quit],
+  ];
   const {maximized, fullscreen, active} = useWindowState();
   const state = `maximized ${maximized}, fullscreen ${fullscreen}, active ${active}`;
   useEffect(() => console.log(`AppWindow: ${state}`), [state]);

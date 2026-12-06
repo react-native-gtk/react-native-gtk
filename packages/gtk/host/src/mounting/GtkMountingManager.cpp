@@ -280,6 +280,24 @@ GtkWidget* GtkMountingManager::createSurfaceView(
   return GTK_WIDGET(view);
 }
 
+void GtkMountingManager::removeSurfaceView(
+    SurfaceId surfaceId,
+    std::function<void()> onRemoved) {
+  {
+    std::scoped_lock lock(pendingTransactionsMutex_);
+    pendingTransactions_.push_back(
+        PendingTransaction{
+            .surfaceId = surfaceId,
+            .transaction = std::nullopt,
+            .onRemoved = std::move(onRemoved)});
+  }
+  runOnMainThread([weakThis = weak_from_this()] {
+    if (auto strongThis = weakThis.lock()) {
+      strongThis->mountPendingTransactions();
+    }
+  });
+}
+
 void GtkMountingManager::commitSizedByGtk(
     SurfaceId surfaceId,
     std::vector<SizedByGtkUpdate>&& updates) {
@@ -378,7 +396,9 @@ void GtkMountingManager::executeMount(
   {
     std::scoped_lock lock(pendingTransactionsMutex_);
     pendingTransactions_.push_back(
-        PendingTransaction{surfaceId, std::move(mountingTransaction)});
+        PendingTransaction{
+            .surfaceId = surfaceId,
+            .transaction = std::move(mountingTransaction)});
   }
   commitCount_.fetch_add(1, std::memory_order_relaxed);
   runOnMainThread([weakThis = weak_from_this()] {
@@ -419,9 +439,14 @@ void GtkMountingManager::mountPendingTransactions() {
       next.emplace(std::move(pendingTransactions_.front()));
       pendingTransactions_.pop_front();
     }
+    if (!next->transaction) {
+      registry_.remove(next->surfaceId);
+      next->onRemoved();
+      continue;
+    }
     // The colors its props were parsed with.
     readNewThemeColors();
-    applyMount(next->surfaceId, next->transaction);
+    applyMount(next->surfaceId, *next->transaction);
   }
   isMounting_ = false;
 }

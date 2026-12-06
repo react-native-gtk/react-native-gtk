@@ -21,9 +21,9 @@ constexpr gint64 kTransitionDurationUs = 250'000;
 
 ModalHostViewComponentView::ModalHostViewComponentView(
     RngtkView* view,
-    std::shared_ptr<const WindowState> windowState)
+    std::shared_ptr<const Windows> windows)
     : ComponentView(view),
-      windowState_(std::move(windowState)),
+      windows_(std::move(windows)),
       layer_(GTK_WIDGET(g_object_ref_sink(g_object_new(
           GTK_TYPE_FIXED,
           // A modal dialog to assistive technologies, which see only it
@@ -72,8 +72,7 @@ void ModalHostViewComponentView::unmountChild(RngtkView* child, int /*index*/) {
   gtk_fixed_remove(GTK_FIXED(layer_), GTK_WIDGET(child));
 }
 
-void ModalHostViewComponentView::windowStateChanged(
-    const WindowState& /*state*/) {
+void ModalHostViewComponentView::windowsChanged(const Windows& /*windows*/) {
   updateScreenSize();
 }
 
@@ -91,8 +90,12 @@ void ModalHostViewComponentView::finalizeUpdates(UpdateMask /*updateMask*/) {
 }
 
 void ModalHostViewComponentView::updateScreenSize() {
-  const auto size = windowState_->metrics().window;
-  if (state_ && state_->getData().screenSize != size) {
+  const auto window = windows_->windowStateOf(GTK_WIDGET(view_));
+  if (!window || !state_) {
+    return;
+  }
+  const auto size = window->metrics.window;
+  if (state_->getData().screenSize != size) {
     state_->updateState(ModalHostViewState{size});
   }
 }
@@ -228,6 +231,7 @@ void ModalHostViewComponentView::onViewMapChanged(
     gpointer self) {
   auto* componentView = static_cast<ModalHostViewComponentView*>(self);
   if (gtk_widget_get_mapped(view)) {
+    componentView->updateScreenSize();
     componentView->updatePresentation();
   } else {
     componentView->dismiss();

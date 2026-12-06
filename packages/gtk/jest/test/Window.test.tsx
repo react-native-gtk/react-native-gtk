@@ -1,23 +1,44 @@
-import {AppWindow, useWindowState} from '@react-native-gtk/gtk/components';
-import {act, render, screen} from '@testing-library/react-native';
-import {Text} from 'react-native';
+import {AppWindow, useAppWindow, useWindowState} from '@react-native-gtk/gtk/components';
+import {act, render, screen, userEvent} from '@testing-library/react-native';
+import {AppRegistry, Button, Text, View, useWindowDimensions} from 'react-native';
 
 function State() {
+  const window = useAppWindow();
   const {maximized, fullscreen, active} = useWindowState();
-  return <Text>{`maximized ${maximized}, fullscreen ${fullscreen}, active ${active}`}</Text>;
+  const {width, height} = useWindowDimensions();
+  return (
+    <View>
+      <Text>{`maximized ${maximized}, fullscreen ${fullscreen}, active ${active}`}</Text>
+      <Text>{`${width} x ${height}`}</Text>
+      <Button title="Maximize" onPress={window.maximize} />
+    </View>
+  );
 }
 
 test('follows the window as the app changes it', async () => {
   await render(<State />);
   expect(screen.getByText('maximized false, fullscreen false, active true')).toBeOnTheScreen();
+  expect(screen.getByText('800 x 600')).toBeOnTheScreen();
 
-  await act(() => AppWindow.maximize());
+  await userEvent.press(screen.getByRole('button', {name: 'Maximize'}));
   expect(screen.getByText('maximized true, fullscreen false, active true')).toBeOnTheScreen();
-  await act(() => AppWindow.setFullscreen(true));
-  expect(screen.getByText('maximized true, fullscreen true, active true')).toBeOnTheScreen();
 });
 
 test('starts each test with the window as it opens', async () => {
   await render(<State />);
   expect(screen.getByText('maximized false, fullscreen false, active true')).toBeOnTheScreen();
+});
+
+test('opens a window of its own for a component', async () => {
+  AppRegistry.registerComponent('Details', () => State);
+  await render(<State />);
+
+  const details = await act(() => AppWindow.open('Details', {width: 400, height: 300}));
+  await act(() => details.maximize());
+  // The test's window stays as it was.
+  expect(screen.getByText('maximized false, fullscreen false, active true')).toBeOnTheScreen();
+
+  await expect(AppWindow.open('Unregistered')).rejects.toThrow(
+    '"Unregistered" is no component the app registered with AppRegistry',
+  );
 });

@@ -546,6 +546,11 @@ pub enum Action {
     /// it passes as `file://` URIs. The app needs an application ID. Done
     /// once the app has the call.
     Open { uris: Vec<String> },
+    /// Activates the app's action named `action`, as GNOME Shell's "New
+    /// Window" activates `new-window`: its `org.freedesktop.Application`'s
+    /// `ActivateAction`. The app needs an application ID. Done once the app
+    /// has the call.
+    Activate { action: String },
     /// Chooses files in the file dialog the app opened last, as a person
     /// does, and presses its button: their absolute paths, or paths in the
     /// app's home, `~/Documents/notes.txt`. A directory, for a dialog that

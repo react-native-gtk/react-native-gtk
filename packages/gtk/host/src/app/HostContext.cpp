@@ -2,11 +2,10 @@
 
 #include "app/DesktopSettings.h"
 #include "app/OpenedUrls.h"
-#include "app/WindowState.h"
+#include "app/Windows.h"
 #include "blob/BlobStore.h"
 #include "images/ImageLoader.h"
 #include "modules/AlertModule.h"
-#include "modules/AnimatedModule.h"
 #include "modules/AppearanceModule.h"
 #include "modules/GtkWindowModule.h"
 
@@ -29,10 +28,8 @@ std::shared_ptr<const ContextContainer> createContextContainer(
       GtkImageLoaderKey, std::shared_ptr<GtkImageLoader>(context.imageLoader));
   contextContainer->insert(
       ImageLoader::kContextContainerKey, context.imageLoader);
-  contextContainer->insert(
-      WindowState::kContextContainerKey, context.windowState);
-  contextContainer->insert(kAnimationWidgetKey, GTK_WIDGET(context.window));
-  contextContainer->insert(GtkWindowModule::kWindowKey, context.window);
+  contextContainer->insert(Windows::kContextContainerKey, context.windows);
+  contextContainer->insert(GtkWindowModule::kOpenWindowKey, context.openWindow);
   contextContainer->insert(GtkWindowModule::kQuitKey, context.quit);
   contextContainer->insert(BlobStore::kContextContainerKey, context.blobs);
   contextContainer->insert(

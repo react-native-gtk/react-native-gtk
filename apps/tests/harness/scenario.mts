@@ -18,11 +18,14 @@
 //   through the driver's portal: its notifications and the file dialog it
 //   opened, as text, compared with references/<name>.desktop.txt;
 // - `cursor <name>`, which checks, once the app has settled, that it shows
-//   the cursor CSS names so under the pointer, as screenshots leave it out.
+//   the cursor CSS names so under the pointer, as screenshots leave it out;
+// - `window <id>`, which sends the actions and takes the screenshots that
+//   follow in the window the driver names so, `w2`, in its coordinates, or,
+//   with `window main`, in the app's main window, as they start.
 // The app then closes, as a person closes its windows, or as the session
 // ends, or as its steps ended it, and must exit without errors but those the
 // scenario expects.
-import type {Action} from '@react-native-gtk/driver';
+import type {Action, WindowId} from '@react-native-gtk/driver';
 
 import {checkpointExtension} from './steps.mts';
 
@@ -94,6 +97,7 @@ export type Step =
   | `tree ${string}`
   | `cursor ${string}`
   | `desktop ${string}`
+  | `window ${WindowId | 'main'}`
   | 'screenshot'
   | 'tree'
   | 'desktop';

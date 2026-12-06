@@ -18,12 +18,12 @@ The host's C++ is grouped by feature, as Android's `ReactAndroid` and iOS's `Rea
 | Path | Contents |
 | --- | --- |
 | `include/rngtk` | The public API, which native packages build on |
-| `src/app` | The application: its lifecycle (`Application.cpp`), its packages, the command line, what it shares with React Native (`HostContext.cpp`), the desktop's settings and the window, and what they report to React Native |
+| `src/app` | The application: its lifecycle (`Application.cpp`), its packages, the command line, what it shares with React Native (`HostContext.cpp`), the desktop's settings and the windows, and what they report to React Native |
 | `src/runtime` | Runs React Native: the React host, its instances and surfaces, their native modules (`TurboModuleManager`), the JavaScript thread, the main thread and its loop, and timers |
 | `src/CorePackage.cpp` | React Native's core components and the host's native modules, as a package |
 | `src/mounting` | The mounting manager and its view registry, the view widget (`ViewWidget.cpp`) with its drawing, its hit testing and its surface's settling, and the component view factory, which keeps the components packages register |
 | `src/components` | The component views of the core components |
-| `src/modules` | The core native modules: the platform, the window, the app's state, the color scheme, accessibility, the locale, Alert, Linking, Animated |
+| `src/modules` | The core native modules: the platform, the windows, the app's state, the color scheme, accessibility, the locale, Alert, Linking, Animated |
 | `src/network`, `src/blob`, `src/images` | Networking and WebSockets, on the network thread; Blobs and FileReader; the image loader and its module |
 | `src/input` | Touch and pointer input, and which view has the keyboard focus |
 | `src/devsupport` | What only development builds have: Metro's connection, LogBox, the dev UI, and the input and screenshots development builds simulate |
@@ -63,7 +63,7 @@ development builds alone have, and reads them before it registers the applicatio
 (`handle-local-options`), so a second launch only activates the running app. The primary
 instance sets up what the application has whatever its windows in `startup`: the name the
 desktop and assistive technologies know it by (`g_set_application_name`) and the cookie jar.
-It creates the window and starts React Native in `activate`, or in `open` (the app handles
+It creates the main window and starts React Native in `activate`, or in `open` (the app handles
 `G_APPLICATION_HANDLES_OPEN`), as it is launched with files and URLs, from its command line or
 the desktop's `Open`, which GLib gives as URIs. `OpenedUrls`, in the context container, keeps
 them for `Linking`, as iOS's `RCTLinkingManager` gets its launch's URL and its app delegate's: the
@@ -114,8 +114,8 @@ presenter destroys its own. The rest of the instance is destroyed on a thread of
 its JavaScript stops, so the window never waits for JavaScript, even JavaScript that never
 returns. As the app ends, its JavaScript stops, and what is left of the instance goes with the
 process, as on iOS: `runHost` ends the process with `quick_exit`, without destroying the static
-objects a JavaScript thread may still use as it stops. The app ends once its window has closed and nothing holds it
-([the window](#the-window)). From Metro, the host also turns on Fast Refresh and connects the
+objects a JavaScript thread may still use as it stops. The app ends once its last window has closed and nothing holds it
+([the windows](#the-windows)). From Metro, the host also turns on Fast Refresh and connects the
 debugger.
 
 ## Mounting
@@ -284,42 +284,65 @@ claims none, as an insensitive `GtkButton` takes none. React Native derives ente
 `Animated`'s native driver is React Native's C++ Animated (`cxxNativeAnimatedEnabled`), which
 `AnimatedModule.cpp` creates, with new animated nodes for each React instance, as a
 reload replaces the UI manager they update. Its frames come from a tick callback on the
-window, added while an animation runs and removed when it ends. The values it animates reach
+active window, added while an animation runs and removed when it ends, which moves to the
+window that becomes active as that one hides. The values it animates reach
 views as direct prop updates (`synchronouslyUpdateViewOnUIThread`), as on iOS.
 
-## The window
+## The windows
 
-Each surface, the app's and, in development builds, LogBox's over it, is a `ReactSurface`, as
-iOS's `RCTFabricSurface` and Android's `ReactSurfaceImpl` are: its view, the input on it, and
-its layout at the window's size, which it follows while it runs. A new size commits as the
-surface settles, once GTK has allocated the window, then the views take the frames of that size
-in the same frame: see [layout](/architecture/native-extensions/#layout). A surface starts once the window shows, so
-the size it opens at reaches it before React's first commit. Layout uses the window surface's fractional scale, and runs again when it changes.
-A window's `WindowState` holds what is its own: its size and the screen's, its scale, its focus
-and visibility, and whether it is maximized or full screen. `DesktopSettings` holds what GTK's
-settings give the whole app: the color scheme, the accessibility settings, the room scrollbars
-take, the font scale from GTK's text scaling, and the fonts. `GtkSettingsWatch` keeps it
-current. `Dimensions` and `PixelRatio` report the main window's state, with the desktop's font
-scale, as iOS reports its main scene's, and a surface lays out with its window's scale and the
-desktop's font scale. `AppState` reports the main window's activity. `Appearance` reports and
-sets GTK's color scheme, so GTK's widgets follow the app's. The window opens at the size the app gives (`App::windowSize`), and its minimum size is
-the app's too (`minimumWindowSize`), as libadwaita's apps set theirs: the surface's root view
-measures as nothing, as React Native's layout has no minimum size. A package can create the
-window itself (`createWindow`), as the Adwaita package makes it an `AdwApplicationWindow`.
+Each window is an `AppWindow`, with a surface of its own, its root component's: the main
+window's, the app's main component, and those JavaScript opens (`AppWindow.open`). Each
+surface, the windows' and, in development builds, LogBox's, is a `ReactSurface`, as iOS's
+`RCTFabricSurface` and Android's `ReactSurfaceImpl` are: its view, the input on it, and its
+layout at its window's size, which it follows while it runs. Their root tags are 1 for the
+main window, then 21, 31 and on, beside LogBox's 11. A new size commits as the surface settles,
+once GTK has allocated the window, then the views take the frames of that size in the same
+frame: see [layout](/architecture/native-extensions/#layout). A surface starts once its window
+shows, so the size it opens at reaches it before React's first commit. Layout uses the window
+surface's fractional scale, and runs again when it changes. Each window has a
+`GtkWindowGroup` of its own, so a modal dialog, which joins its parent's, blocks only that
+window.
 
-The window closes as an app on Android and iOS goes to the background before it ends, where
-React Native's apps save what they must. It hides, so `AppState` reports `background`, and
-leaves the application, which the host holds until JavaScript has run what was queued as the
-window closed, `AppState`'s handlers among it, and the background tasks native modules begin
-for the work those start, such as writing a file, have ended (`BackgroundTask`, as iOS's), or
-for 30 seconds at most, as iOS gives its own. A task ends once JavaScript has run what its work
-queued, such as the handlers of the promise it settled, which may begin more. The app then
-ends, unless a package holds it to run on. Launched again before it ends, the app shows the
-same window and goes on.
+`Windows`, in the context container, holds each window's `WindowState`, what is its own: its
+size and the screen's, its scale, its focus and visibility, and whether it is maximized or full
+screen, with the windows in the order they last had the focus. The active window is the first
+that shows, or the first. `DesktopSettings` holds what GTK's settings give the whole app: the
+color scheme, the accessibility settings, the room scrollbars take, the font scale from GTK's
+text scaling, and the fonts. `GtkSettingsWatch` keeps it current. `useWindowDimensions` reads
+its caller's window, by its root tag; `Dimensions` and `PixelRatio`, which have none, report the
+active window's state, with the desktop's font scale, as iOS reports its key scene's, and a
+surface lays out with its window's scale and the desktop's font scale. `AppState` reports the
+most active of the windows: `active` if one has the focus, `inactive` if one shows, and
+`background` otherwise, once GTK has handled what changed them together, so that the app stays
+active as the focus moves from one window to another. LogBox and the development menu show
+over the active window, and move with it. `Appearance` reports and sets GTK's color scheme, so
+GTK's widgets follow the app's.
+
+A window opens at the size the app gives (`App::windowSize`), or the size JavaScript opens it
+at, and its minimum size is the app's too (`minimumWindowSize`), as libadwaita's apps set
+theirs: the surface's root view measures as nothing, as React Native's layout has no minimum
+size. A package can create the windows itself (`createWindow`), as the Adwaita package makes
+them `AdwApplicationWindow`s. An app whose `app.json` names a component for new windows
+(`App::newWindow`) has the `app.new-window` action, which GNOME Shell's "New Window"
+activates; one without declares a single main window in its launcher (`SingleMainWindow`).
+Launched again, the app presents its active window.
+
+A window that isn't the last closes at once: it hides, its surface stops, and once the views
+that stopping removes have gone (`removeSurfaceView`, after the transactions committed before),
+the window goes. The last window closes as an app on Android and iOS goes to the background
+before it ends, where React Native's apps save what they must. It hides, so `AppState` reports
+`background`, and leaves the application, which the host holds until JavaScript has run what was
+queued as the window closed, `AppState`'s handlers among it, and the background tasks native
+modules begin for the work those start, such as writing a file, have ended (`BackgroundTask`, as
+iOS's), or for 30 seconds at most, as iOS gives its own. A task ends once JavaScript has run
+what its work queued, such as the handlers of the promise it settled, which may begin more. The
+app then ends, unless a package holds it to run on. Launched again before it ends, the app
+shows the same window and goes on; if JavaScript opens another window by then, the closed one
+goes, and the app goes on with the new one.
 
 The session ends the app, at logout or shutdown, as the desktop's portal tells GTK: first that
 it is about to end, GtkApplication's `query-end`, then that it ends, which GTK quits the app
-at. At `query-end`, the app goes to the `background` with its window still shown, and the host
+at. At `query-end`, the app goes to the `background` with its windows still shown, and the host
 holds logout off, as GTK has apps do, until it has done the same. If the session goes on, the
 app comes back.
 
@@ -351,7 +374,7 @@ to a host, as browsers do. A request gives its connection back as soon as it end
 
 Each module gets its React instance's `ReactContext`, as Android's get their
 `ReactApplicationContext`: its JavaScript, what the host shares in its context container, such
-as the window's state and the Blobs, and its other modules, as `BlobModule` sends on its
+as the windows and the Blobs, and its other modules, as `BlobModule` sends on its
 instance's WebSocket module.
 
 ## Development builds

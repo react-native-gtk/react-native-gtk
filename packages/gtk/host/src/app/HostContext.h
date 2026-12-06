@@ -1,5 +1,7 @@
 #pragma once
 
+#include "modules/GtkWindowModule.h"
+
 #include <rngtk/Alert.h>
 
 #include <gtk/gtk.h>
@@ -14,7 +16,6 @@ class BlobStore;
 class DesktopSettings;
 class ImageLoader;
 class OpenedUrls;
-class WindowState;
 
 // What the host shares with React Native's C++ and with the core package's
 // components and modules (CorePackage), as React Native's platforms share
@@ -22,15 +23,15 @@ class WindowState;
 struct HostContext {
   // The desktop's settings, which text takes its fonts from.
   std::shared_ptr<const DesktopSettings> desktopSettings;
-  // The main window, and its state.
-  GtkWindow* window;
-  std::shared_ptr<const WindowState> windowState;
+  // The app's windows.
+  std::shared_ptr<const Windows> windows;
   std::shared_ptr<ImageLoader> imageLoader;
   // JavaScript's Blobs.
   std::shared_ptr<BlobStore> blobs;
   // What the app is opened with.
   std::shared_ptr<OpenedUrls> openedUrls;
-  // Ends the app (GtkWindowModule::quit).
+  // Opens a window, and ends the app (GtkWindowModule).
+  GtkWindowModule::OpenWindow openWindow;
   std::function<void()> quit;
   // The application's hooks (ApplicationConfig).
   std::function<void(GtkInterfaceColorScheme)> setColorScheme;

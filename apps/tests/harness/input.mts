@@ -92,6 +92,12 @@ export const pressNotification = (id: string, button?: string): Action[] => [
 export const open = (...uris: string[]): Action[] => [{type: 'open', uris}];
 
 /**
+ * Activates the running app's action, as GNOME Shell's "New Window"
+ * activates `new-window`.
+ */
+export const activate = (action: string): Action[] => [{type: 'activate', action}];
+
+/**
  * Chooses files in the file dialog the app opened last, and presses its
  * button, as a person does: absolute paths, or paths in the app's home,
  * `~/notes.txt`.
