@@ -284,7 +284,7 @@
   {
     "name": "File-based routing",
     "status": "supported",
-    "notes": "@react-native-gtk/router: an app/ or src/app/ directory with Expo Router's conventions and API, on the Adwaita navigators",
+    "notes": "@react-native-gtk/router: an app/ or src/app/ directory with Expo Router's conventions and API, on the Adwaita navigators, in each of the app's windows, which openWindow opens at a page",
     "screenshot": "router"
   },
   {

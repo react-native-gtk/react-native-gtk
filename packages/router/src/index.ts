@@ -18,7 +18,7 @@ export type {Href} from './typedRoutes';
 export {withLayoutContext} from './layout';
 export {Link, Redirect} from './Link';
 export {Sidebar, Stack, Tabs} from './navigators';
-export {type Router, router} from './router';
+export {type Router, router, type WindowOptions} from './router';
 export {RouterRoot} from './RouterRoot';
 export type {RouteContext} from './routes';
 export {Slot} from './Slot';

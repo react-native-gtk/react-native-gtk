@@ -128,7 +128,8 @@ expect(screen).toHaveSearchParams({id: '1', sort: 'date'});
 The matchers check the page in focus: its pathname, as `usePathname` gives it, with its other params
 as a query, its segments, as `useSegments` gives them, and its params, as `useGlobalSearchParams`
 gives them. `testRouter` is the [router](/guides/routing/#navigating), whose navigation a test
-awaits: `await testRouter.push('/settings')`.
+awaits: `await testRouter.push('/settings')`. `testRouter.openWindow` resolves with the window
+as `AppWindow.open`'s mock does, without rendering it.
 
 ## Files, notifications and video
 

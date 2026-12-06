@@ -1,7 +1,13 @@
+import {
+  AppWindow,
+  type AppWindowHandle,
+  type AppWindowOptions,
+} from '@react-native-gtk/gtk/components';
 import {CommonActions, type NavigationState, StackActions} from '@react-navigation/native';
 import {Linking} from 'react-native';
 
 import {
+  hrefOfPath,
   isExternalHref,
   matchHref,
   type MatchedRoute,
@@ -9,7 +15,7 @@ import {
   type Params,
   sameNameParams,
 } from './href';
-import {containerRef, focusedSegments, relativeBase, store} from './store';
+import {currentStore, type RouterStore, withCurrentStore} from './store';
 import type {Href, UntypedHref} from './typedRoutes';
 
 // React Navigation's params that show the rest of the routes, from a route. A
@@ -67,11 +73,16 @@ function indexInStack(state: NavigationState, route: MatchedRoute) {
   return -1;
 }
 
-function dispatchTo(state: NavigationState, routes: MatchedRoute[], kind: Kind) {
+function dispatchTo(
+  store: RouterStore,
+  state: NavigationState,
+  routes: MatchedRoute[],
+  kind: Kind,
+) {
   const {name} = routes[0];
   const params = nestedParams(routes);
   const dispatch = (action: object) =>
-    containerRef.dispatch({...action, target: state.key} as never);
+    store.containerRef.dispatch({...action, target: state.key} as never);
   if (state.type !== 'stack') {
     if (kind === 'replace') {
       replaceTab(state, name, params, dispatch);
@@ -104,10 +115,10 @@ function dispatchTo(state: NavigationState, routes: MatchedRoute[], kind: Kind) 
 
 // Acts in the deepest navigator that already shows the routes' start, where they
 // part from what's in focus.
-function go(href: UntypedHref, kind: Kind) {
-  const {path, query} = parseHref(href, relativeBase());
-  let routes = matchHref(store.root!, path, query, focusedSegments());
-  let state = containerRef.getRootState() as NavigationState;
+function go(store: RouterStore, href: UntypedHref, kind: Kind) {
+  const {path, query} = parseHref(href, store.relativeBase());
+  let routes = matchHref(store.root!, path, query, store.focusedSegments());
+  let state = store.containerRef.getRootState() as NavigationState;
   if (routes.length === 0) {
     routes = [{name: state.routeNames[0], params: {}}];
   }
@@ -125,41 +136,15 @@ function go(href: UntypedHref, kind: Kind) {
     state = nested;
     depth++;
   }
-  dispatchTo(state, routes.slice(depth), kind);
+  dispatchTo(store, state, routes.slice(depth), kind);
 }
 
-// What asks to navigate before the container is ready, such as a Redirect in
-// the first screen, waits until it is.
-let pending: (() => void)[] = [];
-
-export function runPendingNavigation() {
-  const actions = pending;
-  pending = [];
-  for (const action of actions) {
-    action();
-  }
-}
-
-function whenReady(action: () => void) {
-  if (containerRef.isReady()) {
-    action();
-  } else {
-    pending.push(action);
-  }
-}
-
-function open(href: Href, kind: Kind) {
-  if (isExternalHref(href as UntypedHref)) {
-    const url = typeof href === 'string' ? href : (href as {pathname: string}).pathname;
-    Linking.openURL(url);
-  } else {
-    whenReady(() => go(href as UntypedHref, kind));
-  }
-}
+// What a window opens with, other than its page: its title and size.
+export type WindowOptions = Omit<AppWindowOptions, 'initialProps'>;
 
 // The deepest stack in focus, if any.
-function focusedStack() {
-  let state = containerRef.getRootState() as NavigationState | undefined;
+function focusedStack(store: RouterStore) {
+  let state = store.containerRef.getRootState() as NavigationState | undefined;
   let stack: NavigationState | null = null;
   while (state != null) {
     if (state.type === 'stack') {
@@ -170,24 +155,84 @@ function focusedStack() {
   return stack;
 }
 
-export const router = {
-  // To that page: back to it if the stack has it, or pushed if not. An href to
-  // another app, such as `https://`, opens it.
-  navigate: (href: Href) => open(href, 'navigate'),
-  // A new page, even if the stack has it.
-  push: (href: Href) => open(href, 'push'),
-  // That page instead of the one shown.
-  replace: (href: Href) => open(href, 'replace'),
-  // Back to that page if the stack has it, or that page instead of the one
-  // shown: never a new page on top.
-  dismissTo: (href: Href) => open(href, 'dismissTo'),
-  back: () => whenReady(() => containerRef.goBack()),
-  canGoBack: () => containerRef.isReady() && containerRef.canGoBack(),
-  // Pops pages from the stack in focus.
-  dismiss: (count: number = 1) => whenReady(() => containerRef.dispatch(StackActions.pop(count))),
-  dismissAll: () => whenReady(() => containerRef.dispatch(StackActions.popToTop())),
-  canDismiss: () => containerRef.isReady() && (focusedStack()?.index ?? 0) > 0,
-  setParams: (params: Params) => whenReady(() => containerRef.setParams(params as never)),
+// The router of the window `store` is in.
+function createRouter(store: RouterStore) {
+  const open = (href: Href, kind: Kind) => {
+    if (isExternalHref(href as UntypedHref)) {
+      Linking.openURL(typeof href === 'string' ? href : (href as {pathname: string}).pathname);
+    } else {
+      store.whenReady(() => go(store, href as UntypedHref, kind));
+    }
+  };
+  const {containerRef} = store;
+  return {
+    // To that page: back to it if the stack has it, or pushed if not. An href
+    // to another app, such as `https://`, opens it.
+    navigate: (href: Href) => open(href, 'navigate'),
+    // A new page, even if the stack has it.
+    push: (href: Href) => open(href, 'push'),
+    // That page instead of the one shown.
+    replace: (href: Href) => open(href, 'replace'),
+    // Back to that page if the stack has it, or that page instead of the one
+    // shown: never a new page on top.
+    dismissTo: (href: Href) => open(href, 'dismissTo'),
+    back: () => store.whenReady(() => containerRef.goBack()),
+    canGoBack: () => containerRef.isReady() && containerRef.canGoBack(),
+    // Pops pages from the stack in focus.
+    dismiss: (count: number = 1) =>
+      store.whenReady(() => containerRef.dispatch(StackActions.pop(count))),
+    dismissAll: () => store.whenReady(() => containerRef.dispatch(StackActions.popToTop())),
+    canDismiss: () => containerRef.isReady() && (focusedStack(store)?.index ?? 0) > 0,
+    setParams: (params: Params) => store.whenReady(() => containerRef.setParams(params as never)),
+    // Opens a window of the app at that page, a relative href from this
+    // window's. Resolves with the window once it opens.
+    openWindow: async (href: Href, options: WindowOptions = {}): Promise<AppWindowHandle> => {
+      if (store.appKey == null) {
+        throw new Error("openWindow needs RouterRoot's appKey, which the router's entry gives");
+      }
+      const {path, query} = parseHref(href as UntypedHref, store.relativeBase());
+      return AppWindow.open(store.appKey, {
+        ...options,
+        initialProps: {initialHref: hrefOfPath(path, query)},
+      });
+    },
+  };
+}
+
+export type Router = ReturnType<typeof createRouter>;
+
+const routers = new WeakMap<RouterStore, Router>();
+
+export function routerOf(store: RouterStore): Router {
+  let router = routers.get(store);
+  if (router == null) {
+    router = createRouter(store);
+    routers.set(store, router);
+  }
+  return router;
+}
+
+// The active window's router: what has no window of its own acts on the
+// window the person uses, as Dimensions reports it. A component's own window
+// is useRouter's.
+export const router: Router = {
+  navigate: href => withCurrentStore(store => routerOf(store).navigate(href)),
+  push: href => withCurrentStore(store => routerOf(store).push(href)),
+  replace: href => withCurrentStore(store => routerOf(store).replace(href)),
+  dismissTo: href => withCurrentStore(store => routerOf(store).dismissTo(href)),
+  back: () => withCurrentStore(store => routerOf(store).back()),
+  canGoBack: () => current()?.canGoBack() ?? false,
+  dismiss: count => withCurrentStore(store => routerOf(store).dismiss(count)),
+  dismissAll: () => withCurrentStore(store => routerOf(store).dismissAll()),
+  canDismiss: () => current()?.canDismiss() ?? false,
+  setParams: params => withCurrentStore(store => routerOf(store).setParams(params)),
+  openWindow: (href, options) =>
+    new Promise(resolve =>
+      withCurrentStore(store => resolve(routerOf(store).openWindow(href, options))),
+    ),
 };
 
-export type Router = typeof router;
+function current() {
+  const store = currentStore();
+  return store != null ? routerOf(store) : null;
+}

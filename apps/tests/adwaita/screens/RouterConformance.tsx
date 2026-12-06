@@ -11,7 +11,7 @@ import {
   usePathname,
   useRouter,
 } from '@react-native-gtk/router';
-import {currentPath, focusedRoutes, focusedSegments} from '@react-native-gtk/router/src/store';
+import {currentStore} from '@react-native-gtk/router/src/store';
 import {type ComponentType, useEffect, useState} from 'react';
 import {DeviceEventEmitter, Linking, StyleSheet, Text, View} from 'react-native';
 
@@ -46,12 +46,16 @@ function expectEqual(what: string, actual: unknown, expected: unknown) {
   }
 }
 
+// The window's router's store, as the case's RouterRoot mounted it.
+const store = () => currentStore()!;
 const expectPath = (expected: string) =>
-  expectEqual('pathname', `/${currentPath().join('/')}`, expected);
+  expectEqual('pathname', `/${store().currentPath().join('/')}`, expected);
 const expectSegments = (expected: string[]) =>
   expectEqual(
     'segments',
-    focusedSegments().filter(segment => segment !== 'index'),
+    store()
+      .focusedSegments()
+      .filter(segment => segment !== 'index'),
     expected,
   );
 // The params, whatever order they are in.
@@ -60,7 +64,7 @@ const sorted = (params: object | undefined) =>
     ? Object.fromEntries(Object.entries(params).sort(([a], [b]) => a.localeCompare(b)))
     : params;
 const expectParams = (expected: object) =>
-  expectEqual('params', sorted(focusedRoutes().at(-1)?.params), sorted(expected));
+  expectEqual('params', sorted(store().focusedRoutes().at(-1)?.params), sorted(expected));
 const expectCanGoBack = (expected: boolean) =>
   expectEqual('canGoBack', router.canGoBack(), expected);
 

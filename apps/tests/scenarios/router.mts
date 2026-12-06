@@ -80,6 +80,36 @@ export const ROUTER_SCENARIOS = [
     {app: 'adwaita'},
     {'': [], other: click(104, 44), 'not-found': click(288, 44)},
   ),
+  // Several windows, each with a router of its own: the first note, opened in
+  // a second window over the middle of the first, which navigates on its own,
+  // as the first window's buttons, above it, still show; and the router the
+  // module exports, which acts on the active window.
+  ...screen(
+    'RouterWindows',
+    {
+      app: 'adwaita',
+      windowed: true,
+      before: [...click(104, 44), 'until RouterWindows: note 1'],
+    },
+    {
+      '': ['screenshot', 'window w2', 'screenshot router-windows-note'],
+      next: [
+        'window w2',
+        ...click(104, 44),
+        'until RouterWindows: note 2',
+        'screenshot',
+        'window main',
+        'screenshot router-windows',
+      ],
+      'active-push': [
+        'window w2',
+        ...click(288, 44),
+        'screenshot',
+        'window main',
+        'screenshot router-windows',
+      ],
+    },
+  ),
   // Starting at a page, whose Redirect happens before the container is ready.
   ...screen('RouterStart', {app: 'adwaita'}, {'': []}),
   // Tabs as the root layout: its pages, a person's click on a tab, and not

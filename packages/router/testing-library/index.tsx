@@ -6,11 +6,13 @@
 
 import {act, render, type RenderOptions} from '@testing-library/react-native';
 import type {ComponentType} from 'react';
+import {AppRegistry} from 'react-native';
 
 import {catchAllParam, dynamicParam} from '../src/routes';
 import type {Href} from '../src/typedRoutes';
 import {type Params, type Router, router, RouterRoot, type RouteContext} from '../src';
-import {containerRef, currentPath, focusedRoutes} from '../src/store';
+import type {WindowOptions} from '../src/router';
+import {currentStore} from '../src/store';
 import {routeFiles} from './files';
 
 export * from '@testing-library/react-native';
@@ -72,12 +74,23 @@ function contextOf(
 // alone, whose screens show nothing, a directory of route files, relative to
 // the directory Jest runs in (`'./app'`), or one with `overrides` of some of
 // its files.
+// The routes' windows open as the app's do, of a component of their own,
+// which the window module's mock opens without showing.
 export async function renderRouter(
   routes: string | string[] | Routes | {appDir: string; overrides?: Routes},
   {initialUrl, ...options}: RouterOptions = {},
 ) {
-  return render(<RouterRoot context={contextOf(routes)} initialHref={initialUrl} />, options);
+  const context = contextOf(routes);
+  AppRegistry.registerComponent(TEST_APP, () => ({initialHref}: {initialHref?: string}) => (
+    <RouterRoot context={context} appKey={TEST_APP} initialHref={initialHref} />
+  ));
+  return render(
+    <RouterRoot context={context} appKey={TEST_APP} initialHref={initialUrl} />,
+    options,
+  );
 }
+
+const TEST_APP = 'RouterTestApp';
 
 // The router, whose navigation a test awaits: each settles the app before it
 // returns.
@@ -90,12 +103,15 @@ export const testRouter = {
   dismiss: (count?: number) => act(async () => router.dismiss(count)),
   dismissAll: () => act(async () => router.dismissAll()),
   setParams: (params: Params) => act(async () => router.setParams(params)),
+  openWindow: (href: Href, options?: WindowOptions) =>
+    act(async () => router.openWindow(href, options)),
   canGoBack: () => router.canGoBack(),
   canDismiss: () => router.canDismiss(),
 } satisfies Record<keyof Router, unknown>;
 
-// What the hooks give, of the page in focus.
-const pathname = () => `/${currentPath().join('/')}`;
+// What the hooks give, of the page in focus in the rendered window.
+const focusedRoutes = () => currentStore()?.focusedRoutes() ?? [];
+const pathname = () => `/${currentStore()?.currentPath().join('/') ?? ''}`;
 const segments = () =>
   focusedRoutes()
     .flatMap(route => route.name.split('/'))
@@ -129,7 +145,7 @@ function matches(
   received: unknown,
   expected: unknown,
 ): jest.CustomMatcherResult {
-  if (!containerRef.isReady()) {
+  if (!currentStore()?.containerRef.isReady()) {
     return {pass: false, message: () => `${name}: renderRouter hasn't rendered the routes`};
   }
   const pass = context.equals(received, expected);

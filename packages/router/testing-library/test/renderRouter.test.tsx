@@ -1,3 +1,4 @@
+import {AppWindow} from '@react-native-gtk/gtk/components';
 import {Stack} from '@react-native-gtk/router';
 import {
   renderRouter,
@@ -56,4 +57,17 @@ test("overrides some of a directory's files", async () => {
     {initialUrl: '/notes/3'},
   );
   expect(screen.getByText('Overridden')).toBeOnTheScreen();
+});
+
+test('opens a window at a page, relative to the page shown', async () => {
+  const open = jest.spyOn(AppWindow, 'open');
+  await renderRouter(['index', 'notes/[id]'], {initialUrl: '/notes/2'});
+
+  await testRouter.openWindow('./3?sort=date', {title: 'Note 3'});
+  expect(open).toHaveBeenCalledWith('RouterTestApp', {
+    title: 'Note 3',
+    initialProps: {initialHref: '/notes/3?sort=date'},
+  });
+  // This window stays where it was.
+  expect(screen).toHavePathname('/notes/2');
 });

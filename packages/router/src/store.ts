@@ -3,18 +3,10 @@ import {
   type NavigationState,
   type PartialState,
 } from '@react-navigation/native';
+import {createContext} from 'react';
 
 import {type MatchedRoute, type Params, pathOfRoute} from './href';
 import type {RouteNode} from './routes';
-
-// What the router's API works from: the app's one navigation container, and its
-// routes.
-export const containerRef = createNavigationContainerRef<any>();
-
-export const store: {root: RouteNode | null; initial: MatchedRoute[]} = {
-  root: null,
-  initial: [],
-};
 
 // React Navigation's params for telling a nested navigator what to show, which
 // aren't the route's. Only a layout's route has them.
@@ -31,51 +23,126 @@ export function routeParams(params: object | undefined): Params {
 
 type State = NavigationState | PartialState<NavigationState>;
 
-// The routes in focus, from the root layout's screen to the page. A nested
-// navigator that hasn't mounted yet has its screen in its route's params.
-export function focusedRoutes(): MatchedRoute[] {
-  if (!containerRef.isReady()) {
-    return store.initial;
+// What a window's router works from: its navigation container, and the app's
+// routes. Each RouterRoot has one.
+export class RouterStore {
+  readonly containerRef = createNavigationContainerRef<any>();
+  // What the app registered its RouterRoot as, which openWindow opens.
+  readonly appKey: string | null;
+  root: RouteNode | null = null;
+  initial: MatchedRoute[] = [];
+  private listeners = new Set<() => void>();
+  // What asks to navigate before the container is ready, such as a Redirect
+  // in the first screen, waits until it is.
+  private pending: (() => void)[] = [];
+
+  constructor(appKey: string | null) {
+    this.appKey = appKey;
   }
-  const routes: MatchedRoute[] = [];
-  let state: State | undefined = containerRef.getRootState();
-  while (state != null) {
-    const route: State['routes'][number] = state.routes[state.index ?? state.routes.length - 1];
-    routes.push({name: route.name, params: routeParams(route.params)});
-    const nested = route.params as {screen?: string; params?: object} | undefined;
-    state =
-      route.state ??
-      (nested?.screen != null
-        ? {routes: [{name: nested.screen, params: nested.params}]}
-        : undefined);
+
+  // The routes in focus, from the root layout's screen to the page. A nested
+  // navigator that hasn't mounted yet has its screen in its route's params.
+  focusedRoutes(): MatchedRoute[] {
+    if (!this.containerRef.isReady()) {
+      return this.initial;
+    }
+    const routes: MatchedRoute[] = [];
+    let state: State | undefined = this.containerRef.getRootState();
+    while (state != null) {
+      const route: State['routes'][number] = state.routes[state.index ?? state.routes.length - 1];
+      routes.push({name: route.name, params: routeParams(route.params)});
+      const nested = route.params as {screen?: string; params?: object} | undefined;
+      state =
+        route.state ??
+        (nested?.screen != null
+          ? {routes: [{name: nested.screen, params: nested.params}]}
+          : undefined);
+    }
+    return routes;
   }
-  return routes;
-}
 
-// The files' path in focus, with groups.
-export const focusedSegments = () => focusedRoutes().flatMap(route => route.name.split('/'));
+  // The files' path in focus, with groups.
+  focusedSegments() {
+    return this.focusedRoutes().flatMap(route => route.name.split('/'));
+  }
 
-export const currentPath = () =>
-  focusedRoutes().flatMap(route => pathOfRoute(route.name, route.params));
+  currentPath() {
+    return this.focusedRoutes().flatMap(route => pathOfRoute(route.name, route.params));
+  }
 
-// The directory a relative href starts from: the page's own.
-export function relativeBase() {
-  const path = currentPath();
-  const page = focusedRoutes().at(-1)?.name.split('/').at(-1);
-  return page === 'index' ? path : path.slice(0, -1);
-}
+  // The directory a relative href starts from: the page's own.
+  relativeBase() {
+    const path = this.currentPath();
+    const page = this.focusedRoutes().at(-1)?.name.split('/').at(-1);
+    return page === 'index' ? path : path.slice(0, -1);
+  }
 
-const listeners = new Set<() => void>();
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
 
-export function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
+  notifyStateChange = () => {
+    this.listeners.forEach(listener => listener());
+  };
+
+  whenReady(action: () => void) {
+    if (this.containerRef.isReady()) {
+      action();
+    } else {
+      this.pending.push(action);
+    }
+  }
+
+  runPendingNavigation = () => {
+    const actions = this.pending;
+    this.pending = [];
+    actions.forEach(action => action());
   };
 }
 
-export function notifyStateChange() {
-  for (const listener of listeners) {
-    listener();
+// The store of the window a component is in.
+export const RouterStoreContext = createContext<RouterStore | null>(null);
+
+// The windows' stores, the most recently active first: the current store, which
+// the router module's own `router` and the URLs the app is opened with go to,
+// is the active window's.
+const stores: RouterStore[] = [];
+// What waits for a store, as the router acts before any RouterRoot mounts.
+let waiting: ((store: RouterStore) => void)[] = [];
+
+export function addStore(store: RouterStore) {
+  stores.push(store);
+  const actions = waiting;
+  waiting = [];
+  actions.forEach(action => action(store));
+}
+
+export function activateStore(store: RouterStore) {
+  const index = stores.indexOf(store);
+  if (index > 0) {
+    stores.splice(index, 1);
+    stores.unshift(store);
+  }
+}
+
+export function removeStore(store: RouterStore) {
+  const index = stores.indexOf(store);
+  if (index >= 0) {
+    stores.splice(index, 1);
+  }
+}
+
+export const currentStore = (): RouterStore | undefined => stores[0];
+
+// Runs `action` with the current store, once there is one.
+export function withCurrentStore(action: (store: RouterStore) => void) {
+  const store = currentStore();
+  if (store != null) {
+    action(store);
+  } else {
+    waiting.push(action);
   }
 }

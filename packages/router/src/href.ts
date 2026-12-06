@@ -99,6 +99,18 @@ export function parseHref(href: UntypedHref, base: string[]): {path: string[]; q
   return {path, query: {...query, ...substitutions}};
 }
 
+// The absolute href of a resolved path and its query, which parseHref reads
+// back as they are.
+export function hrefOfPath(path: string[], query: Params): string {
+  const pathname = `/${path.map(encodeURIComponent).join('/')}`;
+  const search = Object.entries(query)
+    .flatMap(([name, value]) =>
+      [value].flat().map(each => `${encodeURIComponent(name)}=${encodeURIComponent(each)}`),
+    )
+    .join('&');
+  return search === '' ? pathname : `${pathname}?${search}`;
+}
+
 type Candidate = {
   nodes: RouteNode[];
   params: Params;

@@ -2,7 +2,7 @@ import {useFocusEffect} from '@react-navigation/native';
 import {Children, cloneElement, type ReactElement, type ReactNode, useCallback} from 'react';
 import {type GestureResponderEvent, Text, type TextProps} from 'react-native';
 
-import {router} from './router';
+import {useRouter} from './hooks';
 import type {Href} from './typedRoutes';
 
 type LinkProps = Omit<TextProps, 'children' | 'onPress'> & {
@@ -29,6 +29,7 @@ export function Link({
   children,
   ...props
 }: LinkProps) {
+  const router = useRouter();
   const press = (event: GestureResponderEvent) => {
     onPress?.(event);
     if (event?.defaultPrevented) {
@@ -59,10 +60,11 @@ export function Link({
 
 // Goes to another page instead of the one that renders this, when it's focused.
 export function Redirect({href}: {href: Href}) {
+  const router = useRouter();
   useFocusEffect(
     useCallback(() => {
       router.replace(href);
-    }, [href]),
+    }, [href, router]),
   );
   return null;
 }

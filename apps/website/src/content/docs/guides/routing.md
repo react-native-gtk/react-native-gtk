@@ -125,7 +125,9 @@ what isn't in the path becomes query params. An href to another app (`https://`,
 through [`Linking`](https://reactnative.dev/docs/linking). `Link` shows its children as text, or with `asChild` gives its press to
 its one child. `Redirect` replaces its page as soon as it's focused.
 
-`router`, which `useRouter` also returns, works from anywhere:
+`useRouter()` gives the router of the window the component is in, and `router`, which works from
+anywhere, acts on the active window ([Windows](#windows)): in an app with one window, they're the
+same.
 
 | Method | |
 | --- | --- |
@@ -136,6 +138,7 @@ its one child. `Redirect` replaces its page as soon as it's focused.
 | `back()`, `canGoBack()` | Back, by the navigators' own rules, and whether there's anywhere to go. |
 | `dismiss(count)`, `dismissAll()`, `canDismiss()` | Pops pages from the stack in focus, and whether it has any to pop. |
 | `setParams(params)` | Changes the page's params. |
+| `openWindow(href, {title, width, height})` | Opens a window of the app at that page, and resolves with it once it opens. |
 
 ## URLs
 
@@ -151,8 +154,8 @@ in Expo Router: `myapp://notes/1` and `myapp:notes/1` to `/notes/1`, with its qu
 ```
 
 The app's launcher declares the scheme, so the desktop opens its links with the app. Launched
-with one, the app starts at its page, and as it runs, it goes to the page of each it's opened
-with, as `navigate` does. Other URLs, such as the files it's opened with, are the app's to
+with one, the app's first window starts at its page, and as it runs, the active window goes to the
+page of each it's opened with, as `navigate` does. Other URLs, such as the files it's opened with, are the app's to
 handle, through [`Linking`](/reference/components/#linking).
 
 ## Hooks
@@ -160,12 +163,28 @@ handle, through [`Linking`](/reference/components/#linking).
 | Hook | |
 | --- | --- |
 | `useLocalSearchParams()` | The params of the route it's rendered in, from its path and query. Values are strings, or arrays of them. |
-| `useGlobalSearchParams()` | The params of the route in focus, wherever it's rendered. |
-| `usePathname()` | The path in focus, without groups or the query. |
-| `useSegments()` | The files' path in focus, such as `['(tabs)', 'settings']`. |
-| `useRouter()` | `router`. |
+| `useGlobalSearchParams()` | The params of the route in focus in its window, wherever it's rendered. |
+| `usePathname()` | The path in focus in its window, without groups or the query. |
+| `useSegments()` | The files' path in focus in its window, such as `['(tabs)', 'settings']`. |
+| `useRouter()` | Its window's router. |
 
 `useFocusEffect`, `useIsFocused`, `useNavigation` and `usePreventRemove` are React Navigation's.
+
+## Windows
+
+Each of the app's windows shows the routes, from the root layout, with a history of its own, as
+GNOME's apps open a document or a conversation in a window of its own. `openWindow` opens one at a
+page, from a menu item or a shortcut, as "Open in New Window" does; a relative href is relative to
+the page it's opened from:
+
+```tsx
+<ContextMenu items={[{label: 'Open in New Window', onPress: () => router.openWindow(`/notes/${id}`)}]}>
+```
+
+The hooks and `useRouter()` belong to the window they're rendered in, and `Link` navigates in its
+own. `router`, which has no window, acts on the active one: the window with the focus, or the one
+that last had it. A [new window](/reference/components/#appwindow) GNOME Shell opens, with
+`gtk.newWindow`, starts at the first page, `/`, rather than at the URL the app launched with.
 
 ## Typed routes
 
@@ -204,6 +223,8 @@ The conventions and the API are Expo Router's, tested against its cases, with th
   rather than `href: null`.
 - An array in an href's params stays an array.
 - [Testing](/guides/testing-apps/#routes) has no `toHaveRouterState`.
+- `openWindow` opens a page in a window of its own, which Expo Router has no counterpart for, and
+  `router` acts on the active window.
 - There are no server features, and nothing specific to the web. `Stack.Protected`, typed `name`s in
   `Stack.Screen`, and `dangerouslySingular` aren't there yet: use `Redirect` for a login.
 
@@ -241,8 +262,9 @@ runs the routes, under the app's name in `app.json`, with its schemes, and needs
 
 An app that runs code before its routes, or starts at another page, has an entry of its own
 instead, which `main` names, such as `"main": "index.js"`. It renders `RouterRoot` with the routes
-and schemes `withRouter` finds, and `initialHref` starts the app at another page, unless it
-launches with a URL of its scheme:
+and schemes `withRouter` finds, and the name it registers it under as `appKey`, which the windows
+`openWindow` opens show, with their page as the `initialHref` prop. `initialHref` starts the app
+at another page, unless it launches with a URL of its scheme:
 
 ```js
 // index.js
@@ -250,7 +272,7 @@ import {RouterRoot} from '@react-native-gtk/router';
 import {name, routes, schemes} from '@react-native-gtk/router/app';
 import {AppRegistry} from 'react-native';
 
-AppRegistry.registerComponent(name, () => () => (
-  <RouterRoot context={routes} schemes={schemes} initialHref="/notes" />
+AppRegistry.registerComponent(name, () => ({initialHref = '/notes'}) => (
+  <RouterRoot context={routes} appKey={name} schemes={schemes} initialHref={initialHref} />
 ));
 ```
