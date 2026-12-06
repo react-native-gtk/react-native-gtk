@@ -297,7 +297,7 @@ install(IMPORTED_RUNTIME_ARTIFACTS hermes-engine::hermesvm
   LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}")
 install(TARGETS jsi LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}")
 
-# Built as part of an app's gtk/ project, the app's native packages build
+# Built as part of an app's build (host/app), the app's native packages build
 # with the host's version caps too.
 if(NOT PROJECT_IS_TOP_LEVEL)
   set(RNGTK_LIBRARY_VERSION_DEFINITIONS "${RNGTK_LIBRARY_VERSION_DEFINITIONS}"

@@ -27,8 +27,8 @@ scenarios and the development aids.
 | Path | Contents |
 | --- | --- |
 | `packages/gtk/overrides.json`, `src-gtk/` | The `.gtk.js` variants the sync adds to react-native's JavaScript, and its patches to react-native's types (`types_generated`), which apps' TypeScript takes through `typescript-config.json` |
-| `packages/gtk/cli`, `template/` | The CLI's `gtk` platform: `run-gtk`, `build-gtk`, `drive-gtk`, `init-gtk` and `autolink-gtk`, and the app's `gtk/` template and its `AGENTS.md` section |
-| `packages/gtk/host` | The native host: `include/rngtk` (public API), `src` (private), `platform` (GTK versions of ReactCommon's platform code), `cmake` |
+| `packages/gtk/cli`, `template/` | The CLI's `gtk` platform: `run-gtk`, `build-gtk`, `drive-gtk`, `init-gtk` and `generate-gtk`, which writes what an app's build generates from its `app.json` and its dependencies (autolinking, its launcher and metainfo), and the app's `AGENTS.md` section |
+| `packages/gtk/host` | The native host: `include/rngtk` (public API), `src` (private), `platform` (GTK versions of ReactCommon's platform code), `cmake`, and `app`, the CMake project that builds every app, which has no native project of its own |
 | `packages/create-react-native-gtk` | `npm create react-native-gtk`, and the new app's template |
 | `packages/host-linux-x64`, `packages/gtk/scripts/build-prebuilt.mts` | The prebuilt host apps use rather than compiling it (`guides/contributing.md`) |
 | `packages/adwaita` | The Adwaita package |
@@ -43,7 +43,7 @@ scenarios and the development aids.
 | `apps/playground`, `apps/tests` | The demo app, an Adwaita app, and the screenshot tests: their app, with the tests' native package, their Adwaita app (`apps/tests/adwaita`), their scenarios (`apps/tests/scenarios`, an area in each file), and the harness that runs them (`apps/tests/harness`) |
 | `packages/driver` | The driver: one Rust binary on a headless compositor of its own (Smithay), which runs an app on a desktop of its own, drives it with real input, reads its screenshots and accessibility trees, and answers the desktop's portal (`src/portal`), driven through its JSON protocol (`src/protocol.rs`, in TypeScript in `protocol.ts`), on standard input and output, as the screenshot tests' harness does, or on a session's socket; and its client, in TypeScript (`cli`): the protocol's client, and `drive-gtk`'s commands, for agents |
 | `packages/driver-linux-x64`, `packages/driver/scripts/build-prebuilt.mts` | The driver built in GNOME's SDK, which apps' sessions run there |
-| `CMakeLists.txt` | The repository's build: the host, and each app's `gtk/` project, built as any app's is |
+| `CMakeLists.txt` | The repository's build: the host, and each app, built by `packages/gtk/host/app` as any app is |
 | `apps/website` | The website and docs |
 
 ## Principles

@@ -1,6 +1,6 @@
 # The file system package, which apps link: rngtk::file-system, built with
 # the host it links, rngtk::host, and its codegen library,
-# react_codegen_RNGtkFileSystemSpec, which autolink-gtk generates.
+# react_codegen_RNGtkFileSystemSpec, which generate-gtk generates.
 
 add_library(rngtk_file_system STATIC
   FileDialog.cpp

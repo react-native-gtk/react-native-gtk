@@ -44,7 +44,12 @@ export const PAGES: [string, string[]][] = [
   ],
   [
     'Reference',
-    ['reference/components', 'architecture/accessibility', 'architecture/native-extensions'],
+    [
+      'reference/app-json',
+      'reference/components',
+      'architecture/accessibility',
+      'architecture/native-extensions',
+    ],
   ],
 ];
 

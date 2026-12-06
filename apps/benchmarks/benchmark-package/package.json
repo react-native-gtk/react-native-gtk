@@ -1,0 +1,9 @@
+{
+  "name": "rngtk-benchmark-package",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The benchmarks' native package, which records the frames the app paints for run.mts: the native code of an app's own, as a package the app links through autolinking",
+  "peerDependencies": {
+    "react-native": "*"
+  }
+}

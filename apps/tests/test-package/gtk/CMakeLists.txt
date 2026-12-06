@@ -1,5 +1,5 @@
 # The tests' native package: rngtk_test_package, a module and a component,
-# with its codegen library, which autolink-gtk generates.
+# with its codegen library, which generate-gtk generates.
 
 add_library(rngtk_test_package STATIC TestPackage.cpp)
 target_include_directories(rngtk_test_package PUBLIC include)

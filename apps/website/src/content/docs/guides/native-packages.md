@@ -1,23 +1,23 @@
 ---
 title: Native packages
-description: Give an app its gtk/ project, link native packages into it, and write one.
+description: Link native packages into an app, write one, and give an app native code of its own.
 ---
 
 A native package adds native code to apps: components, modules, and changes to the
-application, as the [Adwaita package](/guides/adwaita/) does. Apps link the packages they depend on, as React
-Native's autolinking does on Android, into their own native project, `gtk/`.
+application, as the [Adwaita package](/guides/adwaita/) does. Apps link the packages they depend
+on, as React Native's autolinking does on Android, when they're built.
 
-## The app's native project
+## The app's build
 
-`gtk/` is to GTK what `android/` and `ios/` are to the other platforms: a CMake project whose
-executable runs the app with the host and its native packages. Add it from the template:
+An app has no native project of its own, as `android/` and `ios/` are to the other platforms. The
+platform builds it, with its CMake project for apps, from what the app's `app.json` says about it
+([App configuration](/reference/app-json/)) and the native packages among its dependencies. A new
+version of the platform brings a new version of its build, with no file of the app's to change.
+To give the app native code, write a package ([below](#native-code-of-the-apps-own)).
 
-```sh
-npx react-native init-gtk
-```
-
-It also writes React Native GTK's section of the app's `AGENTS.md`, for AI agents
-([Quick start](/getting-started/quick-start/#commands)).
+`npx react-native init-gtk` sets up for GTK a React Native app that wasn't created for it: it gives
+the app an application ID, which it needs, and writes React Native GTK's section of its
+`AGENTS.md`, for AI agents ([Quick start](/getting-started/quick-start/#commands)).
 
 ### TypeScript
 
@@ -37,48 +37,20 @@ It maps `react-native` with `paths`, which an app's own `paths` would replace: a
 `paths` of its own adds `"react-native": ["./node_modules/@react-native-gtk/gtk/types_generated/index.d.ts"]`
 to them.
 
-The project holds a `CMakeLists.txt` and a `main.cpp`, which are the app's to change. Its `CMakeLists.txt`
-is short, as `rngtk_add_app` makes the app of it, so what that does comes with new versions of the
-platform. Add to the target it makes as to any other. `npm run gtk` builds it in Flatpak's SDK. To
-package the app for a distribution, build it with Clang, as the host, and its libraries:
+### Building it with CMake
+
+`npm run gtk` builds the app in Flatpak's SDK. To package the app for a distribution, build it with
+the platform's project for apps, `host/app` in `@react-native-gtk/gtk`, with Clang, as the host,
+and the system's libraries, naming the app's directory:
 
 ```sh
-cmake -S gtk -B build/gtk -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
+cmake -S node_modules/@react-native-gtk/gtk/host/app -B build/gtk -G Ninja \
+  -DRNGTK_APP_DIR=$PWD -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
 cmake --build build/gtk
 ./build/gtk/bin/MyApp        # a development build loads the app from Metro
 ```
 
-The executable runs the app `app.json` names, from the file `package.json`'s `main` names, or
-`index.js` without one, in a window with its `displayName`, and the desktop knows it by its
-application ID, a reverse domain name that GTK apps have:
-
-```json
-{
-  "name": "MyApp",
-  "displayName": "My App",
-  "version": "1.0.0",
-  "gtk": {
-    "applicationId": "org.example.MyApp",
-    "window": {"width": 800, "height": 600, "minimumWidth": 360, "minimumHeight": 294}
-  }
-}
-```
-
-`gtk.mimeTypes` and `gtk.schemes` are what the app opens, which its launcher declares, so the
-desktop offers it for those files and opens those links with it: `"mimeTypes": ["text/markdown"]`,
-`"schemes": ["myapp"]` for `myapp://` URLs. The app gets them through
-[`Linking`](/reference/components/#linking). `gtk.newWindow` is the component GNOME Shell's
-"New Window" opens a window of: one the app registers, or `true` for its main component
-([`AppWindow`](/reference/components/#appwindow)). Without it, the launcher declares a single
-main window.
-
-With an application ID, launching the app again shows the running app's active window rather
-than a second one, and the app is named in the desktop and to assistive technologies by its
-`displayName`. The window opens at `width` by `height`, 800 by 600 without them, and the user can
-resize it down to `minimumWidth` by `minimumHeight`, in logical pixels, its title bar included.
-Unlike GTK's widgets, React Native's layout gives the window no minimum size, so give the
-least size the app's screens fit in: GNOME's apps fit 360 by 294, and an Adwaita app's
-window is at least 360 by 200 without one. A development build, the default (`-DCMAKE_BUILD_TYPE=Debug`), loads the app from
+A development build, the default (`-DCMAKE_BUILD_TYPE=Debug`), loads the app from
 Metro; others, such as `-DCMAKE_BUILD_TYPE=Release`, bundle its JavaScript and assets into
 `share/MyApp`, next to `bin/`, compile the bundle to Hermes bytecode, as Android and iOS do, with
 a `hermesc` built from the same source as the app's Hermes, and run that (`-DRNGTK_BUNDLE`
@@ -86,14 +58,11 @@ overrides it).
 
 `cmake --install build/gtk` installs the executable, the bundle and the host's shared
 libraries in the prefix the build is configured with (`-DCMAKE_INSTALL_PREFIX`), and, with an
-application ID, what the desktop knows the app by, as GNOME's apps install it: its launcher,
-`gtk/app.desktop.in`, which starts it through D-Bus activation (`gtk/app.service.in`) and
-declares what it opens, and its
-icon, `gtk/icons/hicolor/scalable/apps/<application ID>.svg`, if it has one. The launcher
-and the D-Bus service name the installed executable, so configure the build with the prefix
-it installs to. `app.desktop.in` is the app's to change, as its categories. So is `gtk/app.metainfo.xml.in`,
-which software stores such as GNOME Software and Flathub list the app by: its `summary` needs
-writing, and the app's `version` from `app.json`, which `--version` prints too, is its release.
+application ID, what the desktop knows the app by, as GNOME's apps install it: its launcher, which
+starts it through D-Bus activation and declares what it opens, its icon, and its metainfo, if it
+has one ([What the desktop shows](/reference/app-json/#what-the-desktop-shows)). The launcher
+and the D-Bus service name the installed executable, so configure the build with the prefix it
+installs to.
 
 The app is a `GtkApplication`, which parses the command line, with GApplication's own options,
 such as D-Bus activation's, and opens the files and URLs it's given, as `Linking` gives them. A
@@ -108,11 +77,27 @@ and its packages'. It needs the same version of React Native as the host was bui
 Without it, as when a distribution packages the app with CMake and its own libraries, it compiles the host and React Native's C++ from the app's `react-native` package,
 which takes a while the first time.
 
-When the project is configured, `npx react-native autolink-gtk` finds the native packages
-among the app's dependencies, and writes what links them: a CMake file that builds each
-one, with its codegen output, and `linkedApp()`, the app as `app.json` describes it with its
-packages, which `main.cpp` passes to the host.
-It runs again when `package.json` or `app.json` changes.
+When the build is configured, `npx react-native generate-gtk` writes what differs between apps:
+a CMake file that builds each native package among the app's dependencies, with its codegen
+output, `linkedApp()`, the app as `app.json` describes it with its packages, which the
+platform's `main.cpp` runs, and the launcher, D-Bus service and metainfo. It runs again when
+`package.json`, `app.json`, or a file they name changes.
+
+## Native code of the app's own
+
+An app's own native code is a package in the app's folder, such as `packages/my-package`, which
+the app depends on as on any other, with a `file:` dependency, and links as it links the others:
+
+```sh
+npm install ./packages/my-package
+```
+
+Its `rngtk::Package` gives the app its components and modules, and changes the application
+through its hooks, such as `applicationCreated`, which hands it the `GtkApplication` before the
+app runs. React Native GTK's benchmarks app, in its repository, has one,
+`apps/benchmarks/benchmark-package`, which records the frames the app paints from GTK's
+signals. The Flatpak builds it with the app
+([Flatpak](/guides/flatpak/#the-manifest)).
 
 ## Writing a package
 

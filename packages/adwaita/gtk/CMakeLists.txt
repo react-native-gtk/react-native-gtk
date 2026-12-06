@@ -1,6 +1,6 @@
 # The Adwaita package, which apps link: rngtk::adwaita, built with the host
 # it links, rngtk::host, and its codegen library,
-# react_codegen_RNGtkAdwaitaSpec, which autolink-gtk generates.
+# react_codegen_RNGtkAdwaitaSpec, which generate-gtk generates.
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(ADWAITA REQUIRED IMPORTED_TARGET libadwaita-1>=1.10)

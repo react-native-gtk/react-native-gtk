@@ -1,7 +1,7 @@
 /**
  * Generates a package's specs from its package.json's codegenConfig, as
  * React Native's Android build does, for the C++ the platform uses:
- * `react-native autolink-gtk` generates those of an app's packages, and the
+ * `react-native generate-gtk` generates those of an app's packages, and the
  * host's build, running this file, those of the platform package's own
  * components and modules.
  */

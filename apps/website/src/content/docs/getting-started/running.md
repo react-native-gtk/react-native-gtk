@@ -12,10 +12,9 @@ pnpm start                                # Metro, in its own terminal
 ./build/host/playground/bin/Playground    # the playground's executable
 ```
 
-Each app runs with an executable of its own, built from its [native
-project](/guides/native-packages/), `gtk/`, with its native packages, which knows its name,
-application ID and window size from `app.json`. The repository's build builds the
-playground's, an Adwaita app.
+Each app runs with an executable of its own, [built by the platform](/guides/native-packages/#the-apps-build)
+with its native packages, which knows its name, application ID and window size from `app.json`.
+The repository's build builds the playground's, an Adwaita app.
 
 Loaded from Metro, the app reloads when you press <kbd>r</kbd> in Metro's terminal, picks up
 code changes with Fast Refresh, and opens React Native DevTools when you press <kbd>j</kbd>.

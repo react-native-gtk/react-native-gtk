@@ -1,10 +1,9 @@
 /**
  * Runs the host's screenshot tests.
  *
- * Each scenario (scenarios/) runs one screen of a tests app, built from
- * its gtk/ project as any app's is, runs its steps on it (steps.mts), and
- * compares its screenshots and accessibility trees with the references in
- * references/. The tests app links the tests' native package; the Adwaita
+ * Each scenario (scenarios/) runs one screen of a tests app, built as any
+ * app is, runs its steps on it (steps.mts), and compares its screenshots and
+ * accessibility trees with the references in references/. The tests app links the tests' native package; the Adwaita
  * screens, and some of the tests app's in an Adwaita app, run in adwaita/,
  * which links the Adwaita package. The apps run on the driver's desktop
  * (packages/driver). Scenarios run side by side, each worker with a
@@ -189,7 +188,7 @@ function appDirectory(scenario: Scenario): string {
 }
 
 // The executable of the app whose screen `scenario` runs, in the
-// repository's build, `buildDir`, which builds each app's gtk/ project.
+// repository's build, `buildDir`, which builds each app as any app is built.
 function appExecutable(buildDir: string, scenario: Scenario): string {
   return scenario.app === 'adwaita'
     ? path.join(buildDir, 'tests-adwaita/bin/adwaita-tests')

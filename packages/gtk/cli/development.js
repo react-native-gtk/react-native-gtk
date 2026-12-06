@@ -27,6 +27,10 @@ const {
 const {prebuiltHostDir} = require('./prebuilt');
 
 const METRO_PORT = 8081;
+// The platform's CMake project for apps, which builds the app, as the app's
+// node_modules has it: a path that stays the same as the platform upgrades,
+// so the build's CMake cache does too.
+const APP_PROJECT = 'node_modules/@react-native-gtk/gtk/host/app';
 const DEVELOPMENT_SUFFIX = '.Devel';
 
 // What is serving Metro's port: nothing (null), or the directory of the project
@@ -135,9 +139,10 @@ async function buildDevelopment(ctx, project) {
     steps.push([
       'cmake',
       '-S',
-      'gtk',
+      APP_PROJECT,
       '-B',
       buildDir,
+      `-DRNGTK_APP_DIR=${root}`,
       ...CMAKE_ARGS,
       '-DCMAKE_BUILD_TYPE=Debug',
       `-DRNGTK_APPLICATION_ID_SUFFIX=${DEVELOPMENT_SUFFIX}`,

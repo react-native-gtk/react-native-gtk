@@ -1,10 +1,11 @@
-#include "Benchmark.h"
+#include <benchmark-package/BenchmarkPackage.h>
 
 #include <glib-unix.h>
 #include <gtk/gtk.h>
 
 #include <csignal>
 #include <cstdio>
+#include <string>
 #include <vector>
 
 namespace {
@@ -139,9 +140,26 @@ gboolean stopFrames(gpointer /*data*/) {
   return G_SOURCE_CONTINUE;
 }
 
+// Records frames between SIGUSR1 and SIGUSR2, from when the application is
+// created.
+class BenchmarkPackage : public rngtk::Package {
+ public:
+  std::string name() const override {
+    return "rngtk-benchmark-package";
+  }
+
+  void applicationCreated(GtkApplication* /*application*/) override {
+    g_unix_signal_add(SIGUSR1, startFrames, nullptr);
+    g_unix_signal_add(SIGUSR2, stopFrames, nullptr);
+  }
+};
+
 } // namespace
 
-void handleBenchmarkSignals() {
-  g_unix_signal_add(SIGUSR1, startFrames, nullptr);
-  g_unix_signal_add(SIGUSR2, stopFrames, nullptr);
+namespace benchmarkpackage {
+
+std::unique_ptr<rngtk::Package> createBenchmarkPackage() {
+  return std::make_unique<BenchmarkPackage>();
 }
+
+} // namespace benchmarkpackage

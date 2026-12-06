@@ -1,5 +1,5 @@
 /**
- * What apps link of this package, through `react-native autolink-gtk`.
+ * What apps link of this package, through autolinking.
  */
 
 'use strict';

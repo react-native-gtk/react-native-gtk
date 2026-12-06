@@ -119,5 +119,7 @@ files and are linked into `node_modules`, as npm links them. A package linked fr
 app's folder can't be, as the Flatpak builds only from that folder. A Flatpak needs `package-lock.json`, so it builds
 only from a project installed with npm.
 
-It uses `gtk/app.desktop.in`, `gtk/app.service.in` and `gtk/app.metainfo.xml.in`, as any installed
-build does: see [native packages](/guides/native-packages/) for what to fill in.
+It installs what the desktop knows the app by, as any installed build does, from `app.json`: its
+launcher, its D-Bus service, its icon and its metainfo ([What the desktop
+shows](/reference/app-json/#what-the-desktop-shows)). The build ends by checking them with
+`appstreamcli validate-tree`, as Flathub does, and fails on what Flathub would refuse.

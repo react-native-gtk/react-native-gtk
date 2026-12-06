@@ -3,8 +3,7 @@ title: Screenshot tests
 description: Check what the host renders, and how it responds to input.
 ---
 
-`apps/tests` holds the host's screenshot tests, in two apps, built from their `gtk/` projects
-as any app is: the tests app, which links the tests' native package, and, in
+`apps/tests` holds the host's screenshot tests, in two apps, built as any app is: the tests app, which links the tests' native package, and, in
 `apps/tests/adwaita`, the tests' Adwaita app, which links the Adwaita package, with the Adwaita
 screens and some of the tests app's. Each screen is an app the executable runs by name
 (`--app=<Screen>`); each

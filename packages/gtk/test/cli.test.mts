@@ -11,6 +11,7 @@ import {appName, dependencyConfig, flatpakProject, projectConfig} from '../cli/c
 import {classifyAppLine} from '../cli/devScreen.js';
 import {developmentManifest, flatpakManifest} from '../cli/flatpak/manifest.js';
 import {refreshAgentsSection, writeAgentsSection} from '../cli/agentsSection.js';
+import {writeDesktopFiles} from '../cli/desktopFiles.js';
 import initGtk from '../cli/init.js';
 
 const HOST_PACKAGE = `node_modules/@react-native-gtk/host-${process.platform}-${process.arch}`;
@@ -112,6 +113,18 @@ describe('flatpakManifest', () => {
       moduleNamed(manifest, 'MyApp')['build-commands'].join('\n'),
       /-DRNGTK_PREBUILT_DIR=\/app\/react-native-gtk-build\/host/,
     );
+  });
+
+  it("builds the app with the platform's project, and validates what it installs", () => {
+    const commands = moduleNamed(manifestOf(PACKAGES), 'MyApp')['build-commands'];
+    assert.ok(
+      commands.some((command: string) =>
+        command.includes(
+          '-S /app/react-native-gtk-build/node_modules/@react-native-gtk/gtk/host/app -B /app/react-native-gtk-build/build/gtk -DRNGTK_APP_DIR=/app/react-native-gtk-build ',
+        ),
+      ),
+    );
+    assert.equal(commands.at(-1), 'appstreamcli validate-tree --no-net /app');
   });
 
   it('builds against the prebuilt host, without compiling one', () => {
@@ -425,11 +438,16 @@ describe('dependencyConfig', () => {
 });
 
 describe('projectConfig', () => {
-  const APP = {'gtk/CMakeLists.txt': '', 'package.json': {name: 'from-package'}};
-
-  it('finds no project without gtk/', () => {
-    assert.equal(projectConfig(appWith({'package.json': {}})), null);
-  });
+  const APP = {'package.json': {name: 'from-package'}};
+  const configOf = (gtk?: object, packageJson: object = {}) =>
+    projectConfig(
+      appWith({
+        'package.json': {name: 'app', ...packageJson},
+        'app.json': {name: 'A', gtk},
+        'assets/icon.svg': '<svg/>',
+        'metainfo.xml': '<component/>',
+      }),
+    );
 
   it("reads the app's name from app.json, then package.json", () => {
     assert.equal(appName(appWith({...APP, 'app.json': {name: 'FromAppJson'}})), 'FromAppJson');
@@ -468,6 +486,54 @@ describe('projectConfig', () => {
     assert.deepEqual(projectConfig(appWith(APP))?.schemes, []);
   });
 
+  it("reads the app's categories, Utility without its own", () => {
+    assert.deepEqual(configOf()?.categories, ['Utility']);
+    assert.deepEqual(configOf({categories: ['Office', 'Science']})?.categories, [
+      'Office',
+      'Science',
+    ]);
+  });
+
+  it("finds the app's icon from the app", () => {
+    assert.equal(configOf()?.icon, null);
+    assert.match(configOf({icon: './assets/icon.svg'})?.icon ?? '', /^\/.*\/assets\/icon\.svg$/);
+  });
+
+  it("makes the app's metainfo of app.json and package.json, or takes its own", () => {
+    const text = {summary: 'Writes notes', description: ['One.', 'Two.']};
+    assert.equal(configOf()?.metainfo, null);
+    assert.equal(configOf({}, {homepage: 'https://example.org'})?.metainfo, null);
+    assert.deepEqual(configOf(text, {homepage: 'https://example.org', license: 'MIT'})?.metainfo, {
+      ...text,
+      homepage: 'https://example.org',
+      license: 'MIT',
+    });
+    assert.equal(configOf(text, {homepage: 'https://example.org'})?.metainfo?.license, null);
+    assert.match(configOf({metainfo: 'metainfo.xml'})?.metainfo?.file ?? '', /\/metainfo\.xml$/);
+  });
+
+  it('says what the metainfo it makes lacks', () => {
+    assert.throws(
+      () => configOf({summary: 'Writes notes'}),
+      /needs gtk\.description and package\.json's homepage, with gtk\.summary/,
+    );
+    assert.throws(
+      () => configOf({summary: 'Writes notes', description: 'One.'}, {homepage: 'https://a.org'}),
+      /gtk\.description is no list of paragraphs/,
+    );
+    assert.throws(
+      () => configOf({metainfo: 'metainfo.xml', summary: 'Writes notes'}),
+      /give one or the other/,
+    );
+  });
+
+  it("rejects a name that can't name an executable", () => {
+    assert.throws(
+      () => projectConfig(appWith({'package.json': {}, 'app.json': {name: 'My App'}})),
+      /My App, cannot name an executable/,
+    );
+  });
+
   it('reads the component "New Window" opens', () => {
     const newWindow = (gtk?: object) =>
       projectConfig(appWith({...APP, 'app.json': {name: 'A', gtk}}))?.newWindow;
@@ -486,9 +552,13 @@ describe('projectConfig', () => {
     ['a new window', {newWindow: false}, /gtk\.newWindow is false/],
     ['a Flatpak setting', {flatpak: {modules: []}}, /gtk\.flatpak has modules/],
     ['permissions', {flatpak: {finishArgs: 'all'}}, /no list of strings/],
+    ['a category', {categories: ['Office;Science']}, /which isn't a category/],
+    ['an icon', {icon: 'assets/icon.png'}, /not a path to a \.svg file/],
+    ['a missing icon', {icon: 'missing.svg'}, /missing\.svg, which doesn't exist/],
+    ['a missing metainfo', {metainfo: 'missing.xml'}, /missing\.xml, which doesn't exist/],
   ] as const) {
     it(`rejects ${title} it can't use`, () => {
-      assert.throws(() => projectConfig(appWith({...APP, 'app.json': {name: 'A', gtk}})), message);
+      assert.throws(() => configOf(gtk), message);
     });
   }
 });
@@ -498,8 +568,7 @@ describe('flatpakProject', () => {
   const configWith = (project: object) =>
     ({project}) as unknown as Parameters<typeof flatpakProject>[0];
 
-  it('needs a project, with an application ID', () => {
-    assert.throws(() => flatpakProject(configWith({})), /init-gtk/);
+  it('needs an application ID', () => {
     assert.throws(() => flatpakProject(configWith({gtk: {}})), /application ID/);
     assert.equal(flatpakProject(configWith({gtk: PROJECT})), PROJECT);
   });
@@ -544,18 +613,107 @@ describe('the dev screen', () => {
   });
 });
 
+describe('desktop files', () => {
+  // The app's project, as projectConfig gives it, with `overrides`.
+  const projectOf = (overrides: object = {}) =>
+    ({
+      name: 'MyApp',
+      displayName: 'Tom & Jerry <Notes>',
+      applicationId: 'org.example.MyApp',
+      version: '1.2.0',
+      newWindow: null,
+      schemes: [],
+      mimeTypes: [],
+      categories: ['Utility'],
+      metainfo: null,
+      ...overrides,
+    }) as unknown as Parameters<typeof writeDesktopFiles>[0];
+  const write = (project: Parameters<typeof writeDesktopFiles>[0], bindir = '/app/bin') => {
+    const dir = fs.mkdtempSync(path.join(appsDir, 'generated-'));
+    const metainfo = writeDesktopFiles(project, dir, bindir);
+    const read = (file: string) => fs.readFileSync(path.join(dir, file), 'utf8');
+    return {dir, metainfo, read};
+  };
+
+  it('writes the launcher and the D-Bus service, which start the installed app', () => {
+    const {metainfo, read} = write(
+      projectOf({schemes: ['myapp'], mimeTypes: ['text/markdown'], newWindow: true}),
+    );
+    assert.equal(
+      read('org.example.MyApp.desktop'),
+      [
+        '[Desktop Entry]',
+        'Type=Application',
+        'Name=Tom & Jerry <Notes>',
+        'Exec=/app/bin/MyApp %U',
+        'Icon=org.example.MyApp',
+        'Terminal=false',
+        'Categories=Utility;',
+        'StartupNotify=true',
+        'DBusActivatable=true',
+        'SingleMainWindow=false',
+        'MimeType=text/markdown;x-scheme-handler/myapp;',
+        '',
+      ].join('\n'),
+    );
+    assert.equal(
+      read('org.example.MyApp.service'),
+      '[D-BUS Service]\nName=org.example.MyApp\nExec=/app/bin/MyApp --gapplication-service\n',
+    );
+    assert.equal(metainfo, null);
+  });
+
+  it('quotes an executable whose path needs it', () => {
+    const {read} = write(projectOf(), '/opt/my apps/100%');
+    assert.match(read('org.example.MyApp.desktop'), /^Exec="\/opt\/my apps\/100%%\/MyApp" %U$/m);
+    assert.match(
+      read('org.example.MyApp.service'),
+      /^Exec="\/opt\/my apps\/100%\/MyApp" --gapplication-service$/m,
+    );
+  });
+
+  it('makes the metainfo of app.json, escaped', () => {
+    const {metainfo, read} = write(
+      projectOf({
+        metainfo: {
+          summary: 'Notes & more',
+          description: ['Write <notes>.', 'Share them.'],
+          homepage: 'https://example.org/?a=1&b=2',
+          license: 'MIT',
+        },
+      }),
+    );
+    assert.equal(
+      metainfo,
+      path.join(path.dirname(metainfo ?? ''), 'org.example.MyApp.metainfo.xml'),
+    );
+    const xml = read('org.example.MyApp.metainfo.xml');
+    assert.match(xml, /<name>Tom &amp; Jerry &lt;Notes&gt;<\/name>/);
+    assert.match(xml, /<summary>Notes &amp; more<\/summary>/);
+    assert.match(xml, /<p>Write &lt;notes&gt;\.<\/p>\n {4}<p>Share them\.<\/p>/);
+    assert.match(xml, /<url type="homepage">https:\/\/example\.org\/\?a=1&amp;b=2<\/url>/);
+    assert.match(xml, /<project_license>MIT<\/project_license>/);
+    assert.match(xml, /<launchable type="desktop-id">org\.example\.MyApp\.desktop<\/launchable>/);
+    assert.match(xml, /<release version="1\.2\.0" date="\d{4}-\d{2}-\d{2}"\/>/);
+  });
+
+  it("installs the app's own metainfo, as it is", () => {
+    const {dir, metainfo} = write(projectOf({metainfo: {file: '/app/metainfo.xml'}}));
+    assert.equal(metainfo, '/app/metainfo.xml');
+    assert.ok(!fs.existsSync(path.join(dir, 'org.example.MyApp.metainfo.xml')));
+  });
+});
+
 describe('init-gtk', () => {
-  it('names the gtk/ project after the app, with an application ID from its words', () => {
+  it('gives the app an application ID from its words, and AGENTS.md', () => {
     const root = appWith({'package.json': {name: 'my-app'}, 'app.json': {name: 'my-app'}});
     initGtk.func([], {root} as unknown as Parameters<typeof initGtk.func>[1]);
-    const project = path.join(root, 'gtk');
-    assert.match(
-      fs.readFileSync(path.join(project, 'CMakeLists.txt'), 'utf8'),
-      /rngtk_add_app\(my-app main\.cpp\)/,
-    );
-    for (const file of fs.readdirSync(project)) {
-      assert.doesNotMatch(fs.readFileSync(path.join(project, file), 'utf8'), /hello-world/, file);
-    }
+    assert.deepEqual(fs.readdirSync(root).sort(), [
+      'AGENTS.md',
+      'CLAUDE.md',
+      'app.json',
+      'package.json',
+    ]);
     const appJson = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
     assert.equal(appJson.gtk.applicationId, 'org.example.MyApp');
     assert.match(fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8'), /BEGIN:react-native-gtk/);

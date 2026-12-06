@@ -19,7 +19,7 @@ struct WindowSize {
 };
 
 // What an app's executable runs: the app, as its app.json describes it, and
-// its native packages. `react-native autolink-gtk` writes an app's
+// its native packages. `react-native generate-gtk` writes an app's
 // (linkedApp()).
 struct App {
   // The name the app registers its root component under (app.json's

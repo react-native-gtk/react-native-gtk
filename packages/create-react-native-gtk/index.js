@@ -291,7 +291,7 @@ async function main() {
       // With npm, whatever ran this, as an app's Flatpak builds from its
       // package-lock.json.
       ['Installing its dependencies', 'npm', ['install']],
-      ['Adding its GTK project', 'npx', ['--no-install', 'react-native', 'init-gtk']],
+      ['Setting it up for GTK', 'npx', ['--no-install', 'react-native', 'init-gtk']],
       // So that an editor knows the routes before the app first runs.
       ['Finding its routes', 'npx', ['--no-install', 'generate-route-types']],
     ];

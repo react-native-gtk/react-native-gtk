@@ -410,39 +410,43 @@ header bar and toolbars are components rendered by React Native (`<ToolbarView>`
 
 ## Linking
 
-Each app gets a native project, `gtk/`, as it has `android/` and `ios/`, created from the
-template by `react-native init-gtk`:
+Apps have no native project of their own, as they have `android/` and `ios/`: the platform
+builds each, with its CMake project for apps, which generates what differs between apps from
+the app's `app.json` and its dependencies, as Expo's apps generate their native projects:
 
 ```
-gtk/
-  CMakeLists.txt    runs autolinking, and rngtk_add_app (host/cmake/App.cmake), the executable
-  main.cpp          a few lines: runs the host with the linked packages
-  app.desktop.in    the launcher installed with an application ID
-  app.service.in    its D-Bus service, which starts the app as the launcher asks
+host/app/
+  CMakeLists.txt    runs generate-gtk, and builds and installs the app's executable
+  main.cpp          runs the host with linkedApp(), the app and its linked packages
+  LinkedApp.h       declares linkedApp(), which generate-gtk writes
 ```
 
 The platform's `react-native.config.js` (`cli/`):
 
-- `projectConfig` finds `gtk/`, and reads the app's name, display name, application ID,
-  window sizes, and the MIME types and URL schemes it opens from `app.json`.
+- `projectConfig` reads the app from its `app.json` and `package.json`: its name, display
+  name, application ID, window sizes, the MIME types and URL schemes it opens, and what the
+  desktop shows of it.
 - `dependencyConfig` returns a dependency's `gtk/` directory, CMake target, and the header
   and factory function of its package, and what it needs of the app's Flatpak, from the
   dependency's `react-native.config.js`, and its `codegenConfig`.
 
-`react-native autolink-gtk`, which the app's CMake project runs when it is configured, writes
-into the build directory:
+`react-native generate-gtk`, which the project runs when it is configured, writes into the
+build directory, a module each:
 
-- `autolinking.cmake`: the host, unless the build has it, and each package's codegen library
-  and `add_subdirectory`, with `RNGTK_LINKED_LIBRARIES` for the app's executable, and the
-  application ID, title, and MIME types and schemes from `app.json` for its launcher;
-- `LinkedApp.cpp`: `rngtk::App linkedApp()`, the app as `app.json` describes it, with its
-  packages, which the template's `main.cpp` runs with `runHost`;
-- each package's codegen output, from its `codegenConfig`, generated as on Android, with
-  only the C++ built (`rngtk_add_codegen_library`).
+- autolinking (`autolink.js`): each package's codegen output, from its `codegenConfig`,
+  generated as on Android, with only the C++ built (`rngtk_add_codegen_library`), what builds
+  each package (`add_subdirectory`), with `RNGTK_LINKED_LIBRARIES` for the app's executable,
+  and `LinkedApp.cpp`: `rngtk::App linkedApp()`, the app as `app.json` describes it, with its
+  packages;
+- what the desktop knows the app by (`desktopFiles.js`): its launcher, its D-Bus service and
+  its metainfo, escaped for their formats, naming the executable where the build installs it;
+- `app.cmake` (`generate.js`), which the project includes: the host, unless the build has it,
+  the packages, and the app's name, entry, application ID, icon and metainfo.
 
-React Native GTK's own apps are built so too, from their `gtk/` projects, which its
-repository's build includes: the playground's links the Adwaita package, the tests app's the tests'
-package, and the tests' Adwaita app's the Adwaita package. A package finds the system libraries it uses in its own `gtk/CMakeLists.txt`,
+React Native GTK's own apps are built so too, which its repository's build includes: the
+playground links the Adwaita package, the tests app the tests' package, the tests' Adwaita app
+the Adwaita package, and the benchmarks' apps the benchmarks' package, the native code of an
+app's own. A package finds the system libraries it uses in its own `gtk/CMakeLists.txt`,
 with `pkg_check_modules`, as the host finds GTK.
 
 The [roadmap](/getting-started/roadmap/) describes what comes next for packages: more

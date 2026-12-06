@@ -1,6 +1,6 @@
 # The video package, which apps link: rngtk::video, built with the host it
 # links, rngtk::host, its codegen library, react_codegen_RNGtkVideoSpec, which
-# autolink-gtk generates, and GStreamer and its GstPlay, which GNOME's runtime
+# generate-gtk generates, and GStreamer and its GstPlay, which GNOME's runtime
 # has, 1.28 from GNOME 51, with its GTK 4 sink, gtk4paintablesink, which it
 # loads at run time.
 

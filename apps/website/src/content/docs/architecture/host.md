@@ -70,9 +70,10 @@ them for `Linking`, as iOS's `RCTLinkingManager` gets its launch's URL and its a
 first the app launches with is the initial URL, which a reload keeps, and the others go to the
 React instance's `LinkingModule` as `url` events, held until JavaScript first listens.
 
-An app's `gtk/` project builds the library, and installs Hermes and JSI with the app. The
-repository's build, `CMakeLists.txt` at its root, builds it with the apps' `gtk/` projects:
-the playground's, and the tests' apps'.
+An app's build, the platform's CMake project for apps (`host/app`), builds the library, and
+installs Hermes and JSI with the app. The repository's build, `CMakeLists.txt` at its root,
+builds it with its apps, each with that project: the playground, the tests' apps and the
+benchmarks' apps.
 
 ## Threads
 

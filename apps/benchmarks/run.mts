@@ -371,8 +371,8 @@ async function main() {
   const runs = Number(option('runs', '3'));
   const renderer = option('renderer', 'vulkan');
   const executables = {
-    main: path.join(build, 'benchmarks/bin/benchmarks'),
-    adwaita: path.join(build, 'benchmarks-adwaita/bin/adwaita-benchmarks'),
+    main: path.join(build, 'benchmarks/bin/Benchmarks'),
+    adwaita: path.join(build, 'benchmarks-adwaita/bin/AdwaitaBenchmarks'),
   };
   const executableArguments = process.argv
     .filter(arg => arg.startsWith('--bundle=') || arg === '--app=Benchmarks')

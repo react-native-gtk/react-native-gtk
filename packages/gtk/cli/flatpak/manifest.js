@@ -329,9 +329,12 @@ function appModule(name, prebuiltDir, links) {
         `mkdir -p ${shellQuote(path.posix.dirname(`${BUILD_ROOT}/${location}`))}`,
         `ln -sfn ${shellQuote(path.posix.relative(path.posix.dirname(location), folder))} ${shellQuote(`${BUILD_ROOT}/${location}`)}`,
       ]),
-      `${CONFIGURE} -S ${BUILD_ROOT}/gtk -B ${BUILD_ROOT}/build/gtk -DCMAKE_INSTALL_PREFIX=/app -DCMAKE_INSTALL_LIBDIR=lib -DRNGTK_PREBUILT_DIR=${prebuiltDir}`,
+      `${CONFIGURE} -S ${BUILD_ROOT}/node_modules/@react-native-gtk/gtk/host/app -B ${BUILD_ROOT}/build/gtk -DRNGTK_APP_DIR=${BUILD_ROOT} -DCMAKE_INSTALL_PREFIX=/app -DCMAKE_INSTALL_LIBDIR=lib -DRNGTK_PREBUILT_DIR=${prebuiltDir}`,
       `cmake --build ${BUILD_ROOT}/build/gtk`,
       `cmake --install ${BUILD_ROOT}/build/gtk`,
+      // What the desktop knows the app by, as installed: its metainfo, its
+      // launcher and its icon, which must agree, as Flathub checks them.
+      'appstreamcli validate-tree --no-net /app',
     ],
   };
 }

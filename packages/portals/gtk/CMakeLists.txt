@@ -1,6 +1,6 @@
 # The portals package, which apps link: rngtk::portals, built with the host it
 # links, rngtk::host, its codegen library, react_codegen_RNGtkPortalsSpec,
-# which autolink-gtk generates, and libportal, which GNOME's runtime has.
+# which generate-gtk generates, and libportal, which GNOME's runtime has.
 
 # 0.6 has xdp_portal_initable_new.
 find_package(PkgConfig REQUIRED)

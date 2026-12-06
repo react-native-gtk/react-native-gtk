@@ -1,5 +1,5 @@
 # What apps' builds call for their native packages, which
-# `react-native autolink-gtk` writes into autolinking.cmake.
+# `react-native generate-gtk` writes into app.cmake.
 
 # Builds a package's codegen output, generated as on Android, as
 # react_codegen_<library>: the C++ of its components, and the C++ specs of its

@@ -11,7 +11,8 @@
     "@react-native-gtk/adwaita": "workspace:*",
     "@react-native-gtk/gtk": "workspace:*",
     "react": "catalog:",
-    "react-native": "catalog:"
+    "react-native": "catalog:",
+    "rngtk-benchmark-package": "workspace:*"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

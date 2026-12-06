@@ -1,3 +1,0 @@
-[D-BUS Service]
-Name=@RNGTK_APPLICATION_ID@
-Exec=@CMAKE_INSTALL_FULL_BINDIR@/hello-world --gapplication-service

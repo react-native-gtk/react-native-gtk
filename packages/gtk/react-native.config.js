@@ -4,8 +4,8 @@
  * The CLI reads this file from every dependency of an app. Because
  * `npmPackageName` is set, Metro rewrites `react-native` and `react-native/*`
  * imports to this package whenever it bundles for `--platform gtk`.
- * `projectConfig` and `dependencyConfig` find the app's native project and
- * its native packages, which `autolink-gtk` links.
+ * `projectConfig` and `dependencyConfig` read the app and its native packages,
+ * which `generate-gtk` links into the app's build.
  */
 
 'use strict';
@@ -21,9 +21,9 @@ module.exports = {
     },
   },
   commands: [
-    require('./cli/autolink'),
     require('./cli/build'),
     require('./cli/drive'),
+    require('./cli/generate'),
     require('./cli/init'),
     require('./cli/run'),
   ],
