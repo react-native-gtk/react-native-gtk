@@ -60,7 +60,7 @@ focusable view takes the focus from the keyboard only. GTK's own widgets keep th
 ## Text
 
 A `Text` that can be selected takes the focus whatever its `focusable` prop, as on Android, from a
-press too, as a selectable `GtkLabel` does. So does a `Text` with links in it, from the keyboard.
+press too, as a selectable `GtkLabel` does. So does a `Text` that is a link, or has links in it, from the keyboard.
 Tab stops on the `Text`, selecting all of it if it can be selected, as GTK's
 `gtk-label-select-on-focus` setting says, then on each link in turn, with Shift+Tab going back
 through them. The theme's focus ring goes around the `Text`, or, while the keyboard is on a link,

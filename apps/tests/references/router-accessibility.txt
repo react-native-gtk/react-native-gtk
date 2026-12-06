@@ -1,0 +1,82 @@
+application "adwaita-tests" description="Router" [insensitive]
+  window "Router" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+                group actions=navigation.pop
+                  group "(tabs)"
+                    generic
+                      generic
+                        group
+                          generic
+                            generic
+                              group
+                                tab panel "Home"
+                                  generic
+                                    group "Note 1" [focusable] actions=view.activate
+                                      label "Note 1"
+                                    group "Note 2, tagged" [focusable] actions=view.activate
+                                      label "Note 2, tagged"
+                                    group "Docs" [focusable] actions=view.activate
+                                      label "Docs"
+                                    group "Settings" [focusable] actions=view.activate
+                                      label "Settings"
+                                    group "Hidden tab" [focusable] actions=view.activate
+                                      label "Hidden tab"
+                                    group "Missing" [focusable] actions=view.activate
+                                      label "Missing"
+                                    group "Redirect" [focusable] actions=view.activate
+                                      label "Redirect"
+                                    group "Slot" [focusable] actions=view.activate
+                                      label "Slot"
+                                    link "Text link" [focusable] actions=view.activate
+                                    label "Pathname: /"
+                                    label "Segments: (tabs)"
+                                    label "Local: {}"
+                                    label "Global: {}"
+                                    label "Can go back: no"
+                                tab panel "Settings"
+                          group
+                            generic
+                              generic
+                                generic
+                                  group
+                                    generic
+                                      generic
+                                        generic
+                                        generic
+                                          generic
+                                            generic
+                                              tab list
+                                                tab "Home" [focusable, pressed, selected] actions=Click labelled-by="Home"
+                                                  group
+                                                    tab panel
+                                                      generic
+                                                        generic
+                                                          generic
+                                                          generic
+                                                        label "Home" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Home"
+                                                    tab panel
+                                                tab "Settings" [focusable] actions=Click labelled-by="Settings"
+                                                  group
+                                                    tab panel
+                                                      generic
+                                                        generic
+                                                          generic
+                                                          generic
+                                                        label "Settings" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Settings"
+                                                    tab panel
+                                        generic
+                                          generic
+                                            group
+                                              button "Close" description="Close the window" [focusable] actions=Click
+                          group
+                            generic
+                              generic
+                                generic
+                                  generic
+                                    generic
+                                      group

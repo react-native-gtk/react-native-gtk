@@ -3,7 +3,7 @@
 // the conformance cases (RouterConformance), which check where each
 // navigation leads. Coordinates are documented in each route, or here.
 
-import {click, text} from '../harness/input.mts';
+import {click, keys, text} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 
 export const ROUTER_SCENARIOS = [
@@ -21,6 +21,16 @@ export const ROUTER_SCENARIOS = [
       dynamic: click(104, 90),
       // A Link as text.
       'text-link': click(39, 208),
+      // The same Link from the keyboard: Tab to it, the tenth stop, after the
+      // eight buttons, which the tree shows focused, then Enter.
+      'text-link-keyboard': [
+        ...keys(...Array(10).fill('Tab')),
+        'tree router-text-link-focused',
+        ...keys('Return'),
+        'screenshot',
+      ],
+      // Its links, buttons and rows as assistive technologies see them.
+      accessibility: ['tree'],
       // What matches nothing, in the router's own page.
       'not-found': click(288, 154),
       // A Redirect replaces its page, here with the tabs on the Settings tab.

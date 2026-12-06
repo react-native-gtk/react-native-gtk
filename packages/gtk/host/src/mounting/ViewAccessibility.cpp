@@ -509,7 +509,7 @@ void ViewAccessibility::updateView(
     if (changed(&ViewProps::accessibilityValue)) {
       updateValue(accessible, props.accessibilityValue);
     }
-    updateActions(element, props);
+    updateActions(element, props, role);
   }
 
   element.liveRegion = props.accessibilityLiveRegion;
@@ -541,7 +541,8 @@ void ViewAccessibility::updateView(
 
 void ViewAccessibility::updateActions(
     Element& element,
-    const ViewProps& props) {
+    const ViewProps& props,
+    GtkAccessibleRole role) {
   std::vector<std::string> names;
   for (const auto& action : props.accessibilityActions) {
     if (!g_action_name_is_valid(action.name.c_str())) {
@@ -552,13 +553,16 @@ void ViewAccessibility::updateActions(
     }
     names.push_back(action.name);
   }
+  GtkWidget* widget = GTK_WIDGET(element.view);
   // A focusable view activates as Enter activates it, unless JavaScript
-  // handles activate itself, as on Android.
-  if (props.focusable && std::ranges::find(names, "activate") == names.end()) {
+  // handles activate itself, as on Android. So does a link that takes the
+  // keyboard, as a Text that is one does.
+  const bool activates = props.focusable ||
+      (role == GTK_ACCESSIBLE_ROLE_LINK && gtk_widget_get_focusable(widget));
+  if (activates && std::ranges::find(names, "activate") == names.end()) {
     names.emplace_back("activate");
   }
 
-  GtkWidget* widget = GTK_WIDGET(element.view);
   if (names != element.actionNames) {
     element.actionNames = names;
     g_clear_object(&element.actions);

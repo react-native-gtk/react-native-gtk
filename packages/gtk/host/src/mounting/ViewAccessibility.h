@@ -74,9 +74,12 @@ class ViewAccessibility {
   // finds it: the labels and text of the views in it, or of their content,
   // without the hidden ones, separated by commas.
   std::string contentName(GtkWidget* widget) const;
-  // The view's accessibilityActions, and activate for a focusable view, as
-  // actions of its widget, which GTK lists to assistive technologies.
-  void updateActions(Element& element, const facebook::react::ViewProps& props);
+  // The view's accessibilityActions, and activate for a focusable view or
+  // link, as actions of its widget, which GTK lists to assistive technologies.
+  void updateActions(
+      Element& element,
+      const facebook::react::ViewProps& props,
+      GtkAccessibleRole role);
   void resolveLabelledBy(Element& element);
   // GTK names a widget by what labels it before its label, as ARIA does, so a
   // name replaces what the widget says labels it, as a GtkButton says its

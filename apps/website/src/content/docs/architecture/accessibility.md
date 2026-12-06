@@ -60,8 +60,8 @@ keeps its widget, with its children in it (`HostPlatformViewTraitsInitializer`),
   them later keeps its type and presents only the value's text.
 - `accessibilityActions` become actions of the view's widget, which GTK lists to assistive
   technologies as `view.<name>`; performing one sends `onAccessibilityAction`. A focusable
-  view also has `view.activate`, which activates it as Enter does, unless it lists activate
-  itself, as on Android.
+  view, or a `Text` that is a link, also has `view.activate`, which activates it as Enter does,
+  unless it lists activate itself, as on Android.
 - `aria-hidden`, `importantForAccessibility="no-hide-descendants"` and
   `accessibilityElementsHidden` hide a view and everything in it, in whatever GTK widget
   holds it.

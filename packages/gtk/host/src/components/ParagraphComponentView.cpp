@@ -304,7 +304,7 @@ EventEmitter::Shared ParagraphComponentView::activationEventEmitter() const {
 }
 
 bool ParagraphComponentView::takesKeyboardFocus() const {
-  return selectable_ || !links_.empty();
+  return selectable_ || isLinkItself_ || !links_.empty();
 }
 
 GtkAccessibleRole ParagraphComponentView::accessibleRole() const {

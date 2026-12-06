@@ -35,7 +35,7 @@ class ParagraphComponentView : public ComponentView,
       facebook::react::Point point) const override;
   // The link the keyboard is on, otherwise the paragraph's.
   facebook::react::EventEmitter::Shared activationEventEmitter() const override;
-  // While its text can be selected, or it has links to reach.
+  // While its text can be selected, it is a link, or it has links to reach.
   bool takesKeyboardFocus() const override;
   // Lays its text out again with other fonts.
   void desktopSettingsChanged(const DesktopSettings& settings) override;

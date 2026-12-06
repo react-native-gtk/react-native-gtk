@@ -28,7 +28,7 @@ application "host-tests" description="Accessibility" [insensitive]
         button "Announce" [focusable] actions=view.activate
           label "Announce"
         label "Reduce motion on, screen reader off, bold text off"
-        link "Help"
+        link "Help" [focusable] actions=view.activate
 
 announcements:
   polite "Pressed 1 time"
