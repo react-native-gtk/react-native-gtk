@@ -204,7 +204,8 @@ const {path} = useLocalSearchParams<'/docs/[...path]'>(); // path: string[]
 
 The router generates the types from the routes' directory, in `.react-native-gtk/routes.d.ts`, which isn't
 committed: while Metro runs, as `withRouter` watches the directory, and on `npm run typecheck`,
-which runs `generate-route-types` first. Without that file, any href type-checks.
+which runs `generate-route-types` first. Without that file, any href type-checks. It takes the
+files as the router does, so it fails as the app would, on two files of one route.
 
 A dynamic segment is any text to the type checker, so `/notes/1/2` type-checks though it's no route,
 and so does a relative href, as those depend on the page they're used from. Both lead to the

@@ -8,7 +8,7 @@ import {act, render, type RenderOptions} from '@testing-library/react-native';
 import type {ComponentType} from 'react';
 import {AppRegistry} from 'react-native';
 
-import {catchAllParam, dynamicParam} from '../src/routes';
+import {catchAllParam, dynamicParam} from '../src/routeFiles';
 import type {Href} from '../src/typedRoutes';
 import {type Params, type Router, router, RouterRoot, type RouteContext} from '../src';
 import type {WindowOptions} from '../src/router';

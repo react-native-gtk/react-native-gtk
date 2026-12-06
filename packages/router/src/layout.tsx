@@ -10,7 +10,8 @@ import {
   useMemo,
 } from 'react';
 
-import {isNotFound, type RouteNode} from './routes';
+import {isNotFound} from './routeFiles';
+import type {RouteNode} from './routes';
 
 // The route whose file is rendered: a layout's navigator takes its screens from
 // it.

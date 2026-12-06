@@ -37,6 +37,16 @@ function writeAppModule(root, routesDirectory) {
   return file;
 }
 
+// The routes' types, or what's wrong with the routes, which Metro reports and
+// runs on: the app shows the same error as it renders them.
+function updateRouteTypes(root, routesDirectory) {
+  try {
+    generateRouteTypes(root, routesDirectory);
+  } catch (error) {
+    console.error(`@react-native-gtk/router: ${error.message}`);
+  }
+}
+
 // Doesn't keep a one-off bundle's process running.
 function watchRoutes(root, routesDirectory) {
   const directory = path.resolve(root, routesDirectory);
@@ -46,7 +56,7 @@ function watchRoutes(root, routesDirectory) {
   let timer = null;
   fs.watch(directory, {recursive: true, persistent: false}, () => {
     clearTimeout(timer);
-    timer = setTimeout(() => generateRouteTypes(root, routesDirectory), 100);
+    timer = setTimeout(() => updateRouteTypes(root, routesDirectory), 100);
     timer.unref();
   });
 }
@@ -54,7 +64,7 @@ function watchRoutes(root, routesDirectory) {
 function withRouter(config, options = {}) {
   const root = config.projectRoot ?? process.cwd();
   const routesDirectory = options.routesDirectory ?? defaultRoutesDirectory(root);
-  generateRouteTypes(root, routesDirectory);
+  updateRouteTypes(root, routesDirectory);
   watchRoutes(root, routesDirectory);
   const appModule = writeAppModule(root, routesDirectory);
   const resolveRequest = config.resolver?.resolveRequest;

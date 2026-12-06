@@ -416,4 +416,40 @@ describe('generated types', () => {
     assert.match(text, /"\/settings"/);
     assert.match(text, /"\/settings\/general"/);
   });
+
+  // Each route the types give leads to a page, as the router matches it.
+  function routeNames(files: string[]) {
+    const names = [...generated(files).matchAll(/^ {6}"(\/[^"]*)":/gm)].map(match => match[1]);
+    for (const name of names) {
+      const path = name.split('/').filter(Boolean);
+      assert.notEqual(
+        matchHref(tree(files), path, {}).at(-1)?.name.split('/').at(-1),
+        '+not-found',
+        `${name} leads nowhere`,
+      );
+    }
+    return names.sort();
+  }
+
+  it('gives the root an href without an index, which shows its first screen', () => {
+    assert.deepEqual(routeNames(['a.tsx', 'b.tsx']), ['/', '/a', '/b']);
+    assert.deepEqual(routeNames(['_layout.tsx', '(tabs)/_layout.tsx', '(tabs)/a.tsx']), [
+      '/',
+      '/a',
+    ]);
+  });
+
+  it('gives no href to a layout with no page', () => {
+    assert.deepEqual(routeNames(['index.tsx', 'empty/_layout.tsx', 'empty/+not-found.tsx']), ['/']);
+    assert.deepEqual(routeNames(['index.tsx', 'notes/_layout.tsx', 'notes/[id].tsx']), [
+      '/',
+      '/notes',
+      '/notes/[id]',
+    ]);
+  });
+
+  it('fails on the files the router fails on', () => {
+    assert.throws(() => generated(['a.tsx', 'a.js']), /conflict on the route "\/a"/);
+    assert.throws(() => generated(['folder/(b).tsx']), /can't end with a \(group\)/);
+  });
 });

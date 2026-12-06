@@ -1,11 +1,5 @@
-import {
-  catchAllParam,
-  dynamicParam,
-  isGroup,
-  isNotFound,
-  NOT_FOUND,
-  type RouteNode,
-} from './routes';
+import {catchAllParam, dynamicParam, isGroup, isNotFound, NOT_FOUND} from './routeFiles';
+import type {RouteNode} from './routes';
 import type {SearchParams, UntypedHref} from './typedRoutes';
 
 export type Params = SearchParams;

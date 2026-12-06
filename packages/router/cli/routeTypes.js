@@ -8,58 +8,59 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+const {
+  catchAllParam: catchAll,
+  directoryTree,
+  dynamicParam: dynamic,
+  isGroup,
+  NOT_FOUND,
+  SOURCE,
+} = require('../src/routeFiles');
+
 const OUTPUT = '.react-native-gtk/routes.d.ts';
 
-const isGroup = segment => /^\(.+\)$/.test(segment);
-const catchAll = segment => segment.match(/^\[\.\.\.(.+)\]$/)?.[1] ?? null;
-const dynamic = segment =>
-  catchAll(segment) == null ? (segment.match(/^\[(.+)\]$/)?.[1] ?? null) : null;
-
-// A file's route name, or null for another platform's file.
-function routeFileName(file) {
-  const base = file.replace(/\.[jt]sx?$/, '');
-  const platform = base.match(/\.(gtk|ios|android|web|native)$/)?.[1];
-  return platform != null && platform !== 'gtk' ? null : base.replace(/\.gtk$/, '');
-}
-
-// A shared group, `(a,b)`, is each of its groups.
-const expand = part =>
-  isGroup(part)
-    ? part
-        .slice(1, -1)
-        .split(',')
-        .map(group => `(${group.trim()})`)
-    : [part];
-
-// Each page's segments, relative to the directory: no layouts, nor the router's
-// special files, but a layout without an index, which shows its first screen.
-function pages(directory, segments = []) {
-  const found = [];
-  const entries = fs
-    .readdirSync(directory, {withFileTypes: true})
-    .sort((a, b) => a.name.localeCompare(b.name));
-  const names = new Set();
-  for (const entry of entries) {
-    if (entry.isDirectory()) {
-      if (!entry.name.startsWith('+')) {
-        for (const part of expand(entry.name)) {
-          found.push(...pages(path.join(directory, entry.name), [...segments, part]));
-        }
-      }
-    } else if (/\.[jt]sx?$/.test(entry.name) && !entry.name.endsWith('.d.ts')) {
-      const name = routeFileName(entry.name);
-      if (name != null) {
-        names.add(name);
+// The keys require.context gives the directory's files, `./notes/[id].tsx`,
+// in order.
+function fileKeys(directory) {
+  const keys = [];
+  const add = (dir, prefix) => {
+    for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
+      if (entry.isDirectory()) {
+        add(path.join(dir, entry.name), `${prefix}${entry.name}/`);
+      } else if (SOURCE.test(entry.name)) {
+        keys.push(`${prefix}${entry.name}`);
       }
     }
-  }
-  for (const name of names) {
-    if (name !== '_layout' && !name.startsWith('+')) {
+  };
+  add(directory, './');
+  return keys.sort();
+}
+
+// Whether a layout's directory has a screen of its own to show, as the
+// router's tree has it: a file, a directory with a layout, or one without
+// whose files do.
+function hasPages(directory) {
+  return (
+    [...directory.files.keys()].some(name => name !== '_layout' && name !== NOT_FOUND) ||
+    [...directory.directories.values()].some(child => child.files.has('_layout') || hasPages(child))
+  );
+}
+
+// Each page's segments, relative to the directory: no layouts, nor
+// `+not-found`, but a layout without an index, which shows its first screen,
+// as the root does, whose layout may have no file.
+function pages(directory, segments = [], isLayout = true) {
+  const found = [];
+  for (const name of directory.files.keys()) {
+    if (name !== '_layout' && name !== NOT_FOUND) {
       found.push(name === 'index' ? segments : [...segments, name]);
     }
   }
-  if (names.has('_layout') && !names.has('index')) {
+  if (isLayout && !directory.files.has('index') && hasPages(directory)) {
     found.push(segments);
+  }
+  for (const [part, child] of directory.directories) {
+    found.push(...pages(child, [...segments, part], child.files.has('_layout')));
   }
   return found;
 }
@@ -88,7 +89,7 @@ function paramsOf(segments) {
 // writes it, and an href may also name its groups.
 function routeTypes(directory) {
   const routes = new Map();
-  for (const segments of pages(directory)) {
+  for (const segments of pages(directoryTree(fileKeys(directory)))) {
     const visible = segments.filter(segment => !isGroup(segment));
     const name = `/${visible.join('/')}`;
     const route = routes.get(name) ?? {

@@ -1,5 +1,14 @@
 import type {ComponentType} from 'react';
 
+import {
+  catchAllParam,
+  type Directory,
+  directoryTree,
+  dynamicParam,
+  isGroup,
+  NOT_FOUND,
+} from './routeFiles';
+
 // What Metro's require.context gives for the app's directory.
 export type RouteContext = {
   keys(): string[];
@@ -20,90 +29,6 @@ export type RouteNode = {
   anchor: () => string | undefined;
   children: RouteNode[] | null;
 };
-
-type RouteFile = {key: string; forThisPlatform: boolean};
-
-type Directory = {
-  files: Map<string, RouteFile>;
-  directories: Map<string, Directory>;
-};
-
-export const isGroup = (segment: string) => /^\(.+\)$/.test(segment);
-export const catchAllParam = (segment: string) => segment.match(/^\[\.\.\.(.+)\]$/)?.[1] ?? null;
-export const dynamicParam = (segment: string) =>
-  catchAllParam(segment) == null ? (segment.match(/^\[(.+)\]$/)?.[1] ?? null) : null;
-
-export const NOT_FOUND = '+not-found';
-
-export const isNotFound = (name: string) => name.split('/').at(-1) === NOT_FOUND;
-
-const PLATFORM_SUFFIX = /\.(gtk|ios|android|web|native)$/;
-
-// A shared group, `(a,b)`, is each of its groups, with the same files.
-function expandSharedGroups(parts: string[]): string[][] {
-  return parts.reduce<string[][]>(
-    (paths, part) =>
-      paths.flatMap(path =>
-        isGroup(part)
-          ? part
-              .slice(1, -1)
-              .split(',')
-              .map(group => [...path, `(${group.trim()})`])
-          : [[...path, part]],
-      ),
-    [[]],
-  );
-}
-
-function addFile(root: Directory, parts: string[], name: string, file: RouteFile) {
-  let directory = root;
-  for (const part of parts) {
-    let next = directory.directories.get(part);
-    if (next == null) {
-      next = {files: new Map(), directories: new Map()};
-      directory.directories.set(part, next);
-    }
-    directory = next;
-  }
-  const other = directory.files.get(name);
-  if (other?.forThisPlatform === file.forThisPlatform) {
-    throw new Error(
-      `The route files "${other.key}" and "${file.key}" conflict on the route ` +
-        `"/${[...parts, name].join('/')}". Remove or rename one of them.`,
-    );
-  }
-  if (other == null || file.forThisPlatform) {
-    directory.files.set(name, file);
-  }
-}
-
-function directoryTree(context: RouteContext): Directory {
-  const root: Directory = {files: new Map(), directories: new Map()};
-  for (const key of context.keys()) {
-    if (key.endsWith('.d.ts')) {
-      continue;
-    }
-    const parts = key.replace(/^\.\//, '').split('/');
-    const base = parts.pop()!.replace(/\.[jt]sx?$/, '');
-    const platform = base.match(PLATFORM_SUFFIX)?.[1];
-    const file = base.replace(PLATFORM_SUFFIX, '');
-    if (platform != null && platform !== 'gtk') {
-      continue;
-    }
-    if (isGroup(file)) {
-      throw new Error(`Invalid route ${key}: a route can't end with a (group).`);
-    }
-    const isSpecial =
-      (file.startsWith('+') && file !== NOT_FOUND) || parts.some(part => part.startsWith('+'));
-    if (isSpecial) {
-      continue;
-    }
-    for (const path of expandSharedGroups(parts)) {
-      addFile(root, path, file, {key, forThisPlatform: platform === 'gtk'});
-    }
-  }
-  return root;
-}
 
 function loader(context: RouteContext, key: string) {
   return () => {
@@ -175,7 +100,7 @@ export function routeTree(
   context: RouteContext,
   defaults: {layout: ComponentType<any>; notFound: ComponentType<any>},
 ): RouteNode {
-  const directory = directoryTree(context);
+  const directory = directoryTree(context.keys());
   const layout = directory.files.get('_layout');
   const children = screens(context, directory, '');
   if (!children.some(child => child.name === NOT_FOUND)) {
