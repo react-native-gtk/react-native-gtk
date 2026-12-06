@@ -49,24 +49,26 @@ export const PACKAGES: PackageConfig[] = [
       {
         export: 'Stack',
         screenshot: {
-          name: 'router-dynamic',
-          alt: "A note's page in a stack: a header bar with a back button and the title Note 1",
-          crop: [0, 0, 800, 340],
+          name: 'reference-stack',
+          alt: "A note's page in a stack: a back button, the title Trip to Turin, and a to-do list",
+          dark: true,
+          crop: [0, 0, 800, 430],
         },
       },
       {
         export: 'Tabs',
         screenshot: {
-          name: 'router-tabs',
-          alt: 'Tabs: a view switcher with index and second in the header bar',
-          crop: [0, 0, 800, 280],
+          name: 'reference-tabs',
+          alt: 'A recipes app with Recipes, Shopping and Favorites tabs, showing four recipe cards',
+          dark: true,
+          crop: [0, 0, 800, 500],
         },
       },
       {
         export: 'Sidebar',
         screenshot: {
-          name: 'router-home',
-          alt: 'A notes app: a sidebar with All Notes and Starred, beside a list of notes',
+          name: 'reference-sidebar',
+          alt: 'A music app: a sidebar with Albums, Artists and Playlists, beside six album covers',
           dark: true,
         },
       },
