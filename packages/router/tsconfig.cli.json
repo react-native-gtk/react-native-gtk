@@ -1,0 +1,22 @@
+{
+  // The router's Node code, in plain CommonJS, as Node doesn't strip types in
+  // node_modules: its CLI, Metro's config, the rules for route files it
+  // shares with the app, and the testing library's file listing. And its
+  // tests, which import the router's TypeScript without extensions, as Metro
+  // does (test/resolve-ts.mts).
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noImplicitAny": false,
+    "module": "esnext",
+    "moduleResolution": "bundler"
+  },
+  "include": [
+    "cli/*.js",
+    "metro.js",
+    "src/routeFiles.js",
+    "testing-library/files.js",
+    "test/*.mts"
+  ]
+}

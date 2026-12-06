@@ -43,7 +43,9 @@ function updateRouteTypes(root, routesDirectory) {
   try {
     generateRouteTypes(root, routesDirectory);
   } catch (error) {
-    console.error(`@react-native-gtk/router: ${error.message}`);
+    console.error(
+      `@react-native-gtk/router: ${error instanceof Error ? error.message : String(error)}`,
+    );
   }
 }
 

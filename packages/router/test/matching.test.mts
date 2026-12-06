@@ -6,14 +6,9 @@ import os from 'node:os';
 import path from 'node:path';
 import {describe, it} from 'node:test';
 
-import {createRequire} from 'node:module';
-
+import {defaultRoutesDirectory, generateRouteTypes, routeTypes} from '../cli/routeTypes.js';
 import {hrefOfUrl, isExternalHref, matchHref, parseHref, pathOfRoute} from '../src/href.ts';
 import {type RouteContext, type RouteNode, routeTree} from '../src/routes.ts';
-
-const {defaultRoutesDirectory, generateRouteTypes, routeTypes} = createRequire(import.meta.url)(
-  '../cli/routeTypes.js',
-);
 
 const Component = () => null;
 
@@ -386,7 +381,7 @@ describe('generated types', () => {
         fs.mkdirSync(path.dirname(target), {recursive: true});
         fs.writeFileSync(target, '');
       }
-      return routeTypes(directory) as string;
+      return routeTypes(directory);
     } finally {
       fs.rmSync(directory, {recursive: true});
     }
