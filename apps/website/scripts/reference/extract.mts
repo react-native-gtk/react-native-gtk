@@ -348,6 +348,8 @@ class Extractor {
   readonly checker: ts.TypeChecker;
   missing: Package['missing'] = [];
   errors: string[] = [];
+  // What the package being read exports, as declared.
+  exported = new Set<ts.Symbol>();
 
   constructor(program: ts.Program) {
     this.program = program;
@@ -762,10 +764,19 @@ class Extractor {
       declaration,
       declaration.getSourceFile(),
     );
-    return text
+    const written = text
       .trim()
       .replace(/^export (default )?/, '')
-      .replace(/;$/, '');
+      .replace(/;$/, '')
+      // Indented as the docs' code is.
+      .replace(/^((?: {4})+)/gm, indent => ' '.repeat(indent.length / 2));
+    // On one line, when it's short.
+    const line = written
+      .replace(/\s*\n\s*/g, ' ')
+      .replace(/([[{(]) /g, '$1')
+      .replace(/ ([\]})])/g, '$1')
+      .replace(/;([}\]])/g, '$1');
+    return line.length <= 80 ? line : written;
   }
 
   type(name: string, symbol: ts.Symbol, doc: Doc | null): Export {
@@ -785,10 +796,44 @@ class Extractor {
       kind: 'type',
       name,
       doc,
-      declaration: this.declarationText(declaration),
+      // A declaration made of the package's types that apps can't name, such
+      // as how routes type an href, says nothing to them: its doc comment
+      // does.
+      declaration: this.namesPrivateTypes(declaration) ? null : this.declarationText(declaration),
       fields: [],
       inherits: [],
     };
+  }
+
+  // Whether a declaration names a type of the workspace's that the package
+  // doesn't export.
+  namesPrivateTypes(declaration: ts.Node): boolean {
+    let found = false;
+    const visit = (node: ts.Node) => {
+      if (found) {
+        return;
+      }
+      if (ts.isTypeReferenceNode(node)) {
+        let symbol = this.checker.getSymbolAtLocation(node.typeName);
+        if (symbol != null && symbol.flags & ts.SymbolFlags.Alias) {
+          symbol = this.checker.getAliasedSymbol(symbol);
+        }
+        const target = symbol?.declarations?.[0];
+        if (
+          symbol != null &&
+          target != null &&
+          !(symbol.flags & ts.SymbolFlags.TypeParameter) &&
+          isOwnFile(target.getSourceFile().fileName) &&
+          !this.exported.has(symbol)
+        ) {
+          found = true;
+          return;
+        }
+      }
+      node.forEachChild(visit);
+    };
+    declaration.forEachChild(visit);
+    return found;
   }
 
   // An export of the entry point, by the name it's exported as.
@@ -881,6 +926,13 @@ class Extractor {
     this.missing = [];
     this.errors = [];
     const module = this.checker.getSymbolAtLocation(sourceFile)!;
+    this.exported = new Set(
+      this.checker
+        .getExportsOfModule(module)
+        .map(symbol =>
+          symbol.flags & ts.SymbolFlags.Alias ? this.checker.getAliasedSymbol(symbol) : symbol,
+        ),
+    );
     const exports = this.checker
       .getExportsOfModule(module)
       .map(symbol => this.export(symbol.name, symbol));

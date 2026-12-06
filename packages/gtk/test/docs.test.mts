@@ -41,6 +41,15 @@ function anchors(file: string): Set<string> {
   );
 }
 
+// Every page shipped, the API reference's included, by its path without
+// `.md`.
+function shippedPages(): string[] {
+  return fs
+    .readdirSync(output, {recursive: true, encoding: 'utf8'})
+    .filter(file => file.endsWith('.md'))
+    .map(file => file.slice(0, -'.md'.length));
+}
+
 it('indexes every page', () => {
   const index = fs.readFileSync(path.join(output, 'index.md'), 'utf8');
   for (const page of pages) {
@@ -50,7 +59,7 @@ it('indexes every page', () => {
 });
 
 it('is plain Markdown', () => {
-  for (const page of pages) {
+  for (const page of shippedPages()) {
     const text = prose(path.join(output, `${page}.md`));
     assert.doesNotMatch(text, /^import /m, `${page} keeps an import`);
     assert.doesNotMatch(text, /<(Screenshot|SupportTable)\b/, `${page} keeps a component`);
@@ -58,8 +67,15 @@ it('is plain Markdown', () => {
   }
 });
 
+it('ships the API reference, listed in the index', () => {
+  const index = fs.readFileSync(path.join(output, 'index.md'), 'utf8');
+  assert.match(index, /^## API$/m);
+  assert.ok(index.includes('](api/router.md)'), 'the index does not list the router');
+  assert.ok(fs.existsSync(path.join(output, 'api/router/link.md')));
+});
+
 it('links to pages and headings that are there', () => {
-  for (const page of ['index', ...pages]) {
+  for (const page of shippedPages()) {
     const file = path.join(output, `${page}.md`);
     for (const [, target] of prose(file).matchAll(/\]\(([^)\s]+)\)/g)) {
       if (/^[a-z]+:/.test(target)) {

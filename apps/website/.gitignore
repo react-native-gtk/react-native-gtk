@@ -3,3 +3,5 @@ dist/
 .astro/
 # Copied from apps/tests/references by scripts/copy-screenshots.ts
 src/assets/screenshots/
+# Written by scripts/reference/render-site.mts
+src/content/docs/api/

@@ -8,13 +8,17 @@
  * Markdown: a title and description from their front matter, without MDX's
  * imports and screenshots, with the support table written out, and with links
  * between them made relative files. Links to pages that do not ship, the
- * repository's own, become their text.
+ * repository's own, become their text. The API reference's pages, which the
+ * website generates from the packages' doc comments, ship beside them, as the
+ * reference's Markdown renderer writes them.
  *
  * Usage: node scripts/docs.mts [OUTPUT_DIR]
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
+
+import {markdownPages} from '../../../apps/website/scripts/reference/render-markdown.mts';
 
 const PACKAGE_DIR = path.resolve(import.meta.dirname, '..');
 const WEBSITE_DIR = path.resolve(PACKAGE_DIR, '../../apps/website');
@@ -162,7 +166,14 @@ export function convertPage(page: string, source: string, shipped: Set<string>):
 
 function main() {
   const output = path.resolve(process.argv[2] ?? path.join(PACKAGE_DIR, 'docs'));
-  const shipped = new Set(PAGES.flatMap(([, pages]) => pages));
+  const api = markdownPages();
+  if (api.errors.length > 0) {
+    throw new Error(`The API reference has errors:\n${api.errors.join('\n')}`);
+  }
+  const shipped = new Set([
+    ...PAGES.flatMap(([, pages]) => pages),
+    ...api.pages.map(page => page.path),
+  ]);
   fs.rmSync(output, {recursive: true, force: true});
   const index = [
     '# React Native GTK',
@@ -182,6 +193,19 @@ function main() {
       fs.mkdirSync(path.dirname(file), {recursive: true});
       fs.writeFileSync(file, `# ${title}\n\n${description}\n\n${body}\n`);
       index.push(`- [${title}](${page}.md): ${description}`);
+    }
+  }
+  // The API reference, after the pages it links to are known: an overview of
+  // each package, and its exports' pages, listed on it.
+  index.push('', '## API', '');
+  for (const page of api.pages) {
+    const body = convertLinks(page.path, page.body, shipped);
+    const file = path.join(output, `${page.path}.md`);
+    fs.mkdirSync(path.dirname(file), {recursive: true});
+    const description = page.description !== '' ? `\n\n${page.description}` : '';
+    fs.writeFileSync(file, `# ${page.title}${description}\n\n${body}\n`);
+    if (page.path.split('/').length === 2) {
+      index.push(`- [${page.title}](${page.path}.md): ${page.description}`);
     }
   }
   fs.writeFileSync(path.join(output, 'index.md'), `${index.join('\n')}\n`);

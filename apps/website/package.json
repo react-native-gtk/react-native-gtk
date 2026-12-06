@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "screenshots": "node scripts/copy-screenshots.ts",
-    "dev": "node scripts/copy-screenshots.ts && astro dev",
-    "build": "node scripts/copy-screenshots.ts && astro build",
-    "preview": "astro preview"
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "typecheck": "tsc -p ."
   },
   "dependencies": {
     "@astrojs/starlight": "0.42.6",

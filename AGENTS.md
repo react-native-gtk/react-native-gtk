@@ -44,7 +44,7 @@ scenarios and the development aids.
 | `packages/driver` | The driver: one Rust binary on a headless compositor of its own (Smithay), which runs an app on a desktop of its own, drives it with real input, reads its screenshots and accessibility trees, and answers the desktop's portal (`src/portal`), driven through its JSON protocol (`src/protocol.rs`, in TypeScript in `protocol.ts`), on standard input and output, as the screenshot tests' harness does, or on a session's socket; and its client, in TypeScript (`cli`): the protocol's client, and `drive-gtk`'s commands, for agents |
 | `packages/driver-linux-x64`, `packages/driver/scripts/build-prebuilt.mts` | The driver built in GNOME's SDK, which apps' sessions run there |
 | `CMakeLists.txt` | The repository's build: the host, and each app, built by `packages/gtk/host/app` as any app is |
-| `apps/website` | The website and docs |
+| `apps/website` | The website and docs, with the API reference its build generates from the packages' doc comments (`scripts/reference`) |
 
 ## Principles
 
@@ -73,6 +73,9 @@ JavaScript:
   `<package>/jest/` (`setup.js` registers it, and the preset's `setup.js` lists the package),
   with a test in `<package>/jest/test/`. A component's mock renders what a person perceives:
   the text, role, name and states its accessibility tree reference shows, and what a press does.
+- A package's exports, and their props, options and members, have `/** */` doc comments written
+  for apps: the API reference is generated from them (`pnpm test:reference`). Comments about the
+  implementation stay `//`.
 - A variant must call a native module the host provides, with the spec it implements: take
   Android's variant for what the host implements Android's spec for (`Image`,
   `RCTNetworking`), and iOS's for what it implements iOS's spec for (`RCTAlertManager`). For an API GTK has no counterpart for, take the variant that does
@@ -155,6 +158,7 @@ To upgrade React Native, follow `guides/contributing.md`.
 | `pnpm test:cli` | Test what the CLI makes of an app's files, its configuration and its Flatpak manifest, and what `npm create react-native-gtk` asks, in a real terminal |
 | `pnpm test:new-app` | Create an app from the packed packages, build its Flatpak, run it and drive it, which needs Flatpak and a display. Fill the prebuilt host first, or it compiles the host; it fills the prebuilt driver if it's empty |
 | `pnpm test:driver` | Test the driver (`cargo test`), then `drive-gtk` on the tests app; `UPDATE_PROTOCOL=1` in `packages/driver` rewrites `protocol.ts` from the Rust |
+| `pnpm test:reference` | Test the API reference's extractor, and that the documented packages' exports have doc comments, and its links and screenshots reach something; `apps/website/scripts/reference/pages.mts` places the exports |
 | `pnpm test:icons` | Test the Babel plugin that keeps only the icons an app uses |
 | `pnpm test:styles` | Check the styles generated from GTK's and libadwaita's stylesheets, in the targeted GNOME SDK, are current; `packages/gtk/scripts/generate-theme.mts` and `packages/adwaita/scripts/generate-style.mts` rewrite them |
 | `pnpm test:jest` | Test the packages' mocks, which apps' Jest tests run on, the router's testing library, and the playground's and the app template's tests |

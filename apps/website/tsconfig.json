@@ -1,0 +1,11 @@
+{
+  // The website's Node scripts, the API reference's included, as the
+  // workspace's: Node runs them as they are, stripping their types. Astro's
+  // declarations name modules it doesn't depend on, so they go unchecked, as
+  // Astro's own configs leave them.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "skipLibCheck": true
+  },
+  "include": ["scripts/*.ts", "scripts/reference/*.mts", "scripts/reference/test/*.mts"]
+}
