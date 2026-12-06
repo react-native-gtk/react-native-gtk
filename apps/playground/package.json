@@ -2,7 +2,6 @@
   "name": "playground",
   "version": "0.0.0",
   "private": true,
-  "homepage": "https://github.com/react-native-gtk",
   "scripts": {
     "start": "react-native start",
     "bundle:gtk": "react-native bundle --platform gtk --dev false --entry-file index.js --bundle-output build/index.gtk.bundle --assets-dest build",

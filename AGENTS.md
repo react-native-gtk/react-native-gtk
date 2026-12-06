@@ -27,7 +27,7 @@ scenarios and the development aids.
 | Path | Contents |
 | --- | --- |
 | `packages/gtk/overrides.json`, `src-gtk/` | The `.gtk.js` variants the sync adds to react-native's JavaScript, and its patches to react-native's types (`types_generated`), which apps' TypeScript takes through `typescript-config.json` |
-| `packages/gtk/cli`, `template/` | The CLI's `gtk` platform: `run-gtk`, `build-gtk`, `drive-gtk`, `init-gtk` and `generate-gtk`, which writes what an app's build generates from its `app.json` and its dependencies (autolinking, its launcher and metainfo), and the app's `AGENTS.md` section |
+| `packages/gtk/cli`, `template/` | The CLI's `gtk` platform: `run-gtk`, `build-gtk`, `drive-gtk`, `init-gtk`, which sets an app up with its application ID and a metainfo to start from, and `generate-gtk`, which writes what an app's build generates from its `app.json` and its dependencies (autolinking, its launcher and D-Bus service), and the app's `AGENTS.md` section |
 | `packages/gtk/host` | The native host: `include/rngtk` (public API), `src` (private), `platform` (GTK versions of ReactCommon's platform code), `cmake`, and `app`, the CMake project that builds every app, which has no native project of its own |
 | `packages/create-react-native-gtk` | `npm create react-native-gtk`, and the new app's template |
 | `packages/host-linux-x64`, `packages/gtk/scripts/build-prebuilt.mts` | The prebuilt host apps use rather than compiling it (`guides/contributing.md`) |

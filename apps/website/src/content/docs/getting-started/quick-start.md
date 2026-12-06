@@ -55,6 +55,10 @@ package ships, for the version installed, in `node_modules/@react-native-gtk/gtk
 `npm run gtk` and `drive-gtk start` replace the section with the installed version's, so it follows
 an upgrade, and keep the rest. Remove the section to keep it out: they never add one.
 
+A new app's `metainfo.xml` is what software stores such as GNOME Software and Flathub list it by:
+write its summary, its description and its developer before sharing it
+([What the desktop shows](/reference/app-json/#what-the-desktop-shows)).
+
 ## Metro and Babel
 
 A new app has no `metro.config.js` or `babel.config.js`, as an Expo app has none. The CLI runs Metro

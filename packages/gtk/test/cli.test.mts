@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {after, describe, it} from 'node:test';
 
-import {appName, dependencyConfig, flatpakProject, projectConfig} from '../cli/config.js';
+import {dependencyConfig, flatpakProject, projectConfig} from '../cli/config.js';
 import {classifyAppLine} from '../cli/devScreen.js';
 import {developmentManifest, flatpakManifest} from '../cli/flatpak/manifest.js';
 import {refreshAgentsSection, writeAgentsSection} from '../cli/agentsSection.js';
@@ -439,10 +439,10 @@ describe('dependencyConfig', () => {
 
 describe('projectConfig', () => {
   const APP = {'package.json': {name: 'from-package'}};
-  const configOf = (gtk?: object, packageJson: object = {}) =>
+  const configOf = (gtk?: object) =>
     projectConfig(
       appWith({
-        'package.json': {name: 'app', ...packageJson},
+        'package.json': {name: 'app'},
         'app.json': {name: 'A', gtk},
         'assets/icon.svg': '<svg/>',
         'metainfo.xml': '<component/>',
@@ -450,7 +450,10 @@ describe('projectConfig', () => {
     );
 
   it("reads the app's name from app.json, then package.json", () => {
-    assert.equal(appName(appWith({...APP, 'app.json': {name: 'FromAppJson'}})), 'FromAppJson');
+    assert.equal(
+      projectConfig(appWith({...APP, 'app.json': {name: 'FromAppJson'}}))?.name,
+      'FromAppJson',
+    );
     const config = projectConfig(appWith(APP));
     assert.ok(config);
     assert.equal(config.name, 'from-package');
@@ -486,8 +489,8 @@ describe('projectConfig', () => {
     assert.deepEqual(projectConfig(appWith(APP))?.schemes, []);
   });
 
-  it("reads the app's categories, Utility without its own", () => {
-    assert.deepEqual(configOf()?.categories, ['Utility']);
+  it("reads the app's categories, none without its own", () => {
+    assert.deepEqual(configOf()?.categories, []);
     assert.deepEqual(configOf({categories: ['Office', 'Science']})?.categories, [
       'Office',
       'Science',
@@ -499,32 +502,9 @@ describe('projectConfig', () => {
     assert.match(configOf({icon: './assets/icon.svg'})?.icon ?? '', /^\/.*\/assets\/icon\.svg$/);
   });
 
-  it("makes the app's metainfo of app.json and package.json, or takes its own", () => {
-    const text = {summary: 'Writes notes', description: ['One.', 'Two.']};
+  it("finds the app's own metainfo from the app", () => {
     assert.equal(configOf()?.metainfo, null);
-    assert.equal(configOf({}, {homepage: 'https://example.org'})?.metainfo, null);
-    assert.deepEqual(configOf(text, {homepage: 'https://example.org', license: 'MIT'})?.metainfo, {
-      ...text,
-      homepage: 'https://example.org',
-      license: 'MIT',
-    });
-    assert.equal(configOf(text, {homepage: 'https://example.org'})?.metainfo?.license, null);
-    assert.match(configOf({metainfo: 'metainfo.xml'})?.metainfo?.file ?? '', /\/metainfo\.xml$/);
-  });
-
-  it('says what the metainfo it makes lacks', () => {
-    assert.throws(
-      () => configOf({summary: 'Writes notes'}),
-      /needs gtk\.description and package\.json's homepage, with gtk\.summary/,
-    );
-    assert.throws(
-      () => configOf({summary: 'Writes notes', description: 'One.'}, {homepage: 'https://a.org'}),
-      /gtk\.description is no list of paragraphs/,
-    );
-    assert.throws(
-      () => configOf({metainfo: 'metainfo.xml', summary: 'Writes notes'}),
-      /give one or the other/,
-    );
+    assert.match(configOf({metainfo: './metainfo.xml'})?.metainfo ?? '', /^\/.*\/metainfo\.xml$/);
   });
 
   it("rejects a name that can't name an executable", () => {
@@ -555,6 +535,7 @@ describe('projectConfig', () => {
     ['a category', {categories: ['Office;Science']}, /which isn't a category/],
     ['an icon', {icon: 'assets/icon.png'}, /not a path to a \.svg file/],
     ['a missing icon', {icon: 'missing.svg'}, /missing\.svg, which doesn't exist/],
+    ['a metainfo', {metainfo: 'metainfo.json'}, /not a path to a \.xml file/],
     ['a missing metainfo', {metainfo: 'missing.xml'}, /missing\.xml, which doesn't exist/],
   ] as const) {
     it(`rejects ${title} it can't use`, () => {
@@ -625,18 +606,16 @@ describe('desktop files', () => {
       schemes: [],
       mimeTypes: [],
       categories: ['Utility'],
-      metainfo: null,
       ...overrides,
     }) as unknown as Parameters<typeof writeDesktopFiles>[0];
   const write = (project: Parameters<typeof writeDesktopFiles>[0], bindir = '/app/bin') => {
     const dir = fs.mkdtempSync(path.join(appsDir, 'generated-'));
-    const metainfo = writeDesktopFiles(project, dir, bindir);
-    const read = (file: string) => fs.readFileSync(path.join(dir, file), 'utf8');
-    return {dir, metainfo, read};
+    writeDesktopFiles(project, dir, bindir);
+    return (file: string) => fs.readFileSync(path.join(dir, file), 'utf8');
   };
 
   it('writes the launcher and the D-Bus service, which start the installed app', () => {
-    const {metainfo, read} = write(
+    const read = write(
       projectOf({schemes: ['myapp'], mimeTypes: ['text/markdown'], newWindow: true}),
     );
     assert.equal(
@@ -660,11 +639,10 @@ describe('desktop files', () => {
       read('org.example.MyApp.service'),
       '[D-BUS Service]\nName=org.example.MyApp\nExec=/app/bin/MyApp --gapplication-service\n',
     );
-    assert.equal(metainfo, null);
   });
 
   it('quotes an executable whose path needs it', () => {
-    const {read} = write(projectOf(), '/opt/my apps/100%');
+    const read = write(projectOf(), '/opt/my apps/100%');
     assert.match(read('org.example.MyApp.desktop'), /^Exec="\/opt\/my apps\/100%%\/MyApp" %U$/m);
     assert.match(
       read('org.example.MyApp.service'),
@@ -672,35 +650,9 @@ describe('desktop files', () => {
     );
   });
 
-  it('makes the metainfo of app.json, escaped', () => {
-    const {metainfo, read} = write(
-      projectOf({
-        metainfo: {
-          summary: 'Notes & more',
-          description: ['Write <notes>.', 'Share them.'],
-          homepage: 'https://example.org/?a=1&b=2',
-          license: 'MIT',
-        },
-      }),
-    );
-    assert.equal(
-      metainfo,
-      path.join(path.dirname(metainfo ?? ''), 'org.example.MyApp.metainfo.xml'),
-    );
-    const xml = read('org.example.MyApp.metainfo.xml');
-    assert.match(xml, /<name>Tom &amp; Jerry &lt;Notes&gt;<\/name>/);
-    assert.match(xml, /<summary>Notes &amp; more<\/summary>/);
-    assert.match(xml, /<p>Write &lt;notes&gt;\.<\/p>\n {4}<p>Share them\.<\/p>/);
-    assert.match(xml, /<url type="homepage">https:\/\/example\.org\/\?a=1&amp;b=2<\/url>/);
-    assert.match(xml, /<project_license>MIT<\/project_license>/);
-    assert.match(xml, /<launchable type="desktop-id">org\.example\.MyApp\.desktop<\/launchable>/);
-    assert.match(xml, /<release version="1\.2\.0" date="\d{4}-\d{2}-\d{2}"\/>/);
-  });
-
-  it("installs the app's own metainfo, as it is", () => {
-    const {dir, metainfo} = write(projectOf({metainfo: {file: '/app/metainfo.xml'}}));
-    assert.equal(metainfo, '/app/metainfo.xml');
-    assert.ok(!fs.existsSync(path.join(dir, 'org.example.MyApp.metainfo.xml')));
+  it('lists the app in no category without its own', () => {
+    const read = write(projectOf({categories: []}));
+    assert.doesNotMatch(read('org.example.MyApp.desktop'), /^Categories=/m);
   });
 });
 
@@ -712,11 +664,66 @@ describe('init-gtk', () => {
       'AGENTS.md',
       'CLAUDE.md',
       'app.json',
+      'metainfo.xml',
       'package.json',
     ]);
     const appJson = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
     assert.equal(appJson.gtk.applicationId, 'org.example.MyApp');
     assert.match(fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8'), /BEGIN:react-native-gtk/);
+  });
+
+  it('gives the app a metainfo to start from, of app.json and package.json', () => {
+    const root = appWith({
+      'package.json': {name: 'notes', homepage: 'https://example.org/?a&b', license: 'MIT'},
+      'app.json': {
+        name: 'notes',
+        displayName: 'Tom & Jerry',
+        version: '1.2.0',
+        gtk: {applicationId: 'com.example.Notes'},
+      },
+    });
+    initGtk.func([], {root} as unknown as Parameters<typeof initGtk.func>[1]);
+    const appJson = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
+    assert.equal(appJson.gtk.metainfo, './metainfo.xml');
+    assert.deepEqual(appJson.gtk.categories, ['Utility']);
+    const xml = fs.readFileSync(path.join(root, 'metainfo.xml'), 'utf8');
+    assert.doesNotMatch(xml, /@[A-Z_]+@/);
+    assert.match(xml, /<id>com\.example\.Notes<\/id>/);
+    assert.match(xml, /<project_license>MIT<\/project_license>/);
+    assert.match(xml, /<name>Tom &amp; Jerry<\/name>/);
+    assert.match(xml, /<developer id="com\.example">/);
+    assert.match(xml, /<url type="homepage">https:\/\/example\.org\/\?a&amp;b<\/url>/);
+    assert.match(xml, /<launchable type="desktop-id">com\.example\.Notes\.desktop<\/launchable>/);
+    assert.match(xml, /<release version="1\.2\.0" date="\d{4}-\d{2}-\d{2}"\/>/);
+  });
+
+  it("names the metainfo's app after package.json's name without one in app.json", () => {
+    const root = appWith({'package.json': {name: 'notes'}, 'app.json': {}});
+    initGtk.func([], {root} as unknown as Parameters<typeof initGtk.func>[1]);
+    const xml = fs.readFileSync(path.join(root, 'metainfo.xml'), 'utf8');
+    assert.match(xml, /<name>notes<\/name>/);
+    assert.match(xml, /<release version="0\.1\.0" /);
+  });
+
+  it("keeps the app's own metainfo", () => {
+    const files = {
+      'package.json': {name: 'notes'},
+      'app.json': {name: 'notes', gtk: {applicationId: 'com.example.Notes', metainfo: './m.xml'}},
+      'm.xml': '<component/>',
+    };
+    const named = appWith(files);
+    initGtk.func([], {root: named} as unknown as Parameters<typeof initGtk.func>[1]);
+    assert.ok(!fs.existsSync(path.join(named, 'metainfo.xml')));
+    const unnamed = appWith({
+      ...files,
+      'app.json': {name: 'notes', gtk: {applicationId: 'com.example.Notes'}},
+      'metainfo.xml': '<component/>',
+    });
+    initGtk.func([], {root: unnamed} as unknown as Parameters<typeof initGtk.func>[1]);
+    assert.equal(fs.readFileSync(path.join(unnamed, 'metainfo.xml'), 'utf8'), '<component/>');
+    const appJson = JSON.parse(fs.readFileSync(path.join(unnamed, 'app.json'), 'utf8'));
+    assert.equal(appJson.gtk.metainfo, undefined);
+    assert.equal(appJson.gtk.categories, undefined);
   });
 });
 

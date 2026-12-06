@@ -9,7 +9,7 @@
  *   RNGTK_APPLICATION_ID, RNGTK_APP_ICON and RNGTK_APP_METAINFO for the
  *   desktop;
  * - LinkedApp.cpp and the packages' codegen output (autolink.js);
- * - with an application ID, the launcher, the D-Bus service and the metainfo
+ * - with an application ID, the launcher and the D-Bus service
  *   (desktopFiles.js).
  */
 
@@ -38,14 +38,15 @@ async function generate(_argv, ctx, args) {
   const outputDir = path.resolve(args.output);
   const project = ctx.project.gtk;
   const {cmake: packages, inputs} = linkPackages(ctx, project, outputDir);
-  const metainfo =
-    project.applicationId != null ? writeDesktopFiles(project, outputDir, args.bindir) : null;
+  if (project.applicationId != null) {
+    writeDesktopFiles(project, outputDir, args.bindir);
+  }
   const appConfig = path.join(ctx.root, 'react-native.config.js');
   const dependsOn = [
     path.join(ctx.root, 'package.json'),
     ...[path.join(ctx.root, 'app.json'), appConfig].filter(file => fs.existsSync(file)),
     ...(project.icon != null ? [project.icon] : []),
-    ...(project.metainfo?.file != null ? [project.metainfo.file] : []),
+    ...(project.metainfo != null ? [project.metainfo] : []),
     ...inputs,
   ];
 
@@ -83,7 +84,7 @@ async function generate(_argv, ctx, args) {
       '# if it has them.',
       `set(RNGTK_APPLICATION_ID ${JSON.stringify(project.applicationId ?? '')})`,
       `set(RNGTK_APP_ICON ${cmakePath(project.icon ?? '')})`,
-      `set(RNGTK_APP_METAINFO ${cmakePath(metainfo ?? '')})`,
+      `set(RNGTK_APP_METAINFO ${cmakePath(project.metainfo ?? '')})`,
       '',
     ].join('\n'),
   );

@@ -7,9 +7,6 @@
     "window": {"minimumWidth": 360, "minimumHeight": 294},
     "icon": "./assets/icon.svg",
     "categories": ["Development"],
-    "summary": "Try React Native GTK's components",
-    "description": [
-      "A demo of React Native GTK: React Native's components and libadwaita's, as a native GNOME app shows them, a section each."
-    ]
+    "metainfo": "./metainfo.xml"
   }
 }

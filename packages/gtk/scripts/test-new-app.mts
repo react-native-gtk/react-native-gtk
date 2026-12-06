@@ -144,24 +144,19 @@ try {
   );
   run('npm', ['install', './packages/flatpak-package'], app);
 
-  // What software stores list it by, and its icon.
+  // Its icon. Its metainfo, which software stores list it by, is the one
+  // init-gtk wrote it, which the Flatpak's build validates.
   const appJsonFile = path.join(app, 'app.json');
   const appJson = JSON.parse(fs.readFileSync(appJsonFile, 'utf8'));
   fs.cpSync(
     path.join(repository, 'apps/playground/assets/icon.svg'),
     path.join(app, 'assets/icon.svg'),
   );
-  appJson.gtk = {
-    ...appJson.gtk,
-    icon: './assets/icon.svg',
-    summary: 'Greet people',
-    description: ['Greets whoever types their name, as a new app does.'],
-  };
+  if (appJson.gtk.metainfo !== './metainfo.xml') {
+    throw new Error("The new app's app.json doesn't name the metainfo init-gtk wrote it.");
+  }
+  appJson.gtk = {...appJson.gtk, icon: './assets/icon.svg'};
   fs.writeFileSync(appJsonFile, `${JSON.stringify(appJson, null, 2)}\n`);
-  const packageJsonFile = path.join(app, 'package.json');
-  const packageJson = JSON.parse(fs.readFileSync(packageJsonFile, 'utf8'));
-  packageJson.homepage = 'https://example.org/new-app';
-  fs.writeFileSync(packageJsonFile, `${JSON.stringify(packageJson, null, 2)}\n`);
 
   run('npx', ['--no-install', 'react-native', 'build-gtk'], app);
   if (!fs.existsSync(path.join(app, 'build/flatpak/new-app.flatpak'))) {

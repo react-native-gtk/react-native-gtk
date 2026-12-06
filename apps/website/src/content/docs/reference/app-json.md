@@ -17,8 +17,7 @@ dependencies, so a new version of the platform changes no file of the app's.
     "window": {"width": 800, "height": 600, "minimumWidth": 360, "minimumHeight": 294},
     "icon": "./assets/icon.svg",
     "categories": ["Office"],
-    "summary": "Write notes",
-    "description": ["Write notes, and find them again."]
+    "metainfo": "./metainfo.xml"
   }
 }
 ```
@@ -29,7 +28,7 @@ dependencies, so a new version of the platform changes no file of the app's.
 | --- | --- |
 | `name` | The component the app registers, and its executable's name: letters, digits and `_.+-`. Without it, `package.json`'s `name` |
 | `displayName` | The app's name for people: its windows' title, its launcher's name, and what the desktop and assistive technologies call it. Without it, `name` |
-| `version` | Its version, which `--version` prints and its metainfo's release gives. `0.1.0` without it |
+| `version` | Its version, which `--version` prints. `0.1.0` without it |
 | `gtk.applicationId` | Its [application ID](https://developer.gnome.org/documentation/tutorials/application-id.html), a reverse domain name such as `org.example.MyApp`, which the desktop knows it by. A Flatpak needs one |
 
 `package.json`'s `main` is the file the app starts from, or `index.js` without one.
@@ -63,29 +62,47 @@ What the desktop knows the app by is installed with it, when it has an applicati
 | Key | What it is |
 | --- | --- |
 | `gtk.icon` | Its icon, an SVG in the app, such as `./assets/icon.svg`, which its launcher and its windows show. [App Icon Preview](https://flathub.org/apps/org.gnome.design.AppIconPreview) makes one as GNOME's apps have them |
-| `gtk.categories` | Where launchers list it, from the [Desktop Menu Specification's categories](https://specifications.freedesktop.org/menu-spec/latest/category-registry.html), such as `["Office"]`. `["Utility"]` without it |
-| `gtk.summary` | What it does, in a few words, which software stores such as GNOME Software and Flathub show under its name |
-| `gtk.description` | What it does, in paragraphs, a string each |
+| `gtk.categories` | Where launchers list it, from the [Desktop Menu Specification's categories](https://specifications.freedesktop.org/menu-spec/latest/category-registry.html), such as `["Office"]`. A metainfo needs them, here or in its own `<categories>`, as Flathub checks |
+| `gtk.metainfo` | Its [metainfo](https://www.freedesktop.org/software/appstream/docs/chap-Quickstart.html#sect-Quickstart-DesktopApps), an XML file in the app, such as `./metainfo.xml`, which software stores such as GNOME Software and Flathub list it by. An app without one has none |
 
-The summary and the description make its metainfo, which software stores list it by, with its
-`displayName`, its `version`, the day it's built (`SOURCE_DATE_EPOCH`'s, if set), and
-`package.json`'s `homepage`, which the metainfo needs too, and `license`. An app without a
-summary has no metainfo.
+The metainfo is the app's store listing, a file of its own, installed as it is: its `<id>` is
+the application ID, its `<launchable>` is `<application ID>.desktop`, and its `<name>` and
+newest `<release>` are the app's `displayName` and `version`, kept in step by hand.
 
-A store listing has more than that: screenshots, a content rating, the developer, release notes
-and translations, as [Flathub asks](https://docs.flathub.org/docs/for-app-authors/metainfo-guidelines).
-For those, write the app's own [metainfo](https://www.freedesktop.org/software/appstream/docs/chap-Quickstart.html#sect-Quickstart-DesktopApps)
-and name it in `gtk.metainfo`, in place of `gtk.summary` and `gtk.description`:
+A new app starts with one, `metainfo.xml`, which `npx react-native init-gtk` writes from
+`app.json` and `package.json`'s `homepage` and `license`, if the app names none, with
+`["Utility"]` for `gtk.categories` if the app has none: write its summary, its description and its
+developer, which it leaves for the app's own. A metainfo
+Flathub takes looks like this:
 
-```json
-"gtk": {
-  "applicationId": "org.example.MyApp",
-  "metainfo": "./metainfo.xml"
-}
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.example.MyApp</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>My App</name>
+  <summary>Write notes</summary>
+  <description>
+    <p>Write notes in plain text, keep them in folders, and find them again by any word they have.</p>
+  </description>
+  <developer id="org.example">
+    <name>Example</name>
+  </developer>
+  <url type="homepage">https://example.org/my-app</url>
+  <launchable type="desktop-id">org.example.MyApp.desktop</launchable>
+  <categories>
+    <category>Office</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="1.0.0" date="2026-12-06"/>
+  </releases>
+</component>
 ```
 
-It's installed as it is, so its `<id>` is the application ID, its `<launchable>` is
-`<application ID>.desktop`, and its `<releases>` are the app's own.
+A listing on Flathub has more: screenshots, branding colors and release notes, as its
+[guidelines](https://docs.flathub.org/docs/for-app-authors/metainfo-guidelines) ask.
 
 Building the app's Flatpak checks what it installs for the desktop, as Flathub does, with
 `appstreamcli validate-tree`: its metainfo, its launcher and its icon, and that they agree.

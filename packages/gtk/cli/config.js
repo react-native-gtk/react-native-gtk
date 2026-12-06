@@ -25,9 +25,6 @@ const MIME_TYPE = /^[A-Za-z0-9][\w.+-]*\/[A-Za-z0-9][\w.+-]*$/;
 // AudioVideo.
 const CATEGORY = /^[A-Za-z0-9-]+$/;
 
-// Where launchers list an app without categories of its own.
-const DEFAULT_CATEGORIES = ['Utility'];
-
 // An app's version until its app.json gives one.
 const DEFAULT_VERSION = '0.1.0';
 
@@ -37,23 +34,25 @@ const EXECUTABLE_NAME = /^[A-Za-z0-9_.+-]+$/;
 // The sizes app.json's `gtk.window` may give, in logical pixels.
 const WINDOW_SIZES = ['width', 'height', 'minimumWidth', 'minimumHeight'];
 
+// The app's app.json, or {} without one, and its package.json, parsed.
+function readApp(projectRoot) {
+  const appJsonPath = path.join(projectRoot, 'app.json');
+  return {
+    appJsonPath,
+    appJson: fs.existsSync(appJsonPath) ? JSON.parse(fs.readFileSync(appJsonPath, 'utf8')) : {},
+    packageJson: JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8')),
+  };
+}
+
 // The app's name, which its executable has: its app.json's, or its package's.
-function appName(projectRoot) {
-  const appJson = path.join(projectRoot, 'app.json');
-  if (fs.existsSync(appJson)) {
-    const {name} = JSON.parse(fs.readFileSync(appJson, 'utf8'));
-    if (typeof name === 'string') {
-      return name;
-    }
-  }
-  return JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8')).name;
+function nameOf({appJson, packageJson}) {
+  return typeof appJson.name === 'string' ? appJson.name : packageJson.name;
 }
 
 // The file the app starts from, relative to its root: its package.json's
 // `main`, a file there, as npm reads it, or a package's, as Expo's apps have
 // expo-router/entry, or index.js, as React Native's apps have.
-function appEntry(projectRoot) {
-  const {main} = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
+function appEntry(projectRoot, {main}) {
   if (main == null) {
     return 'index.js';
   }
@@ -77,7 +76,6 @@ function appEntry(projectRoot) {
  *            "newWindow": true,
  *            "schemes": ["myapp"], "mimeTypes": ["text/markdown"],
  *            "icon": "./assets/icon.svg", "categories": ["Office"],
- *            "summary": "Write notes", "description": ["..."],
  *            "metainfo": "./metainfo.xml",
  *            "flatpak": {"finishArgs": ["--share=network"]}}}
  *
@@ -87,12 +85,9 @@ function appEntry(projectRoot) {
  * @param {string} projectRoot
  */
 function projectConfig(projectRoot) {
-  const appJsonPath = path.join(projectRoot, 'app.json');
-  const appJson = fs.existsSync(appJsonPath)
-    ? JSON.parse(fs.readFileSync(appJsonPath, 'utf8'))
-    : {};
-  const packageJson = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
-  const name = appName(projectRoot);
+  const app = readApp(projectRoot);
+  const {appJsonPath, appJson} = app;
+  const name = nameOf(app);
   if (!EXECUTABLE_NAME.test(name)) {
     fail(`${appJsonPath}: the app's name, ${name}, cannot name an executable.`);
   }
@@ -150,20 +145,17 @@ function projectConfig(projectRoot) {
     MIME_TYPE,
     'a MIME type, such as text/markdown',
   );
-  const categories =
-    appJson.gtk?.categories == null
-      ? DEFAULT_CATEGORIES
-      : stringList(
-          appJsonPath,
-          appJson.gtk,
-          'categories',
-          CATEGORY,
-          "a category of the Desktop Menu Specification's, such as Utility",
-        );
+  const categories = stringList(
+    appJsonPath,
+    appJson.gtk,
+    'categories',
+    CATEGORY,
+    "a category of the Desktop Menu Specification's, such as Utility",
+  );
   return {
     name,
     displayName: appJson.displayName ?? null,
-    entry: appEntry(projectRoot),
+    entry: appEntry(projectRoot, app.packageJson),
     applicationId,
     version: appJson.version ?? DEFAULT_VERSION,
     window,
@@ -173,7 +165,9 @@ function projectConfig(projectRoot) {
     mimeTypes,
     categories,
     icon: appFile(projectRoot, appJsonPath, appJson.gtk, 'icon', '.svg'),
-    metainfo: metainfo(projectRoot, appJsonPath, appJson.gtk, packageJson),
+    // The app's metainfo, which software stores list it by, installed as it
+    // is, or null for none.
+    metainfo: appFile(projectRoot, appJsonPath, appJson.gtk, 'metainfo', '.xml'),
   };
 }
 
@@ -194,63 +188,6 @@ function appFile(projectRoot, appJsonPath, gtk, key, extension) {
     fail(`${appJsonPath}: gtk.${key} is ${file}, which doesn't exist.`);
   }
   return absolute;
-}
-
-/**
- * What the app's metainfo is, which software stores list it by: the app's own
- * file (`gtk.metainfo`), or what it is made of (`gtk.summary`,
- * `gtk.description`, and package.json's `homepage` and `license`), or null for
- * none. Made, it needs a summary, a description and a homepage, as AppStream's
- * validator requires them; an app without a summary or a description has none.
- */
-function metainfo(projectRoot, appJsonPath, gtk, packageJson) {
-  const file = appFile(projectRoot, appJsonPath, gtk, 'metainfo', '.xml');
-  if (file != null) {
-    if (gtk?.summary != null || gtk?.description != null) {
-      fail(
-        `${appJsonPath}: gtk.metainfo is the app's metainfo, which gtk.summary and ` +
-          'gtk.description would make: give one or the other.',
-      );
-    }
-    return {file};
-  }
-  if (gtk?.summary == null && gtk?.description == null) {
-    return null;
-  }
-  const parts = {
-    'gtk.summary': gtk.summary,
-    'gtk.description': gtk.description,
-    "package.json's homepage": packageJson.homepage,
-  };
-  const missing = Object.keys(parts).filter(key => parts[key] == null);
-  if (missing.length > 0) {
-    fail(
-      `${appJsonPath}: the app's metainfo needs ${missing.join(' and ')}, with ` +
-        `${Object.keys(parts)
-          .filter(key => parts[key] != null)
-          .join(' and ')}.`,
-    );
-  }
-  if (typeof gtk.summary !== 'string' || gtk.summary === '') {
-    fail(`${appJsonPath}: gtk.summary is no text.`);
-  }
-  const {description} = gtk;
-  if (
-    !Array.isArray(description) ||
-    description.length === 0 ||
-    description.some(paragraph => typeof paragraph !== 'string' || paragraph === '')
-  ) {
-    fail(`${appJsonPath}: gtk.description is no list of paragraphs.`);
-  }
-  if (typeof packageJson.homepage !== 'string') {
-    fail(`${path.join(projectRoot, 'package.json')}: homepage is no URL.`);
-  }
-  return {
-    summary: gtk.summary,
-    description,
-    homepage: packageJson.homepage,
-    license: typeof packageJson.license === 'string' ? packageJson.license : null,
-  };
 }
 
 // app.json's `gtk.<key>`, a list of strings that each match `pattern`, or
@@ -378,4 +315,12 @@ function flatpakProject(ctx) {
   return project;
 }
 
-module.exports = {EXECUTABLE_NAME, appName, projectConfig, dependencyConfig, flatpakProject};
+module.exports = {
+  DEFAULT_VERSION,
+  EXECUTABLE_NAME,
+  nameOf,
+  projectConfig,
+  readApp,
+  dependencyConfig,
+  flatpakProject,
+};

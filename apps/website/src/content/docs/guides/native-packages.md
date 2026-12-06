@@ -16,8 +16,9 @@ version of the platform brings a new version of its build, with no file of the a
 To give the app native code, write a package ([below](#native-code-of-the-apps-own)).
 
 `npx react-native init-gtk` sets up for GTK a React Native app that wasn't created for it: it gives
-the app an application ID, which it needs, and writes React Native GTK's section of its
-`AGENTS.md`, for AI agents ([Quick start](/getting-started/quick-start/#commands)).
+the app an application ID, which it needs, and a metainfo to start from
+([What the desktop shows](/reference/app-json/#what-the-desktop-shows)), and writes React Native
+GTK's section of its `AGENTS.md`, for AI agents ([Quick start](/getting-started/quick-start/#commands)).
 
 ### TypeScript
 
@@ -60,7 +61,7 @@ overrides it).
 libraries in the prefix the build is configured with (`-DCMAKE_INSTALL_PREFIX`), and, with an
 application ID, what the desktop knows the app by, as GNOME's apps install it: its launcher, which
 starts it through D-Bus activation and declares what it opens, its icon, and its metainfo, if it
-has one ([What the desktop shows](/reference/app-json/#what-the-desktop-shows)). The launcher
+has one of its own ([What the desktop shows](/reference/app-json/#what-the-desktop-shows)). The launcher
 and the D-Bus service name the installed executable, so configure the build with the prefix it
 installs to.
 
@@ -80,7 +81,7 @@ which takes a while the first time.
 When the build is configured, `npx react-native generate-gtk` writes what differs between apps:
 a CMake file that builds each native package among the app's dependencies, with its codegen
 output, `linkedApp()`, the app as `app.json` describes it with its packages, which the
-platform's `main.cpp` runs, and the launcher, D-Bus service and metainfo. It runs again when
+platform's `main.cpp` runs, and the launcher and D-Bus service. It runs again when
 `package.json`, `app.json`, or a file they name changes.
 
 ## Native code of the app's own

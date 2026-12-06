@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  What software stores such as GNOME Software and Flathub list the app by, which
+  its build installs as it is. Its name and its newest release are app.json's
+  displayName and version: keep them in step. Flathub's guidelines say what a
+  listing there needs: https://docs.flathub.org/docs/for-app-authors/metainfo-guidelines
+-->
+<component type="desktop-application">
+  <id>@APPLICATION_ID@</id>
+  <metadata_license>CC0-1.0</metadata_license>@PROJECT_LICENSE@
+  <name>@NAME@</name>
+  <!-- What it does, in a few words, under its name. -->
+  <summary>Do one thing well</summary>
+  <description>
+    <p>What the app does, and why people would want it, in a paragraph or more for its page.</p>
+  </description>
+  <developer id="@DEVELOPER_ID@">
+    <name>Your Name</name>
+  </developer>
+  <url type="homepage">@HOMEPAGE@</url>
+  <launchable type="desktop-id">@APPLICATION_ID@.desktop</launchable>
+  <!-- What it shows people, which https://hughsie.github.io/oars/generate.html rates. -->
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <!-- A release for each version, newest first, with what changed in it. -->
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

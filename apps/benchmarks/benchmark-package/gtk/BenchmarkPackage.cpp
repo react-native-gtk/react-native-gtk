@@ -90,9 +90,10 @@ void onAfterPaint(GdkFrameClock* /*clock*/, gpointer /*data*/) {
 gboolean startFrames(gpointer /*data*/) {
   GListModel* toplevels = gtk_window_get_toplevels();
   if (g_list_model_get_n_items(toplevels) > 0) {
-    auto* window = GTK_WIDGET(g_list_model_get_item(toplevels, 0));
+    // GTK keeps its toplevels, so the window outlives this reference.
+    g_autoptr(GtkWidget) window =
+        GTK_WIDGET(g_list_model_get_item(toplevels, 0));
     clock = gtk_widget_get_frame_clock(window);
-    g_object_unref(window);
     frames.clear();
     lostFrames = 0;
     nextCounter = gdk_frame_clock_get_frame_counter(clock) + 1;

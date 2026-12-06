@@ -438,8 +438,8 @@ build directory, a module each:
   each package (`add_subdirectory`), with `RNGTK_LINKED_LIBRARIES` for the app's executable,
   and `LinkedApp.cpp`: `rngtk::App linkedApp()`, the app as `app.json` describes it, with its
   packages;
-- what the desktop knows the app by (`desktopFiles.js`): its launcher, its D-Bus service and
-  its metainfo, escaped for their formats, naming the executable where the build installs it;
+- what the desktop knows the app by (`desktopFiles.js`): its launcher and its D-Bus service,
+  escaped for their formats, naming the executable where the build installs it;
 - `app.cmake` (`generate.js`), which the project includes: the host, unless the build has it,
   the packages, and the app's name, entry, application ID, icon and metainfo.
 

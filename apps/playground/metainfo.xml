@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.react_native_gtk.Playground</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Playground</name>
+  <summary>Try React Native GTK's components</summary>
+  <description>
+    <p>A demo of React Native GTK: React Native's components and libadwaita's, as a native GNOME app shows them, a section each.</p>
+  </description>
+  <developer id="io.github.react_native_gtk">
+    <name>React Native GTK</name>
+  </developer>
+  <url type="homepage">https://github.com/react-native-gtk</url>
+  <launchable type="desktop-id">io.github.react_native_gtk.Playground.desktop</launchable>
+  <categories>
+    <category>Development</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-06"/>
+  </releases>
+</component>
