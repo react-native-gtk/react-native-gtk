@@ -1,8 +1,6 @@
 ---
-title: Work on this repository
-description: Build the native host and run the playground app.
-sidebar:
-  order: 3
+title: Build the repository
+description: Build the native host, the driver and the repository's apps.
 ---
 
 ## Requirements
@@ -38,4 +36,4 @@ incremental. `pnpm build:host` is CMake underneath: to configure differently, fo
 with `-DCMAKE_CXX_COMPILER_LAUNCHER=ccache` to speed up rebuilds from scratch, run
 `cmake -S packages/gtk/host -B build/host -G Ninja` yourself first.
 
-Next, [run an app](/getting-started/running/).
+Next, [run the playground](/contributing/running/).

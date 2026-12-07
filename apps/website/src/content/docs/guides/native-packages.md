@@ -229,7 +229,7 @@ Assistive technologies read the view as its accessibility props describe it. A G
 that describes itself, as a button or an entry does, is returned from `accessibilityElement`:
 it then takes the view's label and the keyboard focus, and keeps its own role and state. A
 component that draws its content gives its role in `accessibleRole`, and its text, which
-names it, in `accessibilityText`. See [accessibility](/architecture/accessibility/).
+names it, in `accessibilityText`. See [accessibility](/contributing/architecture/accessibility/).
 
 Hold GLib and GObject references as GTK's own code does: a local with `g_autoptr` and
 `g_autofree`, handed on with `g_steal_pointer`, and a member released in the component view's
@@ -250,7 +250,7 @@ A component whose GTK widget sizes itself, as a switch, has a `rngtk::SizedByGtk
 (`<rngtk/SizedByGtk.h>`), or a `rngtk::SizedByGtkShadowNode` when it holds React children GTK
 places, and its component view keeps a `rngtk::SizedByGtk`, which gives the shadow node what
 GTK says of its size; every other view is sized by React Native's layout: see
-[layout](/architecture/native-extensions/#layout).
+[layout](/contributing/architecture/native-extensions/#layout).
 
 It gets each change as iOS's component views do: `updateProps`, `updateState` and
 `updateLayoutMetrics` with the old values, then `finalizeUpdates`. `propsAs<MyButtonProps>()`

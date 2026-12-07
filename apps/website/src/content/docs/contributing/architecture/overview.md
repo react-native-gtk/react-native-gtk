@@ -12,7 +12,7 @@ React Native's CLI lets a platform package stand in for `react-native` when bund
 `react-native` import to it. The package is a copy of react-native's JavaScript, made when it
 is installed, plus `.gtk.js` variants of the modules that differ: upstream's Android or iOS
 variants reused as they are, or patched with exact text replacements, so upgrades flag any
-change to a patched line. [Contributing](/guides/contributing/#javascript-variants) explains how
+change to a patched line. [Contributing](/contributing/#javascript-variants) explains how
 to add one.
 
 ## The native host
@@ -38,6 +38,6 @@ React Native runs JavaScript on its own thread; the host touches GTK on the main
 and delivers events to JavaScript before each main loop iteration waits, so an idle app does
 not wake up.
 
-[The native host](/architecture/host/) describes the host in detail, and
-[native extensions](/architecture/native-extensions/) how packages add their own components
+[The native host](/contributing/architecture/host/) describes the host in detail, and
+[native extensions](/contributing/architecture/native-extensions/) how packages add their own components
 and modules.

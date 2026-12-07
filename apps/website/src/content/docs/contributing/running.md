@@ -1,8 +1,6 @@
 ---
-title: Run an app
-description: Run an app from Metro, with Fast Refresh, or from a bundle file.
-sidebar:
-  order: 4
+title: Run the playground
+description: Run the playground, or another of the repository's apps, from Metro, with Fast Refresh, or from a bundle file.
 ---
 
 ## From Metro

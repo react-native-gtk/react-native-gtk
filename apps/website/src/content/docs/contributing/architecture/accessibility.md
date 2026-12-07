@@ -73,7 +73,7 @@ value GTK gives it, and takes the view's label and description: a `Switch` is a 
 `TextInput` a text box, with its placeholder, and an `ActivityIndicator` a `GtkSpinner`.
 That widget, rather than the view, takes the keyboard focus. Component views choose this in
 `accessibilityElement`, and their role and text in `accessibleRole` and
-`accessibilityText` ([component views](/architecture/native-extensions/#component-views)).
+`accessibilityText` ([component views](/contributing/architecture/native-extensions/#component-views)).
 
 A `Text`'s view is a widget of a type of its own, which implements `GtkAccessibleText` and
 `GtkAccessibleHypertext`, so assistive technologies read its text by character, word, sentence and
@@ -107,7 +107,7 @@ Upstream's JavaScript takes its iOS path on `gtk`, so the host implements iOS's
 
 ## Testing
 
-The screenshot tests and `drive-gtk` save the [accessibility tree](/guides/testing/#development-aids)
+The screenshot tests and `drive-gtk` save the [accessibility tree](/contributing/testing/#development-aids)
 as assistive technologies read it over AT-SPI, from a process of their own, with what the app
 announced. The
 `Accessibility` screen covers roles, names from content, labels, states, values, actions,

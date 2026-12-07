@@ -70,10 +70,10 @@ pnpm start                              # Metro, in its own terminal
 
 ## Documentation
 
-The docs, in [`apps/website/src/content/docs`](apps/website/src/content/docs), cover setting
-up, running apps, native packages, the Adwaita package, the screenshot tests,
-[contributing](apps/website/src/content/docs/guides/contributing.md) and the
-[architecture](apps/website/src/content/docs/architecture/overview.md). Browse them with
+The docs, in [`apps/website/src/content/docs`](apps/website/src/content/docs), are for apps,
+from the quick start to shipping a Flatpak, with the API reference. Working on the repository
+itself, from building it to the screenshot tests and the architecture, is under
+[contributing](apps/website/src/content/docs/contributing/index.md). Browse them with
 `pnpm docs:dev`.
 
 ## License

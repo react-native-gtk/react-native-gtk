@@ -24,9 +24,23 @@ export default defineConfig({
           },
         },
       ],
+      // The docs for apps, by what you're doing, then the contributors' own.
       sidebar: [
-        {label: 'Getting started', items: [{autogenerate: {directory: 'getting-started'}}]},
-        {label: 'Guides', items: [{autogenerate: {directory: 'guides'}}]},
+        {label: 'Start', items: [{autogenerate: {directory: 'getting-started'}}]},
+        {
+          label: 'Build',
+          items: [
+            'guides/routing',
+            'guides/navigation',
+            'guides/adwaita',
+            'guides/icons',
+            'guides/file-system',
+            'guides/portals',
+            'guides/video',
+          ],
+        },
+        {label: 'Develop', items: ['guides/testing-apps', 'guides/native-packages']},
+        {label: 'Ship', items: ['guides/flatpak', 'reference/app-json']},
         {
           label: 'API',
           // A group of each package, of the pages the reference writes.
@@ -36,8 +50,21 @@ export default defineConfig({
             items: [{autogenerate: {directory: `api/${config.slug}`}}],
           })),
         },
-        {label: 'Reference', items: [{autogenerate: {directory: 'reference'}}]},
-        {label: 'Architecture', items: [{autogenerate: {directory: 'architecture'}}]},
+        {label: 'Reference', items: ['reference/components']},
+        {
+          label: 'Contributing',
+          collapsed: true,
+          items: [
+            'contributing',
+            'contributing/setup',
+            'contributing/running',
+            'contributing/testing',
+            {
+              label: 'How it works',
+              items: [{autogenerate: {directory: 'contributing/architecture'}}],
+            },
+          ],
+        },
       ],
     }),
   ],

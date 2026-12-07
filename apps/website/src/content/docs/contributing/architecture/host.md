@@ -52,7 +52,7 @@ neither newer nor deprecated API.
 ## The library and apps
 
 The host is a library, `rngtk::host`. Its public API, in `include/rngtk`, is what
-[native packages](/architecture/native-extensions/) build on: `Package`, with its components,
+[native packages](/contributing/architecture/native-extensions/) build on: `Package`, with its components,
 modules and application hooks, and `runHost`, which runs an `App`: its name, title and
 application ID, from `app.json`, its packages, and its bundle. The built-in components use the
 same API as packages. Everything in `src` is private.
@@ -129,7 +129,7 @@ only what changed. It keeps each view in its view registry (`ComponentViewRegist
 surface's transactions, and what the view was last updated with. The manager applies what every view has: its frame, style, transform,
 opacity, cursor, pointer events and focusability, and, once the component view has applied
 its own, how assistive technologies read it (`ViewAccessibility`, described in
-[accessibility](/architecture/accessibility/)). A view draws again only when its style
+[accessibility](/contributing/architecture/accessibility/)). A view draws again only when its style
 changes, not on each frame of a native animation that moves it. It keeps no code for any one
 component.
 Each React instance's scheduler reaches it through a scheduler delegate
@@ -278,7 +278,7 @@ widgets around it: a row holding a `Pressable` doesn't activate as well, and a h
 count two quick clicks on one as its own double click. A disabled view (`accessibilityState`)
 claims none, as an insensitive `GtkButton` takes none. React Native derives enter, leave, over and out from these, and `Pressable` hovers with pointer events (the
 `shouldPressibilityUseW3CPointerEventsForHover` feature flag). Keyboard focus is described in
-[its own page](/architecture/focus/).
+[its own page](/contributing/architecture/focus/).
 
 ## Animations
 
@@ -298,7 +298,7 @@ surface, the windows' and, in development builds, LogBox's, is a `ReactSurface`,
 layout at its window's size, which it follows while it runs. Their root tags are 1 for the
 main window, then 21, 31 and on, beside LogBox's 11. A new size commits as the surface settles,
 once GTK has allocated the window, then the views take the frames of that size in the same
-frame: see [layout](/architecture/native-extensions/#layout). A surface starts once its window
+frame: see [layout](/contributing/architecture/native-extensions/#layout). A surface starts once its window
 shows, so the size it opens at reaches it before React's first commit. Layout uses the window
 surface's fractional scale, and runs again when it changes. Each window has a
 `GtkWindowGroup` of its own, so a modal dialog, which joins its parent's, blocks only that
@@ -399,7 +399,7 @@ DevTools and `DevSettings.reload` ask. What it does:
   LogBox shows, and goes with the React instance that showed it (`LogBoxSurface`, as
   Android's `LogBoxDialogSurfaceDelegate`), and the dev UI: the loading banner, and the bar
   while DevTools pauses the app (`DevUI`);
-- the [development aids](/guides/testing/#development-aids) the tests use.
+- the [development aids](/contributing/testing/#development-aids) the tests use.
 
 Release builds run the app's bundle. As on Android and iOS, they still have the `DevSettings`
 module, which does nothing, and an uncaught JavaScript error ends the app, which a development

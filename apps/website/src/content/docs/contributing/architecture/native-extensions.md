@@ -175,7 +175,7 @@ its component view) and the components GTK sizes (`<rngtk/SizedByGtk.h>`) are pu
 API; the rest of the view widget stays the host's.
 
 The host describes every view to assistive technologies from its accessibility props, as
-[accessibility](/architecture/accessibility/) describes; a component view gives it the
+[accessibility](/contributing/architecture/accessibility/) describes; a component view gives it the
 component's role, text and the GTK widget that describes it.
 
 The platform's own components (Text, TextInput, Image, Switch, ActivityIndicator,
@@ -388,7 +388,7 @@ struct ApplicationConfig {
 ```
 
 A `Theme`'s values come from tables generated from the stylesheet the library ships, never
-from widgets, as the [contributing guide](/guides/contributing/#updating-the-generated-styles)
+from widgets, as the [contributing guide](/contributing/#updating-the-generated-styles)
 describes: the Adwaita package's has libadwaita's, with the accent the user picked from its
 style manager, and the standalone colors made from it with `adw_rgba_to_standalone`. It also
 fills a button with its own color as libadwaita's suggested button, through `--accent-bg-color`,

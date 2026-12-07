@@ -28,31 +28,29 @@ const DOCS_DIR = path.join(WEBSITE_DIR, 'src/content/docs');
 // section.
 export const PAGES: [string, string[]][] = [
   [
-    'Getting started',
+    'Start',
     ['getting-started/introduction', 'getting-started/quick-start', 'getting-started/roadmap'],
   ],
   [
-    'Guides',
+    'Build',
     [
-      'guides/adwaita',
-      'guides/navigation',
       'guides/routing',
+      'guides/navigation',
+      'guides/adwaita',
       'guides/icons',
       'guides/file-system',
       'guides/portals',
       'guides/video',
-      'guides/flatpak',
-      'guides/testing-apps',
-      'guides/native-packages',
     ],
   ],
+  ['Develop', ['guides/testing-apps', 'guides/native-packages']],
+  ['Ship', ['guides/flatpak', 'reference/app-json']],
   [
     'Reference',
     [
-      'reference/app-json',
       'reference/components',
-      'architecture/accessibility',
-      'architecture/native-extensions',
+      'contributing/architecture/accessibility',
+      'contributing/architecture/native-extensions',
     ],
   ],
 ];

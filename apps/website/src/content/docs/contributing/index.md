@@ -1,11 +1,13 @@
 ---
 title: Contributing
 description: How the repository is laid out, how a change is made and checked, and how React Native is upgraded.
+sidebar:
+  label: Overview
 ---
 
-This page is about working on React Native GTK itself. [Set up](/getting-started/setup/)
-builds the host, [run an app](/getting-started/running/) runs the playground, and
-[screenshot tests](/guides/testing/) checks a change.
+This page is about working on React Native GTK itself. [Build the repository](/contributing/setup/)
+builds the host and the apps, [run the playground](/contributing/running/) runs one, and
+[screenshot tests](/contributing/testing/) checks a change.
 
 ## Repository
 
@@ -220,4 +222,6 @@ The package is only filled to publish, or to test this path, and git ignores wha
   published package to, as Node strips no types in `node_modules`.
 - **The website** uses GNOME's design language under the project's own name, never GNOME's
   logo or branding. Its screenshots are the tests' references, copied when it is built.
-  Design documents are pages under [Architecture](/architecture/overview/).
+  Its pages for apps are grouped by what an app's developer is doing (Start, Build, Develop,
+  Ship), and its pages about the repository are under `contributing/`, with design documents
+  in [How it works](/contributing/architecture/overview/).

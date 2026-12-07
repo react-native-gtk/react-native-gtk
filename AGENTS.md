@@ -14,13 +14,12 @@ directories, `@react-native-gtk/portals`, freedesktop's portals,
 Jest config, with each package's mocks. What works on any GTK desktop, such as GTK's own components, belongs in `gtk`; what is
 GNOME's, in `adwaita`.
 
-How it works is documented in `apps/website/src/content/docs`: read
+How it works is documented in `apps/website/src/content/docs/contributing`: read
 `architecture/overview.md` and `architecture/host.md` before changing the host
 (`architecture/focus.md` for keyboard focus, `architecture/accessibility.md` for
-accessibility), `architecture/native-extensions.md` before
-changing the public API or packages, `guides/contributing.md` before changing the JavaScript
-variants or upgrading React Native, and `guides/testing.md` for the screenshot tests'
-scenarios and the development aids.
+accessibility), `architecture/native-extensions.md` before changing the public API or packages,
+`index.md` before changing the JavaScript variants or upgrading React Native, and `testing.md`
+for the screenshot tests' scenarios and the development aids. The docs' other pages are for apps.
 
 ## Map
 
@@ -30,7 +29,7 @@ scenarios and the development aids.
 | `packages/gtk/cli`, `template/` | The CLI's `gtk` platform: `run-gtk`, `build-gtk`, `drive-gtk`, `init-gtk`, which sets an app up with its application ID and a metainfo to start from, and `generate-gtk`, which writes what an app's build generates from its `app.json` and its dependencies (autolinking, its launcher and D-Bus service), and the app's `AGENTS.md` section |
 | `packages/gtk/host` | The native host: `include/rngtk` (public API), `src` (private), `platform` (GTK versions of ReactCommon's platform code), `cmake`, and `app`, the CMake project that builds every app, which has no native project of its own |
 | `packages/create-react-native-gtk` | `npm create react-native-gtk`, and the new app's template |
-| `packages/host-linux-x64`, `packages/gtk/scripts/build-prebuilt.mts` | The prebuilt host apps use rather than compiling it (`guides/contributing.md`) |
+| `packages/host-linux-x64`, `packages/gtk/scripts/build-prebuilt.mts` | The prebuilt host apps use rather than compiling it (`contributing/index.md`) |
 | `packages/adwaita` | The Adwaita package |
 | `packages/adwaita-navigation` | The navigators on the Adwaita package's components, in JavaScript only |
 | `packages/gtk/components` | GTK's own components and the app's window, a directory each (`button`, `list-box`, `window`…), which `@react-native-gtk/gtk/components` (`index.ts`) exports for apps. What only packages use keeps a path of its own: `slot`, `entry` (`entryComponent`) and `svg-icons` |
@@ -75,7 +74,7 @@ JavaScript:
   the text, role, name and states its accessibility tree reference shows, and what a press does.
 - A package's exports, and their props, options and members, have `/** */` doc comments written
   for apps: the API reference is generated from them (`pnpm test:reference`), as
-  `guides/contributing.md` says, with each component's screenshot from a screen of its own.
+  `contributing/index.md` says, with each component's screenshot from a screen of its own.
   Comments about the implementation stay `//`.
 - A variant must call a native module the host provides, with the spec it implements: take
   Android's variant for what the host implements Android's spec for (`Image`,
@@ -144,7 +143,7 @@ use.
    `@react-native-gtk/gtk` (`scripts/docs.mts` lists them), where apps' agents read them: write
    them for an app, not this repository. `pnpm test:cli` checks their links.
 
-To upgrade React Native, follow `guides/contributing.md`.
+To upgrade React Native, follow `contributing/index.md`.
 
 ## Commands
 
@@ -169,4 +168,4 @@ To upgrade React Native, follow `guides/contributing.md`.
 | `./build/host/playground/bin/Playground` | Run the playground, an Adwaita app, from Metro (`--bundle=<file>` for a bundle) |
 | `./build/host/tests/bin/host-tests --app=<Screen>` | Run a screen of the tests app (`tests-adwaita/bin/adwaita-tests` for the Adwaita screens) |
 | `pnpm docs:dev` / `pnpm docs:build` | Preview the website, or build it |
-| `pnpm drive start -- ./build/host/playground/bin/Playground`, then `pnpm drive screenshot \| tree \| click <x> <y> \| type <text> \| key <keys> \| resize <width> <height> \| logs \| stop` | Run an app on a headless desktop and drive it with real input, a command at a time, while Fast Refresh applies edits. Use it to check a change in the running app (`guides/testing.md`); `pnpm test:driver` tests it |
+| `pnpm drive start -- ./build/host/playground/bin/Playground`, then `pnpm drive screenshot \| tree \| click <x> <y> \| type <text> \| key <keys> \| resize <width> <height> \| logs \| stop` | Run an app on a headless desktop and drive it with real input, a command at a time, while Fast Refresh applies edits. Use it to check a change in the running app (`contributing/testing.md`); `pnpm test:driver` tests it |
