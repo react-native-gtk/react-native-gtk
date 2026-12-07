@@ -22,7 +22,8 @@ export type ActionRowProps = Omit<NativeProps, 'activatable' | 'onActivate' | 's
 /**
  * A row of a {@link BoxedList}, libadwaita's `AdwActionRow`: a title, a
  * subtitle below it, and what it shows before and after them, each centered
- * down. GTK lays it out in the boxed list, so it takes no style.
+ * down. Its title and subtitle are plain text, never Pango markup. GTK lays
+ * it out in the boxed list, so it takes no style.
  *
  * @example
  * ```tsx

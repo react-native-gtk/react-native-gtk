@@ -44,7 +44,9 @@ export type DialogProps = Omit<ViewProps, 'children' | 'style'> & {
 /**
  * A dialog over the window, libadwaita's `AdwDialog`, which shows what it
  * holds while `visible`: floating, or as a bottom sheet on a narrow window.
- * It takes no room where it's rendered.
+ * It takes no room where it's rendered. While it shows, the window takes no
+ * input but the dialog's, and closing the window asks to close the dialog
+ * first.
  *
  * @example
  * ```tsx

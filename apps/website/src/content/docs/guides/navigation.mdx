@@ -16,7 +16,7 @@ platform.
 ## Stack
 
 `createAdwaitaStackNavigator` is a stack navigator on a
-[`NavigationView`](/guides/adwaita/#components): React Navigation's stack router, whose routes
+[`NavigationView`](/api/adwaita/navigation-view/): React Navigation's stack router, whose routes
 are the view's pages. Each screen is shown below a header bar, in a toolbar view, as GNOME's
 pages are; from the second screen, the header bar shows a back button.
 
@@ -64,7 +64,7 @@ the screen offers its own way back, which goes through the hook's callback.
 
 ## Tabs
 
-`createAdwaitaTabNavigator` is a tab navigator on a [`ViewStack`](/guides/adwaita/#components):
+`createAdwaitaTabNavigator` is a tab navigator on a [`ViewStack`](/api/adwaita/view-stack/):
 React Navigation's tab router, whose routes are the view stack's pages, below a header bar
 whose view switcher shows the tabs. On windows narrower than 550sp, libadwaita's breakpoint
 for them, the header bar shows the focused screen's title, and a view switcher bar the tabs
@@ -98,7 +98,7 @@ Its screens' options, such as `tabBarIcon` and `tabBarBadge`, are on
 ## Sidebar
 
 `createAdwaitaSidebarNavigator` is a sidebar navigator on a
-[`NavigationSplitView`](/guides/adwaita/#components), as GNOME's apps with a sidebar have:
+[`NavigationSplitView`](/api/adwaita/navigation-split-view/), as GNOME's apps with a sidebar have:
 React Navigation's tab router, whose routes are a view stack's pages, beside a
 `ViewSwitcherSidebar` that lists them. On windows narrower than its `collapsedWidth`, 400sp
 unless set, as libadwaita's documentation collapses a split view, the window shows the

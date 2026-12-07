@@ -33,7 +33,9 @@ export interface NativeProps extends ViewProps {
   /**
    * The share of the split view's width the sidebar takes beside the
    * content, between its least and greatest widths. Without one,
-   * libadwaita's.
+   * libadwaita's. A wider sidebar needs a wider window before the content
+   * fits beside it, so collapse the split view below a width that leaves the
+   * content room.
    */
   sidebarWidthFraction?: CodegenTypes.WithDefault<CodegenTypes.Float, null>;
   // When the user went from the content back to the sidebar while

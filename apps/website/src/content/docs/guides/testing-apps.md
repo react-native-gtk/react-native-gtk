@@ -73,14 +73,14 @@ find it by its text, role, name and state, and a press does what a click does:
 | [`ListBox`](/api/gtk/list-box/) and `ListBoxFlatList` | A `list` of rows, each a `listitem` named by what it holds, and `selected` as its prop says. A press on a row selects it, if the list lets a person select it, then activates it. |
 | [`Entry`, `SearchEntry` and `PasswordEntry`](/api/gtk/entry/) | `TextInput`s. |
 | [`Svg`](/api/gtk/svg/) and [icons](/guides/icons/) | An `img`, named by its `accessibilityLabel`, or nothing without one, as it's decoration. |
-| [`ActionRow`](/guides/adwaita/#boxed-lists) | A `listitem`, named by its title and described by its subtitle, between what it shows before and after. A press activates it, with `onActivate`. |
-| [`SwitchRow`](/guides/adwaita/#boxed-lists) | A `switch`, named by its title, `checked` as its value says. A press toggles it, unless it's disabled. |
-| [`ToggleGroup`](/guides/adwaita/#toggle-groups) | A `radiogroup` of `radio`s, each named by its label, or its tooltip without one, and `checked` while it's active. A press makes it active. |
-| [`Dialog`](/guides/adwaita/#dialogs) | While it's visible, a `dialog` named by its title. Its header bar's `Close` button, and the `accessibilityEscape` event, ask to close it. |
-| [`StatusPage`](/guides/adwaita/#status-pages) | Its title and description, then what it holds. |
-| [`Avatar`](/guides/adwaita/#avatars) | An `img`, named after who it shows: `Avatar of Ada Lovelace`. |
-| [`Spinner`](/guides/adwaita/#spinners) | A busy `progressbar`. |
-| [`Text`](/guides/adwaita/#text) | Text, in GNOME's default fonts. |
+| [`ActionRow`](/api/adwaita/action-row/) | A `listitem`, named by its title and described by its subtitle, between what it shows before and after. A press activates it, with `onActivate`. |
+| [`SwitchRow`](/api/adwaita/switch-row/) | A `switch`, named by its title, `checked` as its value says. A press toggles it, unless it's disabled. |
+| [`ToggleGroup`](/api/adwaita/toggle-group/) | A `radiogroup` of `radio`s, each named by its label, or its tooltip without one, and `checked` while it's active. A press makes it active. |
+| [`Dialog`](/api/adwaita/dialog/) | While it's visible, a `dialog` named by its title. Its header bar's `Close` button, and the `accessibilityEscape` event, ask to close it. |
+| [`StatusPage`](/api/adwaita/status-page/) | Its title and description, then what it holds. |
+| [`Avatar`](/api/adwaita/avatar/) | An `img`, named after who it shows: `Avatar of Ada Lovelace`. |
+| [`Spinner`](/api/adwaita/spinner/) | A busy `progressbar`. |
+| [`Text`](/api/adwaita/text/) | Text, in GNOME's default fonts. |
 | [Stacks](/guides/navigation/#stack): `NavigationView` | Only its top page shows. Its header bar shows the page's title, and a `Back` button, which pops it. |
 | [Tabs](/guides/navigation/#tabs): `ViewStack` and its switchers | Only its visible page shows, a `tabpanel` named by its title. A switcher is a `tablist`, whose `tab`s are each named by their page's title, with its badge, and `selected` while it shows. A press shows it. |
 | [Sidebars](/guides/navigation/#sidebar): `NavigationSplitView` and `ViewSwitcherSidebar` | The sidebar's rows are `listitem`s, `selected` while their page shows, which a press shows. Collapsed, it shows the sidebar or the content, whose `Back` button goes to the sidebar. |

@@ -1,507 +1,114 @@
 ---
 title: Adwaita apps
-description: Make the app a GNOME app with libadwaita, through the Adwaita package.
+description: Build the app from libadwaita's components, so it looks and behaves as a GNOME app.
 ---
 
-import Screenshot from '../../../components/Screenshot.astro';
+import Window from '../../../components/api/Window.astro';
 
-`@react-native-gtk/adwaita` makes a React Native GTK app an Adwaita app, as GNOME's apps
-are. Without it, an app is a plain GTK app, and never loads libadwaita. [Its API
-reference](/api/adwaita/) has a page for each of its components, with all their props.
-
-## What it does
-
-- The app is an `AdwApplication`, which loads libadwaita's stylesheet: GTK's widgets in the app,
-  such as a `Switch`'s and a `TextInput`'s, look as in GNOME's apps, in the desktop's accent
-  color.
-- The color scheme comes from libadwaita's style manager: `useColorScheme` reports it, and
-  `Appearance.setColorScheme` sets it, so libadwaita's widgets follow the app's choice.
-- `PlatformColor` takes the names of libadwaita's
-  [CSS variables](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/css-variables.html),
-  without their dashes in front: `PlatformColor('accent-bg-color')`.
-- The window is an `AdwApplicationWindow`, which has no title bar of its own, as in GNOME's
-  apps: the app's `HeaderBar` is its title bar.
-- `Alert.alert` shows libadwaita's alert dialog, inside the window: a button with
-  `style: 'destructive'` is red, and the one with `isPreferred` is the suggested one.
-
-<Screenshot name="controls-adwaita" alt="Switches in libadwaita's style" />
-
-<Screenshot name="appearance-chosen-adwaita" alt="An Adwaita app switched to the dark color scheme" />
-
-<Screenshot name="alerts-adwaita" alt="libadwaita's alert dialog in the window, with a red Delete button above Keep and Cancel" />
-
-## Components
-
-- **`ToolbarView`**, an `AdwToolbarView`: the content of a GNOME app's window, its children,
-  between its header bar and any other bars, above it (`topBar`) or below it (`bottomBar`).
-  GTK lays out the bars and the content, which takes the size GTK gives it. It fills its
-  parent unless its style says otherwise. `topBarStyle` and `bottomBarStyle` (`'flat'`,
-  `'raised'` or `'raised-border'`) set how the bars stand out from the content.
-- **`HeaderBar`**, an `AdwHeaderBar`: its `title` and `subtitle`, or the window's title without
-  them, and the window's buttons, which `showStartTitleButtons` and `showEndTitleButtons` can
-  hide. What it shows at its start (`start`) and end (`end`), next to the window's buttons
-  there, is libadwaita's to lay out, spaced as it spaces a header bar's widgets; a fragment holds
-  more than one, in order, and each shows as one of the header bar's own children. The header
-  bar centers each vertically. It is as tall as
-  libadwaita makes it where it is, which the desktop's text scaling changes, or as its sides
-  need: in a toolbar view, 46 pixels alone, and 40 with other top bars. Its `titleWidget`,
-  such as a `ViewSwitcher`, or a chat's avatar beside its name, shows in place of the title,
-  as large as it is, centered.
+`@react-native-gtk/adwaita` makes your app a GNOME app. Its components are libadwaita's own
+widgets, with libadwaita's names. A new app has it.
 
 ```tsx
-import {HeaderBar, ToolbarView} from '@react-native-gtk/adwaita';
+import {ActionRow, BoxedList, HeaderBar, ToolbarView} from '@react-native-gtk/adwaita';
 
-export default function App() {
+export default function Settings() {
   return (
-    <ToolbarView
-      topBar={
-        <HeaderBar
-          title="Notes"
-          start={<NewNoteButton />}
-          end={
-            <>
-              <SearchButton />
-              <MenuButton />
-            </>
-          }
-        />
-      }>
-      <NoteList />
+    <ToolbarView topBar={<HeaderBar title="Settings" />}>
+      <BoxedList style={{margin: 24}}>
+        <ActionRow title="Language" subtitle="English" />
+      </BoxedList>
     </ToolbarView>
   );
 }
 ```
 
-The main menu at the end is a [`MenuButton`](/api/gtk/menu-button/) with
-`primary`.
+With it, GTK's widgets in the app, such as `Switch` and `TextInput`, take libadwaita's style and the
+desktop's accent color. `Alert.alert` shows libadwaita's alert dialog, and
+[`PlatformColor`](/guides/styling/#theme-colors) takes libadwaita's color names. To add it to an
+app that doesn't have it, add it to the app's dependencies: the next build links it.
 
-<Screenshot name="toolbar" alt="A toolbar view with a header bar, its content and a bottom bar" />
+## The window
 
-<Screenshot name="header-bar" alt="A header bar with a button at its start, and a switch and a button at its end" />
-
-<Screenshot name="toolbar-bars-second" alt="A header bar with a second top bar below it, which makes the header bar shorter" />
-
-- **`NavigationView`**, an `AdwNavigationView`: a stack of pages, its children, which shows
-  the last. A page added at the end slides in over the one before, and removing pages from the
-  end slides back to the one left on top; any other change shows at once. It fills its parent
-  unless its style says otherwise.
-- **`NavigationPage`**, an `AdwNavigationPage`: a page of a navigation view, which takes the
-  size GTK gives it. Its `title` names it, and a header bar on it shows the title, and, from
-  the second page, a back button. The user pops a page from its back button, a swipe, Escape,
-  Alt+Left or the mouse's back button, unless `canPop` is false. A popped page sends
-  `onPopped`: it stays out of the stack from then on, and the app stops rendering it.
-
-A page removed from the end slides out as it was, from a picture of it, as React Native
-deletes its views at once; the page left on top gets the keyboard focus back if the removed
-one had it.
-
-```tsx
-import {
-  HeaderBar,
-  NavigationPage,
-  NavigationView,
-  ToolbarView,
-} from '@react-native-gtk/adwaita';
-import {useState} from 'react';
-
-export default function App() {
-  const [notes, setNotes] = useState<Note[]>([]);
-  return (
-    <NavigationView>
-      <NavigationPage title="Notes">
-        <ToolbarView topBar={<HeaderBar />}>
-          <NoteList onOpen={note => setNotes([note])} />
-        </ToolbarView>
-      </NavigationPage>
-      {notes.map(note => (
-        <NavigationPage
-          key={note.id}
-          title={note.title}
-          onPopped={() => setNotes([])}>
-          <ToolbarView topBar={<HeaderBar />}>
-            <NoteEditor note={note} />
-          </ToolbarView>
-        </NavigationPage>
-      ))}
-    </NavigationView>
-  );
-}
-```
-
-<Screenshot name="navigation-push" alt="The second page of a navigation view, with a back button and its title in its header bar" />
-
-- **`ViewStack`**, an `AdwViewStack`: pages, its children, of which it shows the one
-  `visiblePage` names. When the user switches to another page, from a switcher, it sends
-  `onVisiblePageChange` with the page's name, and shows `visiblePage`'s again unless the app
-  changes it to that page, as a `Switch` does with its value. It fills its parent unless its
-  style says otherwise.
-- **`ViewStackPage`**, a page of a view stack, which takes the size GTK gives it: its `name`,
-  and what switchers show for it, its `title`, its `icon` (from `@react-native-gtk/icons`, or an
-  `iconName` from the icon theme), a `badgeNumber`, and whether it `needsAttention`. In a
-  view switcher sidebar, a page that `startsSection` starts a new section, titled
-  `sectionTitle`, if any.
-- **`ViewSwitcher`**, an `AdwViewSwitcher`, buttons that switch the view stack whose
-  `nativeID` its `stack` gives, as a header bar's `titleWidget`, with its `policy`: `'wide'`
-  shows icons beside titles, as in a header bar, and `'narrow'` above them.
-- **`ViewSwitcherBar`**, an `AdwViewSwitcherBar`, the same buttons in a bar, as a toolbar view's
-  `bottomBar`, which shows while `reveal` is true, as GNOME's apps show it on narrow windows.
-
-```tsx
-<ToolbarView
-  topBar={<HeaderBar titleWidget={<ViewSwitcher stack="mail" policy="wide" />} />}
-  bottomBar={<ViewSwitcherBar stack="mail" reveal={narrow} />}>
-  <ViewStack nativeID="mail" visiblePage={page} onVisiblePageChange={setPage}>
-    <ViewStackPage name="inbox" title="Inbox" icon={MailUnreadIcon}>
-      <Inbox />
-    </ViewStackPage>
-    <ViewStackPage name="sent" title="Sent" icon={MailSendIcon}>
-      <Sent />
-    </ViewStackPage>
-  </ViewStack>
-</ToolbarView>
-```
-
-<Screenshot name="view-stack-bar" alt="A view stack with a view switcher in its header bar, and a view switcher bar below it" />
-
-- **`NavigationSplitView`**, an `AdwNavigationSplitView`: a sidebar beside its content, its
-  two children, `NavigationPage`s, in that order. While `collapsed`, as on narrow windows, it
-  shows one of them, the content while `showContent` is true, with a back button in the
-  content's header bar. When the user goes back to the sidebar, from that button, a swipe,
-  Escape, Alt+Left or the mouse's back button, it sends `onShowContentChange` with false, and
-  shows `showContent`'s page again unless the app changes it, as a `ViewStack` does with its
-  page. Beside the content, the sidebar takes `sidebarWidthFraction` of its width, between
-  `minSidebarWidth` and `maxSidebarWidth`, in sp; each is libadwaita's own unless set. A wider
-  sidebar needs a wider window before the content fits beside it, so collapse it below a width
-  that leaves the content room. It fills its parent unless its style says otherwise.
-- **`ViewSwitcherSidebar`**, an `AdwViewSwitcherSidebar`: the pages of the view stack whose
-  `nativeID` its `stack` gives, as a sidebar's rows, with their icons, titles and badges, in
-  the sections the pages start. Its `mode` is `'sidebar'`, or `'page'`, boxed lists, for a
-  collapsed split view. When the user activates a row, the view stack switches to its page,
-  and the sidebar sends `onActivated`, even for the page shown already: a collapsed split view
-  then shows its content. What it shows above its rows (`prefix`), such as the account it
-  belongs to, and below them (`suffix`), such as a button that adds a page, React Native lays
-  out at the width the sidebar gives it. It fills its parent unless its style says otherwise.
-
-```tsx
-const narrow = width < 400 * fontScale;
-
-<NavigationSplitView
-  collapsed={narrow}
-  showContent={showContent}
-  onShowContentChange={setShowContent}>
-  <NavigationPage title="Mail">
-    <ToolbarView topBar={<HeaderBar />}>
-      <ViewSwitcherSidebar
-        stack="mail"
-        mode={narrow ? 'page' : 'sidebar'}
-        onActivated={() => setShowContent(true)}
-      />
-    </ToolbarView>
-  </NavigationPage>
-  <NavigationPage title={title}>
-    <ToolbarView topBar={<HeaderBar />}>
-      <ViewStack nativeID="mail" visiblePage={page} onVisiblePageChange={setPage}>
-        {/* ViewStackPages */}
-      </ViewStack>
-    </ToolbarView>
-  </NavigationPage>
-</NavigationSplitView>
-```
-
-The [sidebar navigator](/guides/navigation/#sidebar) is built this way.
-
-<Screenshot name="sidebar" alt="A split view with a view switcher sidebar, its pages in two sections, beside the page it shows" />
-
-<Screenshot name="sidebar-collapsed" alt="A collapsed split view on a narrow window, showing its sidebar as boxed lists" />
-
-<Screenshot name="sidebar-width" alt="A split view whose sidebar takes 0.4 of the window's width, wide enough for its rows' long names" />
-
-## Boxed lists
-
-GNOME's [boxed lists](https://developer.gnome.org/hig/patterns/containers/boxed-lists.html), rows in
-a rounded frame, are how its apps lay out forms and lists of choices.
-
-- **`BoxedList`**: a boxed list as
-  [libadwaita makes one](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/boxed-lists.html),
-  a [`ListBox`](/api/gtk/list-box/) in the `boxed-list` style, which selects
-  nothing unless its `selectionMode` says so. GTK lays out the rows it holds, and it is as tall
-  as they are, as wide as its style or its parent makes it. Its children must be rows: the
-  ones below, or `ListBoxRow`s, with what you lay out yourself. A heading above it is a `Text`
-  with the `heading` variant.
-- **`EntryRow`**, an `AdwEntryRow`: a row that edits a line of text. It takes
-  [`TextInput`](https://reactnative.dev/docs/textinput)'s props and methods, controlled or not,
-  with `title` in place of `placeholder`: libadwaita shows the title where the text goes while
-  it is empty, and above the text once it is edited. GTK lays it out, so it takes no `style`.
-- **`PasswordEntryRow`**, an `AdwPasswordEntryRow`: an `EntryRow` that hides its text, with a
-  button to show it and a warning while Caps Lock is on.
-- **`ActionRow`**, an `AdwActionRow`: a row with a `title`, a `subtitle` below it, which wraps,
-  and what it shows before them (`prefix`), such as an icon, and after them (`suffix`), such as
-  a button, the row's value or an arrow. A fragment holds more than one, in order, and each
-  shows as one of the row's own, which libadwaita spaces and centers. With `onActivate`, a
-  person can activate the row, with a click or, while it has the keyboard focus, Enter or
-  Space, as a row that opens a page or toggles a setting. A double click activates it once, as
-  GTK has it. With `appearance="property"`, in libadwaita's property style, it shows its
-  `subtitle` as its value, with its `title` above it, smaller and dimmed, as a list of details
-  does. GTK lays it out, so it takes no `style`.
-- **`SwitchRow`**, an `AdwSwitchRow`: a row with a `title`, a `subtitle` and a switch at its
-  end, with [`Switch`](https://reactnative.dev/docs/switch)'s `value`, `onValueChange` and
-  `disabled`. A click anywhere on the row toggles it, as does Enter or Space while it has the
-  keyboard focus; a double click toggles it once, as GTK has it. The row turns back to `value`
-  unless `value` changes, as a `Switch` does.
-  What it shows before its title (`prefix`), such as an icon, is an `ActionRow`'s. GTK lays it
-  out, so it takes no `style`.
-
-```tsx
-import {BoxedList, EntryRow, PasswordEntryRow, Text} from '@react-native-gtk/adwaita';
-
-<View style={{gap: 12}}>
-  <Text variant="heading">Sign In</Text>
-  <BoxedList>
-    <EntryRow
-      title="Phone Number"
-      value={phone}
-      onChangeText={setPhone}
-      inputMode="tel"
-      onSubmitEditing={next}
-    />
-    <PasswordEntryRow title="Password" value={password} onChangeText={setPassword} />
-  </BoxedList>
-</View>
-```
-
-Rows can come and go, as a form shows another field: a row shown above or below the one being
-edited leaves it the keyboard. Assistive technologies read a row's text box by its title, or by
-its `accessibilityLabel`.
-
-<Screenshot name="boxed-list" alt="Two boxed lists under headings: a sign-in list with a phone number row and a password row, and a list of rows with text" />
-
-<Screenshot name="boxed-list-insert" alt="A row shown above the password row being edited, which keeps the keyboard" />
-
-An action row's title and subtitle are plain text, as React Native's are, never Pango markup.
-Assistive technologies read the row by its title, described by its subtitle.
-
-```tsx
-import {ActionRow, BoxedList, Text} from '@react-native-gtk/adwaita';
-import {Button} from '@react-native-gtk/gtk/components';
-import {ArrowMediumRightIcon, BellIcon, PhoneIcon} from '@react-native-gtk/icons';
-
-<BoxedList>
-  <ActionRow
-    title="Phone Number"
-    subtitle={phone}
-    prefix={<PhoneIcon />}
-    suffix={<Button title="Copy" appearance="flat" onPress={copy} />}
-  />
-  <ActionRow
-    title="Mute Chats & Groups"
-    prefix={<BellIcon />}
-    suffix={
-      <>
-        {muted && <Text dimmed>Muted</Text>}
-        <ArrowMediumRightIcon />
-      </>
-    }
-    onActivate={() => setMuted(!muted)}
-  />
-</BoxedList>
-
-<BoxedList>
-  <ActionRow appearance="property" title="Model" subtitle="ThinkPad X1 Carbon" />
-</BoxedList>
-```
-
-<Screenshot name="action-row-activate" alt="A boxed list of action rows: a phone number with an icon and a Copy button, a muted setting showing Muted before its arrow, and a row whose subtitle wraps" />
-
-A switch row's title and subtitle are plain text too. Assistive technologies read the row as a
-switch, by its title, described by its subtitle.
-
-```tsx
-import {BoxedList, SwitchRow} from '@react-native-gtk/adwaita';
-import {BellIcon} from '@react-native-gtk/icons';
-
-<BoxedList>
-  <SwitchRow
-    title="Show Notifications"
-    subtitle="Banners for new messages"
-    prefix={<BellIcon />}
-    value={notify}
-    onValueChange={setNotify}
-  />
-</BoxedList>
-```
-
-<Screenshot name="switch-row-toggle" alt="A boxed list of switch rows: notifications turned on, message previews off, and a disabled sounds row that is on" />
-
-Button rows, and preferences pages with their groups, are planned.
-
-## Status pages
-
-**`StatusPage`**, an `AdwStatusPage`, is what GNOME's apps show where there is nothing yet: an
-empty list, no search results, or a pane waiting for a choice. It centers its `icon` (from
-`@react-native-gtk/icons`, or an `iconName` from the icon theme), its `title` and its
-`description`, which wraps, with what it holds below them, such as a button, laid out by React
-Native. It fills its parent unless its style says otherwise, and scrolls when that is too
-small.
-
-```tsx
-import {StatusPage} from '@react-native-gtk/adwaita';
-import {Button} from '@react-native-gtk/gtk/components';
-import {ChatBubbleIcon} from '@react-native-gtk/icons';
-
-<StatusPage
-  icon={ChatBubbleIcon}
-  title="No Chats"
-  description="Chats and groups you join show here">
-  <Button title="Start a Chat" appearance="suggested" shape="pill" onPress={startChat} />
-</StatusPage>
-```
-
-<Screenshot name="status-page" alt="A status page with a chat bubble icon, the title No Chats, a description and a Start a Chat button" />
-
-## Dialogs
-
-**`Dialog`**, an `AdwDialog`, shows what it holds over the window while `visible`, as a
-floating dialog, or a bottom sheet on narrow windows. It takes `Modal`'s names for what it
-shares with it: Escape, its close button, a swipe down of a bottom sheet and closing the window
-send `onRequestClose`, and it stays until the app sets `visible` to false, as a `Modal` does on
-Android; once it has hidden, it sends `onDismiss`. It takes no room where it is rendered.
-
-Its `title` is what a `HeaderBar` in it shows, with a close button and no other window
-buttons, and what assistive technologies name it by. With `contentWidth` and `contentHeight`,
-what it holds fills it at that size, which libadwaita shrinks to fit the window. Along a size it
-is not given, it is as large as what it holds, and follows it as it changes. `presentationMode`
-makes it `'floating'` or a `'bottom-sheet'` whatever the window's size, rather than
-`'auto'`.
-
-```tsx
-import {Dialog, HeaderBar, ToolbarView} from '@react-native-gtk/adwaita';
-
-<Dialog
-  visible={editing}
-  title="Edit Contact"
-  contentWidth={360}
-  contentHeight={480}
-  onRequestClose={() => setEditing(false)}>
-  <ToolbarView topBar={<HeaderBar />}>
-    <ContactForm onDone={() => setEditing(false)} />
-  </ToolbarView>
-</Dialog>
-```
-
-While a dialog shows, the window takes no input but the dialog's: closing the window asks to
-close the dialog first, as libadwaita has it. React Native's `Modal` stays as on every
-platform, a layer over the whole window.
-
-<Screenshot name="dialog-sized" alt="A dialog titled Settings over the window, with a header bar and its close button, and two buttons" />
-
-<Screenshot name="dialog-fitted" alt="A dialog as large as what it holds, a line of text and a Close button" />
-
-## Toggle groups
-
-**`ToggleGroup`**, an `AdwToggleGroup`, is a row of exclusive toggles, for a choice between
-views or modes, such as a list or a grid, or a header bar's day, week and month. Each of its
-`toggles` has a `name`, a `label`, an `icon` (from `@react-native-gtk/icons`, or an `iconName`)
-or both, a `tooltip`, which assistive technologies read, as a toggle with an icon alone needs,
-and can be `disabled`. `active` names the toggle that is on, or none. When the user makes
-another one active, it sends `onActiveChange` with its name, and makes `active`'s active again
-unless the app changes it to that toggle, as a `Switch` does with its value.
-
-`homogeneous` makes every toggle as wide as the widest, and `canShrink`, true unless set,
-ellipsizes labels where the group is too narrow. `orientation` lays the toggles out
-`'horizontal'`ly or `'vertical'`ly, mostly for icons. `appearance="flat"` drops its background,
-as in a toolbar, and `shape="round"` rounds it and its toggles. GTK sizes it, as a header bar's
-`titleWidget` or in a view.
-
-```tsx
-import {ToggleGroup} from '@react-native-gtk/adwaita';
-import {ViewGridIcon, ViewListIcon} from '@react-native-gtk/icons';
-
-<ToggleGroup
-  toggles={[
-    {name: 'list', icon: ViewListIcon, tooltip: 'List'},
-    {name: 'grid', icon: ViewGridIcon, tooltip: 'Grid'},
-  ]}
-  active={view}
-  onActiveChange={setView}
+<Window
+  name="reference-preferences"
+  dark
+  crop={[0, 0, 800, 500]}
+  width={560}
+  alt="A Preferences window: a header bar above the style, playback and library settings"
 />
-```
 
-Assistive technologies read the group as radio buttons, each by its label or its tooltip.
+- [`ToolbarView`](/api/adwaita/toolbar-view/) is a page of the window: its content, with bars above
+  and below it.
+- [`HeaderBar`](/api/adwaita/header-bar/) is the bar at the top, with the title, the window's
+  buttons, and what you put at its start and end.
 
-<Screenshot name="toggle-group" alt="Toggle groups: Day, Week and Month in the header bar, flat list and grid icons, round toggles with Large disabled, and a vertical group" />
+## Navigation
 
-## Avatars
+With the [router](/guides/routing/), its layouts build these for you.
 
-**`Avatar`**, an `AdwAvatar`, is a person's or a group's picture in a circle `size` pixels across
-(32 by default). Without a picture, it shows the initials of its `text` with `showInitials`, or an
-icon, the default person's or its own (`icon`, from `@react-native-gtk/icons`, or `iconName`), on
-a color libadwaita picks from `text`, so a name keeps its color everywhere. Its `image` takes what
-`Image`'s `source` does, a URL, a file or a `require`d asset, which the host loads as an
-`Image`'s, cached alike; until it has loaded, or if it fails to, the avatar shows its initials or
-its icon. Assistive technologies read it as an image, "Avatar of" its text.
+<Window
+  name="reference-sidebar"
+  dark
+  width={560}
+  alt="A music app: a sidebar with Albums, Artists and Playlists, beside six album covers"
+/>
 
-```tsx
-import {Avatar} from '@react-native-gtk/adwaita';
+- [`NavigationView`](/api/adwaita/navigation-view/) is a stack of
+  [`NavigationPage`s](/api/adwaita/navigation-page/), with a back button from the second.
+- [`ViewStack`](/api/adwaita/view-stack/) shows one of its [pages](/api/adwaita/view-stack-page/),
+  which a [`ViewSwitcher`](/api/adwaita/view-switcher/) in the header bar, or a
+  [`ViewSwitcherBar`](/api/adwaita/view-switcher-bar/) below the content, switches.
+- [`NavigationSplitView`](/api/adwaita/navigation-split-view/) puts a sidebar beside the content,
+  and shows one at a time on narrow windows.
+- [`ViewSwitcherSidebar`](/api/adwaita/view-switcher-sidebar/) is a sidebar that switches a view
+  stack's pages.
 
-<Avatar size={48} text={user.name} showInitials image={user.photo ? {uri: user.photo} : undefined} />
-```
+## Lists and forms
 
-<Screenshot name="avatar" alt="Avatars with initials at several sizes and in several colors, with the default and a group's icon, and with a photo" />
+<Window
+  name="reference-profile"
+  dark
+  crop={[0, 0, 800, 440]}
+  width={560}
+  alt="A profile: an avatar with the initials MS, the name Mira Sol, and a list of entry rows for her name, email and password"
+/>
 
-## Spinners
+- [`BoxedList`](/api/adwaita/boxed-list/) holds rows in a rounded frame, as GNOME's settings and
+  forms have them.
+- [`ActionRow`](/api/adwaita/action-row/) shows a title, a subtitle, and anything before and after
+  them.
+- [`EntryRow`](/api/adwaita/entry-row/) edits a line of text, and `PasswordEntryRow` hides it.
+- [`SwitchRow`](/api/adwaita/switch-row/) turns a setting on and off.
+- [`ToggleGroup`](/api/adwaita/toggle-group/) picks one of a few options, such as a list or a grid.
+- [`Avatar`](/api/adwaita/avatar/) shows a person's picture, or their initials.
 
-**`Spinner`**, an `AdwSpinner`, is libadwaita's spinner, for what takes a while. It spins while
-it shows, so a loading state renders it and stops rendering it when done. It is 16 pixels
-across, or as large as its style makes it, which libadwaita draws up to 64 pixels, in the
-middle of a larger frame. Assistive technologies read it as a busy progress bar. React Native's
-`ActivityIndicator` is GTK's own spinner, as in any GTK app.
+## Empty, loading and dialogs
 
-```tsx
-import {Spinner} from '@react-native-gtk/adwaita';
+<Window
+  name="reference-empty"
+  dark
+  width={560}
+  alt="A playlist icon, No Playlists, a description, and a New Playlist button"
+/>
 
-{loading && <Spinner style={{width: 32, height: 32}} />}
-```
-
-<Screenshot name="spinner" alt="libadwaita's spinner at its own size and at 32, 64 and 96 pixels, which it draws at 64" />
+- [`StatusPage`](/api/adwaita/status-page/) fills a page with nothing in it yet: an icon, a title, a
+  description and a button.
+- [`Spinner`](/api/adwaita/spinner/) shows that something is loading.
+- [`Dialog`](/api/adwaita/dialog/) shows content over the window, or as a bottom sheet on narrow
+  windows.
 
 ## Text
 
-The package's **`Text`** is React Native's [`Text`](https://reactnative.dev/docs/text), as a
-`GtkLabel` in libadwaita's style looks: in the desktop's interface font, at its size. Its color
-is the theme's (`window-fg-color`), which follows dark mode and high contrast, as React Native's
-own `Text` already is.
+[`Text`](/api/adwaita/text/) is React Native's `Text` with libadwaita's typography: titles,
+headings, captions, `dimmed` and `numeric`. See [Styling](/guides/styling/#text).
 
-```tsx
-import {Text} from '@react-native-gtk/adwaita';
+<Window
+  name="reference-album"
+  dark
+  crop={[140, 50, 520, 320]}
+  width={520}
+  alt="An album: Field Notes in a large title, Odile, a caption, and four tracks"
+/>
 
-<Text variant="title-1">Welcome</Text>
-<Text variant="heading">Recent notes</Text>
-<Text dimmed>Nothing opened yet</Text>
-<Text numeric>{count}</Text>
-```
-
-- **`variant`** is one of libadwaita's
-  [typography style classes](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/style-classes.html#typography):
-  `title-1` to `title-4`, `heading`, `body` and `caption-heading` and `caption`, sized from the
-  interface font as libadwaita's stylesheet sizes them, `document`, in the desktop's document
-  font, for long-form text, and `monospace`, in its monospace font. `body`, `caption` and
-  `document` have libadwaita's line height, 140% of the font's size.
-- **`dimmed`** makes it less prominent, for secondary text, at libadwaita's opacity for it, more
-  with high contrast.
-- **`numeric`** makes every digit as wide (`fontVariant: ['tabular-nums']`), for numbers that
-  change, or line up in columns.
-
-Its style comes first, so `style` changes it, as a `color` does. In another `Text`,
-it takes that one's color and font, as React Native's `Text` does, and only its own props change
-them. The fonts are the ones the desktop had when the app started.
-
-<Screenshot name="typography" alt="Each of libadwaita's text styles, with dimmed, numeric and nested text" />
-
-<Screenshot name="typography-dark" alt="The same text styles in the dark color scheme, with React Native's own Text in the theme's color too" />
-
-## Using it
-
-A new app has it. Add it to another app's dependencies, and the app's
-[build](/guides/native-packages/#the-apps-build) links it when it is next configured.
-
-What isn't there yet is on the [Status](/getting-started/status/#adwaita) page.
+What isn't there yet, such as banners and toasts, is on the [Status](/getting-started/status/#adwaita)
+page.
