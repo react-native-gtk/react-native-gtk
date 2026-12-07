@@ -3,7 +3,10 @@
 // import it, and its guide.
 import {Code} from '@astrojs/starlight/components';
 
+import template from '../../../../../packages/create-react-native-gtk/template/package.json';
+
 interface Props {
+  // What an app imports from, a package or an entry point of one.
   name: string;
   // What an app imports, such as `{StatusPage}`.
   imports: string;
@@ -11,11 +14,23 @@ interface Props {
 }
 
 const {name, imports, guide} = Astro.props;
+// The package to install, as `@react-native-gtk/gtk` for
+// `@react-native-gtk/gtk/components`, unless new apps have it.
+const npmPackage = name.split('/').slice(0, 2).join('/');
+const inNewApps = npmPackage in template.dependencies;
 ---
 
 <div class="api-package">
   <div class="api-package-summary"><slot /></div>
-  <Code code={`npm install ${name}`} lang="sh" frame="code" />
+  {
+    inNewApps ? (
+      <p class="api-package-installed">
+        Every new app has <code>{npmPackage}</code>.
+      </p>
+    ) : (
+      <Code code={`npm install ${npmPackage}`} lang="sh" frame="code" />
+    )
+  }
   <Code code={`import ${imports} from '${name}';`} lang="tsx" />
   {
     guide != null && (

@@ -1,0 +1,67 @@
+---
+title: Quick start
+description: Create a native Linux app with React Native, and run it, in three commands.
+sidebar:
+  order: 1
+---
+
+import Window from '../../../components/api/Window.astro';
+
+You need Node.js and [Flatpak](https://flatpak.org/setup/). Then:
+
+```sh
+npm create react-native-gtk
+cd my-app
+npm run gtk
+```
+
+It asks for the app's name and its application ID, creates the app, builds it in Flatpak's GNOME
+SDK and opens it. The first run downloads the SDK, once. Then edit a file in `app/`: Fast Refresh
+shows the change at once.
+
+<Window
+  name="router-template"
+  dark
+  width={600}
+  alt="A new app's window, Hello World: a welcome, a name entry, a greeting and an Open Details button"
+/>
+
+The app is a real GTK app, with libadwaita's widgets, not a webview. It's React Native: its
+JavaScript, its components and APIs are React Native's, documented on
+[reactnative.dev](https://reactnative.dev/docs/components-and-apis). These docs cover what's
+GTK's. [Status](/getting-started/status/) lists what doesn't work yet.
+
+## Where to go next
+
+- [Routing](/guides/routing/): add pages, as files in `app/`.
+- [Adwaita apps](/guides/adwaita/): build screens from GNOME's components.
+- [Styling](/guides/styling/): style your own views in the theme's colors.
+- [Testing apps](/guides/testing-apps/) and [Driving your app](/guides/driving/): check your work.
+- [Flatpak](/guides/flatpak/): share the app.
+
+## Commands
+
+| Command | |
+| --- | --- |
+| `npm run gtk` | Build the app and run it, with Metro. In its terminal, <kbd>r</kbd> reloads, <kbd>j</kbd> opens React Native DevTools, and <kbd>q</kbd> quits |
+| `npm run gtk -- --mode release` | Build its [Flatpak](/guides/flatpak/), install it and run it |
+| `npm run build` | Build its Flatpak to share |
+| `npm test` | Run its [tests](/guides/testing-apps/) |
+| `npm run typecheck` | Type-check it |
+| `npx react-native drive-gtk start` | Run it on a desktop of its own, to [drive it](/guides/driving/) |
+
+To create an app without questions, as a script does, give its names, or `--yes` for the
+defaults:
+
+```sh
+npm create react-native-gtk my-app -- --display-name="My App" --application-id=com.example.MyApp
+```
+
+To add Linux to an app you already have, see [Native packages](/guides/native-packages/).
+
+## For AI agents
+
+A new app's `AGENTS.md`, which `CLAUDE.md` imports, tells agents how React Native GTK apps are
+written and checked, and points them to these docs, which ship in
+`node_modules/@react-native-gtk/gtk/docs/` for the installed version. `npm run gtk` keeps its
+React Native GTK section current, between its markers. Write your own below it.

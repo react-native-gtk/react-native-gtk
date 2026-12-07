@@ -1,0 +1,17 @@
+---
+// The site's theme, which follows the system's light or dark style as GNOME's
+// apps follow the desktop's, and keeps following it as it changes: the docs'
+// in place of Starlight's, and the home page's. Starlight's styles and the
+// site's key on the data-theme it sets, before the page paints.
+---
+
+<script is:inline>
+  {
+    const light = matchMedia('(prefers-color-scheme: light)');
+    const follow = () => {
+      document.documentElement.dataset.theme = light.matches ? 'light' : 'dark';
+    };
+    follow();
+    light.addEventListener('change', follow);
+  }
+</script>

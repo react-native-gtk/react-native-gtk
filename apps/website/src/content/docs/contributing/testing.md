@@ -189,7 +189,7 @@ caused shows, and the compositor then waits until nothing of the app moves.
 `drive-gtk`, the driver's command, runs an app on a desktop of the tests' kind, with the same
 real input, a command at a time, as an agent checking a change does: it looks at the app, acts
 on it, and looks again. An app runs it as `npx react-native drive-gtk`, in Flatpak
-([Driving it](/guides/flatpak/#driving-it)); the repository runs it on its own build. `start` runs the app, a development build, in a session that holds it
+([Driving your app](/guides/driving/)); the repository runs it on its own build. `start` runs the app, a development build, in a session that holds it
 until `stop`, and returns once the app has drawn its first views; each other command returns once
 the app has settled after it. An app from Metro keeps it, so Fast Refresh applies each edit while
 the session runs.

@@ -1,0 +1,77 @@
+---
+// A card of code: a caption, such as the file's name, above a `pre`, either
+// what the `code` prop highlights, in GitHub's light or dark colors as the
+// page's style is, or what the slot gives.
+import {Code} from 'astro:components';
+import type {ComponentProps, HTMLAttributes} from 'astro/types';
+
+interface Props extends HTMLAttributes<'figure'> {
+  code?: string;
+  // Shiki's transformers, to mark parts of the highlighted code.
+  transformers?: ComponentProps<typeof Code>['transformers'];
+}
+
+const {code, transformers, class: className, ...attributes} = Astro.props;
+---
+
+<figure class:list={['code-card', className]} {...attributes}>
+  <figcaption><slot name="caption" /></figcaption>
+  {
+    code != null ? (
+      <Code
+        code={code}
+        lang="tsx"
+        themes={{light: 'github-light', dark: 'github-dark'}}
+        defaultColor={false}
+        transformers={transformers}
+      />
+    ) : (
+      <slot />
+    )
+  }
+</figure>
+
+<style>
+  .code-card {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid var(--rngtk-card-border);
+    border-radius: var(--rngtk-radius);
+    background: var(--rngtk-card);
+  }
+
+  figcaption {
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid var(--rngtk-card-border);
+    color: var(--sl-color-gray-3);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  figcaption :global(code) {
+    font-family: var(--sl-font-mono);
+  }
+
+  /* On the card's own background, not the one Shiki sets on it. */
+  .code-card :global(pre) {
+    margin: 0;
+    padding: 0.875rem 1rem;
+    overflow-x: auto;
+    background: transparent !important;
+    color: var(--sl-color-white);
+    font: 0.8125rem/1.6 var(--sl-font-mono);
+  }
+
+  .code-card :global(.astro-code span) {
+    color: var(--shiki-dark);
+  }
+
+  :global(:root[data-theme='light']) .code-card :global(.astro-code span) {
+    color: var(--shiki-light);
+  }
+</style>

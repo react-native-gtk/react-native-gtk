@@ -1,0 +1,558 @@
+---
+// The home page, for React developers: our own page, outside Starlight's
+// layout, with the docs' theme, fonts and header links.
+import '../styles/theme.css';
+
+import SiteNav from '../components/SiteNav.astro';
+import SiteTitle from '../components/SiteTitle.astro';
+import ThemeProvider from '../components/ThemeProvider.astro';
+import {screenshot} from '../components/screenshots';
+import AgentSession from '../components/home/AgentSession.astro';
+import CodeAndApp from '../components/home/CodeAndApp.astro';
+import CreateCommand from '../components/home/CreateCommand.astro';
+import FastRefresh from '../components/home/FastRefresh.astro';
+import Familiar from '../components/home/Familiar.astro';
+import Looks from '../components/home/Looks.astro';
+import Ship from '../components/home/Ship.astro';
+import Window from '../components/home/Window.astro';
+import template from '../../../../packages/create-react-native-gtk/template/package.json';
+import {getImage} from 'astro:assets';
+
+// The React Native release new apps start on, as major.minor.
+const reactNative = template.dependencies['react-native'].split('.').slice(0, 2).join('.');
+const title = 'React Native GTK';
+const description =
+  'Build native Linux apps with React Native: GTK and libadwaita widgets, not a webview, with Fast Refresh, TypeScript and React Native DevTools.';
+
+// The link preview: the hero's window, in the dark style, as a PNG, which
+// every site that shows previews reads.
+const preview = await getImage({src: screenshot('router-home-dark'), width: 1200, format: 'png'});
+const previewAlt =
+  "A music app in libadwaita's style, built with React Native GTK: a sidebar of albums, artists, songs and playlists beside two rows of colorful album covers";
+const url = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={title} />
+    <meta property="og:url" content={url} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={new URL(preview.src, Astro.site)} />
+    <meta property="og:image:width" content={String(preview.attributes.width)} />
+    <meta property="og:image:height" content={String(preview.attributes.height)} />
+    <meta property="og:image:alt" content={previewAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/AdwaitaSans-Regular.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <ThemeProvider />
+  </head>
+  <body>
+    <header class="home-header">
+      <SiteTitle />
+      <SiteNav />
+    </header>
+    <script is:inline>
+      // Inline, so the header is transparent from the first frame. Without
+      // scripts it keeps its background.
+      {
+        const header = document.querySelector('.home-header');
+        const update = () => header.toggleAttribute('data-at-top', scrollY < 1);
+        update();
+        addEventListener('scroll', update, {passive: true});
+      }
+    </script>
+
+    <main>
+      <section class="home-hero">
+        <div class="home-hero-inner">
+          <div class="home-hero-text">
+            <h1>Native Linux Apps, with React Native</h1>
+            <p class="home-lead">
+              Write React and TypeScript. Ship GTK 4 and libadwaita apps that look, feel and behave
+              like the rest of the GNOME desktop.
+            </p>
+            <div class="home-actions">
+              <a class="home-button suggested" href="/getting-started/quick-start/">Get Started</a>
+              <a class="home-button" href="https://github.com/react-native-gtk/react-native-gtk">
+                GitHub
+              </a>
+            </div>
+            <CreateCommand />
+          </div>
+          <div class="home-hero-window">
+            <Window
+              name="router-home"
+              dark
+              width={640}
+              eager
+              alt="A music app in libadwaita's style: a sidebar with Albums, Artists, Songs, Playlists and a section of mixes, and Recently Added, two rows of colorful album covers, above a bar playing Morning Tide"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section class="home-section">
+        <h2>GNOME's Look, or Your Own</h2>
+        <p class="home-section-lead">
+          The same music app, twice: on libadwaita's components, at home on GNOME, and in a design of
+          a company's own. Both are GTK underneath, and one app can mix them.
+        </p>
+        <Looks />
+      </section>
+
+      <section class="home-section">
+        <h2>Your Agent Can Use Your App</h2>
+        <p class="home-section-lead">
+          Your agent runs your app on a desktop of its own, where it sees the app, clicks and
+          types. It reads the app as a screen reader does, so what works for your agent works for
+          people using Orca. A new app comes with an <code>AGENTS.md</code> and the docs, so your
+          agent knows the platform too.
+        </p>
+        <AgentSession />
+      </section>
+
+      <section class="home-section">
+        <h2>Edit It While It Runs</h2>
+        <p class="home-section-lead">
+          Fast Refresh shows each save in the running window at once, and keeps its state: the
+          album you were playing goes on playing.
+        </p>
+        <FastRefresh />
+      </section>
+
+      <section class="home-section">
+        <h2>Everything You Know from React Native</h2>
+        <p class="home-section-lead">
+          Describe each screen from your data, and React keeps GTK's widgets in step: no signals
+          to connect, no <code>.ui</code> files. React Native GTK is a platform like Android and
+          iOS, on React Native {reactNative}, so your components, tools and libraries come with
+          you.
+        </p>
+        <Familiar />
+      </section>
+
+      <section class="home-section">
+        <h2>Every Component Is a GTK Widget</h2>
+        <p class="home-section-lead">
+          Your <code>ScrollView</code> is GTK's own scrolling view, and your <code>Button</code> is
+          GTK's button. So the app scrolls, selects text, works with the keyboard and resizes as
+          GNOME's own apps do: it's made of the same widgets.
+        </p>
+        <CodeAndApp />
+      </section>
+
+      <section class="home-section">
+        <div class="home-ship">
+          <div>
+            <h2>Ship It as a Flatpak</h2>
+            <p class="home-section-lead">
+              One build runs the same on every Linux distribution, and all you need to make it is
+              Flatpak.
+            </p>
+          </div>
+          <pre class="home-terminal"><span class="prompt">$</span> npm run build
+<span class="output">build/flatpak/my-app.flatpak</span>
+<span class="prompt">$</span> flatpak install build/flatpak/my-app.flatpak</pre>
+        </div>
+        <Ship />
+      </section>
+
+      <section class="home-start">
+        <div class="home-start-inner">
+          <h2>The Linux App You've Been Meaning to Build</h2>
+          <p class="home-section-lead">Create your first app with one command.</p>
+          <CreateCommand />
+          <a class="home-button suggested" href="/getting-started/quick-start/">Read the Quick Start</a>
+          <p>
+            Have a React Native app already? <a href="/guides/native-packages/#the-apps-build"
+              >Add Linux to it</a
+            >.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="home-footer">
+      <nav aria-label="Footer">
+        <a href="/getting-started/quick-start/">Docs</a>
+        <a href="/api/gtk/">API</a>
+        <a href="/icons/">Icons</a>
+        <a href="/getting-started/status/">Status</a>
+        <a href="/contributing/">Contributing</a>
+        <a href="https://github.com/react-native-gtk/react-native-gtk">GitHub</a>
+      </nav>
+      <p>
+        Open source, under the <a
+          href="https://github.com/react-native-gtk/react-native-gtk/blob/main/LICENSE">MIT License</a
+        >.
+      </p>
+    </footer>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    --sl-nav-height: 3.5rem;
+    color-scheme: dark;
+  }
+
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: var(--sl-color-black);
+    color: var(--sl-color-gray-2);
+    font: 1rem/1.6 var(--sl-font);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .home-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: var(--sl-nav-height);
+    padding: 0 1.5rem;
+    border-bottom: 1px solid var(--rngtk-card-border);
+    background: color-mix(in srgb, var(--sl-color-black) 85%, transparent);
+    backdrop-filter: blur(12px);
+    transition:
+      background-color 0.2s,
+      border-color 0.2s,
+      backdrop-filter 0.2s;
+  }
+
+  /* At the top of the page, the hero's wallpaper shows through the header. */
+  .home-header[data-at-top] {
+    border-bottom-color: transparent;
+    background-color: transparent;
+    backdrop-filter: none;
+  }
+
+  /* The page's column, which the hero's and the end's bands span past. */
+  .home-hero-inner,
+  .home-section,
+  .home-start-inner {
+    width: min(69rem, 100% - 3rem);
+    margin-inline: auto;
+  }
+
+  main a {
+    color: var(--sl-color-text-accent);
+  }
+
+  h1,
+  h2 {
+    margin: 0;
+    color: var(--sl-color-white);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-size: clamp(2.5rem, 5vw, 3.25rem);
+  }
+
+  h2 {
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
+  }
+
+  /* The hero, as a desktop: its window on a wallpaper of Adwaita's blue and
+     purple, as gnome.org's hero, deep in the dark style and pale in the
+     light. It starts under the header, which it shows through. */
+  .home-hero {
+    margin-top: calc(-1 * var(--sl-nav-height));
+    padding: calc(4rem + var(--sl-nav-height)) 0 4rem;
+    background:
+      radial-gradient(ellipse at 85% 0%, rgb(53 132 228 / 0.45), transparent 60%),
+      linear-gradient(to bottom, #1b3563, #2a2160);
+  }
+
+  /* In the light style, gnome.org's own hero, softened, with the dark
+     style's text on it, and on the header over it. */
+  :root[data-theme='light'] .home-hero {
+    background:
+      radial-gradient(ellipse at 85% 0%, rgb(153 193 241 / 0.25), transparent 60%),
+      linear-gradient(to bottom, #5a86c5, #463d86);
+  }
+
+  :root[data-theme='light'] :is(.home-hero, .home-header[data-at-top]) {
+    --sl-color-white: #ffffff;
+    --sl-color-gray-2: rgb(255 255 255 / 0.88);
+    --sl-color-gray-3: rgb(255 255 255 / 0.7);
+    --rngtk-card: rgb(0 0 0 / 0.25);
+    --rngtk-card-border: rgb(255 255 255 / 0.12);
+    color: var(--sl-color-gray-2);
+  }
+
+  .home-hero-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3rem;
+    align-items: center;
+  }
+
+  @media (min-width: 60rem) {
+    .home-hero {
+      padding: calc(5rem + var(--sl-nav-height)) 0 5rem;
+    }
+
+    .home-hero-inner {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    }
+  }
+
+  .home-hero-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    align-items: flex-start;
+    min-width: 0;
+  }
+
+  /* The window, lifted off the wallpaper as a focused window is. */
+  .home-hero-window .home-window {
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.12),
+      0 8px 24px rgb(0 0 0 / 0.14),
+      0 32px 80px rgb(0 0 0 / 0.24);
+  }
+
+  .home-lead {
+    margin: 0;
+    font-size: 1.25rem;
+    line-height: 1.5;
+  }
+
+  .home-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .home-button {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.625rem 1.5rem;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--sl-color-white) 10%, transparent);
+    color: var(--sl-color-white);
+    font-weight: 700;
+    text-decoration: none;
+    transition: background 0.15s;
+  }
+
+  .home-button:hover {
+    background: color-mix(in srgb, var(--sl-color-white) 15%, transparent);
+  }
+
+  .home-button.suggested {
+    background: var(--rngtk-accent-bg);
+    color: #ffffff;
+  }
+
+  .home-button.suggested:hover {
+    background: color-mix(in srgb, var(--rngtk-accent-bg) 88%, #ffffff);
+  }
+
+  .home-section {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 4rem 0;
+  }
+
+  .home-section-lead {
+    max-width: 42rem;
+    margin: 0 0 1rem;
+    font-size: 1.125rem;
+    text-wrap: pretty;
+  }
+
+  .home-section-lead code {
+    font-family: var(--sl-font-mono);
+  }
+
+  .home-ship {
+    display: grid;
+    gap: 2rem;
+    align-items: center;
+  }
+
+  @media (min-width: 60rem) {
+    .home-ship {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+
+  .home-ship h2 {
+    margin-bottom: 1rem;
+  }
+
+  .home-terminal {
+    margin: 0;
+    padding: 1rem 1.25rem;
+    overflow-x: auto;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    border-radius: var(--rngtk-radius);
+    background: #1e1e1e;
+    color: #ffffff;
+    font: 0.875rem/1.8 var(--sl-font-mono);
+  }
+
+  .home-terminal .prompt,
+  .home-terminal .output {
+    color: #9a9996;
+  }
+
+  /* The end, on gnome.org's band of Adwaita's blue and purple, white in
+     either style. */
+  .home-start {
+    margin-top: 2rem;
+    padding: 5rem 0;
+    background: radial-gradient(at left top, #1a5fb4, #9141ac);
+    color: rgb(255 255 255 / 0.9);
+  }
+
+  .home-start-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    align-items: center;
+    text-align: center;
+  }
+
+  .home-start h2 {
+    color: #ffffff;
+  }
+
+  .home-start p {
+    margin: 0;
+  }
+
+  .home-start .home-section-lead {
+    margin-bottom: 1rem;
+  }
+
+  .home-start a {
+    color: #ffffff;
+  }
+
+  .home-start .home-button.suggested {
+    margin-block: 0.5rem;
+  }
+
+  /* On the light hero, and on the end's band, the suggested button is
+     white, with the accent's text. */
+  :root[data-theme='light'] .home-hero .home-button.suggested,
+  .home-start .home-button.suggested {
+    background: #ffffff;
+    color: #1a5fb4;
+  }
+
+  :root[data-theme='light'] .home-hero .home-button.suggested:hover,
+  .home-start .home-button.suggested:hover {
+    background: #dfeafa;
+  }
+
+  /* As the page loads, the hero's text comes in a line after another, then
+     its window, then the rest of the page. */
+  @media (prefers-reduced-motion: no-preference) {
+    .home-hero-text > *,
+    .home-hero-window,
+    main > section:not(.home-hero),
+    .home-footer {
+      animation: home-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    }
+
+    .home-hero-text > :nth-child(2) {
+      animation-delay: 0.08s;
+    }
+
+    .home-hero-text > :nth-child(3) {
+      animation-delay: 0.16s;
+    }
+
+    .home-hero-text > :nth-child(4) {
+      animation-delay: 0.24s;
+    }
+
+    .home-hero-window {
+      animation-duration: 1s;
+      animation-delay: 0.25s;
+    }
+
+    main > section:not(.home-hero),
+    .home-footer {
+      animation-delay: 0.55s;
+    }
+  }
+
+  @keyframes home-rise {
+    from {
+      opacity: 0;
+      translate: 0 1rem;
+    }
+  }
+
+  .home-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    align-items: center;
+    padding: 2rem 1.5rem 3rem;
+    color: var(--sl-color-gray-3);
+    font-size: 0.875rem;
+    text-align: center;
+  }
+
+  .home-footer nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    justify-content: center;
+  }
+
+  .home-footer p {
+    margin: 0;
+  }
+
+  .home-footer a {
+    color: var(--sl-color-gray-3);
+    text-decoration: none;
+  }
+
+  .home-footer p a {
+    text-decoration: underline;
+  }
+
+  .home-footer a:hover {
+    color: var(--sl-color-white);
+  }
+</style>

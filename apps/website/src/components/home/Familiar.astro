@@ -1,0 +1,56 @@
+---
+// What a React Native developer already knows, and keeps, on GTK, and what
+// the packages add to it.
+import icons from '../../../../../packages/icons/icons.json';
+import FeatureList from './FeatureList.astro';
+
+const items = [
+  {
+    icon: 'layers',
+    title: "React Native's Core",
+    text: 'View, Text, FlatList, Pressable, Animated, StyleSheet and Flexbox.',
+  },
+  {
+    icon: 'sidebar-left',
+    title: 'Adwaita and GTK Components',
+    text: 'Header bars, sidebars, boxed lists and dialogs from libadwaita, and menus and entries from GTK.',
+  },
+  {
+    icon: 'map',
+    title: 'File-Based Routing',
+    text: "Each file is a screen, as in Expo Router, on GNOME's own stacks, tabs and sidebars.",
+  },
+  {
+    icon: 'app-grid',
+    title: "GNOME's Icons",
+    text: `${icons.length.toLocaleString('en')} symbolic icons that follow the theme. Only those you use ship.`,
+  },
+  {
+    icon: 'folder',
+    title: "The Desktop's Services",
+    text: 'Open and save files, send notifications and play video.',
+  },
+  {
+    icon: 'code',
+    title: 'TypeScript',
+    text: 'Types for every component and API, and for your routes.',
+  },
+  {
+    icon: 'bug',
+    title: 'React Native DevTools',
+    text: 'Press j for the debugger, the console, and your components.',
+  },
+  {
+    icon: 'circle-check',
+    title: 'Tested as People Use It',
+    text: "Your tests type and press as a person does, and find what's on screen by its label. They run in seconds, with no window.",
+  },
+  {
+    icon: 'tools',
+    title: 'Nothing to Compile',
+    text: 'Node and Flatpak are all it takes. Write native code in C++ only if you need to.',
+  },
+];
+---
+
+<FeatureList items={items} />

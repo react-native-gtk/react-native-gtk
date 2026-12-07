@@ -1,0 +1,97 @@
+---
+// A list of features, each with one of GNOME's symbolic icons on a tile
+// tinted with one of Adwaita's colors, in turn: the colors the API
+// reference's kinds use, whose text shades read on the page in both styles.
+import {icon} from './icon';
+
+interface Props {
+  items: {icon: string; title: string; text: string}[];
+}
+
+const tints = ['component', 'hook', 'function', 'class', 'object'];
+const {items} = Astro.props;
+---
+
+<ul class="features">
+  {
+    items.map((item, index) => {
+      const tint = tints[index % tints.length];
+      return (
+        <li
+          style={`--tint: var(--rngtk-kind-${tint}); --tint-text: var(--rngtk-kind-${tint}-text)`}
+        >
+          <span class="features-icon" aria-hidden="true" set:html={icon(item.icon)} />
+          <h3>{item.title}</h3>
+          <p>{item.text}</p>
+        </li>
+      );
+    })
+  }
+</ul>
+
+<style>
+  .features {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    gap: 2rem 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .features li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  .features-icon {
+    --rngtk-icon-accent: var(--tint-text);
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-bottom: 0.75rem;
+    border-radius: var(--rngtk-radius);
+    background: color-mix(in srgb, var(--tint) 18%, transparent);
+    color: var(--tint-text);
+  }
+
+  .features-icon :global(svg) {
+    display: block;
+    width: 22px;
+    height: 22px;
+  }
+
+  .features h3 {
+    margin: 0;
+    color: var(--sl-color-white);
+    font-size: 1.0625rem;
+    line-height: inherit;
+  }
+
+  .features p {
+    margin: 0;
+  }
+
+  /* In one column, each icon beside its text, so the list stays short. */
+  @media (max-width: 40rem) {
+    .features {
+      gap: 1.5rem;
+    }
+
+    .features li {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0.125rem 1rem;
+      align-content: start;
+    }
+
+    .features-icon {
+      grid-row: span 2;
+      margin-bottom: 0;
+    }
+  }
+</style>

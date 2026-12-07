@@ -1,0 +1,242 @@
+---
+// Fast Refresh applying a save to the running app: the music app's cover
+// style, whose border radius is typed from 10 to 9999 and back, beside its
+// window, where Night Bus, which a click started, keeps playing
+// (router-home-agent, with 10, and HomeRefresh, with 9999). At each save, at
+// once, the line lights up, the tab says Saved, and the window takes it.
+// Without scripts, or motion, it shows the file with 9999, and its window.
+import type {ComponentProps} from 'astro/types';
+
+import CodeCard from './CodeCard.astro';
+import Window from './Window.astro';
+
+const code = `const styles = StyleSheet.create({
+  cover: {
+    aspectRatio: 1,
+    overflow: 'hidden',
+    borderRadius: 9999,
+  },
+});`;
+
+// Marks, in the highlighted code, the line the script edits, the value it
+// retypes, and the cursor after it.
+const transformers: ComponentProps<typeof CodeCard>['transformers'] = [
+  {
+    line(line) {
+      const index = line.children.findIndex(
+        token =>
+          token.type === 'element' &&
+          token.children.length === 1 &&
+          token.children[0].type === 'text' &&
+          token.children[0].value === '9999',
+      );
+      if (index === -1) {
+        return;
+      }
+      this.addClassToHast(line, 'refresh-line');
+      const value = line.children[index];
+      if (value.type === 'element') {
+        this.addClassToHast(value, 'refresh-value');
+      }
+      line.children.splice(index + 1, 0, {
+        type: 'element',
+        tagName: 'span',
+        properties: {class: 'refresh-caret', 'aria-hidden': 'true'},
+        children: [],
+      });
+    },
+  },
+];
+---
+
+<div class="refresh" data-round>
+  <CodeCard code={code} transformers={transformers}>
+    <Fragment slot="caption">
+      <code>components/Cover.tsx</code>
+      <span class="refresh-saved" aria-hidden="true">Saved</span>
+    </Fragment>
+  </CodeCard>
+  <figure class="refresh-app">
+    <div class="refresh-windows home-window-stack">
+      <Window
+        class="refresh-before"
+        name="router-home-agent"
+        dark
+        width={560}
+        alt="The music app with a border radius of 10, its album covers rounded squares, with Night Bus playing its song Last Stop in the bar"
+      />
+      <Window
+        class="refresh-after"
+        name="home-refresh"
+        dark
+        width={560}
+        alt="The music app with a border radius of 9999, its album covers round, with Night Bus still playing Last Stop in the bar"
+      />
+    </div>
+    <figcaption>Each save shows at once: Night Bus keeps playing.</figcaption>
+  </figure>
+</div>
+
+<script>
+  import {wait, whileShowing} from './showing';
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  for (const refresh of document.querySelectorAll<HTMLElement>('.refresh')) {
+    if (reduce) {
+      continue;
+    }
+    const value = refresh.querySelector<HTMLElement>('.refresh-value')!;
+    const line = refresh.querySelector<HTMLElement>('.refresh-line')!;
+    const saved = refresh.querySelector<HTMLElement>('.refresh-saved')!;
+    const showing = whileShowing(refresh);
+
+    // Starts as the file was, with 10.
+    refresh.removeAttribute('data-round');
+    value.textContent = '10';
+
+    // The cursor comes to the value, deletes it and types the other, then
+    // the file saves: the line and the tab light up, and the window takes
+    // it.
+    const edit = async (to: string) => {
+      refresh.setAttribute('data-editing', '');
+      await wait(400);
+      while (value.textContent !== '') {
+        value.textContent = value.textContent!.slice(0, -1);
+        await wait(90);
+      }
+      await wait(200);
+      for (const digit of to) {
+        value.textContent += digit;
+        await wait(120);
+      }
+      await wait(300);
+      refresh.toggleAttribute('data-round', to === '9999');
+      for (const flash of [line, saved]) {
+        // Restarts the animation: the reflow between drops it.
+        flash.removeAttribute('data-flash');
+        void flash.offsetWidth;
+        flash.setAttribute('data-flash', '');
+      }
+      await wait(600);
+      refresh.removeAttribute('data-editing');
+    };
+
+    (async () => {
+      for (;;) {
+        for (const to of ['9999', '10']) {
+          await wait(1200);
+          await showing();
+          await edit(to);
+        }
+      }
+    })();
+  }
+</script>
+
+<style>
+  .refresh {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+    align-items: start;
+  }
+
+  /* Side by side, the short file at the window's middle. */
+  @media (min-width: 60rem) {
+    .refresh {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: center;
+    }
+  }
+
+  /* Saved, for a moment after each save. */
+  .refresh-saved {
+    color: var(--rngtk-kind-hook-text);
+    opacity: 0;
+  }
+
+  .refresh-saved[data-flash] {
+    animation: refresh-saved 1.6s ease-out;
+  }
+
+  @keyframes refresh-saved {
+    10%,
+    70% {
+      opacity: 1;
+    }
+  }
+
+  /* The line being edited, which lights up as it saves, across the code's
+     padding. */
+  .refresh :global(.refresh-line) {
+    display: inline-block;
+    min-width: calc(100% + 2rem);
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+  }
+
+  .refresh :global(.refresh-line[data-flash]) {
+    animation: refresh-line 1.2s ease-out;
+  }
+
+  @keyframes refresh-line {
+    from {
+      background: color-mix(in srgb, var(--sl-color-green) 25%, transparent);
+    }
+  }
+
+  /* The cursor, there while it edits, between characters: it takes no
+     room of its own. */
+  .refresh :global(.refresh-caret) {
+    display: inline-block;
+    height: 1.15em;
+    margin-inline: -1px;
+    border-left: 2px solid var(--rngtk-accent-bg);
+    vertical-align: text-bottom;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .refresh[data-editing] :global(.refresh-caret) {
+    opacity: 1;
+  }
+
+  .refresh-app {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    align-items: center;
+    margin: 0;
+  }
+
+  /* The window with 9999, over the one with 10. */
+  .refresh-windows {
+    width: 100%;
+    max-width: 560px;
+  }
+
+  .refresh-windows :global(.refresh-after) {
+    transition:
+      opacity 0.4s ease-in-out,
+      visibility 0.4s;
+  }
+
+  /* What doesn't show is hidden from screen readers too: the window with
+     9999 until it shows, and the one with 10 once it's covered. */
+  .refresh:not([data-round]) .refresh-windows :global(.refresh-after) {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  .refresh[data-round] .refresh-windows :global(.refresh-before) {
+    visibility: hidden;
+    transition: visibility 0s 0.4s;
+  }
+
+  .refresh-app figcaption {
+    color: var(--sl-color-gray-3);
+    font-size: 0.875rem;
+    text-align: center;
+  }
+</style>

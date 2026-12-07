@@ -44,7 +44,6 @@ export function escapeMdx(markdown: string): string {
 const IMPORTS = [
   "import ExportGrid from '../../../../components/api/ExportGrid.astro';",
   "import ExportMeta from '../../../../components/api/ExportMeta.astro';",
-  "import IconGallery from '../../../../components/api/IconGallery.astro';",
   "import KindBadge from '../../../../components/api/KindBadge.astro';",
   "import PackageHeader from '../../../../components/api/PackageHeader.astro';",
   "import Prop from '../../../../components/api/Prop.astro';",
@@ -112,8 +111,8 @@ export const siteDialect: Dialect = {
   cards(cards: Card[]) {
     return `<ExportGrid exports=${attribute(cards)} />`;
   },
-  gallery() {
-    return '<IconGallery />';
+  gallery(href: string) {
+    return `[The icon gallery](${href}) shows every icon: search by name or keyword, and press one to copy its import.`;
   },
 };
 

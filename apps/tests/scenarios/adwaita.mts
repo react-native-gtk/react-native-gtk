@@ -364,6 +364,21 @@ export const ADWAITA_SCENARIOS = [
       dark: {colorScheme: 'dark', steps: [...rightClick(300, 142), FOCUS_MOVED]},
     },
   ),
+  // The music app the website's home page shows in a design of an app's
+  // own, under a header bar of its own, at scale 2, and what a screen reader
+  // reads of it.
+  ...screen('HomeBrand', {app: 'adwaita', scale: 2}, {'': ['screenshot', 'tree']}),
+  // The music app once Fast Refresh has made its covers round, which the
+  // website's home page shows after router-home-agent: Night Bus playing,
+  // once its cover is clicked, at scale 2, light and dark.
+  ...screen(
+    'HomeRefresh',
+    {app: 'adwaita', scale: 2},
+    {
+      '': [...click(711, 151)],
+      dark: {colorScheme: 'dark', steps: [...click(711, 151)]},
+    },
+  ),
   ...screen(
     'ReferenceLoading',
     {app: 'adwaita', scale: 2, moving: [REFERENCE_SPINNER]},

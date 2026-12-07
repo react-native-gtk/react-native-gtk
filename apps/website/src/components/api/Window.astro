@@ -5,6 +5,8 @@
 // half the reference's pixels, shows only that part of it.
 import {Image} from 'astro:assets';
 
+import {screenshot} from '../screenshots';
+
 interface Props {
   name: string;
   alt: string;
@@ -18,22 +20,12 @@ interface Props {
 }
 
 const {name, alt, dark = false, crop, width, height, class: className} = Astro.props;
-const screenshots = import.meta.glob<{default: ImageMetadata}>('../../assets/screenshots/*.png', {
-  eager: true,
-});
-const reference = (file: string) => {
-  const screenshot = screenshots[`../../assets/screenshots/${file}.png`];
-  if (screenshot == null) {
-    throw new Error(`No screenshot test named ${file}`);
-  }
-  return screenshot.default;
-};
 const variants = dark
   ? [
-      {image: reference(name), class: 'light-only'},
-      {image: reference(`${name}-dark`), class: 'dark-only'},
+      {image: screenshot(name), class: 'light-only'},
+      {image: screenshot(`${name}-dark`), class: 'dark-only'},
     ]
-  : [{image: reference(name), class: undefined}];
+  : [{image: screenshot(name), class: undefined}];
 // The reference's size in the app's coordinates.
 const SCALE = 2;
 const full = {width: variants[0].image.width / SCALE, height: variants[0].image.height / SCALE};

@@ -1,0 +1,141 @@
+---
+// The command that makes an app, with a button that copies it, and says so
+// for a moment. The button renders with the page, so nothing moves when the
+// script runs; without scripts, it is hidden: the command can still be
+// selected.
+const command = 'npm create react-native-gtk';
+---
+
+<div class="create-command">
+  <code><span aria-hidden="true">$ </span>{command}</code>
+  <button type="button" data-command={command}>
+    <svg class="create-command-copy" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M5 1.5A1.5 1.5 0 0 1 6.5 0h6A1.5 1.5 0 0 1 14 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-6A1.5 1.5 0 0 1 5 10.5v-9Zm1.5 0v9h6v-9h-6ZM2 5.5A1.5 1.5 0 0 1 3.5 4H4v1.5h-.5v9h6V14h1.5v.5A1.5 1.5 0 0 1 9.5 16h-6A1.5 1.5 0 0 1 2 14.5v-9Z"
+      ></path>
+    </svg>
+    <svg class="create-command-copied" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M13.53 4.47a.75.75 0 0 1 0 1.06l-6.5 6.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 1 1 1.06-1.06l2.97 2.97 5.97-5.97a.75.75 0 0 1 1.06 0Z"
+      ></path>
+    </svg>
+    <span class="create-command-label" aria-live="polite">Copy</span>
+    <span class="create-command-what"> the command</span>
+  </button>
+</div>
+<noscript>
+  <style is:inline>
+    .create-command {
+      padding-inline-end: 1.25rem;
+    }
+
+    .create-command button {
+      display: none;
+    }
+  </style>
+</noscript>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.create-command button')) {
+    const label = button.querySelector('.create-command-label')!;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    button.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(button.dataset.command!);
+      button.toggleAttribute('data-copied', true);
+      label.textContent = 'Copied';
+      clearTimeout(timeout);
+      timeout = setTimeout(() => {
+        button.removeAttribute('data-copied');
+        label.textContent = 'Copy';
+      }, 1500);
+    });
+  }
+</script>
+
+<style>
+  .create-command {
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 100%;
+    padding: 0.5rem 0.5rem 0.5rem 1.25rem;
+    border: 1px solid var(--rngtk-card-border);
+    border-radius: var(--rngtk-radius);
+    background: var(--rngtk-card);
+    text-align: start;
+  }
+
+  code {
+    min-width: 0;
+    overflow-x: auto;
+    color: var(--sl-color-white);
+    font: 1rem var(--sl-font-mono);
+    white-space: nowrap;
+  }
+
+  code span {
+    color: var(--sl-color-gray-3);
+  }
+
+  button {
+    display: inline-flex;
+    flex: none;
+    gap: 0.375rem;
+    align-items: center;
+    padding: 0.375rem 0.75rem;
+    border: none;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--sl-color-white) 8%, transparent);
+    color: var(--sl-color-white);
+    font: 600 0.8125rem var(--sl-font);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  button:hover {
+    background: color-mix(in srgb, var(--sl-color-white) 14%, transparent);
+  }
+
+  button[data-copied] {
+    color: var(--sl-color-text-accent);
+  }
+
+  button[data-copied] .create-command-copy,
+  button:not([data-copied]) .create-command-copied {
+    display: none;
+  }
+
+  /* For screen readers: "Copy the command". */
+  .create-command-what {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* On a phone, the command smaller and the button its icon alone, so they
+     fit side by side; screen readers still hear the label. */
+  @media (max-width: 30rem) {
+    code {
+      font-size: 0.875rem;
+    }
+
+    button {
+      padding: 0.5rem;
+    }
+
+    .create-command-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+</style>

@@ -1,0 +1,72 @@
+---
+// The gist of the music app's albums screen, beside what it renders in a
+// narrow window, where the sidebar is a page of its own.
+import CodeCard from './CodeCard.astro';
+import Window from './Window.astro';
+
+const code = `export default function Albums() {
+  const {play} = usePlayer();
+
+  return (
+    <ScrollView contentContainerStyle={styles.page}>
+      <Text variant="title-4">Recently Added</Text>
+      <View style={styles.grid}>
+        {albums.map(album => (
+          <Pressable key={album.title} onPress={() => play(album)}>
+            <Cover album={album} />
+            <Text variant="heading">{album.title}</Text>
+            <Text variant="caption" dimmed>{album.artist}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </ScrollView>
+  );
+}`;
+---
+
+<div class="code-and-app">
+  <CodeCard code={code}><code slot="caption">app/index.tsx</code></CodeCard>
+  <figure class="code-and-app-window">
+    <Window
+      name="router-home-narrow"
+      dark
+      width={390}
+      alt="The music app in a narrow window: the Albums page, with a back button, Recently Added and two columns of album covers, and Morning Tide playing in the bar at the bottom"
+    />
+    <figcaption>
+      In a narrow window, the sidebar becomes a page of its own, as libadwaita's apps do.
+    </figcaption>
+  </figure>
+</div>
+
+<style>
+  .code-and-app {
+    display: grid;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  @media (min-width: 60rem) {
+    .code-and-app {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+  }
+
+  figure {
+    margin: 0;
+  }
+
+  .code-and-app-window {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    align-items: center;
+  }
+
+  .code-and-app-window figcaption {
+    max-width: 24rem;
+    color: var(--sl-color-gray-3);
+    font-size: 0.875rem;
+    text-align: center;
+  }
+</style>

@@ -37,33 +37,69 @@
   --sl-font-mono: 'Adwaita Mono', ui-monospace, monospace;
   --rngtk-radius: 12px;
 
-  /* Dark: Adwaita's accent blue, lightened as libadwaita does on dark. */
-  --sl-color-accent-low: #1c2f47;
+  /* Dark: neutral grays, as GNOME's own sites, with Adwaita's blue: buttons
+     and the current page in its background color, white on it, and links in
+     libadwaita's dark accent color. */
+  --rngtk-accent-bg: #3584e4;
+  --sl-color-accent-low: #182b43;
   --sl-color-accent: #3584e4;
   --sl-color-accent-high: #99c1f1;
+  --sl-color-text-accent: #78aeed;
+  --sl-color-bg-accent: var(--rngtk-accent-bg);
+  --sl-color-text-invert: #ffffff;
   --sl-color-white: #ffffff;
-  --sl-color-gray-1: #deddda;
-  --sl-color-gray-2: #c0bfbc;
-  --sl-color-gray-3: #9a9996;
-  --sl-color-gray-4: #77767b;
-  --sl-color-gray-5: #3d3846;
-  --sl-color-gray-6: #2e2e32;
-  --sl-color-black: #222226;
+  --sl-color-gray-1: #ededed;
+  --sl-color-gray-2: #d6d6d6;
+  --sl-color-gray-3: #a3a3a3;
+  --sl-color-gray-4: #737373;
+  --sl-color-gray-5: #333333;
+  --sl-color-gray-6: #1e1e1e;
+  --sl-color-black: #0e0e0e;
+
+  /* Asides and badges in Adwaita's palette: a tint of the page behind them,
+     the color itself as their border, and its lightest shade as text. */
+  --sl-color-blue: #3584e4;
+  --sl-color-green: #2ec27e;
+  --sl-color-orange: #e66100;
+  --sl-color-purple: #9141ac;
+  --sl-color-red: #e01b24;
+  --sl-color-blue-high: #99c1f1;
+  --sl-color-green-high: #8ff0a4;
+  --sl-color-orange-high: #ffbe6f;
+  --sl-color-purple-high: #dc8add;
+  --sl-color-red-high: #f66151;
+  --sl-color-blue-low: color-mix(in srgb, var(--sl-color-blue) 18%, var(--sl-color-black));
+  --sl-color-green-low: color-mix(in srgb, var(--sl-color-green) 16%, var(--sl-color-black));
+  --sl-color-orange-low: color-mix(in srgb, var(--sl-color-orange) 18%, var(--sl-color-black));
+  --sl-color-purple-low: color-mix(in srgb, var(--sl-color-purple) 22%, var(--sl-color-black));
+  --sl-color-red-low: color-mix(in srgb, var(--sl-color-red) 18%, var(--sl-color-black));
 }
 
 :root[data-theme='light'] {
-  --sl-color-accent-low: #dbe8f9;
+  --sl-color-accent-low: #dfeafa;
   --sl-color-accent: #1c71d8;
   --sl-color-accent-high: #1a5fb4;
-  --sl-color-white: #241f31;
-  --sl-color-gray-1: #3d3846;
-  --sl-color-gray-2: #5e5c64;
-  --sl-color-gray-3: #77767b;
-  --sl-color-gray-4: #9a9996;
-  --sl-color-gray-5: #deddda;
-  --sl-color-gray-6: #f6f5f4;
-  --sl-color-gray-7: #fafafa;
+  --sl-color-text-accent: #1a5fb4;
+  --sl-color-white: #000000;
+  --sl-color-gray-1: #1e1e1e;
+  --sl-color-gray-2: #333333;
+  --sl-color-gray-3: #5e5e5e;
+  --sl-color-gray-4: #8c8c8c;
+  --sl-color-gray-5: #dedede;
+  --sl-color-gray-6: #f2f2f2;
+  --sl-color-gray-7: #f8f8f8;
   --sl-color-black: #ffffff;
+
+  --sl-color-blue-high: #1a5fb4;
+  --sl-color-green-high: #1b6e47;
+  --sl-color-orange-high: #9c3e00;
+  --sl-color-purple-high: #613583;
+  --sl-color-red-high: #a51d2d;
+  --sl-color-blue-low: color-mix(in srgb, var(--sl-color-blue) 10%, var(--sl-color-black));
+  --sl-color-green-low: color-mix(in srgb, var(--sl-color-green) 12%, var(--sl-color-black));
+  --sl-color-orange-low: color-mix(in srgb, var(--sl-color-orange) 10%, var(--sl-color-black));
+  --sl-color-purple-low: color-mix(in srgb, var(--sl-color-purple) 10%, var(--sl-color-black));
+  --sl-color-red-low: color-mix(in srgb, var(--sl-color-red) 10%, var(--sl-color-black));
 }
 
 /* Cards and code blocks round like libadwaita's. */
@@ -71,45 +107,6 @@
 .sl-link-card,
 .expressive-code .frame {
   border-radius: var(--rngtk-radius);
-}
-
-.screenshot {
-  border-radius: var(--rngtk-radius);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.15), 0 0 0 1px rgb(0 0 0 / 0.05);
-}
-
-/* The home page's example: code beside the app, stacked on narrow screens. */
-.code-and-app {
-  display: grid;
-  gap: 1.5rem;
-  align-items: start;
-}
-
-.code-and-app > * {
-  min-width: 0;
-  margin-top: 0;
-}
-
-.code-and-app-window {
-  order: -1;
-}
-
-.code-and-app-window .screenshot {
-  width: 100%;
-  height: auto;
-  margin: 0;
-}
-
-@media (min-width: 60rem) {
-  .code-and-app {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  .code-and-app-window {
-    order: 0;
-    position: sticky;
-    top: calc(var(--sl-nav-height) + 1rem);
-  }
 }
 
 /* Follows the site's theme, which Starlight sets as data-theme. */

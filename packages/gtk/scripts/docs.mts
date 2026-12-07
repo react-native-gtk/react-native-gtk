@@ -27,23 +27,21 @@ const DOCS_DIR = path.join(WEBSITE_DIR, 'src/content/docs');
 // The pages an app's developer, or agent, needs, in the index's order, by
 // section.
 export const PAGES: [string, string[]][] = [
-  [
-    'Start',
-    ['getting-started/introduction', 'getting-started/quick-start', 'getting-started/status'],
-  ],
+  ['Start', ['getting-started/quick-start', 'getting-started/status']],
   [
     'Build',
     [
       'guides/routing',
       'guides/adwaita',
       'guides/styling',
+      'guides/accessibility',
       'guides/icons',
       'guides/file-system',
-      'guides/portals',
+      'guides/notifications',
       'guides/video',
     ],
   ],
-  ['Develop', ['guides/testing-apps', 'guides/native-packages']],
+  ['Develop', ['guides/testing-apps', 'guides/driving', 'guides/native-packages']],
   ['Ship', ['guides/flatpak', 'reference/app-json']],
   [
     'Reference',

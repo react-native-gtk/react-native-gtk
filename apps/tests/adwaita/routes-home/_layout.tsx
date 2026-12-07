@@ -1,14 +1,57 @@
-import {NoteIcon, StarIcon} from '@react-native-gtk/icons';
+import {Button} from '@react-native-gtk/gtk/components';
+import {
+  DaytimeSunriseIcon,
+  DaytimeSunsetIcon,
+  HeartIcon,
+  MediaPlaylistShuffleIcon,
+  MusicArtistIcon,
+  MusicNoteIcon,
+  MusicNoteSingleIcon,
+  MusicPlaylistIcon,
+} from '@react-native-gtk/icons';
 import {Sidebar} from '@react-native-gtk/router';
 
-export default function RootLayout() {
+import {NowPlaying} from '../home/NowPlaying';
+import {PlayerProvider} from '../home/Player';
+
+export default function MusicLayout() {
   return (
-    <Sidebar sidebarTitle="Notes">
-      <Sidebar.Screen
-        name="index"
-        options={{title: 'All Notes', sidebarIcon: NoteIcon, sidebarBadge: 4}}
-      />
-      <Sidebar.Screen name="starred" options={{title: 'Starred', sidebarIcon: StarIcon}} />
-    </Sidebar>
+    <PlayerProvider>
+      <Sidebar sidebarTitle="Music" screenOptions={{bottomBar: () => <NowPlaying />}}>
+        <Sidebar.Screen
+          name="index"
+          options={{
+            title: 'Albums',
+            sidebarIcon: MusicNoteIcon,
+            headerRight: () => (
+              <Button icon={MediaPlaylistShuffleIcon} tooltip="Shuffle" appearance="flat" />
+            ),
+          }}
+        />
+        <Sidebar.Screen name="artists" options={{title: 'Artists', sidebarIcon: MusicArtistIcon}} />
+        <Sidebar.Screen name="songs" options={{title: 'Songs', sidebarIcon: MusicNoteSingleIcon}} />
+        <Sidebar.Screen
+          name="playlists"
+          options={{title: 'Playlists', sidebarIcon: MusicPlaylistIcon, sidebarBadge: 2}}
+        />
+        <Sidebar.Screen
+          name="liked"
+          options={{
+            title: 'Liked Songs',
+            sidebarIcon: HeartIcon,
+            sidebarStartsSection: true,
+            sidebarSectionTitle: 'Your Mixes',
+          }}
+        />
+        <Sidebar.Screen
+          name="morning-run"
+          options={{title: 'Morning Run', sidebarIcon: DaytimeSunriseIcon}}
+        />
+        <Sidebar.Screen
+          name="late-night"
+          options={{title: 'Late Night', sidebarIcon: DaytimeSunsetIcon}}
+        />
+      </Sidebar>
+    </PlayerProvider>
   );
 }

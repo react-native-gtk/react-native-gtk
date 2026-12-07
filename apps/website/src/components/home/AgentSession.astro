@@ -1,0 +1,270 @@
+---
+// An agent's work on the music app, as a chat: what you ask it, the code it
+// writes, and how it checks it with drive-gtk, which ends on the screenshot
+// beside it, the app once it has played Night Bus. The screenshots are the
+// screenshot tests' (router-home, then the router-home-agent scenario), so
+// they're what the driver gave. While it shows, the session plays out on a
+// loop: your message, the agent's steps one by one, its click on Night Bus,
+// and the window after it. Without scripts, or motion, it shows the session
+// done.
+import CodeCard from './CodeCard.astro';
+import Window from './Window.astro';
+
+// In milliseconds from the session's start: when each message comes in,
+// when the agent clicks, and when the window after the click shows.
+const at = {you: 150, agent: 1200, ran: 3200, click: 4400, after: 5000, done: 6000};
+
+// Where the agent clicks, on Night Bus, in the 800 by 600 window.
+const click = {x: 711, y: 151};
+const clickAt = `left: ${(click.x / 800) * 100}%; top: ${(click.y / 600) * 100}%`;
+
+const code = `<Pressable
+  accessibilityRole="button"
+  accessibilityLabel={\`Play \${album.title}\`}
+  onPress={() => play(album)}>`;
+---
+
+<div class="agent-session" data-click-at={at.click} data-after-at={at.after}>
+  <div class="agent-chat">
+    <div class="agent-chat-you agent-step" data-at={at.you}>
+      <span class="agent-chat-name">You</span>
+      <p>Clicking an album cover should play the album.</p>
+    </div>
+    <div class="agent-chat-agent">
+      <span class="agent-chat-name agent-step" data-at={at.agent}>Agent</span>
+      <CodeCard class="agent-step" data-at={at.agent} code={code}>
+        <Fragment slot="caption">Edited <code>app/index.tsx</code></Fragment>
+      </CodeCard>
+      <CodeCard class="agent-step" data-at={at.ran}>
+        <Fragment slot="caption">Ran the app, and clicked Night Bus</Fragment>
+        <pre class="agent-chat-terminal"><span>$</span> npx react-native drive-gtk click {click.x} {click.y}
+<span>$</span> npx react-native drive-gtk screenshot
+<span>…/screenshot-1.png</span></pre>
+      </CodeCard>
+      <p class="agent-step" data-at={at.done}>Done. I clicked Night Bus to check: it's playing in the bar.</p>
+    </div>
+  </div>
+  <figure class="agent-session-screenshot">
+    <div class="agent-session-windows home-window-stack">
+      <Window
+        class="agent-session-before"
+        name="router-home"
+        dark
+        width={560}
+        alt="The music app, with Morning Tide by Odile playing in the bar at the bottom"
+      />
+      <Window
+        class="agent-session-after"
+        name="router-home-agent"
+        dark
+        width={560}
+        alt="The music app, with Night Bus by Kofi & June playing its song Last Stop in the bar at the bottom"
+      />
+      <span class="agent-session-click" style={clickAt} aria-hidden="true"></span>
+    </div>
+    <figcaption class="agent-step" data-at={at.after}>screenshot-1.png</figcaption>
+  </figure>
+</div>
+
+<script>
+  import {wait, whileShowing} from './showing';
+
+  // How long the finished session stays before the next one.
+  const hold = 4000;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  for (const session of document.querySelectorAll<HTMLElement>('.agent-session')) {
+    if (reduce) {
+      continue;
+    }
+    const showing = whileShowing(session);
+    // What happens, in order: each message comes in, then the click, and
+    // the window after it.
+    const events = [
+      ...[...session.querySelectorAll<HTMLElement>('.agent-step')].map(step => ({
+        at: Number(step.dataset.at),
+        run: () => step.setAttribute('data-shown', ''),
+      })),
+      {at: Number(session.dataset.clickAt), run: () => session.setAttribute('data-clicked', '')},
+      {at: Number(session.dataset.afterAt), run: () => session.setAttribute('data-after', '')},
+    ].sort((a, b) => a.at - b.at);
+
+    session.setAttribute('data-chat', '');
+    (async () => {
+      for (;;) {
+        await showing();
+        let now = 0;
+        for (const event of events) {
+          await wait(event.at - now);
+          now = event.at;
+          event.run();
+        }
+        await wait(hold);
+        // The chat fades out, and the window goes back to before the click.
+        session.setAttribute('data-clearing', '');
+        await wait(400);
+        for (const step of session.querySelectorAll('.agent-step')) {
+          step.removeAttribute('data-shown');
+        }
+        session.removeAttribute('data-clicked');
+        session.removeAttribute('data-after');
+        session.removeAttribute('data-clearing');
+      }
+    })();
+  }
+</script>
+
+<style>
+  .agent-session {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+    align-items: start;
+  }
+
+  @media (min-width: 60rem) {
+    .agent-session {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+
+  .agent-chat {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    transition: opacity 0.4s;
+  }
+
+  .agent-chat-name {
+    color: var(--sl-color-gray-3);
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  /* Your message, on the right, as chats show what you send. */
+  .agent-chat-you {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    align-items: flex-end;
+  }
+
+  .agent-chat-you p {
+    max-width: 85%;
+    margin: 0;
+    padding: 0.625rem 1rem;
+    border-radius: 1.125rem 1.125rem 0.25rem 1.125rem;
+    background: var(--rngtk-accent-bg);
+    color: #ffffff;
+  }
+
+  .agent-chat-agent {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+
+  .agent-chat-agent p {
+    margin: 0;
+    color: var(--sl-color-white);
+  }
+
+  .agent-chat-terminal span {
+    color: var(--sl-color-gray-3);
+  }
+
+  .agent-session-screenshot {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    align-items: center;
+    margin: 0;
+  }
+
+  /* The window after the click, over the one before it. */
+  .agent-session-windows {
+    position: relative;
+    width: 100%;
+    max-width: 560px;
+  }
+
+  /* With scripts, the chat shows only what has been sent so far, each
+     message coming in as it does, and the window before the click until
+     it. A message keeps its room before it comes in, so nothing below it
+     moves. */
+  .agent-session[data-chat] .agent-step:not([data-shown]) {
+    visibility: hidden;
+  }
+
+  .agent-session[data-chat] .agent-step[data-shown] {
+    animation: agent-step 0.4s ease-out;
+  }
+
+  /* Between sessions, the chat fades out. */
+  .agent-session[data-clearing] .agent-chat {
+    opacity: 0;
+  }
+
+  @keyframes agent-step {
+    from {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+
+  .agent-session-windows :global(.agent-session-after) {
+    transition:
+      opacity 0.4s ease-out,
+      visibility 0.4s;
+  }
+
+  .agent-session[data-chat]:not([data-after]) .agent-session-windows :global(.agent-session-after) {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  /* Once the window after the click covers it, the one before is hidden
+     from screen readers too. */
+  .agent-session:is(:not([data-chat]), [data-after])
+    .agent-session-windows
+    :global(.agent-session-before) {
+    visibility: hidden;
+    transition: visibility 0s 0.4s;
+  }
+
+  /* The click: a ring that spreads from the pointer and fades, once. */
+  .agent-session-click {
+    position: absolute;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin: -1.25rem 0 0 -1.25rem;
+    border: 3px solid #ffffff;
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.15),
+      inset 0 0 0 1px rgb(0 0 0 / 0.15);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .agent-session[data-clicked] .agent-session-click {
+    animation: agent-click 0.9s ease-out;
+  }
+
+  @keyframes agent-click {
+    from {
+      opacity: 1;
+      scale: 0.3;
+    }
+
+    to {
+      opacity: 0;
+      scale: 1.4;
+    }
+  }
+
+  .agent-session-screenshot figcaption {
+    color: var(--sl-color-gray-3);
+    font: 0.8125rem var(--sl-font-mono);
+  }
+</style>

@@ -49,6 +49,35 @@ without rendering again. Never hardcode a color the theme has.
 `useColorScheme()` gives the color scheme, and `Appearance.setColorScheme()` sets the app's, which
 GTK's widgets follow too.
 
+## A design of your own
+
+An app can look its own way, in its brand's colors, with views of its own up to the window's top
+edge. A [`ToolbarView`](/api/adwaita/toolbar-view/) with `extendContentToTopEdge` lays its content
+out under its top bar, and a flat [`HeaderBar`](/api/adwaita/header-bar/) there is clear, so the
+content shows through. The header bar keeps the window's buttons, and people drag the window by it.
+Its `titleWidget`, `start` and `end` show views of yours:
+
+<Window
+  name="home-brand"
+  width={560}
+  alt="The same music app in a company's own design, Encore: a dark window with its name, a search field and an account button beside the window's close button at the top, a featured album with Play and Save, a row of recently added albums, and a floating player"
+/>
+
+```tsx
+import {HeaderBar, ToolbarView} from '@react-native-gtk/adwaita';
+
+<ToolbarView
+  extendContentToTopEdge
+  topBar={<HeaderBar titleWidget={<Logo />} end={<AccountButton />} />}>
+  <Home />
+</ToolbarView>
+```
+
+The content starts at the window's top edge, so leave room at its top for the bar.
+A design that is always dark sets `Appearance.setColorScheme('dark')`, so the window's buttons show
+on it. In a [routed](/guides/routing/) app, a page with `headerShown: false` shows its own
+`ToolbarView`.
+
 ## Text
 
 Text without a `color` is in the theme's, so it follows dark mode, and in the desktop's interface

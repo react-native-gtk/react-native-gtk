@@ -1,0 +1,99 @@
+---
+// A screenshot test's reference, taken at scale 2, framed as the window it
+// is, with a soft shadow: a faint edge, then wide, light layers, as of a
+// window lifted off the page. With `dark`, the page shows the `-dark`
+// reference unless the system's style is light, as the site's theme does
+// (ThemeProvider), and the browser loads only the one it shows.
+import {getImage, Image} from 'astro:assets';
+
+import {screenshot} from '../screenshots';
+
+interface Props {
+  name: string;
+  alt: string;
+  dark?: boolean;
+  // How wide it shows, at most, in CSS pixels: for the image's sizes.
+  width: number;
+  eager?: boolean;
+  class?: string;
+}
+
+const {name, alt, dark = false, width, eager = false, class: className} = Astro.props;
+const image = screenshot(dark ? `${name}-dark` : name);
+const widths = [width, width * 2].filter(each => each <= image.width);
+const sizes = `(max-width: ${width}px) 100vw, ${width}px`;
+const light = dark ? await getImage({src: screenshot(name), widths}) : undefined;
+---
+
+<div class:list={['home-window', className]} style={`max-width: ${width}px`}>
+  <picture>
+    {
+      light != null && (
+        <source media="(prefers-color-scheme: light)" srcset={light.srcSet.attribute} sizes={sizes} />
+      )
+    }
+    <Image src={image} alt={alt} widths={widths} sizes={sizes} loading={eager ? 'eager' : 'lazy'} />
+  </picture>
+</div>
+
+<style>
+  .home-window {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  /* Rounded as libadwaita rounds a window, 15px: a screenshot of a window
+     that isn't full screen (windowed) has those corners of its own, which
+     the frame's match. */
+  .home-window,
+  :global(.home-window-stack) {
+    border-radius: 15px;
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.1),
+      0 1px 2px rgb(0 0 0 / 0.04),
+      0 6px 16px rgb(0 0 0 / 0.05),
+      0 20px 48px rgb(0 0 0 / 0.08);
+  }
+
+  /* On the dark page, an edge of light, as libadwaita's dark windows have,
+     so a dark window keeps its edge: over the picture, on a layer of its
+     own, which a window fading in doesn't cover. */
+  :global(:where(:root:not([data-theme='light']))) .home-window::after,
+  :global(:where(:root:not([data-theme='light'])) .home-window-stack)::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+    pointer-events: none;
+  }
+
+  /* Windows in one place, one over another as it fades in: the stack, a
+     class for their container, has the one shadow and edge, so theirs
+     don't add up. */
+  :global(.home-window-stack) {
+    position: relative;
+    display: grid;
+  }
+
+  :global(.home-window-stack) > .home-window {
+    grid-area: 1 / 1;
+    box-shadow: none;
+  }
+
+  :global(.home-window-stack) > .home-window::after {
+    content: none;
+  }
+
+  picture {
+    display: contents;
+  }
+
+  .home-window :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+</style>

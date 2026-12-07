@@ -16,6 +16,8 @@ const config = {
     path.join(workspaceRoot, 'packages/adwaita-navigation'),
     path.join(workspaceRoot, 'packages/icons'),
     path.join(workspaceRoot, 'packages/router'),
+    // The app template, whose app the website's quick start shows.
+    path.join(workspaceRoot, 'packages/create-react-native-gtk/template'),
     path.resolve(__dirname, '../screens'),
     path.resolve(__dirname, '../support'),
   ],

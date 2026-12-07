@@ -48,8 +48,8 @@ export type PackageConfig = {
   // leaves out, as the icons package's generated icons, which its gallery
   // shows instead.
   omit?: string;
-  // Whether its overview ends with the gallery of the icons.
-  gallery?: boolean;
+  // The page of the gallery of its icons, which its overview ends linking to.
+  gallery?: string;
 };
 
 // The navigators' apps, which the router's and the navigation package's pages
@@ -384,7 +384,7 @@ export const PACKAGES: PackageConfig[] = [
     package: '@react-native-gtk/portals',
     slug: 'portals',
     title: 'Portals',
-    guide: '/guides/portals/',
+    guide: '/guides/notifications/',
     imports: '{Notification}',
     pages: [
       {
@@ -409,7 +409,7 @@ export const PACKAGES: PackageConfig[] = [
     imports: '{EditCopyIcon, StarIcon}',
     pages: [],
     omit: 'src/icons.d.ts',
-    gallery: true,
+    gallery: '/icons/',
   },
 ];
 

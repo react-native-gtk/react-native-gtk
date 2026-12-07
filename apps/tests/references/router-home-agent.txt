@@ -1,0 +1,179 @@
+application "adwaita-tests" description="RouterHome" [insensitive]
+  window "RouterHome" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+                group actions=navigation.pop
+                  generic
+                    group "Music"
+                      generic
+                        generic
+                          group
+                            generic
+                              generic
+                                generic
+                                  generic
+                                    generic [focusable]
+                                      generic
+                                        generic
+                                          list [focusable]
+                                            list item [focusable, selected]
+                                              generic
+                                                generic
+                                                  label "Albums" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                            list item [focusable]
+                                              generic
+                                                generic
+                                                  label "Artists" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                            list item [focusable]
+                                              generic
+                                                generic
+                                                  label "Songs" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                            list item [focusable]
+                                              generic
+                                                generic
+                                                  label "Playlists" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                                generic
+                                                  label "2" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                            list item [focusable]
+                                              generic
+                                                generic
+                                                  label "Liked Songs" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                            list item [focusable]
+                                              generic
+                                                generic
+                                                  label "Morning Run" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                            list item [focusable]
+                                              generic
+                                                generic
+                                                  label "Late Night" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                            group
+                                              tab panel
+                                                generic
+                                                  label "Your Mixes" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                              tab panel
+                            group
+                              generic
+                                generic
+                                  generic
+                                    group
+                                      generic
+                                        generic
+                                          generic
+                                          generic
+                                            label "Music" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                          generic
+                            group
+                              generic
+                                generic
+                  generic
+                    group "Albums"
+                      generic
+                        generic
+                          group
+                            generic
+                              generic
+                                group
+                                  tab panel "Albums"
+                                    generic
+                                      generic
+                                        generic [focusable]
+                                          generic
+                                            generic
+                                              label "Recently Added"
+                                              button "Play Blue Hours" [focusable] actions=view.activate
+                                                generic
+                                                  generic
+                                                  generic
+                                                  generic
+                                                label "Blue Hours"
+                                                label "Mira Sol"
+                                              button "Play Paper Boats" [focusable] actions=view.activate
+                                                generic
+                                                  generic
+                                                  generic
+                                                  generic
+                                                  generic
+                                                label "Paper Boats"
+                                                label "The Lanterns"
+                                              button "Play Field Notes" [focusable] actions=view.activate
+                                                generic
+                                                  generic
+                                                  generic
+                                                  generic
+                                                  generic
+                                                  generic
+                                                label "Field Notes"
+                                                label "Odile"
+                                              button "Play Night Bus" [focusable] actions=view.activate
+                                                generic
+                                                  generic
+                                                label "Night Bus"
+                                                label "Kofi & June"
+                                              button "Play Salt" [focusable] actions=view.activate
+                                                generic
+                                                  generic
+                                                  generic
+                                                label "Salt"
+                                                label "Harbour"
+                                              button "Play Low Sun" [focusable] actions=view.activate
+                                                generic
+                                                  generic
+                                                label "Low Sun"
+                                                label "Mira Sol"
+                                              button "Play Glasshouse" [focusable] actions=view.activate
+                                                generic
+                                                  generic
+                                                label "Glasshouse"
+                                                label "Vera Lind"
+                                              button "Play Static Bloom" [focusable] actions=view.activate
+                                                generic
+                                                  generic
+                                                  generic
+                                                  generic
+                                                label "Static Bloom"
+                                                label "Neon Fields"
+                                  tab panel "Artists"
+                                  tab panel "Songs"
+                                  tab panel "Playlists"
+                                  tab panel "Liked Songs"
+                                  tab panel "Morning Run"
+                                  tab panel "Late Night"
+                            group
+                              generic
+                                generic
+                                  generic
+                                    group
+                                      generic
+                                        generic
+                                          generic
+                                          generic
+                                            label "Albums" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                          generic
+                                            generic
+                                              generic
+                                                generic
+                                                  button "Shuffle" [focusable] actions=Click
+                                              group
+                                                button "Close" description="Close the window" [focusable] actions=Click
+                            group
+                              generic
+                                generic
+                                  generic
+                                    generic
+                                      generic
+                                    label "Last Stop"
+                                    label "Kofi & June · Night Bus"
+                                    label "1:16"
+                                    generic
+                                    generic
+                                    label "4:18"
+                                    generic
+                                      button "Previous" [focusable] actions=Click
+                                    generic
+                                      button "Pause" [focusable] actions=Click
+                                    generic
+                                      button "Next" [focusable] actions=Click

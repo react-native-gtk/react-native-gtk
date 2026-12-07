@@ -3,8 +3,13 @@
 // the conformance cases (RouterConformance), which check where each
 // navigation leads. Coordinates are documented in each route, or here.
 
-import {click, keys, text} from '../harness/input.mts';
+import {click, keys, move, resize, text, wait} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
+
+// The pointer away in the music app's sidebar, at (100, 550), once the
+// overlay scrollbar it showed passing over a page has faded, which nothing
+// logs, as the scroll scenarios wait for it.
+const AWAY_IN_SIDEBAR = [move(100, 550), wait(4000)];
 
 export const ROUTER_SCENARIOS = [
   ...screen(
@@ -66,12 +71,47 @@ export const ROUTER_SCENARIOS = [
       },
     },
   ),
-  // The app the website's home page shows, light and dark, and a person
-  // searching its notes.
+  // The music app the website's home page shows, at scale 2, as on a
+  // high-density screen, playing Field Notes once its cover is clicked:
+  // light and dark, in a narrow window, where its sidebar is a page of its
+  // own, and an agent playing another album.
   ...screen(
     'RouterHome',
-    {app: 'adwaita'},
-    {'': [], dark: {colorScheme: 'dark', steps: []}, search: [...click(500, 87), ...text('id')]},
+    {app: 'adwaita', scale: 2},
+    {
+      '': [...click(571, 151)],
+      dark: {colorScheme: 'dark', steps: [...click(571, 151)]},
+      narrow: {
+        windowed: true,
+        steps: [...resize(390, 600), ...click(195, 108), ...click(101, 390)],
+      },
+      'narrow-dark': {
+        colorScheme: 'dark',
+        windowed: true,
+        steps: [...resize(390, 600), ...click(195, 108), ...click(101, 390)],
+      },
+      // What the home page shows an agent has done: Night Bus playing once
+      // it clicks its cover, and what a screen reader reads of it.
+      agent: [...click(711, 151), 'screenshot router-home-agent', 'tree router-home-agent'],
+      'agent-dark': {
+        colorScheme: 'dark',
+        steps: [...click(711, 151), 'screenshot router-home-agent-dark'],
+      },
+      // The Morning Run mix, its songs in a boxed list, which the home page
+      // shows as GNOME's look, playing once Play is pressed.
+      mix: [...click(100, 334), ...click(436, 168), ...AWAY_IN_SIDEBAR],
+      'mix-dark': {
+        colorScheme: 'dark',
+        steps: [...click(100, 334), ...click(436, 168), ...AWAY_IN_SIDEBAR],
+      },
+    },
+  ),
+  // The app `npm create react-native-gtk` makes, which the website's quick
+  // start shows, in a window 600 by 420, at scale 2, light and dark.
+  ...screen(
+    'RouterTemplate',
+    {app: 'adwaita', scale: 2, windowed: true, before: resize(600, 420)},
+    {'': [], dark: {colorScheme: 'dark', steps: []}},
   ),
   // The apps the API reference shows on the navigators' pages, at scale 2,
   // light and dark: a note opened in a stack, recipes in tabs, and albums beside a
@@ -79,9 +119,9 @@ export const ROUTER_SCENARIOS = [
   ...['ReferenceStack', 'ReferenceTabs', 'ReferenceSidebar'].flatMap(name =>
     screen(name, {app: 'adwaita', scale: 2}, {'': [], dark: {colorScheme: 'dark', steps: []}}),
   ),
-  // That app launched with a URL of its scheme, which starts it at the page
-  // the URL names: Starred.
-  ...screen('RouterOpened', {app: 'adwaita', opened: ['rngtk-test://starred']}, {'': []}),
+  // The home page's music app launched with a URL of its scheme, which
+  // starts it at the page the URL names: Playlists.
+  ...screen('RouterOpened', {app: 'adwaita', opened: ['rngtk-test://playlists']}, {'': []}),
   // A sidebar as the root layout, with rows only for its pages, not a
   // message; a pick there, and the message, from the page beside it.
   ...screen(

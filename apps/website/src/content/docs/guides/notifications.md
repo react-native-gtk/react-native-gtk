@@ -1,0 +1,49 @@
+---
+title: Notifications
+description: Send notifications, with buttons, and hear what the user pressed.
+---
+
+`@react-native-gtk/portals` sends notifications through the desktop's portal, which GNOME and the
+other desktops answer.
+
+```sh
+npm install @react-native-gtk/portals
+```
+
+```tsx
+import {Notification} from '@react-native-gtk/portals';
+
+await Notification.add('chat-42', {
+  title: 'Ada',
+  body: 'Are we still on for lunch?',
+  buttons: [{label: 'Mark as Read', action: 'mark-read'}],
+});
+
+Notification.remove('chat-42');
+```
+
+The ID is yours: adding a notification with the same ID replaces it. [`NotificationContent`](/api/portals/notification/#notificationcontent)
+has what a notification shows, such as its `priority`.
+
+## Responses
+
+```tsx
+Notification.addResponseListener(({id, action}) => {
+  if (action === 'default') {
+    router.push(`/chats/${id.slice('chat-'.length)}`);
+  }
+});
+```
+
+`action` is `'default'` when the user pressed the notification itself, which also shows the app's
+window, or a button's `action`. Responses wait for the app's first listener, so add it where the
+app starts, such as its root layout, and keep it. A press while the app isn't running starts it.
+
+The desktop shows notifications only from an app it knows, whose desktop file is installed, as
+Flatpak installs it. Otherwise GNOME drops them, and `add` still resolves.
+
+## Testing
+
+In [Jest](/guides/testing-apps/#files-notifications-and-video), `@react-native-gtk/portals/jest`
+shows and presses notifications in memory. When you [drive the app](/guides/driving/), `desktop`
+lists them and `press-notification` presses one.
