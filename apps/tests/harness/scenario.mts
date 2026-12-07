@@ -51,6 +51,9 @@ export type Scenario = {
   // Scrollbars that stay beside the content, as with GNOME's Overlay
   // Scrollbars off, rather than overlay it and fade.
   overlayScrolling?: false;
+  // The output's scale, as a HiDPI screen's: the app draws at it, and its
+  // screenshots have two pixels for each of the coordinates its steps use.
+  scale?: 2;
   // Runs the window at its own size, as on a desktop, with its title bar,
   // which its steps can resize (resize()), rather than full screen.
   windowed?: true;

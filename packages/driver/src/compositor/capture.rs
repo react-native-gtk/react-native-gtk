@@ -5,14 +5,15 @@
 //! its shadow; the screen's is the whole output, every window on it.
 //!
 //! Buffers composite 1:1, a buffer pixel to a screen pixel, as GTK gives them
-//! at scale 1: a surface whose buffer is scaled, cropped or turned is refused
-//! rather than resampled. Compositing is pixman's OVER, to the bit, so
+//! at the output's scale, so a screenshot has that many pixels for each
+//! logical one: a surface whose buffer would be resampled, cropped or turned
+//! is refused. Compositing is pixman's OVER, to the bit, so
 //! screenshots match those Weston's pixman renderer gave.
 
 use smithay::backend::renderer::utils::RendererSurfaceStateUserData;
 use smithay::desktop::{PopupManager, Window};
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
-use smithay::utils::{Logical, Point, Rectangle, Transform};
+use smithay::utils::{Logical, Physical, Point, Rectangle, Transform};
 use smithay::wayland::compositor::{TraversalAction, with_surface_tree_downward};
 use smithay::wayland::shell::xdg::ToplevelSurface;
 use smithay::wayland::single_pixel_buffer::get_single_pixel_buffer;
@@ -48,7 +49,8 @@ pub struct Image {
 ///
 /// # Errors
 ///
-/// If the window doesn't show, or a surface shows scaled, cropped or turned.
+/// If the window doesn't show, or a surface's buffer would be resampled,
+/// cropped or turned.
 pub fn capture(compositor: &Compositor, area: Area) -> Result<Image, CaptureError> {
     let (region, target) = match area {
         Area::Window(window) => {
@@ -60,7 +62,8 @@ pub fn capture(compositor: &Compositor, area: Area) -> Result<Image, CaptureErro
         }
         Area::Screen => (compositor.output_geometry(), None),
     };
-    let mut canvas = Canvas::new(region);
+    let scale = compositor.output.current_scale().integer_scale();
+    let mut canvas = Canvas::new(region, scale);
     for window in compositor.space.elements() {
         let Some(toplevel) = window.toplevel() else {
             continue;
@@ -184,17 +187,23 @@ fn draw_surface(canvas: &mut Canvas, layer: &Layer) -> Result<(), CaptureError> 
         let (Some(buffer), Some(view)) = (state.buffer(), state.view()) else {
             return Ok(());
         };
-        let destination = Rectangle::new(layer.origin, view.dst);
+        let destination = Rectangle::new(layer.origin, view.dst).to_physical(canvas.scale);
         if let Ok(pixel) = get_single_pixel_buffer(buffer) {
             canvas.fill(destination, single_pixel_color(pixel));
             return Ok(());
         }
+        // The whole buffer, unturned, with a pixel for each of the output's
+        // where the surface shows: at the buffer's own scale, or at scale 1
+        // with a viewport, as GTK draws.
+        let buffer_size = state.buffer_size();
         let whole = view.src.loc == Point::from((0.0, 0.0))
-            && view.src.size.to_i32_round() == view.dst
-            && state.buffer_size() == Some(view.dst);
-        if state.buffer_scale() != 1 || state.buffer_transform() != Transform::Normal || !whole {
+            && buffer_size == Some(view.src.size.to_i32_round());
+        let one_to_one = buffer_size.map(|size| size.to_physical(state.buffer_scale()))
+            == Some(view.dst.to_physical(canvas.scale));
+        if state.buffer_transform() != Transform::Normal || !whole || !one_to_one {
             return Err(CaptureError::Unsupported(
-                "a surface of the app is scaled, cropped or turned".to_owned(),
+                "a surface of the app is cropped, turned, or scaled other than the output"
+                    .to_owned(),
             ));
         }
         let pixels = shm::copy(buffer).map_err(CaptureError::Unsupported)?;
@@ -217,24 +226,28 @@ fn single_pixel_color(
     (channel(pixel.a) << 24) | (channel(pixel.r) << 16) | (channel(pixel.g) << 8) | channel(pixel.b)
 }
 
-/// The image a screenshot composites onto, which is `region` of the screen.
+/// The image a screenshot composites onto, which is `region` of the screen,
+/// with `scale` pixels for each of its logical ones.
 struct Canvas {
-    region: Rectangle<i32, Logical>,
+    region: Rectangle<i32, Physical>,
+    scale: i32,
     pixels: Vec<u32>,
 }
 
 impl Canvas {
-    fn new(region: Rectangle<i32, Logical>) -> Self {
+    fn new(region: Rectangle<i32, Logical>, scale: i32) -> Self {
+        let region = region.to_physical(scale);
         let size = usize::try_from(region.size.w).unwrap_or(0)
             * usize::try_from(region.size.h).unwrap_or(0);
         Self {
             region,
+            scale,
             pixels: vec![0; size],
         }
     }
 
     /// The part of `rectangle` the canvas has, in the canvas's coordinates.
-    fn clip(&self, rectangle: Rectangle<i32, Logical>) -> Option<Rectangle<i32, Logical>> {
+    fn clip(&self, rectangle: Rectangle<i32, Physical>) -> Option<Rectangle<i32, Physical>> {
         let mut clipped = rectangle.intersection(self.region)?;
         clipped.loc -= self.region.loc;
         Some(clipped)
@@ -246,7 +259,7 @@ impl Canvas {
     }
 
     /// Composites a color over a rectangle.
-    fn fill(&mut self, rectangle: Rectangle<i32, Logical>, color: u32) {
+    fn fill(&mut self, rectangle: Rectangle<i32, Physical>, color: u32) {
         let Some(clipped) = self.clip(rectangle) else {
             return;
         };
@@ -259,7 +272,7 @@ impl Canvas {
     }
 
     /// Composites a buffer's pixels with their top left corner at `origin`.
-    fn draw(&mut self, origin: Point<i32, Logical>, pixels: &shm::Pixels) {
+    fn draw(&mut self, origin: Point<i32, Physical>, pixels: &shm::Pixels) {
         let (Ok(width), Ok(height)) = (i32::try_from(pixels.width), i32::try_from(pixels.height))
         else {
             return;

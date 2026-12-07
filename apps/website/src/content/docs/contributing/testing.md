@@ -32,7 +32,9 @@ window has the keyboard focus, and the pointer starts in the screen's top left c
 development scenarios then run one at a time, with nothing else running. The window fills the
 screen, 800 by 600, without its title bar; in a windowed scenario (`windowed`), it takes its own
 size, with its title bar, and its steps can resize it (`resize(width, height)`), as dragging its
-edge does, down to its minimum size. A scenario can set the desktop's text scaling
+edge does, down to its minimum size. At `scale: 2`, as on a HiDPI screen, the app draws at
+twice the size, and its screenshots have two pixels for each of the coordinates its steps use: the
+website's pictures are taken so. A scenario can set the desktop's text scaling
 (`textScale`), interface font (`fontName`, a Pango font name such as `'Adwaita Mono 11'`), color scheme (`colorScheme`), accent color (`accentColor`, one of GNOME's, such as `'purple'`), animations (`animations`), reduced motion
 (`reducedMotion`) and overlay scrollbars (`overlayScrolling: false` for scrollbars beside the
 content), which GTK and libadwaita read from the desktop's Settings portal, as on GNOME, over

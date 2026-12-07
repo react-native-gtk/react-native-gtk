@@ -19,6 +19,7 @@ use wayland_client::{Connection, Dispatch, EventQueue, Proxy, QueueHandle, WEnum
 use wayland_protocols::wp::cursor_shape::v1::client::{
     wp_cursor_shape_device_v1, wp_cursor_shape_manager_v1,
 };
+use wayland_protocols::wp::viewporter::client::{wp_viewport, wp_viewporter};
 use wayland_protocols::xdg::shell::client::{
     xdg_popup, xdg_positioner, xdg_surface, xdg_toplevel, xdg_wm_base,
 };
@@ -95,8 +96,14 @@ struct Harness {
 
 impl Harness {
     fn new(width: i32, height: i32, mode: WindowMode) -> Self {
+        Self::scaled(width, height, 1, mode)
+    }
+
+    /// With an output of `width` by `height` logical pixels at `scale`.
+    fn scaled(width: i32, height: i32, scale: i32, mode: WindowMode) -> Self {
         let display = Display::<Compositor>::new().unwrap();
-        let compositor = Compositor::new(display.handle(), (width, height).into(), mode).unwrap();
+        let compositor =
+            Compositor::new(display.handle(), (width, height).into(), scale, mode).unwrap();
         let (server_end, client_end) = UnixStream::pair().unwrap();
         display
             .handle()
@@ -509,6 +516,59 @@ fn screenshots_composite_buffers_exactly() {
 }
 
 #[test]
+fn screenshots_at_scale_2_have_two_pixels_for_each_logical_one() {
+    let mut harness = Harness::scaled(2, 2, 2, WindowMode::Fullscreen);
+    let (surface, _xdg_surface, _toplevel) = harness.window();
+    // As GTK draws: a buffer at scale 1, which a viewport shows at the
+    // surface's logical size.
+    let viewporter: wp_viewporter::WpViewporter = harness.bind();
+    let viewport = viewporter.get_viewport(&surface, &harness.handle(), ());
+    viewport.set_destination(2, 2);
+    harness.show(&surface, 4, 4, 0xffff_0000);
+
+    // Black, one logical pixel, at the window's logical (1, 1), at the
+    // buffer's own scale.
+    let compositor: wl_compositor::WlCompositor = harness.bind();
+    let subcompositor: wl_subcompositor::WlSubcompositor = harness.bind();
+    let child = compositor.create_surface(&harness.handle(), ());
+    let subsurface = subcompositor.get_subsurface(&child, &surface, &harness.handle(), ());
+    subsurface.set_position(1, 1);
+    child.set_buffer_scale(2);
+    let buffer = harness.buffer(2, 2, 0xff00_0000);
+    child.attach(Some(&buffer), 0, 0);
+    child.commit();
+    surface.commit();
+    harness.pump();
+
+    let window = harness.compositor.main_window().unwrap();
+    let image = capture(&harness.compositor, Area::Window(window)).unwrap();
+    let (red, black) = (0xffff_0000, 0xff00_0000);
+    assert_eq!((image.width, image.height), (4, 4));
+    assert_eq!(
+        image.pixels,
+        [
+            red, red, red, red, //
+            red, red, red, red, //
+            red, red, black, black, //
+            red, red, black, black,
+        ]
+    );
+}
+
+#[test]
+fn a_buffer_at_another_scale_than_the_outputs_is_refused() {
+    let mut harness = Harness::scaled(2, 2, 2, WindowMode::Fullscreen);
+    let (surface, _xdg_surface, _toplevel) = harness.window();
+    harness.show(&surface, 2, 2, 0xffff_0000);
+
+    let window = harness.compositor.main_window().unwrap();
+    assert!(matches!(
+        capture(&harness.compositor, Area::Window(window)),
+        Err(super::CaptureError::Unsupported(_))
+    ));
+}
+
+#[test]
 fn a_windows_screenshot_shows_its_dialogs_but_not_other_windows() {
     let mut harness = Harness::new(4, 4, WindowMode::Fullscreen);
     let (main, _main_xdg_surface, main_toplevel) = harness.window();
@@ -880,6 +940,8 @@ delegate_noop!(Events: ignore wl_shm::WlShm);
 delegate_noop!(Events: ignore wl_shm_pool::WlShmPool);
 delegate_noop!(Events: ignore wl_buffer::WlBuffer);
 delegate_noop!(Events: ignore xdg_positioner::XdgPositioner);
+delegate_noop!(Events: ignore wp_viewporter::WpViewporter);
+delegate_noop!(Events: ignore wp_viewport::WpViewport);
 
 /// Linux's codes for the left button and the A key.
 const BTN_LEFT: u32 = 0x110;

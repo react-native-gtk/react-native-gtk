@@ -88,7 +88,7 @@ export type NotificationInfo = { id: string, title: string, body: string | null,
 
 export type NotificationPriority = "low" | "normal" | "high" | "urgent";
 
-export type OutputSize = { width: number, height: number, };
+export type OutputSize = { width: number, height: number, scale?: number, };
 
 export type Pending = "configure" | "animation" | "javascript" | "timer" | "mounting" | "images" | "network";
 

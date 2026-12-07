@@ -27,12 +27,12 @@ use smithay::input::dnd::{DnDGrab, DndGrabHandler, GrabType, Source};
 use smithay::input::keyboard::{XkbConfig, xkb};
 use smithay::input::pointer::{CursorImageStatus, Focus};
 use smithay::input::{Seat, SeatHandler, SeatState};
-use smithay::output::{Mode, Output, PhysicalProperties, Subpixel};
+use smithay::output::{Mode, Output, PhysicalProperties, Scale, Subpixel};
 use smithay::reexports::wayland_server::backend::{ClientData, ClientId, DisconnectReason};
 use smithay::reexports::wayland_server::protocol::wl_buffer::WlBuffer;
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::reexports::wayland_server::{Client, DisplayHandle, Resource};
-use smithay::utils::{Serial, Size};
+use smithay::utils::{Logical, Serial, Size};
 use smithay::wayland::buffer::BufferHandler;
 use smithay::wayland::commit_timing::CommitTimingManagerState;
 use smithay::wayland::compositor::{CompositorClientState, CompositorHandler, CompositorState};
@@ -118,15 +118,16 @@ pub struct Compositor {
 }
 
 impl Compositor {
-    /// A compositor on `display_handle`, with an output of `size` pixels, which
-    /// shows top-level windows as `mode` says.
+    /// A compositor on `display_handle`, with an output of `size` logical
+    /// pixels at `scale`, which shows top-level windows as `mode` says.
     ///
     /// # Errors
     ///
     /// If the keyboard's keymap can't be compiled.
     pub fn new(
         display_handle: DisplayHandle,
-        size: Size<i32, smithay::utils::Physical>,
+        size: Size<i32, Logical>,
+        scale: i32,
         mode: WindowMode,
     ) -> Result<Self, String> {
         let dh = &display_handle;
@@ -149,7 +150,7 @@ impl Compositor {
         seat.add_pointer();
         seat.add_touch();
 
-        let output = new_output(dh, size);
+        let output = new_output(dh, size, scale);
         let mut space = Space::default();
         space.map_output(&output, (0, 0));
 
@@ -196,10 +197,11 @@ impl Compositor {
     }
 }
 
-/// The virtual output: `size` pixels, at 60 Hz, at scale 1, named as Weston's
-/// headless output is, with its physical size in millimeters its size in
-/// pixels, as Weston gives it.
-fn new_output(dh: &DisplayHandle, size: Size<i32, smithay::utils::Physical>) -> Output {
+/// The virtual output: `size` logical pixels at `scale`, at 60 Hz, named as
+/// Weston's headless output is, with its physical size in millimeters its
+/// size in pixels, as Weston gives it.
+fn new_output(dh: &DisplayHandle, size: Size<i32, Logical>, scale: i32) -> Output {
+    let size = size.to_physical(scale);
     let output = Output::new(
         "headless".to_owned(),
         PhysicalProperties {
@@ -214,7 +216,12 @@ fn new_output(dh: &DisplayHandle, size: Size<i32, smithay::utils::Physical>) -> 
         size,
         refresh: REFRESH_MILLIHERTZ,
     };
-    output.change_current_state(Some(mode), None, None, Some((0, 0).into()));
+    output.change_current_state(
+        Some(mode),
+        None,
+        Some(Scale::Integer(scale)),
+        Some((0, 0).into()),
+    );
     output.set_preferred(mode);
     output.create_global::<Compositor>(dh);
     output

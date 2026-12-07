@@ -197,8 +197,18 @@ impl Driver {
     /// Starts a compositor, the app's buses and the app on them, as the
     /// driver's launch, and returns its number.
     pub(crate) fn start_launch(&self, params: &LaunchParams) -> Result<u32, Failure> {
+        let scale = match params.output.scale {
+            None | Some(1) => 1,
+            Some(2) => 2,
+            Some(other) => {
+                return Err((
+                    ErrorCode::InvalidRequest,
+                    format!("the output's scale is 1 or 2, not {other}"),
+                ));
+            }
+        };
         let (display, compositor, keys) =
-            new_compositor(params).map_err(|error| (ErrorCode::Internal, error))?;
+            new_compositor(params, scale).map_err(|error| (ErrorCode::Internal, error))?;
         let number = self.launches.get() + 1;
         self.launches.set(number);
         let socket_name = format!("wayland-{number}");
@@ -492,10 +502,11 @@ fn inserted<S>(
     token.map_err(|error| io::Error::other(error.error))
 }
 
-/// A launch's compositor, with its output's size and its windows' mode, and
-/// the keys of its seat's keyboard layout.
+/// A launch's compositor, with its output's size, at `scale`, and its
+/// windows' mode, and the keys of its seat's keyboard layout.
 fn new_compositor(
     params: &LaunchParams,
+    scale: i32,
 ) -> Result<(Display<Compositor>, Compositor, Keys), String> {
     let display = Display::<Compositor>::new()
         .map_err(|error| format!("the compositor could not start: {error}"))?;
@@ -508,7 +519,7 @@ fn new_compositor(
         i32::from(params.output.height),
     )
         .into();
-    let mut compositor = Compositor::new(display.handle(), size, mode)?;
+    let mut compositor = Compositor::new(display.handle(), size, scale, mode)?;
     let keys = compositor
         .keymap()
         .ok_or_else(|| "the seat has no keyboard".to_owned())

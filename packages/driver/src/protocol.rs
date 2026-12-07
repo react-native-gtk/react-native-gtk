@@ -242,13 +242,17 @@ pub enum WindowMode {
     Windowed,
 }
 
-/// The output's size, in pixels.
+/// The output's size, in logical pixels, which input, windows and the
+/// accessibility tree use, and its scale, 1 unless given, or 2, as a high-density
+/// screen's: apps draw at it, and screenshots have `scale` pixels for each
+/// logical one.
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(deny_unknown_fields)]
-#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
 pub struct OutputSize {
     pub width: u16,
     pub height: u16,
+    pub scale: Option<u8>,
 }
 
 /// The app `launch` started.
