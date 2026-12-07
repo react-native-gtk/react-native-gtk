@@ -334,6 +334,7 @@ async function runHostOn(
         textScale: scenario.textScale,
         fontName: scenario.fontName,
         colorScheme: scenario.colorScheme,
+        accentColor: scenario.accentColor,
         highContrast: scenario.highContrast,
         animations: scenario.animations,
         reducedMotion: scenario.reducedMotion,

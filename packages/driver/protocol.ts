@@ -1,6 +1,8 @@
 // The driver's protocol (src/protocol.rs), which `cargo test` writes.
 // Don't edit it: run `UPDATE_PROTOCOL=1 cargo test` once the Rust changes.
 
+export type AccentColor = "blue" | "teal" | "green" | "yellow" | "orange" | "red" | "pink" | "purple" | "slate";
+
 export type AccessibilityTree = { application: Node, announcements: Array<Announcement>, };
 
 export type ActParams = { actions: Array<Action>, window?: WindowId, };
@@ -112,7 +114,7 @@ export type ScreenshotParams = { area: ScreenshotArea, window?: WindowId, timeou
 
 export type Selection = { start: number, end: number, text: string, };
 
-export type Settings = { textScale?: number, fontName?: string, colorScheme?: ColorScheme, highContrast?: boolean, animations?: boolean, reducedMotion?: boolean, overlayScrolling?: boolean, };
+export type Settings = { textScale?: number, fontName?: string, colorScheme?: ColorScheme, accentColor?: AccentColor, highContrast?: boolean, animations?: boolean, reducedMotion?: boolean, overlayScrolling?: boolean, };
 
 export type SettleParams = { timeoutMs?: number, };
 

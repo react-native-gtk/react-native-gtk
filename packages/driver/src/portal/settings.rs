@@ -16,7 +16,7 @@ use zbus::{Connection, OwnedVariant, interface};
 
 use super::schemas::{self, Namespaces};
 use super::{PATH, PortalError};
-use crate::protocol::{self, ColorScheme};
+use crate::protocol::{self, AccentColor, ColorScheme};
 
 const INTERFACE: &str = "org.gnome.desktop.interface";
 const A11Y_INTERFACE: &str = "org.gnome.desktop.a11y.interface";
@@ -115,6 +115,14 @@ fn apply(namespaces: &mut Namespaces, settings: &protocol::Settings) {
         };
         set(namespaces, INTERFACE, "color-scheme", string(scheme));
     }
+    if let Some(accent) = settings.accent_color {
+        set(
+            namespaces,
+            INTERFACE,
+            "accent-color",
+            string(accent_name(accent)),
+        );
+    }
     if let Some(high_contrast) = settings.high_contrast {
         set(
             namespaces,
@@ -142,8 +150,42 @@ fn apply(namespaces: &mut Namespaces, settings: &protocol::Settings) {
     namespaces.insert(APPEARANCE.to_owned(), appearance);
 }
 
+/// GNOME's name of an accent color, as `org.gnome.desktop.interface` has it.
+fn accent_name(accent: AccentColor) -> &'static str {
+    match accent {
+        AccentColor::Blue => "blue",
+        AccentColor::Teal => "teal",
+        AccentColor::Green => "green",
+        AccentColor::Yellow => "yellow",
+        AccentColor::Orange => "orange",
+        AccentColor::Red => "red",
+        AccentColor::Pink => "pink",
+        AccentColor::Purple => "purple",
+        AccentColor::Slate => "slate",
+    }
+}
+
+/// The color GNOME's portal gives for an accent color's name, as red, green
+/// and blue from 0 to 1: libadwaita's own accent colors.
+fn accent_rgb(name: &str) -> Option<(f64, f64, f64)> {
+    let hex: u32 = match name {
+        "blue" => 0x35_84_e4,
+        "teal" => 0x21_90_a4,
+        "green" => 0x3a_94_4a,
+        "yellow" => 0xc8_88_00,
+        "orange" => 0xed_5b_00,
+        "red" => 0xe6_2d_42,
+        "pink" => 0xd5_61_99,
+        "purple" => 0x91_41_ac,
+        "slate" => 0x6f_83_96,
+        _ => return None,
+    };
+    let channel = |shift: u32| f64::from((hex >> shift) & 0xff) / 255.0;
+    Some((channel(16), channel(8), channel(0)))
+}
+
 /// `org.freedesktop.appearance`, from GNOME's settings, as GNOME's portal
-/// makes it: its color scheme, contrast and reduced motion.
+/// makes it: its color scheme, accent color, contrast and reduced motion.
 fn appearance(namespaces: &Namespaces) -> std::collections::BTreeMap<String, OwnedVariant> {
     let get = |namespace: &str, key: &str| namespaces.get(namespace)?.get(key).cloned();
     let name =
@@ -158,13 +200,18 @@ fn appearance(namespaces: &Namespaces) -> std::collections::BTreeMap<String, Own
         .unwrap_or(false);
     let reduced_motion =
         u32::from(name(A11Y_INTERFACE, "reduced-motion").as_deref() == Some("reduce"));
+    let accent = name(INTERFACE, "accent-color")
+        .as_deref()
+        .and_then(accent_rgb)
+        .and_then(|rgb| OwnedVariant::try_from(Variant::from(rgb)).ok());
     [
-        ("color-scheme", color_scheme.into()),
-        ("contrast", u32::from(high_contrast).into()),
-        ("reduced-motion", reduced_motion.into()),
+        ("color-scheme", Some(color_scheme.into())),
+        ("accent-color", accent),
+        ("contrast", Some(u32::from(high_contrast).into())),
+        ("reduced-motion", Some(reduced_motion.into())),
     ]
     .into_iter()
-    .map(|(key, value)| (key.to_owned(), value))
+    .filter_map(|(key, value)| Some((key.to_owned(), value?)))
     .collect()
 }
 
@@ -282,6 +329,25 @@ mod tests {
             ..protocol::Settings::default()
         });
         assert_eq!(value::<u32>(&values.lock(), APPEARANCE, "contrast"), 1);
+    }
+
+    #[test]
+    fn the_accent_color_is_gnome_s_and_the_appearance_s() {
+        let values = Values::new(&protocol::Settings {
+            accent_color: Some(AccentColor::Purple),
+            ..protocol::Settings::default()
+        });
+        let namespaces = &*values.lock();
+        assert_eq!(
+            value::<String>(namespaces, INTERFACE, "accent-color"),
+            "purple"
+        );
+        let (red, green, blue) =
+            <(f64, f64, f64)>::try_from(namespaces[APPEARANCE]["accent-color"].clone()).unwrap();
+        assert_eq!(
+            [red, green, blue].map(|channel| (channel * 255.0).round()),
+            [145.0, 65.0, 172.0]
+        );
     }
 
     #[test]

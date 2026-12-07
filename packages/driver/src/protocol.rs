@@ -186,7 +186,8 @@ pub struct LaunchParams {
 /// The desktop's settings, as a person sets them in GNOME's Settings or
 /// Tweaks: how much larger text is, 1.25 for Large Text; the interface font,
 /// a Pango font name such as "Noto Serif 12"; the color scheme, GNOME's
-/// default style for light; whether High Contrast is on; whether motion is
+/// default style for light; the accent color; whether High Contrast is on;
+/// whether motion is
 /// reduced; and whether scrollbars overlay the content and fade, or stay
 /// beside it. GNOME's
 /// defaults unless given, but for animations, which are off unless given, as
@@ -198,6 +199,7 @@ pub struct Settings {
     pub text_scale: Option<f64>,
     pub font_name: Option<String>,
     pub color_scheme: Option<ColorScheme>,
+    pub accent_color: Option<AccentColor>,
     pub high_contrast: Option<bool>,
     pub animations: Option<bool>,
     pub reduced_motion: Option<bool>,
@@ -210,6 +212,22 @@ pub struct Settings {
 pub enum ColorScheme {
     Light,
     Dark,
+}
+
+/// One of GNOME's accent colors, as its Appearance settings offer them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum AccentColor {
+    Blue,
+    Teal,
+    Green,
+    Yellow,
+    Orange,
+    Red,
+    Pink,
+    Purple,
+    Slate,
 }
 
 /// How the app's windows show.

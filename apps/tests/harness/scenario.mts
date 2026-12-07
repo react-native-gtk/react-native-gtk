@@ -25,7 +25,7 @@
 // The app then closes, as a person closes its windows, or as the session
 // ends, or as its steps ended it, and must exit without errors but those the
 // scenario expects.
-import type {Action, WindowId} from '@react-native-gtk/driver';
+import type {AccentColor, Action, WindowId} from '@react-native-gtk/driver';
 
 import {checkpointExtension} from './steps.mts';
 
@@ -44,6 +44,8 @@ export type Scenario = {
   reducedMotion?: true;
   // The desktop's color scheme.
   colorScheme?: 'light' | 'dark';
+  // The desktop's accent color, one of GNOME's: blue unless given.
+  accentColor?: AccentColor;
   // The desktop asks for more contrast, as GNOME's High Contrast does.
   highContrast?: true;
   // Scrollbars that stay beside the content, as with GNOME's Overlay
