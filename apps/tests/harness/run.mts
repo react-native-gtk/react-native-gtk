@@ -217,6 +217,10 @@ async function runScenario(
   // the reference when the reference is missing or differs, unless this
   // scenario, or another in this run, saved it already, which it must match.
   const updated: string[] = [];
+  // In the screenshots' pixels, which the scale multiplies.
+  const moving = (scenario.moving ?? []).map(
+    rectangle => rectangle.map(value => value * (scenario.scale ?? 1)) as typeof rectangle,
+  );
   const check = (checkpoint: Checkpoint): string | null => {
     const extension = checkpointExtension(checkpoint.kind);
     const reference = path.join(REFERENCES_DIR, `${checkpoint.name}.${extension}`);
@@ -224,7 +228,7 @@ async function runScenario(
     const error = !fs.existsSync(reference)
       ? `there is no ${{screenshot: 'reference', tree: 'accessibility tree reference', desktop: 'desktop reference'}[checkpoint.kind]}; create it with --update`
       : checkpoint.kind === 'screenshot'
-        ? compareImages(readPng(reference), readPng(checkpoint.file), diff, scenario.moving ?? [])
+        ? compareImages(readPng(reference), readPng(checkpoint.file), diff, moving)
         : compareText(
             fs.readFileSync(reference, 'utf8'),
             fs.readFileSync(checkpoint.file, 'utf8'),

@@ -1,7 +1,8 @@
 ---
-// A screenshot test's reference, in a window on a tinted stage: rounded, with
-// a window's shadow. With `dark`, it shows the `-dark` reference on the dark
-// theme. A crop, in the reference's pixels, shows only that part of it.
+// A screenshot test's reference, taken at scale 2, in a window on a tinted
+// stage: rounded, with a window's shadow. With `dark`, it shows the `-dark`
+// reference on the dark theme. A crop, in the app's coordinates, which are
+// half the reference's pixels, shows only that part of it.
 import {Image} from 'astro:assets';
 
 interface Props {
@@ -33,7 +34,9 @@ const variants = dark
       {image: reference(`${name}-dark`), class: 'dark-only'},
     ]
   : [{image: reference(name), class: undefined}];
-const full = variants[0].image;
+// The reference's size in the app's coordinates.
+const SCALE = 2;
+const full = {width: variants[0].image.width / SCALE, height: variants[0].image.height / SCALE};
 const [x, y, cropWidth, cropHeight] = crop ?? [0, 0, full.width, full.height];
 if (x < 0 || y < 0 || x + cropWidth > full.width || y + cropHeight > full.height) {
   throw new Error(`The crop of ${name} doesn't fit in it`);
@@ -61,7 +64,7 @@ const placement = [
           src={variant.image}
           alt={alt}
           style={placement}
-          widths={[full.width, full.width * 2].filter(w => w <= variant.image.width)}
+          widths={[full.width, full.width * SCALE]}
           sizes={`${Math.round((shownWidth * full.width) / cropWidth)}px`}
         />
       ))

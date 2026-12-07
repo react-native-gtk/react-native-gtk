@@ -90,7 +90,7 @@ export type Scenario = {
   expectedLog?: string[];
   // What the screen draws differently each run whatever the desktop's
   // settings, as a spinner turns, which the comparison leaves out: rectangles,
-  // as [x, y, width, height].
+  // as [x, y, width, height], in the coordinates steps use.
   moving?: [number, number, number, number][];
 };
 

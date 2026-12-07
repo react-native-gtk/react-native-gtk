@@ -73,11 +73,11 @@ export const ROUTER_SCENARIOS = [
     {app: 'adwaita'},
     {'': [], dark: {colorScheme: 'dark', steps: []}, search: [...click(500, 87), ...text('id')]},
   ),
-  // The apps the API reference shows on the navigators' pages, light and
-  // dark: a note opened in a stack, recipes in tabs, and albums beside a
+  // The apps the API reference shows on the navigators' pages, at scale 2,
+  // light and dark: a note opened in a stack, recipes in tabs, and albums beside a
   // sidebar.
   ...['ReferenceStack', 'ReferenceTabs', 'ReferenceSidebar'].flatMap(name =>
-    screen(name, {app: 'adwaita'}, {'': [], dark: {colorScheme: 'dark', steps: []}}),
+    screen(name, {app: 'adwaita', scale: 2}, {'': [], dark: {colorScheme: 'dark', steps: []}}),
   ),
   // That app launched with a URL of its scheme, which starts it at the page
   // the URL names: Starred.

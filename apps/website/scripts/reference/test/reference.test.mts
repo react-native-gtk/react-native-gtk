@@ -54,7 +54,9 @@ it('shows screenshots that exist, cropped within them', () => {
       for (const name of names) {
         const file = path.join(REFERENCES, `${name}.png`);
         assert.ok(fs.existsSync(file), `${page.export}'s screenshot ${name} doesn't exist`);
-        const [width, height] = pngSize(file);
+        // In the app's coordinates, as crops are: references are taken at
+        // scale 2.
+        const [width, height] = pngSize(file).map(pixels => pixels / 2);
         const [x, y, cropWidth, cropHeight] = screenshot.crop ?? [0, 0, width, height];
         assert.ok(
           x >= 0 && y >= 0 && x + cropWidth <= width && y + cropHeight <= height,

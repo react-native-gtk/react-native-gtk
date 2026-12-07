@@ -316,8 +316,8 @@ export const ADWAITA_SCENARIOS = [
       ],
     },
   ),
-  // The apps the API reference shows on the components' pages, light and
-  // dark: a profile, preferences, empty playlists, albums loading, a dialog
+  // The apps the API reference shows on the components' pages, at scale 2,
+  // light and dark: a profile, preferences, empty playlists, albums loading, a dialog
   // over notes, an album, and recipes with a view switcher bar, then, for
   // GTK's components, an album's buttons, a sign-in's entries, lists of
   // playlists and albums, and a forecast's SVGs, and for the Styling guide,
@@ -337,11 +337,11 @@ export const ADWAITA_SCENARIOS = [
     'ReferenceSvg',
     'ReferenceStyling',
   ].flatMap(name =>
-    screen(name, {app: 'adwaita'}, {'': [], dark: {colorScheme: 'dark', steps: []}}),
+    screen(name, {app: 'adwaita', scale: 2}, {'': [], dark: {colorScheme: 'dark', steps: []}}),
   ),
   ...screen(
     'ReferenceRename',
-    {app: 'adwaita'},
+    {app: 'adwaita', scale: 2},
     {
       '': ['screenshot', ...CLOSE_REFERENCE_DIALOG],
       dark: {colorScheme: 'dark', steps: ['screenshot', ...CLOSE_REFERENCE_DIALOG]},
@@ -350,7 +350,7 @@ export const ADWAITA_SCENARIOS = [
   // The main menu open, and a track's context menu.
   ...screen(
     'ReferenceMenu',
-    {app: 'adwaita', expectedErrors: POPUP_ERRORS},
+    {app: 'adwaita', scale: 2, expectedErrors: POPUP_ERRORS},
     {
       '': [...click(737, 23), FOCUS_MOVED],
       dark: {colorScheme: 'dark', steps: [...click(737, 23), FOCUS_MOVED]},
@@ -358,7 +358,7 @@ export const ADWAITA_SCENARIOS = [
   ),
   ...screen(
     'ReferenceContextMenu',
-    {app: 'adwaita', expectedErrors: POPUP_ERRORS},
+    {app: 'adwaita', scale: 2, expectedErrors: POPUP_ERRORS},
     {
       '': [...rightClick(300, 142), FOCUS_MOVED],
       dark: {colorScheme: 'dark', steps: [...rightClick(300, 142), FOCUS_MOVED]},
@@ -366,7 +366,7 @@ export const ADWAITA_SCENARIOS = [
   ),
   ...screen(
     'ReferenceLoading',
-    {app: 'adwaita', moving: [REFERENCE_SPINNER]},
+    {app: 'adwaita', scale: 2, moving: [REFERENCE_SPINNER]},
     {'': [], dark: {colorScheme: 'dark', steps: []}},
   ),
 ];

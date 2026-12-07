@@ -15,7 +15,8 @@ export type Screenshot = {
   alt: string;
   // Whether it has a `-dark` reference, which the dark theme shows.
   dark?: boolean;
-  // x, y, width and height, in the reference's pixels.
+  // x, y, width and height, in the app's coordinates: half the reference's
+  // pixels, as references are taken at scale 2.
   crop?: [number, number, number, number];
 };
 
