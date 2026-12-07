@@ -13,6 +13,12 @@ export interface NativeProps extends ViewProps {
   topBarStyle?: CodegenTypes.WithDefault<'flat' | 'raised' | 'raised-border', 'flat'>;
   /** How the bottom bars stand out from the content, as `topBarStyle`. */
   bottomBarStyle?: CodegenTypes.WithDefault<'flat' | 'raised' | 'raised-border', 'flat'>;
+  /**
+   * Whether the content goes on under the top bars, to the window's top
+   * edge, with the bars over it, as a design of the app's own fills the
+   * window. A flat header bar is clear there, so the content shows through.
+   */
+  extendContentToTopEdge?: CodegenTypes.WithDefault<boolean, false>;
 }
 
 // An AdwToolbarView: its children are its top bars, its content (the

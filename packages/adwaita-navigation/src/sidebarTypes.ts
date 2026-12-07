@@ -74,6 +74,12 @@ export type AdwaitaSidebarNavigationOptions = {
   /** What the screen's header bar shows at its end. */
   headerRight?: () => ReactNode;
   /**
+   * The bars below the screen, at the bottom of its toolbar view, such as a
+   * media player's controls. Given in the navigator's `screenOptions`, every
+   * screen shares them, and they stay as the user picks another screen.
+   */
+  bottomBar?: () => ReactNode;
+  /**
    * Whether the screen renders only once it's first focused.
    *
    * @default true

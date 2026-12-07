@@ -105,6 +105,8 @@ void ToolbarViewComponentView::updateProps(
       toolbarView_, toolbarStyle(newProps.topBarStyle));
   adw_toolbar_view_set_bottom_bar_style(
       toolbarView_, toolbarStyle(newProps.bottomBarStyle));
+  adw_toolbar_view_set_extend_content_to_top_edge(
+      toolbarView_, newProps.extendContentToTopEdge);
 }
 
 void ToolbarViewComponentView::placeChildren() {

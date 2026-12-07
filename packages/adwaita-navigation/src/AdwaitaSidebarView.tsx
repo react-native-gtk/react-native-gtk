@@ -96,7 +96,8 @@ export default function AdwaitaSidebarView({
                 end={options.headerRight?.()}
               />
             )
-          }>
+          }
+          bottomBar={options.bottomBar?.()}>
           <ViewStack
             nativeID={stack}
             visiblePage={focusedRoute.key}
