@@ -81,9 +81,9 @@ find it by its text, role, name and state, and a press does what a click does:
 | [`Avatar`](/api/adwaita/avatar/) | An `img`, named after who it shows: `Avatar of Ada Lovelace`. |
 | [`Spinner`](/api/adwaita/spinner/) | A busy `progressbar`. |
 | [`Text`](/api/adwaita/text/) | Text, in GNOME's default fonts. |
-| [Stacks](/guides/navigation/#stack): `NavigationView` | Only its top page shows. Its header bar shows the page's title, and a `Back` button, which pops it. |
-| [Tabs](/guides/navigation/#tabs): `ViewStack` and its switchers | Only its visible page shows, a `tabpanel` named by its title. A switcher is a `tablist`, whose `tab`s are each named by their page's title, with its badge, and `selected` while it shows. A press shows it. |
-| [Sidebars](/guides/navigation/#sidebar): `NavigationSplitView` and `ViewSwitcherSidebar` | The sidebar's rows are `listitem`s, `selected` while their page shows, which a press shows. Collapsed, it shows the sidebar or the content, whose `Back` button goes to the sidebar. |
+| [Stacks](/guides/routing/#layouts): `NavigationView` | Only its top page shows. Its header bar shows the page's title, and a `Back` button, which pops it. |
+| [Tabs](/guides/routing/#layouts): `ViewStack` and its switchers | Only its visible page shows, a `tabpanel` named by its title. A switcher is a `tablist`, whose `tab`s are each named by their page's title, with its badge, and `selected` while it shows. A press shows it. |
+| [Sidebars](/guides/routing/#layouts): `NavigationSplitView` and `ViewSwitcherSidebar` | The sidebar's rows are `listitem`s, `selected` while their page shows, which a press shows. Collapsed, it shows the sidebar or the content, whose `Back` button goes to the sidebar. |
 
 ```tsx
 await user.press(screen.getByRole('button', {name: 'Options'}));

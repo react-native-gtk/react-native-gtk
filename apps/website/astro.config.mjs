@@ -31,7 +31,6 @@ export default defineConfig({
           label: 'Build',
           items: [
             'guides/routing',
-            'guides/navigation',
             'guides/adwaita',
             'guides/styling',
             'guides/icons',

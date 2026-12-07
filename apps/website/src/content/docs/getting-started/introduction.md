@@ -11,7 +11,7 @@ GTK's own, and it follows the desktop's settings.
 
 A new app gets one setup, which most apps never need to replace: the
 [Adwaita package](/guides/adwaita/) for libadwaita's components, its
-[native navigation](/guides/navigation/), [file-based routing](/guides/routing/) with Expo Router's
+native navigation, [file-based routing](/guides/routing/) with Expo Router's
 conventions, and [Flatpak](/guides/flatpak/) to build and ship. The apps look like GNOME apps, and run
 on other Linux desktops too. To start one, see the [quick start](/getting-started/quick-start/).
 

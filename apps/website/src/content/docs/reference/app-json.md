@@ -52,7 +52,7 @@ Without it, the app has a single main window.
 
 `gtk.mimeTypes` and `gtk.schemes` are what the app opens, which its launcher declares, so the
 desktop offers it for those files and opens those links with it: `"mimeTypes": ["text/markdown"]`,
-`"schemes": ["myapp"]` for `myapp://` URLs. With the [router](/guides/routing/#urls), a URL of the
+`"schemes": ["myapp"]` for `myapp://` URLs. With the [router](/guides/routing/#errors-urls-hooks-and-windows), a URL of the
 app's scheme opens its page.
 
 The app gets them through [`Linking`](https://reactnative.dev/docs/linking): a file as its

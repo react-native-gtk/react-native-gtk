@@ -200,7 +200,7 @@ export const PACKAGES: PackageConfig[] = [
     package: '@react-native-gtk/adwaita-navigation',
     slug: 'navigation',
     title: 'Navigation',
-    guide: '/guides/navigation/',
+    guide: '/guides/routing/#without-the-router',
     imports: '{createAdwaitaStackNavigator}',
     pages: [
       ...(['Stack', 'Tab', 'Sidebar'] as const).map(kind => ({

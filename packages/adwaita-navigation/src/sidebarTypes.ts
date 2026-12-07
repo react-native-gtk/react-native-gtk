@@ -146,7 +146,9 @@ export type AdwaitaSidebarViewProps = {
   /**
    * What the sidebar shows below its header bar, in place of a row for each
    * screen, such as a list of chats, which navigates to the screens itself.
-   * On a narrow window, each navigation shows the screen.
+   * On a narrow window, each navigation shows the screen. While `collapsed`,
+   * keep a list's rows from being selected, as libadwaita's sidebars do, so
+   * that moving through them with the keys doesn't open them.
    */
   sidebarContent?: (props: AdwaitaSidebarContentProps) => ReactNode;
   /** The sidebar's least width beside the screen, as `NavigationSplitView`'s. */

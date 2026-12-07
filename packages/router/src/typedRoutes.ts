@@ -53,7 +53,7 @@ export type UntypedHref = string | {pathname: string; params?: HrefQuery};
  * of the params becomes its query. A URL of another app, such as `https://`
  * or `mailto:`, opens that app.
  *
- * With [typed routes](/guides/routing/#typed-routes), only the app's routes,
+ * With [typed routes](/guides/routing/#navigating), only the app's routes,
  * with the params they need, type-check.
  */
 export type Href = [keyof RouteTable] extends [never]

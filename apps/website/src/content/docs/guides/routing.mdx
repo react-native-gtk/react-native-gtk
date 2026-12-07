@@ -1,0 +1,175 @@
+---
+title: Routing
+description: Each file in app/ is a page, with Expo Router's conventions, on libadwaita's navigation.
+---
+
+import Window from '../../../components/api/Window.astro';
+
+`@react-native-gtk/router` makes each file in `app/` a page, with
+[Expo Router](https://docs.expo.dev/router/introduction/)'s conventions and API. Its layouts are
+libadwaita's navigation: stacks, tabs and sidebars. New apps use it, and it doesn't depend on Expo.
+
+```text
+app/
+  _layout.tsx         The root layout: a Stack
+  (tabs)/
+    _layout.tsx       Tabs, adding nothing to the path
+    index.tsx         /
+    settings.tsx      /settings
+  notes/
+    [id].tsx          /notes/1, with {id: '1'}
+  +not-found.tsx      What matches nothing
+```
+
+Each file exports its page's component as its default. An app with `src/app/` has its pages there
+instead.
+
+## Files
+
+| File | |
+| --- | --- |
+| `index` | The directory's own path |
+| `[id]` | One segment of the path, as a param |
+| `[...path]` | One or more segments, as an array |
+| `(group)` | A directory that adds nothing to the path, to give pages a layout |
+| `_layout` | The directory's layout: a navigator, whose screens are the files around it |
+| `+not-found` | What matches nothing below this directory. Without one, the router shows its own |
+| `page.gtk.tsx` | This platform's file, over `page.tsx`. Other platforms' files are left out |
+
+Static segments win over dynamic ones, and those over catch-alls. A directory with a layout but no
+index shows its first screen.
+
+## Layouts
+
+A `_layout` renders a `Stack`, `Tabs` or a `Sidebar`, or a `Slot`, which shows the page inside
+what the layout renders itself:
+
+```tsx
+import {Stack} from '@react-native-gtk/router';
+
+export default function RootLayout() {
+  return (
+    <Stack>
+      <Stack.Screen name="(tabs)" options={{headerShown: false}} />
+      <Stack.Screen name="notes/[id]" options={{title: 'Note'}} />
+    </Stack>
+  );
+}
+```
+
+<Window
+  name="reference-tabs"
+  dark
+  crop={[0, 0, 800, 500]}
+  width={560}
+  alt="A recipes app with Recipes, Shopping and Favorites tabs, showing four recipe cards"
+/>
+
+| Layout | Is | Its screens' options |
+| --- | --- | --- |
+| [`Stack`](/api/router/stack/) | Pages one over the other, with a back button | [Stack's](/api/navigation/stack/#adwaitastacknavigationoptions) |
+| [`Tabs`](/api/router/tabs/) | Pages a view switcher picks, in the header bar or below on narrow windows | [Tabs'](/api/navigation/tab/#adwaitatabnavigationoptions) |
+| [`Sidebar`](/api/router/sidebar/) | Pages a sidebar picks, one at a time on narrow windows | [Sidebar's](/api/navigation/sidebar/#adwaitasidebarnavigationoptions) |
+
+A page sets its own options, as what it shows decides, with a `Stack.Screen` without a `name`:
+
+```tsx
+export default function Note() {
+  const {id} = useLocalSearchParams<'/notes/[id]'>();
+  return (
+    <>
+      <Stack.Screen options={{title: `Note ${id}`}} />
+      <NoteContent id={id} />
+    </>
+  );
+}
+```
+
+A `Sidebar` can show a sidebar of your own, such as a list of chats, with `sidebarContent`. It
+navigates to the pages itself, with `router`.
+
+## Navigating
+
+```tsx
+import {Link, Redirect, router} from '@react-native-gtk/router';
+
+<Link href="/notes/1">Open</Link>
+<Link href={{pathname: '/notes/[id]', params: {id: 1}}} push>Open</Link>
+<Link href="/settings" asChild><Button title="Settings" /></Link>
+<Redirect href="/login" />
+
+router.push('/notes/1?tag=work');
+router.back();
+```
+
+An href is absolute, or relative to the page (`./other`). What isn't in the path becomes query
+params. An href to another app, such as `https://` or `mailto:`, opens it. [`router`'s
+page](/api/router/router/) has its methods.
+
+An href to no page is a type error. `npm run typecheck` and Metro generate the routes' types, in
+`.react-native-gtk/`, which isn't committed:
+
+```tsx
+router.push('/setting');                   // Error: no such route.
+router.push({pathname: '/notes/[id]'});    // Error: it needs its id.
+```
+
+## Errors, URLs, hooks and windows
+
+- **Errors.** What a page throws shows in its place, under its header: its
+  [`ErrorBoundary`](/api/router/#errorboundaryprops) export, its layout's, or the router's own.
+- **URLs.** A URL of the app's scheme, `myapp://notes/1`, opens its page
+  ([What it opens](/reference/app-json/#what-it-opens)).
+- **Hooks.** `useLocalSearchParams`, `usePathname`, `useSegments` and the [others](/api/router/#hooks)
+  are Expo Router's.
+- **Windows.** `router.openWindow('/notes/1')` opens a page in a window of its own, with a history
+  of its own. `router` acts on the active window, and `useRouter()` on the component's.
+
+## Coming from Expo Router
+
+The conventions and the API are Expo Router's, tested against its cases. What differs:
+
+- `navigate` goes back to a page the stack has. `tabBarHidden` or `sidebarHidden` hides a screen,
+  rather than `href: null`.
+- `./other` in an `index` file is the file beside it, so there's no `relativeToDirectory`.
+- A layout's anchor always applies, so there's no `withAnchor`.
+- Navigating before the first render waits for it, rather than throwing.
+- A layout's `ErrorBoundary` shows in the page that threw.
+- There are no server or web features. `Stack.Protected` isn't there yet: use `Redirect` for a
+  login.
+
+## Adding it to an app
+
+Add `@react-native-gtk/router`, `@react-native-gtk/adwaita-navigation` and
+`@react-navigation/native` to the app's dependencies, and name the router's entry as its `main`:
+
+```json
+{"main": "@react-native-gtk/router/entry"}
+```
+
+Add `.react-native-gtk/` to `.gitignore`, and `.react-native-gtk/*.d.ts` to `tsconfig.json`'s
+`include`. An app with its own `metro.config.js` wraps it in `withRouter`, from
+`@react-native-gtk/router/metro`. An app that runs code before its pages renders
+[`RouterRoot`](/api/router/router-root/) in an entry of its own.
+
+## Without the router
+
+The layouts are React Navigation's navigators, from `@react-native-gtk/adwaita-navigation`, which
+an app can use with React Navigation's own API:
+
+```tsx
+import {createAdwaitaStackNavigator} from '@react-native-gtk/adwaita-navigation';
+import {NavigationContainer} from '@react-navigation/native';
+
+const Stack = createAdwaitaStackNavigator();
+
+<NavigationContainer>
+  <Stack.Navigator>
+    <Stack.Screen name="Notes" component={NotesScreen} />
+    <Stack.Screen name="Note" component={NoteScreen} />
+  </Stack.Navigator>
+</NavigationContainer>
+```
+
+`createAdwaitaTabNavigator` and `createAdwaitaSidebarNavigator` are the others. [Their API
+reference](/api/navigation/) has their props, options and events.

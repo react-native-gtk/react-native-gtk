@@ -9,7 +9,7 @@ import {withLayoutContext} from './layout';
 /**
  * A stack of pages, for a `_layout` file: libadwaita's navigation view, with a
  * header bar on each page and a back button, whose screens are the files
- * around it. It takes the [stack navigator's](/guides/navigation/) props, and
+ * around it. It takes the [stack navigator's](/api/navigation/stack/) props, and
  * its screens its options.
  *
  * @example
@@ -30,7 +30,7 @@ export const Stack = withLayoutContext(createAdwaitaStackNavigator());
 /**
  * Tabs, for a `_layout` file: libadwaita's view switcher, in the header bar,
  * or at the bottom of a narrow window, whose screens are the files around it.
- * It takes the [tab navigator's](/guides/navigation/) props, and its screens
+ * It takes the [tab navigator's](/api/navigation/tab/) props, and its screens
  * its options. It lists every screen but `+not-found`, and one with
  * `tabBarHidden` only while it's in focus.
  *
@@ -52,7 +52,7 @@ export const Tabs = withLayoutContext(createAdwaitaTabNavigator(), {tabBarHidden
 /**
  * A sidebar beside the screen in focus, for a `_layout` file: libadwaita's
  * split view, which collapses to a stack on a narrow window, whose screens
- * are the files around it. It takes the [sidebar navigator's](/guides/navigation/)
+ * are the files around it. It takes the [sidebar navigator's](/api/navigation/sidebar/)
  * props, and its screens its options. It lists every screen but
  * `+not-found`, and one with `sidebarHidden` only while it's in focus, unless
  * `sidebarContent` gives a sidebar of the app's own.

@@ -100,7 +100,7 @@ export type AdwaitaSidebarTypeBag<
  * sidebar. A pick the user makes is a `sidebarItemPress`, which the screen's
  * listeners can prevent, as with `drawer`'s `drawerItemPress`. With
  * `sidebarContent`, the sidebar shows what the app renders instead, such as
- * [a list of chats](/guides/navigation/#a-sidebar-of-the-apps-own).
+ * a list of chats.
  *
  * @param config A static configuration of its screens, as React Navigation's
  * `createStaticNavigation` takes, rather than its `Navigator` and `Screen`

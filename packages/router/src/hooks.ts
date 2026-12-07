@@ -35,7 +35,7 @@ export function useRouter(): Router {
  * another page is in focus, so a page in a stack keeps its own.
  *
  * @param T The route, such as `'/notes/[id]'`, which types its params with
- * [typed routes](/guides/routing/#typed-routes), or the params' own type.
+ * [typed routes](/guides/routing/#navigating), or the params' own type.
  * @example
  * ```tsx
  * // app/notes/[id].tsx
