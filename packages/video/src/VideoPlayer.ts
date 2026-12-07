@@ -2,72 +2,140 @@ import {Image, type EventSubscription} from 'react-native';
 
 import NativeVideoPlayer, {type PlayerStateEvent} from './NativeVideoPlayer';
 
-// What a player plays: a URL or a file's path or URI, `{uri}` with one, such
-// as a File, a `require`d asset, or null for nothing.
+/**
+ * What a player plays: a URL, a file's path or `file` URI, `{uri}` with one,
+ * such as a `File` of `@react-native-gtk/file-system`, a `require`d asset, or
+ * `null` for nothing.
+ */
 export type VideoSource = string | number | {uri: string} | null;
 
-export type VideoPlayerStatus =
-  // Nothing to play.
-  | 'idle'
-  // Loading, or buffering what it needs to play on.
-  | 'loading'
-  // It shows its frame, and plays if it's playing.
-  | 'ready'
-  // It failed, as `error` says.
-  | 'error';
+/**
+ * What a player is doing: nothing to play (`'idle'`), loading, or buffering
+ * what it needs to play on (`'loading'`), showing its frame, and playing if
+ * it's playing (`'ready'`), or failed, as its `error` says (`'error'`).
+ */
+export type VideoPlayerStatus = 'idle' | 'loading' | 'ready' | 'error';
 
+/**
+ * What a player says of itself, which {@link useVideoPlayerState} reads: a
+ * new object each time it changes.
+ */
 export type VideoPlayerState = Readonly<{
+  /** What it's doing. */
   status: VideoPlayerStatus;
-  // GStreamer's message, while the status is 'error'.
+  /**
+   * GStreamer's message while the status is `'error'`, such as for a file
+   * that doesn't exist, or a format it has no decoder for.
+   */
   error: string | null;
-  // Whether it plays, or will once it has loaded or buffered: from play()
-  // until pause(), its end or an error.
+  /**
+   * Whether it plays, or will once it has loaded or buffered: from `play()`
+   * until `pause()`, its end or an error.
+   */
   playing: boolean;
-  // Whether it has played to its end, and doesn't loop: until it plays or
-  // seeks again.
+  /**
+   * Whether it has played to its end, and doesn't loop, until it plays or
+   * seeks again.
+   */
   ended: boolean;
-  // In seconds, as of the last time update.
+  /** Where it is, in seconds, as of the last time update. */
   currentTime: number;
-  // Its length in seconds, or 0 until the stream says.
+  /** Its length in seconds, as soon as the stream says, or 0. */
   duration: number;
-  // In pixels, as it shows, or 0 by 0 until it shows a frame, or for sound
-  // alone.
+  /**
+   * Its size in pixels, as it shows, or 0 by 0 until it shows a frame, and
+   * for a sound alone.
+   */
   naturalSize: Readonly<{width: number; height: number}>;
 }>;
 
-// Called as the state changes: its time each time update, and `ended` as it
-// plays to its end.
+/**
+ * Called as a player's state changes: its time at each time update, and
+ * `ended` as it plays to its end, `state.ended && !previous.ended`.
+ */
 export type VideoPlayerListener = (state: VideoPlayerState, previous: VideoPlayerState) => void;
 
-// Plays a video, which VideoViews show: none, one, or several at once, and
-// another as it moves, without loading it again. It lives until release(),
-// which useVideoPlayer calls as its component unmounts.
+/**
+ * Plays a video, or a sound alone, with GStreamer, on a thread of its own.
+ * {@link VideoView}s show it: none, one, or several at once, and another as
+ * it moves, as a video in a chat opens in a media viewer, without loading it
+ * again or losing its place. It plays whether a view shows it or not, until
+ * it pauses, so pause what the app doesn't show. While it plays with its
+ * sound, the screen stays on. The subtitles a video holds show over it.
+ *
+ * @example
+ * ```tsx
+ * const player = useVideoPlayer(uri, player => {
+ *   player.muted = true;
+ *   player.loop = true;
+ *   player.play();
+ * });
+ * ```
+ */
 export interface VideoPlayer {
-  // What it says of itself, a new object each time it changes.
+  /** What it says of itself, a new object each time it changes. */
   readonly state: VideoPlayerState;
-  // Whether it starts again at its end, without a gap, rather than ending.
+  /**
+   * Whether it starts again at its end, without a gap, rather than ending,
+   * as an animation a chat sends does.
+   *
+   * @default false
+   */
   loop: boolean;
+  /**
+   * Whether it plays without sound, which lets the screen turn off while it
+   * plays.
+   *
+   * @default false
+   */
   muted: boolean;
-  // From 0 to 1, linear: 1 at first.
+  /**
+   * Its volume, from 0 to 1, linear.
+   *
+   * @default 1
+   */
   volume: number;
-  // How fast it plays, above 0, at the same pitch: 1 at first.
+  /**
+   * How fast it plays, above 0, at the same pitch.
+   *
+   * @default 1
+   */
   playbackRate: number;
-  // How often `currentTime` updates while it plays, in milliseconds: 250 at
-  // first, or 0 for only as it loads, seeks, pauses and ends.
+  /**
+   * How often `currentTime` updates while it plays, in milliseconds, or 0
+   * for only as it loads, seeks, pauses and ends.
+   *
+   * @default 250
+   */
   timeUpdateInterval: number;
-  // Plays: from its start if it has ended, and loading it again if it has
-  // failed.
+  /**
+   * Plays, once it has loaded or buffered enough: from its start if it has
+   * ended, and loading it again if it has failed.
+   */
   play(): void;
+  /** Stays where it is. */
   pause(): void;
-  // Moves to the frame at `seconds`, within its duration, once it has
-  // loaded.
+  /**
+   * Moves to the frame at `seconds`, within its duration, once it has
+   * loaded. Seeks asked while one runs, as a slider asks, make one, to the
+   * last. A stream that doesn't say its length seeks only to its start.
+   */
   seek(seconds: number): void;
-  // Plays `source` instead, from its start, if it's another one. It stays
-  // playing or paused.
+  /**
+   * Plays `source` instead, from its start, if it's another one. It stays
+   * playing or paused.
+   */
   replace(source: VideoSource): void;
-  // Stops it and frees what it holds. Views that show it show nothing, its
-  // state is idle, and it does nothing more.
+  /**
+   * Stops it and frees what it holds. Views that show it show nothing, its
+   * state is idle, and it does nothing more.
+   */
   release(): void;
+  /**
+   * Calls `listener` as its state changes.
+   *
+   * @returns A subscription, to `remove()`.
+   */
   addListener(event: 'change', listener: VideoPlayerListener): EventSubscription;
 }
 
@@ -304,7 +372,13 @@ export class Player implements VideoPlayer {
   }
 }
 
-// A player for `source`, which lives until release().
+/**
+ * A player for `source`, which lives until its `release()`, which the app
+ * calls once it's done with it: for a player that outlives the component that
+ * creates it, as a video that opens in a media viewer from a message in a
+ * list that can unmount the message as it scrolls. A component's own player
+ * comes from {@link useVideoPlayer}.
+ */
 export function createVideoPlayer(source: VideoSource): VideoPlayer {
   const player = new Player(source);
   player.attach();

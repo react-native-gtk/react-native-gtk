@@ -393,6 +393,14 @@ export const PACKAGES: PackageConfig[] = [
     ],
   },
   {
+    package: '@react-native-gtk/video',
+    slug: 'video',
+    title: 'Video',
+    guide: '/guides/video/',
+    imports: '{useVideoPlayer, VideoView}',
+    pages: [{export: 'VideoView'}],
+  },
+  {
     package: '@react-native-gtk/icons',
     slug: 'icons',
     title: 'Icons',
@@ -413,6 +421,7 @@ export const DOCUMENTED: string[] = [
   '@react-native-gtk/adwaita',
   '@react-native-gtk/file-system',
   '@react-native-gtk/portals',
+  '@react-native-gtk/video',
   '@react-native-gtk/icons',
 ];
 
