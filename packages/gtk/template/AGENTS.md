@@ -8,9 +8,9 @@ know of React Native holds, but GTK differs in places: read the docs before you 
 ## Docs
 
 The docs of the version installed are in `node_modules/@react-native-gtk/gtk/docs/`: start at
-`index.md`, and read the guide for what you are about to do. `reference/components.md` says which
-of React Native's components and APIs work, and what differs. React Native's own API is documented
-at https://reactnative.dev.
+`index.md`, and read the guide for what you are about to do. `getting-started/status.md` says what
+doesn't work yet, and `guides/styling.md` how to style views in the theme's colors. React Native's
+own API is documented at https://reactnative.dev.
 
 ## How apps are written
 

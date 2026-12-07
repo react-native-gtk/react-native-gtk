@@ -72,7 +72,7 @@ export default function App() {
 }
 ```
 
-The main menu at the end is a [`MenuButton`](/reference/components/#menubutton) with
+The main menu at the end is a [`MenuButton`](/api/gtk/menu-button/) with
 `primary`.
 
 <Screenshot name="toolbar" alt="A toolbar view with a header bar, its content and a bottom bar" />
@@ -223,7 +223,7 @@ a rounded frame, are how its apps lay out forms and lists of choices.
 
 - **`BoxedList`**: a boxed list as
   [libadwaita makes one](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/boxed-lists.html),
-  a [`ListBox`](/reference/components/#list-box) in the `boxed-list` style, which selects
+  a [`ListBox`](/api/gtk/list-box/) in the `boxed-list` style, which selects
   nothing unless its `selectionMode` says so. GTK lays out the rows it holds, and it is as tall
   as they are, as wide as its style or its parent makes it. Its children must be rows: the
   ones below, or `ListBoxRow`s, with what you lay out yourself. A heading above it is a `Text`
@@ -504,5 +504,4 @@ them. The fonts are the ones the desktop had when the app started.
 A new app has it. Add it to another app's dependencies, and the app's
 [build](/guides/native-packages/#the-apps-build) links it when it is next configured.
 
-More of Adwaita's components come next, a few at a time: see the
-[roadmap](/getting-started/roadmap/#apps-that-feel-at-home).
+What isn't there yet is on the [Status](/getting-started/status/#adwaita) page.

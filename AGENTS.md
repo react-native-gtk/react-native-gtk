@@ -1,9 +1,9 @@
 # React Native GTK
 
 Build native Linux apps with React Native, rendered with GTK 4. `DIRECTION.md` says who it's for
-and how to decide: read it before choosing what to build or how far to take it. What comes next is
-in `getting-started/roadmap.md`, in the docs. New apps default to libadwaita, its navigation and
-file-based routing.
+and how to decide: read it before choosing what to build or how far to take it. What doesn't work
+yet is in `getting-started/status.md`, in the docs. New apps default to libadwaita, its navigation
+and file-based routing.
 
 Its packages, under the `@react-native-gtk` scope: `@react-native-gtk/gtk`, the out-of-tree
 platform (`Platform.OS === 'gtk'`), which every app uses, `@react-native-gtk/adwaita`, libadwaita's
@@ -138,8 +138,9 @@ use.
    (`--update`, which writes those that are new or differ) only for intended changes.
 4. Format the code: `pnpm format`, oxfmt for the JavaScript and TypeScript, clang-format for the C++,
    rustfmt for the Rust.
-5. Update the docs and `apps/website/src/data/support.json` in the same change. The docs'
-   screenshots are the tests' references. The pages for apps also ship, as Markdown, in
+5. Update the docs in the same change, and the Status page (`getting-started/status.md`) when a
+   gap closes or opens. The docs' screenshots are the tests' references, from screens of their
+   own (`Reference*`). The pages for apps also ship, as Markdown, in
    `@react-native-gtk/gtk` (`scripts/docs.mts` lists them), where apps' agents read them: write
    them for an app, not this repository. `pnpm test:cli` checks their links.
 

@@ -6,7 +6,7 @@
  *
  * The pages are the website's own, apps/website/src/content/docs, made plain
  * Markdown: a title and description from their front matter, without MDX's
- * imports and screenshots, with the support table written out, and with links
+ * imports and pictures, and with links
  * between them made relative files. Links to pages that do not ship, the
  * repository's own, become their text. The API reference's pages, which the
  * website generates from the packages' doc comments, ship beside them, as the
@@ -29,7 +29,7 @@ const DOCS_DIR = path.join(WEBSITE_DIR, 'src/content/docs');
 export const PAGES: [string, string[]][] = [
   [
     'Start',
-    ['getting-started/introduction', 'getting-started/quick-start', 'getting-started/roadmap'],
+    ['getting-started/introduction', 'getting-started/quick-start', 'getting-started/status'],
   ],
   [
     'Build',
@@ -37,6 +37,7 @@ export const PAGES: [string, string[]][] = [
       'guides/routing',
       'guides/navigation',
       'guides/adwaita',
+      'guides/styling',
       'guides/icons',
       'guides/file-system',
       'guides/portals',
@@ -47,11 +48,7 @@ export const PAGES: [string, string[]][] = [
   ['Ship', ['guides/flatpak', 'reference/app-json']],
   [
     'Reference',
-    [
-      'reference/components',
-      'contributing/architecture/accessibility',
-      'contributing/architecture/native-extensions',
-    ],
+    ['contributing/architecture/accessibility', 'contributing/architecture/native-extensions'],
   ],
 ];
 
@@ -66,22 +63,6 @@ function sourceOf(page: string): string {
     }
   }
   throw new Error(`The website has no page ${page}`);
-}
-
-// The support table, as the website's SupportTable component shows it.
-function supportTable(): string {
-  const support: {name: string; status: string; notes: string}[] = JSON.parse(
-    fs.readFileSync(path.join(WEBSITE_DIR, 'src/data/support.json'), 'utf8'),
-  );
-  const labels: Record<string, string> = {supported: 'Supported', planned: 'Planned'};
-  const cell = (text: string) => text.replaceAll('|', '\\|');
-  return [
-    '| Feature | Status | Notes |',
-    '| --- | --- | --- |',
-    ...support.map(
-      feature => `| ${cell(feature.name)} | ${labels[feature.status]} | ${cell(feature.notes)} |`,
-    ),
-  ].join('\n');
 }
 
 // `href`, a link of the website's in `page`, as a relative file, or null for
@@ -135,8 +116,13 @@ export function convertPage(page: string, source: string, shipped: Set<string>):
     prose = [];
   };
   let inCode = false;
+  // Whether the line is in a picture, a `<Screenshot>` or a `<Window>`,
+  // which may take several lines.
+  let inPicture = false;
   for (const line of lines) {
-    if (/^\s*```/.test(line)) {
+    if (inPicture || (!inCode && /^<(Screenshot|Window)\b/.test(line.trim()))) {
+      inPicture = !line.trim().endsWith('/>');
+    } else if (/^\s*```/.test(line)) {
       if (!inCode) {
         endProse();
       }
@@ -144,9 +130,7 @@ export function convertPage(page: string, source: string, shipped: Set<string>):
       body.push(line);
     } else if (inCode) {
       body.push(line);
-    } else if (line.trim() === '<SupportTable />') {
-      prose.push(supportTable());
-    } else if (!/^import .* from '.*';$/.test(line) && !/^<Screenshot .*\/>$/.test(line.trim())) {
+    } else if (!/^import .* from '.*';$/.test(line)) {
       prose.push(line);
     }
   }

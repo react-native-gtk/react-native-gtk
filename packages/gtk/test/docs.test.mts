@@ -62,7 +62,7 @@ it('is plain Markdown', () => {
   for (const page of shippedPages()) {
     const text = prose(path.join(output, `${page}.md`));
     assert.doesNotMatch(text, /^import /m, `${page} keeps an import`);
-    assert.doesNotMatch(text, /<(Screenshot|SupportTable)\b/, `${page} keeps a component`);
+    assert.doesNotMatch(text, /<(Screenshot|Window)\b/, `${page} keeps a component`);
     assert.doesNotMatch(text, /\]\(\//, `${page} keeps a website link`);
   }
 });
@@ -92,11 +92,4 @@ it('links to pages and headings that are there', () => {
       }
     }
   }
-});
-
-it('has the support table', () => {
-  assert.match(
-    fs.readFileSync(path.join(output, 'reference/components.md'), 'utf8'),
-    /^\| View \| Supported \|/m,
-  );
 });

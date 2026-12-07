@@ -33,6 +33,7 @@ export default defineConfig({
             'guides/routing',
             'guides/navigation',
             'guides/adwaita',
+            'guides/styling',
             'guides/icons',
             'guides/file-system',
             'guides/portals',
@@ -50,7 +51,6 @@ export default defineConfig({
             items: [{autogenerate: {directory: `api/${config.slug}`}}],
           })),
         },
-        {label: 'Reference', items: ['reference/components']},
         {
           label: 'Contributing',
           collapsed: true,

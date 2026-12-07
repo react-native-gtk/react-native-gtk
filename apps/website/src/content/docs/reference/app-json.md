@@ -45,15 +45,27 @@ minimum size, so give the least size the app's screens fit in: GNOME's apps fit 
 an Adwaita app's window is at least 360 by 200 without one.
 
 `gtk.newWindow` is the component GNOME Shell's "New Window" opens a window of: one the app
-registers, or `true` for its main component ([`AppWindow`](/reference/components/#appwindow)).
+registers, or `true` for its main component ([`AppWindow`](/api/gtk/app-window/)).
 Without it, the app has a single main window.
 
 ## What it opens
 
 `gtk.mimeTypes` and `gtk.schemes` are what the app opens, which its launcher declares, so the
 desktop offers it for those files and opens those links with it: `"mimeTypes": ["text/markdown"]`,
-`"schemes": ["myapp"]` for `myapp://` URLs. The app gets them through
-[`Linking`](/reference/components/#linking).
+`"schemes": ["myapp"]` for `myapp://` URLs. With the [router](/guides/routing/#urls), a URL of the
+app's scheme opens its page.
+
+The app gets them through [`Linking`](https://reactnative.dev/docs/linking): a file as its
+`file://` URI, and a URL as it is. `getInitialURL` gives the first the app launched with, and the
+others come as `url` events, none lost while the app starts:
+
+```tsx
+useEffect(() => {
+  Linking.getInitialURL().then(url => url != null && open(url));
+  const subscription = Linking.addEventListener('url', ({url}) => open(url));
+  return () => subscription.remove();
+}, []);
+```
 
 ## What the desktop shows
 

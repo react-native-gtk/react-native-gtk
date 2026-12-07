@@ -173,7 +173,7 @@ The app's launcher declares the scheme, so the desktop opens its links with the 
 with one, the app's first window starts at its page, and as it runs, the active window goes to the
 page of each it's opened with, as `navigate` does. In the app, such a URL is an href to its page:
 `router.push('myapp://notes/1')` pushes `/notes/1` in its own window. Other URLs, such as the files it's opened with, are the app's to
-handle, through [`Linking`](/reference/components/#linking).
+handle, through [`Linking`](/reference/app-json/#what-it-opens).
 
 ## Hooks
 
@@ -195,7 +195,7 @@ the page it's opened from:
 
 The hooks and `useRouter()` belong to the window they're rendered in, and `Link` navigates in its
 own. `router`, which has no window, acts on the active one: the window with the focus, or the one
-that last had it. A [new window](/reference/components/#appwindow) GNOME Shell opens, with
+that last had it. A [new window](/api/gtk/app-window/) GNOME Shell opens, with
 `gtk.newWindow`, starts at the first page, `/`, rather than at the URL the app launched with.
 
 ## Typed routes

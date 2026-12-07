@@ -1,8 +1,7 @@
 # Direction
 
-What React Native GTK is for, and how we decide. It changes rarely. What comes next is in the
-[roadmap](apps/website/src/content/docs/getting-started/roadmap.md), and what works today is in
-the [components reference](apps/website/src/content/docs/reference/components.mdx).
+What React Native GTK is for, and how we decide. It changes rarely. What doesn't work yet is on
+the [Status](apps/website/src/content/docs/getting-started/status.md) page.
 
 ## Why it exists
 

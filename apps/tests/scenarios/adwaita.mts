@@ -320,7 +320,8 @@ export const ADWAITA_SCENARIOS = [
   // dark: a profile, preferences, empty playlists, albums loading, a dialog
   // over notes, an album, and recipes with a view switcher bar, then, for
   // GTK's components, an album's buttons, a sign-in's entries, lists of
-  // playlists and albums, and a forecast's SVGs. The dialog
+  // playlists and albums, and a forecast's SVGs, and for the Styling guide,
+  // an activity in the theme's colors. The dialog
   // closes with Escape, once a click on its title gives it the keyboard, as
   // the window would first ask it to. The spinner
   // turns, so what is inside it is left out.
@@ -334,6 +335,7 @@ export const ADWAITA_SCENARIOS = [
     'ReferenceEntries',
     'ReferenceLists',
     'ReferenceSvg',
+    'ReferenceStyling',
   ].flatMap(name =>
     screen(name, {app: 'adwaita'}, {'': [], dark: {colorScheme: 'dark', steps: []}}),
   ),

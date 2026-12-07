@@ -448,6 +448,3 @@ playground links the Adwaita package, the tests app the tests' package, the test
 the Adwaita package, and the benchmarks' apps the benchmarks' package, the native code of an
 app's own. A package finds the system libraries it uses in its own `gtk/CMakeLists.txt`,
 with `pkg_check_modules`, as the host finds GTK.
-
-The [roadmap](/getting-started/roadmap/) describes what comes next for packages: more
-application hooks.

@@ -347,6 +347,15 @@ at. At `query-end`, the app goes to the `background` with its windows still show
 holds logout off, as GTK has apps do, until it has done the same. If the session goes on, the
 app comes back.
 
+### A resize during a commit
+
+If the window's size changes while React commits, the root view can take the new size while the
+views in it keep the previous one, until a later commit lays them out again. It takes a large
+update and a resize at the same moment, as when many views render again during a drag, and the
+window's first size is not affected. React Native tries a commit again when another one, here the
+new size, lands during it. The children it tries again with were already laid out at the old size
+by the failed attempt, and are no longer dirty, so layout skips them.
+
 ## Native modules
 
 The host's modules are in its core package, `CorePackage.cpp`, by name, as iOS lists its core

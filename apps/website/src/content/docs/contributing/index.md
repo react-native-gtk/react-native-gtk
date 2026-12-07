@@ -31,8 +31,9 @@ A change is complete with:
 - **A test.** Each feature has a screen in `apps/tests/screens`, or extends one, and scenarios
   for its input in `apps/tests/scenarios`. Look at every new or changed reference before committing it.
 - **Its documentation.** Document what is specific to GTK, and link to reactnative.dev for
-  React Native's shared API. `apps/website/src/data/support.json` lists what works. What a
-  package exports has doc comments, which [the API reference](#the-api-reference) is made from.
+  React Native's shared API, and keep the [Status](/getting-started/status/) page's gaps current.
+  What a package exports has doc comments, which [the API reference](#the-api-reference) is made
+  from.
 - **Checks.** The tests pass, `pnpm typecheck` passes, and the code is formatted.
 
 ## The API reference

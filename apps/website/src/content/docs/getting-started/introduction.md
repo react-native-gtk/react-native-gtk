@@ -24,7 +24,6 @@ that already runs on Android and iOS can [add Linux](/guides/native-packages/) t
 
 These docs cover what is specific to GTK. For React Native itself, its components and APIs,
 see [reactnative.dev](https://reactnative.dev/docs/getting-started); the
-[components and APIs](/reference/components/) reference lists what works on GTK so far, and
-the [roadmap](/getting-started/roadmap/) what comes next.
+[Status](/getting-started/status/) page lists what doesn't work on GTK yet.
 
 The project is in early development, targeting React Native 0.88.

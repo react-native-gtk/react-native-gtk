@@ -97,7 +97,6 @@ export const PACKAGES: PackageConfig[] = [
     title: 'GTK components',
     summary:
       "GTK's own components, which React Native has no counterpart for, and the app's windows, for any React Native GTK app",
-    guide: '/reference/components/',
     imports: '{AppWindow, Button, MenuButton}',
     pages: [
       {

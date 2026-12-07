@@ -18,7 +18,7 @@ App, and its application ID, then creates an app with libadwaita and its navigat
 Flatpak's GNOME SDK, whatever your distribution ships. The first run downloads the SDK, once, and
 then compiles only your app's own code and its native packages, such as the Adwaita package's few
 files, as the host is prebuilt. Its root layout, `app/_layout.tsx`, binds GNOME's standard
-shortcuts, Ctrl+Q to quit and Ctrl+W to close the window ([`AppWindow`](/reference/components/#appwindow)),
+shortcuts, Ctrl+Q to quit and Ctrl+W to close the window ([`AppWindow`](/api/gtk/app-window/)),
 for you to keep or change.
 
 While it runs, the terminal shows how bundling goes and what the app logs, and takes these keys:

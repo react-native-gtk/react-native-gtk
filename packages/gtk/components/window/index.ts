@@ -85,6 +85,12 @@ function handleOf(rootTag: number): AppWindowHandle {
  * GNOME Shell offers New Window in an app's menu when its `app.json` names
  * the component it opens, as [`gtk.newWindow`](/reference/app-json/#its-window).
  *
+ * `useWindowDimensions` gives the size and scale of the window a component
+ * shows in. `Dimensions` and `PixelRatio`, which have no window, report the
+ * active one: the window with the keyboard focus, or the one that last had
+ * it. `AppState` is `active` while one of the app's windows has the focus,
+ * `inactive` while one shows without it, and `background` once none shows.
+ *
  * @example
  * ```tsx
  * AppRegistry.registerComponent('Conversation', () => Conversation);

@@ -23,7 +23,7 @@ GTK's section of its `AGENTS.md`, for AI agents ([Quick start](/getting-started/
 ### TypeScript
 
 The gtk package has its own types for `react-native`: React Native's, with what gtk adds, such as
-`gtk` among [`Platform`](/reference/components/#platform)'s platforms. As Metro bundles the
+`gtk` among [`Platform`](/guides/styling/#per-platform)'s platforms. As Metro bundles the
 package for `react-native` on gtk, TypeScript takes its types for `react-native` with
 `@react-native-gtk/gtk/typescript-config`, which an app's `tsconfig.json` extends after React
 Native's own config, as a new app's does:
@@ -131,6 +131,14 @@ module.exports = {
 
 The tests' package, in `apps/tests/test-package`, is a small example: a module and a
 component, with specs in TypeScript, implemented in C++.
+
+Any GTK library makes a package this way:
+
+| Library | Components | Modules |
+| --- | --- | --- |
+| GStreamer, as [`@react-native-gtk/video`](/guides/video/) does | `VideoView`: a `GtkPicture` showing a player's paintable | Players, apart from their views, with their state |
+| GtkSourceView | A code editor: a `GtkSourceView` in a `GtkScrolledWindow`, whose text changes are events, as `TextInput`'s | Its languages and themes |
+| Widget libraries, such as WebKitGTK, VTE and libshumate | Their widgets, as components without children | Their libraries, as [Flatpak modules](#libraries-the-runtime-lacks) where the runtime lacks them |
 
 ### Libraries the runtime lacks
 

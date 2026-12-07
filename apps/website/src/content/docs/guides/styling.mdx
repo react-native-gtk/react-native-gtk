@@ -1,0 +1,92 @@
+---
+title: Styling
+description: Style your views with StyleSheet, in the theme's colors, so they follow dark mode and the accent color.
+---
+
+import Window from '../../../components/api/Window.astro';
+
+`StyleSheet` styles your views, as on every platform. GTK's own components, such as `Button`,
+`Entry`, `Switch` and the [Adwaita components](/guides/adwaita/), look as the theme has them. Their
+`style` only lays them out. For a design of your own, build it from `View`, `Text` and `Pressable`,
+in the theme's colors.
+
+<Window
+  name="reference-styling"
+  dark
+  width={560}
+  alt="An activity app built from views: today's distance on the accent color, three cards of figures, and the week's distances as bars"
+/>
+
+## Theme colors
+
+[`PlatformColor`](https://reactnative.dev/docs/platformcolor) gives a color from the theme, anywhere a
+color goes:
+
+```tsx
+import {PlatformColor, StyleSheet} from 'react-native';
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: PlatformColor('card-bg-color'),
+    borderColor: PlatformColor('card-shade-color'),
+  },
+  badge: {backgroundColor: PlatformColor('accent-bg-color')},
+  brand: {color: PlatformColor('my-app-color', {fallback: '#e01b24'})},
+});
+```
+
+The names are [libadwaita's color variables](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/css-variables.html).
+With several names, it takes the first the theme has, then the `fallback`. An app without the
+Adwaita package has fewer: `window-bg-color`, `window-fg-color`, `view-bg-color`, `view-fg-color`,
+`accent-bg-color`, `accent-fg-color`, `accent-color`, `success-color`, `warning-color` and
+`error-color`.
+
+## Dark mode and the accent color
+
+Theme colors follow the desktop's color scheme, high contrast and accent color as they change,
+without rendering again. Never hardcode a color the theme has.
+
+`useColorScheme()` gives the color scheme, and `Appearance.setColorScheme()` sets the app's, which
+GTK's widgets follow too.
+
+## Text
+
+Text without a `color` is in the theme's, so it follows dark mode, and in the desktop's interface
+font. In an Adwaita app, the Adwaita package's [`Text`](/api/adwaita/text/) adds libadwaita's
+typography:
+
+```tsx
+import {Text} from '@react-native-gtk/adwaita';
+
+<Text variant="title-1" numeric>5.2 km</Text>
+<Text variant="caption" dimmed>Pace</Text>
+```
+
+## Focus and tooltips
+
+Tab moves the keyboard focus through `focusable` views and `Pressable`s, as through GTK's widgets.
+Views draw no focus ring, as on Android and iOS: style a focused view from `onFocus` and `onBlur`.
+
+Every view takes a `tooltip`, which GTK shows when the pointer rests on it. It also names a view
+nothing else names, such as a button with an icon alone:
+
+```tsx
+<Button icon={HeartIcon} tooltip="Add to Favorites" onPress={favorite} />
+```
+
+## Per platform
+
+`Platform.OS` is `'gtk'`, and `Platform.select` takes a `gtk` key:
+
+```tsx
+const padding = Platform.select({gtk: 12, default: 16});
+```
+
+`Platform.Version` is the GTK version, such as `'4.24.1'`. `Platform.constants` adds:
+
+| Constant | What it is |
+| --- | --- |
+| `systemName` | The system's name, such as `'Fedora Linux'`, in a Flatpak too |
+| `osVersion` | The system's version, such as `'45'`, or `null` on a rolling release |
+| `desktop` | The desktop, such as `'GNOME'`, or `null` |
+| `isFlatpak` | Whether the app runs in a Flatpak |

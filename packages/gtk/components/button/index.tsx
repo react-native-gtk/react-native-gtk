@@ -28,6 +28,8 @@ export type ButtonProps = Omit<ViewProps, 'children'> & {
   /**
    * What it fills the button with, over its appearance. In an Adwaita app,
    * it's libadwaita's suggested button in that color, with its feedback.
+   * GTK's own theme has no feedback for it, so there it stays the same in
+   * every state.
    */
   color?: ColorValue;
   /** Whether a person can't press it, which dims it. */
