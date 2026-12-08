@@ -43,12 +43,15 @@ const placement = [
   `left: ${(-x / cropWidth) * 100}%`,
   `top: ${(-y / cropHeight) * 100}%`,
 ].join('; ');
+// Rounded as libadwaita rounds a window, 15px of the app's: in percentages,
+// so the corners scale with the picture.
+const radius = `${1500 / cropWidth}% / ${1500 / cropHeight}%`;
 ---
 
 <div class:list={['api-window-stage', className]}>
   <div
     class="api-window"
-    style={`aspect-ratio: ${cropWidth} / ${cropHeight}; max-width: ${shownWidth}px`}>
+    style={`aspect-ratio: ${cropWidth} / ${cropHeight}; max-width: ${shownWidth}px; border-radius: ${radius}`}>
     {
       variants.map(variant => (
         <Image
@@ -78,7 +81,6 @@ const placement = [
     position: relative;
     width: 100%;
     overflow: hidden;
-    border-radius: var(--rngtk-radius);
     /* libadwaita's window shadow. */
     box-shadow:
       0 1px 3px 1px rgb(0 0 0 / 0.09),
