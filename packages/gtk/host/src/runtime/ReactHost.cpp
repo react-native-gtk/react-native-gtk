@@ -501,4 +501,12 @@ std::shared_ptr<CallInvoker> ReactHost::jsInvoker() const {
   return instance_ ? instance_->reactInstance->createJSCallInvoker() : nullptr;
 }
 
+void ReactHost::memoryWarning() {
+  // The level iOS gives, Android's TRIM_MEMORY_RUNNING_CRITICAL.
+  constexpr int kRunningCritical = 15;
+  if (instance_) {
+    instance_->reactInstance->handleMemoryPressureJs(kRunningCritical);
+  }
+}
+
 } // namespace rngtk

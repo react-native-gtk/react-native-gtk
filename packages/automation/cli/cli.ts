@@ -18,7 +18,7 @@ import readline from 'node:readline';
 
 import {Argument, Command, CommanderError, InvalidArgumentError, Option} from 'commander';
 
-import type {Action, Settlement, WindowId} from '../protocol.ts';
+import type {Action, MemoryWarningLevel, Settlement, WindowId} from '../protocol.ts';
 import {desktopText} from './desktop.ts';
 import {automationExecutable} from './executable.ts';
 import {Automation, AutomationError} from './client.ts';
@@ -397,6 +397,15 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
     .command('cancel-file-chooser')
     .description('Cancels the file dialog the app opened')
     .action(() => act({type: 'cancelFileChooser'}));
+  program
+    .command('low-memory-warning')
+    .description('Warns the app that memory is low, as the system does when it runs short')
+    .addArgument(
+      new Argument('[level]', 'how low memory is')
+        .choices(['low', 'medium', 'critical'])
+        .default('low'),
+    )
+    .action((level: MemoryWarningLevel) => act({type: 'lowMemoryWarning', level}));
   point(program.command('click'))
     .description('Clicks with the primary button')
     .action((x: number, y: number) => act({type: 'click', x, y}));

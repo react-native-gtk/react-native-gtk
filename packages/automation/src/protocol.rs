@@ -594,6 +594,33 @@ pub enum Action {
     /// The portal says which changed with `SettingChanged`, as GNOME's does.
     /// Done once the app has the changes.
     ChangeSettings { settings: Settings },
+    /// Warns the app that memory is low, at `level`, as the system does when
+    /// it runs short: low-memory-monitor's warning, which the desktop's
+    /// portal passes on to a sandboxed app. Done once the app has it.
+    LowMemoryWarning { level: MemoryWarningLevel },
+}
+
+/// How low memory is, as low-memory-monitor says: `low`, as the system
+/// starts to run short, `medium`, as it runs shorter, and `critical`, as it
+/// is about to end processes.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum MemoryWarningLevel {
+    Low,
+    Medium,
+    Critical,
+}
+
+impl MemoryWarningLevel {
+    /// The level's value, as low-memory-monitor sends it.
+    pub fn value(self) -> u8 {
+        match self {
+            Self::Low => 50,
+            Self::Medium => 100,
+            Self::Critical => 255,
+        }
+    }
 }
 
 /// A mouse button: `back` and `forward` are the side buttons that browse

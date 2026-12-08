@@ -10,6 +10,7 @@ import {
   changeSettings,
   chooseFiles,
   click,
+  lowMemoryWarning,
   pressNotification,
   resize,
   text,
@@ -33,6 +34,21 @@ export const DESKTOP_SCENARIOS = [
       // below the minimum size it gives, which it stops at.
       'app-size': {windowed: true, steps: []},
       'minimum-size': {windowed: true, steps: resize(200, 150)},
+    },
+  ),
+  // The system's warnings that memory is low, at two levels, each of which
+  // AppState sends, and which empty the image cache.
+  ...screen(
+    'MemoryWarning',
+    {},
+    {
+      '': [
+        'until Memory: ready',
+        ...lowMemoryWarning('low'),
+        'until Memory warnings: 1, image cache: none',
+        ...lowMemoryWarning('critical'),
+        'until Memory warnings: 2, image cache: none',
+      ],
     },
   ),
   // The window from JavaScript, at its own size: maximized and back, full

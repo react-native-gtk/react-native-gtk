@@ -419,6 +419,28 @@ impl Automation {
                     Err(Canceled) => Err(self.unanswered(number, Launch::portal_gone)),
                 }
             }
+            Step::LowMemoryWarning(level) => {
+                // low-memory-monitor warns, and the portal passes the warning
+                // on, as it does for a sandboxed app.
+                let (warned, passed_on) = self.with_launch(number, |launch| {
+                    let pid = launch.app.pid();
+                    (
+                        launch.low_memory.warn(pid, level),
+                        launch
+                            .portal
+                            .as_ref()
+                            .map(|portal| portal.pass_on_low_memory_warning(pid, level)),
+                    )
+                })?;
+                warned.await.map_err(|why| (ErrorCode::Desktop, why))?;
+                let Some(passed_on) = passed_on else {
+                    return Ok(());
+                };
+                match passed_on.await {
+                    Ok(done) => done.map_err(|why| (ErrorCode::Portal, why)),
+                    Err(Canceled) => Err(self.unanswered(number, Launch::portal_gone)),
+                }
+            }
         }
     }
 

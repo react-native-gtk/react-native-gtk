@@ -224,6 +224,7 @@ as a person does on the desktop; `open <uri…>` opens files and URLs with the r
 another app does; `activate <action>` activates one of the app's actions, as GNOME Shell's
 "New Window" activates `new-window`; `choose-files <path…>` chooses files in the file dialog, absolute
 or in the app's home (`~/notes.txt`), or `cancel-file-chooser` cancels it;
+`low-memory-warning [low|medium|critical]` warns the app that memory is low;
 `start --color-scheme=dark` runs the desktop dark. `pnpm drive help` lists them. Each command
 prints the errors the app logged since the last.
 
@@ -263,9 +264,11 @@ then, so GTK's file dialogs come to it, as they do in Flatpak. Its Settings port
 GNOME's settings as a new session has them, the defaults of the installed schemas GNOME's own
 portal answers with, under the scenario's settings, and `org.freedesktop.appearance` as GNOME's
 portal makes it from them; `changeSettings` changes them, and the portal says which changed, as
-GNOME's does. What else GTK asks of a portal it answers as a desktop with nothing more: its
-OpenURI portal no other apps to open a URI with, and its ProxyResolver portal no proxy, so an
-app in Flatpak connects to Metro directly. Without the portal (`portal: false`), GTK and
+GNOME's does. On the app's own system bus, the automation tool is low-memory-monitor: a
+`lowMemoryWarning` step warns the app that memory is low, and the portal passes the warning on, as
+the MemoryMonitor portal does for an app in a sandbox. What else GTK asks of a portal it answers as
+a desktop with nothing more: its OpenURI portal no other apps to open a URI with, and its
+ProxyResolver portal no proxy, so an app in Flatpak connects to Metro directly. Without the portal (`portal: false`), GTK and
 libadwaita take their own defaults, so such a scenario can't set the desktop's settings. Only
 development (Debug) builds have it, as Android and iOS keep their development tools to debug
 builds; a release build ignores it.

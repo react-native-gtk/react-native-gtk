@@ -1,14 +1,16 @@
-//! A launch's two buses, as a desktop has them, each D-Bus's daemon of its
+//! A launch's buses, as a desktop has them, each D-Bus's daemon of its
 //! own, alone with the app, whatever runs on the person's own: its session
 //! bus, which starts nothing on demand, so nothing of the system's starts
 //! for the app, but which lists the desktop's portal as a service it could
 //! start, for a launch with one, as GTK uses a portal outside a sandbox only
-//! then; and, for a launch with `accessibility`, its accessibility
-//! bus, with AT-SPI's own configuration, as at-spi-bus-launcher starts it,
-//! which starts AT-SPI's registry once GTK first calls it. Each listens at
-//! a path in the launch's directory and is killed with the launch, in a
-//! process group of its own with what it starts, as the registry outlives its
-//! buses, or with the automation tool (child.rs).
+//! then; its system bus, with the system's services the desktop answers
+//! (`low_memory.rs`), and none of the person's; and, for a launch with
+//! `accessibility`, its accessibility bus, with AT-SPI's own configuration,
+//! as at-spi-bus-launcher starts it, which starts AT-SPI's registry once GTK
+//! first calls it. Each listens at a path in the launch's directory and is
+//! killed with the launch, in a process group of its own with what it
+//! starts, as the registry outlives its buses, or with the automation tool
+//! (child.rs).
 
 use std::ffi::OsStr;
 use std::io::{self, BufRead, BufReader};
@@ -17,6 +19,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 
 use rustix::process::{Pid, Signal, kill_process_group};
+use zbus::Connection;
 
 /// The session bus's configuration: open to every connection, and with the
 /// service directory `{services}` puts in, if any. Where it listens,
@@ -34,6 +37,21 @@ const SESSION_CONF: &str = r#"<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-
     <allow own="*"/>
   </policy>
   {services}
+</busconfig>
+"#;
+
+/// The system bus's configuration: as the session bus's, without services.
+const SYSTEM_CONF: &str = r#"<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig>
+  <type>system</type>
+  <listen>unix:tmpdir=/tmp</listen>
+  <auth>EXTERNAL</auth>
+  <policy context="default">
+    <allow send_destination="*" eavesdrop="true"/>
+    <allow eavesdrop="true"/>
+    <allow own="*"/>
+  </policy>
 </busconfig>
 "#;
 
@@ -74,6 +92,17 @@ impl Bus {
         let config = dir.join("session-bus.conf");
         std::fs::write(&config, SESSION_CONF.replace("{services}", &services))?;
         Self::start(&config, &dir.join("session-bus"), &[])
+    }
+
+    /// Starts the launch's system bus, listening in `dir`.
+    ///
+    /// # Errors
+    ///
+    /// If D-Bus's daemon isn't installed, or doesn't start.
+    pub fn system(dir: &Path) -> io::Result<Self> {
+        let config = dir.join("system-bus.conf");
+        std::fs::write(&config, SYSTEM_CONF)?;
+        Self::start(&config, &dir.join("system-bus"), &[])
     }
 
     /// Starts the launch's accessibility bus, listening in `dir`. What it
@@ -180,4 +209,49 @@ fn find_data_file(name: &str) -> Option<PathBuf> {
     std::env::split_paths(&dirs)
         .map(|dir| dir.join(name))
         .find(|path| path.is_file())
+}
+
+/// Calls the bus's own `method`.
+pub async fn bus_call<R>(
+    connection: &Connection,
+    method: &str,
+    body: &(impl serde::Serialize + zbus::wire::DynamicType),
+) -> zbus::Result<R>
+where
+    R: for<'d> serde::Deserialize<'d> + zbus::wire::Type,
+{
+    connection
+        .call_method(
+            Some("org.freedesktop.DBus"),
+            "/org/freedesktop/DBus",
+            Some("org.freedesktop.DBus"),
+            method,
+            body,
+        )
+        .await?
+        .body()
+        .deserialize()
+}
+
+/// Waits until each of the connections the app process `pid` started has to
+/// the bus has what was sent to it before, as each answers a ping after it.
+pub async fn ping_app(connection: &Connection, pid: u32) -> zbus::Result<()> {
+    let names: Vec<String> = bus_call(connection, "ListNames", &()).await?;
+    for name in names.iter().filter(|name| name.starts_with(':')) {
+        let owner_pid: Result<u32, _> =
+            bus_call(connection, "GetConnectionUnixProcessID", name).await;
+        if owner_pid.is_ok_and(|owner_pid| owner_pid == pid) {
+            // A connection that has gone has nothing pending.
+            let _ = connection
+                .call_method(
+                    Some(name.as_str()),
+                    "/",
+                    Some("org.freedesktop.DBus.Peer"),
+                    "Ping",
+                    &(),
+                )
+                .await;
+        }
+    }
+    Ok(())
 }

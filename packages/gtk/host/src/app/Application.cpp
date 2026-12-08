@@ -6,6 +6,7 @@
 #include "app/DesktopSettings.h"
 #include "app/GtkSettingsWatch.h"
 #include "app/HostContext.h"
+#include "app/MemoryWarnings.h"
 #include "app/OpenedUrls.h"
 #include "app/ScreenReaderStatus.h"
 #include "app/Windows.h"
@@ -312,10 +313,13 @@ void Application::start() {
   screenReaderStatus_ = std::make_unique<ScreenReaderStatus>(desktopSettings_);
 
   imageLoader_ = std::make_shared<ImageLoader>(blobs_);
+  memoryWarnings_ = std::make_shared<MemoryWarnings>();
+  memoryWarnings_->addObserver(imageLoader_);
   auto contextContainer = createContextContainer({
       .desktopSettings = desktopSettings_,
       .windows = windows_,
       .imageLoader = imageLoader_,
+      .memoryWarnings = memoryWarnings_,
       .blobs = blobs_,
       .openedUrls = openedUrls_,
       .openWindow =
@@ -344,6 +348,7 @@ void Application::start() {
       .packages = packages_,
       .devSupport = devSupport_});
   devSupport_->attach(reactHost_);
+  memoryWarnings_->addObserver(reactHost_);
 
   createWindow({.moduleName = options_.appName});
   reactHost_->load([this](bool loaded) {
@@ -473,6 +478,7 @@ void Application::onShutdown(GApplication* /*application*/, gpointer self) {
   app->mountingManager_.reset();
   app->screenReaderStatus_.reset();
   app->settingsWatch_.reset();
+  app->memoryWarnings_.reset();
   app->opened_.clear();
 }
 

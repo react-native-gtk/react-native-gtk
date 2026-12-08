@@ -400,6 +400,13 @@ bool ImageLoader::isLoading() {
       loads_, [](const auto& entry) { return !entry.second.expired(); });
 }
 
+void ImageLoader::memoryWarning() {
+  std::scoped_lock lock(cacheMutex_);
+  cache_.clear();
+  cacheIndex_.clear();
+  cacheSize_ = 0;
+}
+
 GtkImageLoader::Texture ImageLoader::cachedTexture(const std::string& uri) {
   std::scoped_lock lock(cacheMutex_);
   auto entry = cacheIndex_.find(uri);

@@ -4,7 +4,7 @@
 // as its screenshots show it. Keys are named as their keysyms are: `Return`,
 // `space`, `BackSpace`, `a`.
 
-import type {Action, Settings} from '@react-native-gtk/automation';
+import type {Action, MemoryWarningLevel, Settings} from '@react-native-gtk/automation';
 
 type Point = [x: number, y: number];
 
@@ -113,4 +113,12 @@ export const cancelFileChooser = (): Action[] => [{type: 'cancelFileChooser'}];
  */
 export const changeSettings = (settings: Settings): Action[] => [
   {type: 'changeSettings', settings},
+];
+
+/**
+ * Warns the app that memory is low, as the system does when it runs short:
+ * `low`, `medium` or `critical`.
+ */
+export const lowMemoryWarning = (level: MemoryWarningLevel = 'low'): Action[] => [
+  {type: 'lowMemoryWarning', level},
 ];

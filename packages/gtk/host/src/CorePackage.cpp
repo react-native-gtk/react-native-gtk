@@ -1,6 +1,7 @@
 #include "CorePackage.h"
 
 #include "app/DesktopSettings.h"
+#include "app/MemoryWarnings.h"
 #include "app/Windows.h"
 #include "blob/BlobModule.h"
 #include "blob/BlobStore.h"
@@ -143,7 +144,15 @@ const std::unordered_map<std::string_view, CreateModule>& coreModules() {
        }},
       {AppStateModule::kModuleName,
        [](const ReactContext& context) {
-         return createWindowsModule<AppStateModule>(context);
+         // The windows' activity, and the system's memory warnings.
+         auto appWindows = windows(context);
+         auto module =
+             std::make_shared<AppStateModule>(context.jsInvoker(), appWindows);
+         appWindows->addObserver(module);
+         fromContext<std::shared_ptr<const MemoryWarnings>>(
+             context, MemoryWarnings::kContextContainerKey)
+             ->addObserver(module);
+         return std::shared_ptr<TurboModule>(module);
        }},
       {AppearanceModule::kModuleName,
        [](const ReactContext& context) {

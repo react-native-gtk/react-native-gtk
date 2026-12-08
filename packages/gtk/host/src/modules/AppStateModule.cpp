@@ -84,6 +84,10 @@ void AppStateModule::windowsChanged(const Windows& windows) {
       });
 }
 
+void AppStateModule::memoryWarning() {
+  emitDeviceEvent("memoryWarning");
+}
+
 void AppStateModule::reportChange() {
   WindowState::Activity activity;
   {

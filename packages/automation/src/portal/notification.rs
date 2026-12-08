@@ -9,6 +9,7 @@ use zbus::message::Header;
 use zbus::{Connection, OwnedVariant, interface};
 
 use super::PortalError;
+use crate::bus::bus_call;
 use crate::protocol::{
     NotificationAction, NotificationButton, NotificationInfo, NotificationPriority,
 };
@@ -131,28 +132,6 @@ pub async fn app_id(connection: &Connection, sender: &str) -> Result<String, Por
          know it"
             .to_owned(),
     ))
-}
-
-/// Calls the bus's own `method`.
-pub async fn bus_call<R>(
-    connection: &Connection,
-    method: &str,
-    body: &(impl serde::Serialize + zbus::wire::DynamicType),
-) -> zbus::Result<R>
-where
-    R: for<'d> serde::Deserialize<'d> + zbus::wire::Type,
-{
-    connection
-        .call_method(
-            Some("org.freedesktop.DBus"),
-            "/org/freedesktop/DBus",
-            Some("org.freedesktop.DBus"),
-            method,
-            body,
-        )
-        .await?
-        .body()
-        .deserialize()
 }
 
 type Parsed = (

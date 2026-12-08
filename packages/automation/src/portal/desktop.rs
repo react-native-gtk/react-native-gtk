@@ -1,5 +1,7 @@
-//! What GTK asks of every desktop's portal once it uses one, which the
-//! automation tool's desktop answers as having nothing to say: the `OpenURI` portal,
+//! The `MemoryMonitor` portal, which passes low-memory-monitor's warnings on
+//! (`low_memory.rs`); and what GTK asks of every desktop's portal once it
+//! uses one, which the automation tool's desktop answers as having nothing
+//! to say: the `OpenURI` portal,
 //! as the desktop has no other apps to open anything with; the
 //! `ProxyResolver` portal, which `GLib` asks for every connection's proxy in
 //! a sandbox, as the desktop has no proxy; and the host portal's registry,
@@ -10,9 +12,40 @@
 
 use std::collections::HashMap;
 
-use zbus::{OwnedObjectPath, OwnedVariant, interface};
+use zbus::{Connection, OwnedObjectPath, OwnedVariant, interface};
 
-use super::PortalError;
+use super::{PATH, PortalError};
+use crate::protocol::MemoryWarningLevel;
+
+const MEMORY_MONITOR: &str = "org.freedesktop.portal.MemoryMonitor";
+
+pub struct MemoryMonitor;
+
+#[allow(clippy::unused_self)]
+#[interface(name = "org.freedesktop.portal.MemoryMonitor", spawn = false)]
+impl MemoryMonitor {
+    #[zbus(property, name = "version")]
+    fn version(&self) -> u32 {
+        1
+    }
+}
+
+/// Warns that memory is low at `level`, as the `MemoryMonitor` portal does
+/// when low-memory-monitor warns.
+pub async fn warn_low_memory(
+    connection: &Connection,
+    level: MemoryWarningLevel,
+) -> zbus::Result<()> {
+    connection
+        .emit_signal(
+            None::<()>,
+            PATH,
+            MEMORY_MONITOR,
+            "LowMemoryWarning",
+            &(level.value(),),
+        )
+        .await
+}
 
 pub struct OpenUri;
 

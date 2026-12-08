@@ -1,7 +1,8 @@
 //! A launch: a compositor, listening on a socket in the desktop's directory,
 //! the app on it, the app's buses (bus.rs, accessibility/), the desktop's
-//! portal on its session bus (portal/), and the event loop's sources that
-//! run them, from `launch` until the app exits or another request ends it.
+//! portal on its session bus (portal/), low-memory-monitor on its system bus
+//! (`low_memory.rs`), and the event loop's sources that run them, from
+//! `launch` until the app exits or another request ends it.
 //! Dropped, it removes its sources, kills the app, and stops its buses.
 
 use std::ffi::OsString;
@@ -24,6 +25,7 @@ use crate::bus::Bus;
 use crate::compositor::{self, Compositor, WindowMode};
 use crate::desktop;
 use crate::keys::Keys;
+use crate::low_memory::LowMemoryMonitor;
 use crate::portal::Portal;
 use crate::protocol::{self, ErrorCode, Exited, Failure, LaunchParams};
 
@@ -50,6 +52,8 @@ pub struct Launch {
     pub accessibility: Option<Accessibility>,
     /// The desktop's portal, unless the launch is without `portal`.
     pub portal: Option<Portal>,
+    /// low-memory-monitor, with the app's system bus.
+    pub low_memory: LowMemoryMonitor,
     /// The event loop's sources for the launch, and the output's refresh,
     /// while one is due.
     handle: LoopHandle<'static, Automation>,
@@ -90,6 +94,7 @@ struct Started {
     session_bus: Bus,
     accessibility: Option<Accessibility>,
     portal: Option<Portal>,
+    low_memory: LowMemoryMonitor,
 }
 
 impl Launch {
@@ -228,6 +233,7 @@ impl Automation {
             focus_known: None,
             accessibility: started.accessibility,
             portal: started.portal,
+            low_memory: started.low_memory,
             handle: self.handle.clone(),
             sources: Vec::new(),
             refresh: None,
@@ -252,25 +258,7 @@ impl Automation {
         files: &Files,
         socket_name: String,
     ) -> Result<Started, Failure> {
-        let portal = params.portal != Some(false);
-        if !portal
-            && params
-                .settings
-                .as_ref()
-                .is_some_and(|settings| *settings != protocol::Settings::default())
-        {
-            return Err((
-                ErrorCode::Portal,
-                "the desktop's settings reach the app through its portal, and the app was launched without `portal`".to_owned(),
-            ));
-        }
-        if !portal && params.dbus_activate.is_some() {
-            return Err((
-                ErrorCode::Portal,
-                "the desktop's portal activates the app, and the app was launched without `portal`"
-                    .to_owned(),
-            ));
-        }
+        let portal = has_portal(params)?;
         let listener = UnixListener::bind(&files.socket)
             .and_then(|listener| {
                 listener.set_nonblocking(true)?;
@@ -298,6 +286,12 @@ impl Automation {
         env.push((
             "DBUS_SESSION_BUS_ADDRESS".into(),
             session_bus.address().into(),
+        ));
+        let low_memory =
+            LowMemoryMonitor::start(dir).map_err(|error| (ErrorCode::Desktop, error))?;
+        env.push((
+            "DBUS_SYSTEM_BUS_ADDRESS".into(),
+            low_memory.bus_address().into(),
         ));
         for name in params.inherit.iter().flatten() {
             if let Some(value) = std::env::var_os(name) {
@@ -349,6 +343,7 @@ impl Automation {
             session_bus,
             accessibility,
             portal,
+            low_memory,
         })
     }
 
@@ -529,4 +524,30 @@ fn new_compositor(
         .ok_or_else(|| "the seat has no keyboard".to_owned())
         .and_then(|keymap| Keys::new(&keymap))?;
     Ok((display, compositor, keys))
+}
+
+/// Whether the launch has the desktop's portal, unless it is without one
+/// and needs it.
+fn has_portal(params: &LaunchParams) -> Result<bool, Failure> {
+    if params.portal != Some(false) {
+        return Ok(true);
+    }
+    if params
+        .settings
+        .as_ref()
+        .is_some_and(|settings| *settings != protocol::Settings::default())
+    {
+        return Err((
+            ErrorCode::Portal,
+            "the desktop's settings reach the app through its portal, and the app was launched without `portal`".to_owned(),
+        ));
+    }
+    if params.dbus_activate.is_some() {
+        return Err((
+            ErrorCode::Portal,
+            "the desktop's portal activates the app, and the app was launched without `portal`"
+                .to_owned(),
+        ));
+    }
+    Ok(false)
 }

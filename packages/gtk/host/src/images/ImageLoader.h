@@ -1,5 +1,6 @@
 #pragma once
 
+#include "app/MemoryWarnings.h"
 #include "blob/BlobStore.h"
 
 #include <react/renderer/imagemanager/GtkImageLoader.h>
@@ -23,9 +24,11 @@ struct ImageLoad;
 // URLs, files, data URIs, and Blobs, by URL.createObjectURL's URLs, from
 // `blobs`. glycin decodes them in its sandbox, as GNOME applications do.
 // Requests for an image already loading share its load, and decoded images
-// stay in a memory cache of bounded size. Loads run on the network thread;
-// any thread can start or cancel one.
+// stay in a memory cache of bounded size, which empties as memory is low,
+// as iOS's does. Loads run on the network thread; any thread can start or
+// cancel one.
 class ImageLoader : public facebook::react::GtkImageLoader,
+                    public MemoryWarnings::Observer,
                     public std::enable_shared_from_this<ImageLoader> {
  public:
   // Where the host's context container holds it, as a
@@ -45,6 +48,8 @@ class ImageLoader : public facebook::react::GtkImageLoader,
 
   // Whether an image is loading or decoding. Any thread.
   bool isLoading();
+
+  void memoryWarning() override;
 
  private:
   using DecodedCallback =

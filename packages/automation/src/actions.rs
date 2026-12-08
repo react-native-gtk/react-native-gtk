@@ -14,7 +14,9 @@ use crate::compositor::Compositor;
 use crate::gestures;
 use crate::keys::Stroke;
 use crate::launch::Launch;
-use crate::protocol::{self, Action, ErrorCode, Failure, MouseButton, Settings, WindowId};
+use crate::protocol::{
+    self, Action, ErrorCode, Failure, MemoryWarningLevel, MouseButton, Settings, WindowId,
+};
 
 /// Linux's codes for the mouse's buttons (linux/input-event-codes.h).
 const BTN_LEFT: u32 = 0x110;
@@ -33,6 +35,8 @@ pub enum Step {
     FocusMoved,
     /// What the desktop's portal does, done once the app has the answer.
     Desktop(DesktopAction),
+    /// The system's warning that memory is low, done once the app has it.
+    LowMemoryWarning(MemoryWarningLevel),
 }
 
 /// What the desktop's portal does for a person (protocol.rs says each).
@@ -190,6 +194,7 @@ pub fn step(action: Action, finger: u32) -> Result<Step, String> {
         Action::ChangeSettings { settings } => {
             Step::Desktop(DesktopAction::ChangeSettings { settings })
         }
+        Action::LowMemoryWarning { level } => Step::LowMemoryWarning(level),
     })
 }
 

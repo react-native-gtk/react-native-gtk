@@ -15,6 +15,7 @@ namespace rngtk {
 class BlobStore;
 class DesktopSettings;
 class ImageLoader;
+class MemoryWarnings;
 class OpenedUrls;
 
 // What the host shares with React Native's C++ and with the core package's
@@ -26,6 +27,8 @@ struct HostContext {
   // The app's windows.
   std::shared_ptr<const Windows> windows;
   std::shared_ptr<ImageLoader> imageLoader;
+  // The system's warnings that memory is low.
+  std::shared_ptr<const MemoryWarnings> memoryWarnings;
   // JavaScript's Blobs.
   std::shared_ptr<BlobStore> blobs;
   // What the app is opened with.

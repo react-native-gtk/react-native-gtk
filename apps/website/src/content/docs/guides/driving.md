@@ -48,7 +48,8 @@ drive each other's.
 
 The automation tool answers the desktop's portals itself. `desktop` shows the notifications and the file
 dialog the app shows. `press-notification` presses a notification or its button, and
-`choose-files` or `cancel-file-chooser` answers the file dialog.
+`choose-files` or `cancel-file-chooser` answers the file dialog. `low-memory-warning` warns the
+app that memory is low, which `AppState` reports as `memoryWarning`.
 
 The app keeps what it stores where `npm run gtk` keeps it, so it has your development data, such as
 a signed-in account. Stop the app `npm run gtk` runs before `start`, as two of them would share

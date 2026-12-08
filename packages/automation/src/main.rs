@@ -16,6 +16,7 @@ mod gestures;
 mod keys;
 mod launch;
 mod log;
+mod low_memory;
 mod png;
 mod portal;
 mod protocol;

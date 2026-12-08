@@ -1,5 +1,6 @@
 #pragma once
 
+#include "app/MemoryWarnings.h"
 #include "app/Windows.h"
 
 #include <FBReactNativeSpec/FBReactNativeSpecJSI.h>
@@ -32,10 +33,12 @@ namespace rngtk {
 // while none is visible. Sends appStateDidChange when that changes: at once
 // as the app goes to the background, and otherwise once the main loop has
 // handled what changed the windows together, so that the app stays active as
-// the focus moves from one window to another.
+// the focus moves from one window to another. Sends memoryWarning as memory
+// is low, as iOS does.
 class AppStateModule
     : public facebook::react::NativeAppStateCxxSpec<AppStateModule>,
       public Windows::Observer,
+      public MemoryWarnings::Observer,
       public std::enable_shared_from_this<AppStateModule> {
  public:
   AppStateModule(
@@ -53,6 +56,7 @@ class AppStateModule
   void removeListeners(facebook::jsi::Runtime& rt, double count);
 
   void windowsChanged(const Windows& windows) override;
+  void memoryWarning() override;
 
  private:
   void reportChange();

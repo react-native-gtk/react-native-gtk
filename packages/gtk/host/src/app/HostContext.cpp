@@ -1,6 +1,7 @@
 #include "app/HostContext.h"
 
 #include "app/DesktopSettings.h"
+#include "app/MemoryWarnings.h"
 #include "app/OpenedUrls.h"
 #include "app/Windows.h"
 #include "blob/BlobStore.h"
@@ -29,6 +30,8 @@ std::shared_ptr<const ContextContainer> createContextContainer(
   contextContainer->insert(
       ImageLoader::kContextContainerKey, context.imageLoader);
   contextContainer->insert(Windows::kContextContainerKey, context.windows);
+  contextContainer->insert(
+      MemoryWarnings::kContextContainerKey, context.memoryWarnings);
   contextContainer->insert(GtkWindowModule::kOpenWindowKey, context.openWindow);
   contextContainer->insert(GtkWindowModule::kQuitKey, context.quit);
   contextContainer->insert(BlobStore::kContextContainerKey, context.blobs);

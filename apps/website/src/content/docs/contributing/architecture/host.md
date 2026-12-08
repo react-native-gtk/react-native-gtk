@@ -330,9 +330,12 @@ active window's state, with the desktop's font scale, as iOS reports its key sce
 surface lays out with its window's scale and the desktop's font scale. `AppState` reports the
 most active of the windows: `active` if one has the focus, `inactive` if one shows, and
 `background` otherwise, once GTK has handled what changed them together, so that the app stays
-active as the focus moves from one window to another. LogBox and the development menu show
-over the active window, and move with it. `Appearance` reports and sets GTK's color scheme, so
-GTK's widgets follow the app's.
+active as the focus moves from one window to another. As memory runs low, the host does what iOS
+does on a memory warning (`MemoryWarnings`): `AppState` sends `memoryWarning`, the image cache
+empties, and JavaScript collects its garbage. GLib's memory monitor gives the warnings: from
+low-memory-monitor, or its portal in a sandbox, or else from the kernel's memory pressure. LogBox
+and the development menu show over the active window, and move with it. `Appearance` reports and
+sets GTK's color scheme, so GTK's widgets follow the app's.
 
 A window opens at the size the app gives (`App::windowSize`), or the size JavaScript opens it
 at, and its minimum size is the app's too (`minimumWindowSize`), as libadwaita's apps set

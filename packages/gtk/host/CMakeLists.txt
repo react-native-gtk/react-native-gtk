@@ -149,6 +149,7 @@ add_library(rngtk_host STATIC
   src/app/GtkSettingsWatch.cpp
   src/app/Host.cpp
   src/app/HostContext.cpp
+  src/app/MemoryWarnings.cpp
   src/app/OpenedUrls.cpp
   src/app/Options.cpp
   src/app/Packages.cpp

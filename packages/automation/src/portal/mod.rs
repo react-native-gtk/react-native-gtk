@@ -4,7 +4,8 @@
 //! Notification portal (notification.rs), the `FileChooser` portal
 //! (`file_chooser.rs`), the Inhibit portal, with the session it ends
 //! (session.rs), the Settings portal, with GNOME's settings (settings.rs,
-//! schemas.rs), and what else GTK asks of every portal (desktop.rs). What
+//! schemas.rs), the `MemoryMonitor` portal, which passes low-memory-monitor's
+//! warnings on, and what else GTK asks of every portal (desktop.rs). What
 //! the automation tool asks of it, to read what the app shows or to answer it, comes
 //! back to the automation tool's request that asked, on a channel of its own.
 //!
@@ -33,9 +34,10 @@ use zbus::wire::Variant;
 use zbus::{Connection, MatchRule, MessageStream, OwnedVariant, interface};
 use zbus::{ObjectPath, OwnedObjectPath};
 
-use crate::protocol::{FileChooserInfo, NotificationInfo, Settings};
+use crate::bus::{bus_call, ping_app};
+use crate::protocol::{FileChooserInfo, MemoryWarningLevel, NotificationInfo, Settings};
 use file_chooser::{Dialogs, FileChooser};
-use notification::{List, Notification, bus_call};
+use notification::{List, Notification};
 
 /// Where the portal's interfaces are.
 const PATH: &str = "/org/freedesktop/portal/desktop";
@@ -117,6 +119,13 @@ enum Request {
     ChangeSettings {
         pid: u32,
         settings: Settings,
+        reply: Reply<()>,
+    },
+    /// Passes low-memory-monitor's warning at `level` on, for what the app
+    /// process `pid` started.
+    LowMemoryWarning {
+        pid: u32,
+        level: MemoryWarningLevel,
         reply: Reply<()>,
     },
 }
@@ -247,6 +256,13 @@ impl Portal {
         })
     }
 
+    /// Passes low-memory-monitor's warning that memory is low at `level`
+    /// on, as the `MemoryMonitor` portal does, answered once the app process
+    /// `pid` started has it.
+    pub fn pass_on_low_memory_warning(&self, pid: u32, level: MemoryWarningLevel) -> Answer<()> {
+        self.ask(|reply| Request::LowMemoryWarning { pid, level, reply })
+    }
+
     /// Sends the thread `request`, with how it answers. If the thread has
     /// ended, the request goes, and the answer is canceled.
     fn ask<T>(&self, request: impl FnOnce(Reply<T>) -> Request) -> Answer<T> {
@@ -295,6 +311,7 @@ async fn connect(address: &str, state: &State) -> Result<Connection, String> {
                 session: state.session.clone(),
             },
         )
+        .serve_at(PATH, desktop::MemoryMonitor)
         .serve_at(PATH, desktop::OpenUri)
         .serve_at(PATH, desktop::ProxyResolver)
         .serve_at(PATH, desktop::Registry)
@@ -388,6 +405,14 @@ async fn serve(
                 };
                 respond(reply, changed.await, failure)?;
             }
+            Request::LowMemoryWarning { pid, level, reply } => {
+                let passed_on = async {
+                    desktop::warn_low_memory(connection, level).await?;
+                    handle_pending(connection, pid).await?;
+                    Ok(Ok(()))
+                };
+                respond(reply, passed_on.await, failure)?;
+            }
             Request::Answer { pid, uris, reply } => {
                 let answered = async {
                     handle_pending(connection, pid).await?;
@@ -436,23 +461,7 @@ fn respond<T>(
 /// Returns once the portal has handled what the app process `pid` started
 /// sent it before now: pings its connections, then passes the barrier.
 async fn handle_pending(connection: &Connection, pid: u32) -> zbus::Result<()> {
-    let names: Vec<String> = bus_call(connection, "ListNames", &()).await?;
-    for name in names.iter().filter(|name| name.starts_with(':')) {
-        let owner_pid: Result<u32, _> =
-            bus_call(connection, "GetConnectionUnixProcessID", name).await;
-        if owner_pid.is_ok_and(|owner_pid| owner_pid == pid) {
-            // A connection that has gone has nothing pending.
-            let _ = connection
-                .call_method(
-                    Some(name.as_str()),
-                    "/",
-                    Some("org.freedesktop.DBus.Peer"),
-                    "Ping",
-                    &(),
-                )
-                .await;
-        }
-    }
+    ping_app(connection, pid).await?;
     let own = connection
         .unique_name()
         .map(ToString::to_string)

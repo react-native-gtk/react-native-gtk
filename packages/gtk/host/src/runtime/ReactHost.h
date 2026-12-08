@@ -1,5 +1,6 @@
 #pragma once
 
+#include "app/MemoryWarnings.h"
 #include "app/Options.h"
 #include "devsupport/DevSupportManager.h"
 #include "mounting/GtkMountingManager.h"
@@ -26,7 +27,8 @@ void overrideFeatureFlags();
 // modules, and the app's surfaces. What it does differently while
 // developing, such as loading from Metro, is its DevSupportManager's. Main
 // thread only, unless said otherwise.
-class ReactHost : public std::enable_shared_from_this<ReactHost> {
+class ReactHost : public MemoryWarnings::Observer,
+                  public std::enable_shared_from_this<ReactHost> {
  public:
   struct Config {
     Options options;
@@ -39,7 +41,7 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
   };
 
   explicit ReactHost(Config config);
-  ~ReactHost();
+  ~ReactHost() override;
   ReactHost(const ReactHost&) = delete;
   ReactHost& operator=(const ReactHost&) = delete;
 
@@ -74,6 +76,10 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
   // What calls the React instance's JavaScript, as its native modules' does,
   // or null before load has started it.
   std::shared_ptr<facebook::react::CallInvoker> jsInvoker() const;
+
+  // Collects JavaScript's garbage, as iOS's RCTInstance does on a memory
+  // warning.
+  void memoryWarning() override;
 
 #ifdef RNGTK_DEV
   // What the automation tool's settling reads (devsupport/DrivenClient.cpp).

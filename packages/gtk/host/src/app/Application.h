@@ -23,6 +23,7 @@ class DevSupportManager;
 class GtkMountingManager;
 class GtkSettingsWatch;
 class ImageLoader;
+class MemoryWarnings;
 class OpenedUrls;
 class ReactHost;
 class ReactSurface;
@@ -145,6 +146,7 @@ class Application {
   // JavaScript's Blobs, which networking, WebSockets and images share.
   std::shared_ptr<BlobStore> blobs_;
   std::shared_ptr<ImageLoader> imageLoader_;
+  std::shared_ptr<MemoryWarnings> memoryWarnings_;
   std::shared_ptr<GtkMountingManager> mountingManager_;
   std::shared_ptr<ReactHost> reactHost_;
   // What the React host does differently while developing.

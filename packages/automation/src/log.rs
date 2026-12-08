@@ -21,7 +21,7 @@ fn is_error(line: &str) -> bool {
             && rest[..4].iter().all(u8::is_ascii_digit)
             && rest[4] == b' '
     });
-    glog || line.contains("CRITICAL") || line.contains("-WARNING **")
+    glog || line.contains("CRITICAL **") || line.contains("-WARNING **")
 }
 
 #[derive(Default)]
@@ -139,6 +139,7 @@ mod tests {
         let mut log = Log::default();
         log.append(
             b"I1114 10:00:00 info\n\
+              I1114 10:00:00 pressure level: TRIM_MEMORY_RUNNING_CRITICAL\n\
               E1114 10:00:01 ReactNativeJS: TypeError: x is undefined\n\
               (host-tests:12): Gtk-CRITICAL **: gtk_widget_show: assertion\n\
               (host-tests:12): Gtk-WARNING **: a warning\n\
