@@ -1,0 +1,57 @@
+name: Website
+
+on:
+  push:
+    branches: [main]
+    # What the site is built from: its own files, the screenshot tests'
+    # references its pictures are, and the packages its API reference and
+    # icons come from.
+    paths:
+      - apps/website/**
+      - apps/tests/references/**
+      - packages/**
+      - package.json
+      - pnpm-lock.yaml
+      - tsconfig.json
+      - .github/workflows/website.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time, the newest winning.
+concurrency:
+  group: website
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Build and deploy the website
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: website
+      url: https://react-native-gtk.dev
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Install JavaScript dependencies
+        # pnpm at the version package.json pins, through corepack.
+        run: |
+          npm install --global corepack
+          corepack enable
+          COREPACK_ENABLE_DOWNLOAD_PROMPT=0 pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm docs:build
+
+      - name: Deploy
+        working-directory: apps/website
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm dlx wrangler@4.171.1 deploy

@@ -1,0 +1,14 @@
+// The website, a Worker of static assets only: Astro's build, served as it is,
+// with Starlight's 404 page for paths it has no page for. The deploy workflow
+// (.github/workflows/website.yml) publishes it.
+{
+  "name": "react-native-gtk-website",
+  "compatibility_date": "2026-12-08",
+  // Served at the domain alone: with a route, the Worker gets no workers.dev
+  // URL of its own.
+  "routes": [{"pattern": "react-native-gtk.dev", "custom_domain": true}],
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page",
+  },
+}
