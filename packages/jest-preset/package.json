@@ -66,5 +66,11 @@
     "react-native": "catalog:",
     "test-renderer": "catalog:",
     "typescript": "catalog:"
+  },
+  "homepage": "https://react-native-gtk.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/react-native-gtk/react-native-gtk.git",
+    "directory": "packages/jest-preset"
   }
 }

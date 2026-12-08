@@ -20,5 +20,11 @@
     "name": "RNGtkVideoSpec",
     "type": "all",
     "jsSrcsDir": "src"
+  },
+  "homepage": "https://react-native-gtk.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/react-native-gtk/react-native-gtk.git",
+    "directory": "packages/video"
   }
 }

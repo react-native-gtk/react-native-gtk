@@ -13,5 +13,11 @@
   },
   "dependencies": {
     "@clack/prompts": "1.8.1"
+  },
+  "homepage": "https://react-native-gtk.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/react-native-gtk/react-native-gtk.git",
+    "directory": "packages/create-react-native-gtk"
   }
 }

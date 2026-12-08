@@ -3,12 +3,22 @@
   "version": "0.88.0-alpha.0",
   "description": "React Native GTK's host, prebuilt for x86_64 Linux, so apps compile only their own code",
   "license": "MIT",
-  "os": ["linux"],
-  "cpu": ["x64"],
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "x64"
+  ],
   "files": [
     "debug",
     "release",
     "include",
     "react-native-version.txt"
-  ]
+  ],
+  "homepage": "https://react-native-gtk.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/react-native-gtk/react-native-gtk.git",
+    "directory": "packages/host-linux-x64"
+  }
 }
