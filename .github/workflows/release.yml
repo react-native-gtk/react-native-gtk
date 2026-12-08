@@ -104,7 +104,7 @@ jobs:
             }
             const [version] = versions;
             if (process.env.EVENT === "push" && process.env.TAG !== `v${version}`) {
-              throw new Error(`The tag ${process.env.TAG} isn't the packages' version, ${version}.`);
+              throw new Error(`The tag ${process.env.TAG} is not v${version}, the version of the packages.`);
             }
             console.log(`Version ${version}`);
           '
