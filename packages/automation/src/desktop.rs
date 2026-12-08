@@ -51,12 +51,7 @@ impl Desktop {
             .recursive(true)
             .mode(0o700)
             .create(&desktops)?;
-        let all = File::options()
-            .create(true)
-            .truncate(false)
-            .write(true)
-            .open(desktops.join(DESKTOPS_LOCK))?;
-        all.lock()?;
+        let _all = lock_desktops(&desktops)?;
         for entry in fs::read_dir(&desktops)? {
             let path = entry?.path();
             // A directory nobody holds is an automation tool's that has gone.
@@ -137,6 +132,21 @@ pub fn environment(
 
 impl Drop for Desktop {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.runtime_dir);
+        // Without the lock, the directory is left for the next automation
+        // tool to remove.
+        if let Some(Ok(_all)) = self.runtime_dir.parent().map(lock_desktops) {
+            let _ = fs::remove_dir_all(&self.runtime_dir);
+        }
     }
+}
+
+/// Locks `desktops`, until the file it returns is closed.
+fn lock_desktops(desktops: &Path) -> io::Result<File> {
+    let lock = File::options()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(desktops.join(DESKTOPS_LOCK))?;
+    lock.lock()?;
+    Ok(lock)
 }
