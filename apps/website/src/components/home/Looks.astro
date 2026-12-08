@@ -8,6 +8,7 @@ import Window from './Window.astro';
 
 <div class="looks">
   <div class="looks-item">
+    <h3>GNOME's Look</h3>
     <Window
       name="router-home-mix"
       dark
@@ -15,7 +16,6 @@ import Window from './Window.astro';
       alt="The music app in libadwaita's style, at its Morning Run mix: a sunrise cover beside the mix's title, with Play and Shuffle buttons, above its songs in a boxed list, each with its album's cover, its artist and its length"
     />
     <div class="looks-text">
-      <h3>GNOME's Look</h3>
       <p>
         Header bars, sidebars and boxed lists from libadwaita, in the person's light or dark style
         and accent color. Your app looks like it came with GNOME.
@@ -24,13 +24,13 @@ import Window from './Window.astro';
     </div>
   </div>
   <div class="looks-item">
+    <h3>Your Own Look</h3>
     <Window
       name="home-brand"
       width={520}
       alt="The same music app in a company's own design, Encore: a dark window with its name, a search field and an account button beside the window's close button at the top, a featured album with Play and Save, a row of recently added albums, and a floating player"
     />
     <div class="looks-text">
-      <h3>Your Own Look</h3>
       <p>
         <code>View</code>, <code>Text</code> and <code>Pressable</code>, styled with <code>StyleSheet</code> as
         on iOS and Android, up to a title bar of your own that keeps the window's buttons. Bring your
@@ -71,7 +71,7 @@ import Window from './Window.astro';
     line-height: 1.55;
   }
 
-  .looks-text h3 {
+  .looks-item h3 {
     margin: 0;
     color: var(--sl-color-white);
     font-size: 1.0625rem;

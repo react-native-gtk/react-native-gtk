@@ -15,11 +15,8 @@ import Familiar from '../components/home/Familiar.astro';
 import Looks from '../components/home/Looks.astro';
 import Ship from '../components/home/Ship.astro';
 import Window from '../components/home/Window.astro';
-import template from '../../../../packages/create-react-native-gtk/template/package.json';
 import {getImage} from 'astro:assets';
 
-// The React Native release new apps start on, as major.minor.
-const reactNative = template.dependencies['react-native'].split('.').slice(0, 2).join('.');
 const title = 'React Native GTK';
 const description =
   'Build native Linux apps with React Native: GTK and libadwaita widgets, not a webview, with Fast Refresh, TypeScript and React Native DevTools.';
@@ -119,7 +116,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
         <p class="home-section-lead">
           Your agent runs your app on a desktop of its own, where it sees the app, clicks and
           types. It reads the app as a screen reader does, so what works for your agent works for
-          people using Orca. A new app comes with an <code>AGENTS.md</code> and the docs, so your
+          people who use one. A new app comes with an <code>AGENTS.md</code> and the docs, so your
           agent knows the platform too.
         </p>
         <AgentSession />
@@ -137,10 +134,9 @@ const url = new URL(Astro.url.pathname, Astro.site);
       <section class="home-section">
         <h2>Everything You Know from React Native</h2>
         <p class="home-section-lead">
-          Describe each screen from your data, and React keeps GTK's widgets in step: no signals
-          to connect, no <code>.ui</code> files. React Native GTK is a platform like Android and
-          iOS, on React Native {reactNative}, so your components, tools and libraries come with
-          you.
+          Describe each screen from your data, and React keeps GTK's widgets in step, with none
+          to update by hand. React Native GTK is a platform like Android and iOS, so your
+          components, tools and libraries come with you.
         </p>
         <Familiar />
       </section>

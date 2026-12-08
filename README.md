@@ -68,7 +68,7 @@ add Linux to an app you already have, see
 
 ## Status
 
-React Native GTK is in early development, on React Native 0.88. See
+React Native GTK is in early development. See
 [what doesn't work yet](https://react-native-gtk.dev/getting-started/status/).
 
 ## Contributing
