@@ -15,17 +15,12 @@ import Familiar from '../components/home/Familiar.astro';
 import Looks from '../components/home/Looks.astro';
 import Ship from '../components/home/Ship.astro';
 import Window from '../components/home/Window.astro';
-import {getImage} from 'astro:assets';
+import {socialPreview} from '../social-preview';
 
 const title = 'React Native GTK';
 const description =
   'Build native Linux apps with React Native: GTK and libadwaita widgets, not a webview, with Fast Refresh, TypeScript and React Native DevTools.';
 
-// The link preview: the hero's window, in the dark style, as a PNG, which
-// every site that shows previews reads.
-const preview = await getImage({src: screenshot('router-home-dark'), width: 1200, format: 'png'});
-const previewAlt =
-  "A music app in libadwaita's style, built with React Native GTK: a sidebar of albums, artists, songs and playlists beside two rows of colorful album covers";
 const url = new URL(Astro.url.pathname, Astro.site);
 ---
 
@@ -42,10 +37,10 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:url" content={url} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={new URL(preview.src, Astro.site)} />
-    <meta property="og:image:width" content={String(preview.attributes.width)} />
-    <meta property="og:image:height" content={String(preview.attributes.height)} />
-    <meta property="og:image:alt" content={previewAlt} />
+    <meta property="og:image" content={new URL(socialPreview.path, Astro.site)} />
+    <meta property="og:image:width" content={String(socialPreview.width)} />
+    <meta property="og:image:height" content={String(socialPreview.height)} />
+    <meta property="og:image:alt" content={socialPreview.alt} />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link

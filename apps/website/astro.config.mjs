@@ -3,10 +3,21 @@ import {defineConfig, sharpImageService} from 'astro/config';
 
 import {reference} from './scripts/reference/integration.mts';
 import {PACKAGES} from './scripts/reference/pages.mts';
+import {socialPreview} from './src/social-preview.ts';
+
+// For absolute links: canonical URLs, and link previews' pages and pictures.
+const site = 'https://react-native-gtk.dev';
+
+// The docs pages' link preview picture, the home page's too.
+const previewTags = Object.entries({
+  'og:image': new URL(socialPreview.path, site).href,
+  'og:image:width': String(socialPreview.width),
+  'og:image:height': String(socialPreview.height),
+  'og:image:alt': socialPreview.alt,
+}).map(([property, content]) => ({tag: 'meta', attrs: {property, content}}));
 
 export default defineConfig({
-  // For absolute links: canonical URLs, and link previews' pages and pictures.
-  site: 'https://react-native-gtk.dev',
+  site,
   // The site's pictures are screenshots, of text and flat colors, which
   // lossy WebP blurs and fringes: lossless keeps them sharp, and small.
   image: {service: sharpImageService({webp: {lossless: true}})},
@@ -35,6 +46,7 @@ export default defineConfig({
             crossorigin: '',
           },
         },
+        ...previewTags,
       ],
       // The docs for apps, by what you're doing, then the contributors' own.
       sidebar: [
