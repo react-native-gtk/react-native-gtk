@@ -6,8 +6,8 @@
 
 **Native Linux apps, with React Native**
 
-Write React and TypeScript. Ship GTK 4 and libadwaita apps that look, feel and behave<br />
-like the rest of the GNOME desktop.
+Write React and TypeScript. Ship GTK 4 and libadwaita apps that feel right at home on GNOME.<br />
+No browser and no webview inside.
 
 [Website](https://react-native-gtk.dev) ·
 [Quick Start](https://react-native-gtk.dev/getting-started/quick-start/) ·
