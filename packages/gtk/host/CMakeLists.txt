@@ -145,6 +145,7 @@ add_library(rngtk_host STATIC
   src/app/Application.cpp
   src/app/BackgroundTask.cpp
   src/app/DesktopSettings.cpp
+  src/app/FrameCallback.cpp
   src/app/GtkSettingsWatch.cpp
   src/app/Host.cpp
   src/app/HostContext.cpp

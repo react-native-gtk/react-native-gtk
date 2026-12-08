@@ -1,5 +1,7 @@
 #include "runtime/ReactHost.h"
 
+#include "app/FrameCallback.h"
+#include "app/Windows.h"
 #include "modules/DevSettingsModule.h"
 #include "modules/ExceptionsManagerModule.h"
 #include "modules/SourceCodeModule.h"
@@ -18,6 +20,7 @@
 #include <glog/logging.h>
 #include <jserrorhandler/JsErrorHandler.h>
 #include <logger/react_native_log.h>
+#include <react/renderer/animations/LayoutAnimationDriver.h>
 #include <react/renderer/componentregistry/native/NativeComponentRegistryBinding.h>
 #include <react/renderer/components/root/RootShadowNode.h>
 #include <react/renderer/runtimescheduler/RuntimeScheduler.h>
@@ -74,6 +77,29 @@ class FeatureFlags : public ReactNativeFeatureFlagsDefaults {
   }
 };
 
+// Runs LayoutAnimation's frames, as iOS's RCTScheduler and Android's
+// FabricUIManager do: `tick`, the scheduler's animation tick, on each frame
+// while an animation runs, and nothing otherwise. The driver says when, on
+// the main thread, as it pulls a surface's transaction there.
+class LayoutAnimationFrames final : public LayoutAnimationStatusDelegate {
+ public:
+  LayoutAnimationFrames(
+      std::shared_ptr<FrameCallback> frameCallback,
+      std::function<void()> tick)
+      : frameCallback_(std::move(frameCallback)), tick_(std::move(tick)) {}
+
+  void onAnimationStarted() override {
+    frameCallback_->start(std::function(tick_));
+  }
+  void onAllAnimationsComplete() override {
+    frameCallback_->stop();
+  }
+
+ private:
+  const std::shared_ptr<FrameCallback> frameCallback_;
+  const std::function<void()> tick_;
+};
+
 // Logs what JavaScript's console prints, at its level.
 void logJavaScript(const std::string& message, unsigned int level) {
   switch (level) {
@@ -101,6 +127,10 @@ struct ReactHost::Instance {
   // The instance's timers, which its timer manager owns.
   TimerRegistry* timers{nullptr};
   std::unique_ptr<GtkSchedulerDelegate> schedulerDelegate;
+  // LayoutAnimation's driver, which each surface's transactions go through,
+  // and what runs its frames.
+  std::unique_ptr<LayoutAnimationFrames> layoutAnimationFrames;
+  std::shared_ptr<LayoutAnimationDriver> layoutAnimationDriver;
   std::unique_ptr<Scheduler> scheduler;
   std::unique_ptr<SurfaceManager> surfaceManager;
   // The script it runs, Metro's bundle URL or the bundle file's URI, which
@@ -195,7 +225,7 @@ void ReactHost::reload() {
   auto replaced = detachInstance();
   createInstance();
   for (const auto& surface : surfaces) {
-    instance_->surfaceManager->startSurface(
+    startSurface(
         surface.surfaceId,
         surface.moduleName,
         surface.props,
@@ -276,8 +306,21 @@ void ReactHost::createInstance() {
   };
   instance.schedulerDelegate =
       std::make_unique<GtkSchedulerDelegate>(config_.mountingManager);
+  // LayoutAnimation, as Android and iOS run it: React Native's driver
+  // animates what the next commit changes, on the active window's frames.
+  instance.layoutAnimationFrames = std::make_unique<LayoutAnimationFrames>(
+      FrameCallback::create(
+          config_.contextContainer->at<std::shared_ptr<const Windows>>(
+              Windows::kContextContainerKey)),
+      [&instance] { instance.scheduler->animationTick(); });
+  instance.layoutAnimationDriver = std::make_shared<LayoutAnimationDriver>(
+      toolbox.runtimeExecutor,
+      contextContainer,
+      instance.layoutAnimationFrames.get());
   instance.scheduler = std::make_unique<Scheduler>(
-      toolbox, nullptr, instance.schedulerDelegate.get());
+      toolbox,
+      instance.layoutAnimationDriver.get(),
+      instance.schedulerDelegate.get());
   instance.surfaceManager =
       std::make_unique<SurfaceManager>(*instance.scheduler);
   // The mounting manager runs these on the main thread, and this host
@@ -358,6 +401,9 @@ std::unique_ptr<ReactHost::Instance> ReactHost::detachInstance() {
   instance_->jsThread->quit();
   instance_->surfaceManager->stopAllSurfaces();
   config_.mountingManager->setSchedulerTaskExecutor(nullptr);
+  // Its animations' frames end before its scheduler goes.
+  instance_->layoutAnimationDriver->setLayoutAnimationStatusDelegate(nullptr);
+  instance_->layoutAnimationFrames->onAllAnimationsComplete();
   // On the main thread, which its event beat observes, as iOS's surface
   // presenter destroys its scheduler. Its surfaces stopped, the JavaScript
   // still running can no longer reach it.
@@ -410,6 +456,11 @@ void ReactHost::startSurface(
     const LayoutContext& layoutContext) {
   instance_->surfaceManager->startSurface(
       surfaceId, moduleName, initialProps, layoutConstraints, layoutContext);
+  // Its transactions go through LayoutAnimation's driver, as Android's
+  // FabricUIManagerBinding sets it once the surface has started. Nothing
+  // pulls them in between: they mount on this thread.
+  instance_->surfaceManager->findMountingCoordinator(surfaceId)
+      ->setMountingOverrideDelegate(instance_->layoutAnimationDriver);
 }
 
 void ReactHost::setSurfaceConstraints(

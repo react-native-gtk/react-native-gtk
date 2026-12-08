@@ -125,6 +125,17 @@ export const VIEWS_SCENARIOS = [
       scroll: click(500, 44),
     },
   ),
+  // LayoutAnimation: a box that moves over 30 seconds is on its way, not yet
+  // where it goes, as its path is left out; then a box that moves and one
+  // that fades in, once the animation has ended.
+  ...screen(
+    'LayoutAnimation',
+    {},
+    {
+      slow: {moving: [[24, 96, 496, 48]], steps: [...click(104, 44), 'screenshot']},
+      '': [...click(280, 44), 'until LayoutAnimation: ended'],
+    },
+  ),
   // The tests' native package, which the app links, with the application's
   // signals, and its shutdown, once React Native has stopped, with GTK still
   // running; then its component, clicked twice.

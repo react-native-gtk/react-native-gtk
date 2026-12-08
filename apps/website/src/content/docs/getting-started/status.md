@@ -13,7 +13,6 @@ documents it, except what this page lists. Missing something you need?
 
 ### React Native
 
-- **`LayoutAnimation`** does nothing yet. Use `Animated`, which runs on the native driver.
 - **Right-to-left layout.** Views lay out left to right, so `I18nManager.isRTL` is `false`.
 - **`Intl`.** Hermes has it only on Android and iOS. Use
   [FormatJS's polyfills](https://formatjs.github.io/docs/polyfills/) with

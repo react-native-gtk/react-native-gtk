@@ -56,6 +56,7 @@ set(react_common_modules
   react/performance/timeline
   react/renderer/animated
   react/renderer/animationbackend
+  react/renderer/animations
   react/renderer/attributedstring
   react/renderer/bridging
   react/renderer/componentregistry
@@ -287,6 +288,7 @@ set(RNGTK_REACT_NATIVE_LIBRARIES
   react_performance_timeline
   react_renderer_animated
   react_renderer_animationbackend
+  react_renderer_animations
   react_renderer_attributedstring
   react_renderer_componentregistry
   react_renderer_consistency

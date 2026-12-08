@@ -297,6 +297,13 @@ active window, added while an animation runs and removed when it ends, which mov
 window that becomes active as that one hides. The values it animates reach
 views as direct prop updates (`synchronouslyUpdateViewOnUIThread`), as on iOS.
 
+`LayoutAnimation` is React Native's driver (`LayoutAnimationDriver`), as on Android and iOS: the
+React host gives it to each instance's scheduler, and sets it on each surface's mounting
+coordinator as the surface starts, so the transactions the main thread pulls go through it. While
+an animation runs, the scheduler's animation tick runs on each frame of the active window, as
+Animated's does (`FrameCallback`), and commits the frame's views; the driver says when its
+animations start and end, as it pulls a transaction.
+
 ## The windows
 
 Each window is an `AppWindow`, with a surface of its own, its root component's: the main
