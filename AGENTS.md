@@ -1,15 +1,14 @@
 # React Native GTK
 
-Build native Linux apps with React Native, rendered with GTK 4. `DIRECTION.md` says who it's for
-and how to decide: read it before choosing what to build or how far to take it. What doesn't work
-yet is in `getting-started/status.md`, in the docs. New apps default to libadwaita, its navigation
-and file-based routing.
+Build native Linux apps with React Native, rendered with GTK 4. What doesn't work yet, and what
+won't be done, is in `getting-started/status.md`, in the docs. New apps default to libadwaita, its
+navigation and file-based routing.
 
 Its packages, under the `@react-native-gtk` scope: `@react-native-gtk/gtk`, the out-of-tree
 platform (`Platform.OS === 'gtk'`), which every app uses, `@react-native-gtk/adwaita`, libadwaita's
 components, `@react-native-gtk/adwaita-navigation`, React Navigation's navigators on its widgets,
 `@react-native-gtk/icons`, GNOME's symbolic icons, `@react-native-gtk/file-system`, files and
-directories, `@react-native-gtk/portals`, freedesktop's portals,
+directories, `@react-native-gtk/portals`, freedesktop's portals, `@react-native-gtk/video`, video,
 `@react-native-gtk/router`, file-based routing on them, and `@react-native-gtk/jest-preset`, apps'
 Jest config, with each package's mocks. What works on any GTK desktop, such as GTK's own components, belongs in `gtk`; what is
 GNOME's, in `adwaita`.
@@ -37,9 +36,11 @@ for the screenshot tests' scenarios and the development aids. The docs' other pa
 | `packages/icons` | GNOME's symbolic icons, in JavaScript only: compiled GResources `scripts/generate.mts` generates from its Icon Development Kit, and the Babel plugin that keeps only those an app uses |
 | `packages/file-system` | Files and directories: the app's own directories, reading, writing, copying and moving files, and the file dialog |
 | `packages/portals` | Freedesktop's portals, on libportal: notifications so far |
+| `packages/video` | Video, played with GStreamer: players, and the views that show them |
 | `packages/router` | File-based routing on those navigators, with Expo Router's conventions |
 | `packages/jest-preset` | Apps' Jest preset, on React Native's, which loads each package's mocks (`<package>/jest/setup.js`), and the repository's Jest tests: the mocks' (`<package>/jest/test`) and the app template's |
 | `apps/playground`, `apps/tests` | The demo app, an Adwaita app, and the screenshot tests: their app, with the tests' native package, their Adwaita app (`apps/tests/adwaita`), their scenarios (`apps/tests/scenarios`, an area in each file), and the harness that runs them (`apps/tests/harness`) |
+| `apps/benchmarks` | The benchmarks, of a release build: their app, their Adwaita app and their native package (`contributing/testing.md`) |
 | `packages/driver` | The driver: one Rust binary on a headless compositor of its own (Smithay), which runs an app on a desktop of its own, drives it with real input, reads its screenshots and accessibility trees, and answers the desktop's portal (`src/portal`), driven through its JSON protocol (`src/protocol.rs`, in TypeScript in `protocol.ts`), on standard input and output, as the screenshot tests' harness does, or on a session's socket; and its client, in TypeScript (`cli`): the protocol's client, and `drive-gtk`'s commands, for agents |
 | `packages/driver-linux-x64`, `packages/driver/scripts/build-prebuilt.mts` | The driver built in GNOME's SDK, which apps' sessions run there |
 | `CMakeLists.txt` | The repository's build: the host, and each app, built by `packages/gtk/host/app` as any app is |
@@ -47,6 +48,13 @@ for the screenshot tests' scenarios and the development aids. The docs' other pa
 
 ## Principles
 
+- What a typical GNOME app needs comes first.
+- Prefer a documented limitation to a workaround.
+- The first run matters most: creating and running a first app must be fast, and must explain
+  what goes wrong.
+- Components keep libadwaita's names, such as `HeaderBar` and `ActionRow`, and icons GNOME's.
+- Keep styling simple: `StyleSheet` is the styling API, and custom design is built with `View`,
+  in the theme's colors through `PlatformColor`.
 - Follow React Native's own platforms. For anything the platform implements, find what Android
   and iOS do in the same place (in `node_modules/react-native`, the targeted release), follow
   it, and name things after it.

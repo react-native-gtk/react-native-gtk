@@ -57,11 +57,14 @@ jobs:
       - name: Test the packages' mocks
         run: pnpm test:jest
 
+      - name: Test the API reference
+        run: pnpm test:reference
+
   host:
     name: Build and test the host
     runs-on: ubuntu-24.04
-    # The Fedora release the README targets, with GTK, Mesa and fonts at the
-    # versions the screenshot references were made with.
+    # The Fedora release with GTK, Mesa and fonts at the versions the
+    # screenshot references were made with.
     container: registry.fedoraproject.org/fedora:45
     timeout-minutes: 120
     env:

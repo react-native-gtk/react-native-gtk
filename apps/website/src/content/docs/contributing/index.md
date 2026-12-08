@@ -15,9 +15,19 @@ builds the host and the apps, [run the playground](/contributing/running/) runs 
 | --- | --- |
 | `packages/gtk` | The npm package: the `gtk` JavaScript, the CLI's `gtk` platform (`cli/`), the app template (`template/`), and the native host (`host/`) |
 | `packages/adwaita` | The [Adwaita package](/guides/adwaita/) |
+| `packages/adwaita-navigation` | React Navigation's navigators on its components |
+| `packages/router` | [File-based routing](/guides/routing/) on those navigators |
+| `packages/icons` | GNOME's [symbolic icons](/guides/icons/) |
+| `packages/file-system` | [Files and directories](/guides/file-system/) |
+| `packages/portals` | Freedesktop's portals: [notifications](/guides/notifications/) |
+| `packages/video` | [Video](/guides/video/), played with GStreamer |
+| `packages/jest-preset` | Apps' [Jest preset](/guides/testing-apps/), and the tests of the packages' mocks |
+| `packages/driver` | The driver, which runs an app on a headless desktop and [drives it](/guides/driving/) |
 | `packages/create-react-native-gtk` | What creates a new app, and its template |
+| `packages/host-linux-x64`, `packages/driver-linux-x64` | The prebuilt [host](#the-prebuilt-host) and driver |
 | `apps/playground` | A demo app, for trying features by hand |
 | `apps/tests` | The screenshot tests: a screen per feature, the runner, and a native package for them (`test-package/`) |
+| `apps/benchmarks` | The [benchmarks](/contributing/testing/#benchmarks) |
 | `apps/website` | This website (Astro and Starlight) |
 
 ## Making a change
