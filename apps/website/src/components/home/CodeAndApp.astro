@@ -4,7 +4,10 @@
 import CodeCard from './CodeCard.astro';
 import Window from './Window.astro';
 
-const code = `export default function Albums() {
+const code = `import {Text} from '@react-native-gtk/adwaita';
+import {Pressable, ScrollView, View} from 'react-native';
+
+export default function Albums() {
   const {play} = usePlayer();
 
   return (
@@ -34,7 +37,7 @@ const code = `export default function Albums() {
       alt="The music app in a narrow window: the Albums page, with a back button, Recently Added and two columns of album covers, and Morning Tide playing in the bar at the bottom"
     />
     <figcaption>
-      In a narrow window, the sidebar becomes a page of its own, as libadwaita's apps do.
+      The albums page, in a narrow window.
     </figcaption>
   </figure>
 </div>
