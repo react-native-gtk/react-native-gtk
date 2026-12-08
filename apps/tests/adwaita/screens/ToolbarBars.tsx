@@ -3,7 +3,7 @@ import {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 
 // A toolbar view whose header bar has a 96 by 34 button at its end, at
-// (584, 6), which adds a 40-pixel second top bar below the header bar, or
+// (658, 6), which adds a 40-pixel second top bar below the header bar, or
 // removes it. libadwaita makes the header bar 46 high alone; with another
 // top bar, it makes it 40, at (0, 3), with the second bar at (0, 43), and
 // the content at (0, 86). The content has a button of the same size that

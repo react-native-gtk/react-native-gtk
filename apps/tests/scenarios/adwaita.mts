@@ -271,12 +271,12 @@ export const ADWAITA_SCENARIOS = [
     {
       '': [],
       second: [
-        ...click(632, 23),
+        ...click(706, 23),
         'screenshot',
-        ...click(632, 20),
+        ...click(706, 20),
         'screenshot toolbar-bars-removed',
       ],
-      'double-click': [...click(632, 23), ...click(632, 20), 'screenshot toolbar-bars-removed'],
+      'double-click': [...click(706, 23), ...click(706, 20), 'screenshot toolbar-bars-removed'],
       focus: keys('Tab', 'Tab', 'Return', 'Return'),
     },
   ),
@@ -289,8 +289,8 @@ export const ADWAITA_SCENARIOS = [
     {app: 'adwaita'},
     {
       '': ['screenshot', 'tree'],
-      press: [...click(54, 23), ...click(632, 23)],
-      tall: [...click(555, 23), 'screenshot', ...click(555, 38), 'screenshot header-bar-short'],
+      press: [...click(54, 23), ...click(706, 23)],
+      tall: [...click(629, 23), 'screenshot', ...click(629, 38), 'screenshot header-bar-short'],
       focus: keys('Tab', 'Tab', 'Tab', 'Return'),
     },
   ),

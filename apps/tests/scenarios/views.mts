@@ -70,14 +70,7 @@ export const VIEWS_SCENARIOS = [
   // What XMLHttpRequest, fetch and WebSocket send and get, from the harness's
   // server.
   ...screen('Network', {}, {'': ['until Network: done']}),
-  ...screen(
-    'Components',
-    {expectedErrors: THROWING_EXPORTS},
-    {
-      '': [],
-      press: [...click(124, 40), ...click(124, 88), ...click(290, 44), ...click(270, 44)],
-    },
-  ),
+  ...screen('Components', {expectedErrors: THROWING_EXPORTS}, {'': []}),
   // A native component no package registers: shown as unimplemented, with
   // its child, and logged.
   ...screen(

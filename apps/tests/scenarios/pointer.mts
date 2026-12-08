@@ -25,6 +25,9 @@ export const POINTER_SCENARIOS = [
       text: [...click(40, 182), ...click(40, 210), ...click(40, 238)],
       // Pressing, dragging off and releasing there is no press.
       'press-drag-off': drag([124, 48], [600, 400]),
+      // A press 10 outside the small Pressable's frame, inside its hitSlop,
+      // presses it; one 30 outside doesn't.
+      'hit-slop': [...click(290, 44), ...click(270, 44)],
     },
   ),
   ...screen(

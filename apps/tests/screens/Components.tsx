@@ -1,10 +1,8 @@
-import {Button} from '@react-native-gtk/gtk/components';
 import {useEffect, useState} from 'react';
 import * as ReactNative from 'react-native';
 import {
   FlatList,
   KeyboardAvoidingView,
-  Pressable,
   SectionList,
   StatusBar,
   StyleSheet,
@@ -33,13 +31,9 @@ function exportsThatThrow(): string[] {
 }
 
 // What apps commonly use on every platform, whatever it does on GTK, with no
-// errors. Buttons at (24, 24), (24, 72) (disabled) and (24, 120) (colored);
-// the first counts its presses in the line at y 168. A Pressable, 40 by 40
-// at (300, 24), takes presses 20 outside its frame too, also counted there.
-// The list of exports that throw is at y 192, and the other components are
-// from y 240.
+// errors: the list of exports that throw at (24, 24), and the components
+// below it, from y 72.
 export default function Components() {
-  const [presses, setPresses] = useState(0);
   const [throwing] = useState(exportsThatThrow);
   useEffect(() => {
     StatusBar.setBarStyle('dark-content');
@@ -50,18 +44,7 @@ export default function Components() {
   return (
     <View style={styles.screen}>
       <StatusBar barStyle="dark-content" />
-      <View style={[styles.button, {top: 24}]}>
-        <Button title="Press me" onPress={() => setPresses(n => n + 1)} />
-      </View>
-      <View style={[styles.button, {top: 72}]}>
-        <Button title="Disabled" disabled onPress={() => {}} />
-      </View>
-      <View style={[styles.button, {top: 120}]}>
-        <Button title="Colored" color="#e01b24" onPress={() => {}} />
-      </View>
-      <Pressable style={styles.pressable} hitSlop={20} onPress={() => setPresses(n => n + 1)} />
-      <Text style={[styles.line, {top: 168}]}>Presses: {presses}</Text>
-      <Text style={[styles.line, {top: 192}]}>Throw when accessed: {throwing.join(', ')}</Text>
+      <Text style={styles.line}>Throw when accessed: {throwing.join(', ')}</Text>
       <View style={styles.others}>
         <KeyboardAvoidingView style={styles.box} behavior="padding" />
         <TouchableOpacity style={styles.box} />
@@ -90,19 +73,10 @@ export default function Components() {
 
 const styles = StyleSheet.create({
   screen: {flex: 1, backgroundColor: '#ffffff'},
-  button: {position: 'absolute', left: 24, width: 200},
-  pressable: {
-    position: 'absolute',
-    left: 300,
-    top: 24,
-    width: 40,
-    height: 40,
-    backgroundColor: '#99c1f1',
-  },
-  line: {position: 'absolute', left: 24, right: 24, fontSize: 14},
+  line: {position: 'absolute', top: 24, left: 24, right: 24, fontSize: 14},
   others: {
     position: 'absolute',
-    top: 240,
+    top: 72,
     left: 24,
     right: 24,
     flexDirection: 'row',

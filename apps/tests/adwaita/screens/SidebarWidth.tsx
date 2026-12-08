@@ -13,17 +13,17 @@ import {StyleSheet, View} from 'react-native';
 export default function SidebarWidthScreen() {
   return (
     <NavigationSplitView minSidebarWidth={300} maxSidebarWidth={360} sidebarWidthFraction={0.4}>
-      <NavigationPage title="Chats">
+      <NavigationPage title="Projects">
         <ToolbarView topBar={<HeaderBar />}>
           <View style={styles.rows}>
-            <Text variant="heading">Ultimora.net - POLITICS</Text>
-            <Text variant="heading">The Morning Newsletter</Text>
+            <Text variant="heading">Quarterly Planning - Design</Text>
+            <Text variant="heading">Website Redesign Launch</Text>
           </View>
         </ToolbarView>
       </NavigationPage>
-      <NavigationPage title="Ultimora.net - POLITICS">
+      <NavigationPage title="Quarterly Planning - Design">
         <ToolbarView topBar={<HeaderBar />}>
-          <Text style={styles.content}>Messages</Text>
+          <Text style={styles.content}>Tasks</Text>
         </ToolbarView>
       </NavigationPage>
     </NavigationSplitView>

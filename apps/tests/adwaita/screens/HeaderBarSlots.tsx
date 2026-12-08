@@ -3,10 +3,10 @@ import {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 
 // A header bar whose start holds a toggle at (6, 6) and a box at (92, 6), and
-// whose end a box at (600, 6), each 80 by 34 in a slot of its own, which
+// whose end a box at (674, 6), each 80 by 34 in a slot of its own, which
 // libadwaita spaces as its own children. The toggle shows a box before itself
 // at the start, at (6, 6), which moves the toggle to (92, 6) while it has the
-// keyboard focus, and one before the end's box, at (514, 6).
+// keyboard focus, and one before the end's box, at (588, 6).
 // Run with the Adwaita package.
 export default function HeaderBarSlotsScreen() {
   const [shown, setShown] = useState(false);

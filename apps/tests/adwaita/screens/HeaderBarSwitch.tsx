@@ -2,7 +2,7 @@ import {HeaderBar, ToolbarView} from '@react-native-gtk/adwaita';
 import {useState} from 'react';
 import {StyleSheet, Switch, Text, View} from 'react-native';
 
-// A header bar with a switch alone at its end, at (634, 6), which libadwaita
+// A header bar with a switch alone at its end, at (708, 6), which libadwaita
 // gives margins of 4 above and below there, so GTK measures it 46 by 34,
 // centered as the window's buttons are; a switch in the content, at
 // (24, 70), has none, and is 46 by 26. The content shows the sizes React

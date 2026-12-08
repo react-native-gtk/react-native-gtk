@@ -8,7 +8,7 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 
 // A stack navigator: each screen below a header bar, 46 high, which shows the
 // screen's title, from the second screen a 34 by 34 back button at (6, 6),
-// and on the first a 96 by 34 box at its end, at (584, 6). Below it, 160 by
+// and on the first a 96 by 34 box at its end, at (658, 6). Below it, 160 by
 // 40 buttons at (24, 70), (24, 134) and (24, 198): the first screen's opens
 // note 1; a note's open the next note, go back, and prevent going back, or
 // allow it again. Each screen shows the stack's routes, and a note whether

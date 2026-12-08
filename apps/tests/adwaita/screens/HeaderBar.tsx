@@ -3,8 +3,8 @@ import {useState} from 'react';
 import {Pressable, StyleSheet, Switch, Text, View} from 'react-native';
 
 // A header bar with a 96 by 34 button at (6, 6), at its start, and at its
-// end a switch at (532, 11), which makes the start's button 64 high, and the
-// header bar 76 with it, and a 96 by 34 button at (584, 6).
+// end a switch at (606, 11), which makes the start's button 64 high, and the
+// header bar 76 with it, and a 96 by 34 button at (658, 6).
 // The buttons count their presses, which the content shows with the header
 // bar's size.
 // Run with the Adwaita package.
