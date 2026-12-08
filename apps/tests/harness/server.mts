@@ -10,7 +10,7 @@ import {fail} from './process.mts';
 
 const ASSETS_DIR = path.resolve(import.meta.dirname, '../assets');
 // What the screens request over the network: assets/, over HTTP, and the
-// Network screen's endpoints, under /network/.
+// Network and NetworkCache screens' endpoints, under /network/.
 const TEST_SERVER_PORT = 47613;
 
 // Serves the files in assets/, the Network screen's endpoints under
@@ -19,6 +19,11 @@ const TEST_SERVER_PORT = 47613;
 export function startTestServer(): Promise<http.Server> {
   const server = http.createServer((request, response) => {
     const pathname = new URL(request.url ?? '/', 'http://localhost').pathname;
+    if (pathname.startsWith('/network/cache/')) {
+      const run = new URL(request.url ?? '/', 'http://localhost').searchParams.get('run') ?? '';
+      serveCache(request, response, pathname.slice('/network/cache/'.length), run);
+      return;
+    }
     if (pathname.startsWith('/network/')) {
       serveNetwork(request, response, pathname.slice('/network/'.length));
       return;
@@ -50,6 +55,58 @@ export function startTestServer(): Promise<http.Server> {
     );
     server.listen(TEST_SERVER_PORT, '127.0.0.1', () => resolve(server));
   });
+}
+
+// How many full responses each cache endpoint gave, and how many it
+// answered with 304, by route and the screen run's key (`?run=`).
+const cacheCounts = new Map<string, number>();
+
+function count(key: string): number {
+  const counted = (cacheCounts.get(key) ?? 0) + 1;
+  cacheCounts.set(key, counted);
+  return counted;
+}
+
+// The NetworkCache screen's endpoints, under /network/cache/: each says how
+// many full responses it gave for the run, as a client's cache would keep
+// the first.
+function serveCache(
+  request: http.IncomingMessage,
+  response: http.ServerResponse,
+  route: string,
+  run: string,
+): void {
+  const key = `${route} ${run}`;
+  switch (route) {
+    case 'fresh':
+      // Fresh for an hour.
+      response.writeHead(200, {'Cache-Control': 'max-age=3600'});
+      response.end(String(count(key)));
+      return;
+    case 'vary':
+      // Fresh too, but for requests with the same Accept-Language only.
+      response.writeHead(200, {'Cache-Control': 'max-age=3600', Vary: 'Accept-Language'});
+      response.end(String(count(key)));
+      return;
+    case 'revalidated':
+      // Stale at once: the client asks again with its ETag, and keeps its copy.
+      if (request.headers['if-none-match'] === '"v1"') {
+        count(`304 ${key}`);
+        response.writeHead(304, {ETag: '"v1"', 'Cache-Control': 'max-age=0'});
+        response.end();
+        return;
+      }
+      response.writeHead(200, {ETag: '"v1"', 'Cache-Control': 'max-age=0'});
+      response.end(String(count(key)));
+      return;
+    case 'revalidations':
+      response.writeHead(200, {'Cache-Control': 'no-store'});
+      response.end(String(cacheCounts.get(`304 revalidated ${run}`) ?? 0));
+      return;
+    default:
+      response.writeHead(404);
+      response.end();
+  }
 }
 
 // The Network screen's endpoints.

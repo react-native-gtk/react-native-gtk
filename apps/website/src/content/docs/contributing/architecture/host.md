@@ -397,6 +397,14 @@ to a host, as browsers do. A request gives its connection back as soon as it end
   `URL.createObjectURL` gives. A Blob's bytes go when JavaScript collects its Blob object, as
   Android's `BlobCollector` releases them.
 
+The session keeps responses in a disk cache, `http-cache` in the app's cache directory, as
+Android's OkHttp and iOS's `NSURLCache` keep theirs, for requests and images alike
+(`HttpCache.cpp`): libsoup's `SoupCache`, at its 50 MB, which Android's caches for HTTP and for
+images come to together. It keeps what a response's headers let it, and revalidates what they
+say to, but not a response that varies by a request header other than `Accept-Encoding`, as
+libsoup keeps one response for a URL whatever the request. It writes its index once requests
+pause, as the app may end at any time.
+
 Each module gets its React instance's `ReactContext`, as Android's get their
 `ReactApplicationContext`: its JavaScript, what the host shares in its context container, such
 as the windows and the Blobs, and its other modules, as `BlobModule` sends on its

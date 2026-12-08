@@ -62,6 +62,8 @@ export const VIEWS_SCENARIOS = [
   // their end, seeking, at another rate, without time updates, released, and
   // in Strict Mode.
   ...screen('VideoPlayback', {}, {'': ['until Video playback: done']}),
+  // The HTTP cache: what it keeps, what it doesn't, and what it revalidates.
+  ...screen('NetworkCache', {}, {'': ['until Network cache: done']}),
   // More images from a server than it has connections to it, and a request
   // after them, which waits for nothing once the images are done.
   ...screen('ManyImages', {}, {'': ['until Many images: done']}),

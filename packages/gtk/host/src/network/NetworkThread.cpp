@@ -1,5 +1,6 @@
 #include "network/NetworkThread.h"
 
+#include "network/HttpCache.h"
 #include "runtime/MainThread.h"
 
 #include <future>
@@ -82,6 +83,10 @@ void NetworkThread::keepCookiesIn(const std::string& file) {
     g_autoptr(SoupCookieJar) jar = soup_cookie_jar_db_new(file.c_str(), FALSE);
     soup_session_add_feature(session(), SOUP_SESSION_FEATURE(jar));
   });
+}
+
+void NetworkThread::cacheResponsesIn(const std::string& directory) {
+  post([directory] { addHttpCache(session(), directory); });
 }
 
 SoupSession* NetworkThread::session() {

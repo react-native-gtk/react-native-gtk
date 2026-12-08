@@ -27,6 +27,10 @@ class NetworkThread {
   // as Android and iOS keep an app's cookies. Call before any request.
   static void keepCookiesIn(const std::string& file);
 
+  // Keeps the session's responses in `directory`, a disk cache, as Android
+  // and iOS keep an app's (HttpCache.h). Call before any request.
+  static void cacheResponsesIn(const std::string& directory);
+
   // The session for all requests. Network thread only.
   static SoupSession* session();
 };

@@ -273,6 +273,10 @@ void Application::onStartup(GApplication* application, gpointer self) {
   g_autofree gchar* cookies =
       g_build_filename(appDataDirectory().c_str(), "cookies.sqlite", nullptr);
   NetworkThread::keepCookiesIn(cookies);
+  // As Android names its HTTP cache's directory.
+  g_autofree gchar* httpCache =
+      g_build_filename(appCacheDirectory().c_str(), "http-cache", nullptr);
+  NetworkThread::cacheResponsesIn(httpCache);
   // GNOME Shell's "New Window", and the launcher's, which it offers once the
   // app has it.
   if (app->newWindow_) {

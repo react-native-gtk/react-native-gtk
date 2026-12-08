@@ -215,6 +215,7 @@ add_library(rngtk_host STATIC
   src/mounting/ViewPropsConversions.cpp
   src/mounting/ViewWidget.cpp
   src/mounting/WidgetStyle.cpp
+  src/network/HttpCache.cpp
   src/network/HttpRequest.cpp
   src/network/LocalResources.cpp
   src/network/NetworkThread.cpp
