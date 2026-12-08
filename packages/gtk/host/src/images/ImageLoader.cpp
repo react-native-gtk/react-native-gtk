@@ -5,6 +5,7 @@
 #include "network/LocalResources.h"
 #include "network/NetworkThread.h"
 
+#include <glog/logging.h>
 #include <glycin-gtk4.h>
 #include <glycin.h>
 
@@ -84,7 +85,16 @@ struct ImageLoad {
   }
 
   void fail(const ImageErrorInfo& error) {
-    for (const auto& callbacks : end()) {
+    const auto waiters = end();
+#ifdef RNGTK_DEV
+    // Only onError tells JavaScript, and an image without one shows nothing
+    // and says nothing. Not a cancelled load's.
+    if (!waiters.empty()) {
+      LOG(WARNING) << "Could not load the image " << source.uri << ": "
+                   << error.error;
+    }
+#endif
+    for (const auto& callbacks : waiters) {
       callbacks.onError(error);
     }
   }
