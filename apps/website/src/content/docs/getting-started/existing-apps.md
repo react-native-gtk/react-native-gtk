@@ -26,10 +26,10 @@ npx react-native run-gtk
 
 `run-gtk` builds the app and opens it. The first run downloads the GNOME SDK, once.
 
-For an agent to [run and drive the app](/guides/driving/), add the driver too:
+For an agent to [run and drive the app](/guides/driving/), add the automation tool too:
 
 ```sh
-npm install --save-dev @react-native-gtk/driver
+npm install --save-dev @react-native-gtk/automation
 ```
 
 The app gets no native project of its own, as `android/` and `ios/` are on other platforms: the

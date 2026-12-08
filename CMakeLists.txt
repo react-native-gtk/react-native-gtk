@@ -11,7 +11,7 @@ cmake_minimum_required(VERSION 3.25)
 project(react_native_gtk LANGUAGES C CXX)
 
 add_subdirectory(packages/gtk/host host)
-add_subdirectory(packages/driver driver)
+add_subdirectory(packages/automation automation)
 
 # Builds the app in `app_dir` into `binary_dir`, under build/host.
 function(rngtk_add_repository_app app_dir binary_dir)

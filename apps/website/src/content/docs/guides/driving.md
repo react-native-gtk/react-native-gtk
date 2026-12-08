@@ -46,7 +46,7 @@ So what the app shows depends neither on your desktop nor on your machine. A ses
 for an hour stops. Each app has a desktop of its own, so agents working on different apps never
 drive each other's.
 
-The driver answers the desktop's portals itself. `desktop` shows the notifications and the file
+The automation tool answers the desktop's portals itself. `desktop` shows the notifications and the file
 dialog the app shows. `press-notification` presses a notification or its button, and
 `choose-files` or `cancel-file-chooser` answers the file dialog.
 

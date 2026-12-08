@@ -57,7 +57,7 @@ set(RNGTK_LIBRARY_VERSION_DEFINITIONS
   SOUP_VERSION_MIN_REQUIRED=SOUP_VERSION_3_0
   SOUP_VERSION_MAX_ALLOWED=SOUP_VERSION_3_0)
 
-# The private Wayland protocol that development builds speak with the driver's
+# The private Wayland protocol that development builds speak with the automation tool's
 # compositor (devsupport/DrivenClient.cpp), on GDK's connection.
 pkg_check_modules(WAYLAND_CLIENT REQUIRED IMPORTED_TARGET wayland-client)
 pkg_get_variable(WAYLAND_SCANNER wayland-scanner wayland_scanner)

@@ -41,8 +41,8 @@ for the screenshot tests' scenarios and the development aids. The docs' other pa
 | `packages/jest-preset` | Apps' Jest preset, on React Native's, which loads each package's mocks (`<package>/jest/setup.js`), and the repository's Jest tests: the mocks' (`<package>/jest/test`) and the app template's |
 | `apps/playground`, `apps/tests` | The demo app, an Adwaita app, and the screenshot tests: their app, with the tests' native package, their Adwaita app (`apps/tests/adwaita`), their scenarios (`apps/tests/scenarios`, an area in each file), and the harness that runs them (`apps/tests/harness`) |
 | `apps/benchmarks` | The benchmarks, of a release build: their app, their Adwaita app and their native package (`contributing/testing.md`) |
-| `packages/driver` | The driver: one Rust binary on a headless compositor of its own (Smithay), which runs an app on a desktop of its own, drives it with real input, reads its screenshots and accessibility trees, and answers the desktop's portal (`src/portal`), driven through its JSON protocol (`src/protocol.rs`, in TypeScript in `protocol.ts`), on standard input and output, as the screenshot tests' harness does, or on a session's socket; and its client, in TypeScript (`cli`): the protocol's client, and `drive-gtk`'s commands, for agents |
-| `packages/driver-linux-x64`, `packages/driver/scripts/build-prebuilt.mts` | The driver built in GNOME's SDK, which apps' sessions run there |
+| `packages/automation` | The automation tool: one Rust binary on a headless compositor of its own (Smithay), which runs an app on a desktop of its own, drives it with real input, reads its screenshots and accessibility trees, and answers the desktop's portal (`src/portal`), driven through its JSON protocol (`src/protocol.rs`, in TypeScript in `protocol.ts`), on standard input and output, as the screenshot tests' harness does, or on a session's socket; and its client, in TypeScript (`cli`): the protocol's client, and `drive-gtk`'s commands, for agents |
+| `packages/automation-linux-x64`, `packages/automation/scripts/build-prebuilt.mts` | The automation tool built in GNOME's SDK, which apps' sessions run there |
 | `CMakeLists.txt` | The repository's build: the host, and each app, built by `packages/gtk/host/app` as any app is |
 | `apps/website` | The website and docs, with the API reference its build generates from the packages' doc comments (`scripts/reference`) |
 
@@ -163,10 +163,10 @@ To upgrade React Native, follow `contributing/index.md`.
 | `pnpm typecheck` | Type-check the apps and the scripts, and lint the Rust with Clippy |
 | `pnpm format` | Format the JavaScript and TypeScript (oxfmt), the C++ (clang-format) and the Rust (rustfmt); `pnpm format:check` checks them |
 | `pnpm build:host` | Configure the repository's build the first time, then build the host and the apps (`cmake --build build/host -- -k 0` shows every failure) |
-| `pnpm test:host [SCENARIO…]` | Run the screenshot tests on the driver's headless compositor; `--update` regenerates references; failures leave screenshots, diffs and logs in `apps/tests/build/results/` |
+| `pnpm test:host [SCENARIO…]` | Run the screenshot tests on the automation tool's headless compositor; `--update` regenerates references; failures leave screenshots, diffs and logs in `apps/tests/build/results/` |
 | `pnpm test:cli` | Test what the CLI makes of an app's files, its configuration and its Flatpak manifest, and what `npm create react-native-gtk` asks, in a real terminal |
-| `pnpm test:new-app` | Create an app from the packed packages, build its Flatpak, run it and drive it, which needs Flatpak and a display. Fill the prebuilt host first, or it compiles the host; it fills the prebuilt driver if it's empty |
-| `pnpm test:driver` | Test the driver (`cargo test`), then `drive-gtk` on the tests app; `UPDATE_PROTOCOL=1` in `packages/driver` rewrites `protocol.ts` from the Rust |
+| `pnpm test:new-app` | Create an app from the packed packages, build its Flatpak, run it and drive it, which needs Flatpak and a display. Fill the prebuilt host first, or it compiles the host; it fills the prebuilt automation tool if it's empty |
+| `pnpm test:automation` | Test the automation tool (`cargo test`), then `drive-gtk` on the tests app; `UPDATE_PROTOCOL=1` in `packages/automation` rewrites `protocol.ts` from the Rust |
 | `pnpm test:reference` | Test the API reference's extractor, and that the documented packages' exports have doc comments, and its links and screenshots reach something; `apps/website/scripts/reference/pages.mts` places the exports |
 | `pnpm test:icons` | Test the Babel plugin that keeps only the icons an app uses |
 | `pnpm test:styles` | Check the styles generated from GTK's and libadwaita's stylesheets, in the targeted GNOME SDK, are current; `packages/gtk/scripts/generate-theme.mts` and `packages/adwaita/scripts/generate-style.mts` rewrite them |
@@ -177,4 +177,4 @@ To upgrade React Native, follow `contributing/index.md`.
 | `./build/host/playground/bin/Playground` | Run the playground, an Adwaita app, from Metro (`--bundle=<file>` for a bundle) |
 | `./build/host/tests/bin/host-tests --app=<Screen>` | Run a screen of the tests app (`tests-adwaita/bin/adwaita-tests` for the Adwaita screens) |
 | `pnpm docs:dev` / `pnpm docs:build` | Preview the website, or build it |
-| `pnpm drive start -- ./build/host/playground/bin/Playground`, then `pnpm drive screenshot \| tree \| click <x> <y> \| type <text> \| key <keys> \| resize <width> <height> \| logs \| stop` | Run an app on a headless desktop and drive it with real input, a command at a time, while Fast Refresh applies edits. Use it to check a change in the running app (`contributing/testing.md`); `pnpm test:driver` tests it |
+| `pnpm drive start -- ./build/host/playground/bin/Playground`, then `pnpm drive screenshot \| tree \| click <x> <y> \| type <text> \| key <keys> \| resize <width> <height> \| logs \| stop` | Run an app on a headless desktop and drive it with real input, a command at a time, while Fast Refresh applies edits. Use it to check a change in the running app (`contributing/testing.md`); `pnpm test:automation` tests it |

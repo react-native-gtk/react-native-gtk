@@ -1,0 +1,21 @@
+{
+  "name": "@react-native-gtk/automation-linux-x64",
+  "version": "0.88.0-alpha.0",
+  "description": "React Native GTK's automation tool, prebuilt in GNOME's Flatpak SDK for x86_64 Linux, where apps' development builds are driven",
+  "license": "MIT",
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "files": [
+    "rngtk-automation"
+  ],
+  "homepage": "https://react-native-gtk.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/react-native-gtk/react-native-gtk.git",
+    "directory": "packages/automation-linux-x64"
+  }
+}

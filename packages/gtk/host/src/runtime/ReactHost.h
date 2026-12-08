@@ -76,7 +76,7 @@ class ReactHost : public std::enable_shared_from_this<ReactHost> {
   std::shared_ptr<facebook::react::CallInvoker> jsInvoker() const;
 
 #ifdef RNGTK_DEV
-  // What the driver's settling reads (devsupport/DrivenClient.cpp).
+  // What the automation tool's settling reads (devsupport/DrivenClient.cpp).
   //
   // Runs `task` on the main thread once JavaScript has run what was queued
   // for it: at its runtime scheduler's lowest priority, after the events and

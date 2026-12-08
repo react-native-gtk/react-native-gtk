@@ -235,9 +235,9 @@ importers:
 
   apps/benchmarks:
     dependencies:
-      '@react-native-gtk/driver':
+      '@react-native-gtk/automation':
         specifier: workspace:*
-        version: link:../../packages/driver
+        version: link:../../packages/automation
       '@react-native-gtk/gtk':
         specifier: workspace:*
         version: link:../../packages/gtk
@@ -403,9 +403,9 @@ importers:
 
   apps/tests:
     dependencies:
-      '@react-native-gtk/driver':
+      '@react-native-gtk/automation':
         specifier: workspace:*
-        version: link:../../packages/driver
+        version: link:../../packages/automation
       '@react-native-gtk/file-system':
         specifier: workspace:*
         version: link:../../packages/file-system
@@ -600,13 +600,7 @@ importers:
         specifier: '*'
         version: 0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native-community/cli@20.2.0(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1)
 
-  packages/create-react-native-gtk:
-    dependencies:
-      '@clack/prompts':
-        specifier: 1.8.1
-        version: 1.8.1
-
-  packages/driver:
+  packages/automation:
     dependencies:
       commander:
         specifier: ^15.0.0
@@ -619,11 +613,17 @@ importers:
         specifier: 'catalog:'
         version: 6.0.3
     optionalDependencies:
-      '@react-native-gtk/driver-linux-x64':
+      '@react-native-gtk/automation-linux-x64':
         specifier: workspace:*
-        version: link:../driver-linux-x64
+        version: link:../automation-linux-x64
 
-  packages/driver-linux-x64: {}
+  packages/automation-linux-x64: {}
+
+  packages/create-react-native-gtk:
+    dependencies:
+      '@clack/prompts':
+        specifier: 1.8.1
+        version: 1.8.1
 
   packages/file-system:
     dependencies:

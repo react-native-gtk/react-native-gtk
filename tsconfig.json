@@ -19,8 +19,8 @@
   "include": [
     "packages/gtk/scripts/*.mts",
     "packages/gtk/test/*.mts",
-    "packages/driver/cli/test/*.mts",
-    "packages/driver/scripts/*.mts",
+    "packages/automation/cli/test/*.mts",
+    "packages/automation/scripts/*.mts",
     "packages/adwaita/scripts/*.mts",
     "packages/adwaita/test/*.mts",
     "apps/tests/*.mts",

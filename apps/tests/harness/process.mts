@@ -2,7 +2,7 @@
 
 import childProcess from 'node:child_process';
 
-// An interrupted run exits, so the driver kills the apps it runs.
+// An interrupted run exits, so the automation tool kills the apps it runs.
 process.on('SIGINT', () => process.exit(130));
 
 export function run(command: string, args: string[], options: childProcess.SpawnSyncOptions) {

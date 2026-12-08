@@ -7,8 +7,8 @@
  * in the SDK with Metro until it starts, and drives it as an agent does
  * (drive-gtk), keeping its window in build/new-app.png, and typing its name. It
  * needs Flatpak and a display. The prebuilt host is used if it's filled (build-prebuilt.mts),
- * and compiled if not; the prebuilt driver, which runs in the SDK, is filled
- * if it isn't (packages/driver/scripts/build-prebuilt.mts).
+ * and compiled if not; the prebuilt automation tool, which runs in the SDK, is filled
+ * if it isn't (packages/automation/scripts/build-prebuilt.mts).
  *
  * Usage: node test-new-app.mts
  */
@@ -24,8 +24,8 @@ const PACKAGES = [
   'gtk',
   'adwaita',
   'adwaita-navigation',
-  'driver',
-  'driver-linux-x64',
+  'automation',
+  'automation-linux-x64',
   'icons',
   'jest-preset',
   'router',
@@ -96,8 +96,12 @@ const parent = path.join(os.homedir(), '.cache/react-native-gtk');
 fs.mkdirSync(parent, {recursive: true});
 const directory = fs.mkdtempSync(path.join(parent, 'new-app-'));
 try {
-  if (!fs.existsSync(path.join(repository, 'packages/driver-linux-x64/rngtk-driver'))) {
-    run('node', [path.join(repository, 'packages/driver/scripts/build-prebuilt.mts')], repository);
+  if (!fs.existsSync(path.join(repository, 'packages/automation-linux-x64/rngtk-automation'))) {
+    run(
+      'node',
+      [path.join(repository, 'packages/automation/scripts/build-prebuilt.mts')],
+      repository,
+    );
   }
   const tarballs = path.join(directory, 'tarballs');
   for (const name of PACKAGES) {

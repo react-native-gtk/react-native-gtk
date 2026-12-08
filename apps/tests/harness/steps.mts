@@ -1,4 +1,4 @@
-// Runs a scenario's steps (scenario.mts) on its app, through the driver,
+// Runs a scenario's steps (scenario.mts) on its app, through the automation tool,
 // once the app runs. As a person looks before each gesture, a click, a drag,
 // a scroll, a tap, a swipe, keys or a notification's press, the app settles first, so a click lands
 // on what the last one showed; the actions a device sends, a move, a press
@@ -8,7 +8,12 @@
 
 import fs from 'node:fs';
 
-import {desktopText, type Action, type Driver, type WindowId} from '@react-native-gtk/driver';
+import {
+  desktopText,
+  type Action,
+  type Automation,
+  type WindowId,
+} from '@react-native-gtk/automation';
 import type {Step} from './scenario.mts';
 
 // How long the app may take to log what `until` waits for.
@@ -39,13 +44,13 @@ export function checkpointExtension(kind: Checkpoint['kind']): string {
   return kind === 'screenshot' ? 'png' : kind === 'tree' ? 'txt' : `${kind}.txt`;
 }
 
-// Runs `steps` on the app `driver` runs. Each checkpoint is saved to
+// Runs `steps` on the app `automation` runs. Each checkpoint is saved to
 // `checkpointFile(kind, name, repeat)`, once the app has settled, which it
 // must, unless it `moves` without end, as a spinner turns. Resolves to the
 // checkpoints, and the errors the app logged while they were taken, or
 // rejects with why a step failed.
 export async function runSteps(
-  driver: Driver,
+  automation: Automation,
   steps: Step[],
   moves: boolean,
   checkpointFile: (kind: Checkpoint['kind'], name: string, repeat: boolean) => string,
@@ -59,7 +64,7 @@ export async function runSteps(
   // Sends the actions in a row, once a step that isn't one comes.
   const act = async () => {
     if (actions.length > 0) {
-      await driver.request('act', {actions, window});
+      await automation.request('act', {actions, window});
       actions = [];
     }
   };
@@ -67,7 +72,7 @@ export async function runSteps(
     if (typeof step !== 'string') {
       if (GESTURES.has(step.type)) {
         await act();
-        errors.push(...(await driver.request('settle', {})).errors);
+        errors.push(...(await automation.request('settle', {})).errors);
       }
       actions.push(step);
       continue;
@@ -78,13 +83,13 @@ export async function runSteps(
     if (kind === 'window') {
       window = argument === 'main' ? undefined : (argument as WindowId);
     } else if (kind === 'until') {
-      ({end: untilFrom} = await driver.request('waitLog', {
+      ({end: untilFrom} = await automation.request('waitLog', {
         text: argument,
         from: untilFrom,
         timeoutMs: UNTIL_TIMEOUT_MS,
       }));
     } else if (kind === 'cursor') {
-      const {name, settle} = await driver.request('cursor', {});
+      const {name, settle} = await automation.request('cursor', {});
       errors.push(...settle.errors);
       if (name !== argument) {
         throw new Error(
@@ -98,15 +103,18 @@ export async function runSteps(
       const file = checkpointFile(kind, argument, repeat);
       let settle;
       if (kind === 'desktop') {
-        const {settle: read, ...shown} = await driver.request('desktop', {});
+        const {settle: read, ...shown} = await automation.request('desktop', {});
         fs.writeFileSync(file, desktopText(shown));
         settle = read;
       } else if (kind === 'screenshot') {
-        const {png, settle: taken} = await driver.request('screenshot', {area: 'window', window});
+        const {png, settle: taken} = await automation.request('screenshot', {
+          area: 'window',
+          window,
+        });
         fs.writeFileSync(file, Buffer.from(png, 'base64'));
         settle = taken;
       } else {
-        const {text, settle: read} = await driver.request('tree', {format: 'text'});
+        const {text, settle: read} = await automation.request('tree', {format: 'text'});
         fs.writeFileSync(file, text ?? '');
         settle = read;
       }

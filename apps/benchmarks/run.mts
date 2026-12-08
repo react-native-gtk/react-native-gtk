@@ -1,7 +1,7 @@
 /**
  * Measures a release build: startup, memory, the time to mount many views, idle
- * CPU and scrolling a long list, each in a new process, on the driver's
- * headless desktop (@react-native-gtk/driver).
+ * CPU and scrolling a long list, each in a new process, on the automation tool's
+ * headless desktop (@react-native-gtk/automation).
  * The benchmarks' Adwaita app (adwaita/) mounts and resizes a settings page,
  * with libadwaita's widgets and in plain views, which says what GTK's and React
  * Native's layouts agreeing costs.
@@ -18,7 +18,7 @@
  *             screenshot tests). Headless, so frame times are not a GPU's or a
  *             real display's: only --session's say what a person sees.
  * --session   Opens the windows on your desktop, with its GPU and GTK's own
- *             choice of renderer, rather than on the driver's headless
+ *             choice of renderer, rather than on the automation tool's headless
  *             desktop. Keep them visible: a compositor doesn't draw hidden
  *             windows.
  */
@@ -29,7 +29,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 
-import {Driver, repositoryDriver} from '@react-native-gtk/driver';
+import {Automation, repositoryAutomation} from '@react-native-gtk/automation';
 
 const option = (name: string, fallback: string) =>
   process.argv.find(arg => arg.startsWith(`--${name}=`))?.split('=')[1] ?? fallback;
@@ -212,17 +212,17 @@ function frameResults(framesFile: string): Result {
 // A running app: its process, and how it stops.
 type App = {pid: number; stop: () => void};
 
-// Starts the app, `command`, on the driver's desktop, `driver`, full screen or
+// Starts the app, `command`, on the automation tool's desktop, `automation`, full screen or
 // in a window of its own, or on the person's, without one, and calls `exited`
 // with its status if it exits on its own.
 async function startApp(
   command: string[],
   env: Record<string, string>,
   windowed: boolean,
-  driver: Driver | null,
+  automation: Automation | null,
   exited: (status: string) => void,
 ): Promise<App> {
-  if (driver == null) {
+  if (automation == null) {
     const app = childProcess.spawn(command[0], command.slice(1), {
       env: {...process.env, ...env},
       stdio: 'ignore',
@@ -234,7 +234,7 @@ async function startApp(
     });
     return {pid: app.pid as number, stop: () => app.kill()};
   }
-  const {pid} = await driver.request('launch', {
+  const {pid} = await automation.request('launch', {
     argv: command,
     env,
     window: windowed ? 'windowed' : 'fullscreen',
@@ -243,7 +243,7 @@ async function startApp(
     timeoutMs: 120_000,
   });
   let stopping = false;
-  driver.request('waitExit', {}).then(
+  automation.request('waitExit', {}).then(
     ({code, signal}) => {
       if (!stopping) {
         exited(code != null ? `status ${code}` : `signal ${signal}`);
@@ -259,7 +259,7 @@ async function startApp(
     pid,
     stop: () => {
       stopping = true;
-      void driver.request('close', {timeoutMs: 2000}).catch(() => {});
+      void automation.request('close', {timeoutMs: 2000}).catch(() => {});
     },
   };
 }
@@ -270,7 +270,7 @@ function runScenario(
   env: Record<string, string>,
   framesFile: string,
   appArguments: string[],
-  driver: Driver | null,
+  automation: Automation | null,
 ): Promise<Result> {
   return new Promise((resolve, reject) => {
     const result: Result = {};
@@ -280,7 +280,7 @@ function runScenario(
       [executable, ...appArguments],
       env,
       scenario.resizeMs != null,
-      driver,
+      automation,
       status => reject(new Error(`${scenario.name} exited with ${status}`)),
     ).then(running => {
       app = running;
@@ -379,12 +379,12 @@ async function main() {
     .map(arg => arg);
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'rngtk-bench-'));
   const session = process.argv.includes('--session');
-  // The driver's desktop, unless the person's: the driver of the build.
-  const driverExecutable = session ? null : repositoryDriver(build);
-  if (!session && driverExecutable == null) {
-    throw new Error(`${build} has no driver: build it first`);
+  // The automation tool's desktop, unless the person's: the automation tool of the build.
+  const automationExecutable = session ? null : repositoryAutomation(build);
+  if (!session && automationExecutable == null) {
+    throw new Error(`${build} has no automation tool: build it first`);
   }
-  const driver = driverExecutable != null ? Driver.spawn(driverExecutable) : null;
+  const automation = automationExecutable != null ? Automation.spawn(automationExecutable) : null;
   const env: Record<string, string> = {
     PATH: process.env.PATH ?? '',
     ...(session
@@ -416,7 +416,7 @@ async function main() {
             {...env, ...(resizes ? {BENCHMARK_RESIZE: '1'} : {})},
             env.BENCHMARK_FRAMES,
             scenario.app == null ? executableArguments : [],
-            driver,
+            automation,
           ),
         );
         await pause(300);
@@ -439,7 +439,7 @@ async function main() {
       console.log(scenario.name, JSON.stringify(report[scenario.name]));
     }
   } finally {
-    driver?.close();
+    automation?.close();
     fs.rmSync(home, {recursive: true, force: true});
   }
 }

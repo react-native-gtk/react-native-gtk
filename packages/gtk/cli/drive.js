@@ -1,10 +1,10 @@
 /**
  * `react-native drive-gtk`: runs the app's development build on a headless
  * desktop of its own, and drives it a command at a time, as an agent
- * developing it does (@react-native-gtk/driver). `start` builds it as
- * `run-gtk` does, starts Metro unless it runs, and runs the driver's session
- * in the app's sandbox in the SDK, with the driver prebuilt there
- * (@react-native-gtk/driver-linux-x64). `stop` ends the session, and the
+ * developing it does (@react-native-gtk/automation). `start` builds it as
+ * `run-gtk` does, starts Metro unless it runs, and runs the automation tool's session
+ * in the app's sandbox in the SDK, with the automation tool prebuilt there
+ * (@react-native-gtk/automation-linux-x64). `stop` ends the session, and the
  * Metro `start` started.
  */
 
@@ -46,7 +46,7 @@ function stopMetro(dir) {
  * @param {{session?: string, colorScheme?: string, idleTimeout?: string, json?: boolean}} args
  */
 async function driveGtk([commandArgs], ctx, args) {
-  // The driver's command line, with the options React Native's CLI took.
+  // The automation tool's command line, with the options React Native's CLI took.
   const argv = [
     ...(args.session != null ? [`--session=${args.session}`] : []),
     ...commandArgs,
@@ -55,27 +55,29 @@ async function driveGtk([commandArgs], ctx, args) {
     ...(args.json === true ? ['--json'] : []),
   ];
   // The app's, which it develops with.
-  /** @type {typeof import('@react-native-gtk/driver')} */
-  let driver;
+  /** @type {typeof import('@react-native-gtk/automation')} */
+  let automation;
   try {
-    driver = await import(require.resolve('@react-native-gtk/driver', {paths: [ctx.root]}));
+    automation = await import(require.resolve('@react-native-gtk/automation', {paths: [ctx.root]}));
   } catch {
-    fail('drive-gtk needs the driver: npm install --save-dev @react-native-gtk/driver');
+    fail(
+      'drive-gtk needs the automation tool: npm install --save-dev @react-native-gtk/automation',
+    );
   }
-  const {PREBUILT_PACKAGE, prebuiltDriver, projectSession, runCommand, sessionDir} = driver;
+  const {PREBUILT_PACKAGE, prebuiltAutomation, projectSession, runCommand, sessionDir} = automation;
   // The session the command names, or the app's, whose Metro `stop` stops.
   const dir = sessionDir(args.session ?? projectSession(ctx.root));
-  /** @type {import('@react-native-gtk/driver').Context} */
+  /** @type {import('@react-native-gtk/automation').Context} */
   const context = {name: 'react-native drive-gtk', root: ctx.root};
   const start = commandArgs[0] === 'start';
   if (start) {
     if (commandArgs.length > 1) {
       fail('start takes no arguments: it runs this app.');
     }
-    const executable = prebuiltDriver();
+    const executable = prebuiltAutomation();
     if (executable == null) {
       fail(
-        `drive-gtk needs the driver prebuilt for the SDK: npm install --save-dev ${PREBUILT_PACKAGE}`,
+        `drive-gtk needs the automation tool prebuilt for the SDK: npm install --save-dev ${PREBUILT_PACKAGE}`,
       );
     }
     const project = flatpakProject(ctx);
@@ -85,8 +87,8 @@ async function driveGtk([commandArgs], ctx, args) {
     }
     const {flatpak, sdkDir, executable: app, id} = await buildDevelopment(ctx, project);
     context.app = [app];
-    context.driver = executable;
-    // In the app's sandbox, which the driver and the session's directory
+    context.automation = executable;
+    // In the app's sandbox, which the automation tool and the session's directory
     // are shared with, at the same paths.
     context.launch = command => [
       ...flatpak,
@@ -130,7 +132,7 @@ module.exports = {
   description:
     "Runs the app's development build on a headless desktop of its own, and drives it a command at a time, with real input, as an agent developing it does: start, screenshot, tree, click, type, key, logs, stop. Run it with help for every command.",
   func: driveGtk,
-  // The driver's, which it passes on.
+  // The automation tool's, which it passes on.
   options: [
     {
       name: '--session <name>',

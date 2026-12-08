@@ -5,11 +5,11 @@
   </copyright>
 
   <description summary="what the app says to the compositor that drives it">
-    React Native GTK's driver runs an app on a compositor of its own and
+    React Native GTK's automation tool runs an app on a compositor of its own and
     drives it with real input, for tests and for agents. Only the app knows
     when it has handled that input: when React has committed what it caused
     and the frame showing it has reached the compositor. A development build
-    of the app binds this global, which only the driver's compositor offers,
+    of the app binds this global, which only the automation tool's compositor offers,
     and says so here, on the connection its input and its commits come on,
     so the requests below arrive in order with its commits.
   </description>

@@ -37,7 +37,7 @@ export const DESKTOP_SCENARIOS = [
   ),
   // The window from JavaScript, at its own size: maximized and back, full
   // screen and back, and retitled; and closed, or the app quit, which end it as
-  // the close button does. Not minimized: the driver's desktop ignores it. Its
+  // the close button does. Not minimized: the automation tool's desktop ignores it. Its
   // buttons' centers, from (50, 82) below its title bar, one every 48; full
   // screen, without the title bar, 38 higher.
   ...screen(
@@ -211,7 +211,7 @@ export const DESKTOP_SCENARIOS = [
     },
   ),
   ...screen('IconsGtk', {}, {'': []}),
-  // The portals package's notifications, on the driver's portal: none, one
+  // The portals package's notifications, on the automation tool's portal: none, one
   // added, one replaced where it was, one withdrawn, one the portal refuses,
   // and one added on a desktop without a portal.
   ...screen(

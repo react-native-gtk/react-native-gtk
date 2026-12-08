@@ -10,7 +10,7 @@ screens and some of the tests app's. Each screen is an app the executable runs b
 scenario, in `apps/tests/scenarios`, an area in each file, runs a screen, sends it input, and
 compares its
 screenshots with their references. The harness that runs them is in `apps/tests/harness`, on
-the driver in `packages/driver`, which runs an app on a headless desktop of its own, drives
+the automation tool in `packages/automation`, which runs an app on a headless desktop of its own, drives
 it with real input, and saves what it shows. A
 scenario can also compare the accessibility tree, as assistive technologies read it, with its
 reference, a text file.
@@ -23,10 +23,10 @@ pnpm test:host --update                 # new references for those that differ, 
 pnpm test:host --jobs=1                 # one scenario at a time
 ```
 
-The host runs on the driver's headless compositor, with GNOME's fonts and emoji alone, GNOME's default settings, and GTK's
+The host runs on the automation tool's headless compositor, with GNOME's fonts and emoji alone, GNOME's default settings, and GTK's
 Vulkan renderer on Mesa's software driver, so screenshots depend on neither your desktop nor your
 GPU. Each app gets a compositor of its own, with a home and a session bus of its own. Scenarios run side by side,
-one for each processor (`--jobs`), each worker with a driver of its own. The
+one for each processor (`--jobs`), each worker with an automation tool of its own. The
 compositor's seat has a mouse, a keyboard and a touchscreen, as a person's desktop does, so the
 window has the keyboard focus, and the pointer starts in the screen's top left corner. The
 development scenarios then run one at a time, with nothing else running. The window fills the
@@ -55,7 +55,7 @@ runs its app on an accessibility bus of its own, with AT-SPI's registry on it; t
 with GTK's accessibility turned off. A scenario fails when the host logs an error, or GLib a
 critical or a warning, as GTK and libadwaita do, unless the scenario causes it
 (`expectedErrors`), and when the app doesn't exit, with status 0, once its windows are closed,
-as a person closes them, or once the session ends, as at logout, which the driver's portal
+as a person closes them, or once the session ends, as at logout, which the automation tool's portal
 says (`logout`), or doesn't log what it must by then (`expectedLog`). GTK runs with `GTK_DEBUG=geometry`, which warns about sizes asked for
 while it allocates. On Fedora, the tests need:
 
@@ -63,7 +63,7 @@ while it allocates. On Fedora, the tests need:
 sudo dnf install adwaita-sans-fonts adwaita-mono-fonts google-noto-color-emoji-fonts mesa-vulkan-drivers dbus-daemon at-spi2-core
 ```
 
-and Rust, with rustup, which builds the driver with the host.
+and Rust, with rustup, which builds the automation tool with the host.
 
 What a screen draws differently each run whatever the desktop's settings, as libadwaita's
 spinner turns, a scenario leaves out of its comparison (`moving`), as rectangles; the screen
@@ -84,7 +84,7 @@ idle CPU, and scrolling a long list, with and without images. Its Adwaita app, i
 `apps/benchmarks/adwaita`, mounts and resizes a settings page of action rows with switches, built
 with libadwaita's widgets and again in plain views: what it takes for GTK's layout and React
 Native's to agree, as the surface settles, is the difference. It resizes the window on each frame,
-in a window of its own size on the driver's desktop, as a person dragging its edge does. It needs a release build:
+in a window of its own size on the automation tool's desktop, as a person dragging its edge does. It needs a release build:
 
 ```sh
 cmake -S . -B build/release -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release
@@ -152,7 +152,7 @@ each case, named after the screen and the case, with the settings they share, su
 
 The steps start once the window has the keyboard focus and has drawn React's first views.
 `click`, `rightClick`, `drag`, `wheel`, `keys`, `chord`, `text`, `tap`, `longPress` and, in a
-windowed scenario, `resize`, from `apps/tests/harness/input.mts`, make the driver's actions, at
+windowed scenario, `resize`, from `apps/tests/harness/input.mts`, make the automation tool's actions, at
 points in the window, from its top left corner, as its screenshots show it; keys are named as
 their keysyms are (`Return`, `space`, `BackSpace`). Before each gesture, a click, a drag, a
 wheel's turn, a tap or keys, the app settles, as a person looks before acting, so a click lands
@@ -169,15 +169,15 @@ checkpoint takes the scenario's, and a case that checks nothing ends with `'scre
 the scenario used already must match what it saved then, as a round trip ends where it started.
 `'cursor <name>'` checks, once the app has settled, that it shows that cursor under the pointer,
 as CSS names it (`pointer`, `text`, `default`), which screenshots leave out.
-`'window <id>'` sends the input and takes the screenshots that follow in the window the driver
+`'window <id>'` sends the input and takes the screenshots that follow in the window the automation tool
 names so (`w2`), in its coordinates, and `'window main'` in the main window again; a new window
 goes where it covers no other, as Mutter places it, or else in the middle of the screen.
 `activate('new-window')` activates the app's action, as GNOME Shell's "New Window" does.
 `text('Hello GTK')` types, with Shift for capitals.
 
-The harness drives the driver through its protocol, with the driver's client
-(`@react-native-gtk/driver`, typed by `packages/driver/protocol.ts`): the actions in a row go as one request, and reach the app
-over Wayland, as a person's. The driver takes the screenshots, as a desktop takes a window's: it
+The harness drives the automation tool through its protocol, with the automation tool's client
+(`@react-native-gtk/automation`, typed by `packages/automation/protocol.ts`): the actions in a row go as one request, and reach the app
+over Wayland, as a person's. The automation tool takes the screenshots, as a desktop takes a window's: it
 composites the buffers the app gave its compositor, the window's and those of what shows over
 it, its dialogs, menus and tooltips, but not the app's other windows, onto a transparent image of the window, its title bar
 included and its shadow left out, without the pointer's cursor. It reads the accessibility
@@ -187,7 +187,7 @@ caused shows, and the compositor then waits until nothing of the app moves.
 
 ## Driving an app
 
-`drive-gtk`, the driver's command, runs an app on a desktop of the tests' kind, with the same
+`drive-gtk`, the automation tool's command, runs an app on a desktop of the tests' kind, with the same
 real input, a command at a time, as an agent checking a change does: it looks at the app, acts
 on it, and looks again. An app runs it as `npx react-native drive-gtk`, in Flatpak
 ([Driving your app](/guides/driving/)); the repository runs it on its own build. `start` runs the app, a development build, in a session that holds it
@@ -226,8 +226,8 @@ or in the app's home (`~/notes.txt`), or `cancel-file-chooser` cancels it;
 `start --color-scheme=dark` runs the desktop dark. `pnpm drive help` lists them. Each command
 prints the errors the app logged since the last.
 
-`start` starts a session: the driver serving its protocol on a socket (`rngtk-driver serve
---socket`), which the other commands, in `packages/driver/cli`, connect to. A session nobody
+`start` starts a session: the automation tool serving its protocol on a socket (`rngtk-automation serve
+--socket`), which the other commands, in `packages/automation/cli`, connect to. A session nobody
 drives for an hour stops, and its app with it (`--idle-timeout=<minutes>`). Each session has a
 desktop of its own, and the commands drive the session of the project they run in, named after
 its directory, so agents driving apps in different projects or worktrees each drive their own.
@@ -237,19 +237,19 @@ with nothing stored, the driven app keeps what it stores in your data, cache and
 directories (`XDG_DATA_HOME` and the rest), where it does when it runs on its own; its home and
 its settings are the desktop's. A command fails with the app's log once the app has exited. The
 session keeps its screenshots and its log, `session.log`, in
-`$XDG_RUNTIME_DIR/rngtk-driver/sessions/<session>/`, until the next `start`. For an app,
-`react-native drive-gtk` runs the session in its development build's sandbox, with the driver
-built in GNOME's SDK (`@react-native-gtk/driver-linux-x64`, which
-`packages/driver/scripts/build-prebuilt.mts` fills). `pnpm test:driver` tests the driver, and
+`$XDG_RUNTIME_DIR/rngtk-automation/sessions/<session>/`, until the next `start`. For an app,
+`react-native drive-gtk` runs the session in its development build's sandbox, with the automation tool
+built in GNOME's SDK (`@react-native-gtk/automation-linux-x64`, which
+`packages/automation/scripts/build-prebuilt.mts` fills). `pnpm test:automation` tests the automation tool, and
 `drive-gtk` on the tests app.
 
 ## Development aids
 
-The host answers the driver, on a Wayland protocol of its own.
+The host answers the automation tool, on a Wayland protocol of its own.
 Input, resizing the window, screenshots and the cursor come through the compositor, as a person's
 hands and eyes do, and the accessibility tree through the accessibility bus, as a screen reader
 reads it; the host says only when what the app committed shows, which only it knows. The
-driver also answers the desktop's portal on the app's session bus, with its Notification portal:
+automation tool also answers the desktop's portal on the app's session bus, with its Notification portal:
 it keeps the app's notifications as the desktop's list, and pressing
 one activates its action as GNOME Shell does, through the app's `org.freedesktop.Application`.
 It knows the app by the name it owns on the bus, as a `GApplication` owns its ID, which it
@@ -270,7 +270,7 @@ development (Debug) builds have it, as Android and iOS keep their development to
 builds; a release build ignores it.
 
 `rngtk_driven_v1`, a Wayland protocol of the host's (`host/protocols/rngtk-driven-v1.xml`),
-which only the driver's compositor offers (`packages/driver`): the host binds it on
+which only the automation tool's compositor offers (`packages/automation`): the host binds it on
 GDK's connection before the window shows, and says on it when the app has drawn its first
 views and, asked after input, when it has settled. It waits in rounds: JavaScript runs what
 was queued for it, events and the renders they cause, at its scheduler's lowest priority, or

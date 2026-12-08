@@ -1,0 +1,16 @@
+{
+  // The automation tool's client, in TypeScript, which Node runs as it is in the
+  // repository, stripping its types, and which is compiled to dist/ when it is
+  // packed, as Node doesn't strip types in node_modules, with the protocol's
+  // types beside it.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": ".",
+    "outDir": "dist",
+    "declaration": true,
+    "rewriteRelativeImportExtensions": true
+  },
+  "include": ["cli", "protocol.ts"],
+  "exclude": ["cli/test"]
+}

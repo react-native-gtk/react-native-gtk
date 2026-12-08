@@ -5,9 +5,9 @@
  * app is, runs its steps on it (steps.mts), and compares its screenshots and
  * accessibility trees with the references in references/. The tests app links the tests' native package; the Adwaita
  * screens, and some of the tests app's in an Adwaita app, run in adwaita/,
- * which links the Adwaita package. The apps run on the driver's desktop
- * (packages/driver). Scenarios run side by side, each worker with a
- * driver of its own, then the development scenarios, which run from Metro,
+ * which links the Adwaita package. The apps run on the automation tool's desktop
+ * (packages/automation). Scenarios run side by side, each worker with a
+ * automation tool of its own, then the development scenarios, which run from Metro,
  * one at a time.
  *
  * Usage: node apps/tests/harness/run.mts [--update] [--no-bundle]
@@ -34,7 +34,7 @@ import path from 'node:path';
 
 import {SCENARIOS} from '../scenarios/index.mts';
 import {compareImages, compareText} from './compare.mts';
-import {Driver, repositoryDriver} from '@react-native-gtk/driver';
+import {Automation, repositoryAutomation} from '@react-native-gtk/automation';
 import {METRO_PORT, sendMetroReload, startMetro} from './metro.mts';
 import {readPng} from './png.mts';
 import {fail, run} from './process.mts';
@@ -54,8 +54,8 @@ const SCENARIO_TIMEOUT_MS = 60_000;
 // The screen's size, which a full screen window fills.
 const SCREEN = {width: 800, height: 600};
 
-// A worker's driver, which a scenario that doesn't finish in time replaces.
-type Worker = {driver: Driver};
+// A worker's automation tool, which a scenario that doesn't finish in time replaces.
+type Worker = {automation: Automation};
 
 // The references --update saved in this run, and the scenario that saved
 // each, as scenarios that share a reference must agree on it.
@@ -89,9 +89,9 @@ async function main() {
       fail(`${executable} does not exist. Build the host first.`);
     }
   }
-  const driver = repositoryDriver(buildDir);
-  if (driver == null) {
-    fail(`${buildDir} has no driver. Build the host first.`);
+  const automation = repositoryAutomation(buildDir);
+  if (automation == null) {
+    fail(`${buildDir} has no automation tool. Build the host first.`);
   }
 
   if (bundle) {
@@ -118,7 +118,7 @@ async function main() {
   const devScenarios = scenarios.filter(scenario => scenario.dev === true);
   const queue = scenarios.filter(scenario => scenario.dev !== true);
   const workers: Worker[] = Array.from({length: Math.max(1, Math.min(jobs, queue.length))}, () => ({
-    driver: Driver.spawn(driver),
+    automation: Automation.spawn(automation),
   }));
   const testServer = await startTestServer();
   const metro = devScenarios.length > 0 ? await startMetro() : null;
@@ -151,7 +151,7 @@ async function main() {
     metro?.kill();
     testServer.close();
     for (const worker of workers) {
-      worker.driver.close();
+      worker.automation.close();
     }
   }
   const owned = new Set(SCENARIOS.flatMap(referencesOf));
@@ -263,8 +263,8 @@ async function runScenario(
   return {error: errors.length > 0 ? errors.join('\n      ') : null, updated};
 }
 
-// Runs a scenario's app to its end, on the worker's driver, with its steps,
-// saving its log and checkpoints in `resultsDir`, or replaces the driver if
+// Runs a scenario's app to its end, on the worker's automation tool, with its steps,
+// saving its log and checkpoints in `resultsDir`, or replaces the automation tool if
 // it doesn't end in time. Resolves to why it failed, or null, and the
 // checkpoints it saved.
 async function runHost(
@@ -273,12 +273,12 @@ async function runHost(
   worker: Worker,
   resultsDir: string,
 ): Promise<{error: string | null; checkpoints: Checkpoint[]}> {
-  const {driver} = worker;
+  const {automation} = worker;
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<{error: string; checkpoints: Checkpoint[]}>(resolve => {
     timer = setTimeout(() => {
-      driver.close();
-      worker.driver = Driver.spawn(repositoryDriver(buildDir)!);
+      automation.close();
+      worker.automation = Automation.spawn(repositoryAutomation(buildDir)!);
       resolve({
         error: `the host did not finish in ${SCENARIO_TIMEOUT_MS / 1000} seconds`,
         checkpoints: [],
@@ -286,7 +286,7 @@ async function runHost(
     }, SCENARIO_TIMEOUT_MS);
   });
   try {
-    return await Promise.race([runHostOn(scenario, buildDir, driver, resultsDir), timeout]);
+    return await Promise.race([runHostOn(scenario, buildDir, automation, resultsDir), timeout]);
   } finally {
     clearTimeout(timer);
   }
@@ -295,12 +295,12 @@ async function runHost(
 async function runHostOn(
   scenario: Scenario,
   buildDir: string,
-  driver: Driver,
+  automation: Automation,
   resultsDir: string,
 ): Promise<{error: string | null; checkpoints: Checkpoint[]}> {
   const failed = (error: string) => ({error, checkpoints: []});
   const saveLog = async () => {
-    const {text} = await driver.request('logs', {from: 0});
+    const {text} = await automation.request('logs', {from: 0});
     fs.writeFileSync(path.join(resultsDir, 'host.log'), text);
     return text;
   };
@@ -313,7 +313,7 @@ async function runHostOn(
   const opened = scenario.opened ?? [];
   const executable = appExecutable(buildDir, scenario);
   try {
-    await driver.request('launch', {
+    await automation.request('launch', {
       // As its D-Bus service runs it, for an app the desktop activates.
       argv: [
         executable,
@@ -360,7 +360,7 @@ async function runHostOn(
   const starting = `Running "${scenario.screen}"`;
   const reloadAfter = scenario.metroReload === true ? starting : scenario.metroReload;
   if (reloadAfter !== undefined) {
-    driver
+    automation
       .request('waitLog', {text: reloadAfter, from: 0, timeoutMs: SCENARIO_TIMEOUT_MS})
       .then(sendMetroReload, () => {});
   }
@@ -369,7 +369,7 @@ async function runHostOn(
   const errors: string[] = [];
   try {
     const ran = await runSteps(
-      driver,
+      automation,
       scenario.steps,
       (scenario.moving ?? []).length > 0,
       (kind, name, repeat) =>
@@ -386,8 +386,8 @@ async function runHostOn(
   try {
     const exited =
       scenario.exits === true
-        ? await driver.request('waitExit', {})
-        : await driver.request('close', {logout: scenario.logout});
+        ? await automation.request('waitExit', {})
+        : await automation.request('close', {logout: scenario.logout});
     errors.push(...exited.errors);
     if (exited.killed) {
       exitError = `the host did not exit once ${scenario.exits === true ? 'its steps ended it' : scenario.logout ? 'the session ended' : 'its windows were closed'}, and was killed`;

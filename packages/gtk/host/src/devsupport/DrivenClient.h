@@ -13,8 +13,8 @@ struct rngtk_driven_v1;
 namespace rngtk {
 
 // The app's side of rngtk_driven_v1 (protocols/rngtk-driven-v1.xml), in
-// development builds: on the driver's compositor, which alone offers it, the
-// app says when it has drawn its first views, and, asked, when it has
+// development builds: on the automation tool's compositor, which alone offers
+// it, the app says when it has drawn its first views, and, asked, when it has
 // settled.
 //
 // Asked, once GDK has handled the input the compositor sent before, it waits

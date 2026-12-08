@@ -1,0 +1,62 @@
+[package]
+name = "rngtk-automation"
+version = "0.88.0-alpha.0"
+description = "Runs React Native GTK apps on a headless desktop of their own, and drives them with a person's mouse, keyboard and finger"
+license = "MIT"
+edition = "2024"
+rust-version = "1.98"
+publish = false
+
+[dependencies]
+calloop = { version = "0.14.5", features = ["executor", "signals"] }
+clap = { version = "4.6.7", features = ["derive"] }
+# Screenshots, as PNG, sent in their reply in base64.
+png = "0.18"
+base64 = "0.22"
+rustix = { version = "1.1", features = ["fs", "pipe", "process"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0.154"
+# rngtk_driven_v1's code, from its XML, which lives with the host, and the
+# flags its bitfield is made into.
+wayland-scanner = "0.31.11"
+bitflags = "2.13.2"
+# AT-SPI, over the accessibility bus, and the desktop's portal, on the session
+# bus, on zbus's own runtime, each on a thread of its own (accessibility/,
+# portal/).
+zbus = { version = "6.3.0", default-features = false, features = ["default-rt", "service"] }
+futures-channel = "0.3.34"
+futures-util = "0.3.34"
+# GNOME's settings' defaults, from GLib's compiled schemas, which the
+# desktop's Settings portal answers with (portal/schemas.rs), and the
+# GVariants gvdb reads them as.
+gvdb = "0.10.1"
+zvariant = { version = "5.9", default-features = false, features = ["gvariant"] }
+
+# Its main branch, which tracks each commit's acked configure; 0.7.0 dates from
+# June 2025. Upgraded on purpose, never by a bare `cargo update`.
+[dependencies.smithay]
+git = "https://github.com/Smithay/smithay.git"
+rev = "d09642ccba702c772f9a4837b78c63ce7f14229d"
+default-features = false
+features = ["wayland_frontend", "desktop"]
+
+[dev-dependencies]
+ts-rs = { version = "12.0.1", features = ["serde-json-impl", "no-serde-warnings"] }
+# Shared memory for buffers, and a raw Wayland client, which the compositor's
+# tests drive it with.
+rustix = { version = "1.1", features = ["fs", "process"] }
+wayland-client = "0.31.15"
+wayland-protocols = { version = "0.32.13", features = ["client", "staging"] }
+
+# Optimized in development too, as the tests run a Debug build and its
+# screenshots go over every pixel, with the checks that catch overflows kept.
+[profile.dev]
+opt-level = 3
+
+[lints.rust]
+# Denied, and allowed only where a client's shared memory is read
+# (compositor/shm.rs), which no safe API can do.
+unsafe_code = "deny"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }

@@ -7,7 +7,7 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@react-native-gtk/driver": "workspace:*",
+    "@react-native-gtk/automation": "workspace:*",
     "@react-native-gtk/gtk": "workspace:*",
     "@react-native-gtk/icons": "workspace:*",
     "react": "catalog:",

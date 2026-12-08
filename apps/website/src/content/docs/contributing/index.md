@@ -22,9 +22,9 @@ builds the host and the apps, [run the playground](/contributing/running/) runs 
 | `packages/portals` | Freedesktop's portals: [notifications](/guides/notifications/) |
 | `packages/video` | [Video](/guides/video/), played with GStreamer |
 | `packages/jest-preset` | Apps' [Jest preset](/guides/testing-apps/), and the tests of the packages' mocks |
-| `packages/driver` | The driver, which runs an app on a headless desktop and [drives it](/guides/driving/) |
+| `packages/automation` | The automation tool, which runs an app on a headless desktop and [drives it](/guides/driving/) |
 | `packages/create-react-native-gtk` | What creates a new app, and its template |
-| `packages/host-linux-x64`, `packages/driver-linux-x64` | The prebuilt [host](#the-prebuilt-host) and driver |
+| `packages/host-linux-x64`, `packages/automation-linux-x64` | The prebuilt [host](#the-prebuilt-host) and automation tool |
 | `apps/playground` | A demo app, for trying features by hand |
 | `apps/tests` | The screenshot tests: a screen per feature, the runner, and a native package for them (`test-package/`) |
 | `apps/benchmarks` | The [benchmarks](/contributing/testing/#benchmarks) |
@@ -228,7 +228,7 @@ The package is only filled to publish, or to test this path, and git ignores wha
   namespaces or parameter properties. The apps follow React Native's app template.
 - **CommonJS.** The CLI's code (`cli/`, and each package's `react-native.config.js`) is plain
   CommonJS, as it runs from `node_modules`, where Node strips no types.
-- **The driver** (`packages/driver`) is Rust, and its client TypeScript, as ES modules, which
+- **The automation tool** (`packages/automation`) is Rust, and its client TypeScript, as ES modules, which
   Node runs as they are in the repository. Packing it compiles them to `dist/`, which its `publishConfig` points the
   published package to, as Node strips no types in `node_modules`.
 - **The website** uses GNOME's design language under the project's own name, never GNOME's

@@ -1,6 +1,6 @@
 ---
 title: Build the repository
-description: Build the native host, the driver and the repository's apps.
+description: Build the native host, the automation tool and the repository's apps.
 ---
 
 ## Requirements
@@ -12,7 +12,7 @@ description: Build the native host, the driver and the repository's apps.
   libsoup 3, glycin 2, libportal for the portals package, GStreamer 1.28 with GstPlay for the
   video package, Wayland's client library and wayland-scanner, and Python 3 for Hermes.
 - To play videos, GStreamer's base and good plugins, and its GTK 4 sink.
-- To build the driver, which the build includes: rustup, which installs the Rust the driver
+- To build the automation tool, which the build includes: rustup, which installs the Rust the automation tool
   pins the first time it builds, a C linker (GCC's) and libxkbcommon.
 
 On Fedora:

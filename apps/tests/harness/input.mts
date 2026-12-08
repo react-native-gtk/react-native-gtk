@@ -1,10 +1,10 @@
-// What a person does in a scenario's steps: the driver's actions
-// (@react-native-gtk/driver's protocol), which it sends as a person's mouse,
+// What a person does in a scenario's steps: the automation tool's actions
+// (@react-native-gtk/automation's protocol), which it sends as a person's mouse,
 // keyboard and finger, at points in the window, from its top left corner,
 // as its screenshots show it. Keys are named as their keysyms are: `Return`,
 // `space`, `BackSpace`, `a`.
 
-import type {Action, Settings} from '@react-native-gtk/driver';
+import type {Action, Settings} from '@react-native-gtk/automation';
 
 type Point = [x: number, y: number];
 

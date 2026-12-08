@@ -7,7 +7,7 @@
 import {FOCUS_MOVED, click, keys} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 
-// Opens the alert, a window of its own that the driver centers on the
+// Opens the alert, a window of its own that the automation tool centers on the
 // screen, full screen: 240 by 131, from (280, 234).
 const OPEN_ALERT = [...click(104, 44), FOCUS_MOVED];
 // Opens libadwaita's alert, in the window.

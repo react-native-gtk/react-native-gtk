@@ -51,8 +51,8 @@ class DebugDevSupportManager final
                 params.windows,
                 std::move(params.desktopSettings))),
         devUI_(DevUI::create(devServerAddress().value_or("Metro"))),
-        // Before the window shows, which the driver's compositor then knows
-        // will say when it is ready.
+        // Before the window shows, which the automation tool's compositor then
+        // knows will say when it is ready.
         driven_(std::make_unique<DrivenClient>(drivenProbes(params))) {
     gtk_widget_set_visible(logBoxSurface_->view(), FALSE);
     overlays_.emplace_back(GTK_WIDGET(g_object_ref(logBoxSurface_->view())));
@@ -185,7 +185,7 @@ class DebugDevSupportManager final
   }
 
   void onAppLoaded(ReactSurface& surface) override {
-    // Once the app runs, which the driver drives.
+    // Once the app runs, which the automation tool drives.
     driven_->start(surface.view());
   }
 
@@ -211,8 +211,8 @@ class DebugDevSupportManager final
   }
 
  private:
-  // What the driver's settling reads of the app: its React instance's, as
-  // the host attaches it, its mounts', its images' and its network's.
+  // What the automation tool's settling reads of the app: its React instance's,
+  // as the host attaches it, its mounts', its images' and its network's.
   DrivenClient::Probes drivenProbes(const Params& params) {
     return {
         .runWhenJavaScriptIdle =
@@ -269,7 +269,7 @@ class DebugDevSupportManager final
   std::unique_ptr<ReactHostInspectorTarget> inspectorTarget_;
   // The React instance's LogBox.
   std::shared_ptr<LogBoxSurface> logBox_;
-  // What the app says to the driver's compositor, if it runs on one.
+  // What the app says to the automation tool's compositor, if it runs on one.
   const std::unique_ptr<DrivenClient> driven_;
 };
 

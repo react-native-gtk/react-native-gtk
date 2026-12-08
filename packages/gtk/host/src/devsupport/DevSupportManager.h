@@ -45,7 +45,7 @@ class DevSupportManager {
     std::shared_ptr<const Windows> windows;
     std::shared_ptr<GtkMountingManager> mountingManager;
     std::shared_ptr<const DesktopSettings> desktopSettings;
-    // Whose loads the driver's settling waits for.
+    // Whose loads the automation tool's settling waits for.
     std::shared_ptr<ImageLoader> imageLoader;
   };
 

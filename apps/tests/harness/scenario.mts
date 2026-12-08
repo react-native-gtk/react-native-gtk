@@ -3,7 +3,7 @@
 //
 // Its steps run once the app's window has the keyboard focus and has drawn
 // React's first views, one after the other:
-// - an action of the driver's (input.mts makes them), which it sends as a
+// - an action of the automation tool's (input.mts makes them), which it sends as a
 //   person's mouse, keyboard and finger, or a wait, for what takes time on
 //   purpose, such as a long press. A gesture, as a person's, waits for the
 //   app to settle (steps.mts);
@@ -15,17 +15,17 @@
 //   Once input has been sent, a checkpoint waits for the app to settle. A
 //   name the scenario has already used must match what it saved then;
 // - `desktop <name>`, a checkpoint of what the app shows on the desktop,
-//   through the driver's portal: its notifications and the file dialog it
+//   through the automation tool's portal: its notifications and the file dialog it
 //   opened, as text, compared with references/<name>.desktop.txt;
 // - `cursor <name>`, which checks, once the app has settled, that it shows
 //   the cursor CSS names so under the pointer, as screenshots leave it out;
 // - `window <id>`, which sends the actions and takes the screenshots that
-//   follow in the window the driver names so, `w2`, in its coordinates, or,
+//   follow in the window the automation tool names so, `w2`, in its coordinates, or,
 //   with `window main`, in the app's main window, as they start.
 // The app then closes, as a person closes its windows, or as the session
 // ends, or as its steps ended it, and must exit without errors but those the
 // scenario expects.
-import type {AccentColor, Action, WindowId} from '@react-native-gtk/driver';
+import type {AccentColor, Action, WindowId} from '@react-native-gtk/automation';
 
 import {resize} from './input.mts';
 import {checkpointExtension} from './steps.mts';
