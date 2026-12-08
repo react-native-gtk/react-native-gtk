@@ -156,5 +156,9 @@ adds a GTK widget to it, with `rngtk::setViewNativeChild`, or draws in `snapshot
 each change as iOS's do: `updateProps`, `updateState` and `updateLayoutMetrics`, then
 `finalizeUpdates`.
 
+A component that no package registers, such as a library's without a GTK implementation, shows
+its children in a plain view, as on iOS: development builds show its name over a red background,
+"Unimplemented component: \<MyButton\>", and every build logs it.
+
 [Native extensions](/contributing/architecture/native-extensions/) has the rest: widgets that size
 themselves, containers, accessibility, and the application's hooks.

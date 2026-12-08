@@ -76,6 +76,13 @@ export const VIEWS_SCENARIOS = [
       press: [...click(124, 40), ...click(124, 88), ...click(290, 44), ...click(270, 44)],
     },
   ),
+  // A native component no package registers: shown as unimplemented, with
+  // its child, and logged.
+  ...screen(
+    'UnimplementedComponent',
+    {expectedErrors: ['No package registers the native component RNGtkTestsUnregistered']},
+    {'': []},
+  ),
   // The locale I18nManager reports: none in the tests' C.UTF-8, and the
   // first of the person's languages, without its codeset and modifier.
   ...screen('Locale', {}, {'': [], language: {languages: 'sr_RS.UTF-8@latin:sr:en', steps: []}}),

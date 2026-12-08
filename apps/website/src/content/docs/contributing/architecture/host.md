@@ -170,7 +170,10 @@ Packages register their components in a `ComponentRegistry`, which the component
 shadow tree and, when a plain view is not enough, a `ComponentView`, the counterpart of iOS's component views and
 Android's view managers. It gets each mount's changes as iOS's do: `updateProps`,
 `updateState` and `updateLayoutMetrics` with the old values, then `finalizeUpdates`. The base
-class keeps the props, event emitter and layout metrics. A component view:
+class keeps the props, event emitter and layout metrics. A component no package registers gets
+React Native's `UnimplementedView` descriptor under its own name, which the factory adds as React
+Native first asks for it, and `UnimplementedViewComponentView` as its view, as on iOS. A
+component view:
 
 - adds its content to its view: a GTK widget (`setViewNativeChild`), which fills the view
   inside its border and padding, or its own drawing (`snapshotContent`, as iOS's

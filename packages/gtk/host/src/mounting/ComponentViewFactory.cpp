@@ -1,7 +1,10 @@
 #include "mounting/ComponentViewFactory.h"
 
+#include "components/UnimplementedViewComponentView.h"
+
 #include <glog/logging.h>
 #include <react/renderer/componentregistry/componentNameByReactViewName.h>
+#include <react/renderer/components/unimplementedview/UnimplementedViewComponentDescriptor.h>
 
 namespace rngtk {
 
@@ -9,7 +12,23 @@ using namespace facebook::react;
 
 ComponentViewFactory::ComponentViewFactory(
     std::shared_ptr<const ContextContainer> contextContainer)
-    : contextContainer_(std::move(contextContainer)) {}
+    : contextContainer_(std::move(contextContainer)) {
+  // A component no package registers gets UnimplementedView's descriptor
+  // under its own name, as iOS's RCTComponentViewFactory gives it, ahead of
+  // React Native's legacy interop, which only Android and iOS have. Any
+  // thread may ask, as React Native creates its nodes.
+  providers_->setComponentDescriptorProviderRequest(
+      [providers = providers_.get()](ComponentName name) {
+        auto flavor = std::make_shared<const std::string>(name);
+        ComponentName componentName = flavor->c_str();
+        providers->add(
+            {.handle = reinterpret_cast<ComponentHandle>(componentName),
+             .name = componentName,
+             .flavor = flavor,
+             .constructor = &concreteComponentDescriptorConstructor<
+                 UnimplementedViewComponentDescriptor>});
+      });
+}
 
 void ComponentViewFactory::add(
     ComponentDescriptorProvider provider,
@@ -43,8 +62,14 @@ ComponentViewFactory::contextContainer() const {
 std::shared_ptr<ComponentView> ComponentViewFactory::createView(
     std::string_view componentName,
     RngtkView* view) const {
-  auto createView = createViews_.find(std::string(componentName));
-  return createView != createViews_.end() ? createView->second(view) : nullptr;
+  const std::string name(componentName);
+  if (auto createView = createViews_.find(name);
+      createView != createViews_.end()) {
+    return createView->second(view);
+  }
+  return names_.contains(name)
+      ? nullptr
+      : std::make_shared<UnimplementedViewComponentView>(view);
 }
 
 bool ComponentViewFactory::hasComponent(const std::string& name) const {

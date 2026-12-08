@@ -66,6 +66,7 @@ set(react_common_modules
   react/renderer/components/root
   react/renderer/components/scrollview
   react/renderer/components/text
+  react/renderer/components/unimplementedview
   react/renderer/consistency
   react/renderer/core
   react/renderer/css
@@ -318,6 +319,7 @@ set(RNGTK_REACT_NATIVE_LIBRARIES
   rrc_scrollview
   rrc_text
   rrc_textinput
+  rrc_unimplementedview
   rrc_view
   runtimeexecutor
   yogacore)

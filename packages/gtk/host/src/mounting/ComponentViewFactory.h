@@ -15,7 +15,9 @@ namespace rngtk {
 // The components the packages register, as iOS's RCTComponentViewFactory
 // keeps them: their descriptors, which React Native's scheduler creates its
 // component descriptor registry from, and the views the mounting manager
-// creates for their instances. Main thread only.
+// creates for their instances. Main thread only, but for the descriptors of
+// components no package registers, which React Native asks for on any
+// thread.
 class ComponentViewFactory final : public ComponentRegistry {
  public:
   // `contextContainer` is the host's, which component views share.
@@ -34,6 +36,7 @@ class ComponentViewFactory final : public ComponentRegistry {
   GType viewType(std::string_view componentName) const;
 
   // The view for an instance of `componentName`, or null for a plain view.
+  // A component no package registers has UnimplementedView's.
   std::shared_ptr<ComponentView> createView(
       std::string_view componentName,
       RngtkView* view) const;
