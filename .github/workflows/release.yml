@@ -50,7 +50,28 @@ jobs:
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends flatpak weston dbus-bin dbus-daemon
+          sudo apt-get install -y --no-install-recommends flatpak weston dbus-daemon
+
+      - name: Start a desktop session
+        # What a desktop gives every step after it: a D-Bus session, which
+        # Flatpak Builder finds the SDK through, as it runs the host's
+        # flatpak from its sandbox, and a Wayland display, which the new
+        # app's window opens on.
+        run: |
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/runtime"
+          mkdir -m 700 -p "$XDG_RUNTIME_DIR"
+          bus="unix:path=$XDG_RUNTIME_DIR/bus"
+          dbus-daemon --session --fork --address="$bus"
+          weston --backend=headless --socket=wayland-0 --idle-time=0 > "$RUNNER_TEMP/weston.log" 2>&1 &
+          timeout 10 sh -c 'until [ -S "$XDG_RUNTIME_DIR/wayland-0" ]; do sleep 0.1; done' || {
+            cat "$RUNNER_TEMP/weston.log"
+            exit 1
+          }
+          {
+            echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR"
+            echo "DBUS_SESSION_BUS_ADDRESS=$bus"
+            echo "WAYLAND_DISPLAY=wayland-0"
+          } >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v7
 
@@ -106,14 +127,7 @@ jobs:
         run: node packages/automation/scripts/build-prebuilt.mts
 
       - name: Test a new app from the packed packages
-        # On a headless Wayland compositor, which the app shows its window
-        # on when run-gtk starts it, and in a D-Bus session.
-        run: |
-          export XDG_RUNTIME_DIR="$RUNNER_TEMP/runtime"
-          mkdir -m 700 -p "$XDG_RUNTIME_DIR"
-          weston --backend=headless --socket=wayland-release --idle-time=0 &
-          export WAYLAND_DISPLAY=wayland-release
-          dbus-run-session -- pnpm test:new-app
+        run: pnpm test:new-app
 
       - name: Pack the packages
         run: |
