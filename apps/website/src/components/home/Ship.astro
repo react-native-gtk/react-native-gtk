@@ -1,6 +1,6 @@
 ---
 // What shipping an app as a Flatpak gives it: its own launcher and icon, the
-// sandbox, and a listing ready for Flathub.
+// sandbox, and checks for Flathub.
 import FeatureList from './FeatureList.astro';
 
 const items = [
@@ -12,12 +12,12 @@ const items = [
   {
     icon: 'shield',
     title: 'Sandboxed',
-    text: 'Opening the files a person picks and sending notifications need no extra permissions.',
+    text: 'Your app runs isolated from the rest of the system. Opening the files a person picks and sending notifications need no extra permissions.',
   },
   {
     icon: 'verified',
-    title: 'Ready for Flathub',
-    text: 'The build checks your app as Flathub does, before you submit it.',
+    title: 'Checked for Flathub',
+    text: "The build checks your app's launcher, icon and store listing as Flathub, an app store for Linux, will.",
   },
 ];
 ---

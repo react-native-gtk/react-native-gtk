@@ -27,7 +27,10 @@ const DOCS_DIR = path.join(WEBSITE_DIR, 'src/content/docs');
 // The pages an app's developer, or agent, needs, in the index's order, by
 // section.
 export const PAGES: [string, string[]][] = [
-  ['Start', ['getting-started/quick-start', 'getting-started/status']],
+  [
+    'Start',
+    ['getting-started/quick-start', 'getting-started/existing-apps', 'getting-started/status'],
+  ],
   [
     'Build',
     [

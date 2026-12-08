@@ -2,7 +2,7 @@
 title: Status
 description: What works, what doesn't yet, and what React Native GTK won't do.
 sidebar:
-  order: 2
+  order: 3
 ---
 
 Everything in React Native's core works on GTK, as [reactnative.dev](https://reactnative.dev/docs/components-and-apis)

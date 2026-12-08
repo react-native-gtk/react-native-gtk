@@ -1,6 +1,6 @@
 ---
 title: Native packages
-description: Add Linux to an existing app, link native packages, and write one in C++.
+description: Link native packages into an app, and write one in C++.
 ---
 
 A native package adds native code to apps: components, modules, and changes to the application,
@@ -12,25 +12,6 @@ built, as React Native's autolinking does on Android.
 An app has no native project of its own, as `android/` and `ios/` are on other platforms. The
 platform builds it from its [`app.json`](/reference/app-json/) and the native packages among its
 dependencies. A new version of the platform brings a new build, with no file of yours to change.
-
-To add Linux to an app you already have, add `@react-native-gtk/gtk` next to `react-native`, and
-run `npx react-native init-gtk`. It gives the app an application ID and a metainfo to start from,
-and writes React Native GTK's section of its `AGENTS.md` ([Quick start](/getting-started/quick-start/#for-ai-agents)).
-
-### TypeScript
-
-The gtk package has its own types for `react-native`, with what gtk adds, such as `Platform.OS`'s
-`'gtk'`. An app's `tsconfig.json` takes them by extending its config after React Native's, as a new
-app's does:
-
-```json
-{
-  "extends": ["@react-native/typescript-config", "@react-native-gtk/gtk/typescript-config"]
-}
-```
-
-An app with `paths` of its own adds
-`"react-native": ["./node_modules/@react-native-gtk/gtk/types_generated/index.d.ts"]` to them.
 
 ### Without Flatpak
 

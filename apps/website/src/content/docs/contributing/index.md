@@ -127,7 +127,7 @@ The sync copies react-native's TypeScript types too, `types_generated/`, which r
 generates from its Flow sources, and `patches` type what gtk adds there, each patching its file in
 place, such as `PlatformTypes.d.ts` with `gtk` among `Platform`'s platforms. They type
 `react-native` in apps, which extend `typescript-config.json`
-([TypeScript](/guides/native-packages/#typescript)).
+([TypeScript](/getting-started/existing-apps/#typescript)).
 
 To choose the base: a variant must call a native module the host provides, with the spec it
 implements. Modules the host implements as Android does take Android's variant, such as
