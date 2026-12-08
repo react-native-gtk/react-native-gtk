@@ -1,83 +1,84 @@
+<div align="center">
+
+<img src="apps/website/public/favicon.svg" width="80" alt="" />
+
 # React Native GTK
 
-Build Linux apps with React Native: add Linux to a cross-platform app, or build a GTK or a
-GNOME app.
+**Native Linux apps, with React Native**
 
-React Native GTK is an [out-of-tree platform](https://reactnative.dev/docs/out-of-tree-platforms),
-like React Native for Windows rather than a fork: apps run on Linux with
-`Platform.OS === 'gtk'`, with React Native's JavaScript and C++ core (Fabric, Hermes,
-TurboModules) as upstream ships them. Every view is a GTK widget drawn with GSK, text is laid
-out with Pango, and inputs, switches and scroll views are GTK's own widgets.
+Write React and TypeScript. Ship GTK 4 and libadwaita apps that look, feel and behave<br />
+like the rest of the GNOME desktop.
 
-![Images in every resize mode, tinted, blurred and loaded over the network](apps/tests/references/images.png)
+[Website](https://react-native-gtk.dev) ·
+[Quick Start](https://react-native-gtk.dev/getting-started/quick-start/) ·
+[API](https://react-native-gtk.dev/api/gtk/) ·
+[Status](https://react-native-gtk.dev/getting-started/status/)
 
-## Three kinds of apps
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="apps/tests/references/router-home-dark.png" />
+  <img
+    src="apps/tests/references/router-home.png"
+    width="800"
+    alt="A music app built with React Native GTK: a sidebar of albums, artists, songs and playlists beside two rows of colorful album covers, above a playback bar"
+  />
+</picture>
 
-- **Cross-platform apps** add Linux next to Android and iOS, with `@react-native-gtk/gtk`, the
-  platform.
-- **GTK apps** are Linux apps that fit any desktop: the same platform, with GTK's own
-  components as they come.
-- **GNOME apps** also add `@react-native-gtk/adwaita`, for libadwaita's style and, as they
-  come, its components.
+</div>
 
-| Package | Purpose |
+## Get Started
+
+You need Node.js and [Flatpak](https://flatpak.org/setup/), on x86_64. Then:
+
+```sh
+npm create react-native-gtk
+cd my-app
+npm run gtk
+```
+
+Edit a file in `app/`, and Fast Refresh shows the change at once. The
+[Quick Start](https://react-native-gtk.dev/getting-started/quick-start/) says what to do next. To
+add Linux to an app you already have, see
+[Native Packages](https://react-native-gtk.dev/guides/native-packages/).
+
+## What You Get
+
+- **Real widgets, not a webview.** Every view is a GTK widget, and scroll views, inputs, switches
+  and buttons are GTK's own.
+- **GNOME's look, or your own.** Build from libadwaita's components, or design with React Native's.
+- **The React Native you know.** An
+  [out-of-tree platform](https://reactnative.dev/docs/out-of-tree-platforms), not a fork:
+  `Platform.OS === 'gtk'`, with Fabric, Hermes, TurboModules, Fast Refresh and DevTools.
+- **File-based routing**, with Expo Router's conventions.
+- **Ready for agents.** An agent can run your app on a desktop of its own, see it, click and type.
+- **Flatpak first.** One command builds a bundle you can share.
+
+## Packages
+
+| Package | What it's for |
 | --- | --- |
 | [`@react-native-gtk/gtk`](packages/gtk) | The platform: React Native rendered with GTK 4 |
-| [`@react-native-gtk/adwaita`](packages/adwaita) | Makes the app a GNOME app, with libadwaita |
-| [`@react-native-gtk/adwaita-navigation`](packages/adwaita-navigation) | React Navigation's navigators on libadwaita's widgets |
-| [`@react-native-gtk/icons`](packages/icons) | GNOME's symbolic icons, as components that follow the theme |
-| [`@react-native-gtk/file-system`](packages/file-system) | Files and directories, and the desktop's file dialog to pick them |
-| [`@react-native-gtk/router`](packages/router) | File-based routing on those navigators, with Expo Router's conventions |
+| [`@react-native-gtk/adwaita`](packages/adwaita) | libadwaita's components |
+| [`@react-native-gtk/adwaita-navigation`](packages/adwaita-navigation) | React Navigation's navigators on them |
+| [`@react-native-gtk/router`](packages/router) | File-based routing on those navigators |
+| [`@react-native-gtk/icons`](packages/icons) | GNOME's symbolic icons |
+| [`@react-native-gtk/file-system`](packages/file-system) | Files, directories and the file dialog |
+| [`@react-native-gtk/portals`](packages/portals) | Notifications, through freedesktop's portals |
+| [`@react-native-gtk/video`](packages/video) | Video, played with GStreamer |
+| [`@react-native-gtk/jest-preset`](packages/jest-preset) | Jest config for apps, with the packages' mocks |
 
 ## Status
 
-Early development, targeting React Native 0.88. Views, text, images, `TextInput`, `ScrollView`,
-touch, pointer and keyboard input, `Animated`, `Modal`, accessibility, Metro with Fast Refresh
-and DevTools, and native packages work; packaging does not yet.
-The [Status](apps/website/src/content/docs/getting-started/status.md) page lists what doesn't work
-yet.
+React Native GTK is in early development, on React Native 0.88. See
+[what doesn't work yet](https://react-native-gtk.dev/getting-started/status/).
 
-## Using it in an app
+## Contributing
 
-The packages are not published yet. Once they are, an app will:
+Feedback and [issues](https://github.com/react-native-gtk/react-native-gtk/issues) are what helps
+most right now. Code contributions wait until there's time to review them.
 
-1. add `@react-native-gtk/gtk` next to `react-native`, and `@react-native-gtk/adwaita` for a
-   GNOME app;
-2. run `npx react-native init-gtk`, which adds `gtk/`, the app's native project, as `android/`
-   and `ios/` are for the other platforms;
-3. build it with CMake, which links the app's native packages, and run it.
-
-The [native packages guide](apps/website/src/content/docs/guides/native-packages.md) describes
-`gtk/` and how to write packages. An app's build uses a prebuilt host, and compiles only the app's
-own code. This repository's build compiles the host from its sources.
-
-## Working on it
-
-It needs GTK 4.24 or newer (GNOME 51, Fedora 45). On Fedora, with Node 22.18 or newer and
-`corepack enable` for pnpm:
-
-```sh
-sudo dnf install clang cmake ninja-build gtk4-devel libadwaita-devel libsoup3-devel \
-  glycin-devel glycin-gtk4-devel libportal-gtk4-devel wayland-devel libatomic libicu-devel \
-  gstreamer1-devel gstreamer1-plugins-bad-free-devel \
-  gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugin-gtk4 \
-  readline-devel python3
-
-pnpm install                            # also generates the platform's JavaScript
-pnpm build:host                         # the first build takes a while
-
-pnpm start                              # Metro, in its own terminal
-./build/host/playground/bin/Playground # runs the playground app from Metro
-```
-
-## Documentation
-
-The docs, in [`apps/website/src/content/docs`](apps/website/src/content/docs), are for apps,
-from the quick start to shipping a Flatpak, with the API reference. Working on the repository
-itself, from building it to the screenshot tests and the architecture, is under
-[contributing](apps/website/src/content/docs/contributing/index.md). Browse them with
-`pnpm docs:dev`.
+To build the repository itself, start with
+[contributing](https://react-native-gtk.dev/contributing/).
 
 ## License
 
-MIT
+[MIT](LICENSE)
