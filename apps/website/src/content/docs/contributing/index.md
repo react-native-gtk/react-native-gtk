@@ -235,15 +235,15 @@ The package is only filled to publish, or to test this path, and git ignores wha
 Every package has the same version, as `create-react-native-gtk` creates apps with its own. To
 release one:
 
-1. Set the version in each package's `package.json`, commit, and push a tag `v<version>`.
-2. Run the Release workflow on GitHub from that tag, with `publish` checked.
-3. Approve the `npm` environment's deployment when the build and the test have passed.
-4. Write the notes of the draft release it makes, and publish it.
+1. Set the version in each package's `package.json`, commit, and push a tag `v<version>`, which
+   runs the Release workflow.
+2. Approve the `npm` environment's deployment when the build and the test have passed.
+3. Write the notes of the draft release it makes, and publish it.
 
 The workflow builds the prebuilt host and automation tool in the SDK, runs `pnpm test:new-app` on
 the packed packages, then publishes those same tarballs, with provenance, in dependency order, and
 `create-react-native-gtk` last. A version already published is skipped, so a failed run can be run
-again. Without `publish`, it only builds and tests, from any branch.
+again. Run by hand, from any branch, it only builds and tests.
 
 The packages publish through npm's trusted publishing, which is set up on each package's npm
 page, naming `release.yml` and the `npm` environment. A package's first version, before it has

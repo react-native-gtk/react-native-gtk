@@ -1,20 +1,12 @@
 name: Release
 
-# Run by hand, from the tag of the version to release: builds the prebuilt
-# host and automation tool in GNOME's Flatpak SDK, tests a new app made from
-# the packed packages, and, with `publish`, publishes those very tarballs.
-# Without it, it only builds and tests, from any branch or tag.
+# Builds the prebuilt host and automation tool in GNOME's Flatpak SDK, tests a
+# new app made from the packed packages, and, for a pushed tag v<version>,
+# publishes those very tarballs. Run by hand, it only builds and tests.
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
-    inputs:
-      publish:
-        description: Publish to npm (from a tag v<version> only)
-        type: boolean
-        default: false
-      dist-tag:
-        description: npm dist-tag
-        type: string
-        default: latest
 
 permissions:
   contents: read
@@ -88,12 +80,10 @@ jobs:
 
       - name: Check the versions
         # Every package published, at one version, as create-react-native-gtk
-        # pins its template's to its own, and from that version's tag to
-        # publish.
+        # pins its template's to its own, and the tag's, to publish.
         env:
-          PUBLISH: ${{ inputs.publish }}
-          REF_TYPE: ${{ github.ref_type }}
-          REF_NAME: ${{ github.ref_name }}
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.ref_name }}
         run: |
           node -e '
             const fs = require("node:fs");
@@ -113,9 +103,8 @@ jobs:
               throw new Error(`The packages have different versions: ${[...versions].join(", ")}`);
             }
             const [version] = versions;
-            if (process.env.PUBLISH === "true" &&
-                (process.env.REF_TYPE !== "tag" || process.env.REF_NAME !== `v${version}`)) {
-              throw new Error(`Publishing ${version} needs to run from the tag v${version}.`);
+            if (process.env.EVENT === "push" && process.env.TAG !== `v${version}`) {
+              throw new Error(`The tag ${process.env.TAG} isn't the packages' version, ${version}.`);
             }
             console.log(`Version ${version}`);
           '
@@ -147,8 +136,8 @@ jobs:
   publish:
     name: Publish to npm
     needs: build
-    # The build checked it runs from the version's tag.
-    if: inputs.publish
+    # A pushed tag, which the build checked is the version's.
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     # Its protection rules hold the publish for a maintainer's approval.
@@ -172,10 +161,10 @@ jobs:
       - name: Publish
         # Through trusted publishing, or NPM_TOKEN where a package has none
         # yet, as before its first version. A version already published, by
-        # a run that failed later, is skipped.
+        # a run that failed later, is skipped. To `latest`, which
+        # `npm create react-native-gtk` installs.
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          DIST_TAG: ${{ inputs.dist-tag }}
           VERSION: ${{ github.ref_name }}
         run: |
           version="${VERSION#v}"
@@ -191,7 +180,7 @@ jobs:
               continue
             fi
             tarball="tarballs/$(echo "$package" | sed 's/^@//; s/\//-/')-$version.tgz"
-            npm publish "$tarball" --access public --provenance --tag "$DIST_TAG"
+            npm publish "$tarball" --access public --provenance --tag latest
           done
 
       - name: Draft the GitHub release
