@@ -1,6 +1,7 @@
+import {Button} from '@react-native-gtk/gtk/components';
 import {Notification, type NotificationContent} from '@react-native-gtk/portals';
 import {useState} from 'react';
-import {Button, StyleSheet, Text, View} from 'react-native';
+import {StyleSheet, Text, View} from 'react-native';
 
 // The portals package's notifications, a button each, centered at (50, 40),
 // (50, 86), (50, 132), (50, 178), (50, 224), (50, 270), (50, 316) and

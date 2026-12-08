@@ -43,10 +43,10 @@ export type ButtonProps = Omit<ViewProps, 'children'> & {
 
 /**
  * A button of the theme, GTK's `GtkButton`, which looks and behaves as the
- * theme has it: with libadwaita, as in GNOME's apps. `Button` from
- * `react-native` is the same button, with React Native's props. Its `style`
- * lays it out, and its look is the theme's: for a design of your own, use
- * `Pressable`.
+ * theme has it: with libadwaita, as in GNOME's apps. It takes the place of
+ * `Button` from `react-native`, which React Native is deprecating and GTK doesn't
+ * have. Its `style` lays it out, and its look is the theme's: for a design of
+ * your own, use `Pressable`.
  *
  * @example
  * ```tsx

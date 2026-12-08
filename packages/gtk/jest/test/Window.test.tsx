@@ -1,6 +1,6 @@
-import {AppWindow, useAppWindow, useWindowState} from '@react-native-gtk/gtk/components';
+import {AppWindow, Button, useAppWindow, useWindowState} from '@react-native-gtk/gtk/components';
 import {act, render, screen, userEvent} from '@testing-library/react-native';
-import {AppRegistry, Button, Text, View, useWindowDimensions} from 'react-native';
+import {AppRegistry, Text, View, useWindowDimensions} from 'react-native';
 
 function State() {
   const window = useAppWindow();

@@ -1,7 +1,8 @@
+import {Button} from '@react-native-gtk/gtk/components';
 import {useVideoPlayer, useVideoPlayerState, VideoView} from '@react-native-gtk/video';
 import {advanceVideo, failVideo, loadVideo} from '@react-native-gtk/video/jest';
 import {render, screen, userEvent} from '@testing-library/react-native';
-import {Button, Text} from 'react-native';
+import {Text} from 'react-native';
 
 const SOURCE = 'https://example.com/video.webm';
 

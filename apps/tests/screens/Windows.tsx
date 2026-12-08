@@ -1,6 +1,6 @@
-import {AppWindow, useAppWindow, useWindowState} from '@react-native-gtk/gtk/components';
+import {AppWindow, Button, useAppWindow, useWindowState} from '@react-native-gtk/gtk/components';
 import {useEffect, useState} from 'react';
-import {Alert, AppState, Button, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
+import {Alert, AppState, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
 
 // One of the app's windows, Main, or Second, which Open opens at 400 by 360.
 // Its name, size and whether it is active at (24, 24), what the app's state

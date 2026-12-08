@@ -192,6 +192,16 @@
           "replace": "TVViewPropsIOS, ViewProps, ViewPropsAndroid, ViewPropsGtk, ViewPropsIOS }"
         }
       ]
+    },
+    {
+      "file": "types_generated/Libraries/Components/Button.d.ts",
+      "baseFile": "types_generated/Libraries/Components/Button.d.ts",
+      "replacements": [
+        {
+          "find": " * @see https://reactnative.dev/docs/button\n */\ndeclare const $$Button",
+          "replace": " * @see https://reactnative.dev/docs/button\n * @deprecated Not available on GTK, where rendering it throws. Use `Button`\n * from `@react-native-gtk/gtk/components`, GTK's own button.\n */\ndeclare const $$Button"
+        }
+      ]
     }
   ],
   "derived": [

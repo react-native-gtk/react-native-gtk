@@ -50,7 +50,7 @@ a press does what a click does:
 
 | Component | Role |
 | --- | --- |
-| `Button`, and `Button` from `react-native` | `button`, named by its title, label or tooltip |
+| `Button` | `button`, named by its title, label or tooltip |
 | `MenuButton` | `button`, whose menu's items are `menuitem`s, or `checkbox`es with a check mark |
 | `ContextMenu` | A long press opens its menu |
 | `ListBox`, `ListBoxFlatList` | `list` of `listitem`s, `selected` as their props say |

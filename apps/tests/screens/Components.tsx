@@ -1,7 +1,7 @@
+import {Button} from '@react-native-gtk/gtk/components';
 import {useEffect, useState} from 'react';
 import * as ReactNative from 'react-native';
 import {
-  Button,
   FlatList,
   KeyboardAvoidingView,
   Pressable,

@@ -8,9 +8,9 @@
 
 namespace rngtk {
 
-// GTK's own component: `packages/gtk/button`'s spec, which is also what Button
-// from `react-native` shows, and which React Native's specs have no counterpart
-// for: its Button is JavaScript on other platforms.
+// GTK's own component: `packages/gtk/components/button`'s spec, which React
+// Native's specs have no counterpart for: its Button is JavaScript on other
+// platforms, and GTK has none.
 inline constexpr char ButtonComponentName[] = "GtkButton";
 
 using ButtonShadowNode = SizedByGtkLeafShadowNode<

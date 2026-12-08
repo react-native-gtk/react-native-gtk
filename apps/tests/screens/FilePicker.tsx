@@ -1,6 +1,7 @@
+import {Button} from '@react-native-gtk/gtk/components';
 import {Directory, File, Paths} from '@react-native-gtk/file-system';
 import {useEffect, useState} from 'react';
-import {Button, StyleSheet, Text, View} from 'react-native';
+import {StyleSheet, Text, View} from 'react-native';
 
 // The file system package's file dialogs, a button each, centered at
 // (50, 40), (50, 86), (50, 132) and (50, 178): Open, which asks for a text

@@ -1,10 +1,10 @@
-import {Button as GtkButton} from '@react-native-gtk/gtk/components';
+import {Button} from '@react-native-gtk/gtk/components';
 import {HeartIcon, MailSendIcon} from '@react-native-gtk/icons';
 import {useState} from 'react';
-import {Button, PlatformColor, StyleSheet, Text, View} from 'react-native';
+import {PlatformColor, StyleSheet, Text, View} from 'react-native';
 
-// Real GtkButtons, in rows from (24, 24), with 12 between them: React Native's
-// Button, disabled and colored; then the theme's styles; then with an icon, an
+// Real GtkButtons, in rows from (24, 24), with 12 between them: a button,
+// disabled and colored; then the theme's styles; then with an icon, an
 // icon alone, disabled, a pill with an appearance, and circular buttons, one
 // with an appearance; and what the first two have counted. With libadwaita,
 // "Press me" is at (24, 24) to (124, 58), "Colored" at (245, 24) to (336, 58),
@@ -21,19 +21,19 @@ export default function Buttons() {
         <Button title="Colored" color="#26a269" onPress={() => {}} />
       </View>
       <View style={styles.row}>
-        <GtkButton title="Plain" onPress={() => setPlain(n => n + 1)} />
-        <GtkButton title="Suggested" appearance="suggested" />
-        <GtkButton title="Destructive" appearance="destructive" />
-        <GtkButton title="Flat" appearance="flat" />
-        <GtkButton title="Pill" shape="pill" />
+        <Button title="Plain" onPress={() => setPlain(n => n + 1)} />
+        <Button title="Suggested" appearance="suggested" />
+        <Button title="Destructive" appearance="destructive" />
+        <Button title="Flat" appearance="flat" />
+        <Button title="Pill" shape="pill" />
       </View>
       <View style={styles.row}>
-        <GtkButton title="With an icon" icon={HeartIcon} />
-        <GtkButton icon={HeartIcon} accessibilityLabel="Favorite" appearance="flat" />
-        <GtkButton title="Disabled" appearance="suggested" disabled />
-        <GtkButton title="Suggested pill" appearance="suggested" shape="pill" />
-        <GtkButton icon={HeartIcon} accessibilityLabel="Like" shape="circular" />
-        <GtkButton
+        <Button title="With an icon" icon={HeartIcon} />
+        <Button icon={HeartIcon} accessibilityLabel="Favorite" appearance="flat" />
+        <Button title="Disabled" appearance="suggested" disabled />
+        <Button title="Suggested pill" appearance="suggested" shape="pill" />
+        <Button icon={HeartIcon} accessibilityLabel="Like" shape="circular" />
+        <Button
           icon={MailSendIcon}
           accessibilityLabel="Send"
           appearance="suggested"

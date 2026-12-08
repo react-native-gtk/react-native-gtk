@@ -65,3 +65,6 @@ documents it, except what this page lists. Missing something you need?
 - **Windows and macOS.** React Native already has better options there.
 - **All of Expo, or everything in React Native.** We implement what real desktop apps need, and
   follow Expo's APIs where they help, without depending on Expo.
+- **React Native's `Button`**, which React Native is deprecating. Rendering it throws: use
+  [`Button`](/api/gtk/button/) from `@react-native-gtk/gtk/components`, GTK's own button, which
+  takes the same `title`, `onPress`, `color` and `disabled`.

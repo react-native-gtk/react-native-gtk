@@ -1,6 +1,6 @@
-import {ContextMenu, MenuButton, Shortcuts} from '@react-native-gtk/gtk/components';
+import {Button, ContextMenu, MenuButton, Shortcuts} from '@react-native-gtk/gtk/components';
 import {useState} from 'react';
-import {Button, Modal, StyleSheet, Text, TextInput, View} from 'react-native';
+import {Modal, StyleSheet, Text, TextInput, View} from 'react-native';
 
 // Keyboard shortcuts. The screen's own, anywhere in the window: Ctrl+N. An
 // editor, a text input 240 by 40 at (24, 24), in a view whose Ctrl+Return

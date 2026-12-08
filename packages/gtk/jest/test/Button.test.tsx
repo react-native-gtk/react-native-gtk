@@ -53,9 +53,10 @@ test('keeps its label and hint over its tooltip', async () => {
   expect(button).toHaveProp('accessibilityHint', 'Sends the message now');
 });
 
-test("is React Native's Button", async () => {
-  const onPress = jest.fn();
-  await render(<ReactNativeButton title="Send" onPress={onPress} />);
-  await userEvent.press(screen.getByRole('button', {name: 'Send'}));
-  expect(onPress).toHaveBeenCalled();
+test("leaves React Native's Button to throw, naming this one", async () => {
+  const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+  await expect(render(<ReactNativeButton title="Send" onPress={() => {}} />)).rejects.toThrow(
+    "Use Button from '@react-native-gtk/gtk/components'",
+  );
+  error.mockRestore();
 });

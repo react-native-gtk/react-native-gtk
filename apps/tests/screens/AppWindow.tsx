@@ -1,6 +1,6 @@
-import {AppWindow, useAppWindow, useWindowState} from '@react-native-gtk/gtk/components';
+import {AppWindow, Button, useAppWindow, useWindowState} from '@react-native-gtk/gtk/components';
 import {useEffect} from 'react';
-import {Button, StyleSheet, Text, View} from 'react-native';
+import {StyleSheet, Text, View} from 'react-native';
 
 // The app's window from JavaScript. A button in each row, 40 high, from
 // (24, 24), one every 48: Maximize, Unmaximize, Fullscreen, Leave Fullscreen,

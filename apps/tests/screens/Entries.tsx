@@ -1,6 +1,6 @@
-import {Entry, PasswordEntry, SearchEntry} from '@react-native-gtk/gtk/components';
+import {Button, Entry, PasswordEntry, SearchEntry} from '@react-native-gtk/gtk/components';
 import {useState} from 'react';
-import {Button, PlatformColor, StyleSheet, Text, View} from 'react-native';
+import {PlatformColor, StyleSheet, Text, View} from 'react-native';
 
 // Real GtkEntries, 300 wide from (24, 24), in a column with 12 between them: one
 // JavaScript controls, with a placeholder; one with text of its own; and one not
