@@ -11,6 +11,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Incremental builds would only grow the Cargo cache.
+  CARGO_INCREMENTAL: 0
+
 jobs:
   checks:
     name: Check formatting, types and scripts
@@ -31,6 +35,17 @@ jobs:
         run: |
           rustup-init -y --profile minimal --default-toolchain none
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Cache Cargo
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            build/host/cargo
+          # No restore-keys: new dependencies or a new toolchain start over,
+          # so old builds don't pile up.
+          key: cargo-checks-${{ hashFiles('packages/automation/Cargo.*', 'packages/automation/rust-toolchain.toml') }}
 
       - name: Install JavaScript dependencies
         # pnpm at the version package.json pins, through corepack.
@@ -68,7 +83,6 @@ jobs:
     container: registry.fedoraproject.org/fedora:45
     timeout-minutes: 120
     env:
-      CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_MAXSIZE: 2G
     steps:
       - name: Install dependencies
@@ -91,6 +105,18 @@ jobs:
           rustup-init -y --profile minimal --default-toolchain none
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
+      - name: Restore Cargo cache
+        id: cargo
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            build/host/cargo
+          # No restore-keys: new dependencies or a new toolchain start over,
+          # so old builds don't pile up.
+          key: cargo-host-${{ hashFiles('packages/automation/Cargo.*', 'packages/automation/rust-toolchain.toml') }}
+
       - name: Install JavaScript dependencies
         run: |
           npm install --global corepack
@@ -98,13 +124,20 @@ jobs:
           COREPACK_ENABLE_DOWNLOAD_PROMPT=0 pnpm install --frozen-lockfile
 
       - name: Restore downloads
-        uses: actions/cache@v6
+        id: downloads
+        uses: actions/cache/restore@v6
         with:
           path: build/host/downloads
           key: downloads-${{ hashFiles('packages/gtk/host/cmake/third-party-archives.json') }}
 
+      - name: Set the compiler cache's directory
+        # Not through github.workspace, which in a container job is the path
+        # outside the container.
+        run: echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
+
       - name: Restore compiler cache
-        uses: actions/cache@v6
+        id: ccache
+        uses: actions/cache/restore@v6
         with:
           path: .ccache
           key: ccache-${{ github.run_id }}
@@ -117,14 +150,42 @@ jobs:
           -DCMAKE_C_COMPILER_LAUNCHER=ccache
           -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
+      # Configuring downloads every archive.
+      - name: Save downloads
+        if: steps.downloads.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: build/host/downloads
+          key: ${{ steps.downloads.outputs.cache-primary-key }}
+
       - name: Build
         run: cmake --build build/host
 
       - name: Show compiler cache statistics
         run: ccache --show-stats
 
+      # Before the tests, and even from a build that failed or was cancelled,
+      # as what it compiled is still good.
+      - name: Save compiler cache
+        if: always() && steps.ccache.outcome == 'success'
+        uses: actions/cache/save@v6
+        with:
+          path: .ccache
+          key: ${{ steps.ccache.outputs.cache-primary-key }}
+
       - name: Test the automation tool
         run: pnpm test:automation
+
+      # After the last Cargo build, and before the screenshot tests.
+      - name: Save Cargo cache
+        if: steps.cargo.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            build/host/cargo
+          key: ${{ steps.cargo.outputs.cache-primary-key }}
 
       - name: Run screenshot tests
         run: pnpm test:host
