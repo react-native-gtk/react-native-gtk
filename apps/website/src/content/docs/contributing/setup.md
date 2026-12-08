@@ -9,7 +9,9 @@ description: Build the native host, the driver and the repository's apps.
   project pins.
 - To build the host: Clang (React Native's C++ does not build with GCC), CMake 3.25 or newer,
   Ninja, GTK 4.24 or newer (GNOME 51, Fedora 45), libadwaita 1.10 for the Adwaita package,
-  libsoup 3, glycin 2, Wayland's client library and wayland-scanner, and Python 3 for Hermes.
+  libsoup 3, glycin 2, libportal for the portals package, GStreamer 1.28 with GstPlay for the
+  video package, Wayland's client library and wayland-scanner, and Python 3 for Hermes.
+- To play videos, GStreamer's base and good plugins, and its GTK 4 sink.
 - To build the driver, which the build includes: rustup, which installs the Rust the driver
   pins the first time it builds, a C linker (GCC's) and libxkbcommon.
 
@@ -18,6 +20,8 @@ On Fedora:
 ```sh
 sudo dnf install clang cmake ninja-build gtk4-devel libadwaita-devel libsoup3-devel \
   glycin-devel glycin-gtk4-devel libportal-gtk4-devel wayland-devel libatomic libicu-devel \
+  gstreamer1-devel gstreamer1-plugins-bad-free-devel \
+  gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugin-gtk4 \
   readline-devel python3 rustup gcc libxkbcommon-devel
 rustup-init -y --profile minimal --default-toolchain none
 ```

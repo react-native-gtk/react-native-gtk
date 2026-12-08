@@ -73,6 +73,8 @@ jobs:
           dnf install -y --setopt=install_weak_deps=False
           clang cmake ninja-build ccache git
           gtk4-devel libadwaita-devel libsoup3-devel glycin-devel glycin-gtk4-devel libportal-gtk4-devel
+          gstreamer1-devel gstreamer1-plugins-bad-free-devel
+          gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugin-gtk4
           wayland-devel glycin-loaders bubblewrap libatomic libicu-devel
           readline-devel python3 nodejs npm adwaita-sans-fonts adwaita-mono-fonts google-noto-color-emoji-fonts
           mesa-vulkan-drivers dbus-daemon at-spi2-core rustup gcc libxkbcommon-devel

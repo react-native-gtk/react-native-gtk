@@ -59,6 +59,8 @@ It needs GTK 4.24 or newer (GNOME 51, Fedora 45). On Fedora, with Node 22.18 or 
 ```sh
 sudo dnf install clang cmake ninja-build gtk4-devel libadwaita-devel libsoup3-devel \
   glycin-devel glycin-gtk4-devel libportal-gtk4-devel wayland-devel libatomic libicu-devel \
+  gstreamer1-devel gstreamer1-plugins-bad-free-devel \
+  gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugin-gtk4 \
   readline-devel python3
 
 pnpm install                            # also generates the platform's JavaScript
