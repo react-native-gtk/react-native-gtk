@@ -1,16 +1,67 @@
 {
   "baseVersion": "0.88.2",
-  "copies": {
-    "Libraries/Alert/RCTAlertManager.gtk.js": "Libraries/Alert/RCTAlertManager.ios.js",
-    "Libraries/Components/AccessibilityInfo/legacySendAccessibilityEvent.gtk.js": "Libraries/Components/AccessibilityInfo/legacySendAccessibilityEvent.ios.js",
-    "Libraries/Components/DrawerAndroid/DrawerLayoutAndroid.gtk.js": "Libraries/Components/DrawerAndroid/DrawerLayoutAndroid.ios.js",
-    "Libraries/Components/ToastAndroid/ToastAndroid.gtk.js": "Libraries/Components/ToastAndroid/ToastAndroid.ios.js",
-    "Libraries/Image/Image.gtk.js": "Libraries/Image/Image.android.js",
-    "Libraries/Network/RCTNetworking.gtk.js": "Libraries/Network/RCTNetworking.android.js",
-    "Libraries/StyleSheet/PlatformColorValueTypes.gtk.js": "Libraries/StyleSheet/PlatformColorValueTypes.android.js",
-    "Libraries/Utilities/BackHandler.gtk.js": "Libraries/Utilities/BackHandler.ios.js",
-    "src/private/devsupport/rndevtools/ReactDevToolsSettingsManager.gtk.js": "src/private/devsupport/rndevtools/ReactDevToolsSettingsManager.android.js"
-  },
+  "overrides": [
+    {
+      "file": "Libraries/Alert/RCTAlertManager.gtk.js",
+      "baseFile": "Libraries/Alert/RCTAlertManager.ios.js",
+      "baseHash": "1736b98af8ec13ff4cf1815dbd02801a55acb897bc14e404e0a5bd750c965a4e"
+    },
+    {
+      "file": "Libraries/Components/AccessibilityInfo/legacySendAccessibilityEvent.gtk.js",
+      "baseFile": "Libraries/Components/AccessibilityInfo/legacySendAccessibilityEvent.ios.js",
+      "baseHash": "59258b82414a0f7d77b7dab4678f798412e1dcf1a8bb5869766cff96988811b6"
+    },
+    {
+      "file": "Libraries/Components/Button.gtk.js",
+      "baseFile": "Libraries/Components/Button.js",
+      "baseHash": "b2289e8357d590bc71aab6922df2f2d15d22efaee26eccc67026975ab6e1bca7"
+    },
+    {
+      "file": "Libraries/Components/DrawerAndroid/DrawerLayoutAndroid.gtk.js",
+      "baseFile": "Libraries/Components/DrawerAndroid/DrawerLayoutAndroid.ios.js",
+      "baseHash": "b8e99e4d06d8a89e56f848bcd73b8ff69e90e3c4652d6d28d158da6e5a809521"
+    },
+    {
+      "file": "Libraries/Components/ToastAndroid/ToastAndroid.gtk.js",
+      "baseFile": "Libraries/Components/ToastAndroid/ToastAndroid.ios.js",
+      "baseHash": "baca8d0d16fc82b9f602a402ff156a8179fc4596edc532eb413e27613e429646"
+    },
+    {
+      "file": "Libraries/Image/Image.gtk.js",
+      "baseFile": "Libraries/Image/Image.android.js",
+      "baseHash": "ec3b444d02488d436d7b3af0a3866bdbfc3ff904679fd8e1845fb24180b17656"
+    },
+    {
+      "file": "Libraries/Network/RCTNetworking.gtk.js",
+      "baseFile": "Libraries/Network/RCTNetworking.android.js",
+      "baseHash": "0cf21588e1357e057aae3fb932477c22ab8d94dbda624709c622368f51d9e40a"
+    },
+    {
+      "file": "Libraries/StyleSheet/PlatformColorValueTypes.gtk.js",
+      "baseFile": "Libraries/StyleSheet/PlatformColorValueTypes.android.js",
+      "baseHash": "03d3ec348c505c7c5e250f23cd6a46b8539ca6de3d8f57871492a4e6d2bbfc4c"
+    },
+    {
+      "file": "Libraries/Utilities/BackHandler.gtk.js",
+      "baseFile": "Libraries/Utilities/BackHandler.ios.js",
+      "baseHash": "183788c86998d5ff4b2b112103019ecde4c06ab0776aa420734953e5e7f1467f"
+    },
+    {
+      "file": "Libraries/Utilities/Platform.gtk.js",
+      "baseFile": "Libraries/Utilities/Platform.android.js",
+      "baseHash": "2e31b16c7bf029963c47b3792271e6cc829c582789722af7bb7d1487f8008f25"
+    },
+    {
+      "file": "Libraries/Utilities/useWindowDimensions.gtk.js",
+      "baseFile": "Libraries/Utilities/useWindowDimensions.js",
+      "baseHash": "6c6be5a93a647661af38635c3c996f1fbf01a3d78b67710ec597f8ec8207bf39"
+    },
+    {
+      "file": "src/private/devsupport/rndevtools/ReactDevToolsSettingsManager.gtk.js",
+      "baseFile": "src/private/devsupport/rndevtools/ReactDevToolsSettingsManager.android.js",
+      "baseHash": "f5b2996b9e60ebaca84e777a2e76b484946f808c66d20cb52f2ec6acfccc53b7"
+    }
+  ],
   "patches": [
     {
       "file": "Libraries/Alert/Alert.gtk.js",
@@ -149,10 +200,11 @@
           "replace": "  // React Native's C++ native module specs, which gtk uses as Android does,\n  // take colors as 32 bit signed integers too.\n  if (Platform.OS === 'android' || Platform.OS === 'gtk') {\n    // Android use 32 bit *signed* integer to represent the color"
         }
       ]
-    },
+    }
+  ],
+  "typePatches": [
     {
-      "file": "types_generated/Libraries/Utilities/PlatformTypes.d.ts",
-      "baseFile": "types_generated/Libraries/Utilities/PlatformTypes.d.ts",
+      "file": "Libraries/Utilities/PlatformTypes.d.ts",
       "replacements": [
         {
           "find": "export type PlatformOSType = \"ios\" | \"android\" | \"macos\" | \"windows\" | \"web\" | \"native\";",
@@ -165,8 +217,7 @@
       ]
     },
     {
-      "file": "types_generated/Libraries/Components/View/ViewPropTypes.d.ts",
-      "baseFile": "types_generated/Libraries/Components/View/ViewPropTypes.d.ts",
+      "file": "Libraries/Components/View/ViewPropTypes.d.ts",
       "replacements": [
         {
           "find": "export type ViewPropsIOS = Readonly<{",
@@ -184,8 +235,7 @@
       ]
     },
     {
-      "file": "types_generated/index.d.ts",
-      "baseFile": "types_generated/index.d.ts",
+      "file": "index.d.ts",
       "replacements": [
         {
           "find": "TVViewPropsIOS, ViewProps, ViewPropsAndroid, ViewPropsIOS }",
@@ -194,31 +244,13 @@
       ]
     },
     {
-      "file": "types_generated/Libraries/Components/Button.d.ts",
-      "baseFile": "types_generated/Libraries/Components/Button.d.ts",
+      "file": "Libraries/Components/Button.d.ts",
       "replacements": [
         {
           "find": " * @see https://reactnative.dev/docs/button\n */\ndeclare const $$Button",
           "replace": " * @see https://reactnative.dev/docs/button\n * @deprecated Not available on GTK, where rendering it throws. Use `Button`\n * from `@react-native-gtk/gtk/components`, GTK's own button.\n */\ndeclare const $$Button"
         }
       ]
-    }
-  ],
-  "derived": [
-    {
-      "file": "Libraries/Components/Button.gtk.js",
-      "baseFile": "Libraries/Components/Button.js",
-      "baseHash": "b2289e8357d590bc71aab6922df2f2d15d22efaee26eccc67026975ab6e1bca7"
-    },
-    {
-      "file": "Libraries/Utilities/Platform.gtk.js",
-      "baseFile": "Libraries/Utilities/Platform.android.js",
-      "baseHash": "2e31b16c7bf029963c47b3792271e6cc829c582789722af7bb7d1487f8008f25"
-    },
-    {
-      "file": "Libraries/Utilities/useWindowDimensions.gtk.js",
-      "baseFile": "Libraries/Utilities/useWindowDimensions.js",
-      "baseHash": "6c6be5a93a647661af38635c3c996f1fbf01a3d78b67710ec597f8ec8207bf39"
     }
   ]
 }

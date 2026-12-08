@@ -9,6 +9,7 @@
     "jest-preset.js",
     "packages.js",
     "reset.js",
+    "resolver.js",
     "setup.js",
     "transformer.js"
   ],

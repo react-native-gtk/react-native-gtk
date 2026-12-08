@@ -8,10 +8,10 @@
 
 'use strict';
 
-jest.mock('../Libraries/Utilities/NativePlatformConstantsGtk', () =>
+jest.mock('react-native/Libraries/Utilities/NativePlatformConstantsGtk', () =>
   require('./NativePlatformConstants'),
 );
-jest.mock('../Libraries/Utilities/NativeDeviceInfo', () => require('./NativeDeviceInfo'));
+jest.mock('react-native/Libraries/Utilities/NativeDeviceInfo', () => require('./NativeDeviceInfo'));
 jest.mock('../components/svg/NativeGtkIcons', () => require('./NativeGtkIcons'));
 jest.mock('../components/window/NativeGtkWindow', () => require('./NativeGtkWindow'));
 

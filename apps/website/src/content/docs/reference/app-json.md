@@ -81,14 +81,25 @@ Flathub does.
 ## Metro and Babel
 
 A new app has no `metro.config.js` or `babel.config.js`, as an Expo app has none: the CLI gives
-Metro the platform's, which is React Native's with the router and the icons. To change one, add
-the file, starting from the default:
+Metro the platform's, which is React Native's, made to bundle for gtk, with the router and the
+icons. To change one, add the file, starting from the default:
 
 ```js
 // metro.config.js
 const {getDefaultConfig} = require('@react-native-gtk/gtk/metro-config');
 
 module.exports = getDefaultConfig(__dirname);
+```
+
+A config that doesn't start from it, such as one an app already has for Android and iOS, wraps
+React Native's in `withGtk`, from the same module, which resolves React Native's modules for gtk:
+
+```js
+// metro.config.js
+const {getDefaultConfig} = require('@react-native/metro-config');
+const {withGtk} = require('@react-native-gtk/gtk/metro-config');
+
+module.exports = withGtk(getDefaultConfig(__dirname));
 ```
 
 ```js

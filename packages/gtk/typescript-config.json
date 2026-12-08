@@ -1,13 +1,13 @@
 {
-  // Types `react-native` with this package's types, react-native's with what
-  // gtk adds, as Metro bundles this package for `react-native` on gtk. Apps
-  // extend it after React Native's own config:
+  // Types `react-native` with this package's types: react-native's, with what
+  // gtk adds, as its overrides add it on gtk. Apps extend it after React
+  // Native's own config:
   //
   //   "extends": ["@react-native/typescript-config", "@react-native-gtk/gtk/typescript-config"]
   "compilerOptions": {
     // Relative to this file, so they resolve wherever the package is installed.
     "paths": {
-      "react-native": ["./types_generated/index.d.ts"]
+      "react-native": ["./types/types_generated/index.d.ts"]
     }
   }
 }

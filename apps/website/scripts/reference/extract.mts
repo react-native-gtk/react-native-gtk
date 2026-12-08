@@ -166,14 +166,14 @@ function isOwnFile(fileName: string): boolean {
   return (
     !relative.startsWith('..') &&
     !relative.split(path.sep).includes('node_modules') &&
-    !relative.startsWith(path.join('packages', 'gtk', 'types_generated'))
+    !relative.startsWith(path.join('packages', 'gtk', 'types'))
   );
 }
 
 // The library a declaration that isn't the workspace's comes from.
 function libraryOf(fileName: string): string {
   const relative = path.relative(REPOSITORY, fileName);
-  if (relative.startsWith(path.join('packages', 'gtk', 'types_generated'))) {
+  if (relative.startsWith(path.join('packages', 'gtk', 'types'))) {
     return 'react-native';
   }
   const parts = fileName.split(path.sep);

@@ -1,4 +1,5 @@
 const {getDefaultConfig, mergeConfig} = require('@react-native/metro-config');
+const {withGtk} = require('@react-native-gtk/gtk/metro-config');
 const {withIcons} = require('@react-native-gtk/icons/metro');
 const path = require('node:path');
 
@@ -24,6 +25,7 @@ const config = {
   transformer: {unstable_allowRequireContext: true},
 };
 
-// React Native's, with the icons, rather than the platform's default, as its
-// screens run the router's routes themselves, from directories of their own.
-module.exports = mergeConfig(withIcons(getDefaultConfig(__dirname)), config);
+// React Native's, made to bundle for gtk, with the icons, rather than the
+// platform's default, as its screens run the router's routes themselves, from
+// directories of their own.
+module.exports = mergeConfig(withIcons(withGtk(getDefaultConfig(__dirname))), config);

@@ -110,7 +110,7 @@ The code follows React Native's style: the JavaScript and TypeScript its Prettie
 oxfmt applies (`.oxfmtrc.jsonc`), and the C++ its `.clang-format`, with clang-format (from
 `clang-tools-extra`), and the Rust rustfmt's defaults. `pnpm format` formats all three, and
 `pnpm format:check` checks them, as does `pnpm typecheck` the TypeScript and, with Clippy, the
-Rust. The Flow variants in `src-gtk/`, which oxfmt can't read, and the generated icons are left
+Rust. The Flow overrides in `overrides/`, which oxfmt can't read, and the generated icons are left
 as they are.
 
 CI (`.github/workflows/ci.yml`) checks all of it, builds the host and runs the screenshot tests in a
@@ -120,24 +120,32 @@ Fedora 45 container, on every push to `main` and every pull request. It doesn't 
 
 ## JavaScript variants
 
-The package is a copy of react-native's JavaScript, which `scripts/sync-react-native.mts`
-makes when the workspace is installed (`pnpm sync` makes it again). Its `index.js`,
-`Libraries/`, `src/` and `types_generated/` are generated: never edit them. The sync then adds the `.gtk.js`
-variants that `overrides.json` lists:
+The package's JavaScript is react-native's, from the `react-native` the app has, with the
+platform's own `.gtk.js` variants in place of the modules at the same paths: on gtk,
+`overrides/Libraries/Utilities/Platform.gtk.js` is react-native's `Libraries/Utilities/Platform`.
+Metro resolves them through the app's config, which `metro-config` makes (`withGtk`), and Jest
+through the Jest preset's resolver, both with `resolver.js`. A variant is react-native's code: its
+imports resolve as from the file it replaces, except relative imports that leave its directory,
+which reach the rest of the package. `overrides.json` lists them:
 
-- **`copies`**: an upstream `.android.js` or `.ios.js` file, reused as it is.
-- **`patches`**: an upstream file with exact text replacements, such as `Platform.android.js`
-  with `OS: 'gtk'`. Each replacement must match its `count`, so an upstream change to a
-  patched line fails the sync.
-- **`derived`**: a file written by hand in `src-gtk/`, with the upstream file it is based on
-  and that file's SHA-256, so an upgrade flags upstream changes to it. Only when the changes
-  are too large for a patch.
+- **`overrides`**: a file in `overrides/`, with the upstream file it was written from and that
+  file's SHA-256, so an upgrade flags upstream changes to it: an Android or iOS variant reused as
+  it is (`export {default} from './ToastAndroid.ios'`), or a file of gtk's own, as `Platform.gtk.js`
+  is Android's with `OS: 'gtk'`. A plain `.js` file there is a module gtk adds, such as
+  `NativePlatformConstantsGtk.js`.
+- **`patches`**: an upstream file with exact text replacements, for small changes to a module all
+  platforms share, such as `Text.js` with the theme's text color. Each replacement must match its
+  `count`, so an upstream change to a patched line fails the sync. Prefer a patch to a copy of a
+  shared module: the module keeps upstream's changes.
 
-The sync copies react-native's TypeScript types too, `types_generated/`, which react-native
-generates from its Flow sources, and `patches` type what gtk adds there, each patching its file in
-place, such as `PlatformTypes.d.ts` with `gtk` among `Platform`'s platforms. They type
-`react-native` in apps, which extend `typescript-config.json`
-([TypeScript](/getting-started/existing-apps/#typescript)).
+`scripts/sync-react-native.mts` writes the patched files into `patched/` when the workspace is
+installed, or the package packed (`pnpm sync` writes them again), checks the overrides against the
+installed `react-native`, and fails on a module with only Android and iOS variants and no gtk
+one, which wouldn't resolve on gtk. It also writes `types/`, react-native's TypeScript types, which
+react-native generates from its Flow sources, with `typePatches` that type what gtk adds, such as
+`PlatformTypes.d.ts` with `gtk` among `Platform`'s platforms. They type `react-native` in apps,
+which extend `typescript-config.json` ([TypeScript](/getting-started/existing-apps/#typescript)).
+`patched/` and `types/` are generated: never edit them.
 
 To choose the base: a variant must call a native module the host provides, with the spec it
 implements. Modules the host implements as Android does take Android's variant, such as
@@ -150,16 +158,18 @@ Android's branch (a patch), as React Native's C++ module specs take colors as An
 
 ## Upgrading React Native
 
-Each branch targets one React Native minor version, set in two places that must agree:
-`baseVersion` in `overrides.json`, and the catalog in `pnpm-workspace.yaml`, which every
-`package.json` refers to. The host builds React Native's C++ from the `react-native` package
+Each branch targets one React Native release, set in places that must agree: `baseVersion` in
+`overrides.json`, the catalog in `pnpm-workspace.yaml`, which every `package.json` refers to, and
+the gtk package's peer dependency, as apps run their own `react-native`'s JavaScript on a host
+built from that release. The host builds React Native's C++ from the `react-native` package
 that is installed.
 
-1. Bump the versions, in `packages/create-react-native-gtk/template/package.json` too.
-2. Run `pnpm install`. The sync fails or warns about modules without a `gtk` variant,
-   removed base files, changed bases of hand-written files, and new exports of the
-   `react-native` package.
-3. Review each file it reports, then run `pnpm sync --update-hashes`.
+1. Bump the versions, in `packages/gtk/package.json`'s peer dependency and
+   `packages/create-react-native-gtk/template/package.json` too.
+2. Run `pnpm install`. The sync fails on modules without a `gtk` variant, removed base files
+   and patches that no longer match, and warns about the new version and the overrides whose
+   base changed.
+3. Update each patch and override it reports, then run `pnpm sync --update-hashes`.
 
 Then build the host and run the tests: the host's C++ builds against the new release, and its
 third-party libraries are pinned in `host/cmake/third-party-archives.json`, with their hashes, and

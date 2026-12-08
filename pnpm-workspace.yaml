@@ -13,7 +13,7 @@ packages:
 nodeLinker: hoisted
 
 # Versions the workspace's packages share. React Native's must agree with
-# overrides.json's baseVersion.
+# overrides.json's baseVersion, and the gtk package's peer dependency.
 catalog:
   '@react-native-community/cli': 20.2.0
   '@react-native/babel-preset': 0.88.2

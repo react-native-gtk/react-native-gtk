@@ -3,19 +3,7 @@
   "version": "0.88.0-alpha.0",
   "description": "React Native for Linux, rendered with GTK 4",
   "license": "MIT",
-  "main": "./index.js",
   "exports": {
-    ".": {
-      "types": "./types_generated/index.d.ts",
-      "default": "./index.js"
-    },
-    "./Libraries/*": "./Libraries/*.js",
-    "./Libraries/*.js": "./Libraries/*.js",
-    "./asset-registry": "./src/asset-registry.js",
-    "./react-private-interface": "./src/react-private-interface.js",
-    "./setup-env": "./src/setup-env.js",
-    "./unstable-internals-do-not-use": "./src/unstable-internals-do-not-use.js",
-    "./src/fb_internal/*": "./src/fb_internal/*",
     "./components": "./components/index.ts",
     "./entry": "./components/entry/entryComponent.ts",
     "./slot": "./components/slot/index.tsx",
@@ -23,16 +11,16 @@
     "./jest/setup": "./jest/setup.js",
     "./jest/reset": "./jest/reset.ts",
     "./metro-config": "./metro-config/index.js",
+    "./resolver": "./resolver.js",
     "./typescript-config": "./typescript-config.json",
     "./package.json": "./package.json"
   },
   "files": [
     "docs",
-    "index.js",
-    "index.js.flow",
-    "Libraries",
-    "src",
-    "types_generated",
+    "overrides",
+    "patched",
+    "resolver.js",
+    "types",
     "components",
     "jest",
     "!jest/test",
@@ -52,7 +40,7 @@
   },
   "peerDependencies": {
     "react": "^19.3.0",
-    "react-native": "0.88.x"
+    "react-native": "0.88.2"
   },
   "devDependencies": {
     "react": "catalog:",

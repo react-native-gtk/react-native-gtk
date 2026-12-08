@@ -6,8 +6,8 @@ sidebar:
 ---
 
 You need Node.js and [Flatpak](https://flatpak.org/setup/). React Native GTK's versions follow
-React Native's, so your app's `react-native` needs to be on the same minor release as the
-platform: npm reports a peer dependency conflict if it isn't.
+React Native's, so your app's `react-native` needs to be the release the platform is for: npm
+reports a peer dependency conflict if it isn't.
 
 In your app's folder:
 
@@ -25,6 +25,10 @@ npx react-native run-gtk
   ([for AI agents](/getting-started/quick-start/#for-ai-agents)).
 
 `run-gtk` builds the app and opens it. The first run downloads the GNOME SDK, once.
+
+An app with a `metro.config.js` of its own wraps React Native's config in `withGtk`, which
+resolves React Native's modules for gtk, as [Metro and Babel](/reference/app-json/#metro-and-babel)
+shows.
 
 For an agent to [run and drive the app](/guides/driving/), add the automation tool too:
 
@@ -49,4 +53,4 @@ app's does:
 ```
 
 An app with `paths` of its own adds
-`"react-native": ["./node_modules/@react-native-gtk/gtk/types_generated/index.d.ts"]` to them.
+`"react-native": ["./node_modules/@react-native-gtk/gtk/types/types_generated/index.d.ts"]` to them.

@@ -1,35 +1,38 @@
 /**
- * Builds the JavaScript side of the platform package.
+ * Keeps the platform package in step with the installed react-native.
  *
- * Apps never import this package by name. When bundling for `--platform gtk`,
- * the React Native CLI rewrites every `react-native` import to this package
- * (see react-native.config.js), so it has to contain a full copy of
- * react-native's JavaScript. This script makes that copy from the installed
- * `react-native` package and then adds the `.gtk.js` variants:
+ * The package's JavaScript is react-native's, which Metro and Jest resolve
+ * from the react-native the app has, with the platform's own modules in place
+ * of those at the same paths (resolver.js): the files in overrides/, written
+ * for gtk, and in patched/, which this script writes, each react-native's file
+ * with exact text replacements, from `patches` in overrides.json, for small
+ * changes to modules all platforms share. Each replacement must match the
+ * given number of times (`count`, 1 by default), so upstream changes to
+ * patched lines fail instead of going unnoticed.
  *
- * - every file under src-gtk/, written by hand and overlaid as-is;
- * - every entry of `copies` in overrides.json: an upstream `.android.js` or
- *   `.ios.js` file reused unchanged as the `.gtk.js` variant;
- * - every entry of `patches` in overrides.json: an upstream file with exact
- *   text replacements, for small changes to modules with no platform
- *   variants. Each replacement must match the given number of times
- *   (`count`, 1 by default), so upstream changes to patched lines fail the
- *   sync instead of going unnoticed.
+ * It checks the platform's modules against the installed react-native:
  *
- * `derived` in overrides.json records the upstream file each hand-written
- * file started from, with its hash. When an upgrade changes that upstream
- * file, this script lists it for review.
+ * - each `.gtk.js` file in overrides/ is listed in `overrides` in
+ *   overrides.json, with the upstream file it was written from and that
+ *   file's SHA-256, and when an upgrade changes that file, it is listed for
+ *   review;
+ * - a plain `.js` file in overrides/, a module of gtk's own, must not be one
+ *   react-native has;
+ * - every module of react-native's with only iOS and Android variants has a
+ *   `.gtk.js` module of the platform's, or it would not resolve on gtk.
  *
- * It copies react-native's TypeScript types too (`types_generated`, which
- * react-native generates from its Flow sources), which `patches` change as
- * they change the JavaScript, the file patched in place: they type what gtk
- * adds, such as `gtk` among `Platform`'s platforms. Apps' TypeScript takes
- * them for `react-native`'s through `typescript-config.json`.
+ * It then writes types/, react-native's TypeScript types (`types_generated`,
+ * which react-native generates from its Flow sources, and the globals they
+ * reference), with `typePatches` from overrides.json, replacements as
+ * `patches` are, which type what gtk adds, such as `gtk` among `Platform`'s
+ * platforms. Apps' TypeScript takes them for `react-native`'s through
+ * `typescript-config.json`.
  *
  * Usage: node scripts/sync-react-native.mts [--update-hashes]
  *
- * --update-hashes: after reviewing the files listed as changed upstream,
- *   record the installed react-native version and hashes in overrides.json.
+ * --update-hashes: after reviewing the overrides listed as changed upstream,
+ *   or a new version of react-native, record the installed react-native
+ *   version and hashes in overrides.json.
  */
 
 import crypto from 'node:crypto';
@@ -37,98 +40,68 @@ import fs from 'node:fs';
 import {createRequire} from 'node:module';
 import path from 'node:path';
 
+type Replacements = Array<{find: string; replace: string; count?: number}>;
+
 type Manifest = {
   baseVersion: string;
-  copies?: Record<string, string>;
-  patches?: Array<{
-    file: string;
-    baseFile: string;
-    replacements: Array<{find: string; replace: string; count?: number}>;
-  }>;
-  derived?: Array<{file: string; baseFile: string; baseHash: string}>;
+  overrides: Array<{file: string; baseFile: string; baseHash: string}>;
+  patches: Array<{file: string; baseFile: string; replacements: Replacements}>;
+  typePatches: Array<{file: string; replacements: Replacements}>;
 };
 
 const PACKAGE_ROOT = path.resolve(import.meta.dirname, '..');
-const OVERRIDES_DIR = path.join(PACKAGE_ROOT, 'src-gtk');
+const OVERRIDES_DIR = path.join(PACKAGE_ROOT, 'overrides');
+const PATCHED_DIR = path.join(PACKAGE_ROOT, 'patched');
 const MANIFEST_PATH = path.join(PACKAGE_ROOT, 'overrides.json');
-
-// Entries of the react-native package mirrored into this package.
-const MIRRORED_ENTRIES = ['index.js', 'index.js.flow', 'Libraries', 'src', 'types_generated'];
-const MIRRORED_DIRS = ['Libraries', 'src'];
+const TYPES = 'types_generated';
+// Where the types are written: react-native's, laid out as in react-native, as
+// its index.d.ts references the globals in src/types.
+const TYPES_DIR = path.join(PACKAGE_ROOT, 'types');
+const TYPE_ENTRIES = [TYPES, 'src/types'];
 
 function main() {
   const updateHashes = process.argv.includes('--update-hashes');
   const manifest: Manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'));
-  const {copies = {}, patches = [], derived = []} = manifest;
   const reactNativeRoot = path.dirname(
     createRequire(import.meta.url).resolve('react-native/package.json', {
       paths: [PACKAGE_ROOT],
     }),
   );
-  const reactNativePackage = JSON.parse(
-    fs.readFileSync(path.join(reactNativeRoot, 'package.json'), 'utf8'),
-  );
-  const {version} = reactNativePackage;
+  const {version} = JSON.parse(fs.readFileSync(path.join(reactNativeRoot, 'package.json'), 'utf8'));
 
-  if (minorVersion(version) !== minorVersion(manifest.baseVersion)) {
+
+  const files = fs
+    .readdirSync(OVERRIDES_DIR, {recursive: true, withFileTypes: true})
+    .filter(entry => entry.isFile())
+    .map(entry => path.relative(OVERRIDES_DIR, path.join(entry.parentPath, entry.name)));
+  const listed = new Set(manifest.overrides.map(entry => entry.file));
+  const unlisted = files.filter(file => file.endsWith('.gtk.js') && !listed.has(file));
+  if (unlisted.length > 0) {
     fail(
-      `react-native ${version} is installed, but overrides.json targets ` +
-        `${manifest.baseVersion}. Review the overrides for the new version, ` +
-        'then run this script with --update-hashes.',
+      'These overrides are not listed in overrides.json, with the upstream ' +
+        `file each was written from:\n${unlisted.map(file => `  ${file}`).join('\n')}`,
     );
   }
-
-  for (const entry of MIRRORED_ENTRIES) {
-    const target = path.join(PACKAGE_ROOT, entry);
-    fs.rmSync(target, {recursive: true, force: true});
-    fs.cpSync(path.join(reactNativeRoot, entry), target, {recursive: true});
-  }
-  if (fs.existsSync(OVERRIDES_DIR)) {
-    fs.cpSync(OVERRIDES_DIR, PACKAGE_ROOT, {recursive: true});
+  for (const file of files.filter(file => !file.endsWith('.gtk.js'))) {
+    if (fs.existsSync(path.join(reactNativeRoot, file))) {
+      fail(`overrides/${file} replaces react-native's: name it .gtk.js and list it.`);
+    }
   }
 
-  for (const [file, baseFile] of Object.entries(copies)) {
-    const base = path.join(reactNativeRoot, baseFile);
-    if (!fs.existsSync(base)) {
-      fail(`${file} is copied from ${baseFile}, which no longer exists.`);
+  const changedUpstream: Manifest['overrides'] = [];
+  for (const entry of manifest.overrides) {
+    if (!fs.existsSync(path.join(OVERRIDES_DIR, entry.file))) {
+      fail(`overrides.json lists ${entry.file}, which is not in overrides/.`);
     }
-    if (fs.existsSync(path.join(OVERRIDES_DIR, file))) {
-      fail(`${file} is listed in "copies" but also exists in src-gtk/.`);
-    }
-    fs.copyFileSync(base, path.join(PACKAGE_ROOT, file));
-  }
-
-  for (const patch of patches) {
-    const base = path.join(reactNativeRoot, patch.baseFile);
-    if (!fs.existsSync(base)) {
-      fail(`${patch.file} patches ${patch.baseFile}, which no longer exists.`);
-    }
-    if (fs.existsSync(path.join(OVERRIDES_DIR, patch.file))) {
-      fail(`${patch.file} is listed in "patches" but also exists in src-gtk/.`);
-    }
-    let content = fs.readFileSync(base, 'utf8');
-    for (const {find, replace, count = 1} of patch.replacements) {
-      const found = content.split(find).length - 1;
-      if (found !== count) {
-        fail(
-          `${patch.file}: expected ${count} of ${JSON.stringify(find)} in ` +
-            `${patch.baseFile}, found ${found}. Update the patch in ` +
-            'overrides.json.',
-        );
-      }
-      content = content.split(find).join(replace);
-    }
-    fs.writeFileSync(path.join(PACKAGE_ROOT, patch.file), content);
-  }
-
-  const changedUpstream: NonNullable<Manifest['derived']> = [];
-  for (const entry of derived) {
     const base = path.join(reactNativeRoot, entry.baseFile);
-    const hash = fs.existsSync(base) ? sha256(base) : null;
+    if (!fs.existsSync(base)) {
+      fail(`overrides/${entry.file} is written from ${entry.baseFile}, which no longer exists.`);
+    }
+    const hash = sha256(base);
     if (hash === entry.baseHash) {
       continue;
     }
-    if (updateHashes && hash != null) {
+    if (updateHashes) {
       entry.baseHash = hash;
     } else {
       changedUpstream.push(entry);
@@ -139,51 +112,103 @@ function main() {
     fs.writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2) + '\n');
   }
 
-  const ownExports = Object.keys(
-    JSON.parse(fs.readFileSync(path.join(PACKAGE_ROOT, 'package.json'), 'utf8')).exports,
-  );
-  const missingExports = Object.keys(reactNativePackage.exports).filter(
-    key => !key.startsWith('./scripts/') && !ownExports.includes(key),
-  );
+  writePatched(reactNativeRoot, manifest.patches);
 
-  const missingVariants = MIRRORED_DIRS.flatMap(dir =>
-    findModulesWithoutGtkVariant(path.join(PACKAGE_ROOT, dir)),
+  const missingVariants = ['Libraries', 'src'].flatMap(dir =>
+    findModulesWithoutGtkVariant(reactNativeRoot, dir),
   );
-
-  for (const entry of changedUpstream) {
-    console.warn(
-      `warning: ${entry.baseFile} changed upstream; review src-gtk/${entry.file}, ` +
-        'then run with --update-hashes.',
-    );
-  }
-  for (const key of missingExports) {
-    console.warn(`warning: react-native exports "${key}", but this package does not.`);
-  }
   if (missingVariants.length > 0) {
     fail(
       'These modules only have iOS and Android variants, so they would not ' +
-        'resolve for gtk. Add each one to "copies" in overrides.json or to ' +
-        `src-gtk/:\n${missingVariants.map(file => `  ${file}`).join('\n')}`,
+        'resolve on gtk. Add a .gtk.js variant of each to overrides/, or a patch of ' +
+        'one of its variants to overrides.json:\n' +
+        missingVariants.map(file => `  ${file}`).join('\n'),
     );
   }
 
+  writeTypes(reactNativeRoot, manifest.typePatches);
+
+  if (version !== manifest.baseVersion && !updateHashes) {
+    console.warn(
+      `warning: react-native ${version} is installed, but overrides.json targets ` +
+        `${manifest.baseVersion}; review the overrides for it, then run with --update-hashes.`,
+    );
+  }
+  for (const entry of changedUpstream) {
+    console.warn(
+      `warning: ${entry.baseFile} changed upstream; review overrides/${entry.file}, ` +
+        'then run with --update-hashes.',
+    );
+  }
   console.log(
-    `Synced react-native ${version}: ${Object.keys(copies).length} ` +
-      `copied and ${patches.length} patched files, and ${derived.length} ` +
-      'hand-written gtk variants.',
+    `Synced react-native ${version}: ${manifest.overrides.length} overrides, ` +
+      `${manifest.patches.length} patched files and ${manifest.typePatches.length} ` +
+      'patched type files.',
   );
 }
 
+function writeTypes(reactNativeRoot: string, patches: Manifest['typePatches']) {
+  fs.rmSync(TYPES_DIR, {recursive: true, force: true});
+  for (const entry of TYPE_ENTRIES) {
+    fs.cpSync(path.join(reactNativeRoot, entry), path.join(TYPES_DIR, entry), {recursive: true});
+  }
+  const target = path.join(TYPES_DIR, TYPES);
+  for (const patch of patches) {
+    const file = path.join(target, patch.file);
+    if (!fs.existsSync(file)) {
+      fail(`overrides.json patches ${TYPES}/${patch.file}, which no longer exists.`);
+    }
+    fs.writeFileSync(
+      file,
+      applyReplacements(fs.readFileSync(file, 'utf8'), patch.replacements, `${TYPES}/${patch.file}`),
+    );
+  }
+}
+
+function writePatched(reactNativeRoot: string, patches: Manifest['patches']) {
+  fs.rmSync(PATCHED_DIR, {recursive: true, force: true});
+  for (const patch of patches) {
+    const base = path.join(reactNativeRoot, patch.baseFile);
+    if (!fs.existsSync(base)) {
+      fail(`${patch.file} patches ${patch.baseFile}, which no longer exists.`);
+    }
+    if (fs.existsSync(path.join(OVERRIDES_DIR, patch.file))) {
+      fail(`${patch.file} is patched in overrides.json but also in overrides/.`);
+    }
+    const file = path.join(PATCHED_DIR, patch.file);
+    fs.mkdirSync(path.dirname(file), {recursive: true});
+    fs.writeFileSync(
+      file,
+      applyReplacements(fs.readFileSync(base, 'utf8'), patch.replacements, patch.file),
+    );
+  }
+}
+
+function applyReplacements(content: string, replacements: Replacements, file: string): string {
+  for (const {find, replace, count = 1} of replacements) {
+    const found = content.split(find).length - 1;
+    if (found !== count) {
+      fail(
+        `${file}: expected ${count} of ${JSON.stringify(find)}, found ${found}. ` +
+          'Update the patch in overrides.json.',
+      );
+    }
+    content = content.split(find).join(replace);
+  }
+  return content;
+}
+
 /**
- * Finds modules with `.ios.js` or `.android.js` variants that `gtk` cannot
- * resolve. A plain `.js` file does not count when it only re-exports the
- * platform variant (react-native keeps those for deep imports): Metro would
- * resolve its import back to itself. A `require()` of the platform variant
- * is fine, because react-native only does that behind a `Platform.OS` check.
+ * Finds react-native's modules with `.ios.js` or `.android.js` variants that
+ * gtk cannot resolve. A plain `.js` file does not count when it only
+ * re-exports the platform variant (react-native keeps those for deep
+ * imports): Metro would resolve its import back to itself. A `require()` of
+ * the platform variant is fine, because react-native only does that behind a
+ * `Platform.OS` check.
  */
-function findModulesWithoutGtkVariant(dir: string): string[] {
-  const missing: string[] = [];
-  for (const entry of fs.readdirSync(dir, {
+function findModulesWithoutGtkVariant(reactNativeRoot: string, dir: string): string[] {
+  const missing = new Set<string>();
+  for (const entry of fs.readdirSync(path.join(reactNativeRoot, dir), {
     recursive: true,
     withFileTypes: true,
   })) {
@@ -193,10 +218,9 @@ function findModulesWithoutGtkVariant(dir: string): string[] {
     }
     const name = match[1];
     const base = path.join(entry.parentPath, name);
-    const relative = path.relative(PACKAGE_ROOT, base);
+    const relative = path.relative(reactNativeRoot, base);
     if (
-      missing.includes(relative) ||
-      fs.existsSync(`${base}.gtk.js`) ||
+      [OVERRIDES_DIR, PATCHED_DIR].some(dir => fs.existsSync(path.join(dir, `${relative}.gtk.js`))) ||
       fs.existsSync(`${base}.native.js`)
     ) {
       continue;
@@ -204,14 +228,10 @@ function findModulesWithoutGtkVariant(dir: string): string[] {
     const fallback = `${base}.js`;
     const reexportsItself = new RegExp(`\\bfrom\\s*['"]\\./${escapeRegExp(name)}['"]`);
     if (!fs.existsSync(fallback) || reexportsItself.test(fs.readFileSync(fallback, 'utf8'))) {
-      missing.push(relative);
+      missing.add(relative);
     }
   }
-  return missing;
-}
-
-function minorVersion(version: string): string {
-  return version.split('.').slice(0, 2).join('.');
+  return [...missing];
 }
 
 function sha256(file: string): string {

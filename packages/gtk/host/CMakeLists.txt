@@ -90,16 +90,15 @@ include(Packages)
 
 # The specs of the gtk package's own components and modules, RNGtkSpec,
 # generated as an app's packages' are (cli/codegen.js), from its components'
-# directories (components/*) and its own variants of React Native's JavaScript
-# (src-gtk): the rest of the package is React Native's, whose specs are
-# FBReactNativeSpec, and the mocks. Regenerated as they change; only the files
-# that change are rewritten.
+# directories (components/*) and its overrides of React Native's JavaScript
+# (overrides/), as React Native's own are FBReactNativeSpec. Regenerated as
+# they change; only the files that change are rewritten.
 get_filename_component(gtk_package_dir "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 file(GLOB gtk_specs CONFIGURE_DEPENDS
   "${gtk_package_dir}/components/*/*NativeComponent.ts"
   "${gtk_package_dir}/components/*/Native*.ts")
 file(GLOB_RECURSE gtk_variant_specs CONFIGURE_DEPENDS
-  "${gtk_package_dir}/src-gtk/Native*.js")
+  "${gtk_package_dir}/overrides/Native*.js")
 list(APPEND gtk_specs ${gtk_variant_specs})
 set(gtk_spec_dir "${CMAKE_CURRENT_BINARY_DIR}/codegen/RNGtkSpec")
 set(gtk_spec_output_dir "${gtk_spec_dir}/jni/react/renderer/components/RNGtkSpec")

@@ -1,6 +1,6 @@
 'use strict';
 
-const {version} = require('../Libraries/Core/ReactNativeVersion');
+const {version} = require('react-native/Libraries/Core/ReactNativeVersion');
 
 // What the host's PlatformConstants gives (NativePlatformConstantsGtk): the
 // GTK version apps require at least, 4.24, outside a Flatpak, on a system and

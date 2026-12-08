@@ -7,13 +7,12 @@ sidebar:
 
 ## JavaScript
 
-React Native's CLI lets a platform package stand in for `react-native` when bundling for it.
-`@react-native-gtk/gtk` registers the `gtk` platform, so Metro resolves every
-`react-native` import to it. The package is a copy of react-native's JavaScript, made when it
-is installed, plus `.gtk.js` variants of the modules that differ: upstream's Android or iOS
-variants reused as they are, or patched with exact text replacements, so upgrades flag any
-change to a patched line. [Contributing](/contributing/#javascript-variants) explains how
-to add one.
+`@react-native-gtk/gtk` registers the `gtk` platform with React Native's CLI. On gtk, an app
+runs the JavaScript of the `react-native` it has, with the package's own `.gtk.js` variants of
+the modules that differ in their place, which the app's Metro config and Jest preset resolve:
+upstream's Android or iOS variants reused as they are, files of gtk's own, or upstream's patched
+with exact text replacements, so upgrades flag any change to a patched line.
+[Contributing](/contributing/#javascript-variants) explains how to add one.
 
 ## The native host
 
