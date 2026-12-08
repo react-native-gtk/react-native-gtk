@@ -60,7 +60,8 @@ class AppStateModule
   std::shared_ptr<const Windows> windows_;
   // Whether the main loop is to report a change. On the main thread.
   bool changeQueued_ = false;
-  // What JavaScript has: read on its thread, changed on the main thread.
+  // What JavaScript has, once it has read the state: set on its thread, and
+  // changed on the main thread.
   std::mutex mutex_;
   std::optional<WindowState::Activity> lastActivity_;
 };

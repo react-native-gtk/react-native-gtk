@@ -34,13 +34,12 @@ std::string appState(WindowState::Activity activity) {
 
 } // namespace
 
+// Read under the lock reportChange compares with, so that a change is
+// either in what JavaScript reads here or reported after it.
 AppStateConstants AppStateModule::getConstants(facebook::jsi::Runtime& /*rt*/) {
-  const auto activity = activityOf(*windows_);
-  {
-    std::scoped_lock lock(mutex_);
-    lastActivity_ = activity;
-  }
-  return AppStateConstants{.initialAppState = appState(activity)};
+  std::scoped_lock lock(mutex_);
+  lastActivity_ = activityOf(*windows_);
+  return AppStateConstants{.initialAppState = appState(*lastActivity_)};
 }
 
 void AppStateModule::getCurrentAppState(
@@ -86,10 +85,12 @@ void AppStateModule::windowsChanged(const Windows& windows) {
 }
 
 void AppStateModule::reportChange() {
-  const auto activity = activityOf(*windows_);
+  WindowState::Activity activity;
   {
     std::scoped_lock lock(mutex_);
-    if (activity == lastActivity_) {
+    activity = activityOf(*windows_);
+    // Before JavaScript has read the state, it reads this one.
+    if (!lastActivity_.has_value() || activity == *lastActivity_) {
       return;
     }
     lastActivity_ = activity;
