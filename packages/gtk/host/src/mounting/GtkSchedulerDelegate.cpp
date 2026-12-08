@@ -26,6 +26,9 @@ void GtkSchedulerDelegate::schedulerDidDispatchCommand(
     const ShadowView& shadowView,
     const std::string& commandName,
     const folly::dynamic& args) {
+  if (detached_) {
+    return;
+  }
   mountingManager_->dispatchCommand(shadowView, commandName, args);
 }
 
@@ -33,6 +36,9 @@ void GtkSchedulerDelegate::schedulerDidSendAccessibilityEvent(
     const ShadowView& shadowView,
     const std::string& eventType) {
   // Called on the JavaScript thread.
+  if (detached_) {
+    return;
+  }
   runOnMainThread([weakMountingManager = std::weak_ptr(mountingManager_),
                    tag = shadowView.tag,
                    eventType] {

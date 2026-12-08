@@ -18,9 +18,11 @@ class GtkSchedulerDelegate : public facebook::react::SchedulerDelegate {
   explicit GtkSchedulerDelegate(
       std::shared_ptr<GtkMountingManager> mountingManager);
 
-  // Ignores what the scheduler still sends. Its instance's JavaScript thread,
-  // which runs on until it quits, can call this after the scheduler has gone,
-  // with a rendering update it queued, so this object outlives that thread.
+  // Ignores what the scheduler still sends: its transactions, commands and
+  // accessibility events, which name views by tags the next instance's views
+  // take again. Its instance's JavaScript thread, which runs on until it
+  // quits, can call this after the scheduler has gone, with a rendering
+  // update it queued, so this object outlives that thread.
   void detach() {
     detached_ = true;
   }
