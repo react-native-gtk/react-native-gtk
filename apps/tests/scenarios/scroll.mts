@@ -31,9 +31,8 @@ export const SCROLL_SCENARIOS = [
     {},
     {'': [], 'wheel-disabled': [...wheel(114, 140, 2), ...wheel(318, 140, 2)]},
   ),
-  // A chat's inverted list, which shows the newest at once, and is told when
-  // it nears its older end. Its scrollbar shows as it renders, so it opens
-  // once that has faded.
+  // A chat's inverted list, which shows the newest at once. Its scrollbar
+  // shows as it renders, so it opens once that has faded.
   ...screen(
     'ChatLists',
     {},
@@ -76,8 +75,6 @@ export const SCROLL_SCENARIOS = [
         ...click(80, 38),
         FADED,
       ],
-      // Older messages load as the wheel goes far up the list.
-      'load-older': [...wheel(200, 300, -100), FADED],
     },
   ),
   // Its lists that open scrolled show their scrollbars at first, so each

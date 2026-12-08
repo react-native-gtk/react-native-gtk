@@ -6,10 +6,7 @@ namespace rngtk {
 
 MemoryWarnings::MemoryWarnings() : monitor_(g_memory_monitor_dup_default()) {
   g_signal_connect(
-      monitor_,
-      "low-memory-warning",
-      G_CALLBACK(onLowMemoryWarning),
-      this);
+      monitor_, "low-memory-warning", G_CALLBACK(onLowMemoryWarning), this);
 }
 
 MemoryWarnings::~MemoryWarnings() {

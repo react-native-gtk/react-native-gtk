@@ -35,7 +35,8 @@ std::string appState(WindowState::Activity activity) {
 } // namespace
 
 // Read under the lock reportChange compares with, so that a change is
-// either in what JavaScript reads here or reported after it.
+// either in what JavaScript reads here or reported after it. The same goes
+// for getCurrentAppState.
 AppStateConstants AppStateModule::getConstants(facebook::jsi::Runtime& /*rt*/) {
   std::scoped_lock lock(mutex_);
   lastActivity_ = activityOf(*windows_);
@@ -46,7 +47,14 @@ void AppStateModule::getCurrentAppState(
     facebook::jsi::Runtime& /*rt*/,
     const AsyncCallback<AppState>& success,
     facebook::jsi::Function /*error*/) {
-  success.call(AppState{.app_state = appState(activityOf(*windows_))});
+  // JavaScript reports a change from its constants to this state itself.
+  WindowState::Activity activity;
+  {
+    std::scoped_lock lock(mutex_);
+    activity = activityOf(*windows_);
+    lastActivity_ = activity;
+  }
+  success.call(AppState{.app_state = appState(activity)});
 }
 
 // JavaScript's listeners are its own; events go to all of them.

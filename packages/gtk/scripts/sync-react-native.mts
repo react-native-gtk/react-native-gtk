@@ -69,7 +69,6 @@ function main() {
   );
   const {version} = JSON.parse(fs.readFileSync(path.join(reactNativeRoot, 'package.json'), 'utf8'));
 
-
   const files = fs
     .readdirSync(OVERRIDES_DIR, {recursive: true, withFileTypes: true})
     .filter(entry => entry.isFile())
@@ -160,7 +159,11 @@ function writeTypes(reactNativeRoot: string, patches: Manifest['typePatches']) {
     }
     fs.writeFileSync(
       file,
-      applyReplacements(fs.readFileSync(file, 'utf8'), patch.replacements, `${TYPES}/${patch.file}`),
+      applyReplacements(
+        fs.readFileSync(file, 'utf8'),
+        patch.replacements,
+        `${TYPES}/${patch.file}`,
+      ),
     );
   }
 }
@@ -220,7 +223,9 @@ function findModulesWithoutGtkVariant(reactNativeRoot: string, dir: string): str
     const base = path.join(entry.parentPath, name);
     const relative = path.relative(reactNativeRoot, base);
     if (
-      [OVERRIDES_DIR, PATCHED_DIR].some(dir => fs.existsSync(path.join(dir, `${relative}.gtk.js`))) ||
+      [OVERRIDES_DIR, PATCHED_DIR].some(dir =>
+        fs.existsSync(path.join(dir, `${relative}.gtk.js`)),
+      ) ||
       fs.existsSync(`${base}.native.js`)
     ) {
       continue;
