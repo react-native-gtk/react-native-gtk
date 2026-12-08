@@ -179,7 +179,7 @@ jobs:
               echo "$package@$version is already published."
               continue
             fi
-            tarball="tarballs/$(echo "$package" | sed 's/^@//; s/\//-/')-$version.tgz"
+            tarball="./tarballs/$(echo "$package" | sed 's/^@//; s/\//-/')-$version.tgz"
             npm publish "$tarball" --access public --provenance --tag latest
           done
 
