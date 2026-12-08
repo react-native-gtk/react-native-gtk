@@ -1,6 +1,7 @@
 // Metro, which the development scenarios run from.
 
 import childProcess from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 
 import {fail} from './process.mts';
@@ -21,13 +22,16 @@ export function sendMetroReload(): void {
 }
 
 // Starts Metro for the development scenarios, and waits until it serves
-// the bundle, which it builds once.
-export async function startMetro(): Promise<childProcess.ChildProcess> {
+// the bundle, which it builds once. What Metro prints, such as a request it
+// failed, goes to `logFile`.
+export async function startMetro(logFile: string): Promise<childProcess.ChildProcess> {
+  const log = fs.openSync(logFile, 'w');
   const metro = childProcess.spawn(
     'pnpm',
     ['exec', 'react-native', 'start', '--port', String(METRO_PORT), '--no-interactive'],
-    {cwd: APP_DIR, stdio: 'ignore', detached: true},
+    {cwd: APP_DIR, stdio: ['ignore', log, log], detached: true},
   );
+  fs.closeSync(log);
   // pnpm runs Metro in a process of its own, which goes with the group.
   const kill = metro.kill.bind(metro);
   metro.kill = () => {

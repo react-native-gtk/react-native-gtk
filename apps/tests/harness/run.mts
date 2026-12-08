@@ -121,7 +121,8 @@ async function main() {
     automation: Automation.spawn(automation),
   }));
   const testServer = await startTestServer();
-  const metro = devScenarios.length > 0 ? await startMetro() : null;
+  const metro =
+    devScenarios.length > 0 ? await startMetro(path.join(RESULTS_DIR, 'metro.log')) : null;
   let failures = 0;
   let updates = 0;
   const runAndReport = async (scenario: Scenario, worker: Worker) => {

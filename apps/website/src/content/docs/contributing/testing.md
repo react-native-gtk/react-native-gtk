@@ -70,7 +70,8 @@ spinner turns, a scenario leaves out of its comparison (`moving`), as rectangles
 shows what lays it out around them, such as an outline.
 
 A failed scenario leaves its screenshots, a diff image of each with the differing pixels in red,
-its accessibility trees, and the host's log in `apps/tests/build/results/<scenario>/`. With
+its accessibility trees, and the host's log in `apps/tests/build/results/<scenario>/`, and
+Metro's log, from the development scenarios, is `apps/tests/build/results/metro.log`. With
 `--update`, a scenario whose screenshot or tree is new, or differs from its reference, makes it
 the reference instead, and the others' references stay as they are. Scenarios that check the
 same reference must agree on it: one that differs from what another saved in the same run
