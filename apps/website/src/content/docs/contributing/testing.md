@@ -41,7 +41,8 @@ content), which GTK and libadwaita read from the desktop's Settings portal, as o
 GNOME's defaults, with animations off unless set, as they draw differently each run, and the
 caret not blinking. A step can change them while the app runs
 (`changeSettings({colorScheme: 'dark'})`), as a person does in GNOME's Settings, to check how the
-app follows them. A scenario can also set the person's languages (`languages`), launch the app
+app follows them. A scenario can also set the person's languages (`languages`), leave out GTK's shadow around its
+windows (`windowShadows: false`, which the website's windows are taken with), launch the app
 with files and URLs (`opened`), which a step can open with the running app too (`open`), and run a
 screen of the Adwaita app
 (`app: 'adwaita'`). A development scenario (`dev`) runs from Metro, which

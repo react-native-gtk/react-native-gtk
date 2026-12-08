@@ -23,6 +23,9 @@ use std::path::{Path, PathBuf};
 /// Which of the system's fonts the apps see, in fontconfig's user
 /// configuration.
 const FONTS_CONF: &str = include_str!("fonts.conf");
+/// A user stylesheet for GTK that leaves out windows' shadows, which
+/// libadwaita draws apart from their edge, an outline.
+const NO_WINDOW_SHADOWS: &str = "window.csd { box-shadow: none; }\n";
 /// What the drivers' desktops are made and removed under.
 const DESKTOPS_LOCK: &str = ".lock";
 
@@ -79,7 +82,8 @@ impl Desktop {
 
 /// The environment a launch runs its app with: a home and a configuration
 /// of its own, made now, in `dir`, GTK's portals with `portal`, the
-/// driver's, and the person's `languages`.
+/// driver's, the person's `languages`, and, without `window_shadows`, a
+/// stylesheet that leaves them out.
 ///
 /// # Errors
 ///
@@ -88,13 +92,22 @@ pub fn environment(
     dir: &Path,
     portal: bool,
     languages: Option<&str>,
+    window_shadows: bool,
 ) -> Result<Vec<(&'static str, OsString)>, String> {
     let home = dir.join("home");
     let config = dir.join("config");
     let written = fs::create_dir_all(&home)
         .and_then(|()| fs::create_dir_all(config.join("fontconfig")))
         .and_then(|()| fs::write(config.join("fontconfig/fonts.conf"), FONTS_CONF));
-    written.map_err(|error| format!("the app's home could not be made: {error}"))?;
+    written
+        .and_then(|()| {
+            if window_shadows {
+                return Ok(());
+            }
+            fs::create_dir_all(config.join("gtk-4.0"))?;
+            fs::write(config.join("gtk-4.0/gtk.css"), NO_WINDOW_SHADOWS)
+        })
+        .map_err(|error| format!("the app's home could not be made: {error}"))?;
     let mut env: Vec<(&'static str, OsString)> = vec![
         ("HOME", home.into()),
         ("XDG_CONFIG_HOME", config.into()),

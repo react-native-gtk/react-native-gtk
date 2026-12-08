@@ -260,6 +260,31 @@ fn an_app_runs_on_the_desktop_with_its_languages_and_the_callers_environment() {
 }
 
 #[test]
+fn an_app_without_window_shadows_has_a_stylesheet_that_leaves_them_out() {
+    let (mut child, mut stdout) = serve();
+    let mut launch: serde_json::Value = serde_json::from_str(&launch_shell(
+        1,
+        "cat \"$XDG_CONFIG_HOME/gtk-4.0/gtk.css\"",
+        20_000,
+    ))
+    .unwrap();
+    launch["params"]["windowShadows"] = false.into();
+    let reply = request(&mut child, &mut stdout, &launch.to_string());
+    let (code, message) = error_of(&reply);
+    assert_eq!(code, "app-exited");
+    assert!(
+        message.ends_with("Its log ends:\nwindow.csd { box-shadow: none; }"),
+        "{message}"
+    );
+    request(
+        &mut child,
+        &mut stdout,
+        r#"{"id": 2, "method": "shutdown", "params": {}}"#,
+    );
+    assert!(child.wait().unwrap().success());
+}
+
+#[test]
 fn settings_need_the_portal_that_answers_them() {
     let (mut child, mut stdout) = serve();
     let mut launch: serde_json::Value =

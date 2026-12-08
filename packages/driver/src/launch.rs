@@ -283,12 +283,16 @@ impl Driver {
                 )
             })?;
         let dir = &files.dir;
-        let mut env: Vec<(OsString, OsString)> =
-            desktop::environment(dir, portal, params.languages.as_deref())
-                .map_err(|error| (ErrorCode::Desktop, error))?
-                .into_iter()
-                .map(|(name, value)| (name.into(), value))
-                .collect();
+        let mut env: Vec<(OsString, OsString)> = desktop::environment(
+            dir,
+            portal,
+            params.languages.as_deref(),
+            params.window_shadows != Some(false),
+        )
+        .map_err(|error| (ErrorCode::Desktop, error))?
+        .into_iter()
+        .map(|(name, value)| (name.into(), value))
+        .collect();
         let session_bus =
             Bus::session(dir, portal).map_err(|error| (ErrorCode::Desktop, error.to_string()))?;
         env.push((

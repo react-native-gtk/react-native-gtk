@@ -155,6 +155,11 @@ pub struct Empty {}
 /// portals it has, as on a desktop, for what it would use them for in a
 /// sandbox: its file dialogs, for one.
 ///
+/// With `windowShadows` false, GTK draws no shadow around the app's windows,
+/// which a user stylesheet of the app's configuration says: a window's
+/// screenshot then has its corners and edge alone, without the part of the
+/// shadow that falls inside its rectangle.
+///
 /// With `dbusActivate`, an application ID, the app starts as the desktop
 /// starts an app with `DBusActivatable`: `argv` is its command as its D-Bus
 /// service runs it, with `--gapplication-service`, and once the app owns
@@ -178,6 +183,7 @@ pub struct LaunchParams {
     pub inherit: Option<Vec<String>>,
     pub accessibility: Option<bool>,
     pub portal: Option<bool>,
+    pub window_shadows: Option<bool>,
     pub dbus_activate: Option<String>,
     pub open: Option<Vec<String>>,
     pub timeout_ms: Option<u32>,

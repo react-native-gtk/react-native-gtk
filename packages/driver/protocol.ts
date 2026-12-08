@@ -35,7 +35,7 @@ export type FileFilter = { name: string, patterns: Array<string>, };
 
 export type Hello = { protocol: number, driver: string, };
 
-export type LaunchParams = { argv: Array<string>, env: { [key in string]: string }, cwd?: string, window: WindowMode, output: OutputSize, settings?: Settings, languages?: string, inherit?: Array<string>, accessibility?: boolean, portal?: boolean, dbusActivate?: string, open?: Array<string>, timeoutMs?: number, };
+export type LaunchParams = { argv: Array<string>, env: { [key in string]: string }, cwd?: string, window: WindowMode, output: OutputSize, settings?: Settings, languages?: string, inherit?: Array<string>, accessibility?: boolean, portal?: boolean, windowShadows?: boolean, dbusActivate?: string, open?: Array<string>, timeoutMs?: number, };
 
 export type Launched = { pid: number, };
 

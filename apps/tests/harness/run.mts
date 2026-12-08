@@ -333,6 +333,7 @@ async function runHostOn(
         GTK_DEBUG: 'geometry',
       },
       window: scenario.windowed === true ? 'windowed' : 'fullscreen',
+      windowShadows: scenario.windowShadows,
       output: {...SCREEN, scale: scenario.scale},
       settings: {
         textScale: scenario.textScale,

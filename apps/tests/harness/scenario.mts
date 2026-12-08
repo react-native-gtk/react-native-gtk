@@ -27,6 +27,7 @@
 // scenario expects.
 import type {AccentColor, Action, WindowId} from '@react-native-gtk/driver';
 
+import {resize} from './input.mts';
 import {checkpointExtension} from './steps.mts';
 
 export type Scenario = {
@@ -57,6 +58,9 @@ export type Scenario = {
   // Runs the window at its own size, as on a desktop, with its title bar,
   // which its steps can resize (resize()), rather than full screen.
   windowed?: true;
+  // GTK draws no shadow around its windows, for screenshots the website
+  // casts its own shadow under.
+  windowShadows?: false;
   // The app whose screen it runs: this one, or the Adwaita tests' app.
   app?: 'adwaita';
   // Runs from Metro, as in development, with what React Native shows then.
@@ -129,6 +133,17 @@ type ScreenSettings = Omit<Scenario, 'name' | 'screen' | 'steps'> & {
 };
 
 // A case of a screen: its steps, or its own settings with them.
+// How the website's windows are taken: the Adwaita app's, at scale 2, in a
+// window of its own, 800 by 600 unless `before` resizes it, with the corners
+// and edge GTK draws, and no shadow, which the website casts itself.
+export const WEBSITE_WINDOW: ScreenSettings = {
+  app: 'adwaita',
+  scale: 2,
+  windowed: true,
+  windowShadows: false,
+  before: resize(800, 600),
+};
+
 type Case = Step[] | (Omit<ScreenSettings, 'name' | 'before'> & {steps: Step[]});
 
 // The scenarios of `screen`, one for each case, named <name>-<case>, or
