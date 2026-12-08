@@ -30,7 +30,7 @@
     "@react-native-gtk/adwaita": "workspace:*",
     "@react-native-gtk/adwaita-navigation": "workspace:*",
     "@react-native-gtk/gtk": "workspace:*",
-    "@react-navigation/native": "^7.5.1",
+    "@react-navigation/native": "^7.5.3",
     "@testing-library/react-native": "^14.0.0",
     "react": "*",
     "react-native": "*"

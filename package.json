@@ -26,11 +26,11 @@
   "engines": {
     "node": "^22.18.0 || ^24.3.0 || >= 26.0.0"
   },
-  "packageManager": "pnpm@12.14.0",
+  "packageManager": "pnpm@12.26.0",
   "devDependencies": {
     "@types/node": "catalog:",
-    "oxfmt": "0.75.0",
-    "postcss": "8.5.30",
+    "oxfmt": "0.82.0",
+    "postcss": "8.5.34",
     "typescript": "catalog:"
   }
 }

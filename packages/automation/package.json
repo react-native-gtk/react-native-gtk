@@ -31,7 +31,7 @@
     }
   },
   "dependencies": {
-    "commander": "^15.0.0"
+    "commander": "^15.1.0"
   },
   "optionalDependencies": {
     "@react-native-gtk/automation-linux-x64": "workspace:*"
