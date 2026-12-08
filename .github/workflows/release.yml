@@ -1,0 +1,192 @@
+name: Release
+
+# Run by hand, from the tag of the version to release: builds the prebuilt
+# host and automation tool in GNOME's Flatpak SDK, tests a new app made from
+# the packed packages, and, with `publish`, publishes those very tarballs.
+# Without it, it only builds and tests, from any branch or tag.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to npm (from a tag v<version> only)
+        type: boolean
+        default: false
+      dist-tag:
+        description: npm dist-tag
+        type: string
+        default: latest
+
+permissions:
+  contents: read
+
+# One release at a time, never cancelled halfway.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+# The order they're published in: what others depend on first, and what
+# creates apps last, so it never installs a version that isn't there yet.
+env:
+  PACKAGES: >-
+    host-linux-x64 automation-linux-x64 gtk adwaita adwaita-navigation icons
+    file-system portals video router automation jest-preset create-react-native-gtk
+
+jobs:
+  build:
+    name: Build and test the packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Free disk space
+        # The SDK and the host's two builds need more than the runner has
+        # free.
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Install Flatpak and a headless Wayland compositor
+        # Ubuntu lets no unprivileged user namespaces, which Flatpak's
+        # sandbox needs.
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends flatpak weston dbus-bin dbus-daemon
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Install JavaScript dependencies
+        # pnpm at the version package.json pins, through corepack.
+        run: |
+          npm install --global corepack
+          corepack enable
+          COREPACK_ENABLE_DOWNLOAD_PROMPT=0 pnpm install --frozen-lockfile
+
+      - name: Check the versions
+        # Every package published, at one version, as create-react-native-gtk
+        # pins its template's to its own, and from that version's tag to
+        # publish.
+        env:
+          PUBLISH: ${{ inputs.publish }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const names = process.env.PACKAGES.split(/\s+/);
+            const published = fs.readdirSync("packages").filter(name => {
+              const file = `packages/${name}/package.json`;
+              return fs.existsSync(file) && !JSON.parse(fs.readFileSync(file, "utf8")).private;
+            });
+            const unlisted = published.filter(name => !names.includes(name));
+            if (unlisted.length > 0) {
+              throw new Error(`Not in PACKAGES: ${unlisted.join(", ")}`);
+            }
+            const versions = new Set(
+              names.map(name => JSON.parse(fs.readFileSync(`packages/${name}/package.json`, "utf8")).version),
+            );
+            if (versions.size !== 1) {
+              throw new Error(`The packages have different versions: ${[...versions].join(", ")}`);
+            }
+            const [version] = versions;
+            if (process.env.PUBLISH === "true" &&
+                (process.env.REF_TYPE !== "tag" || process.env.REF_NAME !== `v${version}`)) {
+              throw new Error(`Publishing ${version} needs to run from the tag v${version}.`);
+            }
+            console.log(`Version ${version}`);
+          '
+
+      - name: Build the prebuilt host
+        run: node packages/gtk/scripts/build-prebuilt.mts packages/host-linux-x64
+
+      - name: Build the prebuilt automation tool
+        run: node packages/automation/scripts/build-prebuilt.mts
+
+      - name: Test a new app from the packed packages
+        # On a headless Wayland compositor, which the app shows its window
+        # on when run-gtk starts it, and in a D-Bus session.
+        run: |
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/runtime"
+          mkdir -m 700 -p "$XDG_RUNTIME_DIR"
+          weston --backend=headless --socket=wayland-release --idle-time=0 &
+          export WAYLAND_DISPLAY=wayland-release
+          dbus-run-session -- pnpm test:new-app
+
+      - name: Pack the packages
+        run: |
+          mkdir -p "$RUNNER_TEMP/tarballs"
+          for name in $PACKAGES; do
+            (cd "packages/$name" && pnpm pack --pack-destination "$RUNNER_TEMP/tarballs")
+          done
+          ls -l "$RUNNER_TEMP/tarballs"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tarballs
+          path: ${{ runner.temp }}/tarballs
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Publish to npm
+    needs: build
+    # The build checked it runs from the version's tag.
+    if: inputs.publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Its protection rules hold the publish for a maintainer's approval.
+    environment: npm
+    permissions:
+      # The GitHub release.
+      contents: write
+      # npm's trusted publishing, and the packages' provenance.
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: tarballs
+          path: tarballs
+
+      - name: Publish
+        # Through trusted publishing, or NPM_TOKEN where a package has none
+        # yet, as before its first version. A version already published, by
+        # a run that failed later, is skipped.
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          DIST_TAG: ${{ inputs.dist-tag }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          version="${VERSION#v}"
+          for name in $PACKAGES; do
+            if [ "$name" = create-react-native-gtk ]; then
+              package="$name"
+            else
+              package="@react-native-gtk/$name"
+            fi
+            # npm prints nothing for a version it doesn't have.
+            if [ -n "$(npm view "$package@$version" version 2> /dev/null)" ]; then
+              echo "$package@$version is already published."
+              continue
+            fi
+            tarball="tarballs/$(echo "$package" | sed 's/^@//; s/\//-/')-$version.tgz"
+            npm publish "$tarball" --access public --provenance --tag "$DIST_TAG"
+          done
+
+      - name: Draft the GitHub release
+        # A draft, for its notes to be written before it's shown.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          prerelease=
+          case "$TAG" in *-*) prerelease=--prerelease ;; esac
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+            --generate-notes $prerelease
