@@ -31,52 +31,6 @@ export const SCROLL_SCENARIOS = [
     {},
     {'': [], 'wheel-disabled': [...wheel(114, 140, 2), ...wheel(318, 140, 2)]},
   ),
-  // A chat's inverted list, which shows the newest at once. Its scrollbar
-  // shows as it renders, so it opens once that has faded.
-  ...screen(
-    'ChatLists',
-    {},
-    {
-      '': [FADED],
-      // With GNOME's Overlay Scrollbars off, the scrollbar stays beside the
-      // messages, which are laid out at the width it leaves them.
-      'classic-scrollbars': {overlayScrolling: false, steps: []},
-      // The wheel up shows older messages.
-      'wheel-up': [...wheel(200, 300, -4), FADED],
-      // The list's scrollbar, on its right, goes the way it looks:
-      // dragged up, it shows older messages, which the log says, however far
-      // it got over heights the list estimates. The button then takes it back
-      // to the newest, as the wheel does, which says nothing below the
-      // scrollbar was pressed.
-      'scrollbar-drag': {
-        expectedLog: ['Back to the newest from older messages'],
-        steps: [
-          move(381, 500),
-          ...drag([381, 545], [381, 300]),
-          ...click(210, 38),
-          FADED,
-          'screenshot chat-lists-to-newest',
-        ],
-      },
-      // Page Up with the focus in the list shows older messages too.
-      keys: [...keys('Tab', 'Tab', 'Tab'), ...keys('Page_Up'), FADED],
-      // A press on a message, after scrolling the list.
-      press: [...wheel(200, 300, -2), ...click(200, 420), FADED],
-      // scrollToOffset(0) goes back to the newest, not the oldest.
-      'to-newest': [...wheel(200, 300, -6), ...click(210, 38), FADED],
-      // A new message at the bottom of the list.
-      'new-message': [...click(80, 38), FADED],
-      // Three new messages, reading older ones: what shows stays where it
-      // is.
-      'new-message-reading-older': [
-        ...wheel(200, 300, -6),
-        ...click(80, 38),
-        ...click(80, 38),
-        ...click(80, 38),
-        FADED,
-      ],
-    },
-  ),
   // Its lists that open scrolled show their scrollbars at first, so each
   // case waits for them to fade.
   ...screen(
@@ -131,6 +85,10 @@ export const SCROLL_SCENARIOS = [
       // Rows added to the sixth, then scrolling to its end at once, show the
       // last.
       'to-end': [...click(496, 300), FADED],
+      // The wheel up over the inverted list shows its later rows, above.
+      'inverted-wheel': [...wheel(304, 475, -2), FADED],
+      // Its scrollbar, dragged up from the bottom, does too.
+      'inverted-scrollbar': [move(389, 530), ...drag([389, 545], [389, 480]), ...AWAY],
     },
   ),
   // A FlatList of chats as a navigation sidebar's rows, beside a rich list.

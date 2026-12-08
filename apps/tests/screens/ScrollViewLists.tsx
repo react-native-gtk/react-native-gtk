@@ -34,9 +34,10 @@ function Rows({rows}: {rows: number[]}) {
 // (216, 340), makes the first list's next scrolling start an animated scroll to
 // its end, then log how far that got, as the user's scrolling ends it short of
 // there, and go back to its top. A seventh list, at (600, 340), has a refreshControl, which
-// nothing on a desktop pulls, and shows its rows. An inverted list with two
-// rows, 176 by 150 at (216, 400), shows them at its bottom, the first lowest; one
-// sideways, 176 by 60 at (24, 530), at its right, the first furthest right.
+// nothing on a desktop pulls, and shows its rows. An inverted list of 20
+// rows, 176 by 150 at (216, 400), opens at its bottom, the first lowest, with
+// its scrollbar at the right; one sideways with two, 176 by 60 at (24, 530),
+// shows them at its right, the first furthest right.
 export default function ScrollViewLists() {
   const [first, setFirst] = useState(1);
   const [last, setLast] = useState(10);
@@ -128,7 +129,7 @@ export default function ScrollViewLists() {
       <FlatList
         inverted
         style={[styles.list, {left: 216, top: 400, height: 150}]}
-        data={[1, 2]}
+        data={rowsTo(20)}
         keyExtractor={String}
         renderItem={({item}) => <Rows rows={[item]} />}
       />
