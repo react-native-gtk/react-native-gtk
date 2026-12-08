@@ -288,7 +288,7 @@ void GtkMountingManager::removeSurfaceView(
     pendingTransactions_.push_back(
         PendingTransaction{
             .surfaceId = surfaceId,
-            .transaction = std::nullopt,
+            .mountingCoordinator = nullptr,
             .onRemoved = std::move(onRemoved)});
   }
   runOnMainThread([weakThis = weak_from_this()] {
@@ -386,19 +386,18 @@ bool GtkMountingManager::isViewInside(Tag tag, Tag ancestor) const {
              GTK_WIDGET(ancestorView->view.get()));
 }
 
-void GtkMountingManager::executeMount(
-    SurfaceId surfaceId,
-    MountingTransaction&& mountingTransaction) {
+void GtkMountingManager::scheduleTransaction(
+    std::shared_ptr<const MountingCoordinator> mountingCoordinator) {
   // Called on the JavaScript thread, or on the main thread for synchronous
-  // commits such as a surface's new size. Either way, transactions must
-  // mount in the order they were committed, so they all go through one
-  // queue.
+  // commits such as a surface's new size. Either way, commits go through one
+  // queue, with the surface views to remove after them.
   {
     std::scoped_lock lock(pendingTransactionsMutex_);
+    const auto surfaceId = mountingCoordinator->getSurfaceId();
     pendingTransactions_.push_back(
         PendingTransaction{
             .surfaceId = surfaceId,
-            .transaction = std::move(mountingTransaction)});
+            .mountingCoordinator = std::move(mountingCoordinator)});
   }
   commitCount_.fetch_add(1, std::memory_order_relaxed);
   runOnMainThread([weakThis = weak_from_this()] {
@@ -439,14 +438,20 @@ void GtkMountingManager::mountPendingTransactions() {
       next.emplace(std::move(pendingTransactions_.front()));
       pendingTransactions_.pop_front();
     }
-    if (!next->transaction) {
+    if (!next->mountingCoordinator) {
       registry_.remove(next->surfaceId);
       next->onRemoved();
       continue;
     }
+    // Everything the surface committed so far, which an earlier commit's
+    // pull may have taken already.
+    auto transaction = next->mountingCoordinator->pullTransaction();
+    if (!transaction || transaction->getMutations().empty()) {
+      continue;
+    }
     // The colors its props were parsed with.
     readNewThemeColors();
-    applyMount(next->surfaceId, *next->transaction);
+    applyMount(next->surfaceId, *transaction);
   }
   isMounting_ = false;
 }

@@ -10,6 +10,7 @@
 
 #include <gtk/gtk.h>
 #include <react/renderer/componentregistry/ComponentDescriptorFactory.h>
+#include <react/renderer/mounting/MountingCoordinator.h>
 #include <react/renderer/mounting/MountingTransaction.h>
 #include <react/renderer/mounting/ShadowView.h>
 #include <react/renderer/scheduler/Scheduler.h>
@@ -83,11 +84,13 @@ class GtkMountingManager
   bool isViewInside(facebook::react::Tag tag, facebook::react::Tag ancestor)
       const;
 
-  // Queues a committed transaction, which mounts on the main thread in the
-  // order of commits.
-  void executeMount(
-      facebook::react::SurfaceId surfaceId,
-      facebook::react::MountingTransaction&& mountingTransaction);
+  // Queues a surface's commit, whose transaction the main thread pulls from
+  // `mountingCoordinator` as it mounts it, as iOS's mounting manager does:
+  // pulled on one thread, transactions mount in the order of commits,
+  // whichever thread committed them. Any thread.
+  void scheduleTransaction(
+      std::shared_ptr<const facebook::react::MountingCoordinator>
+          mountingCoordinator);
 
   // How many transactions have been committed so far, mounted or not. Any
   // thread.
@@ -173,12 +176,14 @@ class GtkMountingManager
 
   struct PendingTransaction {
     facebook::react::SurfaceId surfaceId;
-    // Or none for a surface view to remove, which calls `onRemoved`.
-    std::optional<facebook::react::MountingTransaction> transaction;
+    // What to pull the surface's transaction from, or null for a surface
+    // view to remove, which calls `onRemoved`.
+    std::shared_ptr<const facebook::react::MountingCoordinator>
+        mountingCoordinator;
     std::function<void()> onRemoved;
   };
-  // Committed transactions not mounted yet, oldest first, and the surface
-  // views to remove after them.
+  // Commits not mounted yet, oldest first, and the surface views to remove
+  // after them.
   std::deque<PendingTransaction> pendingTransactions_;
   std::mutex pendingTransactionsMutex_;
   std::atomic<uint64_t> commitCount_{0};

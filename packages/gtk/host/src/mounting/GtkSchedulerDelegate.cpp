@@ -15,11 +15,7 @@ void GtkSchedulerDelegate::schedulerShouldRenderTransactions(
   if (detached_) {
     return;
   }
-  auto transaction = mountingCoordinator->pullTransaction();
-  if (transaction && !transaction->getMutations().empty()) {
-    mountingManager_->executeMount(
-        mountingCoordinator->getSurfaceId(), std::move(*transaction));
-  }
+  mountingManager_->scheduleTransaction(mountingCoordinator);
 }
 
 void GtkSchedulerDelegate::schedulerDidDispatchCommand(

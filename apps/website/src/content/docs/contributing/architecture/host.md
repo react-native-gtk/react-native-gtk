@@ -80,8 +80,10 @@ benchmarks' apps.
 React Native runs JavaScript on a thread of its own, and calls the mounting manager there,
 or on the main thread for synchronous commits. The JavaScript thread (`MessageThread`) runs a
 GLib main loop on a main context of its own, as Android's runs a Looper and iOS's a run loop. The host touches GTK on the main thread only
-(`runOnMainThread`). Transactions mount in the order they were committed: they all go
-through the mounting manager's queue.
+(`runOnMainThread`). Transactions mount in the order they were committed: each commit goes
+through the mounting manager's queue, and the main thread pulls its transaction from the
+surface's mounting coordinator as it mounts it, as iOS's mounting manager does, so a commit on
+either thread never mounts ahead of an earlier one.
 
 React Native delivers events to JavaScript before each main loop iteration waits: each React
 instance's event beat (`GtkEventBeat`) observes the main loop with a GLib source that GLib
