@@ -141,6 +141,14 @@ class GtkMountingManager
       facebook::react::SurfaceId surfaceId,
       const facebook::react::MountingTransaction& mountingTransaction);
 
+  // Reports that the surface mounted to React Native's mount hooks, such as
+  // IntersectionObserver's and event timing's, after the mount rather than
+  // in it, as Android and iOS do: in an idle, which never runs ahead of a
+  // frame GTK is due to paint, and for each surface once, however many
+  // transactions it mounted.
+  void scheduleMountReport(facebook::react::SurfaceId surfaceId);
+  void reportMounts();
+
   void applyMutation(const facebook::react::ShadowViewMutation& mutation);
 
   // Shows the theme's new colors in every view.
@@ -189,6 +197,10 @@ class GtkMountingManager
   std::atomic<uint64_t> commitCount_{0};
   // Whether mountPendingTransactions is running. Main thread only.
   bool isMounting_{false};
+  // The surfaces that mounted since their mounts were last reported, and the
+  // idle source that reports them. Main thread only.
+  std::vector<facebook::react::SurfaceId> surfacesToReportMount_;
+  guint mountReportSource_{0};
 
   // Runs a task with the React instance's scheduler, at once. Main thread
   // only.

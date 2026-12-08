@@ -245,6 +245,7 @@ void GtkMountingManager::applyThemeColors() {
 }
 
 GtkMountingManager::~GtkMountingManager() noexcept {
+  g_clear_handle_id(&mountReportSource_, g_source_remove);
   // Before the views they add to, which the registry then lets go.
   accessibility_.clear();
 }
@@ -444,7 +445,8 @@ void GtkMountingManager::mountPendingTransactions() {
       continue;
     }
     // Everything the surface committed so far, which an earlier commit's
-    // pull may have taken already.
+    // pull may have taken already. One without mutations has nothing to
+    // mount or report, as on Android.
     auto transaction = next->mountingCoordinator->pullTransaction();
     if (!transaction || transaction->getMutations().empty()) {
       continue;
@@ -472,9 +474,31 @@ void GtkMountingManager::applyMount(
   }
   accessibility_.finishTransaction();
 
+  scheduleMountReport(surfaceId);
+}
+
+void GtkMountingManager::scheduleMountReport(SurfaceId surfaceId) {
+  if (std::ranges::find(surfacesToReportMount_, surfaceId) ==
+      surfacesToReportMount_.end()) {
+    surfacesToReportMount_.push_back(surfaceId);
+  }
+  if (mountReportSource_ == 0) {
+    mountReportSource_ = g_idle_add_once(
+        [](gpointer data) {
+          static_cast<GtkMountingManager*>(data)->reportMounts();
+        },
+        this);
+  }
+}
+
+void GtkMountingManager::reportMounts() {
+  mountReportSource_ = 0;
+  const auto surfaceIds = std::exchange(surfacesToReportMount_, {});
   if (schedulerTaskExecutor_) {
-    schedulerTaskExecutor_([surfaceId](Scheduler& scheduler) {
-      scheduler.reportMount(surfaceId);
+    schedulerTaskExecutor_([&surfaceIds](Scheduler& scheduler) {
+      for (const auto surfaceId : surfaceIds) {
+        scheduler.reportMount(surfaceId);
+      }
     });
   }
 }

@@ -83,7 +83,10 @@ GLib main loop on a main context of its own, as Android's runs a Looper and iOS'
 (`runOnMainThread`). Transactions mount in the order they were committed: each commit goes
 through the mounting manager's queue, and the main thread pulls its transaction from the
 surface's mounting coordinator as it mounts it, as iOS's mounting manager does, so a commit on
-either thread never mounts ahead of an earlier one.
+either thread never mounts ahead of an earlier one. What mounted is reported to React Native's
+mount hooks, such as `IntersectionObserver`'s, after the mount rather than in it, as Android and
+iOS report it: in an idle, which never runs ahead of a frame GTK is due to paint, and for each
+surface once.
 
 React Native delivers events to JavaScript before each main loop iteration waits: each React
 instance's event beat (`GtkEventBeat`) observes the main loop with a GLib source that GLib
