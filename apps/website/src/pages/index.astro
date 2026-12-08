@@ -337,11 +337,9 @@ const url = new URL(Astro.url.pathname, Astro.site);
   }
 
   /* The window, lifted off the wallpaper as a focused window is. */
-  .home-hero-window .home-window {
-    box-shadow:
-      0 0 0 1px rgb(0 0 0 / 0.12),
-      0 8px 24px rgb(0 0 0 / 0.14),
-      0 32px 80px rgb(0 0 0 / 0.24);
+  .home-hero-window {
+    --window-shadow: drop-shadow(0 8px 12px rgb(0 0 0 / 0.16))
+      drop-shadow(0 32px 40px rgb(0 0 0 / 0.24));
   }
 
   .home-lead {

@@ -72,22 +72,20 @@ export const ROUTER_SCENARIOS = [
     },
   ),
   // The music app the website's home page shows, at scale 2, as on a
-  // high-density screen, playing Field Notes once its cover is clicked:
+  // high-density screen, in a window, with its corners and edges, playing Field Notes once its cover is clicked:
   // light and dark, in a narrow window, where its sidebar is a page of its
   // own, and an agent playing another album.
   ...screen(
     'RouterHome',
-    {app: 'adwaita', scale: 2},
+    {app: 'adwaita', scale: 2, windowed: true, before: resize(800, 600)},
     {
       '': [...click(571, 151)],
       dark: {colorScheme: 'dark', steps: [...click(571, 151)]},
       narrow: {
-        windowed: true,
         steps: [...resize(390, 600), ...click(195, 108), ...click(101, 390)],
       },
       'narrow-dark': {
         colorScheme: 'dark',
-        windowed: true,
         steps: [...resize(390, 600), ...click(195, 108), ...click(101, 390)],
       },
       // What the home page shows an agent has done: Night Bus playing once

@@ -1,9 +1,9 @@
 ---
-// A screenshot test's reference, taken at scale 2, framed as the window it
-// is, with a soft shadow: a faint edge, then wide, light layers, as of a
-// window lifted off the page. With `dark`, the page shows the `-dark`
-// reference unless the system's style is light, as the site's theme does
-// (ThemeProvider), and the browser loads only the one it shows.
+// A screenshot test's reference of a window, taken at scale 2, with the
+// corners and edges GTK draws, over a soft shadow in the window's shape. With
+// `dark`, the page shows the `-dark` reference unless the system's style is
+// light, as the site's theme does (ThemeProvider), and the browser loads only
+// the one it shows.
 import {getImage, Image} from 'astro:assets';
 
 import {screenshot} from '../screenshots';
@@ -38,53 +38,30 @@ const light = dark ? await getImage({src: screenshot(name), widths}) : undefined
 
 <style>
   .home-window {
-    position: relative;
     width: 100%;
-    overflow: hidden;
   }
 
-  /* Rounded as libadwaita rounds a window, 15px: a screenshot of a window
-     that isn't full screen (windowed) has those corners of its own, which
-     the frame's match. */
+  /* A filter's shadow follows the screenshot's corners. Its first layer,
+     tight, outlines a light window on a light page, as the desktop's shadow
+     does: the window has no edge of its own there. A stack, a class for
+     the container of windows that fade in one over another, casts one shadow
+     for them all, so theirs don't add up. */
   .home-window,
   :global(.home-window-stack) {
-    border-radius: 15px;
-    box-shadow:
-      0 0 0 1px rgb(0 0 0 / 0.1),
-      0 1px 2px rgb(0 0 0 / 0.04),
-      0 6px 16px rgb(0 0 0 / 0.05),
-      0 20px 48px rgb(0 0 0 / 0.08);
+    filter: var(
+      --window-shadow,
+      drop-shadow(0 0 1px rgb(0 0 0 / 0.25)) drop-shadow(0 6px 8px rgb(0 0 0 / 0.06))
+        drop-shadow(0 20px 24px rgb(0 0 0 / 0.08))
+    );
   }
 
-  /* On the dark page, an edge of light, as libadwaita's dark windows have,
-     so a dark window keeps its edge: over the picture, on a layer of its
-     own, which a window fading in doesn't cover. */
-  :global(:where(:root:not([data-theme='light']))) .home-window::after,
-  :global(:where(:root:not([data-theme='light'])) .home-window-stack)::after {
-    content: '';
-    position: absolute;
-    z-index: 1;
-    inset: 0;
-    border-radius: inherit;
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
-    pointer-events: none;
-  }
-
-  /* Windows in one place, one over another as it fades in: the stack, a
-     class for their container, has the one shadow and edge, so theirs
-     don't add up. */
   :global(.home-window-stack) {
-    position: relative;
     display: grid;
   }
 
   :global(.home-window-stack) > .home-window {
     grid-area: 1 / 1;
-    box-shadow: none;
-  }
-
-  :global(.home-window-stack) > .home-window::after {
-    content: none;
+    filter: none;
   }
 
   picture {
