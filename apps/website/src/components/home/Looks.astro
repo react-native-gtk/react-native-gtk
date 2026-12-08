@@ -2,7 +2,7 @@
 // The two ways an app can look, side by side: GNOME's, with the Adwaita
 // package's components (the music app's Morning Run mix), or a design of its
 // own, from React Native's components under a header bar of its own (the same
-// music app, HomeBrand). Each names what it imports.
+// music app, HomeBrand).
 import Window from './Window.astro';
 ---
 
@@ -17,10 +17,9 @@ import Window from './Window.astro';
     />
     <div class="looks-text">
       <p>
-        Header bars, sidebars and boxed lists from libadwaita, in the person's light or dark style
-        and accent color. Your app looks like it came with GNOME.
+        Header bars, sidebars and boxed lists from <code>@react-native-gtk/adwaita</code>, in the
+        person's light or dark style and accent color. Your app looks like it came with GNOME.
       </p>
-      <code>{"import {BoxedList} from '@react-native-gtk/adwaita';"}</code>
     </div>
   </div>
   <div class="looks-item">
@@ -35,9 +34,7 @@ import Window from './Window.astro';
         <code>View</code>, <code>Text</code> and <code>Pressable</code>, styled with <code>StyleSheet</code> as
         on iOS and Android, up to a title bar of your own that keeps the window's buttons. Bring your
         brand, or the design your app already has.
-      </p>
-      <code>{"import {View} from 'react-native';"}</code>
-    </div>
+      </p>    </div>
   </div>
 </div>
 
@@ -64,9 +61,6 @@ import Window from './Window.astro';
   }
 
   .looks-text {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
     font-size: 0.9375rem;
     line-height: 1.55;
   }
@@ -85,11 +79,5 @@ import Window from './Window.astro';
   .looks-text code {
     font-family: var(--sl-font-mono);
     font-size: 0.875em;
-  }
-
-  .looks-text > code {
-    margin-top: 0.5rem;
-    color: var(--sl-color-gray-3);
-    font-size: 0.8125rem;
   }
 </style>
