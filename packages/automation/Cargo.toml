@@ -36,7 +36,7 @@ zvariant = { version = "5.9", default-features = false, features = ["gvariant"] 
 # June 2025. Upgraded on purpose, never by a bare `cargo update`.
 [dependencies.smithay]
 git = "https://github.com/Smithay/smithay.git"
-rev = "d09642ccba702c772f9a4837b78c63ce7f14229d"
+rev = "0eee9828df7e036d9235caf445ff68b286b3fb6a"
 default-features = false
 features = ["wayland_frontend", "desktop"]
 
