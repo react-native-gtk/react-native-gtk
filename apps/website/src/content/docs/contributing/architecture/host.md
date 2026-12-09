@@ -403,6 +403,12 @@ to a host, as browsers do. A request gives its connection back as soon as it end
   `URL.createObjectURL` gives. A Blob's bytes go when JavaScript collects its Blob object, as
   Android's `BlobCollector` releases them.
 
+`Networking` and `WebSocket` report their HTTP requests and connections to ReactCommon's
+`NetworkReporter`, as Android's do, by the request ID JavaScript gives with the stack that sent
+them: the requests feed `PerformanceObserver`'s resource timings, and, while DevTools inspects
+the network, its Network panel, with the bodies requests send as text, the responses' bodies and
+the WebSockets' messages.
+
 The session keeps responses in a disk cache, `http-cache` in the app's cache directory, as
 Android's OkHttp and iOS's `NSURLCache` keep theirs, for requests and images alike
 (`HttpCache.cpp`): libsoup's `SoupCache`, at its 50 MB, which Android's caches for HTTP and for

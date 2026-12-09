@@ -52,6 +52,7 @@ set(react_common_modules
   react/nativemodule/resizeobserver
   react/nativemodule/viewtransition
   react/nativemodule/webperformance
+  react/networking
   react/performance/cdpmetrics
   react/performance/timeline
   react/renderer/animated
@@ -309,6 +310,7 @@ set(RNGTK_REACT_NATIVE_LIBRARIES
   react_nativemodule_resizeobserver
   react_nativemodule_viewtransition
   react_nativemodule_webperformance
+  react_networking
   react_performance_cdpmetrics
   react_performance_timeline
   react_renderer_animated

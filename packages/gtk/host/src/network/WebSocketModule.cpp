@@ -1,7 +1,11 @@
 #include "network/WebSocketModule.h"
 
 #include "modules/DeviceEvents.h"
+#include "network/InspectorHeaders.h"
 #include "network/NetworkThread.h"
+
+#include <react/featureflags/ReactNativeFeatureFlags.h>
+#include <react/networking/NetworkReporter.h>
 
 #include <unordered_map>
 #include <utility>
@@ -19,6 +23,9 @@ struct ConnectSpec {
   std::string url;
   std::vector<std::string> protocols;
   std::vector<std::pair<std::string, std::string>> headers;
+  // The connection's ID in DevTools' Network panel, which JavaScript gives
+  // with the stack that opened it.
+  std::string devToolsRequestId;
 };
 
 // The Origin Android sends for a WebSocket URL: ws becomes http, wss https.
@@ -68,12 +75,18 @@ class WebSocketConnections
         g_clear_object(&socket);
       }
       g_clear_object(&cancellable);
+      g_clear_object(&handshake);
     }
 
     int id;
     std::weak_ptr<WebSocketConnections> owner;
     GCancellable* cancellable{g_cancellable_new()};
     SoupWebsocketConnection* socket{nullptr};
+    // The handshake, whose response DevTools shows.
+    SoupMessage* handshake{nullptr};
+    // Its ID in DevTools' Network panel, as Android's reports it while
+    // fuseboxWebSocketEventsEnabled is on. Empty otherwise.
+    std::string devToolsRequestId;
     // An error that ended the connection, which then fails rather than
     // closes.
     std::string error;
@@ -97,8 +110,15 @@ class WebSocketConnections
   // Whether `connection` is still one of the module's.
   bool isCurrent(const std::shared_ptr<Connection>& connection) const;
   void failed(int id, const std::string& message);
+  void reportClosed(int id) const;
   void closed(int id, gushort code, const std::string& reason);
   void emit(std::string eventName, DeviceEventArgs argFactory);
+  // Tells DevTools of a message the connection sent or received.
+  static void reportMessage(
+      const Connection& connection,
+      GBytes* message,
+      bool binary,
+      bool received);
 
   std::shared_ptr<CallInvoker> jsInvoker_;
   std::shared_ptr<BlobStore> blobs_;
@@ -140,7 +160,17 @@ void WebSocketConnections::connect(int id, ConnectSpec spec) {
   auto connection = std::make_shared<Connection>();
   connection->id = id;
   connection->owner = weak_from_this();
+  connection->handshake = SOUP_MESSAGE(g_object_ref(message));
   connections_[id] = connection;
+  if (ReactNativeFeatureFlags::fuseboxWebSocketEventsEnabled()) {
+    g_autofree gchar* uuid = g_uuid_string_random();
+    connection->devToolsRequestId =
+        spec.devToolsRequestId.empty() ? uuid : spec.devToolsRequestId;
+    auto& reporter = NetworkReporter::getInstance();
+    reporter.reportWebSocketCreated(connection->devToolsRequestId, spec.url);
+    reporter.reportWebSocketWillSendHandshakeRequest(
+        connection->devToolsRequestId, inspectorHeaders(headers));
+  }
   // The connection lasts until the handshake ends, even if the module goes.
   soup_session_websocket_connect_async(
       NetworkThread::session(),
@@ -181,6 +211,13 @@ void WebSocketConnections::onConnected(
   if (!current) {
     return;
   }
+  if (!connection->devToolsRequestId.empty()) {
+    NetworkReporter::getInstance().reportWebSocketHandshakeResponseReceived(
+        connection->devToolsRequestId,
+        static_cast<uint16_t>(soup_message_get_status(connection->handshake)),
+        inspectorHeaders(
+            soup_message_get_response_headers(connection->handshake)));
+  }
   // libsoup limits incoming messages to 128 KiB by default. 0 is no limit,
   // as on Android and iOS.
   soup_websocket_connection_set_max_incoming_payload_size(socket, 0);
@@ -216,6 +253,7 @@ void WebSocketConnections::onMessage(
   if (!owner) {
     return;
   }
+  reportMessage(connection, message, type == SOUP_WEBSOCKET_DATA_BINARY, true);
   if (type == SOUP_WEBSOCKET_DATA_BINARY && connection.receivesBlobs) {
     owner->emit(
         "websocketMessage",
@@ -290,6 +328,9 @@ void WebSocketConnections::onClosed(
 void WebSocketConnections::sendText(int id, const std::string& message) {
   auto entry = connections_.find(id);
   if (entry != connections_.end() && entry->second->socket != nullptr) {
+    g_autoptr(GBytes) bytes =
+        g_bytes_new_static(message.data(), message.size());
+    reportMessage(*entry->second, bytes, false, false);
     soup_websocket_connection_send_text(entry->second->socket, message.c_str());
   }
 }
@@ -297,6 +338,7 @@ void WebSocketConnections::sendText(int id, const std::string& message) {
 void WebSocketConnections::sendBinary(int id, GBytes* message) {
   auto entry = connections_.find(id);
   if (entry != connections_.end() && entry->second->socket != nullptr) {
+    reportMessage(*entry->second, message, true, false);
     gsize size = 0;
     const void* data = g_bytes_get_data(message, &size);
     soup_websocket_connection_send_binary(entry->second->socket, data, size);
@@ -336,7 +378,45 @@ void WebSocketConnections::stop() {
   connections_.clear();
 }
 
+void WebSocketConnections::reportMessage(
+    const Connection& connection,
+    GBytes* message,
+    bool binary,
+    bool received) {
+  auto& reporter = NetworkReporter::getInstance();
+  if (connection.devToolsRequestId.empty() || !reporter.isDebuggingEnabled()) {
+    return;
+  }
+  gsize size = 0;
+  const auto* data = static_cast<const char*>(g_bytes_get_data(message, &size));
+  std::string payload;
+  if (binary) {
+    g_autofree gchar* encoded =
+        g_base64_encode(reinterpret_cast<const guchar*>(data), size);
+    payload = encoded;
+  } else {
+    payload.assign(data, size);
+  }
+  if (received) {
+    reporter.reportWebSocketMessageReceived(
+        connection.devToolsRequestId, payload, binary);
+  } else {
+    reporter.reportWebSocketMessageSent(
+        connection.devToolsRequestId, payload, binary);
+  }
+}
+
+void WebSocketConnections::reportClosed(int id) const {
+  auto entry = connections_.find(id);
+  if (entry != connections_.end() &&
+      !entry->second->devToolsRequestId.empty()) {
+    NetworkReporter::getInstance().reportWebSocketClosed(
+        entry->second->devToolsRequestId);
+  }
+}
+
 void WebSocketConnections::failed(int id, const std::string& message) {
+  reportClosed(id);
   emit(
       "websocketFailed",
       [id, message](jsi::Runtime& rt, std::vector<jsi::Value>& args) {
@@ -353,6 +433,7 @@ void WebSocketConnections::closed(
     int id,
     gushort code,
     const std::string& reason) {
+  reportClosed(id);
   emit(
       "websocketClosed",
       [id, code, reason](jsi::Runtime& rt, std::vector<jsi::Value>& args) {
@@ -415,6 +496,11 @@ void WebSocketModule::connect(
       spec.protocols.push_back(
           protocols->getValueAtIndex(rt, i).toString(rt).utf8(rt));
     }
+  }
+  auto devToolsRequestId =
+      options.getProperty(rt, "unstable_devToolsRequestId");
+  if (devToolsRequestId.isString()) {
+    spec.devToolsRequestId = devToolsRequestId.getString(rt).utf8(rt);
   }
   auto headers = options.getProperty(rt, "headers");
   if (headers.isObject()) {

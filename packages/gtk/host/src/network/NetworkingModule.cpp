@@ -5,9 +5,12 @@
 #include "network/Bytes.h"
 #include "network/ContentType.h"
 #include "network/HttpRequest.h"
+#include "network/InspectorHeaders.h"
 #include "network/LocalResources.h"
 #include "network/NetworkThread.h"
 #include "network/TextDecoder.h"
+
+#include <react/networking/NetworkReporter.h>
 
 #include <algorithm>
 #include <optional>
@@ -50,6 +53,9 @@ struct RequestSpec {
   bool incrementalUpdates;
   guint timeoutMs;
   bool withCredentials;
+  // The request's ID in DevTools' Network panel, which JavaScript gives with
+  // the stack that sent it.
+  std::string devToolsRequestId;
 };
 
 // The body's bytes, as the request sends them.
@@ -240,6 +246,12 @@ class NetworkRequests : public std::enable_shared_from_this<NetworkRequests> {
     int id;
     std::string responseType;
     bool incrementalUpdates;
+    // Its ID in DevTools' Network panel, which shows HTTP requests, as
+    // Android's does. Empty for the others.
+    std::string devToolsRequestId;
+    // The text that went out as it arrived, while DevTools inspects the
+    // network, for the panel's preview.
+    std::string inspectedText;
     std::shared_ptr<HttpRequest> http;
     std::unique_ptr<TextDecoder> decoder;
     std::string contentType;
@@ -268,6 +280,8 @@ class NetworkRequests : public std::enable_shared_from_this<NetworkRequests> {
   void responded(Transfer& transfer, const HttpRequest::Response& response);
   void received(Transfer& transfer, const char* data, size_t size);
   void complete(int id, const std::string& error, bool timedOut);
+  // Tells DevTools how an HTTP request ended, with its response's body.
+  void report(Transfer& transfer, const std::string& error);
   void emit(std::string eventName, DeviceEventArgs argFactory);
 
   std::shared_ptr<CallInvoker> jsInvoker_;
@@ -363,6 +377,26 @@ void NetworkRequests::sendHttp(
   if (!spec.withCredentials) {
     soup_message_disable_feature(message, SOUP_TYPE_COOKIE_JAR);
   }
+
+  g_autofree gchar* uuid = g_uuid_string_random();
+  transfer->devToolsRequestId =
+      spec.devToolsRequestId.empty() ? uuid : spec.devToolsRequestId;
+  auto& reporter = NetworkReporter::getInstance();
+  const gsize bodySize =
+      body.bytes != nullptr ? g_bytes_get_size(body.bytes) : 0;
+  reporter.reportRequestStart(
+      transfer->devToolsRequestId,
+      RequestInfo{
+          .url = spec.url,
+          .httpMethod = spec.method,
+          .headers = inspectorHeaders(headers),
+          // Text bodies, which the panel previews.
+          .httpBody =
+              reporter.isDebuggingEnabled() ? spec.body.string : std::nullopt},
+      static_cast<int>(bodySize),
+      std::nullopt);
+  reporter.reportConnectionTiming(
+      transfer->devToolsRequestId, inspectorHeaders(headers));
 
   const int id = transfer->id;
   const auto weakThis = weak_from_this();
@@ -488,6 +522,15 @@ void NetworkRequests::responded(
     const HttpRequest::Response& response) {
   transfer.total = response.contentLength;
   transfer.contentType = headerValue(response.headers, "Content-Type");
+  if (!transfer.devToolsRequestId.empty()) {
+    NetworkReporter::getInstance().reportResponseStart(
+        transfer.devToolsRequestId,
+        ResponseInfo{
+            .url = response.url,
+            .statusCode = static_cast<uint16_t>(response.status),
+            .headers = inspectorHeaders(response.headers)},
+        static_cast<int>(response.contentLength));
+  }
   if (transfer.responseType == "text") {
     transfer.decoder =
         std::make_unique<TextDecoder>(charsetOf(transfer.contentType));
@@ -511,9 +554,17 @@ void NetworkRequests::received(
     const char* data,
     size_t size) {
   transfer.received += static_cast<int64_t>(size);
+  if (!transfer.devToolsRequestId.empty()) {
+    NetworkReporter::getInstance().reportDataReceived(
+        transfer.devToolsRequestId, static_cast<int>(size), std::nullopt);
+  }
   // Text that goes out as it arrives, as Android's readWithProgress sends it.
   if (transfer.decoder && transfer.incrementalUpdates) {
     std::string text = transfer.decoder->decode(data, size, false);
+    if (!transfer.devToolsRequestId.empty() &&
+        NetworkReporter::getInstance().isDebuggingEnabled()) {
+      transfer.inspectedText += text;
+    }
     emit(
         "didReceiveNetworkIncrementalData",
         [id = transfer.id,
@@ -562,6 +613,7 @@ void NetworkRequests::complete(
     return;
   }
   transfers_.erase(id);
+  report(*transfer, error);
   const bool streamsText = transfer->decoder && transfer->incrementalUpdates;
   if (error.empty() && transfer->responseType == "blob") {
     // A Blob, as fetch's responses are, with the response's media type.
@@ -640,9 +692,44 @@ void NetworkRequests::complete(
       });
 }
 
+void NetworkRequests::report(Transfer& transfer, const std::string& error) {
+  if (transfer.devToolsRequestId.empty()) {
+    return;
+  }
+  auto& reporter = NetworkReporter::getInstance();
+  if (!error.empty()) {
+    reporter.reportRequestFailed(transfer.devToolsRequestId, false);
+    return;
+  }
+  reporter.reportResponseEnd(
+      transfer.devToolsRequestId, static_cast<int>(transfer.received));
+  if (!reporter.isDebuggingEnabled()) {
+    return;
+  }
+  if (transfer.decoder && transfer.incrementalUpdates) {
+    reporter.storeResponseBody(
+        transfer.devToolsRequestId, transfer.inspectedText, false);
+  } else if (transfer.decoder) {
+    TextDecoder decoder(charsetOf(transfer.contentType));
+    reporter.storeResponseBody(
+        transfer.devToolsRequestId,
+        decoder.decode(transfer.body.data(), transfer.body.size(), true),
+        false);
+  } else {
+    g_autofree gchar* encoded = g_base64_encode(
+        reinterpret_cast<const guchar*>(transfer.body.data()),
+        transfer.body.size());
+    reporter.storeResponseBody(transfer.devToolsRequestId, encoded, true);
+  }
+}
+
 void NetworkRequests::abort(int id) {
   if (auto transfer = current(id)) {
     transfers_.erase(id);
+    if (!transfer->devToolsRequestId.empty()) {
+      NetworkReporter::getInstance().reportRequestFailed(
+          transfer->devToolsRequestId, true);
+    }
     if (transfer->http) {
       transfer->http->cancel();
     }
@@ -697,7 +784,9 @@ void NetworkingModule::sendRequest(
       .responseType = std::move(responseType),
       .incrementalUpdates = useIncrementalUpdates,
       .timeoutMs = static_cast<guint>(timeout),
-      .withCredentials = withCredentials});
+      .withCredentials = withCredentials,
+      .devToolsRequestId =
+          optionalString(rt, data, "devToolsRequestId").value_or("")});
   NetworkThread::post([requests = requests_,
                        id = static_cast<int>(requestId),
                        spec] { requests->send(id, spec); });
