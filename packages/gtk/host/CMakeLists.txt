@@ -191,7 +191,6 @@ add_library(rngtk_host STATIC
   src/modules/AccessibilityManagerModule.cpp
   src/modules/AlertModule.cpp
   src/modules/GtkAlert.cpp
-  src/modules/AnimatedModule.cpp
   src/modules/AppStateModule.cpp
   src/modules/AppearanceModule.cpp
   src/modules/GtkIconsModule.cpp

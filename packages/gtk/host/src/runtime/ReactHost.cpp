@@ -21,6 +21,7 @@
 #include <logger/react_native_log.h>
 #include <react/featureflags/ReactNativeFeatureFlags.h>
 #include <react/featureflags/ReactNativeFeatureFlagsOverridesOSSStable.h>
+#include <react/renderer/animationbackend/AnimationChoreographer.h>
 #include <react/renderer/animations/LayoutAnimationDriver.h>
 #include <react/renderer/componentregistry/native/NativeComponentRegistryBinding.h>
 #include <react/renderer/components/root/RootShadowNode.h>
@@ -35,6 +36,8 @@
 
 #include <gtk/gtk.h>
 
+#include <chrono>
+#include <memory>
 #include <utility>
 
 namespace rngtk {
@@ -72,16 +75,34 @@ class FeatureFlags : public ReactNativeFeatureFlagsOverridesOSSStable {
   bool useNativeViewConfigsInBridgelessMode() override {
     return false;
   }
+};
 
-  // Animated's native driver updates views as AnimatedModule.cpp drives it,
-  // not through the shared animation backend Android and iOS use, which
-  // needs an animation choreographer the host doesn't provide.
-  bool useSharedAnimatedBackend() override {
-    return false;
+// Runs the frames of React Native's shared animation backend, which drives
+// Animated's native driver, as iOS's RCTAnimationChoreographer does: on each
+// frame of the active window while an animation runs, and nothing otherwise.
+// The backend resumes and pauses it on any thread, holding a lock its frames
+// take too, so neither waits for a frame to end.
+class GtkAnimationChoreographer final
+    : public AnimationChoreographer,
+      public std::enable_shared_from_this<GtkAnimationChoreographer> {
+ public:
+  explicit GtkAnimationChoreographer(std::shared_ptr<const Windows> windows)
+      : frameCallback_(FrameCallback::create(std::move(windows))) {}
+
+  void resume() override {
+    frameCallback_->start(
+        [weakThis = weak_from_this()](std::chrono::microseconds frameTime) {
+          if (auto strongThis = weakThis.lock()) {
+            strongThis->onAnimationFrame(frameTime);
+          }
+        });
   }
-  bool optimizedAnimatedPropUpdates() override {
-    return false;
+  void pause() override {
+    frameCallback_->stop();
   }
+
+ private:
+  const std::shared_ptr<FrameCallback> frameCallback_;
 };
 
 // Runs LayoutAnimation's frames, as iOS's RCTScheduler and Android's
@@ -96,7 +117,8 @@ class LayoutAnimationFrames final : public LayoutAnimationStatusDelegate {
       : frameCallback_(std::move(frameCallback)), tick_(std::move(tick)) {}
 
   void onAnimationStarted() override {
-    frameCallback_->start(std::function(tick_));
+    frameCallback_->start(
+        [tick = tick_](std::chrono::microseconds /*frameTime*/) { tick(); });
   }
   void onAllAnimationsComplete() override {
     frameCallback_->stop();
@@ -138,6 +160,8 @@ struct ReactHost::Instance {
   // and what runs its frames.
   std::unique_ptr<LayoutAnimationFrames> layoutAnimationFrames;
   std::shared_ptr<LayoutAnimationDriver> layoutAnimationDriver;
+  // What runs the frames of the scheduler's animation backend.
+  std::shared_ptr<GtkAnimationChoreographer> animationChoreographer;
   std::unique_ptr<Scheduler> scheduler;
   std::unique_ptr<SurfaceManager> surfaceManager;
   // The script it runs, Metro's bundle URL or the bundle file's URI, which
@@ -313,12 +337,18 @@ void ReactHost::createInstance() {
   };
   instance.schedulerDelegate =
       std::make_unique<GtkSchedulerDelegate>(config_.mountingManager);
+  const auto windows =
+      config_.contextContainer->at<std::shared_ptr<const Windows>>(
+          Windows::kContextContainerKey);
+  // Animated's native driver, as Android and iOS run it: the scheduler's
+  // shared animation backend, on the active window's frames.
+  instance.animationChoreographer =
+      std::make_shared<GtkAnimationChoreographer>(windows);
+  toolbox.animationChoreographer = instance.animationChoreographer;
   // LayoutAnimation, as Android and iOS run it: React Native's driver
   // animates what the next commit changes, on the active window's frames.
   instance.layoutAnimationFrames = std::make_unique<LayoutAnimationFrames>(
-      FrameCallback::create(
-          config_.contextContainer->at<std::shared_ptr<const Windows>>(
-              Windows::kContextContainerKey)),
+      FrameCallback::create(windows),
       [&instance] { instance.scheduler->animationTick(); });
   instance.layoutAnimationDriver = std::make_shared<LayoutAnimationDriver>(
       toolbox.runtimeExecutor,
@@ -411,6 +441,7 @@ std::unique_ptr<ReactHost::Instance> ReactHost::detachInstance() {
   // Its animations' frames end before its scheduler goes.
   instance_->layoutAnimationDriver->setLayoutAnimationStatusDelegate(nullptr);
   instance_->layoutAnimationFrames->onAllAnimationsComplete();
+  instance_->animationChoreographer->pause();
   // On the main thread, which its event beat observes, as iOS's surface
   // presenter destroys its scheduler. Its surfaces stopped, the JavaScript
   // still running can no longer reach it.

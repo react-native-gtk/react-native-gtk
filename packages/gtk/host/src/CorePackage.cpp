@@ -28,7 +28,6 @@
 #include "images/ImageLoaderModule.h"
 #include "modules/AccessibilityManagerModule.h"
 #include "modules/AlertModule.h"
-#include "modules/AnimatedModule.h"
 #include "modules/AppStateModule.h"
 #include "modules/AppearanceModule.h"
 #include "modules/DeviceInfoModule.h"
@@ -48,6 +47,7 @@
 #include <react/nativemodule/mutationobserver/NativeMutationObserver.h>
 #include <react/nativemodule/resizeobserver/NativeResizeObserver.h>
 #include <react/renderer/animated/AnimatedModule.h>
+#include <react/renderer/animated/NativeAnimatedNodesManagerProvider.h>
 #include <react/renderer/components/FBReactNativeSpec/ComponentDescriptors.h>
 #include <react/renderer/components/RNGtkSpec/ComponentDescriptors.h>
 #include <react/renderer/components/image/ImageComponentDescriptor.h>
@@ -247,8 +247,12 @@ const std::unordered_map<std::string_view, CreateModule>& coreModules() {
              context.jsInvoker(), blobStore(context));
        }},
       {AnimatedModule::kModuleName,
-       [](const ReactContext& context) {
-         return createAnimatedModule(context.jsInvoker(), windows(context));
+       [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
+         // Animated's native driver, on the scheduler's animation backend,
+         // with new animated nodes for each React instance.
+         return std::make_shared<AnimatedModule>(
+             context.jsInvoker(),
+             std::make_shared<NativeAnimatedNodesManagerProvider>());
        }},
       {NativeIntersectionObserver::kModuleName,
        [](const ReactContext& context) -> std::shared_ptr<TurboModule> {

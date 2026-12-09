@@ -18,17 +18,19 @@ const DURATION = 300;
 
 // Animations with the native driver, which have ended by the screenshot.
 //
-// On the left, at x = 24, rows 48 high at y = 24, 88, 152, 216 and 280, each
-// with a box 48 by 48 that starts at the row's left:
+// On the left, at x = 24, rows 48 high at y = 24, 88, 152, 216, 280 and 344,
+// each with a box 48 by 48 that starts at the row's left:
 // - timing: the box moves 160 to the right as it turns opaque, then, when the
 //   animation ends, React gives it a border, which keeps it where it moved;
 // - spring: the box grows from a quarter of its size as it moves 160;
 // - color: the box turns from red to green;
 // - sequence: the box moves 160, then turns by 45 degrees;
 // - press: the button, 112 by 48 at (24, 280), turns the box at (152, 280)
-//   by 45 degrees.
-// Below them, at y = 344, whether the native module is there.
-// Logs "Animations: started ones ended" once the four that start with the
+//   by 45 degrees;
+// - layout: the box widens from 48 to 152, which pushes the green box after
+//   it, at (80, 344), 104 to the right.
+// Below them, at y = 408, whether the native module is there.
+// Logs "Animations: started ones ended" once the five that start with the
 // screen have, and "Animations: press ended" once the press's has.
 //
 // On the right, at x = 400: a button, 200 by 40 at (400, 24), that scrolls the
@@ -41,6 +43,7 @@ export default function Animations() {
   const sequenceMove = useRef(new Animated.Value(0)).current;
   const sequenceTurn = useRef(new Animated.Value(0)).current;
   const press = useRef(new Animated.Value(0)).current;
+  const layout = useRef(new Animated.Value(0)).current;
   const scrollY = useRef(new Animated.Value(0)).current;
   const scrollViewRef = useRef<ScrollViewInstance>(null);
   const [timingFinished, setTimingFinished] = useState(false);
@@ -48,7 +51,7 @@ export default function Animations() {
   const [startedEnded, setStartedEnded] = useState(0);
   const [pressEnded, setPressEnded] = useState(false);
   const ended = () => setStartedEnded(count => count + 1);
-  useLogWhenDone('Animations: started ones ended', startedEnded === 4);
+  useLogWhenDone('Animations: started ones ended', startedEnded === 5);
   useLogWhenDone('Animations: press ended', pressEnded);
 
   useEffect(() => {
@@ -66,7 +69,8 @@ export default function Animations() {
       setSequenceFinished(finished);
       ended();
     });
-  }, [timing, spring, color, sequenceMove, sequenceTurn]);
+    Animated.timing(layout, {toValue: 1, ...config}).start(ended);
+  }, [timing, spring, color, sequenceMove, sequenceTurn, layout]);
 
   const moved = (value: Animated.Value) =>
     value.interpolate({inputRange: [0, 1], outputRange: [0, TRAVEL]});
@@ -158,6 +162,18 @@ export default function Animations() {
           </Pressable>
           <Animated.View style={[styles.box, {transform: [{rotate: turned(press)}]}]} />
         </View>
+        <View style={styles.row}>
+          <View style={[styles.track, styles.layoutTrack]}>
+            <Animated.View
+              style={[
+                styles.box,
+                {width: layout.interpolate({inputRange: [0, 1], outputRange: [48, 152]})},
+              ]}
+            />
+            <View style={[styles.box, styles.pushed]} />
+          </View>
+          <Text style={styles.body}>Layout</Text>
+        </View>
         <Text style={styles.body}>
           Native module:{' '}
           {TurboModuleRegistry.get('NativeAnimatedModule') != null ? 'available' : 'missing'}
@@ -213,6 +229,8 @@ const styles = StyleSheet.create({
   track: {width: 208, height: 48},
   box: {width: 48, height: 48, borderRadius: 8, backgroundColor: '#3584e4'},
   finished: {borderWidth: 4, borderColor: '#241f31'},
+  layoutTrack: {flexDirection: 'row', gap: 8},
+  pushed: {backgroundColor: '#33d17a'},
   button: {
     width: 112,
     height: 48,

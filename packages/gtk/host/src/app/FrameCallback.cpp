@@ -12,7 +12,7 @@ std::shared_ptr<FrameCallback> FrameCallback::create(
   return frameCallback;
 }
 
-void FrameCallback::start(std::function<void()>&& onFrame) {
+void FrameCallback::start(OnFrame&& onFrame) {
   {
     std::scoped_lock lock(mutex_);
     onFrame_ = std::move(onFrame);
@@ -75,22 +75,31 @@ void FrameCallback::update() {
 
 gboolean FrameCallback::onTick(
     GtkWidget* /*widget*/,
-    GdkFrameClock* /*frameClock*/,
+    GdkFrameClock* frameClock,
     gpointer data) {
   auto self = static_cast<std::weak_ptr<FrameCallback>*>(data)->lock();
   if (!self) {
     return G_SOURCE_REMOVE;
   }
-  // Held while the function runs, so that stopping from another thread, as
-  // the animated nodes do when React Native destroys them, waits for the
-  // frame to end. The function may stop on this thread.
-  std::scoped_lock lock(self->mutex_);
-  if (auto onFrame = self->onFrame_) {
+  // A copy, called unlocked, so that starting and stopping never wait for a
+  // frame.
+  OnFrame onFrame;
+  {
+    std::scoped_lock lock(self->mutex_);
+    onFrame = self->onFrame_;
+  }
+  if (onFrame) {
     self->isInFrame_ = true;
-    onFrame();
+    onFrame(
+        std::chrono::microseconds(gdk_frame_clock_get_frame_time(frameClock)));
     self->isInFrame_ = false;
   }
-  if (self->onFrame_) {
+  bool hasFunction = false;
+  {
+    std::scoped_lock lock(self->mutex_);
+    hasFunction = self->onFrame_ != nullptr;
+  }
+  if (hasFunction) {
     return G_SOURCE_CONTINUE;
   }
   self->tickId_ = 0;

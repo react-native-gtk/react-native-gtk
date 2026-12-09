@@ -23,7 +23,7 @@ The host's C++ is grouped by feature, as Android's `ReactAndroid` and iOS's `Rea
 | `src/CorePackage.cpp` | React Native's core components and the host's native modules, as a package |
 | `src/mounting` | The mounting manager and its view registry, the view widget (`ViewWidget.cpp`) with its drawing, its hit testing and its surface's settling, and the component view factory, which keeps the components packages register |
 | `src/components` | The component views of the core components |
-| `src/modules` | The core native modules: the platform, the windows, the app's state, the color scheme, accessibility, the locale, Alert, Linking, Animated |
+| `src/modules` | The core native modules: the platform, the windows, the app's state, the color scheme, accessibility, the locale, Alert, Linking |
 | `src/network`, `src/blob`, `src/images` | Networking and WebSockets, on the network thread; Blobs and FileReader; the image loader and its module |
 | `src/input` | Touch and pointer input, and which view has the keyboard focus |
 | `src/devsupport` | What only development builds have: Metro's connection, LogBox, the dev UI, and the input and screenshots development builds simulate |
@@ -291,18 +291,21 @@ claims none, as an insensitive `GtkButton` takes none. React Native derives ente
 
 ## Animations
 
-`Animated`'s native driver is React Native's C++ Animated, which `AnimatedModule.cpp` creates,
-with new animated nodes for each React instance, as a reload replaces the UI manager they update.
-Its frames come from a tick callback on the active window, added while an animation runs and
-removed when it ends, which moves to the window that becomes active as that one hides. The values
-it animates reach views as direct prop updates (`synchronouslyUpdateViewOnUIThread`), as on iOS.
+`Animated`'s native driver is React Native's C++ Animated, with new animated nodes for each React
+instance, as a reload replaces the UI manager they update. It runs on the scheduler's shared
+animation backend, as on Android and iOS. Its frames come from the React host's
+`GtkAnimationChoreographer`, a tick callback on the active window (`FrameCallback`), added
+while an animation runs and removed when it ends, which moves to the window that becomes active
+as that one hides. On each frame, the backend applies the values that only change how views draw
+as direct prop updates (`synchronouslyUpdateViewOnUIThread`), and commits those that change
+layout, which mount in the same frame.
 
 `LayoutAnimation` is React Native's driver (`LayoutAnimationDriver`), as on Android and iOS: the
 React host gives it to each instance's scheduler, and sets it on each surface's mounting
 coordinator as the surface starts, so the transactions the main thread pulls go through it. While
 an animation runs, the scheduler's animation tick runs on each frame of the active window, as
-Animated's does (`FrameCallback`), and commits the frame's views; the driver says when its
-animations start and end, as it pulls a transaction.
+Animated's frames do, and commits the frame's views; the driver says when its animations start
+and end, as it pulls a transaction.
 
 ## The windows
 
