@@ -166,15 +166,25 @@ that is installed.
 
 1. Bump the versions, in `packages/gtk/package.json`'s peer dependency and
    `packages/create-react-native-gtk/template/package.json` too.
-2. Run `pnpm install`. The sync fails on modules without a `gtk` variant, removed base files
-   and patches that no longer match, and warns about the new version and the overrides whose
-   base changed.
+2. Run `pnpm install`, then `pnpm update -r react-native`, as the lockfile keeps the old release
+   for the packages that take any `react-native` (`*`). The sync fails on modules without a `gtk`
+   variant, removed base files and patches that no longer match, and warns about the new version
+   and the overrides whose base changed.
 3. Update each patch and override it reports, then run `pnpm sync --update-hashes`.
 
 Then build the host and run the tests: the host's C++ builds against the new release, and its
 third-party libraries are pinned in `host/cmake/third-party-archives.json`, with their hashes, and
 built with the CMake files in `host/cmake/third-party` where ReactAndroid has none that build
-on Linux.
+on Linux. Hermes' archive is the tag React Native names in `sdks/.hermesv1version`.
+
+What a build doesn't check needs reading in the release's changes:
+
+- **Feature flags.** The host's are the ones Android and iOS release with
+  (`ReactNativeFeatureFlagsOverridesOSSStable`), with its own changes in `ReactHost.cpp`. A flag the
+  release turns on needs what Android and iOS do for it, or an override that keeps it off, with why.
+- **Components.** A component JavaScript starts to render, such as `SelectableParagraph` for
+  selectable text, shows as an unimplemented view until the host registers it, as Android and iOS
+  do (`CoreComponentsRegistry.cpp`, `RCTComponentViewFactory.mm`).
 
 ## Updating the icons
 

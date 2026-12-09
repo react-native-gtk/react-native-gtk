@@ -72,6 +72,13 @@ void AccessibilityManagerModule::getCurrentReduceTransparencyState(
   resolve(rt, onSuccess, false);
 }
 
+void AccessibilityManagerModule::getCurrentShowBordersState(
+    facebook::jsi::Runtime& rt,
+    facebook::jsi::Function onSuccess,
+    facebook::jsi::Function /*onError*/) {
+  resolve(rt, onSuccess, false);
+}
+
 void AccessibilityManagerModule::getCurrentVoiceOverState(
     facebook::jsi::Runtime& rt,
     facebook::jsi::Function onSuccess,

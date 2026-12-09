@@ -1,6 +1,6 @@
 {
   "name": "@react-native-gtk/jest-preset",
-  "version": "0.88.0-alpha.0",
+  "version": "0.89.0-alpha.0",
   "description": "Jest's preset for React Native GTK apps, on React Native's",
   "license": "MIT",
   "main": "jest-preset.js",

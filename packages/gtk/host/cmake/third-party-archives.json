@@ -24,7 +24,7 @@
     "sha256": "7580e408a2c0b5a89ca214739978ce6ff480b5e7d8d7698a2aa92fadc484d1e0"
   },
   "hermes": {
-    "url": "https://github.com/facebook/hermes/archive/refs/tags/hermes-v260318099.0.5.tar.gz",
-    "sha256": "3b40de638bb564005618d2fdadb8c0772358fc132fbf506060275fb3cb8891e3"
+    "url": "https://github.com/facebook/hermes/archive/refs/tags/hermes-v260318099.0.9.tar.gz",
+    "sha256": "cfc5fcad5febbf4ab44aa8f647002722d965e7f80dbe9b503631610b85bf01f5"
   }
 }

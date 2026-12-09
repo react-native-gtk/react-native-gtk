@@ -1,6 +1,6 @@
 {
   "name": "@react-native-gtk/automation",
-  "version": "0.88.0-alpha.0",
+  "version": "0.89.0-alpha.0",
   "description": "Runs React Native GTK apps on a headless desktop of their own, and drives them with a person's mouse, keyboard and finger",
   "license": "MIT",
   "type": "module",

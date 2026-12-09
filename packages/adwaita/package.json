@@ -1,6 +1,6 @@
 {
   "name": "@react-native-gtk/adwaita",
-  "version": "0.88.0-alpha.0",
+  "version": "0.89.0-alpha.0",
   "description": "libadwaita for React Native GTK apps: GNOME's style, and its components",
   "license": "MIT",
   "main": "src/index.ts",

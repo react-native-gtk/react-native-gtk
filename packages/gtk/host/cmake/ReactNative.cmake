@@ -73,7 +73,6 @@ set(react_common_modules
   react/renderer/css
   react/renderer/debug
   react/renderer/dom
-  react/renderer/graphics
   react/renderer/leakchecker
   react/renderer/mapbuffer
   react/renderer/mounting
@@ -99,19 +98,44 @@ foreach(module IN LISTS react_common_modules)
   add_subdirectory("${REACT_COMMON_DIR}/${module}" "ReactCommon/${module}")
 endforeach()
 
-# Colors: the GTK platform's HostPlatformColor.h and PlatformColorParser.h, in
-# place of ReactCommon's platform/cxx, for PlatformColor. Before it, for every
-# library that reads them, as they must all agree.
-target_include_directories(react_renderer_graphics
-  BEFORE PUBLIC "${RNGTK_PLATFORM_DIR}")
-
 # Libraries that depend on Yoga through its JNI name.
 add_library(yoga ALIAS yogacore)
+
+include("${REACT_COMMON_DIR}/cmake-utils/react-native-flags.cmake")
+
+# Colors: ReactCommon's shared sources with the GTK platform's
+# HostPlatformColor.h and PlatformColorParser, in place of those in
+# ReactCommon's platform/cxx, which has no platform colors. Its Float.h still
+# applies.
+set(graphics_dir "${REACT_COMMON_DIR}/react/renderer/graphics")
+file(GLOB react_renderer_graphics_SRC CONFIGURE_DEPENDS
+  "${graphics_dir}/*.cpp"
+  "${RNGTK_PLATFORM_DIR}/react/renderer/graphics/*.cpp")
+add_library(react_renderer_graphics OBJECT ${react_renderer_graphics_SRC})
+target_include_directories(react_renderer_graphics
+  PUBLIC
+    "${REACT_COMMON_DIR}"
+    "${RNGTK_PLATFORM_DIR}"
+    "${graphics_dir}/platform/cxx"
+  INTERFACE
+    "${graphics_dir}")
+target_link_libraries(react_renderer_graphics
+  PUBLIC
+    folly_runtime
+    react_cxxstableapi
+    react_renderer_debug
+    react_utils
+  PRIVATE
+    glog
+    react_debug
+    react_featureflags
+    react_renderer_css)
+target_compile_reactnative_options(react_renderer_graphics PRIVATE)
+target_compile_options(react_renderer_graphics PRIVATE -Wpedantic)
 
 # Text layout: ReactCommon's shared sources with the GTK platform's Pango
 # implementation (RNGTK_PLATFORM_DIR), in place of the placeholder in
 # ReactCommon's platform/cxx, which measures every text as empty.
-include("${REACT_COMMON_DIR}/cmake-utils/react-native-flags.cmake")
 pkg_check_modules(PANGO REQUIRED IMPORTED_TARGET pangocairo harfbuzz)
 set(textlayoutmanager_dir "${REACT_COMMON_DIR}/react/renderer/textlayoutmanager")
 file(GLOB textlayoutmanager_SRC CONFIGURE_DEPENDS
@@ -126,6 +150,7 @@ target_include_directories(react_renderer_textlayoutmanager
 target_link_libraries(react_renderer_textlayoutmanager
   glog
   folly_runtime
+  react_cxxstableapi
   react_debug
   react_renderer_attributedstring
   react_renderer_componentregistry
@@ -153,7 +178,8 @@ add_library(rrc_view OBJECT ${rrc_view_SRC})
 target_include_directories(rrc_view
   PUBLIC
     "${REACT_COMMON_DIR}"
-    "${RNGTK_PLATFORM_DIR}")
+    "${RNGTK_PLATFORM_DIR}"
+    "${view_dir}")
 target_link_libraries(rrc_view
   folly_runtime
   glog
@@ -183,9 +209,8 @@ target_include_directories(react_renderer_imagemanager
   PUBLIC
     "${REACT_COMMON_DIR}"
     "${RNGTK_PLATFORM_DIR}"
-    "${imagemanager_dir}/platform/cxx"
-  PRIVATE
-    "${imagemanager_dir}")
+    "${imagemanager_dir}"
+    "${imagemanager_dir}/platform/cxx")
 target_link_libraries(react_renderer_imagemanager
   folly_runtime
   react_cxxstableapi

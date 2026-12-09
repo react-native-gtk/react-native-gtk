@@ -4,8 +4,8 @@
 # Builds a package's codegen output, generated as on Android, as
 # react_codegen_<library>: the C++ of its components, and the C++ specs of its
 # modules. `dir` is the output's jni directory, without Android's own
-# CMakeLists.txt, which links Android's libraries. Defined as the host builds
-# React Native's core specs (Dependencies.cmake).
+# CMakeLists.txt, which links Android's libraries. It links the host, as
+# Android's links all of React Native.
 function(rngtk_add_codegen_library library dir)
   set(target react_codegen_${library})
   file(GLOB sources CONFIGURE_DEPENDS
@@ -18,12 +18,12 @@ function(rngtk_add_codegen_library library dir)
   if(NOT sources)
     add_library(${target} INTERFACE)
     target_include_directories(${target} INTERFACE ${include_dirs})
-    target_link_libraries(${target} INTERFACE jsi react_nativemodule_core)
+    target_link_libraries(${target} INTERFACE rngtk::host)
     return()
   endif()
   add_library(${target} OBJECT ${sources})
   target_include_directories(${target} PUBLIC ${include_dirs})
-  target_link_libraries(${target} jsi react_nativemodule_core rrc_view)
+  target_link_libraries(${target} rngtk::host)
   target_compile_options(${target}
     PRIVATE
       -DLOG_TAG=\"ReactNative\"

@@ -16,9 +16,6 @@ set(RNGTK_DOWNLOADS_DIR "${CMAKE_BINARY_DIR}/downloads" CACHE PATH
   "Where downloaded source archives are kept")
 set(RNGTK_THIRD_PARTY_DIR "${CMAKE_BINARY_DIR}/third-party")
 
-# Hermes must match the version React Native was released with.
-set(RNGTK_HERMES_VERSION "hermes-v260318099.0.5")
-
 # The archives this build downloads, with their hashes, which a Flatpak's
 # manifest lists too, for a build without network access.
 set(third_party_archives "${CMAKE_CURRENT_LIST_DIR}/third-party-archives.json")
@@ -199,14 +196,17 @@ set_target_properties(boost double-conversion fast_float fmt folly_runtime glog
 
 # --- Hermes -------------------------------------------------------------------
 
+# Hermes must be the version React Native was released with, whose tag its
+# archive is.
 file(READ "${REACT_NATIVE_DIR}/sdks/.hermesv1version"
   react_native_hermes_version)
 string(STRIP "${react_native_hermes_version}" react_native_hermes_version)
-if(NOT react_native_hermes_version STREQUAL RNGTK_HERMES_VERSION)
+string(JSON hermes_url GET "${third_party_archives_json}" hermes url)
+cmake_path(GET hermes_url FILENAME hermes_archive)
+if(NOT hermes_archive STREQUAL "${react_native_hermes_version}.tar.gz")
   message(FATAL_ERROR
     "React Native uses Hermes ${react_native_hermes_version}, but this build "
-    "downloads ${RNGTK_HERMES_VERSION}. Update RNGTK_HERMES_VERSION, and its "
-    "archive in third-party-archives.json.")
+    "downloads ${hermes_url}. Update its archive in third-party-archives.json.")
 endif()
 
 set(hermes_source_dir "${RNGTK_THIRD_PARTY_DIR}/hermes")
@@ -302,7 +302,24 @@ if(NOT EXISTS "${codegen_stamp}")
   file(TOUCH "${codegen_stamp}")
 endif()
 
-# Same target as Fantom's tester/codegen/CMakeLists.txt.
+# The target codegen's CMakeLists.txt makes of rncore for ReactAndroid, with
+# what it links, but for its JNI. The gtk package's own specs link the same.
+set(RNGTK_CODEGEN_LIBRARIES
+  folly_runtime
+  glog
+  jsi
+  react_debug
+  react_nativemodule_core
+  react_renderer_componentregistry
+  react_renderer_core
+  react_renderer_debug
+  react_renderer_graphics
+  react_renderer_imagemanager
+  react_renderer_mapbuffer
+  react_utils
+  rrc_image
+  rrc_view
+  yoga)
 file(GLOB react_codegen_SRCS CONFIGURE_DEPENDS
   "${codegen_output_dir}/react/renderer/components/FBReactNativeSpec/*.cpp")
 add_library(react_codegen_rncore OBJECT ${react_codegen_SRCS})
@@ -311,7 +328,7 @@ target_include_directories(react_codegen_rncore
     "${codegen_output_dir}"
     "${codegen_output_dir}/react/renderer/components/FBReactNativeSpec"
     "${codegen_output_dir}/react/renderer/components")
-target_link_libraries(react_codegen_rncore jsi react_nativemodule_core rrc_view)
+target_link_libraries(react_codegen_rncore ${RNGTK_CODEGEN_LIBRARIES})
 target_compile_options(react_codegen_rncore
   PRIVATE
     -DLOG_TAG=\"ReactNative\"

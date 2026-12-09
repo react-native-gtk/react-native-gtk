@@ -1,5 +1,5 @@
 {
-  "baseVersion": "0.88.2",
+  "baseVersion": "0.89.0",
   "overrides": [
     {
       "file": "Libraries/Alert/RCTAlertManager.gtk.js",
@@ -14,7 +14,7 @@
     {
       "file": "Libraries/Components/Button.gtk.js",
       "baseFile": "Libraries/Components/Button.js",
-      "baseHash": "b2289e8357d590bc71aab6922df2f2d15d22efaee26eccc67026975ab6e1bca7"
+      "baseHash": "fa7633a81fdc7416d7a19b341ae9be2c2735a911c1598015e12cf0c767a0ecf7"
     },
     {
       "file": "Libraries/Components/DrawerAndroid/DrawerLayoutAndroid.gtk.js",
@@ -34,7 +34,7 @@
     {
       "file": "Libraries/Network/RCTNetworking.gtk.js",
       "baseFile": "Libraries/Network/RCTNetworking.android.js",
-      "baseHash": "0cf21588e1357e057aae3fb932477c22ab8d94dbda624709c622368f51d9e40a"
+      "baseHash": "57f8940e83ac006fe0d5ac8c2f9b6c1d9a7cf4bdf4031f6f1264169901efda84"
     },
     {
       "file": "Libraries/StyleSheet/PlatformColorValueTypes.gtk.js",
@@ -54,7 +54,7 @@
     {
       "file": "Libraries/Utilities/useWindowDimensions.gtk.js",
       "baseFile": "Libraries/Utilities/useWindowDimensions.js",
-      "baseHash": "6c6be5a93a647661af38635c3c996f1fbf01a3d78b67710ec597f8ec8207bf39"
+      "baseHash": "ad73deeff9709f27d9506018c781cdaafa665894c9c0e2d42843f72035b45919"
     },
     {
       "file": "src/private/devsupport/rndevtools/ReactDevToolsSettingsManager.gtk.js",
@@ -178,16 +178,6 @@
         {
           "find": "  focusable: true,\n  tabIndex: true,\n",
           "replace": "  focusable: true,\n  tabIndex: true,\n  tooltip: true,\n"
-        }
-      ]
-    },
-    {
-      "file": "Libraries/Components/ScrollView/ScrollViewNativeComponent.gtk.js",
-      "baseFile": "Libraries/Components/ScrollView/ScrollViewNativeComponent.js",
-      "replacements": [
-        {
-          "find": "          disableIntervalMomentum: true,\n          indicatorStyle: true,\n",
-          "replace": "          disableIntervalMomentum: true,\n          // Which way it scrolls, which iOS takes from its content's size, and\n          // GTK's scrolled window needs for its scrollbars.\n          horizontal: true,\n          indicatorStyle: true,\n"
         }
       ]
     },

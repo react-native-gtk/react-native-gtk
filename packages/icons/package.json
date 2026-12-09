@@ -1,6 +1,6 @@
 {
   "name": "@react-native-gtk/icons",
-  "version": "0.88.0-alpha.0",
+  "version": "0.89.0-alpha.0",
   "description": "GNOME's symbolic icons for React Native GTK apps, from its Icon Development Kit",
   "license": "MIT AND CC0-1.0",
   "main": "src/index.ts",

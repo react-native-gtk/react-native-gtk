@@ -2,7 +2,7 @@
 
 #include "runtime/MainThread.h"
 
-#include <cxxreact/ReactNativeVersion.h>
+#include <React/Utils.h>
 #include <jsinspector-modern/InspectorInterfaces.h>
 
 #include <memory>

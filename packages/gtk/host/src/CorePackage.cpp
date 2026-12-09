@@ -54,6 +54,7 @@
 #include <react/renderer/components/modal/ModalHostViewComponentDescriptor.h>
 #include <react/renderer/components/text/ParagraphComponentDescriptor.h>
 #include <react/renderer/components/text/RawTextComponentDescriptor.h>
+#include <react/renderer/components/text/SelectableParagraphComponentDescriptor.h>
 #include <react/renderer/components/text/TextComponentDescriptor.h>
 #include <react/renderer/components/view/ViewComponentDescriptor.h>
 #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
@@ -336,15 +337,18 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
     windows->addObserver(componentView);
     return componentView;
   });
+  auto createParagraphView = [desktopSettings](RngtkView* view) {
+    auto componentView =
+        std::make_shared<ParagraphComponentView>(view, desktopSettings);
+    // It lays its text out with the desktop's fonts.
+    desktopSettings->addObserver(componentView);
+    return componentView;
+  };
   registry.add<ParagraphComponentDescriptor>(
-      [desktopSettings](RngtkView* view) {
-        auto componentView =
-            std::make_shared<ParagraphComponentView>(view, desktopSettings);
-        // It lays its text out with the desktop's fonts.
-        desktopSettings->addObserver(componentView);
-        return componentView;
-      },
-      RNGTK_TYPE_PARAGRAPH_VIEW);
+      createParagraphView, RNGTK_TYPE_PARAGRAPH_VIEW);
+  // Selectable text, which is a paragraph too, as on Android and iOS.
+  registry.add<SelectableParagraphComponentDescriptor>(
+      createParagraphView, RNGTK_TYPE_PARAGRAPH_VIEW);
   registry.add<RawTextComponentDescriptor>();
   registry.add<ScrollViewComponentDescriptor>(
       [desktopSettings](RngtkView* view) {

@@ -41,6 +41,10 @@ class StatusBarManagerModule
       facebook::jsi::Runtime& /*rt*/,
       bool /*hidden*/,
       const std::string& /*withAnimation*/) {}
+  std::optional<std::string> getVerticalBarEdge(
+      facebook::jsi::Runtime& /*rt*/) {
+    return std::nullopt;
+  }
 };
 
 } // namespace rngtk

@@ -41,7 +41,8 @@ they change. The libraries build with the CMake files ReactAndroid ships, or wit
 `cmake/ReactNative.cmake` adds React Native's modules.
 
 The host replaces some of ReactCommon's platform-specific parts with its own, in `platform`:
-text layout, the image manager and the view props (which add `focusable`).
+colors (`PlatformColor`'s theme colors), text layout, the image manager and the view props (which
+add `focusable`).
 Each replaces an upstream module with a target of the same name, which builds the module's
 shared sources with the GTK ones. Upstream code itself is never changed.
 
@@ -290,12 +291,11 @@ claims none, as an insensitive `GtkButton` takes none. React Native derives ente
 
 ## Animations
 
-`Animated`'s native driver is React Native's C++ Animated (`cxxNativeAnimatedEnabled`), which
-`AnimatedModule.cpp` creates, with new animated nodes for each React instance, as a
-reload replaces the UI manager they update. Its frames come from a tick callback on the
-active window, added while an animation runs and removed when it ends, which moves to the
-window that becomes active as that one hides. The values it animates reach
-views as direct prop updates (`synchronouslyUpdateViewOnUIThread`), as on iOS.
+`Animated`'s native driver is React Native's C++ Animated, which `AnimatedModule.cpp` creates,
+with new animated nodes for each React instance, as a reload replaces the UI manager they update.
+Its frames come from a tick callback on the active window, added while an animation runs and
+removed when it ends, which moves to the window that becomes active as that one hides. The values
+it animates reach views as direct prop updates (`synchronouslyUpdateViewOnUIThread`), as on iOS.
 
 `LayoutAnimation` is React Native's driver (`LayoutAnimationDriver`), as on Android and iOS: the
 React host gives it to each instance's scheduler, and sets it on each surface's mounting

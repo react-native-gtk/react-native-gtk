@@ -87,12 +87,6 @@ target_link_libraries(rngtk_host
     rngtk_prebuilt_jsi
     rngtk_prebuilt_hermesvm)
 
-# What the host's build has, which apps' builds and rngtk_add_codegen_library
-# link by name.
-foreach(name jsi react_nativemodule_core rrc_view)
-  add_library(${name} INTERFACE)
-  target_link_libraries(${name} INTERFACE rngtk_host)
-endforeach()
 add_executable(hermes-engine::hermesc IMPORTED GLOBAL)
 set_target_properties(hermes-engine::hermesc PROPERTIES
   IMPORTED_LOCATION "${variant_dir}/bin/hermesc")

@@ -21,8 +21,8 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 # Some React Native headers use fixed-width integer types without including
 # <cstdint>, relying on other standard headers to provide them, which
-# libstdc++ 16 no longer does: in 0.88, ReactInstanceConfig.h (which the host
-# includes too), jsinspector-modern's HttpUtils.h and redbox's AnsiParser.h.
+# libstdc++ 16 no longer does: in 0.89, jsinspector-modern's HttpUtils.h and
+# redbox's AnsiParser.h.
 add_compile_options("SHELL:$<$<COMPILE_LANGUAGE:CXX>:-include cstdint>")
 
 # React Native's package, the one the app's JavaScript runs on, with the
@@ -127,7 +127,7 @@ target_include_directories(react_codegen_RNGtkSpec
   PUBLIC
     "${gtk_spec_dir}/jni"
     "${gtk_spec_dir}/jni/react/renderer/components")
-target_link_libraries(react_codegen_RNGtkSpec jsi react_nativemodule_core rrc_view)
+target_link_libraries(react_codegen_RNGtkSpec ${RNGTK_CODEGEN_LIBRARIES})
 target_compile_options(react_codegen_RNGtkSpec
   PRIVATE
     -DLOG_TAG=\"ReactNative\"
@@ -273,6 +273,8 @@ target_link_libraries(rngtk_host
     react_renderer_core
     react_renderer_graphics
     react_renderer_mounting
+    # Image sources, which packages' generated props include.
+    react_renderer_imagemanager
     # TextInput's shadow node, which a package's entries build on
     # (rngtk/Entry.h).
     rrc_textinput

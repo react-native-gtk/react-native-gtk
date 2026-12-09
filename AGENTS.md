@@ -103,7 +103,7 @@ The host:
 - `include/rngtk` is the public API, which the built-in components use as packages do.
   Everything in `src` is private. Add to `Package` and `ApplicationConfig` only as packages
   need it.
-- Include upstream's umbrella headers (`<React/Timing.h>`, `<React/FeatureFlags.h>`) where its
+- Include upstream's umbrella headers (`<React/Timing.h>`, `<React/Utils.h>`) where its
   CMake build exports them, and module headers otherwise.
 - What only helps while developing, Metro and the debugger included, builds in development
   (Debug) builds only, under `RNGTK_DEV`, as iOS's `RCT_DEV`. Release builds run a bundle.

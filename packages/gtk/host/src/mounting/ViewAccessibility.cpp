@@ -233,8 +233,8 @@ GtkAccessibleRole resolveRole(
   if (props.importantForAccessibility == ImportantForAccessibility::No) {
     return GTK_ACCESSIBLE_ROLE_GENERIC;
   }
-  if (props.role != Role::None) {
-    return toGtkRole(props.role);
+  if (props.role && *props.role != Role::None) {
+    return toGtkRole(*props.role);
   }
   if (auto role = toGtkRole(props.accessibilityRole)) {
     return *role;
@@ -306,7 +306,7 @@ void updateStates(
   updateBooleanState(
       accessible,
       GTK_ACCESSIBLE_STATE_EXPANDED,
-      state ? state->expanded : std::nullopt);
+      get(&AccessibilityState::expanded));
 
   const auto checkedState = role == GTK_ACCESSIBLE_ROLE_TOGGLE_BUTTON
       ? GTK_ACCESSIBLE_STATE_PRESSED

@@ -14,12 +14,13 @@
 #include "runtime/TimerRegistry.h"
 #include "runtime/TurboModuleManager.h"
 
-#include <React/FeatureFlags.h>
 #include <ReactCommon/TurboModuleBinding.h>
 #include <cxxreact/JSBigString.h>
 #include <glog/logging.h>
 #include <jserrorhandler/JsErrorHandler.h>
 #include <logger/react_native_log.h>
+#include <react/featureflags/ReactNativeFeatureFlags.h>
+#include <react/featureflags/ReactNativeFeatureFlagsOverridesOSSStable.h>
 #include <react/renderer/animations/LayoutAnimationDriver.h>
 #include <react/renderer/componentregistry/native/NativeComponentRegistryBinding.h>
 #include <react/renderer/components/root/RootShadowNode.h>
@@ -42,18 +43,14 @@ using namespace facebook::react;
 
 namespace {
 
-class FeatureFlags : public ReactNativeFeatureFlagsDefaults {
+// React Native's stable flags, which Android and iOS set too, with what
+// differs on gtk.
+class FeatureFlags : public ReactNativeFeatureFlagsOverridesOSSStable {
  public:
   // Pressable's onHoverIn and onHoverOut then use pointer events, which the
   // host sends. Otherwise they use mouse events, which only some
   // out-of-tree platforms add to React Native's core.
   bool shouldPressibilityUseW3CPointerEventsForHover() override {
-    return true;
-  }
-
-  // Animations with the native driver then use React Native's C++ Animated
-  // module, which the host provides, rather than Android's or iOS's.
-  bool cxxNativeAnimatedEnabled() override {
     return true;
   }
 
@@ -70,9 +67,19 @@ class FeatureFlags : public ReactNativeFeatureFlagsDefaults {
     return true;
   }
 
-  // React's commits then go to the shadow trees, and no branch of them waits
-  // for the scheduler delegate to merge it.
-  bool enableFabricCommitBranching() override {
+  // Views' configs are their components' static ones, which JavaScript has,
+  // rather than ones the host would describe.
+  bool useNativeViewConfigsInBridgelessMode() override {
+    return false;
+  }
+
+  // Animated's native driver updates views as AnimatedModule.cpp drives it,
+  // not through the shared animation backend Android and iOS use, which
+  // needs an animation choreographer the host doesn't provide.
+  bool useSharedAnimatedBackend() override {
+    return false;
+  }
+  bool optimizedAnimatedPropUpdates() override {
     return false;
   }
 };

@@ -1,6 +1,6 @@
 #include "modules/PlatformConstantsModule.h"
 
-#include <cxxreact/ReactNativeVersion.h>
+#include <React/Utils.h>
 #include <gtk/gtk.h>
 
 #include <string_view>

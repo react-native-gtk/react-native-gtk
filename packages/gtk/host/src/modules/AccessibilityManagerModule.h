@@ -61,6 +61,11 @@ class AccessibilityManagerModule
       facebook::jsi::Runtime& rt,
       facebook::jsi::Function onSuccess,
       facebook::jsi::Function onError);
+  // iOS's Show Borders, which GNOME has no setting for.
+  void getCurrentShowBordersState(
+      facebook::jsi::Runtime& rt,
+      facebook::jsi::Function onSuccess,
+      facebook::jsi::Function onError);
   // Whether a screen reader runs.
   void getCurrentVoiceOverState(
       facebook::jsi::Runtime& rt,

@@ -21,6 +21,7 @@
     "@babel/preset-env": "^7.25.3",
     "@babel/runtime": "^7.25.0",
     "@react-native-community/cli": "catalog:",
+    "@react-native/community-cli-plugin": "catalog:",
     "@react-native-gtk/jest-preset": "workspace:*",
     "@react-native/babel-preset": "catalog:",
     "@react-native/metro-config": "catalog:",
