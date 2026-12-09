@@ -243,6 +243,7 @@ target_sources(rngtk_host
     $<$<CONFIG:Debug>:src/devsupport/DevServerHelper.cpp>
     $<$<CONFIG:Debug>:src/devsupport/DevServerWebSocket.cpp>
     $<$<CONFIG:Debug>:src/devsupport/DevUI.cpp>
+    $<$<CONFIG:Debug>:src/devsupport/FrameTimingsObserver.cpp>
     $<$<CONFIG:Debug>:src/devsupport/InspectorPackagerConnectionDelegate.cpp>
     $<$<CONFIG:Debug>:src/devsupport/LogBoxSurface.cpp>
     $<$<CONFIG:Debug>:src/devsupport/PackagerConnection.cpp>

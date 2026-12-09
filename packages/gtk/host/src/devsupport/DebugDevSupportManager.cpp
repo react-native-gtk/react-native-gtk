@@ -42,6 +42,7 @@ class DebugDevSupportManager final
   explicit DebugDevSupportManager(Params params)
       : options_(std::move(params.options)),
         title_(std::move(params.title)),
+        windows_(params.windows),
         logBoxSurface_(
             ReactSurface::create(
                 kLogBoxSurfaceId,
@@ -81,7 +82,7 @@ class DebugDevSupportManager final
     }
     // DevTools connects to it through Metro.
     inspectorTarget_ = std::make_unique<ReactHostInspectorTarget>(
-        options_.appName, title_, devUI_, reloader());
+        options_.appName, title_, devUI_, windows_, reloader());
     devServerHelper_->openPackagerConnection(reloader());
     devServerHelper_->openInspectorConnection();
   }
@@ -256,6 +257,8 @@ class DebugDevSupportManager final
 
   const Options options_;
   const std::string title_;
+  // Whose active window DevTools records the frames of.
+  const std::shared_ptr<const Windows> windows_;
   std::weak_ptr<ReactHost> host_;
   // Over the app's surface, while LogBox shows.
   const std::shared_ptr<ReactSurface> logBoxSurface_;

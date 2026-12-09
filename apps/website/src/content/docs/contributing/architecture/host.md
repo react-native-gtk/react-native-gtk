@@ -429,7 +429,12 @@ DevTools and `DevSettings.reload` ask. What it does:
   its inspector proxy, which connects React Native DevTools, with ReactCommon's and Hermes'
   debugger support, which their builds also keep to debug builds;
 - the app's target for DevTools (`ReactHostInspectorTarget`, as Android's), while the app runs
-  from Metro: the app's page, which DevTools reloads, and pauses with a bar over the app;
+  from Metro: the app's page, which DevTools reloads, and pauses with a bar over the app, and
+  the frames its Performance panel records (`FrameTimingsObserver`, as Android's): each frame
+  the active window's frame clock draws, with a screenshot of the window, at one pixel to a
+  point, encoded as JPEG by glycin. It only listens to the clock, which stays idle while nothing
+  draws, and records frames from the main loop, as the inspector starts recording while it
+  holds the lock that recording a frame takes;
 - what React Native shows over the app: LogBox, in a surface of its own, which runs while
   LogBox shows, and goes with the React instance that showed it (`LogBoxSurface`, as
   Android's `LogBoxDialogSurfaceDelegate`), and the dev UI: the loading banner, and the bar

@@ -15,7 +15,8 @@ with its native packages, which knows its name, application ID and window size f
 The repository's build builds the playground's, an Adwaita app.
 
 Loaded from Metro, the app reloads when you press <kbd>r</kbd> in Metro's terminal, picks up
-code changes with Fast Refresh, and opens React Native DevTools when you press <kbd>j</kbd>.
+code changes with Fast Refresh, and opens React Native DevTools when you press <kbd>j</kbd>. Its
+Performance panel records the frames the app draws, with screenshots, as on Android and iOS.
 `--dev-server=HOST:PORT` loads from Metro elsewhere than `localhost:8081`.
 
 As on Android and iOS, a development build shows over the app what React Native shows while

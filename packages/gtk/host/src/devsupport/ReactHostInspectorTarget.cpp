@@ -3,6 +3,7 @@
 #include "runtime/MainThread.h"
 
 #include <React/Utils.h>
+#include <jsinspector-modern/InspectorFlags.h>
 #include <jsinspector-modern/InspectorInterfaces.h>
 
 #include <memory>
@@ -29,10 +30,12 @@ ReactHostInspectorTarget::ReactHostInspectorTarget(
     std::string appName,
     std::string title,
     std::shared_ptr<DevUI> devUI,
+    std::shared_ptr<const Windows> windows,
     std::function<void()> reload)
     : appName_(std::move(appName)),
       title_(std::move(title)),
       devUI_(std::move(devUI)),
+      windows_(std::move(windows)),
       reload_(std::move(reload)),
       target_(
           HostTarget::create(
@@ -75,6 +78,31 @@ HostTargetMetadata ReactHostInspectorTarget::getMetadata() {
 
 void ReactHostInspectorTarget::onReload(const PageReloadRequest& /*request*/) {
   reload_();
+}
+
+// The frames DevTools records, as iOS's RCTHost gives them, when React
+// Native records them (fuseboxFrameRecordingEnabled).
+HostTargetTracingDelegate* ReactHostInspectorTarget::getTracingDelegate() {
+  if (!InspectorFlags::getInstance().getFrameRecordingEnabled()) {
+    return nullptr;
+  }
+  return this;
+}
+
+void ReactHostInspectorTarget::onTracingStarted(
+    tracing::Mode /*mode*/,
+    bool screenshotsCategoryEnabled) {
+  frameTimings_ = FrameTimingsObserver::create(
+      windows_,
+      screenshotsCategoryEnabled,
+      // The observer goes before the target.
+      [target = target_.get()](tracing::FrameTimingSequence sequence) {
+        target->recordFrameTimings(std::move(sequence));
+      });
+}
+
+void ReactHostInspectorTarget::onTracingStopped() {
+  frameTimings_.reset();
 }
 
 void ReactHostInspectorTarget::onSetPausedInDebuggerMessage(
