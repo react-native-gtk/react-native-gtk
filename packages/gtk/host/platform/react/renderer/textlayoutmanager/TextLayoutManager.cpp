@@ -636,6 +636,15 @@ TextMeasurement TextLayoutManager::measure(
             layoutContext.pointScaleFactor);
         widenToKeepLineBreaks(
             layout.get(), size, layoutContext.pointScaleFactor);
+        // Text that wraps takes the whole width it may, as on Android and
+        // iOS, unless it asks for its longest line's
+        // (experimental_textWidthMode).
+        if (paragraphAttributes.textWidthMode == TextWidthMode::Auto &&
+            (pango_layout_is_wrapped(layout.get()) ||
+             pango_layout_is_ellipsized(layout.get()))) {
+          size.width =
+              std::max(size.width, layoutConstraints.maximumSize.width);
+        }
         return TextMeasurement{
             .size = size,
             .attachments = measureAttachments(layout.get(), inlineViews)};

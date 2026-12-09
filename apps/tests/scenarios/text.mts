@@ -22,6 +22,7 @@ const TYPE_AND_SELECT = [
 
 export const TEXT_SCENARIOS = [
   ...screen('Text', {}, {'': []}),
+  ...screen('TextWidth', {}, {'': []}),
   ...screen(
     'TextSelection',
     {},
