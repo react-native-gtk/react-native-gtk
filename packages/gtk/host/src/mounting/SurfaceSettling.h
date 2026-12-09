@@ -5,9 +5,8 @@
 // and the views GTK sizes (SizedByGtk) are committed, and the views place
 // their children at the frames those commits give them, in the same frame.
 
+#include <React/RendererCore.h>
 #include <gtk/gtk.h>
-#include <react/renderer/core/ShadowNodeFamily.h>
-#include <react/renderer/core/State.h>
 #include <rngtk/SizedByGtk.h>
 #include <rngtk/View.h>
 

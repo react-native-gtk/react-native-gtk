@@ -3,7 +3,7 @@
 // Work the app finishes before it ends. Part of the host's public API,
 // versioned with the platform.
 
-#include <ReactCommon/CallInvoker.h>
+#include <React/CallInvoker.h>
 
 #include <memory>
 

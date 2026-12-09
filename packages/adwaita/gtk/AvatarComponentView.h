@@ -1,9 +1,9 @@
 #pragma once
 
+#include <React/ImageManager.h>
 #include <adwaita.h>
 #include <react/renderer/components/RNGtkAdwaitaSpec/EventEmitters.h>
 #include <react/renderer/components/RNGtkAdwaitaSpec/Props.h>
-#include <react/renderer/imagemanager/ImageManager.h>
 #include <rngtk/ComponentView.h>
 #include <rngtk/SizedByGtk.h>
 

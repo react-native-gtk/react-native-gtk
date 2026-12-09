@@ -6,7 +6,7 @@
 // with React Native's own C++ API, such as TurboModule and the component
 // descriptors codegen generates.
 
-#include <ReactCommon/TurboModule.h>
+#include <React/NativeModuleCore.h>
 #include <gtk/gtk.h>
 #include <rngtk/Alert.h>
 #include <rngtk/ComponentRegistry.h>

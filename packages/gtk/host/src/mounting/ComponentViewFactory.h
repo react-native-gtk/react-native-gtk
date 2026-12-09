@@ -1,7 +1,7 @@
 #pragma once
 
+#include <React/ComponentRegistry.h>
 #include <react/renderer/componentregistry/ComponentDescriptorFactory.h>
-#include <react/renderer/componentregistry/ComponentDescriptorProviderRegistry.h>
 #include <rngtk/ComponentRegistry.h>
 
 #include <memory>

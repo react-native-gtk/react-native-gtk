@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ReactCommon/CallInvoker.h>
+#include <React/CallInvoker.h>
 #include <jsi/jsi.h>
 
 #include <functional>

@@ -1,6 +1,6 @@
 #include "mounting/ViewPropsConversions.h"
 
-#include <react/renderer/graphics/BackgroundImage.h>
+#include <React/Graphics.h>
 
 #include <algorithm>
 #include <cmath>

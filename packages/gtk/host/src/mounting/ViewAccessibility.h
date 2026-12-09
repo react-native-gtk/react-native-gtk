@@ -4,9 +4,9 @@
 // GTK's accessibility API, as Android's ReactAccessibilityDelegate and iOS's
 // component views describe theirs to their platforms'.
 
+#include <React/RendererCore.h>
+#include <React/View.h>
 #include <gtk/gtk.h>
-#include <react/renderer/components/view/ViewProps.h>
-#include <react/renderer/core/ReactPrimitives.h>
 #include <rngtk/View.h>
 
 #include <functional>

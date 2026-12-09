@@ -2,8 +2,8 @@
 
 #include <rngtk/GRef.h>
 
+#include <React/RendererCore.h>
 #include <gtk/gtk.h>
-#include <react/renderer/core/ReactPrimitives.h>
 #include <react/renderer/mounting/ShadowView.h>
 #include <rngtk/ComponentView.h>
 

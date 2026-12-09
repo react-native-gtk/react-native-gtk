@@ -1,14 +1,10 @@
 #pragma once
 
+#include <React/Graphics.h>
+#include <React/RendererCore.h>
+#include <React/View.h>
 #include <react/renderer/components/scrollview/ScrollViewEventEmitter.h>
 #include <react/renderer/components/scrollview/ScrollViewProps.h>
-#include <react/renderer/components/view/ConcreteViewShadowNode.h>
-#include <react/renderer/core/ConcreteComponentDescriptor.h>
-#include <react/renderer/core/LayoutContext.h>
-#include <react/renderer/core/ShadowNodeFamily.h>
-#include <react/renderer/graphics/Point.h>
-#include <react/renderer/graphics/Rect.h>
-#include <react/renderer/graphics/Size.h>
 
 namespace rngtk {
 

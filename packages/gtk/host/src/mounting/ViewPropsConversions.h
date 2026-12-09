@@ -2,10 +2,10 @@
 
 #include "mounting/ViewDrawing.h"
 
+#include <React/Graphics.h>
+#include <React/RendererCore.h>
+#include <React/View.h>
 #include <gsk/gsk.h>
-#include <react/renderer/components/view/ViewProps.h>
-#include <react/renderer/core/LayoutMetrics.h>
-#include <react/renderer/graphics/Color.h>
 
 namespace rngtk {
 

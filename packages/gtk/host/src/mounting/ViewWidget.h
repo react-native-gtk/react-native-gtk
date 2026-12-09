@@ -8,10 +8,10 @@
 #include "input/SurfaceTouchHandler.h"
 #include "mounting/ViewDrawing.h"
 
+#include <React/Graphics.h>
+#include <React/RendererCore.h>
+#include <React/View.h>
 #include <gtk/gtk.h>
-#include <react/renderer/components/view/primitives.h>
-#include <react/renderer/core/ReactPrimitives.h>
-#include <react/renderer/graphics/Rect.h>
 #include <rngtk/View.h>
 
 #include <functional>

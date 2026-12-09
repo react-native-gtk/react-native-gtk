@@ -5,8 +5,8 @@
 #include <rngtk/ActiveWindow.h>
 #include <rngtk/Host.h>
 
+#include <React/RendererCore.h>
 #include <gtk/gtk.h>
-#include <react/renderer/core/ReactPrimitives.h>
 
 #include <functional>
 #include <memory>

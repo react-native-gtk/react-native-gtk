@@ -3,11 +3,9 @@
 #include "mounting/ViewPropsConversions.h"
 #include "runtime/MainThread.h"
 
+#include <React/RendererCore.h>
+#include <React/View.h>
 #include <glog/logging.h>
-#include <react/renderer/components/view/BaseViewEventEmitter.h>
-#include <react/renderer/components/view/ViewProps.h>
-#include <react/renderer/core/PropsParserContext.h>
-#include <react/renderer/core/RawProps.h>
 #include <react/renderer/scheduler/Scheduler.h>
 
 #include <algorithm>

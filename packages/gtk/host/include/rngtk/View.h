@@ -3,9 +3,9 @@
 // The widget of every React Native view, as component views use it. Part of
 // the host's public API, versioned with the platform. Main thread only.
 
+#include <React/Graphics.h>
+#include <React/RendererCore.h>
 #include <gtk/gtk.h>
-#include <react/renderer/core/ReactPrimitives.h>
-#include <react/renderer/graphics/RectangleEdges.h>
 
 G_BEGIN_DECLS
 

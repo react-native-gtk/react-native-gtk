@@ -2,8 +2,8 @@
 
 #include "devsupport/WeakWidget.h"
 
+#include <React/Graphics.h>
 #include <gtk/gtk.h>
-#include <react/renderer/graphics/Color.h>
 
 #include <functional>
 #include <memory>

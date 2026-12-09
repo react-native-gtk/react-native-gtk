@@ -1,6 +1,6 @@
 #include "runtime/TextFontsCommitHook.h"
 
-#include <react/renderer/components/view/YogaLayoutableShadowNode.h>
+#include <React/View.h>
 #include <react/renderer/mounting/ShadowTree.h>
 
 #include <functional>

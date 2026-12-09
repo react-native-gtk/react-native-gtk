@@ -3,8 +3,8 @@
 // Where packages add their components (Package::registerComponents). Part of
 // the host's public API, versioned with the platform.
 
-#include <react/renderer/componentregistry/ComponentDescriptorProvider.h>
-#include <react/utils/ContextContainer.h>
+#include <React/ComponentRegistry.h>
+#include <React/Utils.h>
 #include <rngtk/ComponentView.h>
 
 #include <functional>

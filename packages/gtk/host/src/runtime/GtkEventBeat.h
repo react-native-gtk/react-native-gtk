@@ -1,6 +1,6 @@
 #pragma once
 
-#include <react/renderer/core/EventBeat.h>
+#include <React/RendererCore.h>
 #include <react/utils/RunLoopObserver.h>
 
 #include <memory>

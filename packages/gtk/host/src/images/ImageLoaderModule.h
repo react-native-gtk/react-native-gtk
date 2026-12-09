@@ -3,7 +3,7 @@
 #include "images/ImageLoader.h"
 
 #include <FBReactNativeSpec/FBReactNativeSpecJSI.h>
-#include <react/bridging/Promise.h>
+#include <React/Bridging.h>
 
 #include <memory>
 #include <mutex>

@@ -43,6 +43,7 @@
 #include "network/NetworkingModule.h"
 #include "network/WebSocketModule.h"
 
+#include <React/View.h>
 #include <react/nativemodule/intersectionobserver/NativeIntersectionObserver.h>
 #include <react/nativemodule/mutationobserver/NativeMutationObserver.h>
 #include <react/nativemodule/resizeobserver/NativeResizeObserver.h>
@@ -56,7 +57,6 @@
 #include <react/renderer/components/text/RawTextComponentDescriptor.h>
 #include <react/renderer/components/text/SelectableParagraphComponentDescriptor.h>
 #include <react/renderer/components/text/TextComponentDescriptor.h>
-#include <react/renderer/components/view/ViewComponentDescriptor.h>
 #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
 #include <rngtk/Entry.h>
 #include <rngtk/ThemeColors.h>

@@ -1,9 +1,9 @@
 #pragma once
 
+#include <React/RendererCore.h>
+#include <React/View.h>
 #include <react/renderer/components/RNGtkAdwaitaSpec/EventEmitters.h>
 #include <react/renderer/components/RNGtkAdwaitaSpec/Props.h>
-#include <react/renderer/components/view/ConcreteViewShadowNode.h>
-#include <react/renderer/core/ConcreteComponentDescriptor.h>
 
 namespace rngtk::adwaita {
 

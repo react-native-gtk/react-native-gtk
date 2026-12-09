@@ -3,9 +3,9 @@
 // What a React instance's native modules get from the host. Part of the
 // host's public API, versioned with the platform.
 
-#include <ReactCommon/CallInvoker.h>
-#include <ReactCommon/TurboModule.h>
-#include <react/utils/ContextContainer.h>
+#include <React/CallInvoker.h>
+#include <React/NativeModuleCore.h>
+#include <React/Utils.h>
 
 #include <memory>
 #include <string>

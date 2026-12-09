@@ -4,7 +4,7 @@
 #include "network/WebSocketModule.h"
 
 #include <FBReactNativeSpec/FBReactNativeSpecJSI.h>
-#include <ReactCommon/TurboModuleWithJSIBindings.h>
+#include <React/NativeModuleCore.h>
 
 #include <functional>
 #include <memory>

@@ -4,14 +4,10 @@
 // versioned with the platform: the built-in components use it, as native
 // packages do.
 
+#include <React/RendererCore.h>
+#include <React/View.h>
 #include <folly/dynamic.h>
 #include <gtk/gtk.h>
-#include <react/renderer/components/view/TouchEventEmitter.h>
-#include <react/renderer/components/view/ViewProps.h>
-#include <react/renderer/core/EventEmitter.h>
-#include <react/renderer/core/LayoutMetrics.h>
-#include <react/renderer/core/Props.h>
-#include <react/renderer/core/State.h>
 #include <react/renderer/mounting/MountingTransaction.h>
 #include <react/renderer/mounting/ShadowView.h>
 #include <rngtk/View.h>

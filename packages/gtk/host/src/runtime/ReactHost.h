@@ -6,9 +6,8 @@
 #include "mounting/GtkMountingManager.h"
 #include "runtime/TurboModuleManager.h"
 
-#include <react/renderer/core/LayoutConstraints.h>
-#include <react/renderer/core/LayoutContext.h>
-#include <react/utils/ContextContainer.h>
+#include <React/RendererCore.h>
+#include <React/Utils.h>
 #include <rngtk/Package.h>
 
 #include <functional>

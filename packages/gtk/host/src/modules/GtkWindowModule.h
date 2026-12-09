@@ -3,9 +3,9 @@
 #include "app/Windows.h"
 
 #include <RNGtkSpec/RNGtkSpecJSI.h>
+#include <React/Bridging.h>
 #include <folly/dynamic.h>
 #include <gtk/gtk.h>
-#include <react/bridging/Dynamic.h>
 
 #include <functional>
 #include <map>

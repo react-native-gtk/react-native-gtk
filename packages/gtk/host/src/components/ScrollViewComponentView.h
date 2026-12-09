@@ -5,8 +5,8 @@
 
 #include <rngtk/ComponentView.h>
 
+#include <React/Timing.h>
 #include <react/renderer/components/scrollview/ScrollViewEventEmitter.h>
-#include <react/timing/primitives.h>
 
 #include <memory>
 #include <optional>

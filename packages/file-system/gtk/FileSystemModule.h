@@ -1,7 +1,7 @@
 #pragma once
 
 #include <RNGtkFileSystemSpec/RNGtkFileSystemSpecJSI.h>
-#include <react/bridging/Promise.h>
+#include <React/Bridging.h>
 
 #include <memory>
 #include <optional>

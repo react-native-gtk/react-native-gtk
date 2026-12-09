@@ -1,6 +1,6 @@
 #pragma once
 
-#include <react/renderer/graphics/Size.h>
+#include <React/Graphics.h>
 #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
 
 #include <cstdint>

@@ -14,8 +14,8 @@
 #include "runtime/TimerRegistry.h"
 #include "runtime/TurboModuleManager.h"
 
+#include <React/JSBigString.h>
 #include <ReactCommon/TurboModuleBinding.h>
-#include <cxxreact/JSBigString.h>
 #include <glog/logging.h>
 #include <jserrorhandler/JsErrorHandler.h>
 #include <logger/react_native_log.h>

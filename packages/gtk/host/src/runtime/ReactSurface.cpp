@@ -1,7 +1,6 @@
 #include "runtime/ReactSurface.h"
 
-#include <react/renderer/core/LayoutConstraints.h>
-#include <react/renderer/core/LayoutContext.h>
+#include <React/RendererCore.h>
 
 namespace rngtk {
 

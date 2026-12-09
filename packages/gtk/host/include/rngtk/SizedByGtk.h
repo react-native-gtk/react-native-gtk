@@ -9,11 +9,9 @@
 // React Native's layout. Part of the host's public API, versioned with the
 // platform.
 
+#include <React/RendererCore.h>
+#include <React/View.h>
 #include <gtk/gtk.h>
-#include <react/renderer/components/view/ConcreteViewShadowNode.h>
-#include <react/renderer/core/ConcreteComponentDescriptor.h>
-#include <react/renderer/core/ConcreteState.h>
-#include <react/renderer/core/LayoutConstraints.h>
 #include <rngtk/View.h>
 
 #include <atomic>

@@ -3,8 +3,8 @@
 // Which view a touch or the pointer is over, as Android's TouchTargetHelper
 // finds it.
 
-#include <react/renderer/core/ReactPrimitives.h>
-#include <react/renderer/graphics/Point.h>
+#include <React/Graphics.h>
+#include <React/RendererCore.h>
 #include <rngtk/View.h>
 
 #include <optional>

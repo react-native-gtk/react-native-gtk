@@ -2,8 +2,8 @@
 
 #include "app/Windows.h"
 
-#include <ReactCommon/CallInvoker.h>
-#include <ReactCommon/TurboModule.h>
+#include <React/CallInvoker.h>
+#include <React/NativeModuleCore.h>
 
 #include <memory>
 

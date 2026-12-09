@@ -4,8 +4,8 @@
 
 #include <rngtk/Alert.h>
 
+#include <React/Utils.h>
 #include <gtk/gtk.h>
-#include <react/utils/ContextContainer.h>
 
 #include <functional>
 #include <memory>

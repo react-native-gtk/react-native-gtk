@@ -2,8 +2,8 @@
 
 #include "input/SurfaceTouchHandler.h"
 
+#include <React/View.h>
 #include <gtk/gtk.h>
-#include <react/renderer/components/view/TouchEventEmitter.h>
 
 #include <functional>
 #include <optional>

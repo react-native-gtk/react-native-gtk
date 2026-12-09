@@ -1,6 +1,6 @@
 #pragma once
 
-#include <react/renderer/core/ShadowNodeFamily.h>
+#include <React/RendererCore.h>
 #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
 #include <react/renderer/uimanager/UIManagerCommitHook.h>
 
