@@ -73,9 +73,25 @@ export const DEV_SCENARIOS = [
       // Pressed once, then reloaded from the menu: the app starts again, with
       // no presses.
       reload: [...click(124, 48), ...OPEN_DEV_MENU, ...click(400, 321), DEV_MENU_SHOWN],
+      // The Element Inspector, from the menu, inspecting the first button,
+      // then checked in the menu; and gone after a reload, unchecked.
+      inspector: [
+        ...OPEN_DEV_MENU,
+        ...click(400, 381),
+        wait(500),
+        ...click(124, 48),
+        wait(500),
+        'screenshot',
+        ...OPEN_DEV_MENU,
+        'screenshot dev-menu-inspector-checked',
+        ...click(400, 321),
+        DEV_MENU_SHOWN,
+        ...OPEN_DEV_MENU,
+        'screenshot dev-menu-inspector-reloaded',
+      ],
       // The screen's own Ctrl+M takes it.
       'app-shortcut': [...click(124, 112), ...OPEN_DEV_MENU],
-      // From the bundle, without Metro: only Reload.
+      // From the bundle, without Metro: what doesn't need it.
       bundle: {dev: false, steps: OPEN_DEV_MENU},
     },
   ),

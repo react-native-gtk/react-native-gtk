@@ -8,7 +8,7 @@ application "host-tests" description="DevMenu" [insensitive]
           group "Take Ctrl+M" [focusable] actions=view.activate
             label "Take Ctrl+M"
           label "Ctrl+M pressed 0 times"
-        menu actions=menu.item-0,menu.item-1,default.activate
+        menu actions=menu.item-0,menu.item-2,menu.item-1,default.activate
           generic
             generic [focusable]
               generic
@@ -24,3 +24,7 @@ application "host-tests" description="DevMenu" [insensitive]
                             menu item "Open DevTools" [focusable] actions=Click labelled-by="Open DevTools"
                               generic
                               label "Open DevTools" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Open DevTools"
+                            menu item "Element Inspector" [focusable] actions=Click labelled-by="Element Inspector"
+                              generic
+                                generic
+                              label "Element Inspector" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Element Inspector"

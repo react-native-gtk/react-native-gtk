@@ -11,6 +11,7 @@
 #include "devsupport/ReactHostInspectorTarget.h"
 #include "images/ImageLoader.h"
 #include "modules/DevSettingsModule.h"
+#include "modules/DeviceEvents.h"
 #include "network/HttpRequest.h"
 #include "runtime/MainThread.h"
 #include "runtime/ReactHost.h"
@@ -150,23 +151,22 @@ class DebugDevSupportManager final
         std::move(showLogBox), std::move(hideLogBox));
     // They run on the instance's JavaScript thread, and hold nothing of the
     // host there.
-    return [weakThis = weak_from_this(),
-            reload = reloader(),
-            hasDevServer = devServerHelper_ != nullptr,
+    DevSettingsModule::Actions devSettings{
+        .reload = reloader(),
+        .toggleElementInspector =
+            onMainThread(&DebugDevSupportManager::toggleElementInspector)};
+    if (devServerHelper_) {
+      devSettings.openDebugger =
+          onMainThread(&DebugDevSupportManager::openDebugger);
+    }
+    return [devSettings = std::move(devSettings),
             devUI = std::weak_ptr(devUI_),
             logBox = std::weak_ptr(logBox_)](
                const std::string& name,
                const ReactContext& context) -> std::shared_ptr<TurboModule> {
       const auto& jsInvoker = context.jsInvoker();
-      if (name == DevSettingsModule::kModuleName && hasDevServer) {
-        return std::make_shared<DevSettingsModule>(
-            jsInvoker, reload, [weakThis] {
-              runOnMainThread([weakThis] {
-                if (auto strongThis = weakThis.lock()) {
-                  strongThis->devServerHelper_->openDebugger();
-                }
-              });
-            });
+      if (name == DevSettingsModule::kModuleName) {
+        return std::make_shared<DevSettingsModule>(jsInvoker, devSettings);
       }
       if (name == DevLoadingViewModule::kModuleName) {
         return std::make_shared<DevLoadingViewModule>(jsInvoker, devUI);
@@ -179,6 +179,8 @@ class DebugDevSupportManager final
   }
 
   void onInstanceDetached() override {
+    // The new instance's app starts without the inspector.
+    elementInspectorShown_ = false;
     // LogBox goes with the instance that showed it, as Android's goes with
     // its module; what that instance still asks for is dropped.
     if (logBox_) {
@@ -252,15 +254,53 @@ class DebugDevSupportManager final
 
   // The dev menu's items, as Android's and iOS's: what needs Metro only
   // while the app runs from it.
-  std::vector<DevMenu::Item> devMenuItems() const {
+  std::vector<DevMenu::Item> devMenuItems() {
     std::vector<DevMenu::Item> items{
         {.item = {.label = "Reload"}, .choose = reloader()}};
     if (devServerHelper_) {
       items.push_back({.item = {.label = "Open DevTools"}, .choose = [this] {
-                         devServerHelper_->openDebugger();
+                         openDebugger();
                        }});
     }
+    items.push_back(
+        {.item =
+             {.label = "Element Inspector",
+              .checkable = true,
+              .checked = elementInspectorShown_},
+         .choose = [this] { toggleElementInspector(); }});
     return items;
+  }
+
+  void openDebugger() {
+    devServerHelper_->openDebugger();
+  }
+
+  // Shows or hides the Element Inspector, as iOS's RCTDevSettings does: the
+  // app's AppContainer listens for the event.
+  void toggleElementInspector() {
+    auto host = host_.lock();
+    auto jsInvoker = host ? host->jsInvoker() : nullptr;
+    if (!jsInvoker) {
+      return;
+    }
+    elementInspectorShown_ = !elementInspectorShown_;
+    emitDeviceEvent(
+        jsInvoker,
+        "toggleElementInspector",
+        [](facebook::jsi::Runtime& /*rt*/,
+           std::vector<facebook::jsi::Value>& /*args*/) {});
+  }
+
+  // Runs `action` on the main thread, if the manager is still there then.
+  // Any thread.
+  std::function<void()> onMainThread(void (DebugDevSupportManager::*action)()) {
+    return [weakThis = weak_from_this(), action] {
+      runOnMainThread([weakThis, action] {
+        if (auto strongThis = weakThis.lock()) {
+          (strongThis.get()->*action)();
+        }
+      });
+    };
   }
 
   // Reloads the app from Metro, as Metro, React Native DevTools and
@@ -295,6 +335,8 @@ class DebugDevSupportManager final
   std::unique_ptr<ReactHostInspectorTarget> inspectorTarget_;
   // The React instance's LogBox.
   std::shared_ptr<LogBoxSurface> logBox_;
+  // Whether the React instance's app shows the Element Inspector.
+  bool elementInspectorShown_{false};
   // What the app says to the automation tool's compositor, if it runs on one.
   const std::unique_ptr<DrivenClient> driven_;
 };

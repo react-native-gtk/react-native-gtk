@@ -8,43 +8,44 @@
 namespace rngtk {
 
 // React Native's DevSettings module, in every build, as Android and iOS have
-// it: while the app runs from Metro, it reloads the app and opens the
-// debugger; otherwise, and in release builds, it does nothing. The other
-// settings have nothing to set on GTK. JavaScript calls it on its thread.
+// it: in development builds, it reloads the app, shows the Element Inspector
+// and, while the app runs from Metro, opens the debugger; in release builds,
+// it does nothing. The other settings have nothing to set on GTK. JavaScript
+// calls it on its thread.
 class DevSettingsModule
     : public facebook::react::NativeDevSettingsCxxSpec<DevSettingsModule> {
  public:
-  // `reload` and `openDebugger`, if set, may be called on any thread.
+  // What the module does, each if set. Any thread calls them.
+  struct Actions {
+    std::function<void()> reload;
+    std::function<void()> openDebugger;
+    std::function<void()> toggleElementInspector;
+  };
+
   explicit DevSettingsModule(
       std::shared_ptr<facebook::react::CallInvoker> jsInvoker,
-      std::function<void()> reload = {},
-      std::function<void()> openDebugger = {})
+      Actions actions = {})
       : NativeDevSettingsCxxSpec(std::move(jsInvoker)),
-        reload_(std::move(reload)),
-        openDebugger_(std::move(openDebugger)) {}
+        actions_(std::move(actions)) {}
 
   void reload(facebook::jsi::Runtime& /*rt*/) {
-    if (reload_) {
-      reload_();
-    }
+    run(actions_.reload);
   }
   void reloadWithReason(
       facebook::jsi::Runtime& /*rt*/,
       const std::string& /*reason*/) {
-    if (reload_) {
-      reload_();
-    }
+    run(actions_.reload);
   }
   void openDebugger(facebook::jsi::Runtime& /*rt*/) {
-    if (openDebugger_) {
-      openDebugger_();
-    }
+    run(actions_.openDebugger);
+  }
+  void toggleElementInspector(facebook::jsi::Runtime& /*rt*/) {
+    run(actions_.toggleElementInspector);
   }
 
   void onFastRefresh(facebook::jsi::Runtime& /*rt*/) {}
   void setHotLoadingEnabled(facebook::jsi::Runtime& /*rt*/, bool /*enabled*/) {}
   void setProfilingEnabled(facebook::jsi::Runtime& /*rt*/, bool /*enabled*/) {}
-  void toggleElementInspector(facebook::jsi::Runtime& /*rt*/) {}
   void addMenuItem(
       facebook::jsi::Runtime& /*rt*/,
       const std::string& /*title*/) {}
@@ -57,8 +58,13 @@ class DevSettingsModule
   void removeListeners(facebook::jsi::Runtime& /*rt*/, double /*count*/) {}
 
  private:
-  std::function<void()> reload_;
-  std::function<void()> openDebugger_;
+  static void run(const std::function<void()>& action) {
+    if (action) {
+      action();
+    }
+  }
+
+  const Actions actions_;
 };
 
 } // namespace rngtk

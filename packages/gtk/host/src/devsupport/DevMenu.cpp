@@ -20,7 +20,8 @@ bool takenByAnotherShortcut(
        ++index) {
     g_autoptr(GObject) controller =
         G_OBJECT(g_list_model_get_item(controllers, index));
-    if (controller == G_OBJECT(own) || !GTK_IS_SHORTCUT_CONTROLLER(controller)) {
+    if (controller == G_OBJECT(own) ||
+        !GTK_IS_SHORTCUT_CONTROLLER(controller)) {
       continue;
     }
     auto* shortcuts = G_LIST_MODEL(controller);
