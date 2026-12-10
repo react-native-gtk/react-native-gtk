@@ -9,6 +9,8 @@ application "host-tests" description="DevMenu" [insensitive]
             label "Take Ctrl+M"
           label "Ctrl+M pressed 0 times"
           label "Said hello 0 times"
+          group "Show Dev Menu" [focusable] actions=view.activate
+            label "Show Dev Menu"
         menu actions=menu.item-0,menu.item-2,menu.item-4,menu.item-1,menu.item-3,default.activate
           generic
             generic [focusable]

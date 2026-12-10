@@ -10,6 +10,7 @@
 #include "devsupport/LogBoxSurface.h"
 #include "devsupport/ReactHostInspectorTarget.h"
 #include "images/ImageLoader.h"
+#include "modules/DevMenuModule.h"
 #include "modules/DevSettingsModule.h"
 #include "modules/DeviceEvents.h"
 #include "network/HttpRequest.h"
@@ -87,11 +88,8 @@ class DebugDevSupportManager final
     inspectorTarget_ = std::make_unique<ReactHostInspectorTarget>(
         options_.appName, title_, devUI_, windows_, reloader());
     devServerHelper_->openPackagerConnection(
-        {.onReload = reloader(), .onDevMenu = [weakThis = weak_from_this()] {
-           if (auto strongThis = weakThis.lock()) {
-             strongThis->devMenu_->show();
-           }
-         }});
+        {.onReload = reloader(),
+         .onDevMenu = onMainThread(&DebugDevSupportManager::showDevMenu)});
     devServerHelper_->openInspectorConnection();
   }
 
@@ -158,13 +156,18 @@ class DebugDevSupportManager final
         .toggleElementInspector =
             onMainThread(&DebugDevSupportManager::toggleElementInspector),
         .addMenuItem = onMainThread(&DebugDevSupportManager::addMenuItem)};
+    DevMenuModule::Actions devMenu{
+        .show = onMainThread(&DebugDevSupportManager::showDevMenu),
+        .reload = reloader()};
     if (devServerHelper_) {
       devSettings.openDebugger =
           onMainThread(&DebugDevSupportManager::openDebugger);
       devSettings.setHotLoadingEnabled =
           onMainThread(&DebugDevSupportManager::setFastRefresh);
+      devMenu.setHotLoadingEnabled = devSettings.setHotLoadingEnabled;
     }
     return [devSettings = std::move(devSettings),
+            devMenu = std::move(devMenu),
             devUI = std::weak_ptr(devUI_),
             logBox = std::weak_ptr(logBox_)](
                const std::string& name,
@@ -172,6 +175,9 @@ class DebugDevSupportManager final
       const auto& jsInvoker = context.jsInvoker();
       if (name == DevSettingsModule::kModuleName) {
         return std::make_shared<DevSettingsModule>(jsInvoker, devSettings);
+      }
+      if (name == DevMenuModule::kModuleName) {
+        return std::make_shared<DevMenuModule>(jsInvoker, devMenu);
       }
       if (name == DevLoadingViewModule::kModuleName) {
         return std::make_shared<DevLoadingViewModule>(jsInvoker, devUI);
@@ -294,6 +300,10 @@ class DebugDevSupportManager final
            }});
     }
     return items;
+  }
+
+  void showDevMenu() {
+    devMenu_->show();
   }
 
   void openDebugger() {

@@ -61,7 +61,8 @@ export const DEV_SCENARIOS = [
       },
     },
   ),
-  // The dev menu: opened by Ctrl+M or Metro's d, and closed by Escape.
+  // The dev menu: opened by Ctrl+M, Metro's d or DevMenu.show, and closed by
+  // Escape.
   ...screen(
     'DevMenu',
     {dev: true, before: [DEV_MENU_SHOWN]},
@@ -114,6 +115,8 @@ export const DEV_SCENARIOS = [
         wait(500),
         'screenshot dev-menu-app-item-reloaded',
       ],
+      // DevMenu.show, which the screen's button calls.
+      show: [...click(124, 246), wait(500)],
       // The screen's own Ctrl+M takes it.
       'app-shortcut': [...click(124, 112), ...OPEN_DEV_MENU],
       // From the bundle, without Metro: what doesn't need it.

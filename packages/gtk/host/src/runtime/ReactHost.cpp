@@ -2,6 +2,7 @@
 
 #include "app/FrameCallback.h"
 #include "app/Windows.h"
+#include "modules/DevMenuModule.h"
 #include "modules/DevSettingsModule.h"
 #include "modules/ExceptionsManagerModule.h"
 #include "modules/SourceCodeModule.h"
@@ -469,10 +470,13 @@ TurboModuleManager::InstanceModules ReactHost::createInstanceModules(
     if (name == ExceptionsManagerModule::kModuleName) {
       return std::make_shared<ExceptionsManagerModule>(jsInvoker, onJsError);
     }
-    // Without Metro, as in release builds, DevSettings does nothing, but
-    // JavaScript still requires it.
+    // In release builds, DevSettings and DevMenu do nothing, but JavaScript
+    // still requires them.
     if (name == DevSettingsModule::kModuleName) {
       return std::make_shared<DevSettingsModule>(jsInvoker);
+    }
+    if (name == DevMenuModule::kModuleName) {
+      return std::make_shared<DevMenuModule>(jsInvoker);
     }
     return nullptr;
   };
