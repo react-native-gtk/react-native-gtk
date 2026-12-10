@@ -22,8 +22,7 @@ inline facebook::react::Headers inspectorHeaders(const HttpHeaders& headers) {
   return result;
 }
 
-inline facebook::react::Headers inspectorHeaders(
-    SoupMessageHeaders* headers) {
+inline facebook::react::Headers inspectorHeaders(SoupMessageHeaders* headers) {
   facebook::react::Headers result;
   SoupMessageHeadersIter iter;
   soup_message_headers_iter_init(&iter, headers);
