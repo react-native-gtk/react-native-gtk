@@ -26,7 +26,7 @@ The host's C++ is grouped by feature, as Android's `ReactAndroid` and iOS's `Rea
 | `src/modules` | The core native modules: the platform, the windows, the app's state, the color scheme, accessibility, the locale, Alert, Linking |
 | `src/network`, `src/blob`, `src/images` | Networking and WebSockets, on the network thread; Blobs and FileReader; the image loader and its module |
 | `src/input` | Touch and pointer input, and which view has the keyboard focus |
-| `src/devsupport` | What only development builds have: Metro's connection, LogBox, the dev UI, and the input and screenshots development builds simulate |
+| `src/devsupport` | What only development builds have: Metro's connection, LogBox, the dev UI, the dev menu, and the input and screenshots development builds simulate |
 | `platform` | GTK versions of React Native's platform-specific C++, laid out as ReactCommon's `platform/<name>` directories |
 | `cmake` | Building React Native's C++, its dependencies and packages' codegen |
 
@@ -451,6 +451,10 @@ DevTools and `DevSettings.reload` ask. What it does:
   LogBox shows, and goes with the React instance that showed it (`LogBoxSurface`, as
   Android's `LogBoxDialogSurfaceDelegate`), and the dev UI: the loading banner, and the bar
   while DevTools pauses the app (`DevUI`);
+- the dev menu (`DevMenu`), GTK's popover menu, from the active window's surface view, which
+  Metro's `devMenu` and Ctrl+M open. GTK runs the window's newest controller first, so the
+  menu's shortcut leaves the key to the window's other shortcuts that take it, such as the
+  app's own window-wide ones;
 - the [development aids](/contributing/testing/#development-aids) the tests use.
 
 Release builds run the app's bundle. As on Android and iOS, they still have the `DevSettings`

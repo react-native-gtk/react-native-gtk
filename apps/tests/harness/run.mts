@@ -35,7 +35,7 @@ import path from 'node:path';
 import {SCENARIOS} from '../scenarios/index.mts';
 import {compareImages, compareText} from './compare.mts';
 import {Automation, repositoryAutomation} from '@react-native-gtk/automation';
-import {METRO_PORT, sendMetroReload, startMetro} from './metro.mts';
+import {METRO_PORT, sendMetroMessage, startMetro} from './metro.mts';
 import {readPng} from './png.mts';
 import {fail, run} from './process.mts';
 import {type Scenario, referencesOf} from './scenario.mts';
@@ -363,7 +363,8 @@ async function runHostOn(
   if (reloadAfter !== undefined) {
     automation
       .request('waitLog', {text: reloadAfter, from: 0, timeoutMs: SCENARIO_TIMEOUT_MS})
-      .then(sendMetroReload, () => {});
+      .then(() => sendMetroMessage('reload'))
+      .catch(() => {});
   }
   let stepsError: string | null = null;
   let checkpoints: Checkpoint[] = [];

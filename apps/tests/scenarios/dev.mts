@@ -1,13 +1,16 @@
 // What React Native shows while developing, from Metro: LogBox, the loading
-// banner, and reloading. Coordinates are documented in each screen.
+// banner, reloading, and the dev menu. Coordinates are documented in each
+// screen.
 
-import {click} from '../harness/input.mts';
+import {click, keys, wait} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 
 // The Reload screen once it has started, or started again, and React
 // Native starting it again.
 const SHOWN = 'until Reload screen: shown';
 const STARTING = 'until Running "Reload"';
+const DEV_MENU_SHOWN = 'until DevMenu screen: shown';
+const OPEN_DEV_MENU = keys('Control+m');
 
 export const DEV_SCENARIOS = [
   // LogBox's notifications of a warning and an error, its inspector, over the
@@ -56,6 +59,24 @@ export const DEV_SCENARIOS = [
         metroReload: 'Reload screen: hanging',
         steps: [SHOWN, ...click(124, 176), SHOWN],
       },
+    },
+  ),
+  // The dev menu: opened by Ctrl+M or Metro's d, and closed by Escape.
+  ...screen(
+    'DevMenu',
+    {dev: true, before: [DEV_MENU_SHOWN]},
+    {
+      '': [...OPEN_DEV_MENU, 'screenshot', 'tree'],
+      // As Metro's terminal sends it, which the app gets in a moment.
+      metro: ['metro devMenu', wait(500), 'screenshot dev-menu'],
+      escape: [...OPEN_DEV_MENU, ...keys('Escape')],
+      // Pressed once, then reloaded from the menu: the app starts again, with
+      // no presses.
+      reload: [...click(124, 48), ...OPEN_DEV_MENU, ...click(400, 321), DEV_MENU_SHOWN],
+      // The screen's own Ctrl+M takes it.
+      'app-shortcut': [...click(124, 112), ...OPEN_DEV_MENU],
+      // From the bundle, without Metro: only Reload.
+      bundle: {dev: false, steps: OPEN_DEV_MENU},
     },
   ),
 ];

@@ -20,6 +20,11 @@ Performance panel records the frames the app draws, with screenshots, and its Ne
 shows the app's HTTP requests and WebSockets, as on Android and iOS.
 `--dev-server=HOST:PORT` loads from Metro elsewhere than `localhost:8081`.
 
+The dev menu, which <kbd>d</kbd> in Metro's terminal opens, as <kbd>Ctrl</kbd>+<kbd>M</kbd> does
+in the app, unless the app's own shortcuts take it, reloads the app and opens DevTools, as on
+Android and iOS. A development build that runs its bundle has the menu too, with what doesn't
+need Metro.
+
 As on Android and iOS, a development build shows over the app what React Native shows while
 developing: LogBox, with warnings and errors as notifications and uncaught errors in its
 inspector, symbolicated by Metro; a banner while a bundle loads or reloads; and a bar with a

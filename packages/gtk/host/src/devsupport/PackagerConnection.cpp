@@ -15,10 +15,10 @@ constexpr guint kReconnectDelayMs = 2000;
 PackagerConnection::PackagerConnection(
     SoupSession* session,
     std::string url,
-    std::function<void()> onReload)
+    Handlers handlers)
     : session_(SOUP_SESSION(g_object_ref(session))),
       url_(std::move(url)),
-      onReload_(std::move(onReload)) {
+      handlers_(std::move(handlers)) {
   connect();
 }
 
@@ -65,7 +65,7 @@ void PackagerConnection::reconnectLater() {
       this);
 }
 
-// Metro's terminal sends reload, and devMenu, for a menu the host has none of.
+// Metro's terminal sends reload and devMenu.
 void PackagerConnection::handleMessage(const std::string& message) {
   folly::dynamic json;
   try {
@@ -79,7 +79,9 @@ void PackagerConnection::handleMessage(const std::string& message) {
     return;
   }
   if (*method == "reload") {
-    onReload_();
+    handlers_.onReload();
+  } else if (*method == "devMenu") {
+    handlers_.onDevMenu();
   } else {
     LOG(INFO) << "Metro asked for '" << method->getString()
               << "', which the host does not handle";

@@ -161,7 +161,8 @@ on what the last one showed. `move`, `keyDown` and `keyUp`, and `wait(ms)`, for 
 such as a long press, go as they come, for what acts while the app moves on purpose, such as the
 wheel stopping an animated scroll. `'until <text>'` waits for the app to log the text, as a
 screen does once its list has rendered, and `FOCUS_MOVED` for the keyboard focus to move to
-another window, as an alert's opens or closes.
+another window, as an alert's opens or closes. `'metro <method>'` sends Metro's message to the
+app, as its terminal does: `'metro devMenu'` as <kbd>d</kbd> does.
 `'screenshot <name>'` and `'tree <name>'` are checkpoints: each saves the screenshot or the
 accessibility tree, once the app has settled after the input before it, which it must, unless
 the scenario has `moving` areas, and compares it with

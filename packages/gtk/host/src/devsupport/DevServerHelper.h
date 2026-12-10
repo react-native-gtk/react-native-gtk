@@ -43,9 +43,8 @@ class DevServerHelper {
   // replaced download calls nothing.
   void downloadBundle(std::function<void(std::optional<std::string>)> done);
 
-  // Connects to Metro's messages, once: `onReload` runs when Metro asks the
-  // app to reload.
-  void openPackagerConnection(std::function<void()> onReload);
+  // Connects to Metro's messages, once, which `handlers` handle.
+  void openPackagerConnection(PackagerConnection::Handlers handlers);
 
   // Connects to Metro's inspector proxy, once, which connects React Native
   // DevTools to the pages React Native's inspector has, such as the app's.

@@ -12,13 +12,18 @@ const APP_DIR = path.resolve(import.meta.dirname, '..');
 export const METRO_PORT = 48081;
 const METRO_TIMEOUT_MS = 120_000;
 
-// Sends Metro's reload to the apps connected to it, as its terminal does.
-export function sendMetroReload(): void {
-  const socket = new WebSocket(`ws://localhost:${METRO_PORT}/message`);
-  socket.onopen = () => {
-    socket.send(JSON.stringify({version: 2, method: 'reload'}));
-    socket.close();
-  };
+// Sends Metro's `method`, such as reload or devMenu, to the apps connected to
+// it, as its terminal does. Resolves once sent.
+export function sendMetroMessage(method: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const socket = new WebSocket(`ws://localhost:${METRO_PORT}/message`);
+    socket.onopen = () => {
+      socket.send(JSON.stringify({version: 2, method}));
+      socket.close();
+      resolve();
+    };
+    socket.onerror = () => reject(new Error(`could not send Metro's ${method}`));
+  });
 }
 
 // Starts Metro for the development scenarios, and waits until it serves

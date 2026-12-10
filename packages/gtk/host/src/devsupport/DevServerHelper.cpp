@@ -133,12 +133,13 @@ void DevServerHelper::downloadBundle(
           .message = GObjectRef<SoupMessage>(message)});
 }
 
-void DevServerHelper::openPackagerConnection(std::function<void()> onReload) {
+void DevServerHelper::openPackagerConnection(
+    PackagerConnection::Handlers handlers) {
   if (packagerConnection_) {
     return;
   }
   packagerConnection_ = std::make_unique<PackagerConnection>(
-      session_, packagerConnectionUrl(), std::move(onReload));
+      session_, packagerConnectionUrl(), std::move(handlers));
 }
 
 void DevServerHelper::openInspectorConnection() {

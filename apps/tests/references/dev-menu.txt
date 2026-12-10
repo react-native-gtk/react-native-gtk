@@ -1,0 +1,26 @@
+application "host-tests" description="DevMenu" [insensitive]
+  window "DevMenu" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          group "Pressed 0 times" [focusable] actions=view.activate
+            label "Pressed 0 times"
+          group "Take Ctrl+M" [focusable] actions=view.activate
+            label "Take Ctrl+M"
+          label "Ctrl+M pressed 0 times"
+        menu actions=menu.item-0,menu.item-1,default.activate
+          generic
+            generic [focusable]
+              generic
+                group
+                  tab panel
+                    generic
+                      generic
+                        generic
+                          generic
+                            menu item "Reload" [focusable, focused] actions=Click labelled-by="Reload"
+                              generic
+                              label "Reload" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Reload"
+                            menu item "Open DevTools" [focusable] actions=Click labelled-by="Open DevTools"
+                              generic
+                              label "Open DevTools" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Open DevTools"

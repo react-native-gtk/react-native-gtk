@@ -14,6 +14,7 @@ import {
   type Automation,
   type WindowId,
 } from '@react-native-gtk/automation';
+import {sendMetroMessage} from './metro.mts';
 import type {Step} from './scenario.mts';
 
 // How long the app may take to log what `until` waits for.
@@ -88,6 +89,8 @@ export async function runSteps(
         from: untilFrom,
         timeoutMs: UNTIL_TIMEOUT_MS,
       }));
+    } else if (kind === 'metro') {
+      await sendMetroMessage(argument);
     } else if (kind === 'cursor') {
       const {name, settle} = await automation.request('cursor', {});
       errors.push(...settle.errors);

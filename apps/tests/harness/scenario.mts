@@ -105,6 +105,7 @@ export type Step =
   | `screenshot ${string}`
   | `tree ${string}`
   | `cursor ${string}`
+  | `metro ${string}`
   | `desktop ${string}`
   | `window ${WindowId | 'main'}`
   | 'screenshot'

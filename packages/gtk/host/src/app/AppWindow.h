@@ -53,6 +53,10 @@ class AppWindow {
 
   // Shows `surfaceView`, a surface's root view, which fills the window.
   void setSurfaceView(GtkWidget* surfaceView);
+  // The surface's root view, or null before it shows one.
+  GtkWidget* surfaceView() const {
+    return surfaceView_;
+  }
 
   // Shows `widget` over the surface view, such as LogBox's surface or a
   // development banner, until removeOverlay. It fills the window unless it

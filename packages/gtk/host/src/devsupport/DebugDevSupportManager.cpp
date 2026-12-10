@@ -2,6 +2,7 @@
 
 #include "app/AppWindow.h"
 #include "devsupport/DevLoadingViewModule.h"
+#include "devsupport/DevMenu.h"
 #include "devsupport/DevServerHelper.h"
 #include "devsupport/DevUI.h"
 #include "devsupport/DrivenClient.h"
@@ -52,6 +53,7 @@ class DebugDevSupportManager final
                 params.windows,
                 std::move(params.desktopSettings))),
         devUI_(DevUI::create(devServerAddress().value_or("Metro"))),
+        devMenu_(std::make_unique<DevMenu>([this] { return devMenuItems(); })),
         // Before the window shows, which the automation tool's compositor then
         // knows will say when it is ready.
         driven_(std::make_unique<DrivenClient>(drivenProbes(params))) {
@@ -83,7 +85,12 @@ class DebugDevSupportManager final
     // DevTools connects to it through Metro.
     inspectorTarget_ = std::make_unique<ReactHostInspectorTarget>(
         options_.appName, title_, devUI_, windows_, reloader());
-    devServerHelper_->openPackagerConnection(reloader());
+    devServerHelper_->openPackagerConnection(
+        {.onReload = reloader(), .onDevMenu = [weakThis = weak_from_this()] {
+           if (auto strongThis = weakThis.lock()) {
+             strongThis->devMenu_->show();
+           }
+         }});
     devServerHelper_->openInspectorConnection();
   }
 
@@ -206,6 +213,7 @@ class DebugDevSupportManager final
       }
     }
     overlaid_ = window;
+    devMenu_->setWindow(window);
     if (window != nullptr) {
       logBoxSurface_->setWindow(window->surfaceId());
     }
@@ -242,6 +250,19 @@ class DebugDevSupportManager final
     };
   }
 
+  // The dev menu's items, as Android's and iOS's: what needs Metro only
+  // while the app runs from it.
+  std::vector<DevMenu::Item> devMenuItems() const {
+    std::vector<DevMenu::Item> items{
+        {.item = {.label = "Reload"}, .choose = reloader()}};
+    if (devServerHelper_) {
+      items.push_back({.item = {.label = "Open DevTools"}, .choose = [this] {
+                         devServerHelper_->openDebugger();
+                       }});
+    }
+    return items;
+  }
+
   // Reloads the app from Metro, as Metro, React Native DevTools and
   // DevSettings.reload ask: on the main thread, if the host still runs then.
   // Any thread.
@@ -263,6 +284,8 @@ class DebugDevSupportManager final
   // Over the app's surface, while LogBox shows.
   const std::shared_ptr<ReactSurface> logBoxSurface_;
   const std::shared_ptr<DevUI> devUI_;
+  // Over the active window.
+  const std::unique_ptr<DevMenu> devMenu_;
   // What shows over the app, LogBox's surface and the dev UI, and the
   // window it shows in, which it leaves before the window goes.
   std::vector<GObjectRef<GtkWidget>> overlays_;
