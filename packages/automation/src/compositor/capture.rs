@@ -263,10 +263,11 @@ impl Canvas {
         let Some(clipped) = self.clip(rectangle) else {
             return;
         };
+        let columns = usize::try_from(clipped.size.w).unwrap_or(0);
         for y in clipped.loc.y..clipped.loc.y + clipped.size.h {
-            for x in clipped.loc.x..clipped.loc.x + clipped.size.w {
-                let index = self.index(x, y);
-                self.pixels[index] = over(color, self.pixels[index]);
+            let start = self.index(clipped.loc.x, y);
+            for pixel in &mut self.pixels[start..start + columns] {
+                *pixel = over(color, *pixel);
             }
         }
     }
@@ -281,16 +282,16 @@ impl Canvas {
             return;
         };
         let source_origin = clipped.loc + self.region.loc - origin;
+        let opaque = if pixels.has_alpha { 0 } else { 0xff00_0000 };
+        let columns = usize::try_from(clipped.size.w).unwrap_or(0);
+        let source_x = usize::try_from(source_origin.x).unwrap_or(0);
         for y in 0..clipped.size.h {
-            for x in 0..clipped.size.w {
-                let source_x = usize::try_from(source_origin.x + x).unwrap_or(0);
-                let source_y = usize::try_from(source_origin.y + y).unwrap_or(0);
-                let mut source = pixels.words[source_y * pixels.width + source_x];
-                if !pixels.has_alpha {
-                    source |= 0xff00_0000;
-                }
-                let index = self.index(clipped.loc.x + x, clipped.loc.y + y);
-                self.pixels[index] = over(source, self.pixels[index]);
+            let source_y = usize::try_from(source_origin.y + y).unwrap_or(0);
+            let source_start = source_y * pixels.width + source_x;
+            let sources = &pixels.words[source_start..source_start + columns];
+            let start = self.index(clipped.loc.x, clipped.loc.y + y);
+            for (pixel, &source) in self.pixels[start..start + columns].iter_mut().zip(sources) {
+                *pixel = over(source | opaque, *pixel);
             }
         }
     }

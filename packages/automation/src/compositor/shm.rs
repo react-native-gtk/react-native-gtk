@@ -1,7 +1,7 @@
 //! Copies the pixels of a buffer a client shares with the compositor (`wl_shm`)
 //! out of its shared memory. This is the one place the automation tool reads memory
 //! no safe API can give it: the client may write to it at any time, so it is
-//! copied once, row by row, into memory of the automation tool's own.
+//! copied once, row by row, into the words of the automation tool's own.
 
 #![allow(unsafe_code)]
 
@@ -53,28 +53,26 @@ pub fn copy(buffer: &WlBuffer) -> Result<Pixels, String> {
         if stride < row_length || end.is_none_or(|end| end > pool_length) {
             return Err("a buffer lies outside its pool".to_owned());
         }
-        let mut bytes = vec![0_u8; row_length * height];
-        for (row, destination) in bytes.chunks_exact_mut(row_length).enumerate() {
+        let mut words = vec![0_u32; width * height];
+        for row in 0..height {
             // SAFETY: the row lies inside the pool, which `with_buffer_contents`
-            // keeps mapped while this runs, as checked above. The client may
-            // write to it meanwhile; the bytes are copied as they are, and a
-            // client that does gets a torn screenshot, never the automation tool's
-            // memory.
+            // keeps mapped while this runs, as checked above, and inside
+            // `words`, which has `width` words, `row_length` bytes, for each
+            // row. The client may write to it meanwhile; the bytes are copied
+            // as they are, and a client that does gets a torn screenshot,
+            // never the automation tool's memory.
             unsafe {
                 std::ptr::copy_nonoverlapping(
                     pool.add(offset + row * stride),
-                    destination.as_mut_ptr(),
+                    words.as_mut_ptr().add(row * width).cast::<u8>(),
                     row_length,
                 );
             }
         }
         // wl_shm's formats are little-endian words.
-        let words = bytes
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .map(|word| u32::from_le_bytes(*word))
-            .collect();
+        for word in &mut words {
+            *word = u32::from_le(*word);
+        }
         Ok(Pixels {
             width,
             height,
