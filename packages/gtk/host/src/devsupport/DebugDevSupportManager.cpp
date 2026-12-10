@@ -156,7 +156,8 @@ class DebugDevSupportManager final
     DevSettingsModule::Actions devSettings{
         .reload = reloader(),
         .toggleElementInspector =
-            onMainThread(&DebugDevSupportManager::toggleElementInspector)};
+            onMainThread(&DebugDevSupportManager::toggleElementInspector),
+        .addMenuItem = onMainThread(&DebugDevSupportManager::addMenuItem)};
     if (devServerHelper_) {
       devSettings.openDebugger =
           onMainThread(&DebugDevSupportManager::openDebugger);
@@ -183,8 +184,10 @@ class DebugDevSupportManager final
   }
 
   void onInstanceDetached() override {
-    // The new instance's app starts without the inspector.
+    // The new instance's app starts without the inspector, and adds its
+    // items again.
     elementInspectorShown_ = false;
+    appMenuItems_.clear();
     // LogBox goes with the instance that showed it, as Android's goes with
     // its module; what that instance still asks for is dropped.
     if (logBox_) {
@@ -280,6 +283,16 @@ class DebugDevSupportManager final
               .checkable = true,
               .checked = elementInspectorShown_},
          .choose = [this] { toggleElementInspector(); }});
+    for (const auto& title : appMenuItems_) {
+      items.push_back(
+          {.item = {.label = title, .section = 1}, .choose = [this, title] {
+             emitToApp("didPressMenuItem", [title](auto& rt, auto& args) {
+               auto event = facebook::jsi::Object(rt);
+               event.setProperty(rt, "title", title);
+               args.emplace_back(std::move(event));
+             });
+           }});
+    }
     return items;
   }
 
@@ -290,17 +303,28 @@ class DebugDevSupportManager final
   // Shows or hides the Element Inspector, as iOS's RCTDevSettings does: the
   // app's AppContainer listens for the event.
   void toggleElementInspector() {
+    if (emitToApp(
+            "toggleElementInspector", [](auto& /*rt*/, auto& /*args*/) {})) {
+      elementInspectorShown_ = !elementInspectorShown_;
+    }
+  }
+
+  // Adds the app's item to the dev menu, as DevSettings.addMenuItem asks,
+  // which says when it is chosen, as iOS's RCTDevSettings does.
+  void addMenuItem(std::string title) {
+    appMenuItems_.push_back(std::move(title));
+  }
+
+  // Emits `eventName` to the React instance's JavaScript. Returns whether
+  // there is an instance.
+  bool emitToApp(std::string eventName, DeviceEventArgs argFactory) {
     auto host = host_.lock();
     auto jsInvoker = host ? host->jsInvoker() : nullptr;
     if (!jsInvoker) {
-      return;
+      return false;
     }
-    elementInspectorShown_ = !elementInspectorShown_;
-    emitDeviceEvent(
-        jsInvoker,
-        "toggleElementInspector",
-        [](facebook::jsi::Runtime& /*rt*/,
-           std::vector<facebook::jsi::Value>& /*args*/) {});
+    emitDeviceEvent(jsInvoker, std::move(eventName), std::move(argFactory));
+    return true;
   }
 
   // Turns Fast Refresh on or off, as iOS's RCTDevSettings does: for the
@@ -364,6 +388,8 @@ class DebugDevSupportManager final
   std::shared_ptr<LogBoxSurface> logBox_;
   // Whether the React instance's app shows the Element Inspector.
   bool elementInspectorShown_{false};
+  // What the React instance's app added to the dev menu, in order.
+  std::vector<std::string> appMenuItems_;
   // Whether Fast Refresh is on, for the app's run, as Metro's apps start.
   bool fastRefresh_{true};
   // What the app says to the automation tool's compositor, if it runs on one.

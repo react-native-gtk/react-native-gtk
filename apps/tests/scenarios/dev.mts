@@ -98,6 +98,22 @@ export const DEV_SCENARIOS = [
         DEV_MENU_SHOWN,
         ...OPEN_DEV_MENU,
       ],
+      // The screen's item, chosen; then once again after a reload, as the
+      // app adds it again.
+      'app-item': [
+        ...OPEN_DEV_MENU,
+        'screenshot',
+        ...click(400, 454),
+        wait(500),
+        'screenshot dev-menu-app-item-chosen',
+        ...OPEN_DEV_MENU,
+        ...click(400, 321),
+        DEV_MENU_SHOWN,
+        ...OPEN_DEV_MENU,
+        ...click(400, 454),
+        wait(500),
+        'screenshot dev-menu-app-item-reloaded',
+      ],
       // The screen's own Ctrl+M takes it.
       'app-shortcut': [...click(124, 112), ...OPEN_DEV_MENU],
       // From the bundle, without Metro: what doesn't need it.

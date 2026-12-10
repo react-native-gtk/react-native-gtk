@@ -8,11 +8,11 @@
 namespace rngtk {
 
 // React Native's DevSettings module, in every build, as Android and iOS have
-// it: in development builds, it reloads the app, shows the Element Inspector
-// and, while the app runs from Metro, opens the debugger and turns Fast
-// Refresh on and off; in release builds,
-// it does nothing. The other settings have nothing to set on GTK. JavaScript
-// calls it on its thread.
+// it: in development builds, it reloads the app, shows the Element Inspector,
+// adds the app's items to the dev menu and, while the app runs from Metro,
+// opens the debugger and turns Fast Refresh on and off; in release builds, it
+// does nothing. The other settings have nothing to set on GTK. JavaScript calls
+// it on its thread.
 class DevSettingsModule
     : public facebook::react::NativeDevSettingsCxxSpec<DevSettingsModule> {
  public:
@@ -22,6 +22,7 @@ class DevSettingsModule
     std::function<void()> openDebugger;
     std::function<void()> toggleElementInspector;
     std::function<void(bool enabled)> setHotLoadingEnabled;
+    std::function<void(std::string title)> addMenuItem;
   };
 
   explicit DevSettingsModule(
@@ -47,12 +48,12 @@ class DevSettingsModule
   void setHotLoadingEnabled(facebook::jsi::Runtime& /*rt*/, bool enabled) {
     run(actions_.setHotLoadingEnabled, enabled);
   }
+  void addMenuItem(facebook::jsi::Runtime& /*rt*/, std::string title) {
+    run(actions_.addMenuItem, std::move(title));
+  }
 
   void onFastRefresh(facebook::jsi::Runtime& /*rt*/) {}
   void setProfilingEnabled(facebook::jsi::Runtime& /*rt*/, bool /*enabled*/) {}
-  void addMenuItem(
-      facebook::jsi::Runtime& /*rt*/,
-      const std::string& /*title*/) {}
   void setIsShakeToShowDevMenuEnabled(
       facebook::jsi::Runtime& /*rt*/,
       bool /*enabled*/) {}

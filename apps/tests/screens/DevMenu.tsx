@@ -1,17 +1,22 @@
 import {Shortcuts} from '@react-native-gtk/gtk/components';
-import {useState} from 'react';
-import {Pressable, StyleSheet, Text, View} from 'react-native';
+import {useEffect, useState} from 'react';
+import {DevSettings, Pressable, StyleSheet, Text} from 'react-native';
 
 import {useLogWhenDone} from '../support/useLogWhenDone';
 
 // React Native's dev menu, which Ctrl+M opens. Buttons, 200 by 48, at
 // (24, 24) and (24, 88): one counts its presses, which a reload sets back to
 // none, and one makes the screen take Ctrl+M itself, which then counts below
-// them, at (24, 152). Logs "DevMenu screen: shown" each time it starts.
+// them, at (24, 152). Adds Say Hello to the menu, which counts below, at
+// (24, 187). Logs "DevMenu screen: shown" each time it starts.
 export default function DevMenu() {
   const [presses, setPresses] = useState(0);
   const [takesShortcut, setTakesShortcut] = useState(false);
   const [shortcutPresses, setShortcutPresses] = useState(0);
+  const [hellos, setHellos] = useState(0);
+  useEffect(() => {
+    DevSettings.addMenuItem('Say Hello', () => setHellos(count => count + 1));
+  }, []);
   useLogWhenDone('DevMenu screen: shown', true);
   return (
     <Shortcuts
@@ -20,6 +25,7 @@ export default function DevMenu() {
       <Button label={`Pressed ${presses} times`} onPress={() => setPresses(count => count + 1)} />
       <Button label="Take Ctrl+M" onPress={() => setTakesShortcut(true)} />
       <Text style={styles.label}>Ctrl+M pressed {shortcutPresses} times</Text>
+      <Text style={styles.label}>Said hello {hellos} times</Text>
     </Shortcuts>
   );
 }

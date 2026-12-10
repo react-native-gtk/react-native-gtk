@@ -454,7 +454,10 @@ DevTools and `DevSettings.reload` ask. What it does:
 - the dev menu (`DevMenu`), GTK's popover menu, from the active window's surface view, which
   Metro's `devMenu` and Ctrl+M open. GTK runs the window's newest controller first, so the
   menu's shortcut leaves the key to the window's other shortcuts that take it, such as the
-  app's own window-wide ones;
+  app's own window-wide ones. Its settings are the manager's, which the `DevSettings` module,
+  in every development build, also sets: the Element Inspector, shown by the event
+  `AppContainer` listens for, until the instance goes, as do the items the app adds; and Fast
+  Refresh, through `HMRClient`, for the rest of the run;
 - the [development aids](/contributing/testing/#development-aids) the tests use.
 
 Release builds run the app's bundle. As on Android and iOS, they still have the `DevSettings`
