@@ -408,6 +408,14 @@ void rngtk_view_unmap(GtkWidget* widget) {
   GTK_WIDGET_CLASS(rngtk_view_parent_class)->unmap(widget);
 }
 
+// With pointerEvents box-none, GTK picks what is in the view for the events of
+// GTK's own widgets, but not the view itself, so a widget under it gets them.
+gboolean rngtk_view_contains(GtkWidget* widget, double x, double y) {
+  return stateOf(widget)->pointerEvents !=
+      facebook::react::PointerEventsMode::BoxNone &&
+      GTK_WIDGET_CLASS(rngtk_view_parent_class)->contains(widget, x, y);
+}
+
 // Tab and Shift+Tab move the focus only through a surface's topmost layer,
 // while it has one.
 gboolean rngtk_view_focus(GtkWidget* widget, GtkDirectionType direction) {
@@ -466,6 +474,7 @@ static void rngtk_view_class_init(RngtkViewClass* klass) {
   widgetClass->map = rngtk_view_map;
   widgetClass->unmap = rngtk_view_unmap;
   widgetClass->focus = rngtk_view_focus;
+  widgetClass->contains = rngtk_view_contains;
   gtk_widget_class_set_activate_signal(
       widgetClass,
       g_signal_new_class_handler(
@@ -566,7 +575,17 @@ void setViewHitSlop(
 void setViewPointerEvents(
     RngtkView* view,
     facebook::react::PointerEventsMode pointerEvents) {
-  stateOf(view)->pointerEvents = pointerEvents;
+  using facebook::react::PointerEventsMode;
+  auto* state = stateOf(view);
+  const bool wasNone = state->pointerEvents == PointerEventsMode::None;
+  const bool isNone = pointerEvents == PointerEventsMode::None;
+  state->pointerEvents = pointerEvents;
+  // GTK doesn't pick the view, or what is in it, for the events of GTK's own
+  // widgets, such as a GtkButton's under it. Only as the mode enters or leaves
+  // none: a component may make its view untargetable itself.
+  if (wasNone != isNone) {
+    gtk_widget_set_can_target(GTK_WIDGET(view), !isNone);
+  }
 }
 
 void setViewHandlesClicks(RngtkView* view, bool handlesClicks) {

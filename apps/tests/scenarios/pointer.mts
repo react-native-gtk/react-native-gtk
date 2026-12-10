@@ -28,6 +28,9 @@ export const POINTER_SCENARIOS = [
       // A press 10 outside the small Pressable's frame, inside its hitSlop,
       // presses it; one 30 outside doesn't.
       'hit-slop': [...click(290, 44), ...click(270, 44)],
+      // Clicks through the overlays on GTK's Buttons under them, and on the
+      // one in the box-none view, press each.
+      'gtk-buttons': [...click(400, 113), ...click(400, 185), ...click(640, 185)],
     },
   ),
   ...screen(

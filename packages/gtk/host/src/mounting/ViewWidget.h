@@ -95,6 +95,8 @@ void setViewHitSlop(
     RngtkView* view,
     const facebook::react::EdgeInsets& hitSlop);
 
+// Which of the view's points take presses (pointerEvents), for the host's
+// hit testing and for GTK's own widgets'.
 void setViewPointerEvents(
     RngtkView* view,
     facebook::react::PointerEventsMode pointerEvents);

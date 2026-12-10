@@ -262,7 +262,10 @@ links first, as Android's apps list `MainReactPackage`:
 
 Hit testing (`ViewHitTesting.cpp`, as Android's `TouchTargetHelper`) finds views inside any GTK widget a component adds, such as a ScrollView's
 viewport, and maps points with `gtk_widget_compute_point`, so it follows transforms and
-scrolling.
+scrolling. GTK's own picking, which finds the widget that gets a GTK widget's events, follows
+`pointerEvents` too: GTK doesn't target a view with `none`, nor anything in it, and finds
+the widgets in a view with `box-none`, but not the view, whose `contains` answers false.
+So a `GtkButton` under an overlay gets its clicks.
 
 ## Input
 
