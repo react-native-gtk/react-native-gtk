@@ -8,6 +8,7 @@
 
 #include <React/RendererCore.h>
 #include <React/Utils.h>
+#include <folly/dynamic.h>
 #include <rngtk/Package.h>
 
 #include <functional>
@@ -75,6 +76,14 @@ class ReactHost : public MemoryWarnings::Observer,
   // What calls the React instance's JavaScript, as its native modules' does,
   // or null before load has started it.
   std::shared_ptr<facebook::react::CallInvoker> jsInvoker() const;
+
+  // Calls `methodName` of the React instance's JavaScript module
+  // `moduleName`, once its script has run, as the dev support manager asks
+  // HMRClient. Without an instance, nothing.
+  void callFunctionOnModule(
+      const std::string& moduleName,
+      const std::string& methodName,
+      folly::dynamic args);
 
   // Collects JavaScript's garbage, as iOS's RCTInstance does on a memory
   // warning.

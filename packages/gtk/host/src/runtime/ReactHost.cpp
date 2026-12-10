@@ -539,6 +539,16 @@ std::shared_ptr<CallInvoker> ReactHost::jsInvoker() const {
   return instance_ ? instance_->reactInstance->createJSCallInvoker() : nullptr;
 }
 
+void ReactHost::callFunctionOnModule(
+    const std::string& moduleName,
+    const std::string& methodName,
+    folly::dynamic args) {
+  if (instance_) {
+    instance_->reactInstance->callFunctionOnModule(
+        moduleName, methodName, std::move(args));
+  }
+}
+
 void ReactHost::memoryWarning() {
   // The level iOS gives, Android's TRIM_MEMORY_RUNNING_CRITICAL.
   constexpr int kRunningCritical = 15;

@@ -34,9 +34,9 @@ class DevServerHelper {
 
   std::string bundleUrl() const;
 
-  // HMRClient.setup's arguments, which turn on Fast Refresh once the bundle
-  // runs.
-  folly::dynamic hmrClientSetupArguments() const;
+  // HMRClient.setup's arguments, which set Fast Refresh up once the bundle
+  // runs, on or off.
+  folly::dynamic hmrClientSetupArguments(bool enabled) const;
 
   // Downloads the bundle, in place of any download in progress, and calls
   // `done` with its source, or nothing when Metro does not give it. A

@@ -128,7 +128,9 @@ class DebugDevSupportManager final
   void onScriptLoaded(ReactInstance& instance) override {
     if (devServerHelper_) {
       instance.callFunctionOnModule(
-          "HMRClient", "setup", devServerHelper_->hmrClientSetupArguments());
+          "HMRClient",
+          "setup",
+          devServerHelper_->hmrClientSetupArguments(fastRefresh_));
     }
   }
 
@@ -158,6 +160,8 @@ class DebugDevSupportManager final
     if (devServerHelper_) {
       devSettings.openDebugger =
           onMainThread(&DebugDevSupportManager::openDebugger);
+      devSettings.setHotLoadingEnabled =
+          onMainThread(&DebugDevSupportManager::setFastRefresh);
     }
     return [devSettings = std::move(devSettings),
             devUI = std::weak_ptr(devUI_),
@@ -262,6 +266,14 @@ class DebugDevSupportManager final
                          openDebugger();
                        }});
     }
+    if (devServerHelper_) {
+      items.push_back(
+          {.item =
+               {.label = "Fast Refresh",
+                .checkable = true,
+                .checked = fastRefresh_},
+           .choose = [this] { setFastRefresh(!fastRefresh_); }});
+    }
     items.push_back(
         {.item =
              {.label = "Element Inspector",
@@ -291,13 +303,28 @@ class DebugDevSupportManager final
            std::vector<facebook::jsi::Value>& /*args*/) {});
   }
 
+  // Turns Fast Refresh on or off, as iOS's RCTDevSettings does: for the
+  // React instance's app, and those of the reloads that follow.
+  void setFastRefresh(bool enabled) {
+    if (enabled == fastRefresh_) {
+      return;
+    }
+    fastRefresh_ = enabled;
+    if (auto host = host_.lock()) {
+      host->callFunctionOnModule(
+          "HMRClient", enabled ? "enable" : "disable", folly::dynamic::array());
+    }
+  }
+
   // Runs `action` on the main thread, if the manager is still there then.
   // Any thread.
-  std::function<void()> onMainThread(void (DebugDevSupportManager::*action)()) {
-    return [weakThis = weak_from_this(), action] {
-      runOnMainThread([weakThis, action] {
+  template <typename... Args>
+  std::function<void(Args...)> onMainThread(
+      void (DebugDevSupportManager::*action)(Args...)) {
+    return [weakThis = weak_from_this(), action](Args... args) {
+      runOnMainThread([weakThis, action, args...] {
         if (auto strongThis = weakThis.lock()) {
-          (strongThis.get()->*action)();
+          (strongThis.get()->*action)(args...);
         }
       });
     };
@@ -337,6 +364,8 @@ class DebugDevSupportManager final
   std::shared_ptr<LogBoxSurface> logBox_;
   // Whether the React instance's app shows the Element Inspector.
   bool elementInspectorShown_{false};
+  // Whether Fast Refresh is on, for the app's run, as Metro's apps start.
+  bool fastRefresh_{true};
   // What the app says to the automation tool's compositor, if it runs on one.
   const std::unique_ptr<DrivenClient> driven_;
 };

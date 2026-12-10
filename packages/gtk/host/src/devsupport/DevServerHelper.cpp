@@ -103,9 +103,9 @@ std::string DevServerHelper::inspectorUrl() const {
       "&profiling=" + (isProfilingBuild ? "true" : "false");
 }
 
-folly::dynamic DevServerHelper::hmrClientSetupArguments() const {
+folly::dynamic DevServerHelper::hmrClientSetupArguments(bool enabled) const {
   return folly::dynamic::array(
-      kPlatform, entry_, server_.host, server_.port, /*isEnabled=*/true);
+      kPlatform, entry_, server_.host, server_.port, enabled);
 }
 
 void DevServerHelper::downloadBundle(

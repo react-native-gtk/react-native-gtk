@@ -9,7 +9,8 @@ namespace rngtk {
 
 // React Native's DevSettings module, in every build, as Android and iOS have
 // it: in development builds, it reloads the app, shows the Element Inspector
-// and, while the app runs from Metro, opens the debugger; in release builds,
+// and, while the app runs from Metro, opens the debugger and turns Fast
+// Refresh on and off; in release builds,
 // it does nothing. The other settings have nothing to set on GTK. JavaScript
 // calls it on its thread.
 class DevSettingsModule
@@ -20,6 +21,7 @@ class DevSettingsModule
     std::function<void()> reload;
     std::function<void()> openDebugger;
     std::function<void()> toggleElementInspector;
+    std::function<void(bool enabled)> setHotLoadingEnabled;
   };
 
   explicit DevSettingsModule(
@@ -42,9 +44,11 @@ class DevSettingsModule
   void toggleElementInspector(facebook::jsi::Runtime& /*rt*/) {
     run(actions_.toggleElementInspector);
   }
+  void setHotLoadingEnabled(facebook::jsi::Runtime& /*rt*/, bool enabled) {
+    run(actions_.setHotLoadingEnabled, enabled);
+  }
 
   void onFastRefresh(facebook::jsi::Runtime& /*rt*/) {}
-  void setHotLoadingEnabled(facebook::jsi::Runtime& /*rt*/, bool /*enabled*/) {}
   void setProfilingEnabled(facebook::jsi::Runtime& /*rt*/, bool /*enabled*/) {}
   void addMenuItem(
       facebook::jsi::Runtime& /*rt*/,
@@ -58,9 +62,10 @@ class DevSettingsModule
   void removeListeners(facebook::jsi::Runtime& /*rt*/, double /*count*/) {}
 
  private:
-  static void run(const std::function<void()>& action) {
+  template <typename... Args>
+  static void run(const std::function<void(Args...)>& action, Args... args) {
     if (action) {
-      action();
+      action(args...);
     }
   }
 

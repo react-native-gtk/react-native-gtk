@@ -77,7 +77,7 @@ export const DEV_SCENARIOS = [
       // then checked in the menu; and gone after a reload, unchecked.
       inspector: [
         ...OPEN_DEV_MENU,
-        ...click(400, 381),
+        ...click(400, 411),
         wait(500),
         ...click(124, 48),
         wait(500),
@@ -88,6 +88,15 @@ export const DEV_SCENARIOS = [
         DEV_MENU_SHOWN,
         ...OPEN_DEV_MENU,
         'screenshot dev-menu-inspector-reloaded',
+      ],
+      // Fast Refresh, turned off, stays off after a reload.
+      'fast-refresh': [
+        ...OPEN_DEV_MENU,
+        ...click(400, 381),
+        ...OPEN_DEV_MENU,
+        ...click(400, 321),
+        DEV_MENU_SHOWN,
+        ...OPEN_DEV_MENU,
       ],
       // The screen's own Ctrl+M takes it.
       'app-shortcut': [...click(124, 112), ...OPEN_DEV_MENU],
