@@ -34,10 +34,36 @@ prints the errors the app logged since the last.
 | `resize` | Resizes the window, as dragging its edge does |
 | `open` | Opens a URL or a file with the app, as another app does |
 | `logs` | Prints what the app logged since the last `logs` |
+| `record`, `stop-recording` | Record a video of the window, and save it |
 | `stop` | Closes the app, and the Metro `start` started |
 
 `npx react-native drive-gtk help` lists them all. A new app's `AGENTS.md` tells agents how to use
 them.
+
+## Recording videos
+
+`record` records a video of the window, with what shows over it, such as for a video that presents
+your app. `stop-recording` ends it, and prints its file once it's saved:
+
+```sh
+$ npx react-native drive-gtk start --scale=2
+$ npx react-native drive-gtk record demo.mp4
+$ npx react-native drive-gtk click 120 80
+$ npx react-native drive-gtk type 'Groceries'
+$ npx react-native drive-gtk stop-recording
+…/demo.mp4
+```
+
+The video has every frame the app showed, at 60 frames a second, as AV1 in an `.mp4` file, or VP9
+in a `.webm` file. It keeps the time each command takes, until the app has settled after it. Of the
+wait between commands, while an agent decides what to do next, it keeps only a moment, so it shows
+the app as if someone used it without pause; `record --real-time` keeps the waits. The video shows
+only your app: no pointer, no finger. Where the app shows nothing, such as the window's rounded
+corners, it's black. It keeps the window's size from when it started.
+
+`start --scale=2` runs the desktop at the scale of a high-density screen, so videos and screenshots
+have twice the pixels each way. Points stay the window's own: at scale 2, a screenshot's pixel
+`240, 160` is the point `120 80`.
 
 ## The desktop
 

@@ -102,6 +102,8 @@ pub enum ErrorCode {
     /// The desktop's portal can't answer: the app was launched without
     /// `portal`, or the portal has gone.
     Portal,
+    /// A recording runs already, or none runs.
+    Recording,
     /// A file couldn't be read or written, or a process started.
     Io,
     /// The automation tool failed in a way it shouldn't, which is the automation tool's bug.
@@ -353,7 +355,7 @@ pub enum Pending {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
 pub struct ScreenshotParams {
-    pub area: ScreenshotArea,
+    pub area: CaptureArea,
     pub window: Option<WindowId>,
     pub timeout_ms: Option<u32>,
 }
@@ -369,17 +371,58 @@ pub struct Screenshot {
     pub settle: Settlement,
 }
 
-/// What a screenshot shows.
+/// What a screenshot or a recording shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 #[cfg_attr(test, derive(ts_rs::TS))]
-pub enum ScreenshotArea {
+pub enum CaptureArea {
     /// A window of the app, its title bar included and its shadow left out,
     /// with what of the app shows over it, such as a dialog or a menu, and
     /// transparent where nothing does.
     Window,
     /// The whole screen.
     Screen,
+}
+
+/// `record`'s parameters: what it shows, and, for a window's, which window,
+/// the app's main window unless given; the video's file, an MP4 (AV1) or a
+/// `WebM` (VP9) file, as its extension says, which its frames are kept beside
+/// until it ends; whether it keeps the time the app waits for input; and how
+/// long to wait for the app to settle first, as `settle` waits.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
+pub struct RecordParams {
+    pub area: CaptureArea,
+    pub window: Option<WindowId>,
+    pub file: String,
+    pub idle: Option<Idle>,
+    pub timeout_ms: Option<u32>,
+}
+
+/// What a recording makes of the time the app waits for input: from when it
+/// settles after a request that acts, until the next request that acts.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum Idle {
+    /// It holds the app for 0.6 seconds, and leaves the rest out, as the time
+    /// whoever drives the app takes to decide what to do next.
+    #[default]
+    Trim,
+    /// It keeps it all, as it happened.
+    Keep,
+}
+
+/// A recording, encoded: its video's file, and how long it is, in frames, at
+/// 60 a second, and in milliseconds.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct Recorded {
+    pub file: String,
+    pub frames: u64,
+    pub duration_ms: u64,
 }
 
 /// `tree`'s parameters: whether to reply with the tree as data or as the
@@ -936,6 +979,14 @@ methods! {
     /// Waits until the app has settled, as `settle`, then takes a
     /// screenshot.
     "screenshot" screenshot => Screenshot(ScreenshotParams) -> Screenshot;
+    /// Waits until the app has settled, as `settle`, then starts recording
+    /// what it shows, until `stopRecording`, and says whether it had
+    /// settled.
+    "record" record => Record(RecordParams) -> Settlement;
+    /// Ends the recording, after the requests that came before it, and
+    /// encodes its video, then replies: once the app has exited too, as its
+    /// recording ends with it.
+    "stopRecording" stop_recording => StopRecording(Empty) -> Recorded;
     /// Waits until the app has settled, as `settle`, then reads its
     /// accessibility tree, as assistive technologies read it, with what it
     /// announced since it started.

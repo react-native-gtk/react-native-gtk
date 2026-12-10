@@ -31,6 +31,12 @@ futures-util = "0.3.34"
 # GVariants gvdb reads them as.
 gvdb = "0.10.1"
 zvariant = { version = "5.9", default-features = false, features = ["gvariant"] }
+# Recordings: their frames, compressed as they come, in their safe Rust
+# implementation, then encoded with GStreamer, which the GNOME SDK has, once
+# they end (recording/).
+lz4_flex = { version = "0.14", default-features = false, features = ["safe-encode", "safe-decode"] }
+gstreamer = { version = "0.25", default-features = false }
+gstreamer-app = { version = "0.25", default-features = false }
 
 # Its main branch, which tracks each commit's acked configure; 0.7.0 dates from
 # June 2025. Upgraded on purpose, never by a bare `cargo update`.

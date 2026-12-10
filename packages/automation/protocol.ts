@@ -11,6 +11,8 @@ export type Action = { "type": "click", x: number, y: number, button?: MouseButt
 
 export type Announcement = { politeness: Politeness, text: string, };
 
+export type CaptureArea = "window" | "screen";
+
 export type CloseParams = { timeoutMs?: number, logout?: boolean, };
 
 export type ColorScheme = "light" | "dark";
@@ -23,7 +25,7 @@ export type Empty = Record<symbol, never>;
 
 export type Error = { code: ErrorCode, message: string, };
 
-export type ErrorCode = "invalid-request" | "busy" | "not-running" | "app-exited" | "timeout" | "no-window" | "invalid-action" | "unsupported-surface" | "desktop" | "accessibility" | "portal" | "io" | "internal";
+export type ErrorCode = "invalid-request" | "busy" | "not-running" | "app-exited" | "timeout" | "no-window" | "invalid-action" | "unsupported-surface" | "desktop" | "accessibility" | "portal" | "recording" | "io" | "internal";
 
 export type Exited = { code: number | null, signal: number | null, killed: boolean, errors: Array<string>, };
 
@@ -34,6 +36,8 @@ export type FileChooserKind = "open" | "save";
 export type FileFilter = { name: string, patterns: Array<string>, };
 
 export type Hello = { protocol: number, automation: string, };
+
+export type Idle = "trim" | "keep";
 
 export type LaunchParams = { argv: Array<string>, env: { [key in string]: string }, cwd?: string, window: WindowMode, output: OutputSize, settings?: Settings, languages?: string, inherit?: Array<string>, accessibility?: boolean, portal?: boolean, windowShadows?: boolean, dbusActivate?: string, open?: Array<string>, timeoutMs?: number, };
 
@@ -98,6 +102,10 @@ export type Point = { x: number, y: number, };
 
 export type Politeness = "polite" | "assertive";
 
+export type RecordParams = { area: CaptureArea, window?: WindowId, file: string, idle?: Idle, timeoutMs?: number, };
+
+export type Recorded = { file: string, frames: number, durationMs: number, };
+
 export type Relation = { kind: RelationKind, targets: Array<RelationTarget>, };
 
 export type RelationKind = "labelled-by" | "label-for" | "described-by";
@@ -106,13 +114,11 @@ export type RelationTarget = { ref: NodeRef, name?: string, };
 
 export type Reply = { id: number | null, } & ({ "result": unknown } | { "error": Error });
 
-export type Request = { id: number, } & ({ "method": "hello", "params": Empty } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": SettleParams } | { "method": "windows", "params": SettleParams } | { "method": "desktop", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "waitExit", "params": Empty } | { "method": "logs", "params": LogsParams } | { "method": "waitLog", "params": WaitLogParams } | { "method": "shutdown", "params": Empty });
+export type Request = { id: number, } & ({ "method": "hello", "params": Empty } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "record", "params": RecordParams } | { "method": "stopRecording", "params": Empty } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": SettleParams } | { "method": "windows", "params": SettleParams } | { "method": "desktop", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "waitExit", "params": Empty } | { "method": "logs", "params": LogsParams } | { "method": "waitLog", "params": WaitLogParams } | { "method": "shutdown", "params": Empty });
 
 export type Screenshot = { png: string, width: number, height: number, settle: Settlement, };
 
-export type ScreenshotArea = "window" | "screen";
-
-export type ScreenshotParams = { area: ScreenshotArea, window?: WindowId, timeoutMs?: number, };
+export type ScreenshotParams = { area: CaptureArea, window?: WindowId, timeoutMs?: number, };
 
 export type Selection = { start: number, end: number, text: string, };
 
@@ -153,6 +159,8 @@ export type Methods = {
   act: {params: ActParams; result: Empty};
   settle: {params: SettleParams; result: Settlement};
   screenshot: {params: ScreenshotParams; result: Screenshot};
+  record: {params: RecordParams; result: Settlement};
+  stopRecording: {params: Empty; result: Recorded};
   tree: {params: TreeParams; result: Tree};
   cursor: {params: SettleParams; result: Cursor};
   windows: {params: SettleParams; result: Windows};

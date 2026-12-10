@@ -20,6 +20,7 @@ mod low_memory;
 mod png;
 mod portal;
 mod protocol;
+mod recording;
 mod server;
 mod settle;
 mod wait;

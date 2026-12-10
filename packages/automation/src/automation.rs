@@ -2,12 +2,13 @@
 //! task on the event loop's executor, with the launch, if any (launch.rs).
 //!
 //! The requests about what the app shows and what is done to it (`act`,
-//! `settle`, `screenshot`, `tree`, `windows`, `desktop`, `cursor`,
-//! `close`) run one after the other, in the order they came, as a person
-//! acts and then looks, on the launch that ran when they came, and fail once
-//! it has ended. `hello`, `logs` and `shutdown` answer at once, and `launch`,
-//! `waitLog` and `waitExit` once what they wait for comes, while the others
-//! go on.
+//! `settle`, `screenshot`, `record`, `tree`, `windows`, `desktop`,
+//! `cursor`, `close`) run one after the other, in the order they came, as a
+//! person acts and then looks, on the launch that ran when they came, and
+//! fail once it has ended; `stopRecording` runs in their order too, and
+//! ends a recording whether or not its launch has. `hello`, `logs` and
+//! `shutdown` answer at once, and `launch`, `waitLog` and `waitExit` once
+//! what they wait for comes, while the others go on.
 //!
 //! The tasks share the automation tool's state with the event loop's sources, and
 //! borrow what they need between waits, never across one: a launch only
@@ -41,11 +42,12 @@ use crate::launch::{AppExit, Launch};
 use crate::log::Log;
 use crate::portal;
 use crate::protocol::{
-    self, ActParams, Call, CloseParams, Cursor, Empty, ErrorCode, Exited, Failure, Hello,
-    LaunchParams, Launched, LogFound, LogText, LogsParams, ReplySink, Request, Responder,
-    Screenshot, ScreenshotArea, ScreenshotParams, SettleParams, Settlement, Tree, TreeFormat,
-    TreeParams, WaitLogParams, WindowGeometry, WindowInfo, Windows,
+    self, ActParams, Call, CaptureArea, CloseParams, Cursor, Empty, ErrorCode, Exited, Failure,
+    Hello, LaunchParams, Launched, LogFound, LogText, LogsParams, RecordParams, Recorded,
+    ReplySink, Request, Responder, Screenshot, ScreenshotParams, SettleParams, Settlement, Tree,
+    TreeFormat, TreeParams, WaitLogParams, WindowGeometry, WindowInfo, Windows,
 };
+use crate::recording::Recording;
 use crate::settle::{Check, Settling};
 use crate::wait::{Changes, Sleep};
 
@@ -76,6 +78,9 @@ pub struct State {
     pub launches: Cell<u32>,
     /// How the last launch's app exited, once it has.
     pub exit: RefCell<Option<AppExit>>,
+    /// The recording, from `record` until `stopRecording`, which outlives
+    /// its launch.
+    pub recording: RefCell<Option<Recording>>,
     /// What wakes the requests that wait.
     pub changes: Changes,
 }
@@ -119,6 +124,7 @@ impl Automation {
             log: RefCell::new(Log::default()),
             launches: Cell::new(0),
             exit: RefCell::new(None),
+            recording: RefCell::new(None),
             changes: Changes::default(),
         })))
     }
@@ -141,6 +147,12 @@ impl Automation {
             }),
             Call::Screenshot(params) => self.order(id, sink, |automation, launch| async move {
                 automation.screenshot(launch, params).await
+            }),
+            Call::Record(params) => self.order(id, sink, |automation, launch| async move {
+                automation.record(launch, params).await
+            }),
+            Call::StopRecording(_) => self.queue(id, sink, |automation| async move {
+                automation.stop_recording().await
             }),
             Call::Tree(params) => self.order(id, sink, |automation, launch| async move {
                 automation.tree(launch, params).await
@@ -207,12 +219,26 @@ impl Automation {
         T: Serialize + 'static,
         F: Future<Output = Result<T, Failure>> + 'static,
     {
-        let reply = Responder::new(id, sink.clone());
         let Some(launch) = self.running() else {
-            reply.fail(ErrorCode::NotRunning, "no app runs");
+            Responder::<T>::new(id, sink.clone()).fail(ErrorCode::NotRunning, "no app runs");
             return;
         };
-        let run = run(self.clone(), launch);
+        self.queue(id, sink, |automation| run(automation, launch));
+    }
+
+    /// Runs a request once those that came before it are done, and replies
+    /// with what it comes to.
+    fn queue<T, F>(
+        &self,
+        id: protocol::RequestId,
+        sink: &ReplySink,
+        run: impl FnOnce(Automation) -> F,
+    ) where
+        T: Serialize + 'static,
+        F: Future<Output = Result<T, Failure>> + 'static,
+    {
+        let reply = Responder::new(id, sink.clone());
+        let run = run(self.clone());
         // The task that runs them lasts as long as the automation tool; if it has
         // gone, the request goes with it, and its responder says so.
         let _ = self
@@ -358,6 +384,11 @@ impl Automation {
     /// Does what a person does, in order, and lets go of what it pressed if
     /// it fails.
     async fn act(&self, number: u32, params: ActParams) -> Result<Empty, Failure> {
+        self.with_launch(number, |launch| {
+            if let Some(mut recording) = self.recording_of(launch) {
+                recording.on_input(&launch.compositor);
+            }
+        })?;
         for action in params.actions {
             if let Err(failure) = self.act_once(number, action, params.window).await {
                 let _ = self.with_launch(number, |launch| launch.compositor.release_all());
@@ -454,6 +485,11 @@ impl Automation {
             match self.with_launch(number, |launch| settling.check(&mut launch.compositor))? {
                 Check::Over(mut settlement) => {
                     settlement.errors = self.log.borrow_mut().take_errors(false);
+                    self.with_launch(number, |launch| {
+                        if let Some(mut recording) = self.recording_of(launch) {
+                            recording.on_settled(&launch.compositor);
+                        }
+                    })?;
                     return Ok(settlement);
                 }
                 Check::Again(wait) => {
@@ -472,6 +508,61 @@ impl Automation {
         self.with_launch(number, |launch| {
             screenshot(&launch.compositor, &params, settle)
         })?
+    }
+
+    /// Starts recording, once the app has settled.
+    async fn record(&self, number: u32, params: RecordParams) -> Result<Settlement, Failure> {
+        let settle = self.settle(number, params.timeout_ms).await?;
+        if self.recording.borrow().is_some() {
+            return Err((
+                ErrorCode::Recording,
+                "a recording runs already: `stopRecording` ends it".to_owned(),
+            ));
+        }
+        let recording = self.with_launch(number, |launch| {
+            Recording::start(
+                &launch.compositor,
+                number,
+                params.area,
+                params.window,
+                params.idle.unwrap_or_default(),
+                std::path::Path::new(&params.file),
+            )
+        })??;
+        *self.recording.borrow_mut() = Some(recording);
+        Ok(settle)
+    }
+
+    /// Ends the recording, and replies once its video is encoded.
+    async fn stop_recording(&self) -> Result<Recorded, Failure> {
+        let recording = self
+            .recording
+            .take()
+            .ok_or_else(|| (ErrorCode::Recording, "no recording runs".to_owned()))?;
+        let encoded = {
+            let launch = self.launch.borrow();
+            let compositor = launch
+                .as_ref()
+                .filter(|launch| launch.number == recording.launch)
+                .map(|launch| &launch.compositor);
+            recording.finish(compositor)
+        };
+        encoded.await.unwrap_or_else(|Canceled| {
+            Err((
+                ErrorCode::Internal,
+                "the recording's encoding ended without an answer".to_owned(),
+            ))
+        })
+    }
+
+    /// The recording of `launch`, if one runs.
+    pub(crate) fn recording_of(&self, launch: &Launch) -> Option<std::cell::RefMut<'_, Recording>> {
+        std::cell::RefMut::filter_map(self.recording.borrow_mut(), |recording| {
+            recording
+                .as_mut()
+                .filter(|recording| recording.launch == launch.number)
+        })
+        .ok()
     }
 
     /// The app's accessibility tree, read on the accessibility thread, with
@@ -689,19 +780,19 @@ fn screenshot(
     settle: Settlement,
 ) -> Result<Screenshot, Failure> {
     let area = match params.area {
-        ScreenshotArea::Window => Area::Window(
+        CaptureArea::Window => Area::Window(
             compositor
                 .window_or_main(params.window)
                 .map_err(|message| (ErrorCode::NoWindow, message))?,
         ),
-        ScreenshotArea::Screen if params.window.is_some() => {
+        CaptureArea::Screen if params.window.is_some() => {
             return Err((
                 ErrorCode::InvalidRequest,
                 "a screenshot of the screen shows every window: `window` is for `area: window`"
                     .to_owned(),
             ));
         }
-        ScreenshotArea::Screen => Area::Screen,
+        CaptureArea::Screen => Area::Screen,
     };
     let image = compositor::capture(compositor, area).map_err(|error| match error {
         CaptureError::NoWindow => (ErrorCode::NoWindow, "the window has gone".to_owned()),

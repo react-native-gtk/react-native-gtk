@@ -169,6 +169,7 @@ impl XdgShellHandler for Compositor {
             return;
         };
         self.popups.cleanup();
+        self.scene_changed();
         let had_focus = keyboard
             .current_focus()
             .is_none_or(|focus| &focus == surface.wl_surface() || !focus.is_alive());
@@ -207,6 +208,7 @@ impl XdgShellHandler for Compositor {
             .cloned();
         if let Some(window) = mapped {
             self.unmap(&window);
+            self.scene_changed();
         }
     }
 }

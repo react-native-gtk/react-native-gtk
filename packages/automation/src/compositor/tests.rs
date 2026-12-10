@@ -1,6 +1,7 @@
 //! The compositor as a client sees it, with no GTK: a raw Wayland client on
 //! one end of a socket pair, the compositor on the other, both driven in turn
-//! on this thread, so each test is exact and quick.
+//! on this thread, so each test is exact and quick. Recordings' tests drive
+//! it too (`Harness`).
 
 use std::collections::HashMap;
 use std::fs::File;
@@ -24,7 +25,7 @@ use wayland_protocols::xdg::shell::client::{
     xdg_popup, xdg_positioner, xdg_surface, xdg_toplevel, xdg_wm_base,
 };
 
-use super::{Area, Compositor, WindowMode, capture};
+use super::{Area, Compositor, WindowMode, capture, capture_sized};
 use crate::protocol::{Pending, WindowId};
 
 /// `rngtk_driven_v1`'s client side, as the host's generated code is.
@@ -84,9 +85,9 @@ fn now() -> Duration {
 }
 
 /// The compositor and a client of it.
-struct Harness {
+pub(crate) struct Harness {
     display: Display<Compositor>,
-    compositor: Compositor,
+    pub(crate) compositor: Compositor,
     connection: Connection,
     queue: EventQueue<Events>,
     events: Events,
@@ -95,7 +96,7 @@ struct Harness {
 }
 
 impl Harness {
-    fn new(width: i32, height: i32, mode: WindowMode) -> Self {
+    pub(crate) fn new(width: i32, height: i32, mode: WindowMode) -> Self {
         Self::scaled(width, height, 1, mode)
     }
 
@@ -129,7 +130,7 @@ impl Harness {
 
     /// Lets each side handle what the other sent, until both are done, or
     /// the compositor has ended the client for a protocol error.
-    fn pump(&mut self) {
+    pub(crate) fn pump(&mut self) {
         for _ in 0..8 {
             if self.connection.protocol_error().is_some() {
                 return;
@@ -166,7 +167,7 @@ impl Harness {
     }
 
     /// A buffer of `width` by `height` pixels, each `pixel`, in ARGB8888.
-    fn buffer(&self, width: i32, height: i32, pixel: u32) -> wl_buffer::WlBuffer {
+    pub(crate) fn buffer(&self, width: i32, height: i32, pixel: u32) -> wl_buffer::WlBuffer {
         let shm: wl_shm::WlShm = self.bind();
         let fd = rustix::fs::memfd_create("buffer", rustix::fs::MemfdFlags::CLOEXEC).unwrap();
         let mut file = File::from(fd);
@@ -187,7 +188,7 @@ impl Harness {
     }
 
     /// A window, with its surface, which has committed nothing yet.
-    fn window(
+    pub(crate) fn window(
         &self,
     ) -> (
         wl_surface::WlSurface,
@@ -204,7 +205,13 @@ impl Harness {
 
     /// Shows a window with a buffer of `width` by `height` pixels, each
     /// `pixel`, once its first configure has come.
-    fn show(&mut self, surface: &wl_surface::WlSurface, width: i32, height: i32, pixel: u32) {
+    pub(crate) fn show(
+        &mut self,
+        surface: &wl_surface::WlSurface,
+        width: i32,
+        height: i32,
+        pixel: u32,
+    ) {
         surface.commit();
         self.pump();
         let buffer = self.buffer(width, height, pixel);
@@ -1233,6 +1240,42 @@ fn the_compositor_knows_when_a_surface_last_committed() {
     surface.commit();
     harness.pump();
     assert!(harness.compositor.last_commit > shown);
+}
+
+#[test]
+fn what_shows_changes_when_a_surface_commits_or_a_window_goes() {
+    let mut harness = Harness::new(800, 600, WindowMode::Windowed);
+    let (surface, xdg_surface, toplevel) = harness.window();
+    harness.show(&surface, 200, 100, 0xff00_0000);
+    let shown = harness.compositor.last_change;
+    assert!(shown >= harness.compositor.last_commit);
+
+    std::thread::sleep(Duration::from_millis(2));
+    toplevel.destroy();
+    xdg_surface.destroy();
+    harness.pump();
+    assert!(harness.compositor.last_change > shown);
+    assert!(harness.compositor.frame_clock.is_requested());
+}
+
+#[test]
+fn a_sized_capture_keeps_its_size_from_the_window_s_corner() {
+    let mut harness = Harness::new(800, 600, WindowMode::Windowed);
+    let (surface, _xdg_surface, _toplevel) = harness.window();
+    harness.show(&surface, 2, 2, 0xffff_0000);
+
+    let window = harness.compositor.main_window().unwrap();
+    // On an earlier image's memory, which it clears.
+    let earlier = vec![0xff12_3456; 100];
+    let image = capture_sized(
+        &harness.compositor,
+        Area::Window(window),
+        (3, 1).into(),
+        earlier,
+    )
+    .unwrap();
+    assert_eq!((image.width, image.height), (3, 1));
+    assert_eq!(image.pixels, [0xffff_0000, 0xffff_0000, 0]);
 }
 
 #[test]

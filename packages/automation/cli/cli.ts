@@ -22,13 +22,14 @@ import type {Action, MemoryWarningLevel, Settlement, WindowId} from '../protocol
 import {desktopText} from './desktop.ts';
 import {automationExecutable} from './executable.ts';
 import {Automation, AutomationError} from './client.ts';
-import {projectSession, runningSessions, sessionDir, socketPath} from './session.ts';
+import {projectSession, recordingsDir, runningSessions, sessionDir, socketPath} from './session.ts';
 
 /**
  * How `start` runs a session, which a caller, such as the platform's CLI,
  * gives: `name`, the command as its user types it; `automation`, the automation tool's
  * executable; `launch`, what runs the automation tool's command, as `flatpak build`
- * runs it in an app's SDK, sharing the session's directory at the same path;
+ * runs it in an app's SDK, sharing the session's directory and its
+ * recordings' (recordingsDir) at the same paths;
  * `app`, the app's command when `start` is given none; and `prepare`, what to
  * do once the session's directory is new, before the session starts, such as
  * start the app's Metro; and `root`, the project whose session the commands
@@ -59,6 +60,10 @@ const LOG_TAIL_LINES = 30;
 // own: in Flatpak, the development build's `~/.var/app/<id>.Devel`. Its home
 // and its configuration are the desktop's, which hold its settings.
 const INHERITED = ['PATH', 'LD_LIBRARY_PATH', 'XDG_DATA_HOME', 'XDG_CACHE_HOME', 'XDG_STATE_HOME'];
+// The recording that runs, in the session's directory: the video the session
+// writes, and where `stop-recording` moves it.
+const RECORDING = 'recording.json';
+const VIDEO_EXTENSIONS = ['.mp4', '.webm'];
 
 /** A command's whole number. */
 function integer(value: string): number {
@@ -101,7 +106,7 @@ function sessionEnv(): NodeJS.ProcessEnv {
  */
 async function start(
   command: string[],
-  options: {colorScheme: 'light' | 'dark'; idleTimeout: number},
+  options: {colorScheme: 'light' | 'dark'; idleTimeout: number; scale: string},
   context: Context,
   session: string,
   named: boolean,
@@ -126,8 +131,11 @@ async function start(
   const [executable, ...args] = command;
 
   // What the last session saved goes.
-  fs.rmSync(dir, {recursive: true, force: true});
-  fs.mkdirSync(dir, {recursive: true, mode: 0o700});
+  const recordings = recordingsDir(session);
+  for (const each of [dir, recordings]) {
+    fs.rmSync(each, {recursive: true, force: true});
+    fs.mkdirSync(each, {recursive: true, mode: 0o700});
+  }
   await context.prepare?.(dir);
   const logFile = path.join(dir, 'session.log');
   const log = fs.openSync(logFile, 'w');
@@ -173,7 +181,7 @@ async function start(
       env: {},
       inherit: INHERITED,
       window: 'windowed',
-      output: SCREEN,
+      output: {...SCREEN, scale: Number(options.scale)},
       settings: {colorScheme: options.colorScheme},
       accessibility: true,
       timeoutMs: LAUNCH_TIMEOUT_MS,
@@ -218,6 +226,40 @@ async function withSession<T>(
 }
 
 /**
+ * Ends the session's recording, once its video is encoded, moves the video
+ * where `record` was to save it, and prints where it is.
+ */
+async function stopRecording(connection: Automation, session: string) {
+  // The recording ends, whether or not its video is saved.
+  const pending = path.join(sessionDir(session), RECORDING);
+  const destination = fs.existsSync(pending)
+    ? (JSON.parse(fs.readFileSync(pending, 'utf8')) as {destination: string}).destination
+    : undefined;
+  fs.rmSync(pending, {force: true});
+  const {file} = await connection.request('stopRecording', {});
+  if (destination != null) {
+    moveFile(file, destination);
+  }
+  print(destination ?? file);
+}
+
+/** Moves a file, from one file system to another if it must. */
+function moveFile(from: string, to: string) {
+  if (from === to) {
+    return;
+  }
+  try {
+    fs.renameSync(from, to);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EXDEV') {
+      throw error;
+    }
+    fs.copyFileSync(from, to);
+    fs.rmSync(from);
+  }
+}
+
+/**
  * The commands, which write what goes wrong, with the usage, to `writeErr`
  * rather than exit.
  */
@@ -231,7 +273,8 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
     .addHelpText(
       'after',
       "\nCoordinates are the window's, as its screenshots show it, in pixels from its top left " +
-        'corner, above any title bar; a dialog shows over the window, in the same coordinates. ' +
+        'corner, above any title bar, which a screen at scale 2 gives screenshots twice; a ' +
+        'dialog shows over the window, in the same coordinates. ' +
         'Keys are named as their keysyms are: Return, Tab, Escape, space, BackSpace, a.',
     )
     .option(
@@ -291,6 +334,15 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
         .argParser(integer)
         .default(60),
     )
+    .addOption(
+      new Option(
+        '--scale <scale>',
+        "the screen's scale: 2, a high-density screen's, gives recordings for people " +
+          'twice the pixels, and screenshots too',
+      )
+        .choices(['1', '2'])
+        .default('1'),
+    )
     .argument('[app...]', "the app's executable and its arguments")
     .action((app: string[], options) =>
       start(app.length > 0 ? app : (context.app ?? []), options, context, session(), named(), name),
@@ -318,6 +370,44 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
         print(saved);
       }),
     );
+  program
+    .command('record')
+    .description(
+      'Records a video of what the window shows, with what shows over it, until ' +
+        'stop-recording: from each command until the app has settled after it, and, between ' +
+        'commands, only a moment of the wait',
+    )
+    .argument('[file]', 'where to save it: an .mp4 file (AV1), or a .webm file (VP9)')
+    .option('--real-time', 'keeps the waits between commands, as they happened')
+    .action((file: string | undefined, options: {realTime?: boolean}) =>
+      use(async connection => {
+        const destination = file != null ? path.resolve(file) : undefined;
+        const extension = destination != null ? path.extname(destination) : '.mp4';
+        if (!VIDEO_EXTENSIONS.includes(extension)) {
+          throw new Error(`a recording is saved as an .mp4 or a .webm file, not as ${file}`);
+        }
+        // The session writes it where its sandbox can.
+        const dir = recordingsDir(session());
+        const count = fs.readdirSync(dir).filter(each => each.startsWith('recording-')).length;
+        const recorded = path.join(dir, `recording-${count + 1}${extension}`);
+        reportErrors(
+          await connection.request('record', {
+            area: 'window',
+            window: window(),
+            file: recorded,
+            idle: options.realTime === true ? 'keep' : 'trim',
+          }),
+        );
+        fs.writeFileSync(
+          path.join(sessionDir(session()), RECORDING),
+          JSON.stringify({destination: destination ?? recorded}),
+        );
+      }),
+    );
+  program
+    .command('stop-recording')
+    .description('Ends the recording, and prints its video once it is encoded')
+    .action(() => use(connection => stopRecording(connection, session())));
   program
     .command('tree')
     .description('Prints the accessibility tree, as assistive technologies read it')
@@ -489,11 +579,20 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
     );
   program
     .command('stop')
-    .description('Closes the app, as a person closes its windows, and its desktop')
+    .description(
+      'Closes the app, as a person closes its windows, and its desktop, after saving the ' +
+        'recording that runs',
+    )
     .action(async () => {
       const connection = await Automation.connect(socketPath(sessionDir(session())));
       if (connection == null) {
         throw new Error(`no session "${session()}" runs`);
+      }
+      // The recording that runs, which would go with the session.
+      if (fs.existsSync(path.join(sessionDir(session()), RECORDING))) {
+        await stopRecording(connection, session()).catch((error: Error) =>
+          process.stderr.write(`The recording could not be saved: ${error.message}\n`),
+        );
       }
       await connection.request('close', {timeoutMs: 5000}).catch(() => {});
       await connection.request('shutdown', {});

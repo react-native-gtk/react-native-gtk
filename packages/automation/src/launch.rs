@@ -404,6 +404,11 @@ impl Automation {
             let Some(launch) = launch.as_mut() else {
                 return TimeoutAction::Drop;
             };
+            // What the output shows at this refresh, before the commits that
+            // waited for it, which show at the next.
+            if let Some(mut recording) = self.recording_of(launch) {
+                recording.on_refresh(&launch.compositor);
+            }
             let again = launch.compositor.refresh();
             let _ = launch.display.flush_clients();
             if again {
@@ -477,10 +482,14 @@ impl Automation {
         }
     }
 
-    /// Ends the launch, if any, and wakes the requests that wait on it.
+    /// Ends the launch, if any, and its recording's video with it, and wakes
+    /// the requests that wait on it.
     pub(crate) fn end_launch(&self) {
         let ended = self.launch.borrow_mut().take();
-        if ended.is_some() {
+        if let Some(ended) = ended {
+            if let Some(mut recording) = self.recording_of(&ended) {
+                recording.on_launch_end(&ended.compositor);
+            }
             drop(ended);
             self.changes.changed();
         }

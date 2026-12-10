@@ -1,8 +1,9 @@
-//! Screenshots: what the compositor shows, composited from the buffers its
-//! clients gave it, as a desktop takes a window's screenshot, onto a
-//! transparent image. A window's is its window geometry, with its dialogs,
-//! menus and tooltips over it, but not the app's other windows, and without
-//! its shadow; the screen's is the whole output, every window on it.
+//! Screenshots, and recordings' frames: what the compositor shows,
+//! composited from the buffers its clients gave it, as a desktop takes a
+//! window's screenshot, onto a transparent image. A window's is its window
+//! geometry, with its dialogs, menus and tooltips over it, but not the app's
+//! other windows, and without its shadow; the screen's is the whole output,
+//! every window on it.
 //!
 //! Buffers composite 1:1, a buffer pixel to a screen pixel, as GTK gives them
 //! at the output's scale, so a screenshot has that many pixels for each
@@ -13,7 +14,7 @@
 use smithay::backend::renderer::utils::RendererSurfaceStateUserData;
 use smithay::desktop::{PopupManager, Window};
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
-use smithay::utils::{Logical, Physical, Point, Rectangle, Transform};
+use smithay::utils::{Logical, Physical, Point, Rectangle, Size, Transform};
 use smithay::wayland::compositor::{TraversalAction, with_surface_tree_downward};
 use smithay::wayland::shell::xdg::ToplevelSurface;
 use smithay::wayland::single_pixel_buffer::get_single_pixel_buffer;
@@ -52,18 +53,53 @@ pub struct Image {
 /// If the window doesn't show, or a surface's buffer would be resampled,
 /// cropped or turned.
 pub fn capture(compositor: &Compositor, area: Area) -> Result<Image, CaptureError> {
-    let (region, target) = match area {
-        Area::Window(window) => {
-            let region = compositor
-                .space
-                .element_geometry(window)
-                .ok_or(CaptureError::NoWindow)?;
-            (region, window.toplevel())
-        }
-        Area::Screen => (compositor.output_geometry(), None),
+    let region = region(compositor, area)?;
+    composite(compositor, area, region, Vec::new())
+}
+
+/// Takes a screenshot of `area` with its top left corner where it is, and
+/// `size` whatever its own, as a recording's frames keep theirs: cut where
+/// the area is larger, and transparent where it is smaller. Composites onto
+/// `pixels`, an earlier image's, rather than new memory.
+///
+/// # Errors
+///
+/// As `capture`.
+pub fn capture_sized(
+    compositor: &Compositor,
+    area: Area,
+    size: Size<i32, Logical>,
+    pixels: Vec<u32>,
+) -> Result<Image, CaptureError> {
+    let region = Rectangle::new(region(compositor, area)?.loc, size);
+    composite(compositor, area, region, pixels)
+}
+
+/// Where `area` is on the screen.
+fn region(compositor: &Compositor, area: Area) -> Result<Rectangle<i32, Logical>, CaptureError> {
+    match area {
+        Area::Window(window) => compositor
+            .space
+            .element_geometry(window)
+            .ok_or(CaptureError::NoWindow),
+        Area::Screen => Ok(compositor.output_geometry()),
+    }
+}
+
+/// Composites what shows in `region` of the screen onto `pixels`: every
+/// window, or, for a window's area, the window and its dialogs.
+fn composite(
+    compositor: &Compositor,
+    area: Area,
+    region: Rectangle<i32, Logical>,
+    pixels: Vec<u32>,
+) -> Result<Image, CaptureError> {
+    let target = match area {
+        Area::Window(window) => window.toplevel(),
+        Area::Screen => None,
     };
     let scale = compositor.output.current_scale().integer_scale();
-    let mut canvas = Canvas::new(region, scale);
+    let mut canvas = Canvas::new(region, scale, pixels);
     for window in compositor.space.elements() {
         let Some(toplevel) = window.toplevel() else {
             continue;
@@ -235,14 +271,17 @@ struct Canvas {
 }
 
 impl Canvas {
-    fn new(region: Rectangle<i32, Logical>, scale: i32) -> Self {
+    /// A transparent canvas, on `pixels`' memory.
+    fn new(region: Rectangle<i32, Logical>, scale: i32, mut pixels: Vec<u32>) -> Self {
         let region = region.to_physical(scale);
         let size = usize::try_from(region.size.w).unwrap_or(0)
             * usize::try_from(region.size.h).unwrap_or(0);
+        pixels.clear();
+        pixels.resize(size, 0);
         Self {
             region,
             scale,
-            pixels: vec![0; size],
+            pixels,
         }
     }
 

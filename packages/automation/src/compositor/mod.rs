@@ -18,7 +18,7 @@ mod input;
 mod shell;
 mod shm;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use std::sync::Arc;
 
@@ -50,7 +50,7 @@ use smithay::wayland::single_pixel_buffer::SinglePixelBufferState;
 use smithay::wayland::viewporter::ViewporterState;
 use smithay::wayland::xdg_foreign::{XdgForeignHandler, XdgForeignState};
 
-pub use capture::{Area, CaptureError, Image, capture};
+pub use capture::{Area, CaptureError, Image, capture, capture_sized};
 pub use frames::{FrameClock, REFRESH_PERIOD};
 pub use shell::{WindowMode, is_active, title_and_app_id, window_id};
 
@@ -93,6 +93,9 @@ pub struct Compositor {
     next_window_id: u32,
     /// When a surface last committed, on the monotonic clock.
     pub last_commit: std::time::Duration,
+    /// When what the output shows last changed: a surface committed, or a
+    /// window or a popup went.
+    pub last_change: std::time::Duration,
     /// The cursor the client under the pointer last set.
     pub cursor: CursorImageStatus,
     /// What is pressed.
@@ -163,6 +166,7 @@ impl Compositor {
             unmapped: Vec::new(),
             next_window_id: 1,
             last_commit: std::time::Duration::ZERO,
+            last_change: std::time::Duration::ZERO,
             cursor: CursorImageStatus::default_named(),
             pressed: input::Pressed::default(),
             driven: driven::Driven::new(dh),
@@ -182,6 +186,13 @@ impl Compositor {
             output,
             display_handle,
         })
+    }
+
+    /// Says what the output shows has changed, and asks for the refresh that
+    /// shows it.
+    fn scene_changed(&mut self) {
+        self.last_change = self.now();
+        self.frame_clock.request_frame();
     }
 
     /// The keymap the seat's keyboard sends clients.
@@ -242,8 +253,8 @@ impl CompositorHandler for Compositor {
     fn commit(&mut self, surface: &WlSurface) {
         smithay::backend::renderer::utils::on_commit_buffer_handler::<Self>(surface);
         self.handle_shell_commit(surface);
-        self.frame_clock.request_frame();
         self.last_commit = self.now();
+        self.scene_changed();
     }
 }
 

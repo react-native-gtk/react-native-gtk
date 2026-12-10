@@ -43,7 +43,7 @@ function stopMetro(dir) {
  * @param {[string[]]} commanderArgs The command's arguments, as commander
  *   gives the ones its name declares.
  * @param {import('@react-native-community/cli-types').Config} ctx
- * @param {{session?: string, colorScheme?: string, idleTimeout?: string, json?: boolean}} args
+ * @param {{session?: string, colorScheme?: string, idleTimeout?: string, scale?: string, json?: boolean, realTime?: boolean}} args
  */
 async function driveGtk([commandArgs], ctx, args) {
   // The automation tool's command line, with the options React Native's CLI took.
@@ -52,7 +52,9 @@ async function driveGtk([commandArgs], ctx, args) {
     ...commandArgs,
     ...(args.colorScheme != null ? [`--color-scheme=${args.colorScheme}`] : []),
     ...(args.idleTimeout != null ? [`--idle-timeout=${args.idleTimeout}`] : []),
+    ...(args.scale != null ? [`--scale=${args.scale}`] : []),
     ...(args.json === true ? ['--json'] : []),
+    ...(args.realTime === true ? ['--real-time'] : []),
   ];
   // The app's, which it develops with.
   /** @type {typeof import('@react-native-gtk/automation')} */
@@ -64,9 +66,17 @@ async function driveGtk([commandArgs], ctx, args) {
       'drive-gtk needs the automation tool: npm install --save-dev @react-native-gtk/automation',
     );
   }
-  const {PREBUILT_PACKAGE, prebuiltAutomation, projectSession, runCommand, sessionDir} = automation;
+  const {
+    PREBUILT_PACKAGE,
+    prebuiltAutomation,
+    projectSession,
+    recordingsDir,
+    runCommand,
+    sessionDir,
+  } = automation;
   // The session the command names, or the app's, whose Metro `stop` stops.
-  const dir = sessionDir(args.session ?? projectSession(ctx.root));
+  const session = args.session ?? projectSession(ctx.root);
+  const dir = sessionDir(session);
   /** @type {import('@react-native-gtk/automation').Context} */
   const context = {name: 'react-native drive-gtk', root: ctx.root};
   const start = commandArgs[0] === 'start';
@@ -88,8 +98,8 @@ async function driveGtk([commandArgs], ctx, args) {
     const {flatpak, sdkDir, executable: app, id} = await buildDevelopment(ctx, project);
     context.app = [app];
     context.automation = executable;
-    // In the app's sandbox, which the automation tool and the session's directory
-    // are shared with, at the same paths.
+    // In the app's sandbox, which the automation tool, the session's directory
+    // and its recordings' are shared with, at the same paths.
     context.launch = command => [
       ...flatpak,
       ...sdkArgs(
@@ -98,6 +108,7 @@ async function driveGtk([commandArgs], ctx, args) {
         developmentSandbox(ctx, project, id, [
           `--filesystem=${path.dirname(fs.realpathSync(executable))}:ro`,
           `--filesystem=${dir}`,
+          `--filesystem=${recordingsDir(session)}`,
         ]),
       ),
       ...command,
@@ -143,6 +154,8 @@ module.exports = {
       name: '--idle-timeout <minutes>',
       description: "how long start's session runs without a command, 60 by default",
     },
+    {name: '--scale <scale>', description: "start's screen's scale, 1 by default, or 2"},
     {name: '--json', description: "tree's objects as data, with their refs"},
+    {name: '--real-time', description: "record's waits between commands, kept as they happened"},
   ],
 };

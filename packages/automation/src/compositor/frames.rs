@@ -69,6 +69,15 @@ impl FrameClock {
     pub fn is_requested(&self) -> bool {
         self.requested
     }
+
+    /// The refresh `time` falls in: how many refresh periods passed from the
+    /// output's start until it, counting from 0. A refresh, which runs at the
+    /// start of its period or a little after, falls in its own.
+    pub fn refresh_at(&self, time: Duration) -> u64 {
+        let since_start = time.saturating_sub(Duration::from(self.started));
+        u64::try_from(since_start.as_nanos() / REFRESH_PERIOD.as_nanos())
+            .expect("an output runs for fewer refreshes than fit in 64 bits")
+    }
 }
 
 impl Compositor {

@@ -206,6 +206,8 @@ pnpm drive type 'Hello GTK'
 pnpm drive key Control+a Delete
 pnpm drive resize 360 600                                    # as dragging its edge does
 pnpm drive logs                                              # what the app logged since the last logs
+pnpm drive record demo.mp4                                   # until stop-recording
+pnpm drive stop-recording                                    # prints the video's file
 pnpm drive stop
 ```
 
@@ -225,8 +227,25 @@ another app does; `activate <action>` activates one of the app's actions, as GNO
 "New Window" activates `new-window`; `choose-files <path…>` chooses files in the file dialog, absolute
 or in the app's home (`~/notes.txt`), or `cancel-file-chooser` cancels it;
 `low-memory-warning [low|medium|critical]` warns the app that memory is low;
-`start --color-scheme=dark` runs the desktop dark. `pnpm drive help` lists them. Each command
-prints the errors the app logged since the last.
+`start --color-scheme=dark` runs the desktop dark, and `start --scale=2` runs it at a
+high-density screen's scale, which gives screenshots and recordings two pixels for each of the
+window's. `pnpm drive help` lists them. Each command prints the errors the app logged since the
+last.
+
+`record [file]` records a video of the window for people, such as for a video that presents the
+app, until `stop-recording`, which prints its file, or `stop`. The compositor takes a frame,
+composited as a screenshot is, at each of the output's refreshes after something it shows
+changed, and a thread of its own compresses it, with LZ4, into a file beside the video; once the
+recording ends, another encodes the frames with GStreamer, at 60 frames a second, as AV1 in an MP4
+file or VP9 in a WebM file (`src/recording/`). So the app has the machine while it is recorded,
+and the video has every frame it presented, at the time it presented it. From each command's input
+until the app has settled after it, the video keeps the time as it went; between commands, it holds
+the app for 0.6 seconds and leaves the rest out, unless `record --real-time` keeps it. A video
+shows only what the app does: no pointer, no finger. It keeps the window's size when recording
+started, with its corner where it is, and is black where the app shows nothing, such as the
+window's rounded corners. The session writes it in its recordings' directory,
+`$XDG_CACHE_HOME/rngtk-automation/sessions/<session>/`, which the app's sandbox shares, and
+`stop-recording` moves it to the file `record` was given.
 
 `start` starts a session: the automation tool serving its protocol on a socket (`rngtk-automation serve
 --socket`), which the other commands, in `packages/automation/cli`, connect to. A session nobody

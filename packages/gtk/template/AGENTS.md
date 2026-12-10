@@ -76,6 +76,11 @@ signed-in account: act on it as on the developer's own data. Each command return
 settled, and prints the errors the app logged since the last. After each change, look at a
 screenshot and check `logs`. `npx react-native drive-gtk help` lists every command.
 
+When the user asks for a video of the app, such as one that presents it, `start --scale=2` runs
+the desktop at a high-density screen's scale, with points still the window's own (half a
+screenshot's pixels), `record demo.mp4` records the window until `stop-recording`, which prints
+the video's path, and the waits between commands are left out (`guides/driving.md`).
+
 Test what each screen shows and how it responds with React Native Testing Library, in
 `__tests__/`, never in `app/`, and find what a test checks as a person does: by text, role and
 label. `renderRouter` from `@react-native-gtk/router/testing-library` renders the routes, and

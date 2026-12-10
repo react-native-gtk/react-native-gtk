@@ -37,6 +37,16 @@ export function sessionDir(name: string): string {
   return path.join(sessionsDir(), name);
 }
 
+/**
+ * The directory of the session `name`'s recordings, which a session's
+ * sandbox shares, as its own directory: their frames take more room than
+ * the runtime directory has, which is in memory.
+ */
+export function recordingsDir(name: string): string {
+  const cache = process.env.XDG_CACHE_HOME ?? path.join(os.homedir(), '.cache');
+  return path.join(cache, 'rngtk-automation/sessions', name);
+}
+
 /** The socket the session in `dir` serves on. */
 export function socketPath(dir: string): string {
   return path.join(dir, 'session.socket');

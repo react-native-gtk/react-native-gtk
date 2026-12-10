@@ -14,5 +14,5 @@ export {
   repositoryAutomation,
 } from './executable.ts';
 export {desktopText} from './desktop.ts';
-export {projectSession, sessionDir} from './session.ts';
+export {projectSession, recordingsDir, sessionDir} from './session.ts';
 export type * from '../protocol.ts';

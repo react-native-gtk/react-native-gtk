@@ -1,7 +1,7 @@
 // What `drive-gtk` does with a real app: the tests app's Accessibility screen
 // (apps/tests/screens/Accessibility.tsx), from its bundle, in the
-// repository's build, which it starts, reads, clicks, types into, and stops,
-// in a runtime directory of its own.
+// repository's build, which it starts, reads, clicks, types into, records,
+// and stops, in a runtime and a cache directory of its own.
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
@@ -24,8 +24,8 @@ const NAME: [number, number] = [576, 119];
 // where they run.
 const PROJECT_SESSION = projectSession(REPOSITORY);
 
-// The sessions' directory, under XDG_RUNTIME_DIR, so the tests run beside a
-// session of the user's.
+// The sessions' directory, under XDG_RUNTIME_DIR, and their recordings',
+// under XDG_CACHE_HOME, so the tests run beside a session of the user's.
 const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rngtk-drive-gtk-test-'));
 const outputDir = path.join(runtimeDir, 'output');
 
@@ -34,10 +34,23 @@ function driveGtk(...args: string[]) {
   const result = spawnSync(process.execPath, [DRIVE_GTK, ...args], {
     cwd: REPOSITORY,
     encoding: 'utf8',
-    env: {...process.env, XDG_RUNTIME_DIR: runtimeDir},
+    env: {
+      ...process.env,
+      XDG_RUNTIME_DIR: runtimeDir,
+      XDG_CACHE_HOME: path.join(runtimeDir, 'cache'),
+    },
     timeout: 180_000,
   });
   return {status: result.status, stdout: result.stdout, stderr: result.stderr};
+}
+
+// How long an MP4 file's video is, in seconds, as its movie header says.
+function mp4Duration(file: string): number {
+  const mp4 = fs.readFileSync(file);
+  assert.equal(mp4.subarray(4, 8).toString(), 'ftyp');
+  const header = mp4.indexOf('mvhd');
+  assert.equal(mp4[header + 4], 0, 'the movie header has 32-bit times');
+  return mp4.readUInt32BE(header + 20) / mp4.readUInt32BE(header + 16);
 }
 
 // Runs a command that must succeed, and returns what it printed.
@@ -151,4 +164,30 @@ it('drives an app', () => {
 
   succeeds('stop');
   assert.match(fails('tree'), new RegExp(`no session "${PROJECT_SESSION}" runs`));
+});
+
+it('records a video', () => {
+  succeeds('start', '--scale=2', '--', TESTS_APP, `--bundle=${BUNDLE}`, '--app=Accessibility');
+  assert.match(fails('stop-recording'), /no recording runs/);
+  assert.match(fails('record', 'demo.gif'), /saved as an \.mp4 or a \.webm file/);
+
+  const video = path.join(outputDir, 'demo.mp4');
+  succeeds('record', video);
+  assert.match(fails('record'), /a recording runs already/);
+  // The wait before the click, which it leaves out but for a moment.
+  spawnSync('sleep', ['3']);
+  succeeds('click', ...SAVE.map(String));
+  assert.equal(succeeds('stop-recording').trim(), video);
+  const duration = mp4Duration(video);
+  assert.ok(duration > 0.5 && duration < 2.5, `the video is ${duration} seconds long`);
+
+  // One that runs when the session stops, which saves it.
+  const webm = path.join(outputDir, 'demo.webm');
+  succeeds('record', webm);
+  assert.equal(succeeds('stop').trim(), webm);
+  assert.equal(fs.readFileSync(webm).readUInt32BE(0), 0x1a45dfa3, 'a WebM file');
+  assert.deepEqual(
+    fs.readdirSync(path.join(runtimeDir, 'cache/rngtk-automation/sessions', PROJECT_SESSION)),
+    [],
+  );
 });
