@@ -3,10 +3,12 @@
 import {type Image, writePng} from './png.mts';
 
 // A pixel differs when one of its channels differs by more than this, and a
-// screenshot when more pixels than this differ: few enough that a changed
-// character fails, while small antialiasing changes between library versions
-// pass.
-const CHANNEL_TOLERANCE = 32;
+// screenshot when more pixels than this differ. Rendering is the same from run
+// to run; a library update moves antialiased edges by a few levels, or a few
+// pixels by more. A change of the screen's own moves many pixels: a changed
+// character, or a shadow or a highlight as faint as libadwaita's, a few
+// percent of black or white.
+const CHANNEL_TOLERANCE = 4;
 const MAX_DIFFERING_PIXELS = 16;
 
 // Returns where two texts differ, or null: `what`, an accessibility tree or
