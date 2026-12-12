@@ -25,8 +25,8 @@ ComboRowComponentView::ComboRowComponentView(RngtkView* view)
   // Its title and subtitle are the app's text, not Pango markup.
   adw_preferences_row_set_use_markup(ADW_PREFERENCES_ROW(row_), FALSE);
   // The labels, which the row shows, and searches with enableSearch.
-  g_autoptr(GtkExpression) label = gtk_property_expression_new(
-      GTK_TYPE_STRING_OBJECT, nullptr, "string");
+  g_autoptr(GtkExpression) label =
+      gtk_property_expression_new(GTK_TYPE_STRING_OBJECT, nullptr, "string");
   adw_combo_row_set_expression(row_, label);
   g_signal_connect(
       row_, "notify::selected", G_CALLBACK(onSelectedNotify), this);
@@ -111,7 +111,7 @@ void ComboRowComponentView::showValue() {
   changing_ = true;
   adw_combo_row_set_selected(
       row_,
-      it != values_.end()  ? static_cast<guint>(it - values_.begin())
+      it != values_.end()   ? static_cast<guint>(it - values_.begin())
           : values_.empty() ? GTK_INVALID_LIST_POSITION
                             : 0);
   changing_ = false;

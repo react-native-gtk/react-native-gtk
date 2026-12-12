@@ -18,8 +18,8 @@
     "test:styles": "node --test packages/gtk/test/theme.test.mts packages/adwaita/test/style.test.mts",
     "test:jest": "pnpm --filter @react-native-gtk/jest-preset test",
     "typecheck": "tsc -p . && tsc -p packages/gtk/tsconfig.cli.json && tsc -p packages/router/tsconfig.cli.json && tsc -p packages/automation --noEmit && pnpm --recursive typecheck && cd packages/automation && cargo clippy --locked --all-targets --target-dir ../../build/host/cargo -- -D warnings",
-    "format": "oxfmt --disable-nested-config && git ls-files '*.cpp' '*.h' | xargs clang-format -i && cd packages/automation && cargo fmt",
-    "format:check": "oxfmt --check --disable-nested-config && git ls-files '*.cpp' '*.h' | xargs clang-format --dry-run --Werror && cd packages/automation && cargo fmt --check",
+    "format": "oxfmt --disable-nested-config && git rev-parse --git-dir > /dev/null && git ls-files --cached --others --exclude-standard '*.cpp' '*.h' | xargs clang-format -i && cd packages/automation && cargo fmt",
+    "format:check": "oxfmt --check --disable-nested-config && git rev-parse --git-dir > /dev/null && git ls-files --cached --others --exclude-standard '*.cpp' '*.h' | xargs clang-format --dry-run --Werror && cd packages/automation && cargo fmt --check",
     "docs:dev": "pnpm --filter website dev",
     "docs:build": "pnpm --filter website build"
   },
