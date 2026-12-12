@@ -17,7 +17,10 @@ hitTestChildren(RngtkView* view, GtkWidget* widget, graphene_point_t point) {
   for (GtkWidget* child = gtk_widget_get_last_child(widget); child != nullptr;
        child = gtk_widget_get_prev_sibling(child)) {
     graphene_point_t childPoint;
-    if (!gtk_widget_get_mapped(child) || !gtk_widget_get_can_target(child) ||
+    // A popover is a surface of its own, whose views take the input on it
+    // (setViewTakesSurfaceInput).
+    if (GTK_IS_NATIVE(child) || !gtk_widget_get_mapped(child) ||
+        !gtk_widget_get_can_target(child) ||
         !gtk_widget_compute_point(widget, child, &point, &childPoint)) {
       continue;
     }

@@ -165,6 +165,16 @@ export const PACKAGES: PackageConfig[] = [
         },
       },
       {
+        export: 'Popover',
+        with: ['PopoverHandle', 'usePopover'],
+        screenshot: {
+          name: 'reference-popover-album',
+          alt: "An album cover's popover below it: Blue Hours by Mira Sol, with Play and Add to Queue",
+          dark: true,
+          crop: [0, 50, 480, 370],
+        },
+      },
+      {
         export: 'Shortcuts',
         screenshot: {
           name: 'reference-menu',

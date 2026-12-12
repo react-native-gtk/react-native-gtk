@@ -7,13 +7,14 @@
 #include <rngtk/SizedByGtk.h>
 
 #include "components/Menu.h"
+#include "components/PopoverSlot.h"
 
 namespace rngtk {
 
 // GTK's own component: `packages/gtk/menu-button`'s spec.
 inline constexpr char MenuButtonComponentName[] = "GtkMenuButton";
 
-using MenuButtonShadowNode = SizedByGtkLeafShadowNode<
+using MenuButtonShadowNode = SizedByGtkLeafWithSlotsShadowNode<
     MenuButtonComponentName,
     facebook::react::GtkMenuButtonProps,
     facebook::react::GtkMenuButtonEventEmitter>;
@@ -23,15 +24,25 @@ using MenuButtonComponentDescriptor =
 // Drives a GtkMenuButton and its GtkPopoverMenu, which shows the items'
 // Menu, whose actions are the button's own group, and sends what a person
 // chooses as onSelect, from the menu or with an item's shortcut, anywhere in
-// the window. GTK sizes the view, as the button's size where it is.
-// Main thread only.
+// the window. With its one slot ('popover'), the button opens a popover of
+// that instead (PopoverSlot), which GTK opens and closes as it does a menu's,
+// and the closePopover command closes. GTK sizes the view, as the button's
+// size where it is. Main thread only.
 class MenuButtonComponentView : public ComponentView {
  public:
   explicit MenuButtonComponentView(RngtkView* view);
   ~MenuButtonComponentView() override;
 
+  void handleCommand(const std::string& commandName, const folly::dynamic& args)
+      override;
+  void mountChild(RngtkView* child, int index) override;
+  void unmountChild(RngtkView* child, int index) override;
+
   // The GtkMenuButton, which describes its role and name.
   GtkAccessible* accessibilityElement() const override;
+  // Its title, which names it, rather than its content, which holds its
+  // popover's while it shows.
+  std::string accessibilityText() const override;
 
  protected:
   void updateProps(
@@ -43,8 +54,10 @@ class MenuButtonComponentView : public ComponentView {
 
  private:
   GtkWidget* button_;
+  // The items' menu, the button's popover without a slot.
   GtkWidget* popover_;
   Menu menu_;
+  PopoverSlot slot_{GTK_ACCESSIBLE(button_)};
   SizedByGtk sizedByGtk_{view_};
 };
 

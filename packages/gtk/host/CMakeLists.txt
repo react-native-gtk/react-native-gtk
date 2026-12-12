@@ -172,6 +172,8 @@ add_library(rngtk_host STATIC
   src/components/ListBoxRowComponentView.cpp
   src/components/Menu.cpp
   src/components/MenuButtonComponentView.cpp
+  src/components/PopoverComponentView.cpp
+  src/components/PopoverSlot.cpp
   src/components/ShortcutsComponentView.cpp
   src/components/SlotComponentView.cpp
   src/components/SvgComponentView.cpp

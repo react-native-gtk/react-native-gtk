@@ -26,6 +26,16 @@ jest.mock('../components/list-box/ListBoxNativeComponent', () => ({
   Commands: {applySelection() {}},
 }));
 jest.mock('../components/list-box/ListBoxRowNativeComponent', () => require('./GtkListBoxRow'));
-jest.mock('../components/menu-button/MenuButtonNativeComponent', () => require('./GtkMenuButton'));
+jest.mock('../components/menu-button/MenuButtonNativeComponent', () => ({
+  __esModule: true,
+  default: require('./GtkMenuButton').default,
+  Commands: require('./GtkMenuButton').menuButtonCommands,
+}));
+jest.mock('../components/popover/PopoverNativeComponent', () => ({
+  __esModule: true,
+  default: require('./GtkPopover').default,
+  // It shows as its props say.
+  Commands: {setVisible() {}},
+}));
 jest.mock('../components/shortcuts/ShortcutsNativeComponent', () => require('./GtkShortcuts'));
 jest.mock('../components/svg/SvgNativeComponent', () => require('./GtkSvg'));

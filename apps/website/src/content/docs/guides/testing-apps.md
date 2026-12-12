@@ -51,8 +51,9 @@ a press does what a click does:
 | Component | Role |
 | --- | --- |
 | `Button` | `button`, named by its title, label or tooltip |
-| `MenuButton` | `button`, whose menu's items are `menuitem`s, or `checkbox`es with a check mark |
+| `MenuButton` | `button`, whose menu's items are `menuitem`s, or `checkbox`es with a check mark, or whose popover is a `dialog` named by its title |
 | `ContextMenu` | A long press opens its menu |
+| `Popover` | What it holds, then its content, a `dialog`, while visible |
 | `ListBox`, `ListBoxFlatList` | `list` of `listitem`s, `selected` as their props say |
 | `Entry`, `SearchEntry`, `PasswordEntry` | `TextInput`s |
 | `Svg` and icons | `img`, named by its label, or nothing without one |

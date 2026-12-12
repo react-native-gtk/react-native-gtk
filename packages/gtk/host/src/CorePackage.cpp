@@ -16,6 +16,7 @@
 #include "components/ModalHostViewComponentView.h"
 #include "components/ParagraphComponentView.h"
 #include "components/ParagraphView.h"
+#include "components/PopoverComponentView.h"
 #include "components/ScrollViewComponentView.h"
 #include "components/ScrollViewShadowNode.h"
 #include "components/ShortcutsComponentView.h"
@@ -333,6 +334,9 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
       naturalSizeOutOfWindow(gtk_menu_button_new()));
   registry.add<MenuButtonComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<MenuButtonComponentView>(view);
+  });
+  registry.add<GtkPopoverComponentDescriptor>([](RngtkView* view) {
+    return std::make_shared<PopoverComponentView>(view);
   });
   registry.add<ModalHostViewComponentDescriptor>([windows](RngtkView* view) {
     auto componentView =

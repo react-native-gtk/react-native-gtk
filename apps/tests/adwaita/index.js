@@ -10,6 +10,7 @@ import Controls from '../screens/Controls';
 import Entries from '../screens/Entries';
 import MenuButtons from '../screens/MenuButtons';
 import PlatformColors from '../screens/PlatformColors';
+import Popovers from '../screens/Popovers';
 import TextInput from '../screens/TextInput';
 import TextSelection from '../screens/TextSelection';
 
@@ -28,6 +29,7 @@ const coreScreens = {
   Entries,
   MenuButtons,
   PlatformColors,
+  Popovers,
   TextInput,
   TextSelection,
 };

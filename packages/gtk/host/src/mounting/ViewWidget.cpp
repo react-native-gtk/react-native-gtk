@@ -513,7 +513,7 @@ static void rngtk_view_init(RngtkView* view) {
           handler();
         }
       });
-  rngtk::followWindowKeys(GTK_WIDGET(view), sendViewKeyEvent);
+  rngtk::followSurfaceKeys(GTK_WIDGET(view), sendViewKeyEvent);
 }
 
 namespace rngtk {

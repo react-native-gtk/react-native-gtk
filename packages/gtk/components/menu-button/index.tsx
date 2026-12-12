@@ -1,7 +1,9 @@
+import {type ReactNode, useMemo, useRef} from 'react';
 import type {ViewProps} from 'react-native';
 
 import {flattenMenu, type MenuSection} from '../menu/Menu';
-import GtkMenuButton from './MenuButtonNativeComponent';
+import {PopoverContent} from '../popover/PopoverContent';
+import GtkMenuButton, {Commands} from './MenuButtonNativeComponent';
 
 /** {@link MenuButton}'s props. */
 export type MenuButtonProps = Omit<ViewProps, 'children'> & {
@@ -19,13 +21,20 @@ export type MenuButtonProps = Omit<ViewProps, 'children'> & {
   /** Whether a person can't open it, which dims it. */
   disabled?: boolean;
   /** The menu's sections, in order. */
-  menu: MenuSection[];
+  menu?: MenuSection[];
+  /**
+   * Or what its popover shows, in place of a menu, which closes on Escape
+   * or a press outside it, and with {@link usePopover}'s `close()`. It stays
+   * mounted while closed, keeping its state.
+   */
+  popover?: ReactNode;
 };
 
 /**
  * A button that opens a menu, GTK's `GtkMenuButton`, with GTK's popover
- * menu, as GNOME's apps have them. A window's main menu, at the end of its
- * header bar, is `primary`, with GNOME's `OpenMenuIcon`.
+ * menu, as GNOME's apps have them, or a popover of its own. A window's main
+ * menu, at the end of its header bar, is `primary`, with GNOME's
+ * `OpenMenuIcon`.
  *
  * @example
  * ```tsx
@@ -42,16 +51,38 @@ export type MenuButtonProps = Omit<ViewProps, 'children'> & {
  *   ]}
  * />
  * ```
+ *
+ * @example
+ * ```tsx
+ * <MenuButton
+ *   icon={SpeakerMaxIcon}
+ *   accessibilityLabel="Volume"
+ *   popover={<VolumeControls volume={volume} onVolumeChange={setVolume} />}
+ * />
+ * ```
  */
-export function MenuButton({icon, iconName, menu, ...props}: MenuButtonProps) {
+export function MenuButton({icon, iconName, menu = [], popover, ...props}: MenuButtonProps) {
   icon?.addToTheme();
-  const {items, handlers} = flattenMenu(menu);
+  const ref = useRef<React.ComponentRef<typeof GtkMenuButton>>(null);
+  const handle = useMemo(
+    () => ({
+      close: () => {
+        if (ref.current != null) {
+          Commands.closePopover(ref.current);
+        }
+      },
+    }),
+    [],
+  );
+  const {items, handlers} = flattenMenu(popover != null ? [] : menu);
   return (
     <GtkMenuButton
       {...props}
+      ref={ref}
       iconName={icon?.iconName ?? iconName}
       items={items}
-      onSelect={event => handlers[event.nativeEvent.index]?.()}
-    />
+      onSelect={event => handlers[event.nativeEvent.index]?.()}>
+      {popover != null && <PopoverContent handle={handle}>{popover}</PopoverContent>}
+    </GtkMenuButton>
   );
 }
