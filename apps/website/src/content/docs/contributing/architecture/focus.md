@@ -92,8 +92,8 @@ itself if it has none, and only moves through it, as in a GTK dialog. Escape in 
 `onRequestClose`. When it closes, the focus goes back to where it was.
 
 While a popover shows, a `Popover`'s or a `MenuButton`'s, the focus moves into it, to its first
-focusable view, as GTK moves it into its popovers, and only moves through it. Escape, or a press
-outside it, closes it, and the focus goes back to where it was.
+focusable view, as GTK moves it into its popovers, and only moves through it. Escape closes it, and
+gives the focus back to where it was.
 
 ## Focus from JavaScript
 

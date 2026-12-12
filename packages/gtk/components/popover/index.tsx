@@ -29,9 +29,8 @@ export type PopoverProps = ViewProps & {
 /**
  * A view, laid out as any, with a popover, GTK's `GtkPopover`, that points at
  * the view while `visible`: below it, or above it without room there, so the
- * view is best as large as what it holds, as a `View` is. The popover
- * is as large as its `content`, which a `ScrollView` scrolls if it can be
- * larger than the window. While it shows, it takes the keyboard focus, and
+ * view is best as large as what it holds, as a `View` is. The popover is as
+ * large as its `content`. While it shows, it takes the keyboard focus, and
  * Escape or a press outside it asks to close it. A `MenuButton` opens one of
  * its own with `popover`.
  *

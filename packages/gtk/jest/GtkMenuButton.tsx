@@ -12,8 +12,8 @@ type Handle = {closePopover: () => void};
 // A GtkMenuButton: a button, named by its title, or its tooltip without one,
 // which a press opens its menu with, after it, and closes it with again. It's
 // expanded while the menu is open. With a popover slot, it opens a dialog of
-// that instead, which Escape closes, and which stays mounted while closed, out
-// of sight.
+// that instead, named as the button is, which Escape closes, and which stays
+// mounted while closed, out of sight.
 export default function GtkMenuButton({
   ref,
   title,
