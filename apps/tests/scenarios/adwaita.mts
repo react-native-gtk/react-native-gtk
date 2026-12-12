@@ -45,6 +45,19 @@ const SENT_MENU_ITEM_Y = [166, 198, 230, 275];
 // Opens the received message's menu at the pointer.
 const OPEN_CONTEXT_MENU = [...rightClick(...RECEIVED_MESSAGE), FOCUS_MOVED];
 
+// The popover screen's Zoom button, color swatch and Details button, and,
+// once each popover is open, its buttons: the zoom's Zoom In and Reset, the
+// colors' Green, and the details' Done.
+const ZOOM: [number, number] = [63, 44];
+const ZOOM_IN: [number, number] = [118, 98];
+const ZOOM_RESET: [number, number] = [179, 98];
+const SWATCH: [number, number] = [400, 44];
+const GREEN: [number, number] = [400, 128];
+const DETAILS: [number, number] = [733, 44];
+const DONE: [number, number] = [700, 129];
+// Opens the zoom popover, which takes the keyboard.
+const OPEN_ZOOM = [...click(...ZOOM), FOCUS_MOVED];
+
 // The pointer away from rows, which it would highlight.
 const AWAY = move(700, 500);
 
@@ -119,6 +132,51 @@ export const ADWAITA_SCENARIOS = [
         FOCUS_MOVED,
       ],
       keys: [...keys('Tab', 'Menu'), FOCUS_MOVED, ...keys('Down', 'Down')],
+    },
+  ),
+  // Popovers of React content, as GTK's own theme styles them, the menu
+  // button's open.
+  ...screen('Popovers', {expectedErrors: POPUP_ERRORS}, {'open-gtk': OPEN_ZOOM}),
+  // As libadwaita styles them: closed; the menu button's popover, open,
+  // slid inside the window, its tree a popover's; Zoom In twice, which keeps
+  // it open; Reset, which closes it (usePopover); Escape, which closes it and
+  // gives the button the focus back; a press outside it, which closes it;
+  // the keyboard in it, Tab to Zoom In and Space, its keys listed; a
+  // finger's tap on a color in the swatch's popover, which closes it; the
+  // swatch's popover, below it, and choosing a color, which closes it; and
+  // the details' popover, which Escape asks to close but the screen keeps,
+  // so it shows again, until Done.
+  ...screen(
+    'Popovers',
+    {app: 'adwaita', expectedErrors: POPUP_ERRORS},
+    {
+      '': ['screenshot', 'tree'],
+      open: [...OPEN_ZOOM, 'screenshot', 'tree'],
+      zoom: [...OPEN_ZOOM, ...click(...ZOOM_IN), ...click(...ZOOM_IN)],
+      reset: [...OPEN_ZOOM, ...click(...ZOOM_IN), ...click(...ZOOM_RESET), FOCUS_MOVED],
+      escape: [...OPEN_ZOOM, ...keys('Escape'), FOCUS_MOVED, 'tree'],
+      outside: [...OPEN_ZOOM, ...click(400, 400), FOCUS_MOVED],
+      keys: [...OPEN_ZOOM, ...keys('Tab', 'space')],
+      touch: [...click(...SWATCH), FOCUS_MOVED, ...tap(...GREEN), FOCUS_MOVED],
+      color: [
+        ...click(...SWATCH),
+        FOCUS_MOVED,
+        'screenshot',
+        'tree',
+        ...click(...GREEN),
+        FOCUS_MOVED,
+        'screenshot popovers-color-chosen',
+      ],
+      kept: [
+        ...click(...DETAILS),
+        FOCUS_MOVED,
+        ...keys('Escape'),
+        wait(300),
+        'screenshot',
+        ...click(...DONE),
+        FOCUS_MOVED,
+        'screenshot popovers-kept-done',
+      ],
     },
   ),
   // Action rows, with the pointer away from them; a person's click on the
@@ -433,6 +491,17 @@ export const ADWAITA_SCENARIOS = [
     {
       '': [...click(737, 23), FOCUS_MOVED],
       dark: {colorScheme: 'dark', steps: [...click(737, 23), FOCUS_MOVED]},
+    },
+  ),
+  // The playback speed's popover open, and an album's.
+  ...screen(
+    'ReferencePopover',
+    {app: 'adwaita', scale: 2, expectedErrors: POPUP_ERRORS},
+    {
+      '': [...click(737, 23), FOCUS_MOVED],
+      dark: {colorScheme: 'dark', steps: [...click(737, 23), FOCUS_MOVED]},
+      album: [...click(140, 170), FOCUS_MOVED],
+      'album-dark': {colorScheme: 'dark', steps: [...click(140, 170), FOCUS_MOVED]},
     },
   ),
   ...screen(

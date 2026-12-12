@@ -16,6 +16,7 @@ export {
 } from './list-box';
 export type {MenuItem, MenuSection} from './menu/Menu';
 export {MenuButton, type MenuButtonProps} from './menu-button';
+export {Popover, type PopoverHandle, type PopoverProps, usePopover} from './popover';
 export {Shortcuts, type ShortcutsProps} from './shortcuts';
 export {Svg, type SvgProps} from './svg';
 export {

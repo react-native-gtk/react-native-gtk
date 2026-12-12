@@ -168,7 +168,9 @@ keyboard focus. One whose GTK widget holds React content outside the surface's w
 libadwaita's dialog holds its content in the window, beside the surface, has the view it holds
 there take the surface's input (`setViewTakesSurfaceInput`), as iOS's modals take their own:
 presses, touches and the pointer on it reach the views in it as they reach the surface's, and
-those views are of the surface wherever GTK puts them. `ComponentView`, `ComponentRegistry`
+those views are of the surface wherever GTK puts them. A popover is a surface of GTK's own: a
+`Popover` and a `MenuButton` hold their `popover` slot in one, whose views take the input on it
+so, and which the window's hit testing leaves to it. `ComponentView`, `ComponentRegistry`
 and what component views do with the view widget (`<rngtk/View.h>`: the native child, its
 layout, surface layers, views that take the surface's input outside it, the view's tag and
 its component view) and the components GTK sizes (`<rngtk/SizedByGtk.h>`) are public
@@ -201,7 +203,10 @@ for its own widgets, by two rules (`<rngtk/SizedByGtk.h>`):
   the component sets as it registers (`setDefaultSize`). A GTK widget that holds React children GTK places, as a boxed
   list holds its rows, has a `SizedByGtkShadowNode` instead, which takes GTK's height for the
   width its style or its parent gives it, while Yoga still lays its children out, for what
-  their layout gives them, as a TextInput's text.
+  their layout gives them, as a TextInput's text. A GTK widget a view holds that also holds
+  slots elsewhere, as a menu button holds its popover's content, has a
+  `SizedByGtkLeafWithSlotsShadowNode`: it is as GTK measures its native child, as a leaf is,
+  unless its style sizes it, and Yoga lays its slots out, which it does not a leaf's children.
 - **A view a GTK widget holds is where GTK places it, as its container fills it.** React
   content a GTK widget
   holds goes in a slot (`Slot` from `@react-native-gtk/gtk/slot`), which the container puts

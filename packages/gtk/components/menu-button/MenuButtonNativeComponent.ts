@@ -1,4 +1,5 @@
 import {
+  codegenNativeCommands,
   codegenNativeComponent,
   type CodegenTypes,
   type HostComponent,
@@ -35,8 +36,20 @@ export interface NativeProps extends ViewProps {
   onSelect?: CodegenTypes.DirectEventHandler<SelectEvent>;
 }
 
-// A GtkMenuButton, with a GtkPopoverMenu of its items. The host's shadow node
-// lays it out at the size GTK gives it.
+type ComponentType = HostComponent<NativeProps>;
+
+interface NativeCommands {
+  // Closes the popover of its slot.
+  readonly closePopover: (viewRef: React.ElementRef<ComponentType>) => void;
+}
+
+export const Commands: NativeCommands = codegenNativeCommands<NativeCommands>({
+  supportedCommands: ['closePopover'],
+});
+
+// A GtkMenuButton, with a GtkPopoverMenu of its items, or a popover of its
+// one slot ('popover'). The host's shadow node lays it out at the size GTK
+// gives it.
 export default codegenNativeComponent<NativeProps>('GtkMenuButton', {
   interfaceOnly: true,
-}) as HostComponent<NativeProps>;
+}) as ComponentType;

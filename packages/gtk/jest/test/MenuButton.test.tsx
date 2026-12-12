@@ -1,5 +1,7 @@
-import {MenuButton} from '@react-native-gtk/gtk/components';
+import {Button, MenuButton, usePopover} from '@react-native-gtk/gtk/components';
 import {render, screen, userEvent} from '@testing-library/react-native';
+import {useState} from 'react';
+import {Text} from 'react-native';
 
 const onRename = jest.fn();
 const onName = jest.fn();
@@ -74,4 +76,35 @@ test('is named by its tooltip without a label or a title, as GTK names it', asyn
   await render(<MenuButton iconName="open-menu-symbolic" tooltip="Main Menu" menu={menu} />);
   await userEvent.press(screen.getByRole('button', {name: 'Main Menu'}));
   expect(screen.getByRole('menu')).toBeOnTheScreen();
+});
+
+function Zoom() {
+  const popover = usePopover();
+  const [zoom, setZoom] = useState(100);
+  return (
+    <>
+      <Text>{zoom}%</Text>
+      <Button title="Zoom In" onPress={() => setZoom(zoom + 10)} />
+      <Button title="Reset" onPress={() => popover.close()} />
+    </>
+  );
+}
+
+test('opens its popover, which close() closes, keeping its state', async () => {
+  await render(<MenuButton title="Zoom" popover={<Zoom />} />);
+  const button = screen.getByRole('button', {name: 'Zoom'});
+  expect(screen.queryByRole('dialog')).not.toBeOnTheScreen();
+
+  await userEvent.press(button);
+  expect(button).toBeExpanded();
+  expect(screen.getByRole('dialog', {name: 'Zoom'})).toBeOnTheScreen();
+  await userEvent.press(screen.getByRole('button', {name: 'Zoom In'}));
+  expect(screen.getByText('110%')).toBeOnTheScreen();
+
+  await userEvent.press(screen.getByRole('button', {name: 'Reset'}));
+  expect(button).toBeCollapsed();
+  expect(screen.queryByRole('dialog')).not.toBeOnTheScreen();
+
+  await userEvent.press(button);
+  expect(screen.getByText('110%')).toBeOnTheScreen();
 });

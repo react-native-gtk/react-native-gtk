@@ -10,8 +10,8 @@ namespace rngtk {
 
 namespace {
 
-// What follows a window's keys, on the window.
-constexpr char kWindowKeysKey[] = "rngtk-window-keys";
+// What follows a surface's keys, on its window or popover.
+constexpr char kSurfaceKeysKey[] = "rngtk-surface-keys";
 
 constexpr std::string_view kUnidentified = "Unidentified";
 
@@ -408,7 +408,7 @@ GdkModifierType maskOf(std::string_view key) {
   return GdkModifierType{};
 }
 
-struct WindowKeys {
+struct SurfaceKeys {
   SendKeyEvent send;
   // The keys held down, by keycode, which press again as they repeat.
   std::unordered_set<guint> held;
@@ -420,7 +420,7 @@ void sendKeyEvent(
     guint keycode,
     GdkModifierType state,
     bool pressed,
-    WindowKeys& keys) {
+    SurfaceKeys& keys) {
   // Evdev's codes, which GDK's are 8 more than, as XKB's.
   const std::string_view code = codeOf(keycode - 8);
   bool repeat = false;
@@ -446,9 +446,13 @@ void sendKeyEvent(
       .shiftKey = (modifiers & GDK_SHIFT_MASK) != 0,
       .repeat = repeat,
   };
-  GtkWidget* window =
+  GtkWidget* surface =
       gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(controller));
-  if (GtkWidget* focus = gtk_root_get_focus(GTK_ROOT(window))) {
+  GtkRoot* root = gtk_widget_get_root(surface);
+  GtkWidget* focus = root != nullptr ? gtk_root_get_focus(root) : nullptr;
+  // Each surface sends the keys of the focus in it: a popover's, which a
+  // window without a grab on it gets too, are the popover's.
+  if (focus != nullptr && GTK_WIDGET(gtk_widget_get_native(focus)) == surface) {
     keys.send(focus, pressed, event);
   }
 }
@@ -465,7 +469,7 @@ gboolean onKeyPressed(
       keycode,
       state,
       /*pressed=*/true,
-      *static_cast<WindowKeys*>(data));
+      *static_cast<SurfaceKeys*>(data));
   // The window's widgets handle it as they would without.
   return FALSE;
 }
@@ -482,52 +486,62 @@ void onKeyReleased(
       keycode,
       state,
       /*pressed=*/false,
-      *static_cast<WindowKeys*>(data));
+      *static_cast<SurfaceKeys*>(data));
 }
 
 // An inactive window gets no releases, so its keys are released.
 void onActiveChanged(GObject* window, GParamSpec* /*pspec*/, gpointer data) {
   if (!gtk_window_is_active(GTK_WINDOW(window))) {
-    static_cast<WindowKeys*>(data)->held.clear();
+    static_cast<SurfaceKeys*>(data)->held.clear();
   }
 }
 
-void followRootKeys(GtkWidget* widget, SendKeyEvent send) {
-  GtkRoot* root = gtk_widget_get_root(widget);
-  if (root == nullptr ||
-      g_object_get_data(G_OBJECT(root), kWindowKeysKey) != nullptr) {
+// Nor does a popover once it hides, as Escape's press closes it.
+void onPopoverUnmapped(GtkWidget* /*popover*/, gpointer data) {
+  static_cast<SurfaceKeys*>(data)->held.clear();
+}
+
+void followNativeKeys(GtkWidget* widget, SendKeyEvent send) {
+  GtkNative* native = gtk_widget_get_root(widget) != nullptr
+      ? gtk_widget_get_native(widget)
+      : nullptr;
+  if (native == nullptr ||
+      g_object_get_data(G_OBJECT(native), kSurfaceKeysKey) != nullptr) {
     return;
   }
-  auto* keys = new WindowKeys{.send = send};
+  auto* keys = new SurfaceKeys{.send = send};
   g_object_set_data_full(
-      G_OBJECT(root), kWindowKeysKey, keys, [](gpointer data) {
-        delete static_cast<WindowKeys*>(data);
+      G_OBJECT(native), kSurfaceKeysKey, keys, [](gpointer data) {
+        delete static_cast<SurfaceKeys*>(data);
       });
   GtkEventController* controller = gtk_event_controller_key_new();
-  gtk_event_controller_set_name(controller, "rngtk-window-keys");
+  gtk_event_controller_set_name(controller, "rngtk-surface-keys");
   gtk_event_controller_set_propagation_phase(controller, GTK_PHASE_CAPTURE);
   g_signal_connect(controller, "key-pressed", G_CALLBACK(onKeyPressed), keys);
   g_signal_connect(controller, "key-released", G_CALLBACK(onKeyReleased), keys);
-  gtk_widget_add_controller(GTK_WIDGET(root), controller);
-  if (GTK_IS_WINDOW(root)) {
+  gtk_widget_add_controller(GTK_WIDGET(native), controller);
+  if (GTK_IS_WINDOW(native)) {
     g_signal_connect(
-        root, "notify::is-active", G_CALLBACK(onActiveChanged), keys);
+        native, "notify::is-active", G_CALLBACK(onActiveChanged), keys);
+  } else {
+    g_signal_connect(native, "unmap", G_CALLBACK(onPopoverUnmapped), keys);
   }
 }
 
 void onRootChanged(GtkWidget* widget, GParamSpec* /*pspec*/, gpointer data) {
-  followRootKeys(widget, reinterpret_cast<SendKeyEvent>(data));
+  followNativeKeys(widget, reinterpret_cast<SendKeyEvent>(data));
 }
 
 } // namespace
 
-void followWindowKeys(GtkWidget* widget, SendKeyEvent send) {
+void followSurfaceKeys(GtkWidget* widget, SendKeyEvent send) {
+  // A widget a popover holds gets its root as the popover gets a parent.
   g_signal_connect(
       widget,
       "notify::root",
       G_CALLBACK(onRootChanged),
       reinterpret_cast<gpointer>(send));
-  followRootKeys(widget, send);
+  followNativeKeys(widget, send);
 }
 
 } // namespace rngtk

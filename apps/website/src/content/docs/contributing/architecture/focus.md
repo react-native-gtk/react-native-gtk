@@ -91,6 +91,10 @@ While a `Modal` shows, the focus moves into it, to its first focusable view, or 
 itself if it has none, and only moves through it, as in a GTK dialog. Escape in it sends
 `onRequestClose`. When it closes, the focus goes back to where it was.
 
+While a popover shows, a `Popover`'s or a `MenuButton`'s, the focus moves into it, to its first
+focusable view, as GTK moves it into its popovers, and only moves through it. Escape closes it, and
+gives the focus back to where it was.
+
 ## Focus from JavaScript
 
 `ref.focus()` gives a view the focus, as Tab would, and `ref.blur()` takes it away, leaving the
@@ -129,8 +133,10 @@ moves the focus from, its key up to the one it moves it to. Handling a key doesn
 handling it, since the event reaches JavaScript after the fact. With no view focused, as when the
 window's focus is on a GTK widget no view holds, or nowhere, no view gets the keys.
 
-The host follows each window's keys with a `GtkEventControllerKey` in the capture phase, which
-sends them to the view of the window's focus widget: the widget itself, or the view it is in.
+The host follows the keys of each surface views are in, a window or a popover, with a
+`GtkEventControllerKey` in the capture phase, which sends them to the view of the window's focus
+widget, while it is in that surface: the widget itself, or the view it is in. A popover's grab
+keeps the keys typed in it from its window, so its own controller sends them.
 `input/KeyEvents.cpp` maps GDK's keyvals to `key`, and the hardware keycodes, evdev's codes, to
 `code`.
 
@@ -147,7 +153,8 @@ The scenarios press Tab, Shift+Tab, Return and Escape as a person does, with rea
 events of focusable views, written in another order than they are placed, with a view that is
 not focusable, which a button gives the focus of assistive technologies, and a `Pressable`
 that counts its presses, and keeps the focus as it becomes a link. The `Modal` screen keeps the focus in
-a dialog, and closes it with Escape. The `WindowFocus` screen opens an alert from a focused
+a dialog, and closes it with Escape. The `Popovers` screen moves the focus into a popover with Tab, lists the
+keys pressed in it, and gives the focus back to its button as Escape closes it. The `WindowFocus` screen opens an alert from a focused
 `TextInput` and from a focused button, and lists their focus events, with real input. The `KeyEvents` screen lists the key events of a focusable view and of
 the focusable view in it, and of a `TextInput`, with buttons that focus and blur the views from
 JavaScript.

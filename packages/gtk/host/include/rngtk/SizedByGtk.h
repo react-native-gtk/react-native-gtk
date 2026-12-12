@@ -17,6 +17,7 @@
 #include <atomic>
 #include <memory>
 #include <optional>
+#include <utility>
 
 namespace rngtk {
 
@@ -75,11 +76,13 @@ DataT withSizedByGtk(DataT data, const SizedByGtkState& size) {
 // widget holds the view, or the component's widget in its place, the view is
 // out of its parent's layout, where GTK placed it, at what GTK allocated it
 // along the axes it says. Where a view holds it, a leaf (LeafYogaNode)
-// measures as its native child, unless its style sizes it, and anything else
-// is as tall as GTK measures that. Until GTK has said, it is as its style
-// says, and a leaf measures as the size its component sets (setDefaultSize),
-// or as nothing.
-template <typename BaseShadowNodeT>
+// measures as its native child, unless its style sizes it, and so is a view
+// `sizedAsNativeChild`, whose children GTK widgets hold out of its layout, as
+// a menu button holds its popover's content; anything else is as tall as GTK
+// measures that. Until GTK has said, it is as its style says, and a leaf, or
+// a view sized as its native child, is the size its component sets
+// (setDefaultSize), or nothing.
+template <typename BaseShadowNodeT, bool sizedAsNativeChild = false>
 class SizedByGtkNode : public BaseShadowNodeT {
  public:
   using BaseShadowNodeT::BaseShadowNodeT;
@@ -122,6 +125,18 @@ class SizedByGtkNode : public BaseShadowNodeT {
       position(facebook::yoga::Edge::Top, size.allocated->position.y);
       setDimension(facebook::yoga::Dimension::Width, size.allocated->width);
       setDimension(facebook::yoga::Dimension::Height, size.allocated->height);
+    } else if constexpr (sizedAsNativeChild) {
+      // Along each axis its props' style leaves to it, as a leaf measures.
+      const auto natural = size.natural.value_or(defaultSize_.load());
+      const auto& propsStyle = this->getConcreteProps().yogaStyle;
+      for (const auto [dimension, value] :
+           {std::pair{facebook::yoga::Dimension::Width, natural.width},
+            std::pair{facebook::yoga::Dimension::Height, natural.height}}) {
+        const auto styled = propsStyle.dimension(dimension);
+        if (!styled.isPoints() && !styled.isPercent()) {
+          setDimension(dimension, value);
+        }
+      }
     } else if (
         size.natural &&
         !this->getTraits().check(
@@ -186,6 +201,21 @@ class SizedByGtkLeafShadowNode : public SizedByGtkShadowNode<
     return traits;
   }
 };
+
+// A view GTK sizes as its native child, as a leaf, whose React children are
+// slots GTK widgets hold out of its layout, as a menu button holds its
+// popover's content: Yoga lays them out, which a leaf's children it does not.
+template <
+    const char* concreteComponentName,
+    typename ViewPropsT,
+    typename ViewEventEmitterT>
+using SizedByGtkLeafWithSlotsShadowNode = SizedByGtkNode<
+    facebook::react::ConcreteViewShadowNode<
+        concreteComponentName,
+        ViewPropsT,
+        ViewEventEmitterT,
+        SizedByGtkState>,
+    /*sizedAsNativeChild=*/true>;
 
 // The natural size of `widget`, a new floating widget, out of any window, as
 // gtk_widget_get_preferred_size measures it, which a component's leaves take

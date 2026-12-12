@@ -82,7 +82,9 @@ the link role, which `Text` gives those that can be pressed, is a link in it, wh
 reaches. React Native's links have no address, so a link's URI is empty.
 
 While a `Modal` shows, its layer is a modal dialog, and the views it covers are hidden from
-assistive technologies, as from the keyboard.
+assistive technologies, as from the keyboard. A popover, a `Popover`'s or a `MenuButton`'s, is a dialog named by
+what it points at; a `MenuButton` is named by its title, rather than by what it holds, which
+includes its popover while it shows.
 
 ## Announcements
 

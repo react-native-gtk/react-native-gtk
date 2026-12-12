@@ -1,5 +1,7 @@
 #include "components/MenuButtonComponentView.h"
 
+#include <glog/logging.h>
+#include <rngtk/Slot.h>
 #include <rngtk/ThemeColors.h>
 
 namespace rngtk {
@@ -9,7 +11,9 @@ using namespace facebook::react;
 MenuButtonComponentView::MenuButtonComponentView(RngtkView* view)
     : ComponentView(view),
       button_(gtk_menu_button_new()),
-      popover_(gtk_popover_menu_new_from_model(nullptr)),
+      // Held, as the button lets it go while it opens the slot's popover.
+      popover_(GTK_WIDGET(
+          g_object_ref_sink(gtk_popover_menu_new_from_model(nullptr)))),
       menu_([this](int index) {
         if (const auto* emitter = eventEmitterAs<GtkMenuButtonEventEmitter>()) {
           emitter->onSelect({.index = index});
@@ -28,7 +32,38 @@ MenuButtonComponentView::MenuButtonComponentView(RngtkView* view)
 }
 
 MenuButtonComponentView::~MenuButtonComponentView() {
+  slot_.set(nullptr);
   setViewNativeChild(view_, nullptr);
+  g_clear_object(&popover_);
+}
+
+void MenuButtonComponentView::handleCommand(
+    const std::string& commandName,
+    const folly::dynamic& args) {
+  if (commandName == "closePopover") {
+    gtk_menu_button_popdown(GTK_MENU_BUTTON(button_));
+  } else {
+    ComponentView::handleCommand(commandName, args);
+  }
+}
+
+void MenuButtonComponentView::mountChild(RngtkView* child, int /*index*/) {
+  if (slotName(child) != "popover" || slot_.get() != nullptr) {
+    LOG(WARNING) << "A MenuButton's child must be its one slot";
+    return;
+  }
+  slot_.set(child);
+  gtk_menu_button_set_popover(
+      GTK_MENU_BUTTON(button_), GTK_WIDGET(slot_.popover()));
+}
+
+void MenuButtonComponentView::unmountChild(RngtkView* child, int /*index*/) {
+  if (child != slot_.get()) {
+    return;
+  }
+  // The items' menu again.
+  gtk_menu_button_set_popover(GTK_MENU_BUTTON(button_), popover_);
+  slot_.set(nullptr);
 }
 
 void MenuButtonComponentView::updateState(
@@ -66,6 +101,10 @@ void MenuButtonComponentView::updateProps(
 
 GtkAccessible* MenuButtonComponentView::accessibilityElement() const {
   return GTK_ACCESSIBLE(button_);
+}
+
+std::string MenuButtonComponentView::accessibilityText() const {
+  return props_ ? propsAs<GtkMenuButtonProps>().title : std::string();
 }
 
 } // namespace rngtk
