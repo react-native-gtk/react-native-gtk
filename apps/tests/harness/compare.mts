@@ -44,37 +44,41 @@ export function compareImages(
       `${expected.width}x${expected.height}`
     );
   }
-  const diff = Buffer.alloc(expected.pixels.length);
-  let differing = 0;
-  for (let offset = 0; offset < expected.pixels.length; offset += 4) {
-    const x = (offset / 4) % expected.width;
-    const y = Math.floor(offset / 4 / expected.width);
-    const isMoving = moving.some(
-      ([left, top, width, height]) => x >= left && x < left + width && y >= top && y < top + height,
+  const {width, height} = expected;
+  const isMoving = (x: number, y: number) =>
+    moving.some(
+      ([left, top, areaWidth, areaHeight]) =>
+        x >= left && x < left + areaWidth && y >= top && y < top + areaHeight,
     );
-    let differs = false;
-    for (let channel = 0; channel < 4 && !isMoving; channel++) {
-      if (
-        Math.abs(expected.pixels[offset + channel] - actual.pixels[offset + channel]) >
-        CHANNEL_TOLERANCE
-      ) {
-        differs = true;
+  const differs = (offset: number) => {
+    for (let channel = 0; channel < 4; channel++) {
+      const delta = expected.pixels[offset + channel] - actual.pixels[offset + channel];
+      if (Math.abs(delta) > CHANNEL_TOLERANCE) {
+        return true;
       }
     }
-    if (differs) {
-      differing++;
-      diff.set([255, 0, 0, 255], offset);
-    } else {
-      // The reference's brightness over white, faded.
-      const [red, green, blue, alpha] = expected.pixels.subarray(offset, offset + 4);
-      const brightness = ((red + green + blue) / 3) * (alpha / 255) + (255 - alpha);
-      const gray = 191 + brightness / 4;
-      diff.set([gray, gray, gray, 255], offset);
+    return false;
+  };
+  const diff = Buffer.alloc(expected.pixels.length);
+  let differing = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const offset = (y * width + x) * 4;
+      if (!isMoving(x, y) && differs(offset)) {
+        differing++;
+        diff.set([255, 0, 0, 255], offset);
+      } else {
+        // The reference's brightness over white, faded.
+        const [red, green, blue, alpha] = expected.pixels.subarray(offset, offset + 4);
+        const brightness = ((red + green + blue) / 3) * (alpha / 255) + (255 - alpha);
+        const gray = 191 + brightness / 4;
+        diff.set([gray, gray, gray, 255], offset);
+      }
     }
   }
   if (differing <= MAX_DIFFERING_PIXELS) {
     return null;
   }
-  writePng(diffPath, expected.width, expected.height, diff);
-  return `${differing} of ${expected.width * expected.height} pixels differ`;
+  writePng(diffPath, width, height, diff);
+  return `${differing} of ${width * height} pixels differ`;
 }
