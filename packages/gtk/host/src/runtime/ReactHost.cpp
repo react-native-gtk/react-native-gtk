@@ -151,6 +151,8 @@ void overrideFeatureFlags() {
   ReactNativeFeatureFlags::override(std::make_unique<FeatureFlags>());
 }
 
+// Destroyed on the main thread once its JavaScript thread has quit: its
+// members go in reverse order, its scheduler before the runtime.
 struct ReactHost::Instance {
   std::shared_ptr<MessageThread> jsThread;
   std::unique_ptr<ReactInstance> reactInstance;
@@ -168,13 +170,6 @@ struct ReactHost::Instance {
   // The script it runs, Metro's bundle URL or the bundle file's URI, which
   // SourceCode reports. Set before the script loads.
   std::string sourceUrl;
-
-  // Waits for its JavaScript to stop, then destroys what ran it. Detached
-  // first, and off the main thread, which never waits for JavaScript.
-  ~Instance() {
-    jsThread->quitSynchronous();
-    reactInstance.reset();
-  }
 };
 
 ReactHost::ReactHost(Config config) : config_(std::move(config)) {}
@@ -264,12 +259,18 @@ void ReactHost::reload() {
         surface.layoutConstraints,
         surface.layoutContext);
   }
-  // On a thread that nothing waits for: JavaScript that never returns, as a
-  // reload may be for, keeps it waiting.
+  // Its JavaScript stops on a thread that nothing waits for, as JavaScript
+  // that never returns, which a reload may be for, keeps it waiting. Then the
+  // instance goes on the main thread, which its scheduler's event beats
+  // observe, as Android destroys its scheduler once its JavaScript thread
+  // has quit: until then, what JavaScript renders still calls the scheduler,
+  // its surfaces stopped or not.
   g_thread_unref(g_thread_new(
       "rngtk-teardown",
-      [](gpointer instance) -> gpointer {
-        delete static_cast<Instance*>(instance);
+      [](gpointer data) -> gpointer {
+        auto* instance = static_cast<Instance*>(data);
+        instance->jsThread->quitSynchronous();
+        runOnMainThread([instance] { delete instance; });
         return nullptr;
       },
       replaced.release()));
@@ -443,12 +444,8 @@ std::unique_ptr<ReactHost::Instance> ReactHost::detachInstance() {
   instance_->layoutAnimationDriver->setLayoutAnimationStatusDelegate(nullptr);
   instance_->layoutAnimationFrames->onAllAnimationsComplete();
   instance_->animationChoreographer->pause();
-  // On the main thread, which its event beat observes, as iOS's surface
-  // presenter destroys its scheduler. Its surfaces stopped, the JavaScript
-  // still running can no longer reach it.
-  instance_->surfaceManager.reset();
+  // What JavaScript still renders, until its thread stops, mounts nothing.
   instance_->schedulerDelegate->detach();
-  instance_->scheduler.reset();
   return std::move(instance_);
 }
 
