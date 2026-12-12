@@ -47,3 +47,6 @@ export const numericFontVariant = ["tabular-nums"] as const;
 
 // .dimmed's opacity, libadwaita's --dim-opacity, which high contrast raises.
 export const dimOpacity = {normal: 0.55, highContrast: 0.9} as const;
+
+// .card's corner radius, in pixels, which clips what a card holds.
+export const cardBorderRadius = 12;

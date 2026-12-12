@@ -2,6 +2,7 @@ import {createElement} from 'react';
 import {type NativeSyntheticEvent, Text} from 'react-native';
 
 import type {NativeProps as AvatarProps} from '../src/AvatarNativeComponent';
+import type {NativeProps as CardProps} from '../src/CardNativeComponent';
 import type {NativeProps as SpinnerProps} from '../src/SpinnerNativeComponent';
 import type {NativeProps as StatusPageProps} from '../src/StatusPageNativeComponent';
 import type {NativeProps as ToggleGroupProps} from '../src/ToggleGroupNativeComponent';
@@ -16,6 +17,12 @@ export function AdwAvatar({text, ...props}: AvatarProps) {
     role: 'img',
     accessibilityLabel: props.accessibilityLabel ?? (text ? `Avatar of ${text}` : undefined),
   });
+}
+
+// A card: what it holds, and, with onPress, a button that a press presses,
+// as Card's props make it.
+export function AdwCard(props: CardProps) {
+  return createElement('AdwCard', props);
 }
 
 // An AdwSpinner: a busy progress bar.

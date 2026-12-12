@@ -145,7 +145,8 @@ keeps the keys typed in it from its window, so its own controller sends them.
 A view draws no focus indicator. React Native draws none on Android or iOS, where apps style a
 focused view themselves, from `onFocus` and `onBlur`. GTK's theme draws a ring only around its
 own widget types, so a custom widget it does not know, as a view is, gets none either. GTK's
-widgets in views keep their ring: a `Switch`'s and a `TextInput`'s editor show the theme's.
+widgets in views keep their ring: a `Switch`'s and a `TextInput`'s editor show the theme's. So
+does a view in a style of the theme that has one, as a `Card` is in libadwaita's `.card`.
 
 ## Testing
 

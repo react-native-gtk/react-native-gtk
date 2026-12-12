@@ -598,14 +598,41 @@ void setViewHandlesClicks(RngtkView* view, bool handlesClicks) {
     gtk_widget_remove_controller(
         widget, GTK_EVENT_CONTROLLER(state->clickGesture));
     state->clickGesture = nullptr;
+    gtk_widget_unset_state_flags(widget, GTK_STATE_FLAG_ACTIVE);
     return;
   }
   // As GtkButton's: in the bubble phase, after the widgets in the view, and
   // claiming on release, so presses that move away stay a scroll's or a
-  // drag's.
+  // drag's. While pressed, the view is :active, as a button is, which a
+  // theme's style for the view's CSS classes shows, as a card's.
   auto* gesture = gtk_gesture_click_new();
   gtk_gesture_single_set_button(
       GTK_GESTURE_SINGLE(gesture), GDK_BUTTON_PRIMARY);
+  g_signal_connect(
+      gesture,
+      "pressed",
+      G_CALLBACK(+[](GtkGestureClick* gesture,
+                     int /*nPress*/,
+                     double /*x*/,
+                     double /*y*/,
+                     gpointer /*data*/) {
+        gtk_widget_set_state_flags(
+            gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(gesture)),
+            GTK_STATE_FLAG_ACTIVE,
+            FALSE);
+      }),
+      nullptr);
+  g_signal_connect(
+      gesture,
+      "end",
+      G_CALLBACK(+[](GtkGesture* gesture,
+                     GdkEventSequence* /*sequence*/,
+                     gpointer /*data*/) {
+        gtk_widget_unset_state_flags(
+            gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(gesture)),
+            GTK_STATE_FLAG_ACTIVE);
+      }),
+      nullptr);
   g_signal_connect(
       gesture,
       "released",

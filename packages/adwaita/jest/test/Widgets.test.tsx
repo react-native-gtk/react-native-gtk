@@ -1,12 +1,47 @@
-import {Avatar, Spinner, StatusPage, ToggleGroup} from '@react-native-gtk/adwaita';
+import {Avatar, Card, Spinner, StatusPage, Text, ToggleGroup} from '@react-native-gtk/adwaita';
 import {Button} from '@react-native-gtk/gtk/components';
 import {AppGridIcon} from '@react-native-gtk/icons';
-import {render, screen, userEvent} from '@testing-library/react-native';
+import {fireEvent, render, screen, userEvent} from '@testing-library/react-native';
 import {useState} from 'react';
 
 test('an avatar is an image of who it shows', async () => {
   await render(<Avatar text="Ada Lovelace" showInitials />);
   expect(screen.getByRole('img', {name: 'Avatar of Ada Lovelace'})).toBeOnTheScreen();
+});
+
+test('a card shows what it holds', async () => {
+  await render(
+    <Card>
+      <Text>Morning Run</Text>
+    </Card>,
+  );
+  expect(screen.getByText('Morning Run')).toBeOnTheScreen();
+  expect(screen.queryByRole('button')).not.toBeOnTheScreen();
+});
+
+test('a card with onPress is a button, named by what it holds, which a press presses', async () => {
+  const onPress = jest.fn();
+  await render(
+    <Card onPress={onPress}>
+      <Text>Holidays</Text>
+    </Card>,
+  );
+  await userEvent.press(screen.getByRole('button', {name: 'Holidays'}));
+  expect(onPress).toHaveBeenCalledTimes(1);
+});
+
+test('a card with onPress still calls its own focus handlers', async () => {
+  const onFocus = jest.fn();
+  const onBlur = jest.fn();
+  await render(
+    <Card onPress={() => {}} onFocus={onFocus} onBlur={onBlur}>
+      <Text>Holidays</Text>
+    </Card>,
+  );
+  await fireEvent(screen.getByRole('button', {name: 'Holidays'}), 'focus');
+  await fireEvent(screen.getByRole('button', {name: 'Holidays'}), 'blur');
+  expect(onFocus).toHaveBeenCalledTimes(1);
+  expect(onBlur).toHaveBeenCalledTimes(1);
 });
 
 test('a spinner is busy', async () => {

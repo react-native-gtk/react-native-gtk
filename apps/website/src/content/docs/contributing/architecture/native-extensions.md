@@ -161,7 +161,9 @@ backgrounds, borders, transforms, hit testing and pointer events work for all co
 A component view adds its content to it: a native GTK widget through `setViewNativeChild`
 (Switch, TextInput, Adwaita's widgets), or its own drawing in `snapshotContent` (Image,
 Text, TextInput's placeholder), which the view draws in CSS's order with its background,
-shadows and border. It can draw its native child itself there
+shadows and border. A view in one of the theme's styles has its CSS class, as a `Card`'s has
+libadwaita's `.card`, which GTK draws below everything the view draws, from the stylesheet, in
+the view's states: under the pointer, pressed and focused. It can draw its native child itself there
 (`setViewNativeChildDrawnByComponent`), as Text clips its selection's. A component that shows its content over everything, as Modal does, shows
 a layer over the view's surface (`showSurfaceLayer`), which then alone takes input and the
 keyboard focus. One whose GTK widget holds React content outside the surface's widgets, as

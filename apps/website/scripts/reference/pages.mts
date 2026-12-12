@@ -268,6 +268,15 @@ export const PACKAGES: PackageConfig[] = [
         },
       },
       {
+        export: 'Card',
+        screenshot: {
+          name: 'reference-styling',
+          alt: 'Three cards of figures, Time, Pace and Climb, above a card of the week’s distances as bars',
+          dark: true,
+          crop: [140, 190, 520, 340],
+        },
+      },
+      {
         export: 'ComboRow',
         with: ['ComboRowItem'],
         screenshot: {

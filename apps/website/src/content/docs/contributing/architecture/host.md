@@ -288,7 +288,9 @@ view's own, in the bubble phase, claims each press on release, once GTK's widget
 have had it and a scroll or a drag would have claimed it. That cancels the gestures of the
 widgets around it: a row holding a `Pressable` doesn't activate as well, and a header bar doesn't
 count two quick clicks on one as its own double click. A disabled view (`accessibilityState`)
-claims none, as an insensitive `GtkButton` takes none. React Native derives enter, leave, over and out from these, and `Pressable` hovers with pointer events (the
+claims none, as an insensitive `GtkButton` takes none. While its press lasts, the view is `:active`,
+as a `GtkButton` is, which the theme shows for a view in one of its styles, as a `Card` is in
+libadwaita's `.card`. React Native derives enter, leave, over and out from these, and `Pressable` hovers with pointer events (the
 `shouldPressibilityUseW3CPointerEventsForHover` feature flag). Keyboard focus is described in
 [its own page](/contributing/architecture/focus/).
 
