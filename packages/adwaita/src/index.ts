@@ -2,6 +2,7 @@
 export {ActionRow, type ActionRowProps} from './ActionRow';
 export {default as Avatar, type AvatarProps} from './Avatar';
 export {BoxedList, type BoxedListProps} from './BoxedList';
+export {ComboRow, type ComboRowItem, type ComboRowProps} from './ComboRow';
 export {default as Dialog, type DialogProps} from './Dialog';
 export {EntryRow, PasswordEntryRow, type EntryRowProps} from './EntryRow';
 export {default as HeaderBar, type HeaderBarProps} from './HeaderBar';

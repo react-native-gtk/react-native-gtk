@@ -19,6 +19,11 @@ jest.mock('../src/AvatarNativeComponent', () => ({
   __esModule: true,
   default: require('./Widgets').AdwAvatar,
 }));
+jest.mock('../src/ComboRowNativeComponent', () => ({
+  __esModule: true,
+  default: require('./Rows').AdwComboRow,
+  Commands: {setValue() {}},
+}));
 jest.mock('../src/DialogNativeComponent', () => require('./Dialog'));
 jest.mock('../src/HeaderBarNativeComponent', () => ({
   __esModule: true,

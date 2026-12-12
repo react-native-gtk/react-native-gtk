@@ -1,0 +1,56 @@
+application "adwaita-tests" description="ComboRow" [insensitive]
+  window "ComboRow" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+              label "Appearance"
+              generic
+                list [focusable]
+                  combo box "Theme" [focusable] labelled-by="Theme"
+                    generic
+                      generic
+                        generic
+                          generic
+                      generic
+                        label "Theme" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Theme"
+                      generic
+                        list [focusable] actions=list.unselect-all,list.select-all
+                          list item [focusable] actions=listitem.scroll-to
+                            generic
+                              label "Follow System" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                        generic
+                  combo box "Language" [focusable] labelled-by="Language" described-by="English"
+                    generic
+                      generic
+                        label "Language" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Language"
+                        label "English" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                      generic
+                        generic
+                  combo box "Sort By" [focusable] labelled-by="Sort By"
+                    generic
+                      generic
+                        label "Sort By" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Sort By"
+                      generic
+                        list [focusable] actions=list.unselect-all,list.select-all
+                          list item [focusable] actions=listitem.scroll-to
+                            generic
+                              label "Name" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                        generic
+                        generic
+                          generic
+                  combo box "Quality" [focusable, insensitive] labelled-by="Quality"
+                    generic
+                      generic
+                        label "Quality" label-for="Quality"
+                      generic
+                        list [focusable]
+                          list item [focusable]
+                            generic
+                              label "High"
+              label "Theme: system, language: en, chosen: 0, ignored: 0"
+              generic
+                button "Change Themes" [focusable] actions=Click labelled-by="Change Themes"
+                  label "Change Themes" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Change Themes"

@@ -25,7 +25,7 @@ documents it, except what this page lists. Missing something you need?
 ### Adwaita
 
 - Clamps, banners and toasts.
-- The other rows: button, expander, combo and spin rows, and preferences pages and groups.
+- The other rows: button, expander and spin rows, and preferences pages and groups.
 - The navigators' `transitionStart` and `transitionEnd` events.
 
 ### Packages
