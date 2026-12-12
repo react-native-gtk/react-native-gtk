@@ -9,15 +9,31 @@ import {useLogWhenDone} from '../support/useLogWhenDone';
 const CACHE = 'http://127.0.0.1:47613/network/cache';
 const RUN = Math.random().toString(36).slice(2);
 
+async function answer(route: string, headers?: Record<string, string>): Promise<string> {
+  const response = await fetch(`${CACHE}/${route}?run=${RUN}`, {headers});
+  return `${response.status} ${await response.text()}`;
+}
+
 // What two requests for `route` get: each answer is how many full responses
 // the server gave for it, so a second answer of 1 came from the cache.
 async function twice(route: string, headers?: Record<string, string>): Promise<string> {
-  const answers: string[] = [];
-  for (let request = 0; request < 2; request++) {
-    const response = await fetch(`${CACHE}/${route}?run=${RUN}`, {headers});
-    answers.push(`${response.status} ${await response.text()}`);
+  return `${await answer(route, headers)}, ${await answer(route, headers)}`;
+}
+
+// What a request for `route` gets, and then what requests get until one
+// repeats it, from the cache, or the tenth: the cache only answers with a
+// response once it has written it to disk, which goes on after the app has
+// read it, and a request meanwhile goes to the server.
+async function untilCached(route: string): Promise<string> {
+  const first = await answer(route);
+  let last = '';
+  for (let request = 0; request < 10 && last !== first; request++) {
+    if (request > 0) {
+      await new Promise<void>(resolve => setTimeout(resolve, 100));
+    }
+    last = await answer(route);
   }
-  return answers.join(', ');
+  return `${first}, ${last}`;
 }
 
 // The HTTP cache, for fetch, as each line, from y 24, shows a route's two
@@ -29,9 +45,9 @@ export default function NetworkCache() {
   useLogWhenDone('Network cache: done', lines.length === 4);
   useEffect(() => {
     (async () => {
-      const fresh = await twice('fresh');
+      const fresh = await untilCached('fresh');
       const vary = await twice('vary', {'Accept-Language': 'en'});
-      const revalidated = await twice('revalidated');
+      const revalidated = await untilCached('revalidated');
       const revalidations = await (await fetch(`${CACHE}/revalidations?run=${RUN}`)).text();
       setLines([
         `Fresh: ${fresh}`,
