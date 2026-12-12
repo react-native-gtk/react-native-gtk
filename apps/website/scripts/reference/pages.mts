@@ -234,9 +234,9 @@ export const PACKAGES: PackageConfig[] = [
         export: 'ActionRow',
         screenshot: {
           name: 'reference-preferences',
-          alt: 'Two rows: Output, with Speakers below it and an arrow, and Location, ~/Music',
+          alt: 'Library: Sort By on Date Added, Output, with Speakers below it and an arrow, and Location, ~/Music',
           dark: true,
-          crop: [120, 310, 560, 175],
+          crop: [120, 310, 560, 230],
         },
       },
       {
@@ -254,7 +254,17 @@ export const PACKAGES: PackageConfig[] = [
           name: 'reference-preferences',
           alt: 'Playback and Library, each a list of rows in a rounded frame',
           dark: true,
-          crop: [120, 150, 560, 335],
+          crop: [120, 150, 560, 390],
+        },
+      },
+      {
+        export: 'ComboRow',
+        with: ['ComboRowItem'],
+        screenshot: {
+          name: 'reference-preferences',
+          alt: 'Library: Sort By, a combo row on Date Added, above Output and Location',
+          dark: true,
+          crop: [120, 310, 560, 230],
         },
       },
       {
@@ -339,7 +349,7 @@ export const PACKAGES: PackageConfig[] = [
           name: 'reference-preferences',
           alt: 'A Preferences window: a header bar above the style, playback and library settings',
           dark: true,
-          crop: [0, 0, 800, 500],
+          crop: [0, 0, 800, 560],
         },
       },
       {export: 'ViewStack', screenshot: SCREENSHOTS.Tab},

@@ -27,6 +27,12 @@ const MENU_ITEM_Y = [91, 123, 155, 200, 232, 277, 309];
 // Opens the main menu, in a popup, which takes the keyboard.
 const OPEN_MENU = [...click(...MAIN_MENU), FOCUS_MOVED];
 
+// The combo row screen's Theme, open: a point inside its items, and the
+// middle of each, Follow System, Light and Dark.
+const THEME_X = 350;
+const THEME_ITEM_Y = [125, 161, 197];
+const OPEN_THEME = [...click(200, 81), FOCUS_MOVED];
+
 // The context menu screen's messages, a point inside each, and where each
 // one's menu shows its items, once open there: a point inside them, and the
 // middle of each, top to bottom.
@@ -144,6 +150,57 @@ export const ADWAITA_SCENARIOS = [
       switch: [...click(350, 81), AWAY],
       ignored: [...click(200, 136), ...click(200, 191), AWAY],
       keyboard: [AWAY, ...keys('Tab', 'space')],
+    },
+  ),
+  // Combo rows: a click on Theme opens its popover, below its end, and a
+  // click on Dark chooses it, which the app follows; the keyboard: Tab to
+  // Theme, Space, Down twice, and Return; Return, which opens it too, then
+  // Escape, which closes it without choosing; the item already chosen, which
+  // the app doesn't hear of; Language's search, which filters its items as a
+  // person types, then Down to the one left, and Return, which chooses it;
+  // Sort By, which turns back to Name, as its value stays; the disabled
+  // Quality, which doesn't open; and Theme's items changing, which keep
+  // Follow System, renamed, or show the first, Automatic, once Light, the
+  // chosen one, is gone.
+  ...screen(
+    'ComboRow',
+    {app: 'adwaita', expectedErrors: POPUP_ERRORS},
+    {
+      '': ['screenshot', 'tree'],
+      choose: [
+        ...OPEN_THEME,
+        'screenshot',
+        ...click(THEME_X, THEME_ITEM_Y[2]),
+        FOCUS_MOVED,
+        AWAY,
+        'screenshot combo-row-chosen',
+        'tree',
+      ],
+      keyboard: [AWAY, ...keys('Tab', 'space'), FOCUS_MOVED, ...keys('Down', 'Down', 'Return')],
+      escape: [AWAY, ...keys('Tab', 'Return'), FOCUS_MOVED, ...keys('Down', 'Escape'), FOCUS_MOVED],
+      same: [...OPEN_THEME, ...click(THEME_X, THEME_ITEM_Y[0]), FOCUS_MOVED, AWAY],
+      search: [
+        ...click(200, 136),
+        FOCUS_MOVED,
+        ...text('Sv'),
+        // The search entry's delay, after which the popover filters.
+        wait(500),
+        'screenshot',
+        ...keys('Down', 'Return'),
+        FOCUS_MOVED,
+        AWAY,
+        'screenshot combo-row-searched',
+      ],
+      ignored: [...click(200, 191), FOCUS_MOVED, ...click(350, 271), FOCUS_MOVED, AWAY],
+      disabled: [...click(200, 245), AWAY],
+      items: [...click(204, 344), AWAY],
+      'items-removed': [
+        ...OPEN_THEME,
+        ...click(THEME_X, THEME_ITEM_Y[1]),
+        FOCUS_MOVED,
+        ...click(204, 344),
+        AWAY,
+      ],
     },
   ),
   // Pressables in an activatable row take their own clicks, as a GtkButton in

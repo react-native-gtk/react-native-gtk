@@ -5,6 +5,7 @@
 #include "AdwaitaFontsModule.h"
 #include "AdwaitaTheme.h"
 #include "AvatarComponentView.h"
+#include "ComboRowComponentView.h"
 #include "DialogComponentView.h"
 #include "HeaderBarComponentView.h"
 #include "NavigationPageComponentView.h"
@@ -83,6 +84,9 @@ class AdwaitaPackage : public Package {
     });
     registry.add<SwitchRowComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<SwitchRowComponentView>(view);
+    });
+    registry.add<ComboRowComponentDescriptor>([](RngtkView* view) {
+      return std::make_shared<ComboRowComponentView>(view);
     });
     addEntry<EntryRowComponentName>(
         registry,
