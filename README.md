@@ -12,7 +12,8 @@ No browser and no webview inside.
 [Website](https://react-native-gtk.dev) ·
 [Quick Start](https://react-native-gtk.dev/getting-started/quick-start/) ·
 [API](https://react-native-gtk.dev/api/gtk/) ·
-[Status](https://react-native-gtk.dev/getting-started/status/)
+[Status](https://react-native-gtk.dev/getting-started/status/) ·
+[Discord](https://discord.gg/uAdxth24wA)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="apps/tests/references/router-home-dark.png" />
@@ -74,7 +75,8 @@ React Native GTK is in early development. See
 ## Contributing
 
 Feedback and [issues](https://github.com/react-native-gtk/react-native-gtk/issues) are what helps
-most right now. Code contributions wait until there's time to review them.
+most right now. Code contributions wait until there's time to review them. Ask questions, and
+share what you build, on [Discord](https://discord.gg/uAdxth24wA).
 
 To build the repository itself, start with
 [contributing](https://react-native-gtk.dev/contributing/).

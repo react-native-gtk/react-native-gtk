@@ -29,6 +29,7 @@ In a terminal, it asks for what you don't give it.
                           there, to test them before they are published`;
 
 const DEFAULT_NAME = 'my-app';
+const DISCORD = 'https://discord.gg/uAdxth24wA';
 
 // The app's directory, once this has made it, which wasn't there before.
 let createdDirectory = null;
@@ -308,9 +309,12 @@ async function main() {
   }\n  npm run gtk`;
   if (interactive) {
     prompts.note(`  ${nextSteps}`, 'To run it');
+    prompts.log.info(`Get help on Discord: ${DISCORD}`);
     prompts.outro(`${options.displayName} is ready. Have fun!`);
   } else {
-    console.log(`\nCreated ${options.name}. To run it:\n\n  ${nextSteps}`);
+    console.log(
+      `\nCreated ${options.name}. To run it:\n\n  ${nextSteps}\n\nGet help on Discord: ${DISCORD}`,
+    );
   }
 }
 
