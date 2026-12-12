@@ -1,4 +1,4 @@
-import {HeaderBar, Text, ToolbarView} from '@react-native-gtk/adwaita';
+import {Card, HeaderBar, Text, ToolbarView} from '@react-native-gtk/adwaita';
 import {PlatformColor, StyleSheet, View} from 'react-native';
 
 const week = [
@@ -18,8 +18,9 @@ const stats = [
   {label: 'Climb', value: '48 m'},
 ];
 
-// The activity the Styling guide shows: views of the app's own in the
-// theme's colors, which follow the color scheme and the accent color. A
+// The activity the Styling guide and Card's page show: views of the app's own
+// in the theme's colors, which follow the color scheme and the accent color,
+// and cards. A
 // header bar titled Activity, then, in a column 480 wide from x 160: today's
 // distance on the accent color, 120 tall from y 70; three cards of figures,
 // 88 tall from y 206; and the week's distances as bars, today's in the accent
@@ -38,17 +39,17 @@ export default function ReferenceStylingScreen() {
         </View>
         <View style={styles.stats}>
           {stats.map(({label, value}) => (
-            <View key={label} style={[styles.card, styles.stat]}>
+            <Card key={label} style={styles.stat}>
               <Text variant="caption" dimmed>
                 {label}
               </Text>
               <Text variant="title-3" numeric>
                 {value}
               </Text>
-            </View>
+            </Card>
           ))}
         </View>
-        <View style={[styles.card, styles.chart]}>
+        <Card style={styles.chart}>
           <Text variant="heading">This Week</Text>
           <View style={styles.bars}>
             {week.map(({day, km}, index) => (
@@ -66,7 +67,7 @@ export default function ReferenceStylingScreen() {
               </View>
             ))}
           </View>
-        </View>
+        </Card>
       </View>
     </ToolbarView>
   );
@@ -84,12 +85,6 @@ const styles = StyleSheet.create({
   },
   onAccent: {color: PlatformColor('accent-fg-color')},
   stats: {flexDirection: 'row', gap: 16},
-  card: {
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: PlatformColor('card-shade-color'),
-    backgroundColor: PlatformColor('card-bg-color'),
-  },
   stat: {flex: 1, height: 88, justifyContent: 'center', gap: 4, paddingHorizontal: 16},
   chart: {height: 200, gap: 16, padding: 16},
   bars: {flex: 1, flexDirection: 'row', alignItems: 'flex-end', gap: 12},

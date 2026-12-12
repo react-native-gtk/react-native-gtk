@@ -130,6 +130,11 @@ export function generateStyle(): string {
       variant => ratio(stylesheet.value('.dimmed', 'opacity', variant)),
       '.dimmed',
     );
+  const cardBorderRadius = same(
+    VARIANTS,
+    variant => pixels(stylesheet.value('.card', 'border-radius', variant)),
+    '.card',
+  );
 
   return `// Generated from libadwaita ${version}'s stylesheet, in ${sdkName()}, by
 // scripts/generate-style.mts: don't edit it, run that.
@@ -143,6 +148,9 @@ export const numericFontVariant = ${JSON.stringify(numeric)} as const;
 
 // .dimmed's opacity, libadwaita's --dim-opacity, which high contrast raises.
 export const dimOpacity = {normal: ${dimOpacity(false)}, highContrast: ${dimOpacity(true)}} as const;
+
+// .card's corner radius, in pixels, which clips what a card holds.
+export const cardBorderRadius = ${cardBorderRadius};
 `;
 }
 

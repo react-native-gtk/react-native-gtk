@@ -1,6 +1,6 @@
-import {Text} from '@react-native-gtk/adwaita';
+import {Card, Text} from '@react-native-gtk/adwaita';
 import {BreadIcon, CakeIcon, EggIcon, LeafIcon} from '@react-native-gtk/icons';
-import {PlatformColor, ScrollView, StyleSheet, View} from 'react-native';
+import {ScrollView, StyleSheet, View} from 'react-native';
 
 import {recipes} from '../reference';
 
@@ -15,7 +15,7 @@ export default function Recipes() {
           {recipes.map((recipe, index) => {
             const Icon = icons[index];
             return (
-              <View key={recipe.title} style={styles.card}>
+              <Card key={recipe.title} style={styles.card}>
                 <View style={[styles.art, {backgroundColor: recipe.color}]}>
                   <Icon size={40} color={recipe.ink} />
                 </View>
@@ -25,7 +25,7 @@ export default function Recipes() {
                     {recipe.time} · {recipe.level}
                   </Text>
                 </View>
-              </View>
+              </Card>
             );
           })}
         </View>
@@ -38,12 +38,7 @@ const styles = StyleSheet.create({
   scroll: {alignItems: 'center', padding: 24},
   page: {gap: 12, width: 584},
   grid: {flexDirection: 'row', flexWrap: 'wrap', gap: 16},
-  card: {
-    width: 284,
-    borderRadius: 12,
-    overflow: 'hidden',
-    backgroundColor: PlatformColor('card-bg-color'),
-  },
+  card: {width: 284, overflow: 'hidden'},
   art: {height: 112, alignItems: 'center', justifyContent: 'center'},
   caption: {padding: 12, gap: 2},
 });

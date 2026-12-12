@@ -7,8 +7,8 @@ import Window from '../../../components/api/Window.astro';
 
 `StyleSheet` styles your views, as on every platform. GTK's own components, such as `Button`,
 `Entry`, `Switch` and the [Adwaita components](/guides/adwaita/), look as the theme has them. Their
-`style` only lays them out. For a design of your own, build it from `View`, `Text` and `Pressable`,
-in the theme's colors.
+`style` only lays them out. For a design of your own, build it from `View`, `Text`, `Pressable` and,
+in an Adwaita app, [`Card`](#cards), in the theme's colors.
 
 <Window
   name="reference-styling"
@@ -26,10 +26,6 @@ color goes:
 import {PlatformColor, StyleSheet} from 'react-native';
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: PlatformColor('card-bg-color'),
-    borderColor: PlatformColor('card-shade-color'),
-  },
   badge: {backgroundColor: PlatformColor('accent-bg-color')},
   brand: {color: PlatformColor('my-app-color', {fallback: '#e01b24'})},
 });
@@ -40,6 +36,31 @@ With several names, it takes the first the theme has, then the `fallback`. An ap
 Adwaita package has fewer: `window-bg-color`, `window-fg-color`, `view-bg-color`, `view-fg-color`,
 `accent-bg-color`, `accent-fg-color`, `accent-color`, `success-color`, `warning-color` and
 `error-color`.
+
+## Cards
+
+In an Adwaita app, the Adwaita package's [`Card`](/api/adwaita/card/) sets content apart on a
+raised, rounded background, as libadwaita's cards do, which the theme draws in light, dark and high
+contrast. It lays out what it holds as a `View` does, so give it the padding its content needs.
+With `onPress`, it is a button, which highlights under the pointer and as it's pressed, and takes
+the keyboard focus:
+
+```tsx
+import {Card, Text} from '@react-native-gtk/adwaita';
+import {Image} from 'react-native';
+
+<Card style={{padding: 16, gap: 4}}>
+  <Text variant="caption" dimmed>Pace</Text>
+  <Text variant="title-3" numeric>5:12</Text>
+</Card>
+<Card onPress={() => openAlbum(album)} style={{overflow: 'hidden'}}>
+  <Image source={album.cover} style={{aspectRatio: 1}} />
+  <Text style={{padding: 12}}>{album.title}</Text>
+</Card>
+```
+
+Text in a card takes the card's color, and its corners clip what it holds with
+`overflow: 'hidden'`.
 
 ## Dark mode and the accent color
 

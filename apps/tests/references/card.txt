@@ -1,0 +1,17 @@
+application "adwaita-tests" description="Card" [insensitive]
+  window "Card" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+              generic
+                label "Morning Run"
+                label "5.2 km"
+              button "Holidays, Presses: 0" [focusable] actions=view.activate
+                label "Holidays"
+                label "Presses: 0"
+              generic
+                generic
+                label "Clipped"

@@ -324,6 +324,34 @@ export const ADWAITA_SCENARIOS = [
     {app: 'adwaita'},
     {'': ['screenshot', 'tree'], 'remove-photo': click(92, 217)},
   ),
+  // libadwaita's cards: in light, dark and high contrast; the activatable one
+  // under the pointer, held down, then pressed by a click, a finger, and
+  // Space once Tab has given it the keyboard focus, which shows the ring.
+  ...screen(
+    'Card',
+    {app: 'adwaita'},
+    {
+      '': ['screenshot', 'tree'],
+      dark: {colorScheme: 'dark', steps: []},
+      'high-contrast': {highContrast: true, steps: []},
+      hover: [move(408, 74)],
+      held: [
+        move(408, 74),
+        {type: 'button', button: 'left', pressed: true},
+        'screenshot',
+        {type: 'button', button: 'left', pressed: false},
+        AWAY,
+        'screenshot card-held-released',
+      ],
+      press: [...click(408, 74), ...tap(408, 74), AWAY],
+      keyboard: [
+        ...keys('Tab'),
+        'screenshot',
+        ...keys('space'),
+        'screenshot card-keyboard-pressed',
+      ],
+    },
+  ),
   // libadwaita's spinners, at their own size and at others. They turn
   // whatever the desktop's settings, so what is inside their outlines is left
   // out: the outlines show their sizes.
