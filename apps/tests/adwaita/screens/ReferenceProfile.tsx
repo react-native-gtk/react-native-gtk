@@ -10,8 +10,8 @@ import {
 import {Button} from '@react-native-gtk/gtk/components';
 import {ScrollView, StyleSheet, View} from 'react-native';
 
-// The profile the API reference shows on Avatar's, EntryRow's and
-// HeaderBar's pages: a header bar titled Profile, with Cancel at its start
+// The profile the API reference shows on Avatar's, BoxedList's, EntryRow's
+// and HeaderBar's pages: a header bar titled Profile, with Cancel at its start
 // and Save at its end, then, in a column 400 wide from x 200, an avatar 96
 // across with Mira Sol's initials, centered at (400, 118), her name and a
 // caption below it, and from y 241 a boxed list of her name, her email and

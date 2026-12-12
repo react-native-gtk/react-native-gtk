@@ -236,7 +236,7 @@ export const PACKAGES: PackageConfig[] = [
           name: 'reference-preferences',
           alt: 'Library: Sort By on Date Added, Output, with Speakers below it and an arrow, and Location, ~/Music',
           dark: true,
-          crop: [120, 310, 560, 230],
+          crop: [100, 340, 600, 215],
         },
       },
       {
@@ -251,10 +251,10 @@ export const PACKAGES: PackageConfig[] = [
       {
         export: 'BoxedList',
         screenshot: {
-          name: 'reference-preferences',
-          alt: 'Playback and Library, each a list of rows in a rounded frame',
+          name: 'reference-profile',
+          alt: 'A list of entry rows in a rounded frame: Name, Email, and Password',
           dark: true,
-          crop: [120, 150, 560, 390],
+          crop: [180, 225, 440, 200],
         },
       },
       {
@@ -264,7 +264,7 @@ export const PACKAGES: PackageConfig[] = [
           name: 'reference-preferences',
           alt: 'Library: Sort By, a combo row on Date Added, above Output and Location',
           dark: true,
-          crop: [120, 310, 560, 230],
+          crop: [100, 340, 600, 215],
         },
       },
       {
@@ -298,6 +298,24 @@ export const PACKAGES: PackageConfig[] = [
       {export: 'NavigationSplitView', screenshot: SCREENSHOTS.Sidebar},
       {export: 'NavigationView', screenshot: SCREENSHOTS.Stack},
       {
+        export: 'PreferencesGroup',
+        screenshot: {
+          name: 'reference-preferences',
+          alt: 'Two groups: Playback, with two switch rows, and Library, with three rows',
+          dark: true,
+          crop: [100, 160, 600, 395],
+        },
+      },
+      {
+        export: 'PreferencesPage',
+        screenshot: {
+          name: 'reference-preferences',
+          alt: 'A page of preferences: Style, with three toggles, Playback and Library, each a group of rows',
+          dark: true,
+          crop: [0, 50, 800, 520],
+        },
+      },
+      {
         export: 'Spinner',
         screenshot: {
           name: 'reference-loading',
@@ -320,7 +338,7 @@ export const PACKAGES: PackageConfig[] = [
           name: 'reference-preferences',
           alt: 'Two rows with switches: Crossfade, on, and Gapless Playback, off',
           dark: true,
-          crop: [120, 150, 560, 165],
+          crop: [100, 160, 600, 165],
         },
       },
       {
@@ -340,7 +358,7 @@ export const PACKAGES: PackageConfig[] = [
           name: 'reference-preferences',
           alt: 'Three toggles, Follow System, on, Light and Dark, each with an icon',
           dark: true,
-          crop: [120, 60, 560, 90],
+          crop: [100, 70, 600, 85],
         },
       },
       {

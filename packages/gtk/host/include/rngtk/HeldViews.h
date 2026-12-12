@@ -49,7 +49,9 @@ class HeldView {
 // adw_header_bar_pack_start does, or before them (`Adds::First`), as
 // adw_header_bar_pack_end does, and none puts one between them: HeldViews
 // keeps them in React's order by adding again those after a view that comes
-// or goes, or before it. Main thread only.
+// or goes, or before it. For a view whose component a container holds in its
+// place (containerChildOf), as a preferences group holds its rows, the calls
+// get that widget, whose alignment stays its component's. Main thread only.
 class HeldViews {
  public:
   enum class Adds { Last, First };

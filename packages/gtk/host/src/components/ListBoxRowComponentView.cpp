@@ -50,6 +50,7 @@ ListBoxRowComponentView::ListBoxRowComponentView(RngtkView* view, bool spacer)
       }) {
   sizedByGtk_.setContainerChild(GTK_WIDGET(row_));
   if (!spacer_) {
+    g_signal_connect(row_, "notify::parent", G_CALLBACK(onParentChanged), this);
     focusWatch_ = std::make_unique<KeyboardFocusWatch>(
         GTK_WIDGET(row_), /*withinWidget=*/true, [this](bool focused) {
           if (const auto* emitter = eventEmitterAs<GtkListBoxRowEventEmitter>();
@@ -61,6 +62,8 @@ ListBoxRowComponentView::ListBoxRowComponentView(RngtkView* view, bool spacer)
 }
 
 ListBoxRowComponentView::~ListBoxRowComponentView() {
+  disconnectList();
+  g_signal_handlers_disconnect_by_data(row_, this);
   child_.set(nullptr);
   sizedByGtk_.setContainerChild(nullptr);
   focusWatch_.reset();
@@ -130,8 +133,38 @@ void ListBoxRowComponentView::selected() {
   }
 }
 
-void ListBoxRowComponentView::activated() {
-  if (const auto* emitter = eventEmitterAs<GtkListBoxRowEventEmitter>()) {
+void ListBoxRowComponentView::onParentChanged(
+    GObject* /*row*/,
+    GParamSpec* /*pspec*/,
+    gpointer self) {
+  auto* rowView = static_cast<ListBoxRowComponentView*>(self);
+  rowView->disconnectList();
+  GtkWidget* parent = gtk_widget_get_parent(GTK_WIDGET(rowView->row_));
+  if (parent == nullptr || !GTK_IS_LIST_BOX(parent)) {
+    return;
+  }
+  rowView->list_ = GTK_LIST_BOX(parent);
+  g_signal_connect(
+      rowView->list_, "row-activated", G_CALLBACK(onRowActivated), self);
+}
+
+void ListBoxRowComponentView::disconnectList() {
+  if (list_ != nullptr) {
+    g_signal_handlers_disconnect_by_data(list_, this);
+    list_ = nullptr;
+  }
+}
+
+void ListBoxRowComponentView::onRowActivated(
+    GtkListBox* /*list*/,
+    GtkListBoxRow* row,
+    gpointer self) {
+  auto* rowView = static_cast<ListBoxRowComponentView*>(self);
+  if (row != rowView->row_) {
+    return;
+  }
+  if (const auto* emitter =
+          rowView->eventEmitterAs<GtkListBoxRowEventEmitter>()) {
     emitter->onActivate({});
   }
 }
