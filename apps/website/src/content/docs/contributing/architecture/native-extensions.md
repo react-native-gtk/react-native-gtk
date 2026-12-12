@@ -268,7 +268,13 @@ A GTK container whose children must be widgets of its own kind, as a list box's 
 holds the component's widget rather than its view: the component gives it to its `SizedByGtk`
 (`setContainerChild`), which containers find with `containerChildOf`, shows itself in it alone,
 and its view stays out of GTK's tree. A `ListBox`, a `GtkListBox`, holds its rows so, a
-`ListBoxRow`'s, an entry row's or an action row's. Such a component is sized as a view a GTK widget holds is: its
+`ListBoxRow`'s, an entry row's or an action row's. A container that adds them only at the end,
+as a preferences group adds its rows, holds them with `HeldViews`, which takes the widget a
+container holds in a view's place for that view. Rows report their own activation, from
+whichever list holds them, as libadwaita's do. A component that shows anywhere else too, as a
+preferences group does outside a preferences page, shows its widget in its view until such a
+container mounts it, which then has the component hand it over: a view's React parent never
+changes, so it stays so. Such a component is sized as a view a GTK widget holds is: its
 `SizedByGtk` reads where GTK places that widget, and its size, as the surface settles, and its
 shadow node lays it out there. Its state is a
 `SizedByGtkConcreteState` its descriptor makes (`SizedByGtkComponentDescriptor`), with data that

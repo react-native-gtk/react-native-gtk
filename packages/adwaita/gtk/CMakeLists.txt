@@ -18,6 +18,8 @@ add_library(rngtk_adwaita STATIC
   NavigationPageComponentView.cpp
   NavigationSplitViewComponentView.cpp
   NavigationViewComponentView.cpp
+  PreferencesGroupComponentView.cpp
+  PreferencesPageComponentView.cpp
   RowSides.cpp
   SpinnerComponentView.cpp
   StatusPageComponentView.cpp

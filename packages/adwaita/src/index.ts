@@ -9,6 +9,8 @@ export {default as HeaderBar, type HeaderBarProps} from './HeaderBar';
 export {default as NavigationPage, type NavigationPageProps} from './NavigationPage';
 export {default as NavigationSplitView, type NavigationSplitViewProps} from './NavigationSplitView';
 export {default as NavigationView, type NavigationViewProps} from './NavigationView';
+export {PreferencesGroup, type PreferencesGroupProps} from './PreferencesGroup';
+export {PreferencesPage, type PreferencesPageProps} from './PreferencesPage';
 export {default as Spinner, type SpinnerProps} from './Spinner';
 export {default as StatusPage, type StatusPageProps} from './StatusPage';
 export {SwitchRow, type SwitchRowProps} from './SwitchRow';

@@ -12,6 +12,13 @@ void align(GtkWidget* view, const HeldAlignment& alignment) {
   gtk_widget_set_valign(view, alignment.vertical);
 }
 
+// What GTK holds for a view: the widget its component has a container hold in
+// its place, or the view.
+GtkWidget* heldWidgetOf(RngtkView* view) {
+  GtkWidget* containerChild = containerChildOf(view);
+  return containerChild != nullptr ? containerChild : GTK_WIDGET(view);
+}
+
 } // namespace
 
 HeldView::HeldView(HeldAlignment alignment, Set set)
@@ -54,26 +61,29 @@ void HeldViews::set(std::vector<RngtkView*> views) {
   g_autoptr(GtkWidget) focus = nullptr;
   if (removed > 0) {
     const size_t first = adds_ == Adds::Last ? kept : 0;
-    if (GtkRoot* root = gtk_widget_get_root(GTK_WIDGET(views_[first]))) {
+    if (GtkRoot* root = gtk_widget_get_root(heldWidgetOf(views_[first]))) {
       if (GtkWidget* current = gtk_root_get_focus(root)) {
         focus = GTK_WIDGET(g_object_ref(current));
       }
     }
   }
   const auto addView = [&](RngtkView* view) {
-    align(GTK_WIDGET(view), alignment_);
-    add_(GTK_WIDGET(view));
+    GtkWidget* widget = heldWidgetOf(view);
+    if (widget == GTK_WIDGET(view)) {
+      align(widget, alignment_);
+    }
+    add_(widget);
   };
   if (adds_ == Adds::Last) {
     for (size_t i = kept; i < views_.size(); ++i) {
-      remove_(GTK_WIDGET(views_[i]));
+      remove_(heldWidgetOf(views_[i]));
     }
     for (size_t i = kept; i < views.size(); ++i) {
       addView(views[i]);
     }
   } else {
     for (size_t i = 0; i < removed; ++i) {
-      remove_(GTK_WIDGET(views_[i]));
+      remove_(heldWidgetOf(views_[i]));
     }
     for (size_t i = added; i-- > 0;) {
       addView(views[i]);

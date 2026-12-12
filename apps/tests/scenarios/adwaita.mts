@@ -236,6 +236,28 @@ export const ADWAITA_SCENARIOS = [
       ],
     },
   ),
+  // A preferences page's groups: a person's typing in an entry row, which
+  // shows a row above it that keeps the keyboard, the e going in it; rows
+  // added between others; a ListBoxRow of the app's own the group's list
+  // activates; and Down from a group's last row, which moves the focus to
+  // the next group, as in libadwaita's lists.
+  ...screen(
+    'PreferencesPage',
+    {app: 'adwaita'},
+    {
+      '': ['screenshot', 'tree'],
+      insert: [...click(300, 207), ...text('abcd'), ...text('e'), 'screenshot', 'tree'],
+      add: [...click(630, 90), ...click(630, 90), AWAY],
+      activate: [...click(300, 376), ...keys('Down'), AWAY],
+    },
+  ),
+  // Preferences groups outside a page, as tall as GTK makes them, one with
+  // its rows apart, and a switch row a click toggles.
+  ...screen(
+    'PreferencesGroup',
+    {app: 'adwaita'},
+    {'': ['screenshot', 'tree'], toggle: [...click(200, 108), AWAY]},
+  ),
   // Avatars: initials at several sizes, in the colors their names pick, icons,
   // a photo, and one that fails to load; a person's click that removes the
   // photo, after which its initials show.

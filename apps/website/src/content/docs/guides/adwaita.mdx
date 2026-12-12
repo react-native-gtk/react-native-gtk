@@ -9,14 +9,22 @@ import Window from '../../../components/api/Window.astro';
 widgets, with libadwaita's names. A new app has it.
 
 ```tsx
-import {ActionRow, BoxedList, HeaderBar, ToolbarView} from '@react-native-gtk/adwaita';
+import {
+  ActionRow,
+  HeaderBar,
+  PreferencesGroup,
+  PreferencesPage,
+  ToolbarView,
+} from '@react-native-gtk/adwaita';
 
 export default function Settings() {
   return (
     <ToolbarView topBar={<HeaderBar title="Settings" />}>
-      <BoxedList style={{margin: 24}}>
-        <ActionRow title="Language" subtitle="English" />
-      </BoxedList>
+      <PreferencesPage>
+        <PreferencesGroup title="General">
+          <ActionRow title="Language" subtitle="English" />
+        </PreferencesGroup>
+      </PreferencesPage>
     </ToolbarView>
   );
 }
@@ -73,8 +81,12 @@ With the [router](/guides/routing/), its layouts build these for you.
   alt="A profile: an avatar with the initials MS, the name Mira Sol, and a list of entry rows for her name, email and password"
 />
 
-- [`BoxedList`](/api/adwaita/boxed-list/) holds rows in a rounded frame, as GNOME's settings and
-  forms have them.
+- [`PreferencesPage`](/api/adwaita/preferences-page/) lays out a settings page: its groups, in a
+  centered column that scrolls.
+- [`PreferencesGroup`](/api/adwaita/preferences-group/) holds rows under a title and a description,
+  with anything else that isn't a row, such as a toggle group, below them in its `footer`.
+- [`BoxedList`](/api/adwaita/boxed-list/) holds rows in a rounded frame, for a form or a list
+  outside a preferences page.
 - [`ActionRow`](/api/adwaita/action-row/) shows a title, a subtitle, and anything before and after
   them.
 - [`EntryRow`](/api/adwaita/entry-row/) edits a line of text, and `PasswordEntryRow` hides it.

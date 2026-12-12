@@ -36,7 +36,10 @@ using ListBoxSpacerComponentDescriptor =
 // row, and as tall as what it holds, centered in the row. A spacer
 // (ListBoxSpacer) is a row the theme leaves alone, as its CSS name is its own,
 // which no one can focus, select or activate, for what a FlatList shows between
-// its items' rows. GTK places the row, and sizes it. Main thread only.
+// its items' rows. GTK places the row, and sizes it. Like libadwaita's
+// rows, it sends onActivate as whatever list holds it activates it: a
+// ListBox's, or that of a package's container, such as a preferences group's.
+// Main thread only.
 class ListBoxRowComponentView : public ComponentView {
  public:
   ListBoxRowComponentView(RngtkView* view, bool spacer);
@@ -59,7 +62,6 @@ class ListBoxRowComponentView : public ComponentView {
   }
   void reportExtent(float offset, float length);
   void selected();
-  void activated();
 
  protected:
   void updateProps(
@@ -70,9 +72,17 @@ class ListBoxRowComponentView : public ComponentView {
       const facebook::react::State::Shared& oldState) override;
 
  private:
+  static void onParentChanged(GObject* row, GParamSpec* pspec, gpointer self);
+  static void
+  onRowActivated(GtkListBox* list, GtkListBoxRow* row, gpointer self);
+
+  void disconnectList();
+
   // A reference.
   GtkListBoxRow* row_;
   const bool spacer_;
+  // The list that holds it, while one does.
+  GtkListBox* list_{nullptr};
   // Sends focusEnter as the focus enters the row, for a row that is not a
   // spacer.
   std::unique_ptr<KeyboardFocusWatch> focusWatch_;

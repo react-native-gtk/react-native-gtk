@@ -55,7 +55,6 @@ ListBoxComponentView::ListBoxComponentView(RngtkView* view)
   g_signal_connect(listBox_, "map", G_CALLBACK(onMap), this);
   g_signal_connect(listBox_, "unmap", G_CALLBACK(onUnmap), this);
   g_signal_connect(listBox_, "row-selected", G_CALLBACK(onRowSelected), this);
-  g_signal_connect(listBox_, "row-activated", G_CALLBACK(onRowActivated), this);
   setViewNativeChild(view_, GTK_WIDGET(listBox_));
 }
 
@@ -307,16 +306,6 @@ void ListBoxComponentView::onRowSelected(
   if (auto* rowView = list->rowViewOf(row);
       rowView != nullptr && !rowView->isSelectedByProps()) {
     rowView->selected();
-  }
-}
-
-void ListBoxComponentView::onRowActivated(
-    GtkListBox* /*listBox*/,
-    GtkListBoxRow* row,
-    gpointer self) {
-  if (auto* rowView =
-          static_cast<ListBoxComponentView*>(self)->rowViewOf(row)) {
-    rowView->activated();
   }
 }
 

@@ -42,6 +42,14 @@ jest.mock('../src/NavigationViewNativeComponent', () => ({
   __esModule: true,
   default: require('./Navigation').AdwNavigationView,
 }));
+jest.mock('../src/PreferencesGroupNativeComponent', () => ({
+  __esModule: true,
+  default: require('./Preferences').AdwPreferencesGroup,
+}));
+jest.mock('../src/PreferencesPageNativeComponent', () => ({
+  __esModule: true,
+  default: require('./Preferences').AdwPreferencesPage,
+}));
 jest.mock('../src/SpinnerNativeComponent', () => ({
   __esModule: true,
   default: require('./Widgets').AdwSpinner,

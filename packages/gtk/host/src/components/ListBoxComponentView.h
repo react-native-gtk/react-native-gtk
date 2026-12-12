@@ -26,7 +26,8 @@ using ListBoxComponentDescriptor =
 // Shows a ListBox as a GtkListBox, which holds its children's rows
 // (containerChildOf): ListBoxRows, rows packages add, as libadwaita's, and
 // spacers. GTK sizes it, as tall as its rows for the width it has. A person
-// selects and activates rows as GTK has it, which it reports; the rows' props
+// selects and activates rows as GTK has it: it reports selections, and each
+// row its activation (ListBoxRowComponentView). The rows' props
 // say which are selected, and applySelection applies them again, as a
 // Switch's value applies, so a selection the app ignores does not stay. After
 // each layout, it tells its rows their extents, which a FlatList lays its
@@ -68,8 +69,6 @@ class ListBoxComponentView : public ComponentView {
   onSurfaceLayout(GdkSurface* surface, int width, int height, gpointer self);
   static void
   onRowSelected(GtkListBox* listBox, GtkListBoxRow* row, gpointer self);
-  static void
-  onRowActivated(GtkListBox* listBox, GtkListBoxRow* row, gpointer self);
 
   static void onScrollAdjustmentChanged(GtkAdjustment* scroll, gpointer self);
 
