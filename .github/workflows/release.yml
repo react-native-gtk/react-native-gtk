@@ -148,7 +148,8 @@ jobs:
     if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    # Its protection rules hold the publish for a maintainer's approval.
+    # Its protection rules let only main publish, where release pull requests
+    # are merged.
     environment: npm
     permissions:
       # The GitHub release.
