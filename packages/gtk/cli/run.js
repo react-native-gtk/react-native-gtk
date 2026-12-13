@@ -92,11 +92,14 @@ async function runGtk(_argv, ctx, args) {
       readline.createInterface({input: metro.stdout}).on('line', screen.metroLine);
     }
   }
-  const exitCode = await new Promise(resolve => app.once('exit', resolve));
-  screen?.close();
+  // Once its output is read to the end too, as the last of it says why it failed.
+  const {code, signal} = await new Promise(resolve =>
+    app.once('close', (code, signal) => resolve({code, signal})),
+  );
+  screen?.close(stopped ? null : {code, signal});
   metro?.kill();
   // Stopping it, with a key or Ctrl-C, is no failure, whatever it exits with then.
-  process.exitCode = stopped ? 0 : (exitCode ?? 0);
+  process.exitCode = stopped ? 0 : (code ?? 1);
 }
 
 module.exports = {
