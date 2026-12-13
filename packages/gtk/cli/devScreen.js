@@ -1,7 +1,8 @@
 /**
  * What `run-gtk` shows in a terminal while a development build runs: its keys,
- * which reload the app, open DevTools and quit, how bundling goes, and what the
- * app logs, without what only helps when working on the host.
+ * which reload the app, open DevTools, open the dev menu and quit, how
+ * bundling goes, and what the app logs, without what only helps when working
+ * on the host.
  */
 
 'use strict';
@@ -123,6 +124,19 @@ function createDevScreen({name, port, verbose, onQuit}) {
     process.stdout.write(`\r\x1b[K${text ?? ''}`);
   };
 
+  // Sends the app Metro's message, as Metro's own terminal does, or says what
+  // it can't do when Metro isn't answering.
+  const sendToApp = (method, cannot) => {
+    const socket = new WebSocket(`ws://localhost:${port}/message`);
+    socket.addEventListener('open', () => {
+      socket.send(JSON.stringify({version: 2, method}));
+      socket.close();
+    });
+    socket.addEventListener('error', () => {
+      write(`${label('error')} Metro isn't answering, so the app can't ${cannot}`);
+    });
+  };
+
   const reload = () => {
     const now = Date.now();
     if (now - lastReload < RELOAD_THROTTLE_MS) {
@@ -130,14 +144,12 @@ function createDevScreen({name, port, verbose, onQuit}) {
     }
     lastReload = now;
     write(`${styleText('blueBright', ' ◇')} Reloading`);
-    const socket = new WebSocket(`ws://localhost:${port}/message`);
-    socket.addEventListener('open', () => {
-      socket.send(JSON.stringify({version: 2, method: 'reload'}));
-      socket.close();
-    });
-    socket.addEventListener('error', () => {
-      write(`${label('error')} Metro isn't answering, so the app can't reload`);
-    });
+    sendToApp('reload', 'reload');
+  };
+
+  const openDevMenu = () => {
+    write(`${styleText('blueBright', ' ◇')} Opening the dev menu`);
+    sendToApp('devMenu', 'open its dev menu');
   };
 
   const openDevTools = async () => {
@@ -169,6 +181,9 @@ function createDevScreen({name, port, verbose, onQuit}) {
       case 'j':
         void openDevTools();
         break;
+      case 'd':
+        openDevMenu();
+        break;
       case 'q':
       case CTRL_C:
       case CTRL_D:
@@ -184,7 +199,7 @@ ${blue('   ╭───────╮')}
 ${blue('   │ ᵔ ᴗ ᵔ │')}  ${styleText('bold', name)} is running
 ${blue('   ╰───────╯')}
 
-   ${keyName('r')} reload    ${keyName('j')} open DevTools    ${keyName('q')} quit
+   ${keyName('r')} reload    ${keyName('j')} open DevTools    ${keyName('d')} dev menu    ${keyName('q')} quit
 `);
   readline.emitKeypressEvents(process.stdin);
   process.stdin.setRawMode(true);
