@@ -21,6 +21,8 @@ const JAVASCRIPT_PREFIX = '[JavaScript]: ';
 const GLIB_LINE = /^\(\S+:\d+\): ([\w-]+-)?(\w+) \*\*: (?:[\d:.]+: )?(.*)$/;
 // What graphics drivers say on their own, which no app can do anything about.
 const DRIVER_LINE = /^(MESA|Mesa|libEGL|libGL|DRM_IOCTL)\b/;
+// How many of the lines it hides the screen keeps, to show if the app fails.
+const HIDDEN_LINES = 20;
 
 /**
  * What a line of the app's output is for the person running it: `kind` is what
@@ -66,6 +68,35 @@ function label(kind) {
 }
 
 /**
+ * What the screen says when the app ends on its own, with `code` or killed by
+ * `signal`: nothing when it succeeded, and otherwise the last lines it hid,
+ * where the reason usually is, such as GTK's warning that it can't open a
+ * display.
+ *
+ * @param {number | null} code
+ * @param {string | null} signal
+ * @param {string[]} hidden
+ * @returns {string[]}
+ */
+function exitReport(code, signal, hidden) {
+  if (code === 0 && signal == null) {
+    return [];
+  }
+  const how = signal != null ? `was killed by ${signal}` : `exited with code ${code}`;
+  const report = [`${styleText('red', ' ▲')} The app ${how}`];
+  if (hidden.length > 0) {
+    report.push(
+      '',
+      '   What it logged last:',
+      ...hidden.map(line => `   ${styleText('dim', line)}`),
+      '',
+      '   Run it with --verbose to see all it logs.',
+    );
+  }
+  return report;
+}
+
+/**
  * Shows the dev screen, until `onQuit`.
  *
  * @param {{
@@ -81,6 +112,8 @@ function createDevScreen({name, port, verbose, onQuit}) {
   let progress = null;
   let bundleStartedAt = 0;
   let lastReload = 0;
+  // The last lines of the app's output it didn't show.
+  const hidden = [];
 
   const write = text => {
     process.stdout.write(progress != null ? `\r\x1b[K${text}\n${progress}` : `${text}\n`);
@@ -174,6 +207,11 @@ ${blue('   ╰───────╯')}
       const {kind, text} = classifyAppLine(line);
       if (kind != null) {
         write(`${label(kind)} ${text}`);
+      } else if (line.trim() !== '') {
+        hidden.push(line);
+        if (hidden.length > HIDDEN_LINES) {
+          hidden.shift();
+        }
       }
     },
 
@@ -217,14 +255,25 @@ ${blue('   ╰───────╯')}
       }
     },
 
-    close() {
+    /**
+     * Closes the screen, with what it has to say if the app ended on its own,
+     * with `code` or killed by `signal`, rather than because it was stopped.
+     *
+     * @param {{code: number | null, signal: string | null} | null} ended
+     */
+    close(ended) {
       process.stdin.off('keypress', onKey);
       restoreTerminal();
       // So that nothing keeps the process alive, or waits for a key.
       process.stdin.pause();
       setProgress(null);
+      if (ended != null) {
+        for (const line of exitReport(ended.code, ended.signal, hidden)) {
+          write(line);
+        }
+      }
     },
   };
 }
 
-module.exports = {classifyAppLine, createDevScreen};
+module.exports = {classifyAppLine, createDevScreen, exitReport};

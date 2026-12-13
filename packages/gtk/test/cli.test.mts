@@ -8,7 +8,7 @@ import path from 'node:path';
 import {after, describe, it} from 'node:test';
 
 import {dependencyConfig, flatpakProject, projectConfig} from '../cli/config.js';
-import {classifyAppLine} from '../cli/devScreen.js';
+import {classifyAppLine, exitReport} from '../cli/devScreen.js';
 import {developmentManifest, flatpakManifest} from '../cli/flatpak/manifest.js';
 import {refreshAgentsSection, writeAgentsSection} from '../cli/agentsSection.js';
 import {writeDesktopFiles} from '../cli/desktopFiles.js';
@@ -591,6 +591,21 @@ describe('the dev screen', () => {
     assert.equal(classifyAppLine('  second line of a log').kind, 'output');
     assert.equal(classifyAppLine('MESA: error: ZINK: failed').kind, null);
     assert.equal(classifyAppLine('').kind, null);
+  });
+
+  it('says nothing when the app succeeds', () => {
+    assert.deepEqual(exitReport(0, null, ['(App:12): Gtk-WARNING **: hidden']), []);
+  });
+
+  it('shows what it hid when the app fails', () => {
+    const report = exitReport(1, null, ['(App:12): Gtk-WARNING **: cannot open display: :0']);
+    assert.match(report[0], /The app exited with code 1/);
+    assert.ok(report.some(line => line.includes('cannot open display: :0')));
+    assert.ok(report.some(line => line.includes('--verbose')));
+  });
+
+  it('says which signal killed the app', () => {
+    assert.match(exitReport(null, 'SIGSEGV', [])[0], /The app was killed by SIGSEGV/);
   });
 });
 
