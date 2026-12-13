@@ -245,9 +245,10 @@ The package is only filled to publish, or to test this path, and git ignores wha
 Every package has the same version, as `create-react-native-gtk` creates apps with its own, and
 the automation tool's crate has it too. To release one:
 
-1. On an up-to-date `main`, run `pnpm release`, and pick the version. It sets the version in
-   every published package and in the crate, commits it on a branch `release/v<version>`, pushes
-   it, and opens its pull request (or prints the link that opens it, without `gh`).
+1. On an up-to-date `main`, run `pnpm release <version>` (`scripts/release.mts`). It sets the
+   version in every published package and in the crate, commits it on a branch
+   `release/v<version>`, pushes it, and opens its pull request, which lists the commits since the
+   last release (or prints the link that opens it, without `gh`).
 2. Merge the pull request when its checks have passed, which runs the Release workflow.
 3. Approve the `npm` environment's deployment when the build and the test have passed.
 4. Write the notes of the draft release it makes, and publish it.
