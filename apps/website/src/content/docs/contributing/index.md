@@ -261,10 +261,15 @@ their labels (`.github/release.yml`): `enhancement`, `bug` and `documentation`, 
 for `internal`. A version already published is skipped, so a failed run can be run again. Run by
 hand, from any branch, it only builds and tests.
 
-The packages publish through npm's trusted publishing, which is set up on each package's npm
-page, naming `release.yml` and the `npm` environment, which only `main` can deploy to. A
-package's first version, before it has that page, publishes with the `NPM_TOKEN` secret of the
-`npm` environment instead: a granular token, to delete once each package trusts the workflow.
+The packages publish through npm's trusted publishing, which trusts `release.yml` and the `npm`
+environment, which only `main` can deploy to, with no token. npm sets it up only for a package it
+already has, so a new package's first version is published by hand, with `pnpm publish` in its
+directory once its release pull request sets the version (the workflow then skips it), and the
+package is then set to trust the workflow:
+
+```sh
+npm trust github <package> --file release.yml --repo react-native-gtk/react-native-gtk --env npm --allow-publish
+```
 
 ## Conventions
 
