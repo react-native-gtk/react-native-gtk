@@ -11,6 +11,7 @@ import {
   chooseFiles,
   click,
   lowMemoryWarning,
+  move,
   pressNotification,
   resize,
   text,
@@ -20,6 +21,10 @@ import {screen} from '../harness/scenario.mts';
 
 // The tests app's data directory, in its home, as a file dialog shows it.
 const DATA = '~/.local/share/io.github.react_native_gtk.Tests';
+
+// A point beside the app window screen's buttons, where none shows the
+// pointer over it, as in the window it opens with.
+const AWAY_FROM_BUTTONS = move(400, 300);
 
 export const DESKTOP_SCENARIOS = [
   ...screen(
@@ -67,6 +72,7 @@ export const DESKTOP_SCENARIOS = [
         'until AppWindow: maximized true',
         ...click(50, 130),
         'until AppWindow: maximized false',
+        AWAY_FROM_BUTTONS,
         'screenshot app-window',
       ],
       fullscreen: [
@@ -75,6 +81,7 @@ export const DESKTOP_SCENARIOS = [
         'screenshot',
         ...click(50, 188),
         'until AppWindow: maximized false, fullscreen false',
+        AWAY_FROM_BUTTONS,
         'screenshot app-window',
       ],
       title: click(50, 322),
