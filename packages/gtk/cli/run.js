@@ -13,7 +13,13 @@ const readline = require('node:readline');
 const {refreshAgentsSection} = require('./agentsSection');
 const {flatpakProject} = require('./config');
 const {createDevScreen} = require('./devScreen');
-const {METRO_PORT, buildDevelopment, developmentSandbox, startMetro} = require('./development');
+const {
+  METRO_PORT,
+  buildDevelopment,
+  developmentSandbox,
+  sessionEnvironment,
+  startMetro,
+} = require('./development');
 const {fail} = require('./fail');
 const {buildFlatpak} = require('./flatpak/build');
 const {flatpakCommand, sdkArgs} = require('./flatpak/sdk');
@@ -45,7 +51,7 @@ async function runGtk(_argv, ctx, args) {
     const {flatpak, sdkDir, executable, id} = await buildDevelopment(ctx, project);
     command = [
       ...flatpak,
-      ...sdkArgs(sdkDir, root, developmentSandbox(ctx, project, id)),
+      ...sdkArgs(sdkDir, root, developmentSandbox(ctx, project, id, sessionEnvironment())),
       executable,
     ];
   }

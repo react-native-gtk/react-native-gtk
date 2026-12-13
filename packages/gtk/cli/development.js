@@ -32,6 +32,8 @@ const METRO_PORT = 8081;
 // so the build's CMake cache does too.
 const APP_PROJECT = 'node_modules/@react-native-gtk/gtk/host/app';
 const DEVELOPMENT_SUFFIX = '.Devel';
+// The session's variables a development build gets: its display, and its locale.
+const SESSION_VARIABLE = /^(WAYLAND_DISPLAY|LANG|LANGUAGE|LC_\w+)$/;
 
 // What is serving Metro's port: nothing (null), or the directory of the project
 // Metro runs in, or an empty string for anything else.
@@ -187,4 +189,33 @@ function developmentSandbox(ctx, project, id, extra = []) {
   ];
 }
 
-module.exports = {METRO_PORT, buildDevelopment, developmentSandbox, startMetro};
+/**
+ * The `flatpak build` options that give a development build what it needs of
+ * the person's session, as `flatpak run` gives the installed app: `flatpak
+ * build` runs a command with an environment of its own, in English, without
+ * the session's variables. The app needs `WAYLAND_DISPLAY`, as Flatpak shares
+ * the display's socket under the session's name, such as `wayland-1`, where
+ * GTK would look for `wayland-0` without it; and the person's language and
+ * formats.
+ *
+ * @param {NodeJS.ProcessEnv} [env] The session's environment.
+ * @returns {string[]}
+ */
+function sessionEnvironment(env = process.env) {
+  const args = Object.entries(env)
+    .filter(([name, value]) => value && SESSION_VARIABLE.test(name))
+    .map(([name, value]) => `--env=${name}=${value}`);
+  // The build environment's own LC_ALL would outrank the session's locale.
+  if (!env.LC_ALL) {
+    args.push('--unset-env=LC_ALL');
+  }
+  return args;
+}
+
+module.exports = {
+  METRO_PORT,
+  buildDevelopment,
+  developmentSandbox,
+  sessionEnvironment,
+  startMetro,
+};

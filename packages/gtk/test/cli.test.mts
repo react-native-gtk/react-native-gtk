@@ -9,6 +9,7 @@ import {after, describe, it} from 'node:test';
 
 import {dependencyConfig, flatpakProject, projectConfig} from '../cli/config.js';
 import {classifyAppLine, exitReport} from '../cli/devScreen.js';
+import {sessionEnvironment} from '../cli/development.js';
 import {developmentManifest, flatpakManifest} from '../cli/flatpak/manifest.js';
 import {refreshAgentsSection, writeAgentsSection} from '../cli/agentsSection.js';
 import {writeDesktopFiles} from '../cli/desktopFiles.js';
@@ -367,6 +368,34 @@ wait $child
     await until(() => fs.existsSync(`${mark}.started`));
     third.kill('SIGTERM');
     assert.equal((await thirdDone).code, 130);
+  });
+});
+
+describe('sessionEnvironment', () => {
+  it("gives the app the session's Wayland display, language and formats", () => {
+    assert.deepEqual(
+      sessionEnvironment({
+        WAYLAND_DISPLAY: 'wayland-1',
+        LANG: 'de_DE.UTF-8',
+        LANGUAGE: 'de:en',
+        LC_TIME: 'it_IT.UTF-8',
+        HOME: '/home/me',
+        SSH_AUTH_SOCK: '/run/user/1000/ssh',
+      }),
+      [
+        '--env=WAYLAND_DISPLAY=wayland-1',
+        '--env=LANG=de_DE.UTF-8',
+        '--env=LANGUAGE=de:en',
+        '--env=LC_TIME=it_IT.UTF-8',
+        '--unset-env=LC_ALL',
+      ],
+    );
+  });
+
+  it("passes the session's LC_ALL, and nothing empty or else", () => {
+    assert.deepEqual(sessionEnvironment({LC_ALL: 'fr_FR.UTF-8', LANG: '', DISPLAY: ':0'}), [
+      '--env=LC_ALL=fr_FR.UTF-8',
+    ]);
   });
 });
 
