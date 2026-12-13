@@ -21,7 +21,8 @@
     "format": "oxfmt --disable-nested-config && git rev-parse --git-dir > /dev/null && git ls-files --cached --others --exclude-standard '*.cpp' '*.h' | xargs clang-format -i && cd packages/automation && cargo fmt",
     "format:check": "oxfmt --check --disable-nested-config && git rev-parse --git-dir > /dev/null && git ls-files --cached --others --exclude-standard '*.cpp' '*.h' | xargs clang-format --dry-run --Werror && cd packages/automation && cargo fmt --check",
     "docs:dev": "pnpm --filter website dev",
-    "docs:build": "pnpm --filter website build"
+    "docs:build": "pnpm --filter website build",
+    "release": "node scripts/release.mts"
   },
   "engines": {
     "node": "^22.18.0 || ^24.3.0 || >= 26.0.0"

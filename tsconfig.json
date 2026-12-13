@@ -17,6 +17,7 @@
     "allowImportingTsExtensions": true
   },
   "include": [
+    "scripts/*.mts",
     "packages/gtk/scripts/*.mts",
     "packages/gtk/test/*.mts",
     "packages/automation/cli/test/*.mts",

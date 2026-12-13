@@ -178,4 +178,5 @@ To upgrade React Native, follow `contributing/index.md`.
 | `./build/host/playground/bin/Playground` | Run the playground, an Adwaita app, from Metro (`--bundle=<file>` for a bundle) |
 | `./build/host/tests/bin/host-tests --app=<Screen>` | Run a screen of the tests app (`tests-adwaita/bin/adwaita-tests` for the Adwaita screens) |
 | `pnpm docs:dev` / `pnpm docs:build` | Preview the website, or build it |
+| `pnpm release <version>` | Open a release's pull request, which sets the packages' version; merged, the Release workflow publishes it (`contributing/index.md`) |
 | `pnpm drive start -- ./build/host/playground/bin/Playground`, then `pnpm drive screenshot \| tree \| click <x> <y> \| type <text> \| key <keys> \| resize <width> <height> \| logs \| stop` | Run an app on a headless desktop and drive it with real input, a command at a time, while Fast Refresh applies edits. Use it to check a change in the running app (`contributing/testing.md`); `pnpm test:automation` tests it |
