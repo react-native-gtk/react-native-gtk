@@ -13,7 +13,7 @@ const {styleText} = require('node:util');
 const CTRL_C = '\u0003';
 const CTRL_D = '\u0004';
 // As Metro's terminal keeps a held key from reloading over and over.
-const RELOAD_THROTTLE_MS = 700;
+const RELOAD_THROTTLE_MS = 500;
 
 // A line glog writes: its level, then the date, time, thread and source.
 const GLOG_LINE = /^([IWEF])\d{4} [\d:.]+\s+\d+ \S+:\d+\] (.*)$/;
@@ -139,7 +139,7 @@ function createDevScreen({name, port, verbose, onQuit}) {
 
   const reload = () => {
     const now = Date.now();
-    if (now - lastReload < RELOAD_THROTTLE_MS) {
+    if (now - lastReload <= RELOAD_THROTTLE_MS) {
       return;
     }
     lastReload = now;
