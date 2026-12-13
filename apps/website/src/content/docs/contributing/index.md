@@ -242,18 +242,24 @@ The package is only filled to publish, or to test this path, and git ignores wha
 
 ## Releasing
 
-Every package has the same version, as `create-react-native-gtk` creates apps with its own. To
-release one:
+Every package has the same version, as `create-react-native-gtk` creates apps with its own, and
+the automation tool's crate has it too. To release one:
 
-1. Set the version in each package's `package.json`, commit, and push a tag `v<version>`, which
-   runs the Release workflow.
-2. Approve the `npm` environment's deployment when the build and the test have passed.
-3. Write the notes of the draft release it makes, and publish it.
+1. On an up-to-date `main`, run `pnpm release`, and pick the version. It sets the version in
+   every published package and in the crate, commits it on a branch `release/v<version>`, pushes
+   it, and opens its pull request (or prints the link that opens it, without `gh`).
+2. Merge the pull request when its checks have passed, which runs the Release workflow.
+3. Approve the `npm` environment's deployment when the build and the test have passed.
+4. Write the notes of the draft release it makes, and publish it.
 
-The workflow builds the prebuilt host and automation tool in the SDK, runs `pnpm test:new-app` on
-the packed packages, then publishes those same tarballs, with provenance, in dependency order, and
-`create-react-native-gtk` last. A version already published is skipped, so a failed run can be run
-again. Run by hand, from any branch, it only builds and tests.
+The workflow runs for a push to `main` that changes the version, which it releases if npm doesn't
+have it yet. It builds the prebuilt host and automation tool in the SDK, runs `pnpm test:new-app`
+on the packed packages, then publishes those same tarballs, with provenance, in dependency order,
+and `create-react-native-gtk` last. Then it drafts the release of that commit, which publishing
+it tags `v<version>`, with notes of the pull requests merged since the last release, grouped by
+their labels (`.github/release.yml`): `enhancement`, `bug` and `documentation`, and the rest, but
+for `internal`. A version already published is skipped, so a failed run can be run again. Run by
+hand, from any branch, it only builds and tests.
 
 The packages publish through npm's trusted publishing, which is set up on each package's npm
 page, naming `release.yml` and the `npm` environment. A package's first version, before it has

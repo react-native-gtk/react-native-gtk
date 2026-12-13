@@ -1,11 +1,14 @@
 name: Release
 
 # Builds the prebuilt host and automation tool in GNOME's Flatpak SDK, tests a
-# new app made from the packed packages, and, for a pushed tag v<version>,
-# publishes those very tarballs. Run by hand, it only builds and tests.
+# new app made from the packed packages, and, for a version on main that npm
+# doesn't have yet, which `pnpm release`'s pull request brings, publishes those
+# very tarballs. Run by hand, it only builds and tests.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    # Where the version is, which a release pull request changes.
+    paths: [packages/gtk/package.json]
   workflow_dispatch:
 
 permissions:
@@ -24,8 +27,45 @@ env:
     file-system portals video router automation jest-preset create-react-native-gtk
 
 jobs:
+  version:
+    name: Check the version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      # Pushed to main, and not on npm yet.
+      release: ${{ steps.version.outputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the version
+        # Every published package at the gtk package's version, as
+        # create-react-native-gtk creates apps with its own, and in PACKAGES.
+        # create-react-native-gtk, published last, is on npm once the version
+        # is.
+        id: version
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          version="$(jq -r .version packages/gtk/package.json)"
+          for file in packages/*/package.json; do
+            name="$(basename "$(dirname "$file")")"
+            [ "$(jq .private "$file")" = true ] && continue
+            if ! echo " $PACKAGES " | grep -q " $name " || [ "$(jq -r .version "$file")" != "$version" ]; then
+              echo "$name is not in PACKAGES, or not at $version."
+              exit 1
+            fi
+          done
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = push ] && [ -z "$(npm view "create-react-native-gtk@$version" version 2> /dev/null)" ]; then
+            echo "Releasing $version."
+            echo release=true >> "$GITHUB_OUTPUT"
+          fi
+
   build:
     name: Build and test the packages
+    needs: version
+    if: github.event_name == 'workflow_dispatch' || needs.version.outputs.release == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
@@ -78,37 +118,6 @@ jobs:
           corepack enable
           COREPACK_ENABLE_DOWNLOAD_PROMPT=0 pnpm install --frozen-lockfile
 
-      - name: Check the versions
-        # Every package published, at one version, as create-react-native-gtk
-        # pins its template's to its own, and the tag's, to publish.
-        env:
-          EVENT: ${{ github.event_name }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          node -e '
-            const fs = require("node:fs");
-            const names = process.env.PACKAGES.split(/\s+/);
-            const published = fs.readdirSync("packages").filter(name => {
-              const file = `packages/${name}/package.json`;
-              return fs.existsSync(file) && !JSON.parse(fs.readFileSync(file, "utf8")).private;
-            });
-            const unlisted = published.filter(name => !names.includes(name));
-            if (unlisted.length > 0) {
-              throw new Error(`Not in PACKAGES: ${unlisted.join(", ")}`);
-            }
-            const versions = new Set(
-              names.map(name => JSON.parse(fs.readFileSync(`packages/${name}/package.json`, "utf8")).version),
-            );
-            if (versions.size !== 1) {
-              throw new Error(`The packages have different versions: ${[...versions].join(", ")}`);
-            }
-            const [version] = versions;
-            if (process.env.EVENT === "push" && process.env.TAG !== `v${version}`) {
-              throw new Error(`The tag ${process.env.TAG} is not v${version}, the version of the packages.`);
-            }
-            console.log(`Version ${version}`);
-          '
-
       - name: Build the prebuilt host
         run: node packages/gtk/scripts/build-prebuilt.mts packages/host-linux-x64
 
@@ -135,9 +144,8 @@ jobs:
 
   publish:
     name: Publish to npm
-    needs: build
-    # A pushed tag, which the build checked is the version's.
-    if: github.event_name == 'push'
+    needs: [version, build]
+    if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     # Its protection rules hold the publish for a maintainer's approval.
@@ -165,9 +173,9 @@ jobs:
         # `npm create react-native-gtk` installs.
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          VERSION: ${{ github.ref_name }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
-          version="${VERSION#v}"
+          version="$VERSION"
           for name in $PACKAGES; do
             if [ "$name" = create-react-native-gtk ]; then
               package="$name"
@@ -184,12 +192,13 @@ jobs:
           done
 
       - name: Draft the GitHub release
-        # A draft, for its notes to be written before it's shown.
+        # A draft, for its notes to be written before it's shown, of the
+        # commit the packages were built from, which publishing it tags.
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: v${{ needs.version.outputs.version }}
         run: |
           prerelease=
           case "$TAG" in *-*) prerelease=--prerelease ;; esac
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft \
             --generate-notes $prerelease

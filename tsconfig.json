@@ -17,6 +17,7 @@
     "allowImportingTsExtensions": true
   },
   "include": [
+    "bump.config.mts",
     "packages/gtk/scripts/*.mts",
     "packages/gtk/test/*.mts",
     "packages/automation/cli/test/*.mts",
