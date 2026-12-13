@@ -160,7 +160,6 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
 
       - uses: actions/download-artifact@v8
         with:
@@ -168,12 +167,10 @@ jobs:
           path: tarballs
 
       - name: Publish
-        # Through trusted publishing, or NPM_TOKEN where a package has none
-        # yet, as before its first version. A version already published, by
-        # a run that failed later, is skipped. To `latest`, which
+        # Through trusted publishing. A version already published, by a run
+        # that failed later, is skipped. To `latest`, which
         # `npm create react-native-gtk` installs.
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           version="$VERSION"
