@@ -250,8 +250,7 @@ the automation tool's crate has it too. To release one:
    `release/v<version>`, pushes it, and opens its pull request, which lists the commits since the
    last release (or prints the link that opens it, without `gh`).
 2. Merge the pull request when its checks have passed, which runs the Release workflow.
-3. Approve the `npm` environment's deployment when the build and the test have passed.
-4. Write the notes of the draft release it makes, and publish it.
+3. Write the notes of the draft release it makes, and publish it.
 
 The workflow runs for a push to `main` that changes the version, which it releases if npm doesn't
 have it yet. It builds the prebuilt host and automation tool in the SDK, runs `pnpm test:new-app`
@@ -263,9 +262,9 @@ for `internal`. A version already published is skipped, so a failed run can be r
 hand, from any branch, it only builds and tests.
 
 The packages publish through npm's trusted publishing, which is set up on each package's npm
-page, naming `release.yml` and the `npm` environment. A package's first version, before it has
-that page, publishes with the `NPM_TOKEN` secret of the `npm` environment instead: a granular
-token, to delete once each package trusts the workflow.
+page, naming `release.yml` and the `npm` environment, which only `main` can deploy to. A
+package's first version, before it has that page, publishes with the `NPM_TOKEN` secret of the
+`npm` environment instead: a granular token, to delete once each package trusts the workflow.
 
 ## Conventions
 
