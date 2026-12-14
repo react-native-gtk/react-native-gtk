@@ -12,7 +12,7 @@ export type Scenario = {kind: string; count: number};
 export type Report = Record<string, number>;
 
 // What the server has the app do once it has shown the scenario: scroll, which
-// the app does, or resize, which its native side does, as long as it says.
+// the app does, or resize, which the automation tool does, as long as it says.
 type Action = {action: 'none' | 'scroll' | 'resize'; actionMs: number};
 
 const post = (path: string, body: unknown) =>
