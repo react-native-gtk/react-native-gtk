@@ -1,6 +1,6 @@
 {
   "name": "@react-native-gtk/file-system",
-  "version": "0.89.0-alpha.1",
+  "version": "0.89.0-alpha.2",
   "description": "Files and directories for React Native GTK apps",
   "license": "MIT",
   "main": "src/index.ts",
