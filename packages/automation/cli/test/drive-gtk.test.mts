@@ -1,7 +1,7 @@
 // What `drive-gtk` does with a real app: the tests app's Accessibility screen
 // (apps/tests/screens/Accessibility.tsx), from its bundle, in the
 // repository's build, which it starts, reads, clicks, types into, records,
-// and stops, in a runtime and a cache directory of its own.
+// profiles, and stops, in a runtime and a cache directory of its own.
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
@@ -190,4 +190,29 @@ it('records a video', () => {
     fs.readdirSync(path.join(runtimeDir, 'cache/rngtk-automation/sessions', PROJECT_SESSION)),
     [],
   );
+});
+
+it("prints the app's marks", () => {
+  succeeds('start', '--', TESTS_APP, `--bundle=${BUNDLE}`, '--app=Accessibility');
+  assert.match(fails('marks'), /started without --profile: .* start --profile/);
+  succeeds('stop');
+
+  succeeds('start', '--profile', '--', TESTS_APP, `--bundle=${BUNDLE}`, '--app=Accessibility');
+  succeeds('click', ...NAME.map(String));
+  succeeds('type', 'a');
+  // Each from the app's start, in milliseconds, and for how long: the app
+  // starting, its frames, and the key it handled, but none of GLib's.
+  const marks = succeeds('marks');
+  assert.match(marks, /^ +\d+\.\d{3} ms +\d+\.\d{3} ms {2}GTK Application startup$/m);
+  assert.match(marks, /ms {2}GTK Frameclock cycle$/m);
+  assert.match(marks, /ms {2}GTK Presented window$/m);
+  assert.match(marks, /ms {2}GTK Event {2}key-press \{keyval=97,/m);
+  assert.doesNotMatch(marks, /GLib/);
+  // Then only what is new, with GLib's too.
+  succeeds('type', 'b');
+  const next = succeeds('marks', '--all');
+  assert.doesNotMatch(next, /Application startup/);
+  assert.match(next, /ms {2}GTK Event {2}key-press \{keyval=98,/m);
+  assert.match(next, /ms {2}GLib GSource\.dispatch/m);
+  succeeds('stop');
 });

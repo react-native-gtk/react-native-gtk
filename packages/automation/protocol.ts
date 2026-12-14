@@ -51,9 +51,9 @@ export type LogsParams = { from: number, };
 
 export type Mark = { group: string, name: string, message: string, atUs: number, durationUs: number, };
 
-export type Marks = { marks: Array<Mark>, };
+export type Marks = { marks: Array<Mark>, end: number, };
 
-export type MarksParams = { sinceUs?: number, untilUs?: number, };
+export type MarksParams = { from: number, };
 
 export type MemoryWarningLevel = "low" | "medium" | "critical";
 

@@ -8,7 +8,8 @@
 //! waits for its ring, and a full ring holds its writer up for as long as a
 //! second: the automation tool's main loop may be busy for longer, encoding a
 //! screenshot. It wakes every few milliseconds, only while a launch with
-//! `profile` runs.
+//! `profile` runs: once the app has gone, it drains the rings a last time and
+//! ends, and the marks stay to be read.
 
 mod capture;
 mod ring;
@@ -49,8 +50,9 @@ pub struct Profiler {
 /// What the profiler's thread shares with the automation tool.
 struct Shared {
     stop: AtomicBool,
-    /// The marks so far, in the order the rings were drained: in time order
-    /// within each of the app's threads.
+    /// The marks so far, in the order they were drained, which is neither
+    /// the order of their times, as a span is marked once it ends, nor the
+    /// order they were made in across the app's threads.
     marks: Mutex<Vec<Mark>>,
 }
 
@@ -85,28 +87,28 @@ impl Profiler {
         ))
     }
 
-    /// The marks so far whose time falls between `since_ns` and `until_ns`,
-    /// in time order.
-    pub fn marks(&self, since_ns: Option<i64>, until_ns: Option<i64>) -> Vec<Mark> {
-        let mut marks: Vec<Mark> = lock(&self.shared.marks)
-            .iter()
-            .filter(|mark| {
-                since_ns.is_none_or(|since| mark.time_ns >= since)
-                    && until_ns.is_none_or(|until| mark.time_ns <= until)
-            })
-            .cloned()
-            .collect();
-        marks.sort_by_key(|mark| mark.time_ns);
-        marks
+    /// The marks drained after the first `from`, in time order, and how many
+    /// have been drained, where the next read starts.
+    pub fn marks(&self, from: usize) -> (Vec<Mark>, usize) {
+        let marks = lock(&self.shared.marks);
+        let mut read = marks.get(from..).unwrap_or_default().to_vec();
+        read.sort_by_key(|mark| mark.time_ns);
+        (read, marks.len())
+    }
+
+    /// Drains the rings a last time, once the app has gone, and ends the
+    /// thread.
+    pub fn stop(&mut self) {
+        self.shared.stop.store(true, Ordering::SeqCst);
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
     }
 }
 
 impl Drop for Profiler {
     fn drop(&mut self) {
-        self.shared.stop.store(true, Ordering::SeqCst);
-        if let Some(thread) = self.thread.take() {
-            let _ = thread.join();
-        }
+        self.stop();
     }
 }
 

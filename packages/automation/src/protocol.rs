@@ -102,7 +102,7 @@ pub enum ErrorCode {
     /// The desktop's portal can't answer: the app was launched without
     /// `portal`, or the portal has gone.
     Portal,
-    /// The app's marks can't be read: it was launched without `profile`.
+    /// The app's marks can't be read: the last launch was without `profile`.
     Profiler,
     /// A recording runs already, or none runs.
     Recording,
@@ -820,21 +820,26 @@ pub struct Exited {
     pub errors: Vec<String>,
 }
 
-/// `marks`' parameters: the marks of which time, in microseconds on the
-/// monotonic clock, all of them so far unless given.
+/// `marks`' parameters: where to start, in marks from the first, as a
+/// previous `marks` ended.
 #[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct MarksParams {
-    pub since_us: Option<f64>,
-    pub until_us: Option<f64>,
+    pub from: u64,
 }
 
-/// The marks the app made, in time order.
+/// The marks the app made after the first `from`, in time order, and where
+/// they end, for the next `marks` to start. Marks come in the order the
+/// automation tool collects them, not their times': a span, such as a
+/// frame, comes once it ends, after the shorter ones it began before. So
+/// a later `marks` may give some that started before the last of the
+/// previous one's.
 #[derive(Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Marks {
     pub marks: Vec<Mark>,
+    pub end: u64,
 }
 
 /// Something GTK or `GLib` marked in the app, as sysprof shows it: its group,
@@ -1048,7 +1053,8 @@ methods! {
     /// go on, and says how it exited: at once, if the last launch's app has
     /// exited already.
     "waitExit" wait_exit => WaitExit(Empty) -> Exited;
-    /// The marks GTK and `GLib` made in the app, for a launch with `profile`.
+    /// The marks GTK and `GLib` made in the last launch's app, for a launch
+    /// with `profile`, while it runs and once it has exited.
     "marks" marks => Marks(MarksParams) -> Marks;
     /// What the app logged, from a point of its log on.
     "logs" logs => Logs(LogsParams) -> LogText;

@@ -41,6 +41,7 @@ use crate::desktop::Desktop;
 use crate::launch::{AppExit, Launch};
 use crate::log::Log;
 use crate::portal;
+use crate::profiler::Profiler;
 use crate::protocol::{
     self, ActParams, Call, CaptureArea, CloseParams, Cursor, Empty, ErrorCode, Exited, Failure,
     Hello, LaunchParams, Launched, LogFound, LogText, LogsParams, Mark, Marks, MarksParams,
@@ -79,6 +80,9 @@ pub struct State {
     pub launches: Cell<u32>,
     /// How the last launch's app exited, once it has.
     pub exit: RefCell<Option<AppExit>>,
+    /// The last launch's profiler, for a launch with `profile`, whose marks
+    /// outlive its launch.
+    pub profiler: RefCell<Option<Profiler>>,
     /// The recording, from `record` until `stopRecording`, which outlives
     /// its launch.
     pub recording: RefCell<Option<Recording>>,
@@ -125,6 +129,7 @@ impl Automation {
             log: RefCell::new(Log::default()),
             launches: Cell::new(0),
             exit: RefCell::new(None),
+            profiler: RefCell::new(None),
             recording: RefCell::new(None),
             changes: Changes::default(),
         })))
@@ -720,24 +725,23 @@ impl Automation {
         self.with_launch(number, |_| None)
     }
 
-    /// The marks the app made, in a span of time.
+    /// The marks the last launch's app made, from a point on.
     fn marks(&self, params: &MarksParams) -> Result<Marks, Failure> {
-        let launch = self.launch.borrow();
-        let Some(launch) = launch.as_ref() else {
-            return Err((ErrorCode::NotRunning, "no app runs".to_owned()));
+        let profiler = self.profiler.borrow();
+        let Some(profiler) = profiler.as_ref() else {
+            return Err(if self.launches.get() == 0 {
+                (ErrorCode::NotRunning, "no app has run".to_owned())
+            } else {
+                (
+                    ErrorCode::Profiler,
+                    "the app was launched without `profile`".to_owned(),
+                )
+            });
         };
-        let Some(profiler) = &launch.profiler else {
-            return Err((
-                ErrorCode::Profiler,
-                "the app was launched without `profile`".to_owned(),
-            ));
-        };
-        #[allow(clippy::cast_possible_truncation)]
-        let ns = |us: f64| (us * 1000.0).round() as i64;
         #[allow(clippy::cast_precision_loss)]
         let us = |ns: i64| ns as f64 / 1000.0;
-        let marks = profiler
-            .marks(params.since_us.map(ns), params.until_us.map(ns))
+        let (marks, end) = profiler.marks(usize::try_from(params.from).unwrap_or(usize::MAX));
+        let marks = marks
             .into_iter()
             .map(|mark| Mark {
                 group: mark.group,
@@ -747,7 +751,10 @@ impl Automation {
                 duration_us: us(mark.duration_ns),
             })
             .collect();
-        Ok(Marks { marks })
+        Ok(Marks {
+            marks,
+            end: end as u64,
+        })
     }
 
     fn logs(&self, params: &LogsParams) -> LogText {

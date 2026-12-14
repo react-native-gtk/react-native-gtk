@@ -1,10 +1,11 @@
 //! A launch: a compositor, listening on a socket in the desktop's directory,
 //! the app on it, the app's buses (bus.rs, accessibility/), the desktop's
 //! portal on its session bus (portal/), low-memory-monitor on its system bus
-//! (`low_memory.rs`), the app's profiler, for a launch with `profile`
-//! (profiler/), and the event loop's sources that run them, from
+//! (`low_memory.rs`), and the event loop's sources that run them, from
 //! `launch` until the app exits or another request ends it.
 //! Dropped, it removes its sources, kills the app, and stops its buses.
+//! For a launch with `profile`, it starts the app's profiler too
+//! (profiler/), whose marks outlive it.
 
 use std::ffi::OsString;
 use std::io;
@@ -41,9 +42,6 @@ pub struct Launch {
     pub app: App,
     /// When the app was started, on the monotonic clock, in nanoseconds.
     pub spawned_ns: i64,
-    /// The app's profiler, for a launch with `profile`, which drains the
-    /// app's last marks once the app has gone.
-    pub profiler: Option<Profiler>,
     /// Which launch it is, from the automation tool's start.
     pub number: u32,
     pub display: Display<Compositor>,
@@ -113,10 +111,10 @@ impl Launch {
         self.files.dir.join("home")
     }
 
-    /// The app's pid, and when it was started, once it is ready: an app that says when it is, once
-    /// it has drawn its first views, as a development build does; any
-    /// other, once its main window shows with the focus. Knows the
-    /// keyboard's focus then.
+    /// The app's pid, and when it was started, once it is ready: an app
+    /// that says when it is, once it has drawn its first views, as a
+    /// development build does; any other, once its main window shows with
+    /// the focus. Knows the keyboard's focus then.
     pub fn ready(&mut self) -> Option<Launched> {
         let driven = &self.compositor.driven;
         let ready = !driven.is_bound() || driven.ready;
@@ -230,6 +228,8 @@ impl Automation {
             new_compositor(params, scale).map_err(|error| (ErrorCode::Internal, error))?;
         let number = self.launches.get() + 1;
         self.launches.set(number);
+        // The last launch's marks go, whether or not this one starts.
+        self.profiler.borrow_mut().take();
         let socket_name = format!("wayland-{number}");
         let files = Files {
             socket: self.desktop.runtime_dir().join(&socket_name),
@@ -240,7 +240,6 @@ impl Automation {
         let mut launch = Launch {
             app: started.app,
             spawned_ns: started.spawned_ns,
-            profiler: started.profiler,
             number,
             display,
             compositor,
@@ -263,6 +262,8 @@ impl Automation {
             )
         })?;
         *self.launch.borrow_mut() = Some(launch);
+        // The last launch's profiler goes with its marks.
+        *self.profiler.borrow_mut() = started.profiler;
         Ok(number)
     }
 
@@ -518,6 +519,10 @@ impl Automation {
                 recording.on_launch_end(&ended.compositor);
             }
             drop(ended);
+            // Its last marks, now that the app has gone.
+            if let Some(profiler) = self.profiler.borrow_mut().as_mut() {
+                profiler.stop();
+            }
             self.changes.changed();
         }
     }
