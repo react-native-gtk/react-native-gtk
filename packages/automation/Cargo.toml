@@ -10,6 +10,10 @@ publish = false
 [dependencies]
 calloop = { version = "0.14.5", features = ["executor", "signals"] }
 clap = { version = "4.6.7", features = ["derive"] }
+# The signal mask the automation tool's children start with (child.rs), as
+# calloop, which nix is already a dependency of, blocks the signals it
+# handles.
+nix = { version = "0.31", default-features = false, features = ["signal"] }
 # Screenshots, as PNG, sent in their reply in base64.
 png = "0.18"
 base64 = "0.22"

@@ -65,7 +65,7 @@ impl App {
             .stdout(Stdio::from(writer.try_clone()?))
             .stderr(Stdio::from(writer))
             .process_group(0);
-        crate::child::dies_with_automation(&mut process);
+        crate::child::start_as_child(&mut process);
         if let Some(fd) = command.inherited_fd {
             inherit(&mut process, fd);
         }

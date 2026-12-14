@@ -978,6 +978,7 @@ dependencies = [
  "gstreamer-app",
  "gvdb",
  "lz4_flex",
+ "nix",
  "png",
  "rustix",
  "serde",
