@@ -9,16 +9,19 @@
 //! second: the automation tool's main loop may be busy for longer, encoding a
 //! screenshot. It wakes every few milliseconds, only while a launch with
 //! `profile` runs: once the app has gone, it drains the rings a last time and
-//! ends, and the marks stay to be read.
+//! ends, and the marks stay to be read. A ring goes once its thread has
+//! ended, and the oldest marks once there are many, as `GLib` marks each
+//! source its main loop dispatches.
 
 mod capture;
 mod ring;
 
+use std::collections::VecDeque;
 use std::io::{self, IoSlice};
 use std::mem::MaybeUninit;
 use std::os::fd::{AsFd, OwnedFd};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
@@ -41,6 +44,9 @@ const RING_BODY_SIZE: usize = 1 << 20;
 /// How often the rings are drained.
 const DRAIN_INTERVAL: Duration = Duration::from_millis(10);
 
+/// How many marks are kept: minutes of an app that `GLib` marks busily.
+const KEPT_MARKS: usize = 500_000;
+
 /// The collector of a launch's app.
 pub struct Profiler {
     shared: Arc<Shared>,
@@ -50,10 +56,25 @@ pub struct Profiler {
 /// What the profiler's thread shares with the automation tool.
 struct Shared {
     stop: AtomicBool,
-    /// The marks so far, in the order they were drained, which is neither
-    /// the order of their times, as a span is marked once it ends, nor the
-    /// order they were made in across the app's threads.
-    marks: Mutex<Vec<Mark>>,
+    marks: Mutex<Kept>,
+}
+
+/// The marks kept, in the order they were drained, which is neither the
+/// order of their times, as a span is marked once it ends, nor the order
+/// they were made in across the app's threads; and how many went before
+/// them.
+#[derive(Default)]
+struct Kept {
+    marks: VecDeque<Mark>,
+    gone: usize,
+}
+
+/// What `marks` reads: marks in time order, and where they start and end,
+/// counted from the first mark drained.
+pub struct Read {
+    pub marks: Vec<Mark>,
+    pub start: usize,
+    pub end: usize,
 }
 
 impl Profiler {
@@ -72,11 +93,11 @@ impl Profiler {
         )?;
         let shared = Arc::new(Shared {
             stop: AtomicBool::new(false),
-            marks: Mutex::new(Vec::new()),
+            marks: Mutex::new(Kept::default()),
         });
         let thread = thread::Builder::new().name("profiler".to_owned()).spawn({
             let shared = Arc::clone(&shared);
-            move || collect(&control, &shared)
+            move || collect(control, &shared)
         })?;
         Ok((
             Self {
@@ -87,13 +108,10 @@ impl Profiler {
         ))
     }
 
-    /// The marks drained after the first `from`, in time order, and how many
-    /// have been drained, where the next read starts.
-    pub fn marks(&self, from: usize) -> (Vec<Mark>, usize) {
-        let marks = lock(&self.shared.marks);
-        let mut read = marks.get(from..).unwrap_or_default().to_vec();
-        read.sort_by_key(|mark| mark.time_ns);
-        (read, marks.len())
+    /// The marks drained after the first `from`, or after those that have
+    /// gone, in time order.
+    pub fn marks(&self, from: usize) -> Read {
+        lock(&self.shared.marks).read(from)
     }
 
     /// Drains the rings a last time, once the app has gone, and ends the
@@ -112,21 +130,45 @@ impl Drop for Profiler {
     }
 }
 
-fn lock(marks: &Mutex<Vec<Mark>>) -> std::sync::MutexGuard<'_, Vec<Mark>> {
-    marks
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
+impl Kept {
+    /// Keeps marks just drained, and lets the oldest go past `limit`.
+    fn add(&mut self, drained: Vec<Mark>, limit: usize) {
+        self.marks.extend(drained);
+        let over = self.marks.len().saturating_sub(limit);
+        self.marks.drain(..over);
+        self.gone += over;
+    }
+
+    /// The marks after the first `from`, or after those that have gone, in
+    /// time order.
+    fn read(&self, from: usize) -> Read {
+        let start = from.max(self.gone);
+        let end = self.gone + self.marks.len();
+        let mut marks: Vec<Mark> = self
+            .marks
+            .range(start.min(end) - self.gone..)
+            .cloned()
+            .collect();
+        marks.sort_by_key(|mark| mark.time_ns);
+        Read { marks, start, end }
+    }
+}
+
+fn lock(marks: &Mutex<Kept>) -> MutexGuard<'_, Kept> {
+    marks.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// The profiler's thread: answers the app's threads, and drains their rings,
 /// until it is stopped, with a last drain then.
-fn collect(control: &OwnedFd, shared: &Shared) {
+fn collect(control: OwnedFd, shared: &Shared) {
+    // Closed once it is no longer answered, so that a thread of the app that
+    // asks for a ring gets none, rather than waiting.
     let mut control = Some(control);
     let mut request = Vec::new();
     let mut rings = Vec::new();
     loop {
         let stopping = shared.stop.load(Ordering::SeqCst);
-        match control {
+        match &control {
             Some(socket) if !stopping => {
                 if readable(socket) && !answer(socket, &mut request, &mut rings) {
                     control = None;
@@ -136,15 +178,9 @@ fn collect(control: &OwnedFd, shared: &Shared) {
             _ => {}
         }
         let mut drained = Vec::new();
-        for ring in &rings {
-            ring.drain(|bytes| {
-                let (length, mark) = capture::read_frame(bytes)?;
-                drained.extend(mark);
-                Some(length)
-            });
-        }
+        rings.retain(|ring: &Ring| !capture::read_frames(&ring.drain(), &mut drained));
         if !drained.is_empty() {
-            lock(&shared.marks).append(&mut drained);
+            lock(&shared.marks).add(drained, KEPT_MARKS);
         }
         if stopping {
             return;
@@ -207,5 +243,51 @@ fn send_fd(socket: &OwnedFd, ring: &Ring) -> io::Result<()> {
             Err(rustix::io::Errno::INTR) => {}
             Err(error) => return Err(error.into()),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn mark(time_ns: i64) -> Mark {
+        Mark {
+            pid: 1,
+            time_ns,
+            duration_ns: 0,
+            group: "GTK".to_owned(),
+            name: "Event".to_owned(),
+            message: String::new(),
+        }
+    }
+
+    fn times(read: &Read) -> Vec<i64> {
+        read.marks.iter().map(|mark| mark.time_ns).collect()
+    }
+
+    #[test]
+    fn it_reads_from_a_point_on_in_time_order() {
+        let mut kept = Kept::default();
+        // A span that ended after a moment that came later than its start.
+        kept.add(vec![mark(30), mark(10), mark(20)], 10);
+        let read = kept.read(0);
+        assert_eq!(
+            (times(&read), read.start, read.end),
+            (vec![10, 20, 30], 0, 3)
+        );
+        kept.add(vec![mark(5), mark(40)], 10);
+        let read = kept.read(3);
+        assert_eq!((times(&read), read.start, read.end), (vec![5, 40], 3, 5));
+        assert_eq!(times(&kept.read(9)), Vec::<i64>::new());
+    }
+
+    #[test]
+    fn it_keeps_the_last_marks_and_says_where_they_start() {
+        let mut kept = Kept::default();
+        kept.add((1..=5).map(mark).collect(), 3);
+        let read = kept.read(0);
+        assert_eq!((times(&read), read.start, read.end), (vec![3, 4, 5], 2, 5));
+        let read = kept.read(4);
+        assert_eq!((times(&read), read.start, read.end), (vec![5], 4, 5));
     }
 }

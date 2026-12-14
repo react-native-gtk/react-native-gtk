@@ -44,7 +44,7 @@ use crate::portal;
 use crate::profiler::Profiler;
 use crate::protocol::{
     self, ActParams, Call, CaptureArea, CloseParams, Cursor, Empty, ErrorCode, Exited, Failure,
-    Hello, LaunchParams, Launched, LogFound, LogText, LogsParams, Mark, Marks, MarksParams,
+    Hello, LaunchParams, Launched, LogFound, LogText, LogsParams, Mark, MarkList, MarksParams,
     RecordParams, Recorded, ReplySink, Request, Responder, Screenshot, ScreenshotParams,
     SettleParams, Settlement, Tree, TreeFormat, TreeParams, WaitLogParams, WindowGeometry,
     WindowInfo, Windows,
@@ -726,7 +726,7 @@ impl Automation {
     }
 
     /// The marks the last launch's app made, from a point on.
-    fn marks(&self, params: &MarksParams) -> Result<Marks, Failure> {
+    fn marks(&self, params: &MarksParams) -> Result<MarkList, Failure> {
         let profiler = self.profiler.borrow();
         let Some(profiler) = profiler.as_ref() else {
             return Err(if self.launches.get() == 0 {
@@ -740,10 +740,12 @@ impl Automation {
         };
         #[allow(clippy::cast_precision_loss)]
         let us = |ns: i64| ns as f64 / 1000.0;
-        let (marks, end) = profiler.marks(usize::try_from(params.from).unwrap_or(usize::MAX));
-        let marks = marks
+        let read = profiler.marks(usize::try_from(params.from).unwrap_or(usize::MAX));
+        let marks = read
+            .marks
             .into_iter()
             .map(|mark| Mark {
+                pid: mark.pid,
                 group: mark.group,
                 name: mark.name,
                 message: mark.message,
@@ -751,9 +753,10 @@ impl Automation {
                 duration_us: us(mark.duration_ns),
             })
             .collect();
-        Ok(Marks {
+        Ok(MarkList {
             marks,
-            end: end as u64,
+            start: read.start as u64,
+            end: read.end as u64,
         })
     }
 

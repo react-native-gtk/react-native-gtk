@@ -49,9 +49,9 @@ export type LogText = { text: string, start: number, end: number, };
 
 export type LogsParams = { from: number, };
 
-export type Mark = { group: string, name: string, message: string, atUs: number, durationUs: number, };
+export type Mark = { pid: number, group: string, name: string, message: string, atUs: number, durationUs: number, };
 
-export type Marks = { marks: Array<Mark>, end: number, };
+export type MarkList = { marks: Array<Mark>, start: number, end: number, };
 
 export type MarksParams = { from: number, };
 
@@ -173,7 +173,7 @@ export type Methods = {
   desktop: {params: SettleParams; result: Desktop};
   close: {params: CloseParams; result: Exited};
   waitExit: {params: Empty; result: Exited};
-  marks: {params: MarksParams; result: Marks};
+  marks: {params: MarksParams; result: MarkList};
   logs: {params: LogsParams; result: LogText};
   waitLog: {params: WaitLogParams; result: LogFound};
   shutdown: {params: Empty; result: Empty};

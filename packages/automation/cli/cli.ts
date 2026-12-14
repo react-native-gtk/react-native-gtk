@@ -18,7 +18,14 @@ import readline from 'node:readline';
 
 import {Argument, Command, CommanderError, InvalidArgumentError, Option} from 'commander';
 
-import type {Action, Mark, MemoryWarningLevel, Settlement, WindowId} from '../protocol.ts';
+import type {
+  Action,
+  Launched,
+  Mark,
+  MemoryWarningLevel,
+  Settlement,
+  WindowId,
+} from '../protocol.ts';
 import {desktopText} from './desktop.ts';
 import {automationExecutable} from './executable.ts';
 import {Automation, AutomationError} from './client.ts';
@@ -64,10 +71,9 @@ const INHERITED = ['PATH', 'LD_LIBRARY_PATH', 'XDG_DATA_HOME', 'XDG_CACHE_HOME',
 // writes, and where `stop-recording` moves it.
 const RECORDING = 'recording.json';
 const VIDEO_EXTENSIONS = ['.mp4', '.webm'];
-// When the app started, in microseconds on the monotonic clock, in the
-// session's directory, which `marks` counts from, and where the next `marks`
-// starts.
-const SPAWNED = 'spawned-us';
+// In the session's directory: the app `start` launched, whose marks `marks`
+// prints, from when it started, and where the next `marks` starts.
+const LAUNCHED = 'launched.json';
 const MARKS_FROM = 'marks-from';
 
 /** A command's whole number. */
@@ -181,7 +187,7 @@ async function start(
     throw new Error(`the session ended${output !== '' ? `:\n${output}` : ''}`);
   }
   try {
-    const {spawnedUs} = await connection.request('launch', {
+    const launched = await connection.request('launch', {
       argv: [executable.includes('/') ? path.resolve(executable) : executable, ...args],
       env: {},
       inherit: INHERITED,
@@ -192,7 +198,7 @@ async function start(
       profile: options.profile === true,
       timeoutMs: LAUNCH_TIMEOUT_MS,
     });
-    fs.writeFileSync(path.join(dir, SPAWNED), String(spawnedUs));
+    fs.writeFileSync(path.join(dir, LAUNCHED), JSON.stringify(launched));
   } catch (error) {
     await connection.request('shutdown', {}).catch(() => {});
     connection.close();
@@ -617,7 +623,7 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
         const dir = sessionDir(session());
         const fromFile = path.join(dir, MARKS_FROM);
         const from = fs.existsSync(fromFile) ? Number(fs.readFileSync(fromFile, 'utf8')) : 0;
-        const {marks, end} = await connection.request('marks', {from}).catch((error: unknown) => {
+        const read = await connection.request('marks', {from}).catch((error: unknown) => {
           if (error instanceof AutomationError && error.code === 'profiler') {
             throw new Error(
               `the session was started without --profile: ${name} stop ends it, and ` +
@@ -626,11 +632,17 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
           }
           throw error;
         });
-        fs.writeFileSync(fromFile, String(end));
-        const spawnedUs = Number(fs.readFileSync(path.join(dir, SPAWNED), 'utf8'));
+        if (read.start > from) {
+          process.stderr.write('(The oldest marks have gone, as the session keeps the last.)\n');
+        }
+        fs.writeFileSync(fromFile, String(read.end));
+        const {pid, spawnedUs} = JSON.parse(
+          fs.readFileSync(path.join(dir, LAUNCHED), 'utf8'),
+        ) as Launched;
+        // The app's own, rather than those of what it started.
         print(
-          marks
-            .filter(mark => options.all === true || mark.group === 'GTK')
+          read.marks
+            .filter(mark => mark.pid === pid && (options.all === true || mark.group === 'GTK'))
             .map(mark => markText(mark, spawnedUs))
             .join('\n'),
         );

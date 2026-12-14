@@ -829,27 +829,30 @@ pub struct MarksParams {
     pub from: u64,
 }
 
-/// The marks the app made after the first `from`, in time order, and where
-/// they end, for the next `marks` to start. Marks come in the order the
-/// automation tool collects them, not their times': a span, such as a
-/// frame, comes once it ends, after the shorter ones it began before. So
-/// a later `marks` may give some that started before the last of the
-/// previous one's.
+/// The marks the app made, in time order, from `start` to `end`, which count
+/// them in the order the automation tool collected them: from where `marks`
+/// was asked to start, unless those there have gone, as it keeps the last
+/// 500,000 or so. A span, such as a frame, is collected once it ends, after
+/// shorter ones that began after it, so a later `marks` may give some that
+/// began before the last of the previous one's.
 #[derive(Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
-pub struct Marks {
+pub struct MarkList {
     pub marks: Vec<Mark>,
+    pub start: u64,
     pub end: u64,
 }
 
-/// Something GTK or `GLib` marked in the app, as sysprof shows it: its group,
-/// `GTK` or `GLib`, its name, such as `Frameclock cycle`, `Presented window`
-/// or `Event`, what it says, and when it was, in microseconds on the
-/// monotonic clock, for how long.
+/// Something a library marked in the app, as sysprof shows it: the process
+/// that marked it, the app or one it started; the library, such as `GTK` or
+/// `GLib`; its name, such as `Frameclock cycle`, `Presented window` or
+/// `Event`; what it says; and when it was, in microseconds on the monotonic
+/// clock, for how long.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Mark {
+    pub pid: i32,
     pub group: String,
     pub name: String,
     pub message: String,
@@ -1055,7 +1058,7 @@ methods! {
     "waitExit" wait_exit => WaitExit(Empty) -> Exited;
     /// The marks GTK and `GLib` made in the last launch's app, for a launch
     /// with `profile`, while it runs and once it has exited.
-    "marks" marks => Marks(MarksParams) -> Marks;
+    "marks" marks => Marks(MarksParams) -> MarkList;
     /// What the app logged, from a point of its log on.
     "logs" logs => Logs(LogsParams) -> LogText;
     /// Waits until the app logs a text, from a point of its log on, while
