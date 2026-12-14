@@ -75,6 +75,9 @@ const VIDEO_EXTENSIONS = ['.mp4', '.webm'];
 // prints, from when it started, and where the next `marks` starts.
 const LAUNCHED = 'launched.json';
 const MARKS_FROM = 'marks-from';
+// How many marks `marks` prints unless told otherwise: the latest, as many
+// as a few dozen frames take, which an agent reads whole.
+const MARKS_LIMIT = 300;
 
 /** A command's whole number. */
 function integer(value: string): number {
@@ -618,7 +621,12 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
         "with each other rather than with a screen's",
     )
     .option('--all', "with GLib's marks too: each source its main loop dispatched")
-    .action((options: {all?: boolean}) =>
+    .addOption(
+      new Option('--limit <count>', 'how many to print at most: the latest')
+        .argParser(integer)
+        .default(MARKS_LIMIT),
+    )
+    .action((options: {all?: boolean; limit: number}) =>
       use(async connection => {
         const dir = sessionDir(session());
         const fromFile = path.join(dir, MARKS_FROM);
@@ -640,9 +648,18 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
           fs.readFileSync(path.join(dir, LAUNCHED), 'utf8'),
         ) as Launched;
         // The app's own, rather than those of what it started.
+        const marks = read.marks.filter(
+          mark => mark.pid === pid && (options.all === true || mark.group === 'GTK'),
+        );
+        const left = Math.max(marks.length - Math.max(options.limit, 0), 0);
+        if (left > 0) {
+          process.stderr.write(
+            `(${left} earlier marks left out: --limit=${marks.length} prints them all.)\n`,
+          );
+        }
         print(
-          read.marks
-            .filter(mark => mark.pid === pid && (options.all === true || mark.group === 'GTK'))
+          marks
+            .slice(left)
             .map(mark => markText(mark, spawnedUs))
             .join('\n'),
         );

@@ -254,13 +254,13 @@ Sysprof does (`src/profiler/`): it hands the app one end of a socket pair as `SY
 and each thread of the app that marks something, in each library that links sysprof's collector,
 asks on it for a ring buffer, a memfd the thread writes its marks to. A thread of the automation
 tool's own answers and drains the rings every 10 milliseconds, as a full ring holds its writer up,
-and frees a thread's ring once the thread has ended. It keeps the last 500,000 marks; once the app
+and frees a thread's ring once the thread has ended. It keeps the last 100,000 marks; once the app
 has exited, it drains the rings a last time, and the marks stay readable until the next launch.
-`marks` prints GTK's since the last `marks`, from the app's start (`launch`'s `spawnedUs`), and
-`marks --all` GLib's too, which mark each source the main loop dispatches: the app's alone, not
-those of the processes it starts, which inherit the socket. The protocol's `marks` reads them from a
-point on, in the order they were collected, which isn't the order of their times: a span, such as a
-frame, is marked once it ends.
+`marks` prints GTK's since the last `marks`, the latest 300 unless `--limit` says otherwise, from
+the app's start (`launch`'s `spawnedUs`), and `marks --all` GLib's too, which mark each source the
+main loop dispatches: the app's alone, not those of the processes it starts, which inherit the
+socket. The protocol's `marks` reads them from a point on, in the order they were collected, which
+isn't the order of their times: a span, such as a frame, is marked once it ends.
 
 `start` starts a session: the automation tool serving its protocol on a socket (`rngtk-automation serve
 --socket`), which the other commands, in `packages/automation/cli`, connect to. A session nobody

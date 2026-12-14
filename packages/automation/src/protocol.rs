@@ -832,7 +832,7 @@ pub struct MarksParams {
 /// The marks the app made, in time order, from `start` to `end`, which count
 /// them in the order the automation tool collected them: from where `marks`
 /// was asked to start, unless those there have gone, as it keeps the last
-/// 500,000 or so. A span, such as a frame, is collected once it ends, after
+/// 100,000 or so. A span, such as a frame, is collected once it ends, after
 /// shorter ones that began after it, so a later `marks` may give some that
 /// began before the last of the previous one's.
 #[derive(Debug, Serialize)]

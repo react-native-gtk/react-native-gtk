@@ -214,5 +214,11 @@ it("prints the app's marks", () => {
   assert.doesNotMatch(next, /Application startup/);
   assert.match(next, /ms {2}GTK Event {2}key-press \{keyval=98,/m);
   assert.match(next, /ms {2}GLib GSource\.dispatch/m);
+  // The latest alone, and how many it left out.
+  succeeds('type', 'c');
+  const limited = driveGtk('marks', '--limit=2');
+  assert.equal(limited.status, 0, limited.stderr);
+  assert.equal(limited.stdout.trimEnd().split('\n').length, 2);
+  assert.match(limited.stderr, /\(\d+ earlier marks left out: --limit=\d+ prints them all\.\)/);
   succeeds('stop');
 });

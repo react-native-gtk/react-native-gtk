@@ -44,8 +44,9 @@ const RING_BODY_SIZE: usize = 1 << 20;
 /// How often the rings are drained.
 const DRAIN_INTERVAL: Duration = Duration::from_millis(10);
 
-/// How many marks are kept: minutes of an app that `GLib` marks busily.
-const KEPT_MARKS: usize = 500_000;
+/// How many marks are kept: a minute or more of an app that `GLib` marks
+/// busily, many times what a benchmark reads at once.
+const KEPT_MARKS: usize = 100_000;
 
 /// The collector of a launch's app.
 pub struct Profiler {

@@ -70,7 +70,7 @@ have twice the pixels each way. Points stay the window's own: at scale 2, a scre
 
 `start --profile` collects the marks GTK makes in the app, as [Sysprof](https://apps.gnome.org/Sysprof/)
 does, and `marks` prints those since the last `marks`: each from the app's start, and for how long,
-in milliseconds.
+in milliseconds. It prints the latest 300, and says how many it left out; `--limit` prints more.
 
 ```sh
 $ npx react-native drive-gtk start --profile
@@ -93,7 +93,7 @@ main loop dispatched, which costs the app a little time while it profiles.
 
 The desktop draws with a software renderer, so the times are for comparing with each other, such as
 before and after a change, rather than with what a screen shows. Marks don't say which window they
-belong to, so profile one window at a time.
+belong to: with several windows open, their frames mix.
 
 ## The desktop
 
