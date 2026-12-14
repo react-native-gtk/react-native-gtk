@@ -8,21 +8,23 @@
 use std::ffi::OsString;
 use std::fs::File;
 use std::io::{self, Read};
-use std::os::fd::{AsFd, BorrowedFd, OwnedFd};
+use std::os::fd::{AsFd, AsRawFd, BorrowedFd, OwnedFd};
 use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::{Child, Command, ExitStatus, Stdio};
 
-use rustix::io::ioctl_fionbio;
+use rustix::io::{FdFlags, fcntl_getfd, fcntl_setfd, ioctl_fionbio};
 use rustix::pipe::{PipeFlags, pipe_with};
 use rustix::process::{Pid, PidfdFlags, Signal, kill_process_group, pidfd_open};
 
 /// How the app starts: its command, the environment it runs with, alone, a
-/// variable given twice taking its last value, and where it runs.
+/// variable given twice taking its last value, where it runs, and a file
+/// descriptor it inherits, at the same number, which its environment names.
 pub struct AppCommand<'a> {
     pub argv: &'a [String],
     pub env: &'a [(OsString, OsString)],
     pub cwd: Option<&'a Path>,
+    pub inherited_fd: Option<BorrowedFd<'a>>,
 }
 
 /// A running app. Dropped, it is killed, with what it started, and reaped.
@@ -64,6 +66,9 @@ impl App {
             .stderr(Stdio::from(writer))
             .process_group(0);
         crate::child::dies_with_automation(&mut process);
+        if let Some(fd) = command.inherited_fd {
+            inherit(&mut process, fd);
+        }
         if let Some(cwd) = command.cwd {
             process.current_dir(cwd);
         }
@@ -131,6 +136,23 @@ impl App {
     /// Kills the app and every process in its group, which may have gone.
     pub fn kill(&self) {
         let _ = kill_process_group(Pid::from_child(&self.child), Signal::KILL);
+    }
+}
+
+/// Has the process `command` starts keep `fd`, which the automation tool
+/// opens close-on-exec, at the same number.
+fn inherit(command: &mut Command, fd: BorrowedFd<'_>) {
+    let raw = fd.as_raw_fd();
+    // SAFETY: between fork and exec the closure makes only system calls,
+    // which are async-signal-safe, and allocates nothing. The descriptor's
+    // number is the child's as it was the parent's.
+    #[allow(unsafe_code)]
+    unsafe {
+        command.pre_exec(move || {
+            let fd = BorrowedFd::borrow_raw(raw);
+            fcntl_setfd(fd, fcntl_getfd(fd)? - FdFlags::CLOEXEC)?;
+            Ok(())
+        });
     }
 }
 

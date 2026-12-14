@@ -18,7 +18,14 @@ import readline from 'node:readline';
 
 import {Argument, Command, CommanderError, InvalidArgumentError, Option} from 'commander';
 
-import type {Action, MemoryWarningLevel, Settlement, WindowId} from '../protocol.ts';
+import type {
+  Action,
+  Launched,
+  Mark,
+  MemoryWarningLevel,
+  Settlement,
+  WindowId,
+} from '../protocol.ts';
 import {desktopText} from './desktop.ts';
 import {automationExecutable} from './executable.ts';
 import {Automation, AutomationError} from './client.ts';
@@ -64,6 +71,13 @@ const INHERITED = ['PATH', 'LD_LIBRARY_PATH', 'XDG_DATA_HOME', 'XDG_CACHE_HOME',
 // writes, and where `stop-recording` moves it.
 const RECORDING = 'recording.json';
 const VIDEO_EXTENSIONS = ['.mp4', '.webm'];
+// In the session's directory: the app `start` launched, whose marks `marks`
+// prints, from when it started, and where the next `marks` starts.
+const LAUNCHED = 'launched.json';
+const MARKS_FROM = 'marks-from';
+// How many marks `marks` prints unless told otherwise: the latest, as many
+// as a few dozen frames take, which an agent reads whole.
+const MARKS_LIMIT = 300;
 
 /** A command's whole number. */
 function integer(value: string): number {
@@ -106,7 +120,7 @@ function sessionEnv(): NodeJS.ProcessEnv {
  */
 async function start(
   command: string[],
-  options: {colorScheme: 'light' | 'dark'; idleTimeout: number; scale: string},
+  options: {colorScheme: 'light' | 'dark'; idleTimeout: number; scale: string; profile?: boolean},
   context: Context,
   session: string,
   named: boolean,
@@ -176,7 +190,7 @@ async function start(
     throw new Error(`the session ended${output !== '' ? `:\n${output}` : ''}`);
   }
   try {
-    await connection.request('launch', {
+    const launched = await connection.request('launch', {
       argv: [executable.includes('/') ? path.resolve(executable) : executable, ...args],
       env: {},
       inherit: INHERITED,
@@ -184,8 +198,10 @@ async function start(
       output: {...SCREEN, scale: Number(options.scale)},
       settings: {colorScheme: options.colorScheme},
       accessibility: true,
+      profile: options.profile === true,
       timeoutMs: LAUNCH_TIMEOUT_MS,
     });
+    fs.writeFileSync(path.join(dir, LAUNCHED), JSON.stringify(launched));
   } catch (error) {
     await connection.request('shutdown', {}).catch(() => {});
     connection.close();
@@ -257,6 +273,18 @@ function moveFile(from: string, to: string) {
     fs.copyFileSync(from, to);
     fs.rmSync(from);
   }
+}
+
+/**
+ * A mark, as `marks` prints it: when it was, from the app's start, and for
+ * how long, in milliseconds, its group and name, and what it says.
+ */
+function markText(mark: Mark, spawnedUs: number): string {
+  const ms = (us: number) => (us / 1000).toFixed(3);
+  const at = ms(mark.atUs - spawnedUs).padStart(10);
+  const duration = ms(mark.durationUs).padStart(9);
+  const message = mark.message !== '' ? `  ${mark.message}` : '';
+  return `${at} ms ${duration} ms  ${mark.group} ${mark.name}${message}`;
 }
 
 /**
@@ -342,6 +370,11 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
       )
         .choices(['1', '2'])
         .default('1'),
+    )
+    .option(
+      '--profile',
+      "collects the marks GTK makes in the app, as sysprof does, which marks prints: GLib's " +
+        'marks then cost the app a little time',
     )
     .argument('[app...]', "the app's executable and its arguments")
     .action((app: string[], options) =>
@@ -575,6 +608,61 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
         }
         fs.writeFileSync(fromFile, String(end));
         print(text);
+      }),
+    );
+  program
+    .command('marks')
+    .description(
+      'Prints the marks GTK made in the app since the last marks, with the session started ' +
+        "with --profile: each from the app's start, and for how long, in milliseconds. " +
+        'Frameclock cycle is a frame, Presented window when the desktop showed it, Event an ' +
+        'input event the app handled; the others time what the app did to start and draw. ' +
+        'Frame times are those of a headless desktop with a software renderer, to compare ' +
+        "with each other rather than with a screen's",
+    )
+    .option('--all', "with GLib's marks too: each source its main loop dispatched")
+    .addOption(
+      new Option('--limit <count>', 'how many to print at most: the latest')
+        .argParser(integer)
+        .default(MARKS_LIMIT),
+    )
+    .action((options: {all?: boolean; limit: number}) =>
+      use(async connection => {
+        const dir = sessionDir(session());
+        const fromFile = path.join(dir, MARKS_FROM);
+        const from = fs.existsSync(fromFile) ? Number(fs.readFileSync(fromFile, 'utf8')) : 0;
+        const read = await connection.request('marks', {from}).catch((error: unknown) => {
+          if (error instanceof AutomationError && error.code === 'profiler') {
+            throw new Error(
+              `the session was started without --profile: ${name} stop ends it, and ` +
+                `${name} start --profile starts one that collects the app's marks`,
+            );
+          }
+          throw error;
+        });
+        if (read.start > from) {
+          process.stderr.write('(The oldest marks have gone, as the session keeps the last.)\n');
+        }
+        fs.writeFileSync(fromFile, String(read.end));
+        const {pid, spawnedUs} = JSON.parse(
+          fs.readFileSync(path.join(dir, LAUNCHED), 'utf8'),
+        ) as Launched;
+        // The app's own, rather than those of what it started.
+        const marks = read.marks.filter(
+          mark => mark.pid === pid && (options.all === true || mark.group === 'GTK'),
+        );
+        const left = Math.max(marks.length - Math.max(options.limit, 0), 0);
+        if (left > 0) {
+          process.stderr.write(
+            `(${left} earlier marks left out: --limit=${marks.length} prints them all.)\n`,
+          );
+        }
+        print(
+          marks
+            .slice(left)
+            .map(mark => markText(mark, spawnedUs))
+            .join('\n'),
+        );
       }),
     );
   program

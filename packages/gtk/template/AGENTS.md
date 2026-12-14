@@ -82,6 +82,11 @@ the desktop at a high-density screen's scale, with points still the window's own
 screenshot's pixels), `record demo.mp4` records the window until `stop-recording`, which prints
 the video's path, and the waits between commands are left out (`guides/driving.md`).
 
+When the user asks why the app is slow, `start --profile` collects GTK's marks, and `marks`
+prints those since the last: frames (`Frameclock cycle`, `Presented window`), input (`Event`) and
+startup, in milliseconds from the app's start. The desktop draws in software: compare its times
+with each other, before and after a change, rather than with a screen's (`guides/driving.md`).
+
 Test what each screen shows and how it responds with React Native Testing Library, in
 `__tests__/`, never in `app/`, and find what a test checks as a person does: by text, role and
 label. `renderRouter` from `@react-native-gtk/router/testing-library` renders the routes, and

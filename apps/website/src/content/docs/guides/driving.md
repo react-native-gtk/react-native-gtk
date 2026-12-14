@@ -35,6 +35,7 @@ prints the errors the app logged since the last.
 | `open` | Opens a URL or a file with the app, as another app does |
 | `logs` | Prints what the app logged since the last `logs` |
 | `record`, `stop-recording` | Record a video of the window, and save it |
+| `marks` | Prints GTK's marks since the last `marks`: frames, input and startup, with `start --profile` |
 | `stop` | Closes the app, and the Metro `start` started |
 
 `npx react-native drive-gtk help` lists them all. A new app's `AGENTS.md` tells agents how to use
@@ -64,6 +65,35 @@ corners, it's black. It keeps the window's size from when it started.
 `start --scale=2` runs the desktop at the scale of a high-density screen, so videos and screenshots
 have twice the pixels each way. Points stay the window's own: at scale 2, a screenshot's pixel
 `240, 160` is the point `120 80`.
+
+## Profiling
+
+`start --profile` collects the marks GTK makes in the app, as [Sysprof](https://apps.gnome.org/Sysprof/)
+does, and `marks` prints those since the last `marks`: each from the app's start, and for how long,
+in milliseconds. It prints the latest 300, and says how many it left out; `--limit` prints more.
+
+```sh
+$ npx react-native drive-gtk start --profile
+$ npx react-native drive-gtk type 'a'
+$ npx react-native drive-gtk marks
+   720.433 ms     0.436 ms  GTK Event  key-press {keyval=97, state=0x0, keycode=38 …}
+   720.896 ms     0.088 ms  GTK Event  key-release {keyval=97, state=0x0, keycode=38 …}
+   721.030 ms     2.310 ms  GTK Frameclock cycle
+   721.034 ms     2.304 ms  GTK Frameclock paint
+   721.035 ms     0.092 ms  GTK Widget snapshot
+   721.127 ms     2.208 ms  GTK Widget render
+   723.568 ms     0.000 ms  GTK Presented window
+```
+
+`Event` is an input event the app handled. `Frameclock cycle` is a frame, with its `update`,
+`layout` and `paint`, and `Presented window` when the desktop showed it: here, the key press showed
+3 milliseconds after the app had it. The other marks time what GTK did to start and draw, such as
+loading the theme or compiling the renderer's shaders. `marks --all` adds GLib's: each source its
+main loop dispatched, which costs the app a little time while it profiles.
+
+The desktop draws with a software renderer, so the times are for comparing with each other, such as
+before and after a change, rather than with what a screen shows. Marks don't say which window they
+belong to: with several windows open, their frames mix.
 
 ## The desktop
 

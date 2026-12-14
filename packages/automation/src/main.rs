@@ -19,6 +19,7 @@ mod log;
 mod low_memory;
 mod png;
 mod portal;
+mod profiler;
 mod protocol;
 mod recording;
 mod server;

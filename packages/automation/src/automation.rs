@@ -41,11 +41,13 @@ use crate::desktop::Desktop;
 use crate::launch::{AppExit, Launch};
 use crate::log::Log;
 use crate::portal;
+use crate::profiler::Profiler;
 use crate::protocol::{
     self, ActParams, Call, CaptureArea, CloseParams, Cursor, Empty, ErrorCode, Exited, Failure,
-    Hello, LaunchParams, Launched, LogFound, LogText, LogsParams, RecordParams, Recorded,
-    ReplySink, Request, Responder, Screenshot, ScreenshotParams, SettleParams, Settlement, Tree,
-    TreeFormat, TreeParams, WaitLogParams, WindowGeometry, WindowInfo, Windows,
+    Hello, LaunchParams, Launched, LogFound, LogText, LogsParams, Mark, MarkList, MarksParams,
+    RecordParams, Recorded, ReplySink, Request, Responder, Screenshot, ScreenshotParams,
+    SettleParams, Settlement, Tree, TreeFormat, TreeParams, WaitLogParams, WindowGeometry,
+    WindowInfo, Windows,
 };
 use crate::recording::Recording;
 use crate::settle::{Check, Settling};
@@ -78,6 +80,9 @@ pub struct State {
     pub launches: Cell<u32>,
     /// How the last launch's app exited, once it has.
     pub exit: RefCell<Option<AppExit>>,
+    /// The last launch's profiler, for a launch with `profile`, whose marks
+    /// outlive its launch.
+    pub profiler: RefCell<Option<Profiler>>,
     /// The recording, from `record` until `stopRecording`, which outlives
     /// its launch.
     pub recording: RefCell<Option<Recording>>,
@@ -124,6 +129,7 @@ impl Automation {
             log: RefCell::new(Log::default()),
             launches: Cell::new(0),
             exit: RefCell::new(None),
+            profiler: RefCell::new(None),
             recording: RefCell::new(None),
             changes: Changes::default(),
         })))
@@ -174,6 +180,7 @@ impl Automation {
                     automation.wait_exit().await
                 });
             }
+            Call::Marks(params) => Responder::new(id, sink.clone()).reply(self.marks(&params)),
             Call::Logs(params) => Responder::new(id, sink.clone()).ok(&self.logs(&params)),
             Call::WaitLog(params) => {
                 self.spawn(id, sink, |automation| async move {
@@ -359,7 +366,7 @@ impl Automation {
             }
         };
         let failure = match ready {
-            Ok(Some(pid)) => return Ok(Launched { pid }),
+            Ok(Some(launched)) => return Ok(launched),
             Ok(None) => {
                 let reason = format!(
                     "the app's window did not show in {} seconds",
@@ -716,6 +723,41 @@ impl Automation {
             return Ok(Some(exit.exited.clone()));
         }
         self.with_launch(number, |_| None)
+    }
+
+    /// The marks the last launch's app made, from a point on.
+    fn marks(&self, params: &MarksParams) -> Result<MarkList, Failure> {
+        let profiler = self.profiler.borrow();
+        let Some(profiler) = profiler.as_ref() else {
+            return Err(if self.launches.get() == 0 {
+                (ErrorCode::NotRunning, "no app has run".to_owned())
+            } else {
+                (
+                    ErrorCode::Profiler,
+                    "the app was launched without `profile`".to_owned(),
+                )
+            });
+        };
+        #[allow(clippy::cast_precision_loss)]
+        let us = |ns: i64| ns as f64 / 1000.0;
+        let read = profiler.marks(usize::try_from(params.from).unwrap_or(usize::MAX));
+        let marks = read
+            .marks
+            .into_iter()
+            .map(|mark| Mark {
+                pid: mark.pid,
+                group: mark.group,
+                name: mark.name,
+                message: mark.message,
+                at_us: us(mark.time_ns),
+                duration_us: us(mark.duration_ns),
+            })
+            .collect();
+        Ok(MarkList {
+            marks,
+            start: read.start as u64,
+            end: read.end as u64,
+        })
     }
 
     fn logs(&self, params: &LogsParams) -> LogText {
