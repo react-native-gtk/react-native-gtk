@@ -1,12 +1,14 @@
 //! A launch: a compositor, listening on a socket in the desktop's directory,
 //! the app on it, the app's buses (bus.rs, accessibility/), the desktop's
 //! portal on its session bus (portal/), low-memory-monitor on its system bus
-//! (`low_memory.rs`), and the event loop's sources that run them, from
+//! (`low_memory.rs`), the app's profiler, for a launch with `profile`
+//! (profiler/), and the event loop's sources that run them, from
 //! `launch` until the app exits or another request ends it.
 //! Dropped, it removes its sources, kills the app, and stops its buses.
 
 use std::ffi::OsString;
 use std::io;
+use std::os::fd::{AsFd, AsRawFd, OwnedFd};
 use std::os::unix::net::UnixListener;
 use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
@@ -27,7 +29,8 @@ use crate::desktop;
 use crate::keys::Keys;
 use crate::low_memory::LowMemoryMonitor;
 use crate::portal::Portal;
-use crate::protocol::{self, ErrorCode, Exited, Failure, LaunchParams};
+use crate::profiler::Profiler;
+use crate::protocol::{self, ErrorCode, Exited, Failure, LaunchParams, Launched};
 
 /// How much of the end of its log an error about the app shows.
 const LOG_TAIL_LINES: usize = 30;
@@ -36,6 +39,11 @@ const LOG_TAIL_LINES: usize = 30;
 pub struct Launch {
     /// The app, first, so it is killed before what it runs on goes.
     pub app: App,
+    /// When the app was started, on the monotonic clock, in nanoseconds.
+    pub spawned_ns: i64,
+    /// The app's profiler, for a launch with `profile`, which drains the
+    /// app's last marks once the app has gone.
+    pub profiler: Option<Profiler>,
     /// Which launch it is, from the automation tool's start.
     pub number: u32,
     pub display: Display<Compositor>,
@@ -91,6 +99,8 @@ impl Drop for Files {
 struct Started {
     listener: UnixListener,
     app: App,
+    spawned_ns: i64,
+    profiler: Option<Profiler>,
     session_bus: Bus,
     accessibility: Option<Accessibility>,
     portal: Option<Portal>,
@@ -103,18 +113,22 @@ impl Launch {
         self.files.dir.join("home")
     }
 
-    /// The app's pid, once it is ready: an app that says when it is, once
+    /// The app's pid, and when it was started, once it is ready: an app that says when it is, once
     /// it has drawn its first views, as a development build does; any
     /// other, once its main window shows with the focus. Knows the
     /// keyboard's focus then.
-    pub fn ready(&mut self) -> Option<u32> {
+    pub fn ready(&mut self) -> Option<Launched> {
         let driven = &self.compositor.driven;
         let ready = !driven.is_bound() || driven.ready;
         if !ready || self.compositor.focused_main_window().is_none() {
             return None;
         }
         self.focus_known = self.compositor.keyboard_focus();
-        Some(self.app.pid())
+        #[allow(clippy::cast_precision_loss)]
+        Some(Launched {
+            pid: self.app.pid(),
+            spawned_us: self.spawned_ns as f64 / 1000.0,
+        })
     }
 
     /// The app's accessibility bus, if it has one.
@@ -225,6 +239,8 @@ impl Automation {
         self.log.borrow_mut().clear();
         let mut launch = Launch {
             app: started.app,
+            spawned_ns: started.spawned_ns,
+            profiler: started.profiler,
             number,
             display,
             compositor,
@@ -326,20 +342,31 @@ impl Automation {
         } else {
             None
         };
+        let profiler = if params.profile == Some(true) {
+            Some(start_profiler(&mut env)?)
+        } else {
+            None
+        };
         let command = AppCommand {
             argv: &params.argv,
             env: &env,
             cwd: params.cwd.as_deref().map(Path::new),
+            inherited_fd: profiler.as_ref().map(|(_, app_end)| app_end.as_fd()),
         };
+        let spawned_ns = monotonic_ns();
         let app = App::spawn(&command).map_err(|error| {
             (
                 ErrorCode::AppExited,
                 format!("the app could not start: {error}"),
             )
         })?;
+        // The app's end is the app's alone now.
+        let profiler = profiler.map(|(profiler, _)| profiler);
         Ok(Started {
             listener,
             app,
+            spawned_ns,
+            profiler,
             session_bus,
             accessibility,
             portal,
@@ -501,6 +528,29 @@ impl Automation {
             let _ = launch.display.flush_clients();
         }
     }
+}
+
+/// Starts the app's profiler, and adds the socket's end the app asks it on
+/// to the app's environment.
+fn start_profiler(env: &mut Vec<(OsString, OsString)>) -> Result<(Profiler, OwnedFd), Failure> {
+    let (profiler, app_end) = Profiler::start().map_err(|error| {
+        (
+            ErrorCode::Internal,
+            format!("the app's profiler could not start: {error}"),
+        )
+    })?;
+    env.push((
+        "SYSPROF_CONTROL_FD".into(),
+        app_end.as_raw_fd().to_string().into(),
+    ));
+    Ok((profiler, app_end))
+}
+
+/// The monotonic clock, now, in nanoseconds, as GDK's frame clock and
+/// sysprof's marks read it.
+fn monotonic_ns() -> i64 {
+    let now = rustix::time::clock_gettime(rustix::time::ClockId::Monotonic);
+    now.tv_sec * 1_000_000_000 + now.tv_nsec
 }
 
 /// The token of a source inserted on the event loop.

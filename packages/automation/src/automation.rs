@@ -43,9 +43,10 @@ use crate::log::Log;
 use crate::portal;
 use crate::protocol::{
     self, ActParams, Call, CaptureArea, CloseParams, Cursor, Empty, ErrorCode, Exited, Failure,
-    Hello, LaunchParams, Launched, LogFound, LogText, LogsParams, RecordParams, Recorded,
-    ReplySink, Request, Responder, Screenshot, ScreenshotParams, SettleParams, Settlement, Tree,
-    TreeFormat, TreeParams, WaitLogParams, WindowGeometry, WindowInfo, Windows,
+    Hello, LaunchParams, Launched, LogFound, LogText, LogsParams, Mark, Marks, MarksParams,
+    RecordParams, Recorded, ReplySink, Request, Responder, Screenshot, ScreenshotParams,
+    SettleParams, Settlement, Tree, TreeFormat, TreeParams, WaitLogParams, WindowGeometry,
+    WindowInfo, Windows,
 };
 use crate::recording::Recording;
 use crate::settle::{Check, Settling};
@@ -174,6 +175,7 @@ impl Automation {
                     automation.wait_exit().await
                 });
             }
+            Call::Marks(params) => Responder::new(id, sink.clone()).reply(self.marks(&params)),
             Call::Logs(params) => Responder::new(id, sink.clone()).ok(&self.logs(&params)),
             Call::WaitLog(params) => {
                 self.spawn(id, sink, |automation| async move {
@@ -359,7 +361,7 @@ impl Automation {
             }
         };
         let failure = match ready {
-            Ok(Some(pid)) => return Ok(Launched { pid }),
+            Ok(Some(launched)) => return Ok(launched),
             Ok(None) => {
                 let reason = format!(
                     "the app's window did not show in {} seconds",
@@ -716,6 +718,36 @@ impl Automation {
             return Ok(Some(exit.exited.clone()));
         }
         self.with_launch(number, |_| None)
+    }
+
+    /// The marks the app made, in a span of time.
+    fn marks(&self, params: &MarksParams) -> Result<Marks, Failure> {
+        let launch = self.launch.borrow();
+        let Some(launch) = launch.as_ref() else {
+            return Err((ErrorCode::NotRunning, "no app runs".to_owned()));
+        };
+        let Some(profiler) = &launch.profiler else {
+            return Err((
+                ErrorCode::Profiler,
+                "the app was launched without `profile`".to_owned(),
+            ));
+        };
+        #[allow(clippy::cast_possible_truncation)]
+        let ns = |us: f64| (us * 1000.0).round() as i64;
+        #[allow(clippy::cast_precision_loss)]
+        let us = |ns: i64| ns as f64 / 1000.0;
+        let marks = profiler
+            .marks(params.since_us.map(ns), params.until_us.map(ns))
+            .into_iter()
+            .map(|mark| Mark {
+                group: mark.group,
+                name: mark.name,
+                message: mark.message,
+                at_us: us(mark.time_ns),
+                duration_us: us(mark.duration_ns),
+            })
+            .collect();
+        Ok(Marks { marks })
     }
 
     fn logs(&self, params: &LogsParams) -> LogText {

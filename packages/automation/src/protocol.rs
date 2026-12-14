@@ -102,6 +102,8 @@ pub enum ErrorCode {
     /// The desktop's portal can't answer: the app was launched without
     /// `portal`, or the portal has gone.
     Portal,
+    /// The app's marks can't be read: it was launched without `profile`.
+    Profiler,
     /// A recording runs already, or none runs.
     Recording,
     /// A file couldn't be read or written, or a process started.
@@ -171,6 +173,11 @@ pub struct Empty {}
 /// calls `Open` instead, as when a person opens files or URLs with the app:
 /// URIs, or paths, absolute or in the app's home (`~/notes.txt`), which it
 /// passes as `file://` URIs.
+///
+/// With `profile`, the automation tool collects the marks GTK and `GLib` make
+/// in the app, as sysprof does: `SYSPROF_CONTROL_FD` is added to its
+/// environment, and `marks` reads them. `GLib` then marks each source it
+/// dispatches, which costs the app a little time.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
@@ -188,6 +195,7 @@ pub struct LaunchParams {
     pub window_shadows: Option<bool>,
     pub dbus_activate: Option<String>,
     pub open: Option<Vec<String>>,
+    pub profile: Option<bool>,
     pub timeout_ms: Option<u32>,
 }
 
@@ -263,11 +271,14 @@ pub struct OutputSize {
     pub scale: Option<u8>,
 }
 
-/// The app `launch` started.
+/// The app `launch` started, and when it started it, in microseconds on the
+/// monotonic clock, as GDK's frame clock and `marks` count.
 #[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Launched {
     pub pid: u32,
+    pub spawned_us: f64,
 }
 
 /// A window of the app, as `w1`, `w2`: numbered in the order they first
@@ -809,6 +820,38 @@ pub struct Exited {
     pub errors: Vec<String>,
 }
 
+/// `marks`' parameters: the marks of which time, in microseconds on the
+/// monotonic clock, all of them so far unless given.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
+pub struct MarksParams {
+    pub since_us: Option<f64>,
+    pub until_us: Option<f64>,
+}
+
+/// The marks the app made, in time order.
+#[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct Marks {
+    pub marks: Vec<Mark>,
+}
+
+/// Something GTK or `GLib` marked in the app, as sysprof shows it: its group,
+/// `GTK` or `GLib`, its name, such as `Frameclock cycle`, `Presented window`
+/// or `Event`, what it says, and when it was, in microseconds on the
+/// monotonic clock, for how long.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct Mark {
+    pub group: String,
+    pub name: String,
+    pub message: String,
+    pub at_us: f64,
+    pub duration_us: f64,
+}
+
 /// `logs`' parameters: where in the app's log to start, in bytes from its
 /// start, as a previous `logs` ended.
 #[derive(Debug, Deserialize)]
@@ -1005,6 +1048,8 @@ methods! {
     /// go on, and says how it exited: at once, if the last launch's app has
     /// exited already.
     "waitExit" wait_exit => WaitExit(Empty) -> Exited;
+    /// The marks GTK and `GLib` made in the app, for a launch with `profile`.
+    "marks" marks => Marks(MarksParams) -> Marks;
     /// What the app logged, from a point of its log on.
     "logs" logs => Logs(LogsParams) -> LogText;
     /// Waits until the app logs a text, from a point of its log on, while
