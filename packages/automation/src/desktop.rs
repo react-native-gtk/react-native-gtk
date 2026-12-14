@@ -77,8 +77,9 @@ impl Desktop {
 
 /// The environment a launch runs its app with: a home and a configuration
 /// of its own, made now, in `dir`, GTK's portals with `portal`, the
-/// automation tool's, the person's `languages`, and, without `window_shadows`, a
-/// stylesheet that leaves them out.
+/// automation tool's, the person's `languages`, without `window_shadows`, a
+/// stylesheet that leaves them out, and, unless `gpu`, the software
+/// renderer.
 ///
 /// # Errors
 ///
@@ -88,6 +89,7 @@ pub fn environment(
     portal: bool,
     languages: Option<&str>,
     window_shadows: bool,
+    gpu: bool,
 ) -> Result<Vec<(&'static str, OsString)>, String> {
     let home = dir.join("home");
     let config = dir.join("config");
@@ -108,18 +110,22 @@ pub fn environment(
         ("XDG_CONFIG_HOME", config.into()),
         ("LANG", "C.UTF-8".into()),
         ("GDK_BACKEND", "wayland".into()),
-        // GTK's default renderer, on the software Vulkan driver, which
-        // draws the same pixels on every machine, with a GPU or without,
-        // and without OpenGL, which there is no device for.
-        ("GSK_RENDERER", "vulkan".into()),
-        ("VK_LOADER_DRIVERS_SELECT", "lvp_icd.*".into()),
-        ("GDK_DISABLE", "gl".into()),
         // The desktop's settings from its portal, and what GSettings reads
         // the schemas' defaults, never the machine's dconf; no accessibility
         // bus, but for a launch with its own.
         ("GSETTINGS_BACKEND", "memory".into()),
         ("GTK_A11Y", "none".into()),
     ];
+    if !gpu {
+        // GTK's default renderer, on the software Vulkan driver, which
+        // draws the same pixels on every machine, with a GPU or without,
+        // and without OpenGL, which there is no device for.
+        env.extend([
+            ("GSK_RENDERER", "vulkan".into()),
+            ("VK_LOADER_DRIVERS_SELECT", "lvp_icd.*".into()),
+            ("GDK_DISABLE", "gl".into()),
+        ]);
+    }
     // A desktop without a portal: GTK in a sandbox would ask for one anyway.
     if !portal {
         env.push(("GDK_DEBUG", "no-portals".into()));

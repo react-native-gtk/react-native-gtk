@@ -6,6 +6,11 @@
 //! Dropped, it removes its sources, kills the app, and stops its buses.
 //! For a launch with `profile`, it starts the app's profiler too
 //! (profiler/), whose marks outlive it.
+//!
+//! The compositor is the automation tool's own, or, for a launch with
+//! `compositor` `mutter`, Mutter (mutter.rs), which it starts first, and
+//! waits for. Of an app on Mutter, it knows its log, its exit and its marks,
+//! which say when it is ready.
 
 use std::ffi::OsString;
 use std::io;
@@ -14,8 +19,10 @@ use std::os::unix::net::UnixListener;
 use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::ExitStatus;
+use std::time::{Duration, Instant};
 
 use calloop::generic::Generic;
+use calloop::ping::{Ping, make_ping};
 use calloop::timer::{TimeoutAction, Timer};
 use calloop::{Interest, LoopHandle, Mode, PostAction, RegistrationToken};
 use smithay::reexports::wayland_server::Display;
@@ -29,12 +36,17 @@ use crate::compositor::{self, Compositor, WindowMode};
 use crate::desktop;
 use crate::keys::Keys;
 use crate::low_memory::LowMemoryMonitor;
+use crate::mutter::Mutter;
 use crate::portal::Portal;
 use crate::profiler::Profiler;
-use crate::protocol::{self, ErrorCode, Exited, Failure, LaunchParams, Launched};
+use crate::protocol::{self, CompositorKind, ErrorCode, Exited, Failure, LaunchParams, Launched};
+use crate::wait::Sleep;
 
 /// How much of the end of its log an error about the app shows.
 const LOG_TAIL_LINES: usize = 30;
+
+/// How often a launch looks for Mutter's socket, while Mutter starts.
+const MUTTER_POLL_INTERVAL: Duration = Duration::from_millis(10);
 
 /// An app, and the compositor it runs on.
 pub struct Launch {
@@ -44,22 +56,18 @@ pub struct Launch {
     pub spawned_ns: i64,
     /// Which launch it is, from the automation tool's start.
     pub number: u32,
-    pub display: Display<Compositor>,
-    pub compositor: Compositor,
-    /// The keys of the seat's keyboard layout.
-    pub keys: Keys,
     /// Whether the app was killed, as it didn't exit once its windows were
     /// closed.
     pub killed: bool,
-    /// The surface that had the keyboard's focus when the app's window
-    /// showed or the last `focusMoved` was done.
-    pub focus_known: Option<WlSurface>,
+    pub server: Server,
     /// The app's accessibility bus, for a launch with `accessibility`.
     pub accessibility: Option<Accessibility>,
     /// The desktop's portal, unless the launch is without `portal`.
     pub portal: Option<Portal>,
     /// low-memory-monitor, with the app's system bus.
     pub low_memory: LowMemoryMonitor,
+    /// How many of the app's marks were read for its first frame, on Mutter.
+    marks_read: usize,
     /// The event loop's sources for the launch, and the output's refresh,
     /// while one is due.
     handle: LoopHandle<'static, Automation>,
@@ -69,6 +77,27 @@ pub struct Launch {
     _session_bus: Bus,
     /// Its socket and directory, which go last.
     files: Files,
+}
+
+/// The compositor the app runs on.
+pub enum Server {
+    Automation(Box<Headless>),
+    /// Mutter, which only has to run, as the app's marks say what it
+    /// shows.
+    Mutter {
+        _mutter: Mutter,
+    },
+}
+
+/// The automation tool's own compositor, and what it knows of the app.
+pub struct Headless {
+    pub display: Display<Compositor>,
+    pub compositor: Compositor,
+    /// The keys of the seat's keyboard layout.
+    pub keys: Keys,
+    /// The surface that had the keyboard's focus when the app's window
+    /// showed or the last `focusMoved` was done.
+    pub focus_known: Option<WlSurface>,
 }
 
 /// How the last launch's app exited.
@@ -88,21 +117,38 @@ struct Files {
 impl Drop for Files {
     fn drop(&mut self) {
         let _ = std::fs::remove_file(&self.socket);
+        // Mutter's lock beside its socket.
+        let mut lock = self.socket.clone().into_os_string();
+        lock.push(".lock");
+        let _ = std::fs::remove_file(lock);
         let _ = std::fs::remove_dir_all(&self.dir);
     }
 }
 
-/// What a launch starts beside its compositor: the app, its buses, and
-/// what the compositor listens on.
-struct Started {
-    listener: UnixListener,
-    app: App,
-    spawned_ns: i64,
-    profiler: Option<Profiler>,
+/// What a launch starts before its compositor: the app's environment and
+/// its buses.
+struct Buses {
+    env: Vec<(OsString, OsString)>,
     session_bus: Bus,
     accessibility: Option<Accessibility>,
     portal: Option<Portal>,
     low_memory: LowMemoryMonitor,
+}
+
+impl Headless {
+    /// Whether the app is ready: an app that says when it is, once it has
+    /// drawn its first views, as a development build does; any other, once
+    /// its main window shows with the focus. Knows the keyboard's focus
+    /// then.
+    fn ready(&mut self) -> bool {
+        let driven = &self.compositor.driven;
+        let ready = !driven.is_bound() || driven.ready;
+        if !ready || self.compositor.focused_main_window().is_none() {
+            return false;
+        }
+        self.focus_known = self.compositor.keyboard_focus();
+        true
+    }
 }
 
 impl Launch {
@@ -111,22 +157,15 @@ impl Launch {
         self.files.dir.join("home")
     }
 
-    /// The app's pid, and when it was started, once it is ready: an app
-    /// that says when it is, once it has drawn its first views, as a
-    /// development build does; any other, once its main window shows with
-    /// the focus. Knows the keyboard's focus then.
-    pub fn ready(&mut self) -> Option<Launched> {
-        let driven = &self.compositor.driven;
-        let ready = !driven.is_bound() || driven.ready;
-        if !ready || self.compositor.focused_main_window().is_none() {
-            return None;
+    /// The automation tool's compositor, unless the app runs on Mutter.
+    pub fn headless(&mut self) -> Result<&mut Headless, Failure> {
+        match &mut self.server {
+            Server::Automation(headless) => Ok(headless),
+            Server::Mutter { .. } => Err((
+                ErrorCode::Mutter,
+                "the app runs on Mutter, where the automation tool reads only its marks, its log and its exit".to_owned(),
+            )),
         }
-        self.focus_known = self.compositor.keyboard_focus();
-        #[allow(clippy::cast_precision_loss)]
-        Some(Launched {
-            pid: self.app.pid(),
-            spawned_us: self.spawned_ns as f64 / 1000.0,
-        })
     }
 
     /// The app's accessibility bus, if it has one.
@@ -167,26 +206,38 @@ impl Launch {
         )
     }
 
-    /// Adds the launch's sources to the event loop: its clients' requests,
-    /// its socket, and its app's output and exit.
-    fn watch(&mut self, listener: UnixListener) -> io::Result<()> {
-        let poll_fd = self.display.backend().poll_fd().try_clone_to_owned()?;
+    /// The app's pid, and when it was started.
+    fn launched(&self) -> Launched {
+        #[allow(clippy::cast_precision_loss)]
+        Launched {
+            pid: self.app.pid(),
+            spawned_us: self.spawned_ns as f64 / 1000.0,
+        }
+    }
+
+    /// Adds the launch's sources to the event loop: its compositor's
+    /// clients' requests and its socket, if it is the automation tool's, and
+    /// its app's output and exit.
+    fn watch(&mut self, listener: Option<UnixListener>) -> io::Result<()> {
+        if let (Server::Automation(headless), Some(listener)) = (&mut self.server, listener) {
+            let poll_fd = headless.display.backend().poll_fd().try_clone_to_owned()?;
+            self.sources.push(inserted(self.handle.insert_source(
+                Generic::new(poll_fd, Interest::READ, Mode::Level),
+                |_, _, automation| {
+                    automation.dispatch_clients();
+                    Ok(PostAction::Continue)
+                },
+            ))?);
+            self.sources.push(inserted(self.handle.insert_source(
+                Generic::new(listener, Interest::READ, Mode::Level),
+                |_, listener, automation| {
+                    automation.accept_clients(listener);
+                    Ok(PostAction::Continue)
+                },
+            ))?);
+        }
         let output_fd = self.app.output_fd().try_clone_to_owned()?;
         let exit_fd = self.app.exit_fd().try_clone_to_owned()?;
-        self.sources.push(inserted(self.handle.insert_source(
-            Generic::new(poll_fd, Interest::READ, Mode::Level),
-            |_, _, automation| {
-                automation.dispatch_clients();
-                Ok(PostAction::Continue)
-            },
-        ))?);
-        self.sources.push(inserted(self.handle.insert_source(
-            Generic::new(listener, Interest::READ, Mode::Level),
-            |_, listener, automation| {
-                automation.accept_clients(listener);
-                Ok(PostAction::Continue)
-            },
-        ))?);
         self.sources.push(inserted(self.handle.insert_source(
             Generic::new(output_fd, Interest::READ, Mode::Level),
             |_, _, automation| Ok(automation.on_app_output()),
@@ -211,21 +262,25 @@ impl Drop for Launch {
 }
 
 impl Automation {
-    /// Starts a compositor, the app's buses and the app on them, as the
-    /// automation tool's launch, and returns its number.
-    pub(crate) fn start_launch(&self, params: &LaunchParams) -> Result<u32, Failure> {
-        let scale = match params.output.scale {
-            None | Some(1) => 1,
-            Some(2) => 2,
-            Some(other) => {
-                return Err((
-                    ErrorCode::InvalidRequest,
-                    format!("the output's scale is 1 or 2, not {other}"),
-                ));
+    /// Starts the app's buses, a compositor, and the app on them, as the
+    /// automation tool's launch, and returns its number. Mutter is waited
+    /// for until `deadline`.
+    pub(crate) async fn start_launch(
+        &self,
+        params: &LaunchParams,
+        deadline: Instant,
+    ) -> Result<u32, Failure> {
+        let kind = params.compositor.unwrap_or_default();
+        let own = match kind {
+            CompositorKind::Automation => Some(
+                new_compositor(params, output_scale(params)?)
+                    .map_err(|error| (ErrorCode::Internal, error))?,
+            ),
+            CompositorKind::Mutter => {
+                on_mutter(params)?;
+                None
             }
         };
-        let (display, compositor, keys) =
-            new_compositor(params, scale).map_err(|error| (ErrorCode::Internal, error))?;
         let number = self.launches.get() + 1;
         self.launches.set(number);
         // The last launch's marks go, whether or not this one starts.
@@ -235,27 +290,65 @@ impl Automation {
             socket: self.desktop.runtime_dir().join(&socket_name),
             dir: self.desktop.runtime_dir().join(format!("launch-{number}")),
         };
-        let started = self.start_app(params, &files, socket_name)?;
+        let mut buses = start_buses(params, &files.dir, kind == CompositorKind::Mutter)?;
+        let (server, listener) = if let Some((display, compositor, keys)) = own {
+            let listener = listen(&files.socket)?;
+            let headless = Headless {
+                display,
+                compositor,
+                keys,
+                focus_known: None,
+            };
+            (Server::Automation(Box::new(headless)), Some(listener))
+        } else {
+            let mutter = self
+                .start_mutter(
+                    params,
+                    &files,
+                    &socket_name,
+                    buses.session_bus.address(),
+                    deadline,
+                )
+                .await?;
+            (Server::Mutter { _mutter: mutter }, None)
+        };
+        buses
+            .env
+            .push(("XDG_RUNTIME_DIR".into(), self.desktop.runtime_dir().into()));
+        buses
+            .env
+            .push(("WAYLAND_DISPLAY".into(), socket_name.into()));
+        // On Mutter, the app's marks say when it is ready, and the profiler
+        // wakes the requests that wait for them.
+        let wake = match server {
+            Server::Mutter { .. } => Some(self.wake_on_marks()?),
+            Server::Automation(_) => None,
+        };
+        let (ping, wake_source) = wake.unzip();
+        let (app, spawned_ns, profiler) =
+            spawn_app(params, &mut buses.env, ping).inspect_err(|_| {
+                if let Some(source) = wake_source {
+                    self.handle.remove(source);
+                }
+            })?;
         self.log.borrow_mut().clear();
         let mut launch = Launch {
-            app: started.app,
-            spawned_ns: started.spawned_ns,
+            app,
+            spawned_ns,
             number,
-            display,
-            compositor,
-            keys,
             killed: false,
-            focus_known: None,
-            accessibility: started.accessibility,
-            portal: started.portal,
-            low_memory: started.low_memory,
+            server,
+            accessibility: buses.accessibility,
+            portal: buses.portal,
+            low_memory: buses.low_memory,
+            marks_read: 0,
             handle: self.handle.clone(),
-            sources: Vec::new(),
+            sources: wake_source.into_iter().collect(),
             refresh: None,
-            _session_bus: started.session_bus,
+            _session_bus: buses.session_bus,
             files,
         };
-        launch.watch(started.listener).map_err(|error| {
+        launch.watch(listener).map_err(|error| {
             (
                 ErrorCode::Internal,
                 format!("the launch could not be watched: {error}"),
@@ -263,126 +356,98 @@ impl Automation {
         })?;
         *self.launch.borrow_mut() = Some(launch);
         // The last launch's profiler goes with its marks.
-        *self.profiler.borrow_mut() = started.profiler;
+        *self.profiler.borrow_mut() = profiler;
         Ok(number)
     }
 
-    /// Listens at the launch's socket, starts the app's buses in its
-    /// directory, and the app on them.
-    fn start_app(
+    /// Starts Mutter, and waits until it listens at the launch's socket, or
+    /// until `deadline`.
+    async fn start_mutter(
         &self,
         params: &LaunchParams,
         files: &Files,
-        socket_name: String,
-    ) -> Result<Started, Failure> {
-        let portal = has_portal(params)?;
-        let listener = UnixListener::bind(&files.socket)
-            .and_then(|listener| {
-                listener.set_nonblocking(true)?;
-                Ok(listener)
+        socket_name: &str,
+        session_bus: &str,
+        deadline: Instant,
+    ) -> Result<Mutter, Failure> {
+        let size = (params.output.width, params.output.height);
+        let mut mutter = Mutter::start(
+            &files.dir,
+            self.desktop.runtime_dir(),
+            socket_name,
+            session_bus,
+            size,
+        )
+        .map_err(|error| (ErrorCode::Desktop, error))?;
+        while !files.socket.exists() {
+            if let Some(why) = mutter.exited() {
+                return Err((ErrorCode::Desktop, why));
+            }
+            if Instant::now() >= deadline {
+                return Err((
+                    ErrorCode::Timeout,
+                    "Mutter did not listen in time".to_owned(),
+                ));
+            }
+            Sleep::new(&self.handle, MUTTER_POLL_INTERVAL).await;
+        }
+        Ok(mutter)
+    }
+
+    /// What the profiler pings once it has new marks, and the source that
+    /// wakes the requests that wait then.
+    fn wake_on_marks(&self) -> Result<(Ping, RegistrationToken), Failure> {
+        let (ping, source) = make_ping().map_err(|error| {
+            (
+                ErrorCode::Internal,
+                format!("the marks' wake-up could not be made: {error}"),
+            )
+        })?;
+        let token = self
+            .handle
+            .insert_source(source, |(), &mut (), automation| {
+                automation.changes.changed();
             })
             .map_err(|error| {
                 (
-                    ErrorCode::Io,
-                    format!("the compositor could not listen: {error}"),
+                    ErrorCode::Internal,
+                    format!("the marks' wake-up could not be watched: {}", error.error),
                 )
             })?;
-        let dir = &files.dir;
-        let mut env: Vec<(OsString, OsString)> = desktop::environment(
-            dir,
-            portal,
-            params.languages.as_deref(),
-            params.window_shadows != Some(false),
-        )
-        .map_err(|error| (ErrorCode::Desktop, error))?
-        .into_iter()
-        .map(|(name, value)| (name.into(), value))
-        .collect();
-        let session_bus =
-            Bus::session(dir, portal).map_err(|error| (ErrorCode::Desktop, error.to_string()))?;
-        env.push((
-            "DBUS_SESSION_BUS_ADDRESS".into(),
-            session_bus.address().into(),
-        ));
-        let low_memory =
-            LowMemoryMonitor::start(dir).map_err(|error| (ErrorCode::Desktop, error))?;
-        env.push((
-            "DBUS_SYSTEM_BUS_ADDRESS".into(),
-            low_memory.bus_address().into(),
-        ));
-        for name in params.inherit.iter().flatten() {
-            if let Some(value) = std::env::var_os(name) {
-                env.push((name.into(), value));
-            }
-        }
-        env.extend(
-            params
-                .env
-                .iter()
-                .map(|(name, value)| (name.into(), value.into())),
-        );
-        env.push(("XDG_RUNTIME_DIR".into(), self.desktop.runtime_dir().into()));
-        env.push(("WAYLAND_DISPLAY".into(), socket_name.into()));
-        let accessibility = if params.accessibility == Some(true) {
-            let bus = Bus::accessibility(dir, session_bus.address())
-                .map_err(|error| (ErrorCode::Accessibility, error.to_string()))?;
-            let accessibility =
-                Accessibility::start(bus).map_err(|error| (ErrorCode::Accessibility, error))?;
-            env.push(("GTK_A11Y".into(), "atspi".into()));
-            env.push(("AT_SPI_BUS_ADDRESS".into(), accessibility.address().into()));
-            Some(accessibility)
-        } else {
-            None
+        Ok((ping, token))
+    }
+
+    /// The app's pid, and when it was started, once the launch `number` is
+    /// ready: on the automation tool's compositor, as `Headless::ready`
+    /// says; on Mutter, once Mutter has shown the app's first frame.
+    pub(crate) fn ready(&self, number: u32) -> Result<Option<Launched>, Failure> {
+        let profiler = self.profiler.borrow();
+        let mut launch = self.launch.borrow_mut();
+        let launch = match launch.as_mut() {
+            Some(launch) if launch.number == number => launch,
+            _ => return Err((ErrorCode::NotRunning, "the app has exited".to_owned())),
         };
-        let portal = if portal {
-            let settings = params.settings.clone().unwrap_or_default();
-            Some(
-                Portal::start(session_bus.address(), settings)
-                    .map_err(|error| (ErrorCode::Portal, error))?,
-            )
-        } else {
-            None
+        let ready = match &mut launch.server {
+            Server::Automation(headless) => headless.ready(),
+            Server::Mutter { .. } => profiler.as_ref().is_some_and(|profiler| {
+                let read = profiler.marks(launch.marks_read);
+                launch.marks_read = read.end;
+                read.marks
+                    .iter()
+                    .any(|mark| mark.group == "GTK" && mark.name == "Presented window")
+            }),
         };
-        let profiler = if params.profile == Some(true) {
-            Some(start_profiler(&mut env)?)
-        } else {
-            None
-        };
-        let command = AppCommand {
-            argv: &params.argv,
-            env: &env,
-            cwd: params.cwd.as_deref().map(Path::new),
-            inherited_fd: profiler.as_ref().map(|(_, app_end)| app_end.as_fd()),
-        };
-        let spawned_ns = monotonic_ns();
-        let app = App::spawn(&command).map_err(|error| {
-            (
-                ErrorCode::AppExited,
-                format!("the app could not start: {error}"),
-            )
-        })?;
-        // The app's end is the app's alone now.
-        let profiler = profiler.map(|(profiler, _)| profiler);
-        Ok(Started {
-            listener,
-            app,
-            spawned_ns,
-            profiler,
-            session_bus,
-            accessibility,
-            portal,
-            low_memory,
-        })
+        Ok(ready.then(|| launch.launched()))
     }
 
     /// Accepts the clients waiting on the compositor's socket.
     fn accept_clients(&self, listener: &UnixListener) {
         let mut launch = self.launch.borrow_mut();
-        let Some(launch) = launch.as_mut() else {
+        let Some(Ok(headless)) = launch.as_mut().map(Launch::headless) else {
             return;
         };
         while let Ok((stream, _)) = listener.accept() {
-            if let Err(error) = launch
+            if let Err(error) = headless
                 .compositor
                 .display_handle
                 .insert_client(stream, compositor::new_client_state())
@@ -395,8 +460,8 @@ impl Automation {
     /// Lets the compositor handle its clients' requests, then acts on what
     /// they changed.
     fn dispatch_clients(&self) {
-        if let Some(launch) = self.launch.borrow_mut().as_mut()
-            && let Err(error) = launch.display.dispatch_clients(&mut launch.compositor)
+        if let Some(Ok(headless)) = self.launch.borrow_mut().as_mut().map(Launch::headless)
+            && let Err(error) = headless.display.dispatch_clients(&mut headless.compositor)
         {
             eprintln!("rngtk-automation: the compositor could not dispatch: {error}");
         }
@@ -407,10 +472,11 @@ impl Automation {
     /// requests that wait for a change.
     fn after_compositor_change(&self) {
         if let Some(launch) = self.launch.borrow_mut().as_mut()
+            && let Server::Automation(headless) = &launch.server
             && launch.refresh.is_none()
-            && launch.compositor.frame_clock.is_requested()
+            && headless.compositor.frame_clock.is_requested()
         {
-            let timer = Timer::from_duration(launch.compositor.frame_clock.until_next_refresh());
+            let timer = Timer::from_duration(headless.compositor.frame_clock.until_next_refresh());
             match self
                 .handle
                 .insert_source(timer, |_, (), automation| automation.refresh())
@@ -432,16 +498,20 @@ impl Automation {
             let Some(launch) = launch.as_mut() else {
                 return TimeoutAction::Drop;
             };
+            let number = launch.number;
+            let Server::Automation(headless) = &mut launch.server else {
+                return TimeoutAction::Drop;
+            };
             // What the output shows at this refresh, before the commits that
             // waited for it, which show at the next.
-            if let Some(mut recording) = self.recording_of(launch) {
-                recording.on_refresh(&launch.compositor);
+            if let Some(mut recording) = self.recording_of(number) {
+                recording.on_refresh(&headless.compositor);
             }
-            let again = launch.compositor.refresh();
-            let _ = launch.display.flush_clients();
+            let again = headless.compositor.refresh();
+            let _ = headless.display.flush_clients();
             if again {
                 return TimeoutAction::ToDuration(
-                    launch.compositor.frame_clock.until_next_refresh(),
+                    headless.compositor.frame_clock.until_next_refresh(),
                 );
             }
             launch.refresh = None;
@@ -515,8 +585,10 @@ impl Automation {
     pub(crate) fn end_launch(&self) {
         let ended = self.launch.borrow_mut().take();
         if let Some(ended) = ended {
-            if let Some(mut recording) = self.recording_of(&ended) {
-                recording.on_launch_end(&ended.compositor);
+            if let Server::Automation(headless) = &ended.server
+                && let Some(mut recording) = self.recording_of(ended.number)
+            {
+                recording.on_launch_end(&headless.compositor);
             }
             drop(ended);
             // Its last marks, now that the app has gone.
@@ -529,16 +601,130 @@ impl Automation {
 
     /// Sends the compositor's clients what it wrote to them.
     pub(crate) fn flush(&self) {
-        if let Some(launch) = self.launch.borrow_mut().as_mut() {
-            let _ = launch.display.flush_clients();
+        if let Some(Ok(headless)) = self.launch.borrow_mut().as_mut().map(Launch::headless) {
+            let _ = headless.display.flush_clients();
         }
     }
 }
 
-/// Starts the app's profiler, and adds the socket's end the app asks it on
-/// to the app's environment.
-fn start_profiler(env: &mut Vec<(OsString, OsString)>) -> Result<(Profiler, OwnedFd), Failure> {
-    let (profiler, app_end) = Profiler::start().map_err(|error| {
+/// Starts the app's buses in its directory, `dir`, and makes its
+/// environment, on the GPU with `gpu`.
+fn start_buses(params: &LaunchParams, dir: &Path, gpu: bool) -> Result<Buses, Failure> {
+    let portal = has_portal(params)?;
+    let mut env: Vec<(OsString, OsString)> = desktop::environment(
+        dir,
+        portal,
+        params.languages.as_deref(),
+        params.window_shadows != Some(false),
+        gpu,
+    )
+    .map_err(|error| (ErrorCode::Desktop, error))?
+    .into_iter()
+    .map(|(name, value)| (name.into(), value))
+    .collect();
+    let session_bus =
+        Bus::session(dir, portal).map_err(|error| (ErrorCode::Desktop, error.to_string()))?;
+    env.push((
+        "DBUS_SESSION_BUS_ADDRESS".into(),
+        session_bus.address().into(),
+    ));
+    let low_memory = LowMemoryMonitor::start(dir).map_err(|error| (ErrorCode::Desktop, error))?;
+    env.push((
+        "DBUS_SYSTEM_BUS_ADDRESS".into(),
+        low_memory.bus_address().into(),
+    ));
+    for name in params.inherit.iter().flatten() {
+        if let Some(value) = std::env::var_os(name) {
+            env.push((name.into(), value));
+        }
+    }
+    env.extend(
+        params
+            .env
+            .iter()
+            .map(|(name, value)| (name.into(), value.into())),
+    );
+    let accessibility = if params.accessibility == Some(true) {
+        let bus = Bus::accessibility(dir, session_bus.address())
+            .map_err(|error| (ErrorCode::Accessibility, error.to_string()))?;
+        let accessibility =
+            Accessibility::start(bus).map_err(|error| (ErrorCode::Accessibility, error))?;
+        env.push(("GTK_A11Y".into(), "atspi".into()));
+        env.push(("AT_SPI_BUS_ADDRESS".into(), accessibility.address().into()));
+        Some(accessibility)
+    } else {
+        None
+    };
+    let portal = if portal {
+        let settings = params.settings.clone().unwrap_or_default();
+        Some(
+            Portal::start(session_bus.address(), settings)
+                .map_err(|error| (ErrorCode::Portal, error))?,
+        )
+    } else {
+        None
+    };
+    Ok(Buses {
+        env,
+        session_bus,
+        accessibility,
+        portal,
+        low_memory,
+    })
+}
+
+/// Starts the app, with `env`, and its profiler, for a launch with
+/// `profile`, which pings `wake` once it has new marks; and says when it
+/// started it.
+fn spawn_app(
+    params: &LaunchParams,
+    env: &mut Vec<(OsString, OsString)>,
+    wake: Option<Ping>,
+) -> Result<(App, i64, Option<Profiler>), Failure> {
+    let profiler = if params.profile == Some(true) {
+        Some(start_profiler(env, wake)?)
+    } else {
+        None
+    };
+    let command = AppCommand {
+        argv: &params.argv,
+        env,
+        cwd: params.cwd.as_deref().map(Path::new),
+        inherited_fd: profiler.as_ref().map(|(_, app_end)| app_end.as_fd()),
+    };
+    let spawned_ns = monotonic_ns();
+    let app = App::spawn(&command).map_err(|error| {
+        (
+            ErrorCode::AppExited,
+            format!("the app could not start: {error}"),
+        )
+    })?;
+    // The app's end is the app's alone now.
+    Ok((app, spawned_ns, profiler.map(|(profiler, _)| profiler)))
+}
+
+/// Listens at the automation tool's compositor's socket.
+fn listen(socket: &Path) -> Result<UnixListener, Failure> {
+    UnixListener::bind(socket)
+        .and_then(|listener| {
+            listener.set_nonblocking(true)?;
+            Ok(listener)
+        })
+        .map_err(|error| {
+            (
+                ErrorCode::Io,
+                format!("the compositor could not listen: {error}"),
+            )
+        })
+}
+
+/// Starts the app's profiler, which pings `wake` once it has new marks, and
+/// adds the socket's end the app asks it on to the app's environment.
+fn start_profiler(
+    env: &mut Vec<(OsString, OsString)>,
+    wake: Option<Ping>,
+) -> Result<(Profiler, OwnedFd), Failure> {
+    let (profiler, app_end) = Profiler::start(wake).map_err(|error| {
         (
             ErrorCode::Internal,
             format!("the app's profiler could not start: {error}"),
@@ -563,6 +749,32 @@ fn inserted<S>(
     token: Result<RegistrationToken, calloop::InsertError<S>>,
 ) -> io::Result<RegistrationToken> {
     token.map_err(|error| io::Error::other(error.error))
+}
+
+/// The output's scale, which is 1 or 2.
+fn output_scale(params: &LaunchParams) -> Result<i32, Failure> {
+    match params.output.scale {
+        None | Some(1) => Ok(1),
+        Some(2) => Ok(2),
+        Some(other) => Err((
+            ErrorCode::InvalidRequest,
+            format!("the output's scale is 1 or 2, not {other}"),
+        )),
+    }
+}
+
+/// Whether the app can run on Mutter as `params` ask.
+fn on_mutter(params: &LaunchParams) -> Result<(), Failure> {
+    let refused = if params.profile != Some(true) {
+        "an app on Mutter is ready once Mutter has shown its first frame, as its marks say: it takes `profile`"
+    } else if !matches!(params.window, protocol::WindowMode::Windowed) {
+        "Mutter shows the app's windows as GNOME does: `window` is `windowed`"
+    } else if params.output.scale.is_some_and(|scale| scale != 1) {
+        "Mutter's monitor has a scale of 1"
+    } else {
+        return Ok(());
+    };
+    Err((ErrorCode::InvalidRequest, refused.to_owned()))
 }
 
 /// A launch's compositor, with its output's size, at `scale`, and its

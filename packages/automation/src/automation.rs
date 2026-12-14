@@ -38,7 +38,7 @@ use crate::accessibility::{Accessibility, text};
 use crate::actions::{self, DesktopAction, Step, Timed};
 use crate::compositor::{self, Area, CaptureError, Compositor};
 use crate::desktop::Desktop;
-use crate::launch::{AppExit, Launch};
+use crate::launch::{AppExit, Headless, Launch, Server};
 use crate::log::Log;
 use crate::portal;
 use crate::profiler::Profiler;
@@ -74,6 +74,8 @@ pub struct State {
     ordered: UnboundedSender<LocalBoxFuture<'static, ()>>,
     pub desktop: Desktop,
     pub launch: RefCell<Option<Launch>>,
+    /// Whether a launch is starting, while it waits for Mutter.
+    starting: Cell<bool>,
     /// The last launch's app's log, which outlives its launch.
     pub log: RefCell<Log>,
     /// How many launches there were: the last one's number.
@@ -126,6 +128,7 @@ impl Automation {
             ordered,
             desktop,
             launch: RefCell::new(None),
+            starting: Cell::new(false),
             log: RefCell::new(Log::default()),
             launches: Cell::new(0),
             exit: RefCell::new(None),
@@ -271,6 +274,16 @@ impl Automation {
         }
     }
 
+    /// What `use_headless` makes of the automation tool's compositor, while
+    /// the launch `number` runs on it. The borrow ends with `use_headless`.
+    fn with_headless<R>(
+        &self,
+        number: u32,
+        use_headless: impl FnOnce(&mut Headless) -> R,
+    ) -> Result<R, Failure> {
+        self.with_launch(number, |launch| launch.headless().map(use_headless))?
+    }
+
     /// Why a thread of the launch `number` didn't answer: it has ended, or
     /// `why` says.
     fn unanswered(&self, number: u32, why: impl FnOnce(&Launch) -> Failure) -> Failure {
@@ -313,14 +326,15 @@ impl Automation {
     /// Starts the app, and answers once its window shows and has the
     /// keyboard's focus, and, for an app that says so, as a development
     /// build of a React Native GTK app does, once it has drawn its first
-    /// views.
+    /// views; on Mutter, once Mutter has shown its first frame.
     async fn launch(&self, params: LaunchParams) -> Result<Launched, Failure> {
-        if self.running().is_some() {
+        if self.running().is_some() || self.starting.get() {
             return Err((ErrorCode::Busy, "an app runs already".to_owned()));
         }
         let timeout = params
             .timeout_ms
             .map_or(LAUNCH_TIMEOUT, |ms| Duration::from_millis(u64::from(ms)));
+        let started = Instant::now();
         if params.open.is_some() && params.dbus_activate.is_none() {
             return Err((
                 ErrorCode::InvalidRequest,
@@ -329,7 +343,12 @@ impl Automation {
                     .to_owned(),
             ));
         }
-        let number = self.start_launch(&params)?;
+        self.starting.set(true);
+        let number = self
+            .start_launch(&params, started.checked_add(timeout).unwrap_or(started))
+            .await;
+        self.starting.set(false);
+        let number = number?;
         let activation = match &params.dbus_activate {
             Some(app_id) => Some(self.with_launch(number, |launch| {
                 let uris = open_uris(&launch.home(), params.open.as_deref().unwrap_or_default())
@@ -340,11 +359,11 @@ impl Automation {
             })??),
             None => None,
         };
-        let ready = self.wait_for(timeout, || {
+        let ready = self.wait_for(timeout.saturating_sub(started.elapsed()), || {
             if let Some(failure) = self.exit_failure(number) {
                 return Err(failure);
             }
-            self.with_launch(number, Launch::ready)
+            self.ready(number)
         });
         // An app the desktop activates fails as soon as its activation does.
         let ready = match activation {
@@ -368,10 +387,11 @@ impl Automation {
         let failure = match ready {
             Ok(Some(launched)) => return Ok(launched),
             Ok(None) => {
-                let reason = format!(
-                    "the app's window did not show in {} seconds",
-                    timeout.as_secs_f32()
-                );
+                let what = match params.compositor.unwrap_or_default() {
+                    protocol::CompositorKind::Automation => "the app's window did not show",
+                    protocol::CompositorKind::Mutter => "Mutter did not show the app's first frame",
+                };
+                let reason = format!("{what} in {} seconds", timeout.as_secs_f32());
                 self.launch_failed(ErrorCode::Timeout, &reason)
             }
             Err(failure) => failure,
@@ -391,14 +411,14 @@ impl Automation {
     /// Does what a person does, in order, and lets go of what it pressed if
     /// it fails.
     async fn act(&self, number: u32, params: ActParams) -> Result<Empty, Failure> {
-        self.with_launch(number, |launch| {
-            if let Some(mut recording) = self.recording_of(launch) {
-                recording.on_input(&launch.compositor);
+        self.with_headless(number, |headless| {
+            if let Some(mut recording) = self.recording_of(number) {
+                recording.on_input(&headless.compositor);
             }
         })?;
         for action in params.actions {
             if let Err(failure) = self.act_once(number, action, params.window).await {
-                let _ = self.with_launch(number, |launch| launch.compositor.release_all());
+                let _ = self.with_headless(number, |headless| headless.compositor.release_all());
                 return Err(failure);
             }
         }
@@ -414,21 +434,21 @@ impl Automation {
         window: Option<protocol::WindowId>,
     ) -> Result<(), Failure> {
         let step = self
-            .with_launch(number, |launch| {
-                actions::step(action, launch.compositor.free_finger())
+            .with_headless(number, |headless| {
+                actions::step(action, headless.compositor.free_finger())
             })?
             .map_err(|why| (ErrorCode::InvalidAction, why))?;
         match step {
             Step::Input(inputs) => {
-                let start = self.with_launch(number, |launch| launch.compositor.now())?;
+                let start = self.with_headless(number, |headless| headless.compositor.now())?;
                 for Timed { at, input } in inputs {
                     let time = start + at;
-                    let now = self.with_launch(number, |launch| launch.compositor.now())?;
+                    let now = self.with_headless(number, |headless| headless.compositor.now())?;
                     if let Some(wait) = time.checked_sub(now) {
                         self.sleep(number, wait).await?;
                     }
-                    self.with_launch(number, |launch| {
-                        actions::perform(launch, &input, window, time)
+                    self.with_headless(number, |headless| {
+                        actions::perform(headless, &input, window, time)
                     })??;
                 }
                 Ok(())
@@ -437,7 +457,9 @@ impl Automation {
             Step::FocusMoved => {
                 let moved = self
                     .wait_for(FOCUS_MOVE_TIMEOUT, || {
-                        self.with_launch(number, |launch| take_focus_move(launch).then_some(()))
+                        self.with_headless(number, |headless| {
+                            take_focus_move(headless).then_some(())
+                        })
                     })
                     .await?;
                 moved.ok_or_else(|| {
@@ -485,16 +507,16 @@ impl Automation {
     /// Waits until the app has settled, or until its time is up, and says
     /// whether it has, with the errors it logged.
     async fn settle(&self, number: u32, timeout_ms: Option<u32>) -> Result<Settlement, Failure> {
-        let mut settling = self.with_launch(number, |launch| {
-            Settling::start(&mut launch.compositor, timeout_ms)
+        let mut settling = self.with_headless(number, |headless| {
+            Settling::start(&mut headless.compositor, timeout_ms)
         })?;
         loop {
-            match self.with_launch(number, |launch| settling.check(&mut launch.compositor))? {
+            match self.with_headless(number, |headless| settling.check(&mut headless.compositor))? {
                 Check::Over(mut settlement) => {
                     settlement.errors = self.log.borrow_mut().take_errors(false);
-                    self.with_launch(number, |launch| {
-                        if let Some(mut recording) = self.recording_of(launch) {
-                            recording.on_settled(&launch.compositor);
+                    self.with_headless(number, |headless| {
+                        if let Some(mut recording) = self.recording_of(number) {
+                            recording.on_settled(&headless.compositor);
                         }
                     })?;
                     return Ok(settlement);
@@ -512,8 +534,8 @@ impl Automation {
         params: ScreenshotParams,
     ) -> Result<Screenshot, Failure> {
         let settle = self.settle(number, params.timeout_ms).await?;
-        self.with_launch(number, |launch| {
-            screenshot(&launch.compositor, &params, settle)
+        self.with_headless(number, |headless| {
+            screenshot(&headless.compositor, &params, settle)
         })?
     }
 
@@ -526,9 +548,9 @@ impl Automation {
                 "a recording runs already: `stopRecording` ends it".to_owned(),
             ));
         }
-        let recording = self.with_launch(number, |launch| {
+        let recording = self.with_headless(number, |headless| {
             Recording::start(
-                &launch.compositor,
+                &headless.compositor,
                 number,
                 params.area,
                 params.window,
@@ -551,7 +573,10 @@ impl Automation {
             let compositor = launch
                 .as_ref()
                 .filter(|launch| launch.number == recording.launch)
-                .map(|launch| &launch.compositor);
+                .and_then(|launch| match &launch.server {
+                    Server::Automation(headless) => Some(&headless.compositor),
+                    Server::Mutter { .. } => None,
+                });
             recording.finish(compositor)
         };
         encoded.await.unwrap_or_else(|Canceled| {
@@ -562,12 +587,12 @@ impl Automation {
         })
     }
 
-    /// The recording of `launch`, if one runs.
-    pub(crate) fn recording_of(&self, launch: &Launch) -> Option<std::cell::RefMut<'_, Recording>> {
+    /// The recording of the launch `number`, if one runs.
+    pub(crate) fn recording_of(&self, number: u32) -> Option<std::cell::RefMut<'_, Recording>> {
         std::cell::RefMut::filter_map(self.recording.borrow_mut(), |recording| {
             recording
                 .as_mut()
-                .filter(|recording| recording.launch == launch.number)
+                .filter(|recording| recording.launch == number)
         })
         .ok()
     }
@@ -608,8 +633,8 @@ impl Automation {
 
     async fn windows(&self, number: u32, params: SettleParams) -> Result<Windows, Failure> {
         let settle = self.settle(number, params.timeout_ms).await?;
-        self.with_launch(number, |launch| {
-            let compositor = &launch.compositor;
+        self.with_headless(number, |headless| {
+            let compositor = &headless.compositor;
             let windows = compositor
                 .windows()
                 .into_iter()
@@ -655,14 +680,15 @@ impl Automation {
 
     async fn cursor(&self, number: u32, params: SettleParams) -> Result<Cursor, Failure> {
         let settle = self.settle(number, params.timeout_ms).await?;
-        self.with_launch(number, |launch| Cursor {
-            name: launch.compositor.cursor_name(),
+        self.with_headless(number, |headless| Cursor {
+            name: headless.compositor.cursor_name(),
             settle,
         })
     }
 
-    /// Asks the app's windows to close, or ends the session, and waits for
-    /// it to exit, until the deadline, when it kills it.
+    /// Asks the app's windows to close, or, on Mutter, the app to end, or
+    /// ends the session, and waits for it to exit, until the deadline, when
+    /// it kills it.
     async fn close(&self, number: u32, params: CloseParams) -> Result<Exited, Failure> {
         let timeout = params
             .timeout_ms
@@ -673,7 +699,10 @@ impl Automation {
                     return Err(launch.portal_gone());
                 }
             } else {
-                launch.compositor.close_windows();
+                match &mut launch.server {
+                    Server::Automation(headless) => headless.compositor.close_windows(),
+                    Server::Mutter { .. } => launch.app.terminate(),
+                }
             }
             Ok(())
         })??;
@@ -942,11 +971,11 @@ fn ask_portal(launch: &Launch, action: DesktopAction) -> Result<portal::Answer<(
 
 /// Whether the keyboard's focus has moved to another surface than it was on
 /// when last known, and if so, knows it there.
-fn take_focus_move(launch: &mut Launch) -> bool {
-    let focus = launch.compositor.keyboard_focus();
-    if focus.is_none() || focus == launch.focus_known {
+fn take_focus_move(headless: &mut Headless) -> bool {
+    let focus = headless.compositor.keyboard_focus();
+    if focus.is_none() || focus == headless.focus_known {
         return false;
     }
-    launch.focus_known = focus;
+    headless.focus_known = focus;
     true
 }

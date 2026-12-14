@@ -17,6 +17,8 @@ export type CloseParams = { timeoutMs?: number, logout?: boolean, };
 
 export type ColorScheme = "light" | "dark";
 
+export type CompositorKind = "automation" | "mutter";
+
 export type Cursor = { name: string | null, settle: Settlement, };
 
 export type Desktop = { notifications: Array<NotificationInfo>, fileChooser: FileChooserInfo | null, settle: Settlement, };
@@ -25,7 +27,7 @@ export type Empty = Record<symbol, never>;
 
 export type Error = { code: ErrorCode, message: string, };
 
-export type ErrorCode = "invalid-request" | "busy" | "not-running" | "app-exited" | "timeout" | "no-window" | "invalid-action" | "unsupported-surface" | "desktop" | "accessibility" | "portal" | "profiler" | "recording" | "io" | "internal";
+export type ErrorCode = "invalid-request" | "busy" | "not-running" | "app-exited" | "timeout" | "no-window" | "invalid-action" | "unsupported-surface" | "desktop" | "accessibility" | "portal" | "profiler" | "mutter" | "recording" | "io" | "internal";
 
 export type Exited = { code: number | null, signal: number | null, killed: boolean, errors: Array<string>, };
 
@@ -39,7 +41,7 @@ export type Hello = { protocol: number, automation: string, };
 
 export type Idle = "trim" | "keep";
 
-export type LaunchParams = { argv: Array<string>, env: { [key in string]: string }, cwd?: string, window: WindowMode, output: OutputSize, settings?: Settings, languages?: string, inherit?: Array<string>, accessibility?: boolean, portal?: boolean, windowShadows?: boolean, dbusActivate?: string, open?: Array<string>, profile?: boolean, timeoutMs?: number, };
+export type LaunchParams = { argv: Array<string>, env: { [key in string]: string }, cwd?: string, compositor?: CompositorKind, window: WindowMode, output: OutputSize, settings?: Settings, languages?: string, inherit?: Array<string>, accessibility?: boolean, portal?: boolean, windowShadows?: boolean, dbusActivate?: string, open?: Array<string>, profile?: boolean, timeoutMs?: number, };
 
 export type Launched = { pid: number, spawnedUs: number, };
 

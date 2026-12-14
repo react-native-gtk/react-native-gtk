@@ -25,6 +25,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
+use calloop::ping::Ping;
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use rustix::net::{
     AddressFamily, SendAncillaryBuffer, SendAncillaryMessage, SendFlags, SocketFlags, SocketType,
@@ -80,12 +81,12 @@ pub struct Read {
 
 impl Profiler {
     /// Starts the profiler, and returns it with the socket's end to hand to
-    /// the app.
+    /// the app. It pings `wake`, if given, once it has new marks.
     ///
     /// # Errors
     ///
     /// If the socket or the thread can't be made.
-    pub fn start() -> io::Result<(Self, OwnedFd)> {
+    pub fn start(wake: Option<Ping>) -> io::Result<(Self, OwnedFd)> {
         let (control, app_end) = socketpair(
             AddressFamily::UNIX,
             SocketType::STREAM,
@@ -98,7 +99,7 @@ impl Profiler {
         });
         let thread = thread::Builder::new().name("profiler".to_owned()).spawn({
             let shared = Arc::clone(&shared);
-            move || collect(control, &shared)
+            move || collect(control, &shared, wake.as_ref())
         })?;
         Ok((
             Self {
@@ -161,7 +162,7 @@ fn lock(marks: &Mutex<Kept>) -> MutexGuard<'_, Kept> {
 
 /// The profiler's thread: answers the app's threads, and drains their rings,
 /// until it is stopped, with a last drain then.
-fn collect(control: OwnedFd, shared: &Shared) {
+fn collect(control: OwnedFd, shared: &Shared, wake: Option<&Ping>) {
     // Closed once it is no longer answered, so that a thread of the app that
     // asks for a ring gets none, rather than waiting.
     let mut control = Some(control);
@@ -182,6 +183,9 @@ fn collect(control: OwnedFd, shared: &Shared) {
         rings.retain(|ring: &Ring| !capture::read_frames(&ring.drain(), &mut drained));
         if !drained.is_empty() {
             lock(&shared.marks).add(drained, KEPT_MARKS);
+            if let Some(wake) = wake {
+                wake.ping();
+            }
         }
         if stopping {
             return;
