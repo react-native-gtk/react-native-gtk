@@ -148,7 +148,7 @@ impl Bus {
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .process_group(0);
-        crate::child::dies_with_automation(&mut command);
+        crate::child::start_as_child(&mut command);
         let mut daemon = command.spawn().map_err(|error| {
             if error.kind() == io::ErrorKind::NotFound {
                 io::Error::new(

@@ -104,6 +104,9 @@ pub enum ErrorCode {
     Portal,
     /// The app's marks can't be read: the last launch was without `profile`.
     Profiler,
+    /// The request needs the automation tool's own compositor, and the app
+    /// runs on Mutter.
+    Mutter,
     /// A recording runs already, or none runs.
     Recording,
     /// A file couldn't be read or written, or a process started.
@@ -128,8 +131,8 @@ impl Error {
 pub struct Empty {}
 
 /// `launch`'s parameters: the app's command, its environment, where it
-/// runs, how its windows show, the output's size, the desktop's settings,
-/// the person's languages, as `LANGUAGE` lists them, `de:fr`, whether its
+/// runs, the compositor it runs on, how its windows show, the output's
+/// size, the desktop's settings, the person's languages, as `LANGUAGE` lists them, `de:fr`, whether its
 /// accessibility tree is to be read, and how long its window may take to
 /// show, 20 seconds unless given.
 ///
@@ -178,6 +181,20 @@ pub struct Empty {}
 /// in the app, as sysprof does: `SYSPROF_CONTROL_FD` is added to its
 /// environment, and `marks` reads them. `GLib` then marks each source it
 /// dispatches, which costs the app a little time.
+///
+/// With `compositor` `mutter`, the app runs on GNOME's own compositor rather
+/// than the automation tool's, as a benchmark of the app on a GNOME desktop
+/// needs: the machine's Mutter, headless, with a monitor of the output's size
+/// at 60 Hz, on the app's session bus. The app
+/// draws on the machine's GPU, with GTK's own choice of renderer, and its
+/// windows show as Mutter places them, so `window` is `windowed`, and the
+/// output's scale 1. It takes `profile`: it is ready once Mutter has shown
+/// its first frame, as its first `Presented window` mark says. `marks`,
+/// `logs`, `waitLog`, `waitExit` and `close`, which sends the app `SIGTERM`,
+/// answer; what needs the automation tool's own compositor fails with
+/// `mutter`. The app's home is the launch's own, so the GPU's shader cache
+/// starts empty, unless `env` names one, as `MESA_SHADER_CACHE_DIR`: its
+/// first frames then wait for its shaders.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
@@ -185,6 +202,7 @@ pub struct LaunchParams {
     pub argv: Vec<String>,
     pub env: BTreeMap<String, String>,
     pub cwd: Option<String>,
+    pub compositor: Option<CompositorKind>,
     pub window: WindowMode,
     pub output: OutputSize,
     pub settings: Option<Settings>,
@@ -244,6 +262,17 @@ pub enum AccentColor {
     Pink,
     Purple,
     Slate,
+}
+
+/// The compositor the app runs on: the automation tool's own unless given,
+/// or GNOME's, Mutter.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum CompositorKind {
+    #[default]
+    Automation,
+    Mutter,
 }
 
 /// How the app's windows show.

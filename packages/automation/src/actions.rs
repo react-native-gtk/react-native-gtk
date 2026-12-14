@@ -13,7 +13,7 @@ use smithay::utils::{Logical, Point};
 use crate::compositor::Compositor;
 use crate::gestures;
 use crate::keys::Stroke;
-use crate::launch::Launch;
+use crate::launch::Headless;
 use crate::protocol::{
     self, Action, ErrorCode, Failure, MemoryWarningLevel, MouseButton, Settings, WindowId,
 };
@@ -206,12 +206,12 @@ pub fn step(action: Action, finger: u32) -> Result<Step, String> {
 /// If its points or its resize are a window's and that window doesn't show,
 /// or it names a key the layout lacks, or a resize the window refuses.
 pub fn perform(
-    launch: &mut Launch,
+    headless: &mut Headless,
     input: &Input,
     window: Option<WindowId>,
     time: Duration,
 ) -> Result<(), Failure> {
-    let compositor = &mut launch.compositor;
+    let compositor = &mut headless.compositor;
     let point = |x: i32, y: i32| -> Result<Point<f64, Logical>, Failure> {
         let target = compositor.window_or_main(window).map_err(no_window)?;
         let origin = compositor
@@ -231,19 +231,19 @@ pub fn perform(
         }
         Input::Wheel { dx, dy } => compositor.wheel(*dx, *dy, time),
         Input::Key { key, pressed } => {
-            let stroke = launch.keys.combination(key).map_err(invalid)?;
-            launch.compositor.key(stroke.key, *pressed, time);
+            let stroke = headless.keys.combination(key).map_err(invalid)?;
+            headless.compositor.key(stroke.key, *pressed, time);
         }
         Input::Keys { combinations } => {
             for combination in combinations {
-                let stroke = launch.keys.combination(combination).map_err(invalid)?;
-                press(launch, &stroke, time);
+                let stroke = headless.keys.combination(combination).map_err(invalid)?;
+                press(headless, &stroke, time);
             }
         }
         Input::Text { text } => {
             for character in text.chars() {
-                let stroke = launch.keys.character(character).map_err(invalid)?;
-                press(launch, &stroke, time);
+                let stroke = headless.keys.character(character).map_err(invalid)?;
+                press(headless, &stroke, time);
             }
         }
         Input::TouchDown { finger, x, y } => {
@@ -265,7 +265,7 @@ pub fn perform(
 
 /// Presses a key with its modifiers held, from the first, and releases them
 /// in reverse.
-fn press(launch: &mut Launch, stroke: &Stroke, time: Duration) {
+fn press(headless: &mut Headless, stroke: &Stroke, time: Duration) {
     let keys: Vec<Keycode> = stroke
         .modifiers
         .iter()
@@ -273,10 +273,10 @@ fn press(launch: &mut Launch, stroke: &Stroke, time: Duration) {
         .chain([stroke.key])
         .collect();
     for &key in &keys {
-        launch.compositor.key(key, true, time);
+        headless.compositor.key(key, true, time);
     }
     for &key in keys.iter().rev() {
-        launch.compositor.key(key, false, time);
+        headless.compositor.key(key, false, time);
     }
 }
 

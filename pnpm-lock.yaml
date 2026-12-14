@@ -272,9 +272,6 @@ importers:
       react-native:
         specifier: 'catalog:'
         version: 0.89.0(@babel/core@7.29.7(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.89.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1)
-      rngtk-benchmark-package:
-        specifier: workspace:*
-        version: link:benchmark-package
     devDependencies:
       '@babel/core':
         specifier: ^7.25.2
@@ -324,9 +321,6 @@ importers:
       react-native:
         specifier: 'catalog:'
         version: 0.89.0(@babel/core@7.29.7(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.89.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1)
-      rngtk-benchmark-package:
-        specifier: workspace:*
-        version: link:../benchmark-package
     devDependencies:
       '@babel/core':
         specifier: ^7.25.2
@@ -358,12 +352,6 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
-
-  apps/benchmarks/benchmark-package:
-    dependencies:
-      react-native:
-        specifier: '*'
-        version: 0.89.0(@babel/core@7.29.7(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.89.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1)
 
   apps/playground:
     dependencies:

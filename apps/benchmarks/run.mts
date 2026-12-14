@@ -1,13 +1,14 @@
 /**
  * Measures a release build: startup, memory, the time to mount many views, idle
  * CPU and scrolling a long list, each in a new process, on the automation tool's
- * headless desktop (@react-native-gtk/automation).
+ * headless desktop (@react-native-gtk/automation), whose profiler collects GTK's
+ * marks of each frame, from outside the app.
  * The benchmarks' Adwaita app (adwaita/) mounts and resizes a settings page,
  * with libadwaita's widgets and in plain views, which says what GTK's and React
  * Native's layouts agreeing costs.
  *
  * Usage: node apps/benchmarks/run.mts [--build=DIR] [--runs=N] [--only=TEXT]
- *        [--scroll=MS] [--renderer=NAME]
+ *        [--scroll=MS] [--resize=MS] [--renderer=NAME] [--mutter]
  *
  * --build     The release build (default: build/release at the repository root).
  * --runs      How many times to run each scenario; the median is shown (default 3).
@@ -15,21 +16,20 @@
  * --scroll    How long to scroll the long list, in milliseconds (default 5000).
  * --resize    How long to resize the window, in milliseconds (default 5000).
  * --renderer  GSK_RENDERER (default: vulkan, on Mesa's software driver, as the
- *             screenshot tests). Headless, so frame times are not a GPU's or a
- *             real display's: only --session's say what a person sees.
- * --session   Opens the windows on your desktop, with its GPU and GTK's own
- *             choice of renderer, rather than on the automation tool's headless
- *             desktop. Keep them visible: a compositor doesn't draw hidden
- *             windows.
+ *             screenshot tests), on the automation tool's compositor, whose frame
+ *             times are not a GPU's or a real display's.
+ * --mutter    Runs the apps on GNOME's compositor, Mutter, headless, with the
+ *             machine's GPU and GTK's own choice of renderer, as a person's
+ *             desktop runs them. It takes the machine's Mutter, and skips the
+ *             resizing scenarios, as nothing drives the window there yet.
  */
 
-import childProcess from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 
-import {Automation, repositoryAutomation} from '@react-native-gtk/automation';
+import {Automation, frames, repositoryAutomation, type Frame} from '@react-native-gtk/automation';
 
 const option = (name: string, fallback: string) =>
   process.argv.find(arg => arg.startsWith(`--${name}=`))?.split('=')[1] ?? fallback;
@@ -48,9 +48,9 @@ type Scenario = {
     | 'settingsWidgets'
     | 'settingsViews';
   count: number;
-  // What it does once mounted, for how long, recording each frame: the app
-  // scrolls, or resizes its window on each frame, in a window of its own size
-  // rather than full screen.
+  // What it does once mounted, for how long, measuring each frame: the app
+  // scrolls, or the automation tool resizes its window, a step each refresh, in
+  // a window of its own size rather than full screen.
   scrollMs?: number;
   resizeMs?: number;
 };
@@ -102,11 +102,20 @@ const SETTLE_MS = 1000;
 const QUIET_MS = 100;
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const TICK_MS = 1000 / 100; // USER_HZ.
+// The window's widths while it resizes, a step each refresh, from its widest to
+// its narrowest and back, at its height.
+const NARROWEST_WIDTH = 400;
+const WIDEST_WIDTH = 960;
+const RESIZE_STEP = 16;
+const RESIZE_HEIGHT = 600;
+const REFRESH_MS = 1000 / 60;
 const AVATAR = fs.readFileSync(path.join(ROOT, 'apps/tests/assets/photo.jpg'));
 
 const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const median = (values: number[]) =>
   [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+// The monotonic clock, as GTK's marks count it, in microseconds.
+const monotonicUs = () => Number(process.hrtime.bigint() / 1000n);
 
 function memoryMb(pid: number) {
   const read = (file: string, key: string) =>
@@ -161,44 +170,33 @@ const percentile = (sorted: number[], share: number) =>
 
 const ascending = (a: number, b: number) => a - b;
 
-// What the compositor reported of the frames the app painted, from what the app
-// saved: how many were presented, and the time between them. The display's
-// refresh interval is the compositor's word for it, which on a variable refresh
-// rate is what it can do at most. A frame's own time says nothing of how long it
-// took to reach the screen, as GDK predicts it from the frames before.
-function frameResults(framesFile: string): Result {
-  const [first, ...lines] = fs.readFileSync(framesFile, 'utf8').trim().split('\n');
-  const frames = lines.map(line => {
-    const [counter, frameTime, presentationTime, refreshInterval] = line.split(' ').map(Number);
-    return {counter, frameTime, presentationTime, refreshInterval};
-  });
-  const presented = frames.filter(frame => frame.presentationTime > 0);
-  const gapsInOrder = presented
-    .slice(1)
-    .map((frame, index) => (frame.presentationTime - presented[index].presentationTime) / 1000);
+// What GTK's marks say of the app's frames: how many its frame clock ran and the
+// compositor presented, how long each took the app, and the time between those
+// presented. The display's refresh interval is the median of those gaps, as GTK
+// marks none.
+function frameResults(list: Frame[]): Result {
+  const presented = list.flatMap(frame => (frame.presentedUs != null ? [frame.presentedUs] : []));
+  const gapsInOrder = presented.slice(1).map((at, index) => (at - presented[index]) / 1000);
   const gaps = [...gapsInOrder].sort(ascending);
   const worst = gapsInOrder.indexOf(gaps[gaps.length - 1]);
-  // A compositor with a variable refresh rate, as Mutter, may not say.
-  const refreshMs =
-    percentile(presented.map(frame => frame.refreshInterval).sort(ascending), 0.5) / 1000 ||
-    percentile(gaps, 0.5);
-  const span =
-    presented.length > 1
-      ? presented[presented.length - 1].presentationTime - presented[0].presentationTime
-      : 0;
+  const refreshMs = percentile(gaps, 0.5);
+  const durations = list.map(frame => frame.durationUs / 1000).sort(ascending);
+  const span = presented.length > 1 ? presented[presented.length - 1] - presented[0] : 0;
   return {
-    framesPainted: frames.length,
+    frames: list.length,
     framesPresented: presented.length,
-    framesLost: Number(first.split(' ')[1]),
     framesPerSecond: span > 0 ? ((presented.length - 1) * 1e6) / span : 0,
+    // The app's own time for a frame, from its frame clock's start to its end.
+    frameMsP50: percentile(durations, 0.5),
+    frameMsP95: percentile(durations, 0.95),
+    frameMsMax: durations[durations.length - 1] ?? 0,
     refreshMs,
-    presentGapP50: percentile(gaps, 0.5),
+    presentGapP50: refreshMs,
     presentGapP95: percentile(gaps, 0.95),
     presentGapP99: percentile(gaps, 0.99),
     presentGapMax: gaps[gaps.length - 1] ?? 0,
     // How far into the frames it came.
-    presentGapMaxAtMs:
-      worst >= 0 ? (presented[worst].presentationTime - presented[0].presentationTime) / 1000 : 0,
+    presentGapMaxAtMs: worst >= 0 ? (presented[worst] - presented[0]) / 1000 : 0,
     // Gaps of more than one refresh, which a person may see as a stutter.
     stutters: gaps.filter(gap => gap > refreshMs * 1.5).length,
     // Refreshes that showed nothing new, as every one had something to show.
@@ -209,37 +207,49 @@ function frameResults(framesFile: string): Result {
   };
 }
 
-// A running app: its process, and how it stops.
-type App = {pid: number; stop: () => void};
+// The window's sizes, a step each refresh, for `ms`, from its widest to its
+// narrowest and back.
+function resizeActions(ms: number) {
+  const actions: Array<
+    {type: 'resize'; width: number; height: number} | {type: 'wait'; ms: number}
+  > = [];
+  let width = WIDEST_WIDTH;
+  let direction = -1;
+  for (let step = 0; step * REFRESH_MS < ms; step++) {
+    // Whole milliseconds, a refresh on average.
+    const wait = Math.round((step + 1) * REFRESH_MS) - Math.round(step * REFRESH_MS);
+    actions.push({type: 'resize', width, height: RESIZE_HEIGHT}, {type: 'wait', ms: wait});
+    const next = width + direction * RESIZE_STEP;
+    if (next < NARROWEST_WIDTH || next > WIDEST_WIDTH) {
+      direction = -direction;
+    }
+    width += direction * RESIZE_STEP;
+  }
+  return actions;
+}
 
-// Starts the app, `command`, on the automation tool's desktop, `automation`, full screen or
-// in a window of its own, or on the person's, without one, and calls `exited`
+// A running app: its process, when it was started, and how it stops.
+type App = {pid: number; spawnedUs: number; stop: () => void};
+
+// Starts the app, `command`, with the automation tool, `automation`, full screen or
+// in a window of its own, on its compositor or on Mutter, and calls `exited`
 // with its status if it exits on its own.
 async function startApp(
   command: string[],
   env: Record<string, string>,
   windowed: boolean,
-  automation: Automation | null,
+  mutter: boolean,
+  automation: Automation,
   exited: (status: string) => void,
 ): Promise<App> {
-  if (automation == null) {
-    const app = childProcess.spawn(command[0], command.slice(1), {
-      env: {...process.env, ...env},
-      stdio: 'ignore',
-    });
-    app.on('exit', code => {
-      if (code != null && code !== 0) {
-        exited(`status ${code}`);
-      }
-    });
-    return {pid: app.pid as number, stop: () => app.kill()};
-  }
-  const {pid} = await automation.request('launch', {
+  const {pid, spawnedUs} = await automation.request('launch', {
     argv: command,
     env,
-    window: windowed ? 'windowed' : 'fullscreen',
+    compositor: mutter ? 'mutter' : 'automation',
+    window: windowed || mutter ? 'windowed' : 'fullscreen',
     // Wider than the widest the window gets, as it resizes.
-    output: windowed ? {width: 1280, height: 800} : {width: 800, height: 600},
+    output: windowed || mutter ? {width: 1280, height: 800} : {width: 800, height: 600},
+    profile: true,
     timeoutMs: 120_000,
   });
   let stopping = false;
@@ -257,6 +267,7 @@ async function startApp(
   );
   return {
     pid,
+    spawnedUs,
     stop: () => {
       stopping = true;
       void automation.request('close', {timeoutMs: 2000}).catch(() => {});
@@ -268,18 +279,18 @@ function runScenario(
   executable: string,
   scenario: Scenario,
   env: Record<string, string>,
-  framesFile: string,
   appArguments: string[],
-  automation: Automation | null,
+  mutter: boolean,
+  automation: Automation,
 ): Promise<Result> {
   return new Promise((resolve, reject) => {
     const result: Result = {};
-    const started = performance.now();
     let app: App | null = null;
     const appStarted = startApp(
       [executable, ...appArguments],
       env,
       scenario.resizeMs != null,
+      mutter,
       automation,
       status => reject(new Error(`${scenario.name} exited with ${status}`)),
     ).then(running => {
@@ -287,6 +298,8 @@ function runScenario(
       return running;
     }, reject);
     const pidOf = async () => (await appStarted)!.pid;
+    // When the app was started, on the monotonic clock.
+    const spawnedUs = async () => (await appStarted)!.spawnedUs;
     const action =
       scenario.scrollMs != null ? 'scroll' : scenario.resizeMs != null ? 'resize' : 'none';
     const actionMs = scenario.scrollMs ?? scenario.resizeMs ?? 0;
@@ -297,70 +310,106 @@ function runScenario(
     const server = http.createServer((request, response) => {
       let body = '';
       request.on('data', chunk => (body += chunk));
-      request.on('end', async () => {
-        const reply = (value: unknown) => {
-          response.setHeader('Content-Type', 'application/json');
-          response.end(JSON.stringify(value));
-        };
-        if (request.url?.startsWith('/avatar')) {
-          // Each row's own address, so each loads and decodes.
-          response.setHeader('Content-Type', 'image/jpeg');
-          response.end(AVATAR);
-        } else if (request.url === '/ready') {
-          result.startMs = performance.now() - started;
-          renderedAt = performance.now();
-          reply({kind: scenario.kind, count: scenario.count});
-        } else if (request.url === '/mounted') {
-          const pid = await pidOf();
-          // JavaScript's frames don't wait for the main thread, so what it
-          // has to mount is done when the process goes quiet.
-          result.mountMs = await quietAfter(pid, renderedAt);
-          result.firstScreenMs = result.startMs + result.mountMs;
-          await pause(SETTLE_MS);
-          result.memoryMb = memoryMb(pid);
-          const before = total(threadCpu(pid));
-          await pause(IDLE_MS);
-          result.idleCpuPercent = ((total(threadCpu(pid)) - before) / IDLE_MS) * 100;
-          if (action !== 'none') {
-            actionBefore = threadCpu(pid);
-            process.kill(pid, 'SIGUSR1');
-          }
-          reply({action, actionMs});
-        } else if (request.url === '/done') {
-          const pid = await pidOf();
-          if (action !== 'none') {
-            process.kill(pid, 'SIGUSR2');
-            const after = threadCpu(pid);
-            for (const [name, cpu] of Object.entries(after)) {
-              if ((cpu - (actionBefore[name] ?? 0)) / actionMs > 0.02) {
-                result[`${action}Cpu ${name}`] =
-                  ((cpu - (actionBefore[name] ?? 0)) / actionMs) * 100;
-              }
-            }
-            // The app waits for the compositor's last reports before it saves.
-            await pause(300);
-            Object.assign(result, frameResults(framesFile));
-            result.memoryAfterScrollMb = memoryMb(pid);
-          }
-          const reported = JSON.parse(body);
-          if (reported.scrolledTo != null) {
-            result.scrolledTo = reported.scrolledTo;
-            result.blankTicks = reported.blankTicks;
-            result.scrollTicks = reported.scrollTicks;
-            result.imagesLoaded = reported.imagesLoaded;
-          }
-          reply({});
-          clearTimeout(timeout);
-          app?.stop();
-          server.close();
-          server.closeAllConnections();
-          resolve(result);
-        } else {
-          reply({});
-        }
+      request.on('end', () => {
+        handle(body, request.url, response).catch((error: unknown) => {
+          response.destroy();
+          finish();
+          reject(error);
+        });
       });
     });
+    // Ends the run: its timeout, its app and its server.
+    const finish = () => {
+      clearTimeout(timeout);
+      app?.stop();
+      server.close();
+      server.closeAllConnections();
+    };
+    const handle = async (body: string, url: string | undefined, response: http.ServerResponse) => {
+      const reply = (value: unknown) => {
+        response.setHeader('Content-Type', 'application/json');
+        response.end(JSON.stringify(value));
+      };
+      if (url?.startsWith('/avatar')) {
+        // Each row's own address, so each loads and decodes.
+        response.setHeader('Content-Type', 'image/jpeg');
+        response.end(AVATAR);
+      } else if (url === '/ready') {
+        const readyUs = monotonicUs();
+        renderedAt = performance.now();
+        result.startMs = (readyUs - (await spawnedUs())) / 1000;
+        reply({kind: scenario.kind, count: scenario.count});
+      } else if (url === '/mounted') {
+        const pid = await pidOf();
+        // JavaScript's frames don't wait for the main thread, so what it
+        // has to mount is done when the process goes quiet.
+        result.mountMs = await quietAfter(pid, renderedAt);
+        result.firstScreenMs = result.startMs + result.mountMs;
+        await pause(SETTLE_MS);
+        result.memoryMb = memoryMb(pid);
+        const before = total(threadCpu(pid));
+        await pause(IDLE_MS);
+        result.idleCpuPercent = ((total(threadCpu(pid)) - before) / IDLE_MS) * 100;
+        if (action !== 'none') {
+          actionBefore = threadCpu(pid);
+          actionFromUs = monotonicUs();
+          if (action === 'resize') {
+            resizing = automation.request('act', {actions: resizeActions(actionMs)});
+          }
+        }
+        reply({action, actionMs});
+      } else if (url === '/done') {
+        const pid = await pidOf();
+        const actionToUs = monotonicUs();
+        await resizing;
+        if (action !== 'none') {
+          const after = threadCpu(pid);
+          for (const [name, cpu] of Object.entries(after)) {
+            if ((cpu - (actionBefore[name] ?? 0)) / actionMs > 0.02) {
+              result[`${action}Cpu ${name}`] = ((cpu - (actionBefore[name] ?? 0)) / actionMs) * 100;
+            }
+          }
+        }
+        // The last frames' presentations, and the profiler's last drain.
+        await pause(300);
+        const marks = await automation.request('marks', {from: 0});
+        if (marks.start > 0) {
+          throw new Error(`${scenario.name} made more marks than the automation tool keeps`);
+        }
+        const appFrames = frames(marks.marks, pid);
+        const firstPresented = appFrames.find(frame => frame.presentedUs != null)?.presentedUs;
+        if (firstPresented != null) {
+          // From the app's start until the compositor showed its first frame.
+          result.firstFrameMs = (firstPresented - (await spawnedUs())) / 1000;
+        }
+        if (action !== 'none') {
+          Object.assign(
+            result,
+            frameResults(
+              appFrames.filter(
+                frame => frame.startUs >= actionFromUs && frame.startUs < actionToUs,
+              ),
+            ),
+          );
+          result.memoryAfterScrollMb = memoryMb(pid);
+        }
+        const reported = JSON.parse(body);
+        if (reported.scrolledTo != null) {
+          result.scrolledTo = reported.scrolledTo;
+          result.blankTicks = reported.blankTicks;
+          result.scrollTicks = reported.scrollTicks;
+          result.imagesLoaded = reported.imagesLoaded;
+        }
+        reply({});
+        finish();
+        resolve(result);
+      } else {
+        reply({});
+      }
+    };
     let actionBefore: Record<string, number> = {};
+    let actionFromUs = 0;
+    let resizing: Promise<unknown> = Promise.resolve();
     let renderedAt = 0;
     server.listen(PORT, '127.0.0.1');
   });
@@ -378,27 +427,19 @@ async function main() {
     .filter(arg => arg.startsWith('--bundle=') || arg === '--app=Benchmarks')
     .map(arg => arg);
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'rngtk-bench-'));
-  const session = process.argv.includes('--session');
-  // The automation tool's desktop, unless the person's: the automation tool of the build.
-  const automationExecutable = session ? null : repositoryAutomation(build);
-  if (!session && automationExecutable == null) {
+  const mutter = process.argv.includes('--mutter');
+  const automationExecutable = repositoryAutomation(build);
+  if (automationExecutable == null) {
     throw new Error(`${build} has no automation tool: build it first`);
   }
-  const automation = automationExecutable != null ? Automation.spawn(automationExecutable) : null;
+  const automation = Automation.spawn(automationExecutable);
   const env: Record<string, string> = {
     PATH: process.env.PATH ?? '',
-    ...(session
-      ? {
-          HOME: home,
-          LANG: 'C.UTF-8',
-          XDG_RUNTIME_DIR: process.env.XDG_RUNTIME_DIR ?? '',
-          WAYLAND_DISPLAY: process.env.WAYLAND_DISPLAY ?? '',
-          GDK_BACKEND: 'wayland',
-          GSETTINGS_BACKEND: 'memory',
-          GTK_A11Y: 'none',
-        }
+    // On the GPU, the shaders the first run compiles, which a person's next
+    // start of the app finds in the cache.
+    ...(mutter
+      ? {MESA_SHADER_CACHE_DIR: path.join(home, 'shader-cache')}
       : {GSK_RENDERER: renderer}),
-    BENCHMARK_FRAMES: path.join(home, 'frames'),
     ...(Object.fromEntries(
       Object.entries(process.env).filter(([key]) => key.startsWith('RNGTK_')),
     ) as Record<string, string>),
@@ -406,16 +447,19 @@ async function main() {
   const report: Record<string, Result> = {};
   try {
     for (const scenario of SCENARIOS) {
+      if (mutter && scenario.resizeMs != null) {
+        console.log(scenario.name, 'skipped: nothing resizes the window on Mutter yet');
+        continue;
+      }
       const results: Result[] = [];
       for (let run = 0; run < runs; run++) {
-        const resizes = scenario.resizeMs != null;
         results.push(
           await runScenario(
             executables[scenario.app ?? 'main'],
             scenario,
-            {...env, ...(resizes ? {BENCHMARK_RESIZE: '1'} : {})},
-            env.BENCHMARK_FRAMES,
+            env,
             scenario.app == null ? executableArguments : [],
+            mutter,
             automation,
           ),
         );
@@ -439,7 +483,7 @@ async function main() {
       console.log(scenario.name, JSON.stringify(report[scenario.name]));
     }
   } finally {
-    automation?.close();
+    automation.close();
     fs.rmSync(home, {recursive: true, force: true});
   }
 }

@@ -84,27 +84,34 @@ before committing it: a reference that shows a bug makes the bug the expected re
 idle CPU, and scrolling a long list, with and without images. Its Adwaita app, in
 `apps/benchmarks/adwaita`, mounts and resizes a settings page of action rows with switches, built
 with libadwaita's widgets and again in plain views: what it takes for GTK's layout and React
-Native's to agree, as the surface settles, is the difference. It resizes the window on each frame,
-in a window of its own size on the automation tool's desktop, as a person dragging its edge does. It needs a release build:
+Native's to agree, as the surface settles, is the difference. The automation tool resizes the window
+a step each refresh, in a window of its own size, as a person dragging its edge does. It needs a
+release build:
 
 ```sh
 cmake -S . -B build/release -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release
 cmake --build build/release
 node apps/benchmarks/run.mts --renderer=cairo
 node apps/benchmarks/run.mts --only=settings   # the Adwaita app's
+node apps/benchmarks/run.mts --mutter          # on Mutter, with the GPU
 ```
 
-It runs headless, so its frame times are not a GPU's or a real display's. Use it to compare builds.
-With `--session`, it opens its windows on your desktop instead, which must stay visible, and says
-what a person sees.
+It runs the apps on the automation tool's compositor, with Mesa's software renderer, so its frame
+times are not a GPU's or a real display's: use it to compare builds. With `--mutter`, it runs them on
+GNOME's compositor, the machine's Mutter, headless, where they draw on the GPU, with GTK's own choice
+of renderer, as on a person's desktop, without a window on yours. Nothing resizes a window on Mutter
+yet, so it skips the resizing scenarios.
 
-While the list scrolls, it records what the compositor reports for each frame the app paints, from
-GDK's frame timings, so it adds no frames of its own. The list always has something new to show, as
-it scrolls more often than any display refreshes, so a refresh that shows nothing was missed:
-`framesPerSecond`, the gaps between presented frames (`presentGapP50` to `presentGapMax`), `stutters`,
-the gaps longer than a refresh, and `refreshesMissed`. Over several runs, each is the median, but for
-the gaps' worst values, `stutters` and `refreshesMissed`, which are the worst run's. A compositor with
-a variable refresh rate may report no refresh interval, which then is the median gap.
+It measures frames from outside the app, with the automation tool's profiler, from GTK's marks of
+each frame its frame clock runs and of when the compositor presented it, which cost the app a little
+time. `firstFrameMs` is the time from the app's start until its first frame was presented. While the
+list scrolls or the window resizes, there is always something new to show, as the list scrolls more
+often than any display refreshes, so a refresh that shows nothing was missed: `framesPerSecond`, the
+app's own time for each frame (`frameMsP50` to `frameMsMax`), the gaps between presented frames
+(`presentGapP50` to `presentGapMax`), `stutters`, the gaps longer than a refresh, and
+`refreshesMissed`. The refresh interval is the median gap, as GTK marks none. Over several runs, each
+is the median, but for the gaps' worst values, `stutters` and `refreshesMissed`, which are the worst
+run's.
 
 ## The CLI
 

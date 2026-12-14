@@ -17,6 +17,7 @@ mod keys;
 mod launch;
 mod log;
 mod low_memory;
+mod mutter;
 mod png;
 mod portal;
 mod profiler;
