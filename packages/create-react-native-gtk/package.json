@@ -1,6 +1,6 @@
 {
   "name": "create-react-native-gtk",
-  "version": "0.89.0-alpha.1",
+  "version": "0.89.0-alpha.2",
   "description": "Creates a native Linux app with React Native",
   "license": "MIT",
   "bin": "./index.js",
