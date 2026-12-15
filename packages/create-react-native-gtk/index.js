@@ -23,6 +23,9 @@ In a terminal, it asks for what you don't give it.
                           (default: from the project's name)
   --application-id=<id>   What the desktop knows the app by, such as
                           org.example.MyApp (default: from the project's name)
+  --no-flatpak            Builds and ships it with the system's libraries
+                          rather than as a Flatpak, as distributions' packages
+                          do: for those who know they need it
   -y, --yes               Asks nothing, and takes the defaults
   --no-install            Doesn't install its dependencies
   --packages=<directory>  Takes @react-native-gtk's packages from tarballs
@@ -82,6 +85,8 @@ function parseArguments(args) {
   for (const arg of args) {
     if (arg === '--no-install') {
       options.install = false;
+    } else if (arg === '--no-flatpak') {
+      options.flatpak = false;
     } else if (arg === '--yes' || arg === '-y') {
       options.yes = true;
     } else if (arg.startsWith('--display-name=')) {
@@ -167,7 +172,32 @@ async function complete(options, prompts) {
     applicationIdProblem,
     `${defaultId}, or a reverse domain you own`,
   );
-  return {...options, name, displayName, applicationId};
+  let flatpak = options.flatpak ?? true;
+  if (options.flatpak == null && prompts != null) {
+    flatpak = await prompts.select({
+      message: 'How does it build and ship?',
+      initialValue: true,
+      options: [
+        {
+          value: true,
+          label: 'As a Flatpak (recommended)',
+          hint: 'the GNOME SDK comes from Flathub, so your system needs only Flatpak',
+        },
+        {
+          value: false,
+          label: "With the system's libraries",
+          hint:
+            "only if you know you need it, as distributions' packages do: needs GTK 4.24 " +
+            'or later, libadwaita, Clang and CMake, and compiles the host',
+        },
+      ],
+    });
+    if (prompts.isCancel(flatpak)) {
+      prompts.cancel('No app this time. See you soon!');
+      process.exit(0);
+    }
+  }
+  return {...options, name, displayName, applicationId, flatpak};
 }
 
 // What keeps an app from going to the directory of its name, or nothing.
@@ -224,6 +254,15 @@ function writePackageJson(directory, name, packagesDir) {
     manifest.overrides = tarballs;
   }
   fs.writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);
+}
+
+// Builds and ships the app with the system's libraries, rather than as a
+// Flatpak, as its app.json says.
+function writeWithoutFlatpak(directory) {
+  const file = path.join(directory, 'app.json');
+  const appJson = JSON.parse(fs.readFileSync(file, 'utf8'));
+  appJson.gtk.flatpak = false;
+  fs.writeFileSync(file, `${JSON.stringify(appJson, null, 2)}\n`);
 }
 
 function run(command, args, cwd) {
@@ -287,6 +326,9 @@ async function main() {
     ['0.0.0-react-native-gtk', version],
   ]);
   writePackageJson(directory, options.name, options.packages);
+  if (!options.flatpak) {
+    writeWithoutFlatpak(directory);
+  }
   if (options.install) {
     const steps = [
       // With npm, whatever ran this, as an app's Flatpak builds from its

@@ -1,7 +1,7 @@
 # An app's CMake project: the platform's, not the app's, which builds the app
 # in RNGTK_APP_DIR from its app.json and its dependencies, so an app gets a new
-# version of it with the platform. `npm run gtk` builds it in Flatpak's SDK.
-# With CMake and the system's libraries, build it with Clang:
+# version of it with the platform. `npm run gtk` builds it in Flatpak's SDK, or,
+# for an app without Flatpak, with the system's libraries, as here, with Clang:
 #
 #   cmake -S node_modules/@react-native-gtk/gtk/host/app -B build/gtk -G Ninja \
 #     -DRNGTK_APP_DIR=$PWD -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
@@ -9,8 +9,9 @@
 #
 # A development (Debug) build loads the app from Metro. Other builds bundle its
 # JavaScript and assets with the executable, which `cmake --install` installs:
-# bin/<name> and share/<name>, and, with an application ID, what the desktop
-# knows the app by, as GNOME's apps install it.
+# bin/<name>, share/<name> and the host's shared libraries in lib/<name>, and,
+# with an application ID, what the desktop knows the app by, as GNOME's apps
+# install it.
 
 cmake_minimum_required(VERSION 3.25)
 project(react_native_gtk_app LANGUAGES C CXX)
@@ -44,16 +45,18 @@ if(RNGTK_APPLICATION_ID_SUFFIX)
     PRIVATE RNGTK_APPLICATION_ID_SUFFIX="${RNGTK_APPLICATION_ID_SUFFIX}")
 endif()
 # Laid out as installed, so the executable finds its bundle in either place.
-# Installed, it finds the host's shared libraries next to it, as the host
-# installs them.
+# Installed, it finds the host's shared libraries in a directory of the app's
+# own, so that apps installed in /usr each have theirs.
+set(library_dir "${CMAKE_INSTALL_LIBDIR}/${target}")
 set_target_properties(${target}
   PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/bin"
-    INSTALL_RPATH "$ORIGIN/../${CMAKE_INSTALL_LIBDIR}")
+    INSTALL_RPATH "$ORIGIN/../${library_dir}")
 set(data_dir "share/${target}")
 target_compile_definitions(${target}
   PRIVATE RNGTK_APP_BUNDLE="../${data_dir}/index.gtk.bundle")
 install(TARGETS ${target})
+rngtk_install_host_libraries("${library_dir}")
 
 # With an application ID: its launcher, which starts it through D-Bus
 # activation, its icon, which the launcher and the window show, and its

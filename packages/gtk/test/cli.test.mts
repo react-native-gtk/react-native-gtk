@@ -7,12 +7,13 @@ import os from 'node:os';
 import path from 'node:path';
 import {after, describe, it} from 'node:test';
 
-import {dependencyConfig, flatpakProject, projectConfig} from '../cli/config.js';
+import {appProject, dependencyConfig, projectConfig, usesFlatpak} from '../cli/config.js';
 import {classifyAppLine, exitReport} from '../cli/devScreen.js';
 import {sessionEnvironment} from '../cli/development.js';
 import {developmentManifest, flatpakManifest} from '../cli/flatpak/manifest.js';
 import {refreshAgentsSection, writeAgentsSection} from '../cli/agentsSection.js';
 import {writeDesktopFiles} from '../cli/desktopFiles.js';
+import {configureArgs} from '../cli/system.js';
 import initGtk from '../cli/init.js';
 
 const HOST_PACKAGE = `node_modules/@react-native-gtk/host-${process.platform}-${process.arch}`;
@@ -543,6 +544,12 @@ describe('projectConfig', () => {
     );
   });
 
+  it('builds with Flatpak unless gtk.flatpak is false', () => {
+    assert.ok(usesFlatpak(configOf()));
+    assert.ok(usesFlatpak(configOf({flatpak: {finishArgs: ['--share=network']}})));
+    assert.ok(!usesFlatpak(configOf({flatpak: false})));
+  });
+
   it('reads the component "New Window" opens', () => {
     const newWindow = (gtk?: object) =>
       projectConfig(appWith({...APP, 'app.json': {name: 'A', gtk}}))?.newWindow;
@@ -561,6 +568,7 @@ describe('projectConfig', () => {
     ['a new window', {newWindow: false}, /gtk\.newWindow is false/],
     ['a Flatpak setting', {flatpak: {modules: []}}, /gtk\.flatpak has modules/],
     ['permissions', {flatpak: {finishArgs: 'all'}}, /no list of strings/],
+    ['Flatpak', {flatpak: true}, /gtk\.flatpak is true, not an object or false/],
     ['a category', {categories: ['Office;Science']}, /which isn't a category/],
     ['an icon', {icon: 'assets/icon.png'}, /not a path to a \.svg file/],
     ['a missing icon', {icon: 'missing.svg'}, /missing\.svg, which doesn't exist/],
@@ -573,14 +581,51 @@ describe('projectConfig', () => {
   }
 });
 
-describe('flatpakProject', () => {
+describe('appProject', () => {
   // The CLI's configuration with only `project`, which may be wrong on purpose.
   const configWith = (project: object) =>
-    ({project}) as unknown as Parameters<typeof flatpakProject>[0];
+    ({project}) as unknown as Parameters<typeof appProject>[0];
 
   it('needs an application ID', () => {
-    assert.throws(() => flatpakProject(configWith({gtk: {}})), /application ID/);
-    assert.equal(flatpakProject(configWith({gtk: PROJECT})), PROJECT);
+    assert.throws(() => appProject(configWith({gtk: {}})), /application ID/);
+    assert.equal(appProject(configWith({gtk: PROJECT})), PROJECT);
+  });
+});
+
+describe('a build without Flatpak', () => {
+  const ROOT = '/home/me/app';
+  const BUILD_DIR = `${ROOT}/build/system/debug`;
+
+  it("configures the platform's project with Clang, as an app of its own to the desktop", () => {
+    const args = configureArgs(ROOT, BUILD_DIR, false);
+    assert.deepEqual(args.slice(0, 5), [
+      'cmake',
+      '-S',
+      'node_modules/@react-native-gtk/gtk/host/app',
+      '-B',
+      BUILD_DIR,
+    ]);
+    for (const arg of [
+      `-DRNGTK_APP_DIR=${ROOT}`,
+      '-DCMAKE_CXX_COMPILER=clang++',
+      '-DCMAKE_BUILD_TYPE=Debug',
+      '-DRNGTK_APPLICATION_ID_SUFFIX=.Devel',
+    ]) {
+      assert.ok(args.includes(arg), arg);
+    }
+  });
+
+  it('compiles the host, as the prebuilt one is for the SDK', () => {
+    for (const release of [false, true]) {
+      assert.ok(!configureArgs(ROOT, BUILD_DIR, release).some(arg => arg.includes('PREBUILT')));
+    }
+  });
+
+  it('builds a release for /usr, as the app itself', () => {
+    const args = configureArgs(ROOT, BUILD_DIR, true);
+    assert.ok(args.includes('-DCMAKE_BUILD_TYPE=Release'));
+    assert.ok(args.includes('-DCMAKE_INSTALL_PREFIX=/usr'));
+    assert.ok(!args.some(arg => arg.startsWith('-DRNGTK_APPLICATION_ID_SUFFIX')));
   });
 });
 

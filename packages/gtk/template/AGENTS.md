@@ -38,16 +38,18 @@ own API is documented at https://reactnative.dev.
 - Each file in `app/` is a route, with Expo Router's conventions, from `@react-native-gtk/router`
   (`guides/routing.md`). Routes are typed: `npm run typecheck` fails on an href with no route.
 - The app ships as a Flatpak: what it needs beyond a window, such as the network for `fetch`, is a
-  permission in `app.json`'s `gtk.flatpak.finishArgs` (`guides/flatpak.md`).
+  permission in `app.json`'s `gtk.flatpak.finishArgs` (`guides/flatpak.md`). If `gtk.flatpak` is
+  `false`, it builds, runs and ships with the system's libraries instead, with no permissions
+  (`guides/without-flatpak.md`).
 - It needs no `metro.config.js` or `babel.config.js`: the CLI gives Metro the platform's.
 
 ## Commands
 
 | Command | Purpose |
 | --- | --- |
-| `npm run gtk` | Build the development build in Flatpak's GNOME SDK and run it, with Metro |
-| `npm run gtk -- --mode release` | Build the app's Flatpak, install it and run it, with the permissions people get |
-| `npm run build` | Build the Flatpak to share, in `build/flatpak` |
+| `npm run gtk` | Build the development build in Flatpak's GNOME SDK, or without Flatpak with the system's libraries, and run it, with Metro |
+| `npm run gtk -- --mode release` | Build the app's Flatpak, install it and run it, with the permissions people get, or without Flatpak, build the release and run it |
+| `npm run build` | Build the Flatpak to share, in `build/flatpak`, or without Flatpak, install the release in `build/system/install` |
 | `npm test` | Run the tests in `__tests__/`, with Jest and React Native Testing Library |
 | `npm run typecheck` | Type-check the app and its routes |
 | `npm run format` | Format the code |

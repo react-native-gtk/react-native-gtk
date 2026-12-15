@@ -79,6 +79,8 @@ function appEntry(projectRoot, {main}) {
  *            "metainfo": "./metainfo.xml",
  *            "flatpak": {"finishArgs": ["--share=network"]}}}
  *
+ * `"flatpak": false` builds and ships it with the system's libraries instead.
+ *
  * Every app the platform is a dependency of is one: the platform builds it
  * (host/app), with no native project of the app's own.
  *
@@ -96,7 +98,10 @@ function projectConfig(projectRoot) {
     fail(`${appJsonPath}: ${applicationId} is no application ID, such as ` + 'org.example.MyApp.');
   }
   const flatpak = appJson.gtk?.flatpak ?? {};
-  for (const [key, value] of Object.entries(flatpak)) {
+  if (flatpak !== false && (typeof flatpak !== 'object' || Array.isArray(flatpak))) {
+    fail(`${appJsonPath}: gtk.flatpak is ${JSON.stringify(flatpak)}, not an object or false.`);
+  }
+  for (const [key, value] of Object.entries(flatpak || {})) {
     if (key !== 'finishArgs') {
       fail(`${appJsonPath}: gtk.flatpak has ${key}, which isn't finishArgs.`);
     }
@@ -302,18 +307,26 @@ function dependencyConfig(root, params) {
 }
 
 /**
- * The app's project, for a command that builds it in Flatpak, which needs its
+ * The app's project, for a command that builds it, which needs its
  * application ID.
  *
  * @param {import('@react-native-community/cli-types').Config} ctx
  */
-function flatpakProject(ctx) {
+function appProject(ctx) {
   const project = ctx.project.gtk;
   if (project.applicationId == null) {
-    fail("A Flatpak needs an application ID: set app.json's gtk.applicationId.");
+    fail("The app needs an application ID: set app.json's gtk.applicationId.");
   }
   return project;
 }
+
+/**
+ * Whether the app builds and ships as a Flatpak, as it does unless app.json's
+ * `gtk.flatpak` is false.
+ *
+ * @param {{flatpak: false | object}} project
+ */
+const usesFlatpak = project => project.flatpak !== false;
 
 module.exports = {
   DEFAULT_VERSION,
@@ -322,5 +335,6 @@ module.exports = {
   projectConfig,
   readApp,
   dependencyConfig,
-  flatpakProject,
+  appProject,
+  usesFlatpak,
 };

@@ -298,12 +298,13 @@ if(RNGTK_BUILD_PREBUILT)
   include(PrebuiltOutput)
 endif()
 
-# The shared libraries apps run with, which they install with their
-# executables.
-include(GNUInstallDirs)
-install(IMPORTED_RUNTIME_ARTIFACTS hermes-engine::hermesvm
-  LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}")
-install(TARGETS jsi LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}")
+# Installs the shared libraries apps run with in `destination`, which the app
+# chooses: a directory of its own, as Android's and iOS's are in the app.
+function(rngtk_install_host_libraries destination)
+  install(IMPORTED_RUNTIME_ARTIFACTS hermes-engine::hermesvm
+    LIBRARY DESTINATION "${destination}")
+  install(TARGETS jsi LIBRARY DESTINATION "${destination}")
+endfunction()
 
 # Built as part of an app's build (host/app), the app's native packages build
 # with the host's version caps too.

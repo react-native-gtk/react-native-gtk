@@ -45,7 +45,7 @@ export const PAGES: [string, string[]][] = [
     ],
   ],
   ['Develop', ['guides/testing-apps', 'guides/driving', 'guides/native-packages']],
-  ['Ship', ['guides/flatpak', 'reference/app-json']],
+  ['Ship', ['guides/flatpak', 'guides/without-flatpak', 'reference/app-json']],
   [
     'Reference',
     ['contributing/architecture/accessibility', 'contributing/architecture/native-extensions'],
