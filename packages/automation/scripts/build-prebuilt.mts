@@ -2,7 +2,9 @@
  * Fills the prebuilt automation tool's package (packages/automation-linux-x64): compiles
  * the automation tool in Flatpak's GNOME SDK, with the Freedesktop SDK's Rust, in a
  * release build. Built there, it runs there, where `drive-gtk` runs an app's
- * session, in its development build's sandbox.
+ * session, in its development build's sandbox, and, needing only glibc and
+ * libxkbcommon, on a system with a glibc as new, where it runs an app's
+ * without Flatpak.
  *
  * Usage: node build-prebuilt.mts [package directory]
  */

@@ -2,7 +2,8 @@
  * `react-native run-gtk`: builds the app and runs it, as `run-android` and
  * `run-ios` do. A development build runs in Flatpak's GNOME SDK, with Metro, so
  * the app has the libraries it ships with, and the system needs only Flatpak. A
- * release build is the Flatpak itself, installed for this user.
+ * release build is the Flatpak itself, installed for this user. Without
+ * Flatpak, either builds with the system's libraries, and runs from the build.
  */
 
 'use strict';
@@ -11,7 +12,7 @@ const childProcess = require('node:child_process');
 const readline = require('node:readline');
 
 const {refreshAgentsSection} = require('./agentsSection');
-const {flatpakProject} = require('./config');
+const {appProject, usesFlatpak} = require('./config');
 const {createDevScreen} = require('./devScreen');
 const {
   METRO_PORT,
@@ -23,6 +24,7 @@ const {
 const {fail} = require('./fail');
 const {buildFlatpak} = require('./flatpak/build');
 const {flatpakCommand, sdkArgs} = require('./flatpak/sdk');
+const {buildWithSystem} = require('./system');
 
 const STOP_TIMEOUT_MS = 3000;
 
@@ -33,7 +35,7 @@ const STOP_TIMEOUT_MS = 3000;
  */
 async function runGtk(_argv, ctx, args) {
   const root = ctx.root;
-  const project = flatpakProject(ctx);
+  const project = appProject(ctx);
   const refreshed = refreshAgentsSection(root);
   if (refreshed != null) {
     console.log(`${refreshed}.`);
@@ -44,7 +46,9 @@ async function runGtk(_argv, ctx, args) {
   }
   const release = mode === 'release';
   let command;
-  if (release) {
+  if (!usesFlatpak(project)) {
+    command = [await buildWithSystem(ctx, project, {release})];
+  } else if (release) {
     await buildFlatpak(ctx, {output: 'install'});
     command = [...flatpakCommand(), 'run', project.applicationId];
   } else {
@@ -111,12 +115,13 @@ async function runGtk(_argv, ctx, args) {
 module.exports = {
   name: 'run-gtk',
   description:
-    "Builds the app and runs it in Flatpak's GNOME SDK, with Metro for a development build, which in a terminal shows its keys and what the app logs.",
+    "Builds the app and runs it, in Flatpak's GNOME SDK unless app.json's gtk.flatpak is false, with Metro for a development build, which in a terminal shows its keys and what the app logs.",
   func: runGtk,
   options: [
     {
       name: '--mode <mode>',
-      description: 'debug, by default, or release, which builds, installs and runs the Flatpak',
+      description:
+        'debug, by default, or release, which builds, installs and runs the Flatpak, or without Flatpak, builds and runs the release build',
     },
   ],
 };

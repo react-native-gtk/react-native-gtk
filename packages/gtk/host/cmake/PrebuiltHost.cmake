@@ -93,12 +93,10 @@ set_target_properties(hermes-engine::hermesc PROPERTIES
 
 include("${CMAKE_CURRENT_LIST_DIR}/Packages.cmake")
 
-# The shared libraries apps run with, which they install with their
-# executables.
-include(GNUInstallDirs)
-install(
-  FILES
-    "${variant_dir}/lib/librngtk.so"
-    "${variant_dir}/lib/libjsi.so"
-    "${variant_dir}/lib/libhermesvm.so"
-  DESTINATION "${CMAKE_INSTALL_LIBDIR}")
+# Installs the shared libraries apps run with in `destination`, which the app
+# chooses: a directory of its own, as Android's and iOS's are in the app.
+function(rngtk_install_host_libraries destination)
+  install(
+    IMPORTED_RUNTIME_ARTIFACTS rngtk_prebuilt_rngtk rngtk_prebuilt_jsi rngtk_prebuilt_hermesvm
+    LIBRARY DESTINATION "${destination}")
+endfunction()

@@ -13,22 +13,8 @@ An app has no native project of its own, as `android/` and `ios/` are on other p
 platform builds it from its [`app.json`](/reference/app-json/) and the native packages among its
 dependencies. A new version of the platform brings a new build, with no file of yours to change.
 
-### Without Flatpak
-
-`npm run gtk` builds the app in Flatpak's SDK. To package it for a distribution, build it with
-the platform's CMake project for apps, with Clang and the system's libraries:
-
-```sh
-cmake -S node_modules/@react-native-gtk/gtk/host/app -B build/gtk -G Ninja \
-  -DRNGTK_APP_DIR=$PWD -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
-cmake --build build/gtk
-cmake --install build/gtk
-```
-
-A release build bundles the JavaScript as Hermes bytecode, and installs the app with its launcher,
-icon and metainfo. A development build, the default, loads the app from Metro. Without the prebuilt
-host, the first build compiles the host and React Native's C++, which takes a while.
+`npm run gtk` builds the app in Flatpak's SDK, and an app
+[without Flatpak](/guides/without-flatpak/) with the system's libraries, in the same CMake project.
 
 ## Native code of the app's own
 

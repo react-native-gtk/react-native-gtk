@@ -1,7 +1,8 @@
 /**
  * Finds the automation tool's executable: the repository's build's, where it runs, or
  * the one prebuilt in GNOME's Flatpak SDK, which runs there, as an app's
- * sessions do (@react-native-gtk/automation-linux-x64).
+ * sessions do, and on a system as new, as an app's without Flatpak do
+ * (@react-native-gtk/automation-linux-x64).
  */
 
 import fs from 'node:fs';

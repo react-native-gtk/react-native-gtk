@@ -1,7 +1,7 @@
 /**
  * What running a development build takes, which `run-gtk` and `drive-gtk`
  * share: building it in Flatpak's GNOME SDK, the sandbox it runs in, and Metro,
- * which it loads the app from.
+ * which it loads the app from. Without Flatpak, system.js builds it.
  */
 
 'use strict';
@@ -114,7 +114,7 @@ async function startMetro(root, {reporter, detached = false, stdio}) {
  * its development build's application ID.
  *
  * @param {import('@react-native-community/cli-types').Config} ctx
- * @param {ReturnType<typeof import('./config').flatpakProject>} project
+ * @param {ReturnType<typeof import('./config').appProject>} project
  */
 async function buildDevelopment(ctx, project) {
   const root = ctx.root;
@@ -165,7 +165,7 @@ async function buildDevelopment(ctx, project) {
  * ships in, with the network too for Metro, and `extra`.
  *
  * @param {import('@react-native-community/cli-types').Config} ctx
- * @param {ReturnType<typeof import('./config').flatpakProject>} project
+ * @param {ReturnType<typeof import('./config').appProject>} project
  * @param {string} id The development build's application ID.
  * @param {string[]} [extra]
  */
@@ -213,6 +213,8 @@ function sessionEnvironment(env = process.env) {
 }
 
 module.exports = {
+  APP_PROJECT,
+  DEVELOPMENT_SUFFIX,
   METRO_PORT,
   buildDevelopment,
   developmentSandbox,

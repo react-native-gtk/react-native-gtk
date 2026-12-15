@@ -4,8 +4,8 @@
  * developing it does (@react-native-gtk/automation). `start` builds it as
  * `run-gtk` does, starts Metro unless it runs, and runs the automation tool's session
  * in the app's sandbox in the SDK, with the automation tool prebuilt there
- * (@react-native-gtk/automation-linux-x64). `stop` ends the session, and the
- * Metro `start` started.
+ * (@react-native-gtk/automation-linux-x64), or without Flatpak, on the system,
+ * where it runs too. `stop` ends the session, and the Metro `start` started.
  */
 
 'use strict';
@@ -14,10 +14,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const {refreshAgentsSection} = require('./agentsSection');
-const {flatpakProject} = require('./config');
+const {appProject, usesFlatpak} = require('./config');
 const {buildDevelopment, developmentSandbox, startMetro} = require('./development');
 const {fail} = require('./fail');
 const {sdkArgs} = require('./flatpak/sdk');
+const {buildWithSystem} = require('./system');
 
 // The Metro `start` started, in the session's directory.
 const METRO_PID = 'metro.pid';
@@ -87,32 +88,36 @@ async function driveGtk([commandArgs], ctx, args) {
     const executable = prebuiltAutomation();
     if (executable == null) {
       fail(
-        `drive-gtk needs the automation tool prebuilt for the SDK: npm install --save-dev ${PREBUILT_PACKAGE}`,
+        `drive-gtk needs the prebuilt automation tool: npm install --save-dev ${PREBUILT_PACKAGE}`,
       );
     }
-    const project = flatpakProject(ctx);
+    const project = appProject(ctx);
     const refreshed = refreshAgentsSection(ctx.root);
     if (refreshed != null) {
       console.log(`${refreshed}.`);
     }
-    const {flatpak, sdkDir, executable: app, id} = await buildDevelopment(ctx, project);
-    context.app = [app];
     context.automation = executable;
-    // In the app's sandbox, which the automation tool, the session's directory
-    // and its recordings' are shared with, at the same paths.
-    context.launch = command => [
-      ...flatpak,
-      ...sdkArgs(
-        sdkDir,
-        ctx.root,
-        developmentSandbox(ctx, project, id, [
-          `--filesystem=${path.dirname(fs.realpathSync(executable))}:ro`,
-          `--filesystem=${dir}`,
-          `--filesystem=${recordingsDir(session)}`,
-        ]),
-      ),
-      ...command,
-    ];
+    if (usesFlatpak(project)) {
+      const {flatpak, sdkDir, executable: app, id} = await buildDevelopment(ctx, project);
+      context.app = [app];
+      // In the app's sandbox, which the automation tool, the session's directory
+      // and its recordings' are shared with, at the same paths.
+      context.launch = command => [
+        ...flatpak,
+        ...sdkArgs(
+          sdkDir,
+          ctx.root,
+          developmentSandbox(ctx, project, id, [
+            `--filesystem=${path.dirname(fs.realpathSync(executable))}:ro`,
+            `--filesystem=${dir}`,
+            `--filesystem=${recordingsDir(session)}`,
+          ]),
+        ),
+        ...command,
+      ];
+    } else {
+      context.app = [await buildWithSystem(ctx, project, {release: false})];
+    }
     context.prepare = async sessionDirectory => {
       const log = fs.openSync(path.join(sessionDirectory, 'metro.log'), 'w');
       const metro = await startMetro(ctx.root, {detached: true, stdio: ['ignore', log, log]});
