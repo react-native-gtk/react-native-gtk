@@ -55,8 +55,8 @@ becomes active again, and a `TextInput` with `clearTextOnFocus` keeps its text.
 
 Presses do not focus views, as on Android, where views are not focusable in touch mode: a
 focusable view takes the focus from the keyboard only. GTK's own widgets keep their behavior: a
-`Switch` and a `DropDown` take the focus from the keyboard, as a `GtkSwitch` and a `GtkDropDown`
-do.
+`Switch` takes the focus from the keyboard, as a `GtkSwitch` does, and a `DropDown` from the
+keyboard and as its popover closes, as a `GtkDropDown` gives it back to its button.
 
 ## Text
 

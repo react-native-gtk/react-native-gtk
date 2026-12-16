@@ -76,7 +76,7 @@ test('with no item of its value shows its first, and warns once', async () => {
   await screen.rerender(<DropDown accessibilityLabel="Sort By" items={SORTS} value="rating" />);
   expect(warn).toHaveBeenCalledTimes(1);
   expect(warn).toHaveBeenCalledWith(
-    'DropDown has no item with the value "rating", so it shows its first',
+    'DropDown "Sort By" has no item with the value "rating", so it shows its first',
   );
   warn.mockRestore();
 });

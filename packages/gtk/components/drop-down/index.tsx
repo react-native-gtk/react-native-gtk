@@ -58,7 +58,7 @@ export type DropDownProps = Omit<ViewProps, 'children'> & {
  */
 export function DropDown({items, value, onValueChange, ...props}: DropDownProps) {
   // Once each time it changes, rather than on each render.
-  const warning = __DEV__ ? itemsWarning(items, value) : null;
+  const warning = __DEV__ ? itemsWarning(props.accessibilityLabel, items, value) : null;
   useEffect(() => {
     if (warning != null) {
       console.warn(warning);
@@ -88,15 +88,21 @@ export function DropDown({items, value, onValueChange, ...props}: DropDownProps)
 
 // What the drop-down can't show as the app says, if anything: items with the
 // same value, of which it only ever chooses the first, and a value no item
-// has, for which it shows its first item.
-function itemsWarning(items: DropDownItem[], value: string | undefined): string | null {
+// has, for which it shows its first item. It names the drop-down by its
+// label, if it has one.
+function itemsWarning(
+  label: string | undefined,
+  items: DropDownItem[],
+  value: string | undefined,
+): string | null {
+  const name = label ? `DropDown "${label}"` : 'DropDown';
   const values = items.map(item => item.value);
   const duplicate = values.find((itemValue, index) => values.indexOf(itemValue) !== index);
   if (duplicate != null) {
-    return `DropDown has more than one item with the value "${duplicate}"`;
+    return `${name} has more than one item with the value "${duplicate}"`;
   }
   if (value != null && items.length > 0 && !values.includes(value)) {
-    return `DropDown has no item with the value "${value}", so it shows its first`;
+    return `${name} has no item with the value "${value}", so it shows its first`;
   }
   return null;
 }
