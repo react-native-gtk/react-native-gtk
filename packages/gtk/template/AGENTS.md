@@ -32,7 +32,7 @@ own API is documented at https://reactnative.dev.
   which follow dark mode and the accent color.
 - For buttons, use `Button` from `@react-native-gtk/gtk/components`; for text fields, `Entry`,
   `SearchEntry` and `PasswordEntry`. They are GTK's own widgets, which that entry has with
-  `MenuButton`, `ContextMenu`, `ListBox`, `Svg`, `Shortcuts` and `AppWindow`.
+  `DropDown`, `MenuButton`, `ContextMenu`, `ListBox`, `Svg`, `Shortcuts` and `AppWindow`.
 - Give a button with an icon alone a `tooltip`, as GNOME's guidelines ask, which also names it for
   screen readers: `<Button icon={HeartIcon} tooltip="Add to favorites" />`. Every view takes it.
 - Icons are GNOME's, from `@react-native-gtk/icons`: `<LoupeIcon size={16} />`. Search

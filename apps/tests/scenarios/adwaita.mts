@@ -1,8 +1,8 @@
-// libadwaita's widgets, and GTK's that it styles: menus, rows, lists,
-// avatars, spinners, status pages, toolbars and header bars, with a person's
-// mouse, finger and keyboard. MenuButtons and ContextMenus run in both apps;
-// their cases that run in both end in -gtk and -adwaita. Coordinates are
-// documented in each screen.
+// libadwaita's widgets, and GTK's that it styles: menus, drop-downs, rows,
+// lists, avatars, spinners, status pages, toolbars and header bars, with a
+// person's mouse, finger and keyboard. MenuButtons, ContextMenus and
+// DropDowns run in both apps; their cases that run in both end in -gtk and
+// -adwaita. Coordinates are documented in each screen.
 
 import {
   FOCUS_MOVED,
@@ -32,6 +32,19 @@ const OPEN_MENU = [...click(...MAIN_MENU), FOCUS_MOVED];
 const THEME_X = 350;
 const THEME_ITEM_Y = [125, 161, 197];
 const OPEN_THEME = [...click(200, 81), FOCUS_MOVED];
+
+// The drop-down screen's Sort By, View and Quality, and its Change Sorts
+// button; once Sort By or View is open, a point inside its items, and the
+// middle of each, top to bottom.
+const SORT: [number, number] = [50, 41];
+const VIEW: [number, number] = [50, 87];
+const QUALITY: [number, number] = [50, 133];
+const CHANGE_SORTS: [number, number] = [90, 208];
+const DROP_DOWN_ITEM_X = 80;
+const SORT_ITEM_Y = [88, 124, 160];
+const VIEW_ITEM_Y = [134, 170];
+// Opens Sort By, in a popup, which takes the keyboard.
+const OPEN_SORT = [...click(...SORT), FOCUS_MOVED];
 
 // The context menu screen's messages, a point inside each, and where each
 // one's menu shows its items, once open there: a point inside them, and the
@@ -180,6 +193,52 @@ export const ADWAITA_SCENARIOS = [
         ...click(...DONE),
         FOCUS_MOVED,
         'screenshot popovers-kept-done',
+      ],
+    },
+  ),
+  // Real GtkDropDowns, as GTK's own theme styles them, with Sort By open.
+  ...screen('DropDowns', {expectedErrors: POPUP_ERRORS}, {gtk: [], 'open-gtk': OPEN_SORT}),
+  // As libadwaita styles them: Sort By open, its popover a list box of the
+  // items, below it; a click on Size, which the app follows, and whose width
+  // Sort By takes; the keyboard: Tab to Sort By, Space, Down twice, and Return;
+  // Return, which opens it too, then Escape, which closes it without
+  // choosing; the item already chosen, which the app doesn't hear of; View,
+  // which turns back to Grid, as its value stays; the disabled Quality, which
+  // doesn't open; and Sort By's items changing, which keep Name, renamed, or
+  // show the first, Title, once Date Added, the chosen one, is gone.
+  ...screen(
+    'DropDowns',
+    {app: 'adwaita', expectedErrors: POPUP_ERRORS},
+    {
+      adwaita: ['screenshot', 'tree'],
+      'open-adwaita': [
+        ...OPEN_SORT,
+        'screenshot',
+        'tree',
+        ...click(DROP_DOWN_ITEM_X, SORT_ITEM_Y[2]),
+        FOCUS_MOVED,
+        AWAY,
+        'screenshot drop-downs-chosen',
+        'tree drop-downs-chosen',
+      ],
+      keyboard: [AWAY, ...keys('Tab', 'space'), FOCUS_MOVED, ...keys('Down', 'Down', 'Return')],
+      escape: [AWAY, ...keys('Tab', 'Return'), FOCUS_MOVED, ...keys('Down', 'Escape'), FOCUS_MOVED],
+      same: [...OPEN_SORT, ...click(DROP_DOWN_ITEM_X, SORT_ITEM_Y[0]), FOCUS_MOVED, AWAY],
+      ignored: [
+        ...click(...VIEW),
+        FOCUS_MOVED,
+        ...click(DROP_DOWN_ITEM_X, VIEW_ITEM_Y[1]),
+        FOCUS_MOVED,
+        AWAY,
+      ],
+      disabled: [...click(...QUALITY), AWAY],
+      items: [...click(...CHANGE_SORTS), AWAY],
+      'items-removed': [
+        ...OPEN_SORT,
+        ...click(DROP_DOWN_ITEM_X, SORT_ITEM_Y[1]),
+        FOCUS_MOVED,
+        ...click(...CHANGE_SORTS),
+        AWAY,
       ],
     },
   ),
@@ -575,6 +634,15 @@ export const ADWAITA_SCENARIOS = [
       dark: {colorScheme: 'dark', steps: [...click(737, 23), FOCUS_MOVED]},
       album: [...click(140, 170), FOCUS_MOVED],
       'album-dark': {colorScheme: 'dark', steps: [...click(140, 170), FOCUS_MOVED]},
+    },
+  ),
+  // The sort's drop-down open.
+  ...screen(
+    'ReferenceDropDown',
+    {app: 'adwaita', scale: 2, expectedErrors: POPUP_ERRORS},
+    {
+      '': [...click(50, 23), FOCUS_MOVED],
+      dark: {colorScheme: 'dark', steps: [...click(50, 23), FOCUS_MOVED]},
     },
   ),
   ...screen(

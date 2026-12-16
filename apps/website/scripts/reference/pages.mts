@@ -129,6 +129,16 @@ export const PACKAGES: PackageConfig[] = [
         },
       },
       {
+        export: 'DropDown',
+        with: ['DropDownItem'],
+        screenshot: {
+          name: 'reference-drop-down',
+          alt: 'A drop-down at the start of a header bar, open below it: Title, chosen, and Artist',
+          dark: true,
+          crop: [0, 0, 480, 220],
+        },
+      },
+      {
         export: 'Entry',
         with: ['SearchEntry', 'PasswordEntry'],
         screenshot: {
