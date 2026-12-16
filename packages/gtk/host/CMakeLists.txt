@@ -160,6 +160,7 @@ add_library(rngtk_host STATIC
   src/components/ActivityIndicatorComponentView.cpp
   src/components/ButtonComponentView.cpp
   src/components/ContextMenuComponentView.cpp
+  src/components/DropDownComponentView.cpp
   src/components/ImageComponentView.cpp
   src/components/ModalHostViewComponentView.cpp
   src/components/ParagraphComponentView.cpp
