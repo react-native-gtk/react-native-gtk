@@ -1,4 +1,12 @@
-import {Avatar, Card, Spinner, StatusPage, Text, ToggleGroup} from '@react-native-gtk/adwaita';
+import {
+  Avatar,
+  Banner,
+  Card,
+  Spinner,
+  StatusPage,
+  Text,
+  ToggleGroup,
+} from '@react-native-gtk/adwaita';
 import {Button} from '@react-native-gtk/gtk/components';
 import {AppGridIcon} from '@react-native-gtk/icons';
 import {fireEvent, render, screen, userEvent} from '@testing-library/react-native';
@@ -7,6 +15,36 @@ import {useState} from 'react';
 test('an avatar is an image of who it shows', async () => {
   await render(<Avatar text="Ada Lovelace" showInitials />);
   expect(screen.getByRole('img', {name: 'Avatar of Ada Lovelace'})).toBeOnTheScreen();
+});
+
+test("a banner shows its title and a button, which a press presses, while it's revealed", async () => {
+  const onButtonPress = jest.fn();
+  function Inbox() {
+    const [online, setOnline] = useState(false);
+    return (
+      <Banner
+        title="Offline"
+        buttonLabel="Reconnect"
+        onButtonPress={() => {
+          onButtonPress();
+          setOnline(true);
+        }}
+        revealed={!online}
+      />
+    );
+  }
+  await render(<Inbox />);
+  expect(screen.getByText('Offline')).toBeOnTheScreen();
+  await userEvent.press(screen.getByRole('button', {name: 'Reconnect'}));
+  expect(onButtonPress).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText('Offline')).not.toBeOnTheScreen();
+  expect(screen.queryByRole('button')).not.toBeOnTheScreen();
+});
+
+test('a banner without a button label has no button', async () => {
+  await render(<Banner title="Showing results from cache" />);
+  expect(screen.getByText('Showing results from cache')).toBeOnTheScreen();
+  expect(screen.queryByRole('button')).not.toBeOnTheScreen();
 });
 
 test('a card shows what it holds', async () => {

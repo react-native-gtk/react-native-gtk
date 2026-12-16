@@ -12,6 +12,7 @@ add_library(rngtk_adwaita STATIC
   AdwaitaPackage.cpp
   AdwaitaTheme.cpp
   AvatarComponentView.cpp
+  BannerComponentView.cpp
   CardComponentView.cpp
   ComboRowComponentView.cpp
   DialogComponentView.cpp

@@ -5,6 +5,7 @@
 #include "AdwaitaFontsModule.h"
 #include "AdwaitaTheme.h"
 #include "AvatarComponentView.h"
+#include "BannerComponentView.h"
 #include "CardComponentView.h"
 #include "ComboRowComponentView.h"
 #include "DialogComponentView.h"
@@ -80,6 +81,9 @@ class AdwaitaPackage : public Package {
              registry.contextContainer())](RngtkView* view) {
           return std::make_shared<AvatarComponentView>(view, imageManager);
         });
+    registry.add<BannerComponentDescriptor>([](RngtkView* view) {
+      return std::make_shared<BannerComponentView>(view);
+    });
     registry.add<AdwCardComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<CardComponentView>(view);
     });

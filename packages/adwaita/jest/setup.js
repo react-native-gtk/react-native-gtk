@@ -19,6 +19,10 @@ jest.mock('../src/AvatarNativeComponent', () => ({
   __esModule: true,
   default: require('./Widgets').AdwAvatar,
 }));
+jest.mock('../src/BannerNativeComponent', () => ({
+  __esModule: true,
+  default: require('./Widgets').AdwBanner,
+}));
 jest.mock('../src/CardNativeComponent', () => ({
   __esModule: true,
   default: require('./Widgets').AdwCard,
