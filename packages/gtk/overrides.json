@@ -1,5 +1,5 @@
 {
-  "baseVersion": "0.89.0",
+  "baseVersion": "0.89.1",
   "overrides": [
     {
       "file": "Libraries/Alert/RCTAlertManager.gtk.js",

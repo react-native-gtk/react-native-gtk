@@ -15,9 +15,9 @@ cd my-app
 npm run gtk
 ```
 
-It asks for the app's name and its application ID (such as `com.example.MyApp`), creates the app,
-builds it in Flatpak's GNOME SDK and opens it. The first run downloads the SDK, once. Then edit a
-file in `app/`: Fast Refresh shows the change at once.
+It asks for the app's name, its application ID (such as `com.example.MyApp`) and how it ships,
+creates the app, builds it in Flatpak's GNOME SDK and opens it. The first run downloads the SDK,
+once. Then edit a file in `app/`: Fast Refresh shows the change at once.
 
 <Window
   name="router-template"
@@ -58,6 +58,9 @@ defaults:
 ```sh
 npm create react-native-gtk my-app -- --display-name="My App" --application-id=com.example.MyApp
 ```
+
+An app that ships as a distribution's package, rather than a Flatpak, builds with the system's
+libraries: answer so, or give `--no-flatpak` ([Without Flatpak](/guides/without-flatpak/)).
 
 To add Linux to an app you already have, see [Add Linux to an app](/getting-started/existing-apps/).
 

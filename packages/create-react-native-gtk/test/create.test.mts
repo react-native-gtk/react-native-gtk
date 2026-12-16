@@ -11,6 +11,7 @@ import {after, describe, it} from 'node:test';
 const CREATE = path.resolve(import.meta.dirname, '../index.js');
 const ENTER = '\r';
 const CTRL_C = '\u0003';
+const DOWN = '\u001b[B';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'rngtk-create-test-'));
 after(() => fs.rmSync(root, {recursive: true}));
@@ -86,6 +87,7 @@ describe('in a terminal', {skip: !hasPython}, () => {
         ["project's name?", `notes${ENTER}`],
         ['as people see it?', `Marco's "Notes"${ENTER}`],
         ['application ID?', `com.example.Notes${ENTER}`],
+        ['build and ship?', ENTER],
       ],
     );
     assert.equal(status, 0, output);
@@ -102,17 +104,22 @@ describe('in a terminal', {skip: !hasPython}, () => {
         ["project's name?", ENTER],
         ['as people see it?', ENTER],
         ['application ID?', ENTER],
+        ['build and ship?', ENTER],
       ],
     );
     assert.equal(status, 0, output);
     assert.equal(displayName(cwd, 'my-app'), 'My App');
     assert.equal(applicationId(cwd, 'my-app'), 'org.example.MyApp');
+    assert.equal(appJson(cwd, 'my-app').gtk.flatpak, undefined);
   });
 
   it('asks only for what the arguments leave out', () => {
     const {cwd, output, status} = inTerminal(
       ['Notes', '--display-name=My Notes'],
-      [['application ID?', `com.example.Notes${ENTER}`]],
+      [
+        ['application ID?', `com.example.Notes${ENTER}`],
+        ['build and ship?', ENTER],
+      ],
     );
     assert.equal(status, 0, output);
     assert.doesNotMatch(output, /project's name\?|as people see it\?/);
@@ -129,10 +136,33 @@ describe('in a terminal', {skip: !hasPython}, () => {
         ['as people see it?', ENTER],
         ['application ID?', `nodots${ENTER}`],
         ['is no application ID', `\u0015com.example.Notes${ENTER}`],
+        ['build and ship?', ENTER],
       ],
     );
     assert.equal(status, 0, output);
     assert.equal(applicationId(cwd, 'Notes'), 'com.example.Notes');
+  });
+
+  it("builds with the system's libraries when asked, and says what that takes", () => {
+    const {cwd, output, status} = inTerminal(
+      ['Notes', '--display-name=Notes', '--application-id=com.example.Notes'],
+      [
+        ['build and ship?', DOWN],
+        ['GTK 4.24', ENTER],
+      ],
+    );
+    assert.equal(status, 0, output);
+    assert.equal(appJson(cwd, 'Notes').gtk.flatpak, false);
+  });
+
+  it('asks nothing of Flatpak with --no-flatpak', () => {
+    const {cwd, output, status} = inTerminal(
+      ['Notes', '--display-name=Notes', '--application-id=com.example.Notes', '--no-flatpak'],
+      [],
+    );
+    assert.equal(status, 0, output);
+    assert.doesNotMatch(output, /build and ship\?/);
+    assert.equal(appJson(cwd, 'Notes').gtk.flatpak, false);
   });
 
   it('creates nothing when cancelled', () => {
@@ -156,6 +186,14 @@ describe('without a terminal', () => {
     assert.equal(status, 0);
     assert.match(stdout, /Created Notes/);
     assert.equal(displayName(cwd, 'Notes'), 'Notes');
+    assert.equal(applicationId(cwd, 'Notes'), 'org.example.Notes');
+    assert.equal(appJson(cwd, 'Notes').gtk.flatpak, undefined);
+  });
+
+  it("builds with the system's libraries with --no-flatpak, in app.json", () => {
+    const {cwd, status} = withoutTerminal(['Notes', '--no-flatpak']);
+    assert.equal(status, 0);
+    assert.equal(appJson(cwd, 'Notes').gtk.flatpak, false);
     assert.equal(applicationId(cwd, 'Notes'), 'org.example.Notes');
   });
 

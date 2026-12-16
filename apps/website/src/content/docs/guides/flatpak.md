@@ -13,7 +13,8 @@ npm run gtk -- --mode release   # see it as people will: installs its Flatpak an
 npm run build                   # share it: writes build/flatpak/<name>.flatpak
 ```
 
-The first build compiles only your app, as the host is prebuilt.
+The first build compiles only your app, as the host is prebuilt. An app that ships another way,
+such as a distribution's package, builds [without Flatpak](/guides/without-flatpak/).
 
 ## While developing
 

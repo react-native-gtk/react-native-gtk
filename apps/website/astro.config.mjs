@@ -69,7 +69,7 @@ export default defineConfig({
           label: 'Develop',
           items: ['guides/testing-apps', 'guides/driving', 'guides/native-packages'],
         },
-        {label: 'Ship', items: ['guides/flatpak', 'reference/app-json']},
+        {label: 'Ship', items: ['guides/flatpak', 'guides/without-flatpak', 'reference/app-json']},
         {
           label: 'API',
           // A group of each package, of the pages the reference writes.

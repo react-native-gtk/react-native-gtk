@@ -30,7 +30,7 @@ platform changes no file of yours.
 | `name` | The component the app registers, and its executable's name: letters, digits and `_.+-`. Without it, `package.json`'s `name` |
 | `displayName` | The app's name for people: its windows' title, its launcher's name, and what assistive technologies call it. Without it, `name` |
 | `version` | Its version. `0.1.0` without it |
-| `gtk.applicationId` | Its [application ID](https://developer.gnome.org/documentation/tutorials/application-id.html), a reverse domain name you own, which the desktop knows it by. A Flatpak needs one. Launching the app again shows its window rather than a second one |
+| `gtk.applicationId` | Its [application ID](https://developer.gnome.org/documentation/tutorials/application-id.html), a reverse domain name you own, which the desktop knows it by. Building the app needs one. Launching the app again shows its window rather than a second one |
 
 ## Its window
 
@@ -76,6 +76,7 @@ Flathub does.
 
 | Key | What it is |
 | --- | --- |
+| `gtk.flatpak` | `false` builds, runs and ships the app with the system's libraries, [without Flatpak](/guides/without-flatpak/) |
 | `gtk.flatpak.finishArgs` | The [permissions](/guides/flatpak/#permissions) the app's Flatpak asks for, such as `["--share=network"]` |
 
 ## Metro and Babel

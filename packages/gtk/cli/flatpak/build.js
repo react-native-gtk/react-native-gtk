@@ -5,12 +5,12 @@
 
 'use strict';
 
-const childProcess = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const {flatpakProject} = require('../config');
+const {appProject} = require('../config');
 const {fail} = require('../fail');
+const {runLocked: runLockedCommand} = require('../lock');
 const {developmentManifest, flatpakManifest} = require('./manifest');
 const {
   BUILDER,
@@ -26,27 +26,9 @@ const {
 // release and development builds share.
 const stateDir = project => cacheDir(`${project.applicationId}-release`);
 
-// What flock exits with if another build holds the lock.
-const LOCKED = 75;
-// How long to wait for the lock. A build that has finished holds it a moment
-// longer, about a second, through what it leaves stopping in the background.
-const LOCK_WAIT_SECONDS = 10;
-// What a shell exits with after SIGINT.
-const INTERRUPTED = 130;
-const STOP_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
-
 /**
- * Runs a Flatpak command that builds the app, which can take many minutes:
- * whether it succeeded.
- *
- * Only one builds an app at a time. The kernel's lock on the file goes with the
- * last process of the build, so it outlives this command if this is killed
- * outright, and never needs clearing. flock runs on the system, as Flatpak does.
- * --no-fork makes it replace itself with Flatpak: otherwise it takes the signals
- * below itself, and the build carries on.
- *
- * Stopping this command stops the build, with SIGINT, the signal Flatpak's
- * commands pass on.
+ * Runs a Flatpak command that builds the app, one at a time (../lock.js).
+ * flock runs on the system, as Flatpak does.
  *
  * @param {string[]} flatpak
  * @param {{applicationId: string}} project
@@ -54,43 +36,8 @@ const STOP_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
  * @param {string} cwd
  * @returns {Promise<boolean>}
  */
-async function runLocked(flatpak, project, args, cwd) {
-  const lock = `${stateDir(project)}.lock`;
-  fs.mkdirSync(path.dirname(lock), {recursive: true});
-  /** @type {string[]} */
-  const command = [
-    ...flatpak.slice(0, -1),
-    'flock',
-    `--timeout=${LOCK_WAIT_SECONDS}`,
-    '--no-fork',
-    `--conflict-exit-code=${LOCKED}`,
-    lock,
-    'flatpak',
-    ...args,
-  ];
-  const builder = childProcess.spawn(command[0], command.slice(1), {
-    cwd,
-    stdio: 'inherit',
-  });
-  let stopped = false;
-  const stop = () => {
-    stopped = true;
-    builder.kill('SIGINT');
-  };
-  STOP_SIGNALS.forEach(signal => process.on(signal, stop));
-  const status = await new Promise(resolve => {
-    builder.once('error', () => resolve(null));
-    builder.once('close', resolve);
-  });
-  STOP_SIGNALS.forEach(signal => process.off(signal, stop));
-  if (stopped) {
-    process.exit(INTERRUPTED);
-  }
-  if (status === LOCKED) {
-    fail('Another build of this app is running: wait for it to finish, or stop it.');
-  }
-  return status === 0;
-}
+const runLocked = (flatpak, project, args, cwd) =>
+  runLockedCommand(`${stateDir(project)}.lock`, ['flatpak', ...args], cwd, flatpak.slice(0, -1));
 
 // Runs flatpak-builder, as runLocked runs any build.
 const runBuilder = (flatpak, project, args, cwd) =>
@@ -101,7 +48,7 @@ const runBuilder = (flatpak, project, args, cwd) =>
  * @param {{output: 'install' | 'bundle', manifestOnly?: boolean}} options
  */
 async function buildFlatpak(ctx, options) {
-  const project = flatpakProject(ctx);
+  const project = appProject(ctx);
   const outputDir = path.join(ctx.root, 'build/flatpak');
   const manifestPath = path.join(outputDir, `${project.applicationId}.json`);
   const manifest = flatpakManifest(ctx.root, project, ctx.dependencies);
@@ -157,7 +104,7 @@ async function buildFlatpak(ctx, options) {
  *   configured again, to find its libraries.
  */
 async function developmentDir(ctx, id) {
-  const project = flatpakProject(ctx);
+  const project = appProject(ctx);
   const manifest = developmentManifest(project, id, ctx.dependencies);
   const manifestPath = path.join(ctx.root, 'build/flatpak', `${id}.json`);
   const builtPath = path.join(ctx.root, 'build/flatpak', `${id}.built.json`);
