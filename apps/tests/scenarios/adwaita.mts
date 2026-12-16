@@ -396,8 +396,9 @@ export const ADWAITA_SCENARIOS = [
   // in the content, whose title wraps, and a hidden one, which takes no room.
   // Reconnect hides the first, which moves the content up, and Go Offline
   // shows it again, as before; with the desktop's animations on, it slides
-  // out and in, and ends the same. Tab reaches Reconnect, which Enter
-  // presses.
+  // out and in, and ends the same, once each slide has had the time to end,
+  // as a slow frame can make the app look settled before its last one. Tab
+  // reaches Reconnect, which Enter presses.
   ...screen(
     'Banner',
     {app: 'adwaita'},
@@ -414,8 +415,10 @@ export const ADWAITA_SCENARIOS = [
         animations: true,
         steps: [
           ...click(...RECONNECT),
+          wait(500),
           'screenshot banner-reconnect',
           ...click(...GO_OFFLINE),
+          wait(500),
           'screenshot banner',
         ],
       },
