@@ -9,6 +9,7 @@
 #include "components/ActivityIndicatorComponentView.h"
 #include "components/ButtonComponentView.h"
 #include "components/ContextMenuComponentView.h"
+#include "components/DropDownComponentView.h"
 #include "components/ImageComponentView.h"
 #include "components/ListBoxComponentView.h"
 #include "components/ListBoxRowComponentView.h"
@@ -325,6 +326,12 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
   });
   registry.add<GtkContextMenuComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ContextMenuComponentView>(view);
+  });
+  // What a DropDown measures as until GTK has measured its own.
+  DropDownShadowNode::setDefaultSize(
+      naturalSizeOutOfWindow(gtk_drop_down_new(nullptr, nullptr)));
+  registry.add<DropDownComponentDescriptor>([](RngtkView* view) {
+    return std::make_shared<DropDownComponentView>(view);
   });
   registry.add<ImageComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ImageComponentView>(view);

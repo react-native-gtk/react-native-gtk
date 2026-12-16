@@ -70,7 +70,9 @@ keeps its widget, with its children in it (`HostPlatformViewTraitsInitializer`),
 
 A component that shows a GTK widget lets the widget describe itself, with the role, state and
 value GTK gives it, and takes the view's label and description: a `Switch` is a `GtkSwitch`, a
-`TextInput` a text box, with its placeholder, and an `ActivityIndicator` a `GtkSpinner`.
+`TextInput` a text box, with its placeholder, an `ActivityIndicator` a `GtkSpinner`, and a
+`DropDown` a combo box, with the chosen item's label in it. GTK names a drop-down by its chosen
+item until its view gets a label.
 That widget, rather than the view, takes the keyboard focus. Component views choose this in
 `accessibilityElement`, and their role and text in `accessibleRole` and
 `accessibilityText` ([component views](/contributing/architecture/native-extensions/#component-views)).
@@ -113,5 +115,5 @@ The screenshot tests and `drive-gtk` save the [accessibility tree](/contributing
 as assistive technologies read it over AT-SPI, from a process of their own, with what the app
 announced. The
 `Accessibility` screen covers roles, names from content, labels, states, values, actions,
-hidden views, live regions, announcements and `AccessibilityInfo`; the Controls, `TextInput`,
-`TextSelection` and `Modal` scenarios check their components' trees too.
+hidden views, live regions, announcements and `AccessibilityInfo`; the Controls, `DropDowns`,
+`TextInput`, `TextSelection` and `Modal` scenarios check their components' trees too.

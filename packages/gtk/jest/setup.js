@@ -19,6 +19,12 @@ jest.mock('../components/button/ButtonNativeComponent', () => require('./GtkButt
 jest.mock('../components/context-menu/ContextMenuNativeComponent', () =>
   require('./GtkContextMenu'),
 );
+jest.mock('../components/drop-down/DropDownNativeComponent', () => ({
+  __esModule: true,
+  default: require('./GtkDropDown').default,
+  // Its value prop chooses its item already.
+  Commands: {setValue() {}},
+}));
 jest.mock('../components/list-box/ListBoxNativeComponent', () => ({
   __esModule: true,
   default: require('./GtkListBox').default,

@@ -7,6 +7,7 @@ import Appearance from '../screens/Appearance';
 import Buttons from '../screens/Buttons';
 import ContextMenus from '../screens/ContextMenus';
 import Controls from '../screens/Controls';
+import DropDowns from '../screens/DropDowns';
 import Entries from '../screens/Entries';
 import MenuButtons from '../screens/MenuButtons';
 import PlatformColors from '../screens/PlatformColors';
@@ -26,6 +27,7 @@ const coreScreens = {
   Buttons,
   ContextMenus,
   Controls,
+  DropDowns,
   Entries,
   MenuButtons,
   PlatformColors,

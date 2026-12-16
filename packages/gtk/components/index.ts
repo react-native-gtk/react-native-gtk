@@ -2,6 +2,7 @@
 // React Native's API: `@react-native-gtk/gtk/components`.
 export {Button, type ButtonProps} from './button';
 export {ContextMenu, type ContextMenuProps} from './context-menu';
+export {DropDown, type DropDownItem, type DropDownProps} from './drop-down';
 export {Entry, type EntryProps, PasswordEntry, SearchEntry} from './entry';
 export {
   ListBox,

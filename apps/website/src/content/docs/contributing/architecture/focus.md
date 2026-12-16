@@ -55,7 +55,8 @@ becomes active again, and a `TextInput` with `clearTextOnFocus` keeps its text.
 
 Presses do not focus views, as on Android, where views are not focusable in touch mode: a
 focusable view takes the focus from the keyboard only. GTK's own widgets keep their behavior: a
-`Switch` takes the focus from the keyboard, as a `GtkSwitch` does.
+`Switch` and a `DropDown` take the focus from the keyboard, as a `GtkSwitch` and a `GtkDropDown`
+do.
 
 ## Text
 
@@ -155,7 +156,9 @@ events of focusable views, written in another order than they are placed, with a
 not focusable, which a button gives the focus of assistive technologies, and a `Pressable`
 that counts its presses, and keeps the focus as it becomes a link. The `Modal` screen keeps the focus in
 a dialog, and closes it with Escape. The `Popovers` screen moves the focus into a popover with Tab, lists the
-keys pressed in it, and gives the focus back to its button as Escape closes it. The `WindowFocus` screen opens an alert from a focused
+keys pressed in it, and gives the focus back to its button as Escape closes it. The `DropDowns` screen opens a drop-down
+with Space and Return, chooses an item with the arrow keys, and gives the drop-down the focus back
+as Escape closes it. The `WindowFocus` screen opens an alert from a focused
 `TextInput` and from a focused button, and lists their focus events, with real input. The `KeyEvents` screen lists the key events of a focusable view and of
 the focusable view in it, and of a `TextInput`, with buttons that focus and blur the views from
 JavaScript.

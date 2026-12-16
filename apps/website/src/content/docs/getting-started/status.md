@@ -20,7 +20,8 @@ documents it, except what this page lists. Missing something you need?
 - **`ScrollView`'s** drag and momentum events, snapping and `refreshControl`.
 - **`Image`'s** animated images, which show their first frame, and `defaultSource`.
 - **`TextInput`'s** `maxLength` when `multiline`, and `Text`'s `adjustsFontSizeToFit`.
-- **Drag and drop**, and GTK's other controls: check buttons, sliders, drop-downs and progress bars.
+- **Drag and drop**, and GTK's other controls: check buttons, sliders and progress bars.
+- **`DropDown`'s** items with icons, and its search.
 
 ### Adwaita
 
