@@ -1,0 +1,30 @@
+application "adwaita-tests" description="ToastOverlay" [insensitive]
+  window "ToastOverlay" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+                group
+                  generic
+                    group "Delete" [focusable] actions=view.activate
+                      label "Delete"
+                    group "Queue" [focusable] actions=view.activate
+                      label "Queue"
+                    group "Urgent" [focusable] actions=view.activate
+                      label "Urgent"
+                    group "Brief" [focusable] actions=view.activate
+                      label "Brief"
+                    group "Dismiss" [focusable] actions=view.activate
+                      label "Dismiss"
+                    label "Undone: 0, dismissed: 0"
+                  alert
+                    generic
+                      label "Note deleted" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                    button "Undo" [focusable] actions=Click labelled-by="Undo"
+                      label "Undo" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Undo"
+                    button "Dismiss" [focusable] actions=Click
+
+announcements:
+  polite "A toast appeared: Note deleted, has a button: Undo"

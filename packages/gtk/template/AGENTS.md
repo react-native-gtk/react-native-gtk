@@ -21,7 +21,9 @@ own API is documented at https://reactnative.dev.
   libadwaita names them, so the app looks and behaves as a GNOME app: `PreferencesPage` and
   `PreferencesGroup` for settings, `BoxedList` for forms, with `ActionRow`, `SwitchRow`,
   `ComboRow`, `EntryRow` and `PasswordEntryRow`, `StatusPage` for an empty pane,
-  `Spinner` while something loads, `Avatar` for a person's picture (`guides/adwaita.md`).
+  `Spinner` while something loads, `Avatar` for a person's picture, and a `ToastOverlay` around
+  the app, whose `useToastOverlay()` shows a toast when something just happened, such as a delete
+  to undo (`guides/adwaita.md`).
 - For text, use `Text` from `@react-native-gtk/adwaita`, with libadwaita's typography
   (`variant="title-1"`, `heading`, `caption`…). Text without a color, React Native's too, is in the
   theme's, which follows dark mode.
