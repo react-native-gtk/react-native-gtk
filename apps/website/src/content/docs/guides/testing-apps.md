@@ -59,6 +59,7 @@ a press does what a click does:
 | `Entry`, `SearchEntry`, `PasswordEntry` | `TextInput`s |
 | `Svg` and icons | `img`, named by its label, or nothing without one |
 | `Avatar` | `img`, named `Avatar of` its text |
+| `Banner` | Its title, and its button, a `button` named by its label, while `revealed` |
 | `ActionRow` | `listitem`, named by its title |
 | `SwitchRow` | `switch`, named by its title |
 | `ToggleGroup` | `radiogroup` of `radio`s |

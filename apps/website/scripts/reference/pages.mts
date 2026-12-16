@@ -269,6 +269,15 @@ export const PACKAGES: PackageConfig[] = [
         },
       },
       {
+        export: 'Banner',
+        screenshot: {
+          name: 'reference-banner',
+          alt: 'A header bar titled Albums, above a banner, Offline, showing downloaded albums, with Reconnect',
+          dark: true,
+          crop: [0, 0, 800, 100],
+        },
+      },
+      {
         export: 'BoxedList',
         screenshot: {
           name: 'reference-profile',

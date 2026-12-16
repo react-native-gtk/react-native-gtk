@@ -86,6 +86,11 @@ const SPINNERS: [number, number, number, number][] = [
 // toast, at the bottom of the window.
 const UNDO: [number, number] = [530, 552];
 
+// The Banner screen's Reconnect, on its first banner, and Go Offline, once
+// Reconnect has hidden it.
+const RECONNECT: [number, number] = [738, 66];
+const GO_OFFLINE: [number, number] = [104, 87];
+
 // Closes the reference's dialog: a click on its title, then Escape, and a
 // wait while it hides, as the window won't close while it's open.
 const CLOSE_REFERENCE_DIALOG = [...click(400, 253), ...keys('Escape'), wait(500)];
@@ -387,6 +392,36 @@ export const ADWAITA_SCENARIOS = [
     {app: 'adwaita'},
     {'': ['screenshot', 'tree'], 'remove-photo': click(92, 217)},
   ),
+  // Banners: one under a header bar, as a toolbar view's second top bar, one
+  // in the content, whose title wraps, and a hidden one, which takes no room.
+  // Reconnect hides the first, which moves the content up, and Go Offline
+  // shows it again, as before; with the desktop's animations on, it slides
+  // out and in, and ends the same. Tab reaches Reconnect, which Enter
+  // presses.
+  ...screen(
+    'Banner',
+    {app: 'adwaita'},
+    {
+      '': ['screenshot', 'tree'],
+      reconnect: [
+        ...click(...RECONNECT),
+        'screenshot',
+        'tree',
+        ...click(...GO_OFFLINE),
+        'screenshot banner',
+      ],
+      animated: {
+        animations: true,
+        steps: [
+          ...click(...RECONNECT),
+          'screenshot banner-reconnect',
+          ...click(...GO_OFFLINE),
+          'screenshot banner',
+        ],
+      },
+      keyboard: [...keys('Tab', 'Return'), 'screenshot banner-reconnect'],
+    },
+  ),
   // libadwaita's cards: in light, dark and high contrast; the activatable one
   // under the pointer, held down, then pressed by a click, a finger, and
   // Space once Tab has given it the keyboard focus, which shows the ring.
@@ -597,6 +632,7 @@ export const ADWAITA_SCENARIOS = [
     'ReferenceProfile',
     'ReferencePreferences',
     'ReferenceEmpty',
+    'ReferenceBanner',
     'ReferenceAlbum',
     'ReferenceSwitcherBar',
     'ReferenceButtons',
