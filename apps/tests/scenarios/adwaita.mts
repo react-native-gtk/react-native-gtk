@@ -82,6 +82,10 @@ const SPINNERS: [number, number, number, number][] = [
   [247, 25, 96, 96],
 ];
 
+// The middle of the Undo button of the toast overlay screen's Note deleted
+// toast, at the bottom of the window.
+const UNDO: [number, number] = [530, 552];
+
 // Closes the reference's dialog: a click on its title, then Escape, and a
 // wait while it hides, as the window won't close while it's open.
 const CLOSE_REFERENCE_DIALOG = [...click(400, 253), ...keys('Escape'), wait(500)];
@@ -449,6 +453,46 @@ export const ADWAITA_SCENARIOS = [
     },
   ),
   ...screen(
+    'ToastOverlay',
+    {app: 'adwaita'},
+    {
+      // A toast with a button, which screen readers announce, once they have
+      // read the window, then its button, which dismisses it.
+      '': [
+        'tree toast-overlay-none',
+        ...click(104, 44),
+        'screenshot',
+        'tree',
+        ...click(...UNDO),
+        'screenshot toast-overlay-undone',
+      ],
+      // Toasts wait their turn, but a high-priority one shows at once, ahead
+      // of the one that showed. Escape, with the keyboard focus in the
+      // overlay, closes each, and the next shows: the one that showed, then
+      // the one that waited.
+      queue: [
+        ...click(104, 108),
+        'screenshot',
+        ...click(104, 172),
+        'screenshot toast-overlay-queue-urgent',
+        ...keys('Tab'),
+        ...keys('Escape'),
+        'screenshot toast-overlay-queue-first',
+        ...keys('Escape'),
+        'screenshot toast-overlay-queue-second',
+      ],
+      // A toast goes after its timeout.
+      timeout: [
+        ...click(104, 236),
+        'screenshot',
+        wait(1500),
+        'screenshot toast-overlay-timeout-gone',
+      ],
+      // The app dismisses a toast.
+      dismiss: [...click(104, 44), ...click(104, 300), 'screenshot'],
+    },
+  ),
+  ...screen(
     'ToggleGroup',
     {app: 'adwaita'},
     {
@@ -560,6 +604,7 @@ export const ADWAITA_SCENARIOS = [
     'ReferenceLists',
     'ReferenceSvg',
     'ReferenceStyling',
+    'ReferenceToast',
   ].flatMap(name =>
     screen(name, {app: 'adwaita', scale: 2}, {'': [], dark: {colorScheme: 'dark', steps: []}}),
   ),

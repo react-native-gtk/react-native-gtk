@@ -16,6 +16,14 @@ export {default as Spinner, type SpinnerProps} from './Spinner';
 export {default as StatusPage, type StatusPageProps} from './StatusPage';
 export {SwitchRow, type SwitchRowProps} from './SwitchRow';
 export {default as Text, type TextProps, type TextVariant} from './Text';
+export {
+  default as ToastOverlay,
+  type Toast,
+  type ToastOptions,
+  type ToastOverlayHandle,
+  type ToastOverlayProps,
+  useToastOverlay,
+} from './ToastOverlay';
 export {default as ToggleGroup, type Toggle, type ToggleGroupProps} from './ToggleGroup';
 export {default as ToolbarView, type ToolbarViewProps} from './ToolbarView';
 export {default as ViewStack, type ViewStackProps} from './ViewStack';

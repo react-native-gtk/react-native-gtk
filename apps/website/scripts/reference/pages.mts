@@ -381,6 +381,15 @@ export const PACKAGES: PackageConfig[] = [
         },
       },
       {
+        export: 'ToastOverlay',
+        with: ['Toast', 'ToastOptions', 'ToastOverlayHandle', 'useToastOverlay'],
+        screenshot: {
+          name: 'reference-toast',
+          alt: 'A list of notes, with a toast at the bottom of the window: “Trip to Turin” deleted, with an Undo button',
+          dark: true,
+        },
+      },
+      {
         export: 'ToggleGroup',
         with: ['Toggle'],
         screenshot: {

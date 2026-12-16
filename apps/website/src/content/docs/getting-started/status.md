@@ -25,7 +25,7 @@ documents it, except what this page lists. Missing something you need?
 
 ### Adwaita
 
-- Clamps, banners and toasts.
+- Clamps and banners.
 - The other rows: button, expander and spin rows.
 - The navigators' `transitionStart` and `transitionEnd` events.
 

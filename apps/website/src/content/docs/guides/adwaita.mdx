@@ -112,6 +112,43 @@ With the [router](/guides/routing/), its layouts build these for you.
 - [`Dialog`](/api/adwaita/dialog/) shows content over the window, or as a bottom sheet on narrow
   windows.
 
+## Toasts
+
+<Window
+  name="reference-toast"
+  dark
+  width={560}
+  alt="A list of notes, with a toast at the bottom of the window: “Trip to Turin” deleted, with an Undo button"
+/>
+
+A toast says that something just happened, such as a note deleted, at the bottom of the window,
+for a few seconds, often with a button to undo it. Screen readers announce it. Put a
+[`ToastOverlay`](/api/adwaita/toast-overlay/) around the app, in its root layout, and show toasts
+from any screen with `useToastOverlay()`:
+
+```tsx
+// app/_layout.tsx
+export default function RootLayout() {
+  return (
+    <ToastOverlay>
+      <Stack />
+    </ToastOverlay>
+  );
+}
+
+// A screen
+const toastOverlay = useToastOverlay();
+toastOverlay.addToast({
+  title: 'Note deleted',
+  buttonLabel: 'Undo',
+  onButtonPress: () => restore(note),
+});
+```
+
+Toasts show one at a time: a new one waits for those before it, unless its `priority` is `'high'`.
+`onDismiss` says when a toast has gone, however it went, so the app can finish what its button
+would have undone.
+
 ## Cards
 
 [`Card`](/api/adwaita/card/) sets what it holds apart on a raised, rounded background, and with
@@ -138,5 +175,5 @@ headings, captions, `dimmed` and `numeric`. See [Styling](/guides/styling/#text)
   alt="An album: Field Notes in a large title, Odile, a caption, and four tracks"
 />
 
-What isn't there yet, such as banners and toasts, is on the [Status](/getting-started/status/#adwaita)
+What isn't there yet, such as banners, is on the [Status](/getting-started/status/#adwaita)
 page.
