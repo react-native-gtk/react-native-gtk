@@ -22,11 +22,12 @@ using DropDownShadowNode = SizedByGtkLeafShadowNode<
 using DropDownComponentDescriptor =
     SizedByGtkComponentDescriptor<DropDownShadowNode>;
 
-// Drives a GtkDropDown of its items' labels. It chooses the first item with
-// the props' value, or its first item, as GTK always shows one, as a ComboRow
-// does. It reports a person's choice from its popover with onValueChange, by
-// the item's value, and setValue chooses the props' item again. GTK sizes the
-// view, as the drop-down's size where it is. Main thread only.
+// Drives a GtkDropDown of its items' labels, as ComboRowComponentView drives
+// an AdwComboRow. It chooses the first item with the props' value, or its
+// first item, since GTK always shows one. It reports a person's choice from
+// its popover with onValueChange, by the item's value, and setValue chooses
+// the props' item again. GTK sizes the view, as the drop-down's size where it
+// is. Main thread only.
 class DropDownComponentView : public ComponentView {
  public:
   explicit DropDownComponentView(RngtkView* view);
