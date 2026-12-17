@@ -37,6 +37,10 @@ PangoContext* createPangoContext(const FontRendering& rendering) {
   pango_cairo_context_set_font_options(context, rendering.options.get());
   pango_context_set_round_glyph_positions(
       context, rendering.roundGlyphPositions);
+  // Each paragraph's direction comes from its text, and none from the
+  // context's, so Pango never swaps left and right alignment for a paragraph
+  // in another direction: layouts align as the view's direction says.
+  pango_context_set_base_dir(context, PANGO_DIRECTION_NEUTRAL);
   return context;
 }
 
@@ -300,17 +304,19 @@ std::string transformText(
   }
 }
 
-PangoAlignment toPangoAlignment(TextAlignment alignment) {
-  // With Pango's automatic direction, left and right swap for right-to-left
-  // text, so "left" means the start of the line.
+// Where lines go, whatever the text's own direction, as iOS's
+// RCTResolveTextAlignment and Android's text gravity place them: the natural
+// alignment, start and end follow the view's direction, and left and right
+// swap while it lays out right to left.
+PangoAlignment toPangoAlignment(TextAlignment alignment, bool isRTL) {
   switch (alignment) {
     case TextAlignment::Center:
       return PANGO_ALIGN_CENTER;
     case TextAlignment::Right:
     case TextAlignment::End:
-      return PANGO_ALIGN_RIGHT;
+      return isRTL ? PANGO_ALIGN_LEFT : PANGO_ALIGN_RIGHT;
     default:
-      return PANGO_ALIGN_LEFT;
+      return isRTL ? PANGO_ALIGN_RIGHT : PANGO_ALIGN_LEFT;
   }
 }
 
@@ -455,6 +461,8 @@ PangoLayoutPtr buildLayout(
   std::string text;
   std::optional<TextAlignment> alignment =
       attributedString.getBaseTextAttributes().alignment;
+  std::optional<LayoutDirection> layoutDirection =
+      attributedString.getBaseTextAttributes().layoutDirection;
 
   for (const auto& fragment : attributedString.getFragments()) {
     const size_t start = text.size();
@@ -487,6 +495,9 @@ PangoLayoutPtr buildLayout(
     if (!alignment) {
       alignment = fragment.textAttributes.alignment;
     }
+    if (!layoutDirection) {
+      layoutDirection = fragment.textAttributes.layoutDirection;
+    }
   }
 
   // Sets the height of empty text and of empty lines.
@@ -499,7 +510,10 @@ PangoLayoutPtr buildLayout(
   pango_layout_set_attributes(layout.get(), attributes);
 
   const auto textAlignment = alignment.value_or(TextAlignment::Natural);
-  pango_layout_set_alignment(layout.get(), toPangoAlignment(textAlignment));
+  pango_layout_set_alignment(
+      layout.get(),
+      toPangoAlignment(
+          textAlignment, layoutDirection == LayoutDirection::RightToLeft));
   pango_layout_set_justify(
       layout.get(), textAlignment == TextAlignment::Justified);
 

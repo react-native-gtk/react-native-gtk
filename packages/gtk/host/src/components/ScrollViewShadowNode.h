@@ -1,5 +1,7 @@
 #pragma once
 
+#include "modules/I18nUtil.h"
+
 #include <React/Graphics.h>
 #include <React/RendererCore.h>
 #include <React/View.h>
@@ -20,6 +22,9 @@ struct ScrollViewState {
   // The room the desktop's scrollbars take beside the content, as
   // DesktopSettings has it, which the component view keeps it in step with.
   facebook::react::Size scrollbars;
+  // How the app lays out: right to left, the scrollbar of a vertical one is on
+  // the left.
+  I18nUtil::Layout appLayout;
 };
 
 // Whether GTK shows the scrollbar of the way a ScrollView scrolls, when the
@@ -62,8 +67,10 @@ class ScrollViewShadowNode final
   // GTK shows the scrollbar the ScrollView scrolls with, if it shows one.
   void reserveScrollbarRoom();
   void updateStateIfNeeded();
-  // As React Native's: Yoga puts the content at the right in a right-to-left
-  // layout, which scrolls from the left.
+  // Right to left, Yoga puts the content at the right, where what overflows
+  // has a negative position, which can't be scrolled to: from the left
+  // instead, as React Native's does, and content that fits at the right, where
+  // GTK shows it.
   void updateScrollContentOffsetIfNeeded();
 };
 

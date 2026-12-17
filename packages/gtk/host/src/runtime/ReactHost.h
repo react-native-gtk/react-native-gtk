@@ -120,6 +120,11 @@ class ReactHost : public MemoryWarnings::Observer,
   std::unique_ptr<Instance> detachInstance();
   // Runs the bundle file. Returns whether it could read it.
   bool loadBundleFile();
+  // A surface's layout in the instance's direction.
+  facebook::react::LayoutConstraints withDirection(
+      facebook::react::LayoutConstraints layoutConstraints) const;
+  facebook::react::LayoutContext withDirection(
+      facebook::react::LayoutContext layoutContext) const;
 
   // The native modules the host provides for `instance` itself, as
   // Android's CoreReactPackage does: the script it runs, its errors, and

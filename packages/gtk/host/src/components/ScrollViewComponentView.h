@@ -59,6 +59,9 @@ class ScrollViewComponentView : public ComponentView,
 
  private:
   facebook::react::Point contentOffset() const;
+  // How far it is from the content's right edge, at the content's last size,
+  // which the scrolled window has until scrollWithinContent gives it the new.
+  facebook::react::Float lastOffsetFromRight() const;
   // Keeps the state's scrollbars as the window state has them.
   void updateScrollbars();
   // The content's size, as the shadow tree mounted last has it: the scrolled
@@ -79,6 +82,18 @@ class ScrollViewComponentView : public ComponentView,
   void stopScrollAnimation();
   bool isFlipped() const {
     return flipX_ || flipY_;
+  }
+  // Whether it scrolls horizontally right to left, where it starts at the
+  // right. Its offsets still count from the left, as on Android.
+  bool scrollsFromRight() const {
+    return horizontal_ &&
+        layoutMetrics_.layoutDirection ==
+        facebook::react::LayoutDirection::RightToLeft;
+  }
+  // Whether it keeps offsets from the content's end, which it rounds as the
+  // viewport does.
+  bool countsFromEnd() const {
+    return isFlipped() || scrollsFromRight();
   }
   void setFlip(bool flipX, bool flipY);
   void attachContent(GtkWidget* content);
@@ -111,7 +126,7 @@ class ScrollViewComponentView : public ComponentView,
   bool flipX_{false};
   bool flipY_{false};
   GtkWidget* flipContainer_{nullptr};
-  facebook::react::Size flipSize_;
+  facebook::react::Rect flipFrame_;
   // The offset onScroll last saw.
   std::optional<facebook::react::Point> lastOffset_;
   // While a transaction mounts: what maintainVisibleContentPosition keeps in

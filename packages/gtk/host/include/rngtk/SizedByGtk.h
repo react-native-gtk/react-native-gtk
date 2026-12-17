@@ -28,8 +28,7 @@ struct SizedByGtkState {
   // container fills it on, as a widget aligned GTK_ALIGN_FILL is. Along the
   // others, none: what it holds sizes it, as React Native lays that out.
   struct Allocation {
-    // Its top left corner, from its React parent's top left corner inside
-    // its border, as an absolutely positioned view's left and top are.
+    // Its top left corner, from its React parent's, as a frame's origin is.
     facebook::react::Point position;
     std::optional<facebook::react::Float> width;
     std::optional<facebook::react::Float> height;
@@ -110,19 +109,8 @@ class SizedByGtkNode : public BaseShadowNodeT {
       }
     };
     if (size.allocated) {
-      // Yoga adds the margin to the position, which GTK's already has.
-      const auto position = [&style](
-                                facebook::yoga::Edge edge,
-                                facebook::react::Float value) {
-        auto margin = style.margin(edge);
-        style.setPosition(
-            edge,
-            facebook::yoga::StyleLength::points(
-                value - (margin.isPoints() ? margin.resolve(0).unwrap() : 0)));
-      };
+      // At the position GTK gave it (layout).
       style.setPositionType(facebook::yoga::PositionType::Absolute);
-      position(facebook::yoga::Edge::Left, size.allocated->position.x);
-      position(facebook::yoga::Edge::Top, size.allocated->position.y);
       setDimension(facebook::yoga::Dimension::Width, size.allocated->width);
       setDimension(facebook::yoga::Dimension::Height, size.allocated->height);
     } else if constexpr (sizedAsNativeChild) {
@@ -147,6 +135,19 @@ class SizedByGtkNode : public BaseShadowNodeT {
     }
     this->yogaNode_.setStyle(style);
     this->yogaNode_.setDirty(true);
+  }
+
+  // Where GTK placed it, if it did, whatever Yoga gave it: as GTK says it,
+  // from the left, also in a right-to-left layout, where a left position in
+  // its style would count from the right.
+  void layout(facebook::react::LayoutContext layoutContext) override {
+    const auto& size = sizedByGtkOf(this->getStateData());
+    if (size.allocated) {
+      auto layoutMetrics = this->getLayoutMetrics();
+      layoutMetrics.frame.origin = size.allocated->position;
+      this->setLayoutMetrics(layoutMetrics);
+    }
+    BaseShadowNodeT::layout(layoutContext);
   }
 
  protected:

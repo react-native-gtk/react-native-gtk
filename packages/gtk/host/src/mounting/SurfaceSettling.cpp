@@ -82,11 +82,10 @@ void commitReports(SurfaceSettling& settling) {
 }
 
 // Where GTK placed what it places for a view (placedWidgetOf), from its
-// border box: its top left corner, from its React parent's top left corner
-// inside its border, as an absolutely positioned view's left and top are,
-// and its size. The parent is where its component shows it: its view, or the
-// widget a container holds in the view's place (containerChildOf). None while
-// it has no parent, or no common ancestor with it.
+// border box: its top left corner, from its React parent's, and its size. The
+// parent is where its component shows it: its view, or the widget a container
+// holds in the view's place (containerChildOf). None while it has no parent, or
+// no common ancestor with it.
 std::optional<facebook::react::Rect> placedFrame(GtkWidget* view) {
   RngtkView* parent = stateOf(view)->reactParent;
   if (parent == nullptr) {
@@ -101,11 +100,10 @@ std::optional<facebook::react::Rect> placedFrame(GtkWidget* view) {
       !gtk_widget_compute_bounds(shown, shown, &shownBounds)) {
     return std::nullopt;
   }
-  const auto& borderWidths = stateOf(parent)->style.borderWidths;
   return facebook::react::Rect{
       .origin =
-          {.x = bounds.origin.x - shownBounds.origin.x - borderWidths[3],
-           .y = bounds.origin.y - shownBounds.origin.y - borderWidths[0]},
+          {.x = bounds.origin.x - shownBounds.origin.x,
+           .y = bounds.origin.y - shownBounds.origin.y},
       .size = {.width = bounds.size.width, .height = bounds.size.height}};
 }
 

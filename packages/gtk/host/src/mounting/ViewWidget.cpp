@@ -876,10 +876,30 @@ void setViewNativeChild(RngtkView* view, GtkWidget* child) {
   }
   state->nativeChild = child;
   if (child != nullptr) {
+    gtk_widget_set_direction(child, state->direction);
     // Below the view's React children.
     gtk_widget_insert_after(child, GTK_WIDGET(view), nullptr);
   }
   settleOnNativeChildChange(GTK_WIDGET(view));
+}
+
+void setViewDirection(
+    RngtkView* view,
+    facebook::react::LayoutDirection layoutDirection) {
+  using facebook::react::LayoutDirection;
+  auto* state = stateOf(view);
+  const auto direction = layoutDirection == LayoutDirection::RightToLeft
+      ? GTK_TEXT_DIR_RTL
+      : layoutDirection == LayoutDirection::LeftToRight ? GTK_TEXT_DIR_LTR
+                                                        : GTK_TEXT_DIR_NONE;
+  if (direction == state->direction) {
+    return;
+  }
+  state->direction = direction;
+  gtk_widget_set_direction(GTK_WIDGET(view), direction);
+  if (state->nativeChild != nullptr) {
+    gtk_widget_set_direction(state->nativeChild, direction);
+  }
 }
 
 void setViewNativeChildDrawnByComponent(

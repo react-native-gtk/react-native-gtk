@@ -293,6 +293,16 @@ async function runHost(
   }
 }
 
+// A data directory where the scenario's app, which its screen names, has kept
+// that it lays out right to left, as I18nManager.forceRTL keeps it.
+function rightToLeftData(scenario: Scenario, resultsDir: string): string {
+  const data = path.join(resultsDir, 'data');
+  const appData = path.join(data, scenario.screen);
+  fs.mkdirSync(appData, {recursive: true});
+  fs.writeFileSync(path.join(appData, 'i18n-manager.ini'), '[I18nUtil]\nforceRTL=true\n');
+  return data;
+}
+
 async function runHostOn(
   scenario: Scenario,
   buildDir: string,
@@ -332,6 +342,9 @@ async function runHostOn(
         // GTK warns when sizes are asked for while it allocates, which the
         // views must not do.
         GTK_DEBUG: 'geometry',
+        ...(scenario.rightToLeft === true && {
+          XDG_DATA_HOME: rightToLeftData(scenario, resultsDir),
+        }),
       },
       window: scenario.windowed === true ? 'windowed' : 'fullscreen',
       windowShadows: scenario.windowShadows,

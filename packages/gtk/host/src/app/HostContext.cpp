@@ -9,6 +9,7 @@
 #include "modules/AlertModule.h"
 #include "modules/AppearanceModule.h"
 #include "modules/GtkWindowModule.h"
+#include "modules/I18nUtil.h"
 
 #include <react/renderer/imagemanager/GtkImageLoader.h>
 #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
@@ -37,6 +38,7 @@ std::shared_ptr<const ContextContainer> createContextContainer(
   contextContainer->insert(BlobStore::kContextContainerKey, context.blobs);
   contextContainer->insert(
       OpenedUrls::kContextContainerKey, context.openedUrls);
+  contextContainer->insert(I18nUtil::kContextContainerKey, context.i18nUtil);
   contextContainer->insert(
       AppearanceModule::kSetColorSchemeKey, context.setColorScheme);
   contextContainer->insert(AlertModule::kShowAlertKey, context.showAlert);

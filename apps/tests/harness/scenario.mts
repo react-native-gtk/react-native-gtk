@@ -77,6 +77,9 @@ export type Scenario = {
   opened?: string[];
   // The person's languages, as LANGUAGE lists them, which GLib reads first.
   languages?: string;
+  // Lays the app out right to left, as I18nManager.forceRTL had it do when it
+  // ran before. Only in the Adwaita tests' app, which has no application ID.
+  rightToLeft?: true;
   // Runs without the desktop's portal on the session bus, as a desktop
   // without xdg-desktop-portal.
   portal?: false;

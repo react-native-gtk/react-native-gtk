@@ -124,6 +124,28 @@ nothing else names, such as a button with an icon alone:
 <Button icon={HeartIcon} tooltip="Add to Favorites" onPress={favorite} />
 ```
 
+## Right to left
+
+In a language written right to left, such as Arabic or Hebrew, your app lays out from the right,
+as GTK's own widgets do: `I18nManager.isRTL` is `true` when GTK writes the person's language right
+to left. Views lay out [as on Android and iOS](https://reactnative.dev/blog/2016/08/19/right-to-left-support-for-react-native-apps):
+a row starts on the right, `start` and `end` styles, such as `marginStart`, mirror, and so do
+`left` and `right`, unless `I18nManager.swapLeftAndRightInRTL(false)` keeps them where they are.
+GTK's widgets in your views, such as a `Switch`, and its dialogs and menus mirror with them, and the
+keyboard focus moves from the right.
+
+- **Text** aligns to the right unless its `textAlign` says otherwise, and `left` and `right`
+  swap, as on Android and iOS. Each paragraph is still written in its own text's direction.
+  A multiline `TextInput` aligns each paragraph by that direction instead, as GTK's text views do.
+- **A horizontal `ScrollView`** starts at its right end, and keeps what shows in place as
+  content is added at its end, on the left. Its offsets count from the left, as on Android, which
+  `FlatList` expects.
+- **A vertical `ScrollView`'s** scrollbar is on its left.
+
+`I18nManager.forceRTL(true)` lays your app out right to left in any language, to try it, and
+`allowRTL(false)` keeps it left to right in every language. Both take effect when the app reloads,
+or at its next launch. The app keeps them in `i18n-manager.ini`, in its data directory.
+
 ## Per platform
 
 `Platform.OS` is `'gtk'`, and `Platform.select` takes a `gtk` key:

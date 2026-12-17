@@ -9,12 +9,11 @@ using namespace facebook::react;
 namespace {
 
 // The surface fills its window exactly. GTK sizes are in logical pixels,
-// which are React Native's density-independent pixels.
+// which are React Native's density-independent pixels. The React host gives
+// it the instance's direction.
 LayoutConstraints layoutConstraints(const WindowState::Metrics& metrics) {
   return LayoutConstraints{
-      .minimumSize = metrics.window,
-      .maximumSize = metrics.window,
-      .layoutDirection = LayoutDirection::LeftToRight};
+      .minimumSize = metrics.window, .maximumSize = metrics.window};
 }
 
 // Text scales with the desktop's text scaling, as iOS and Android scale it

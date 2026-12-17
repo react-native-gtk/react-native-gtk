@@ -389,7 +389,12 @@ export const DESKTOP_SCENARIOS = [
   ...screen(
     'PlacedViews',
     {app: 'adwaita', before: ['until Placed views: measured']},
-    {'': [], resized: {windowed: true, steps: resize(500, 400)}},
+    {
+      '': [],
+      resized: {windowed: true, steps: resize(500, 400)},
+      // Where libadwaita mirrors them.
+      'right-to-left': {rightToLeft: true, steps: []},
+    },
   ),
   // GTK sizing twelve views inside one another while the window resizes, every
   // half second, and JavaScript commits as fast as it can, for longer than the

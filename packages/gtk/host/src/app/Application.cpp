@@ -13,6 +13,7 @@
 #include "blob/BlobStore.h"
 #include "devsupport/DevSupportManager.h"
 #include "images/ImageLoader.h"
+#include "modules/I18nUtil.h"
 #include "mounting/GtkMountingManager.h"
 #include "network/NetworkThread.h"
 #include "runtime/ReactHost.h"
@@ -315,6 +316,10 @@ void Application::start() {
   imageLoader_ = std::make_shared<ImageLoader>(blobs_);
   memoryWarnings_ = std::make_shared<MemoryWarnings>();
   memoryWarnings_->addObserver(imageLoader_);
+  // Beside the cookies, as Android keeps I18nManager's settings in the app's
+  // data.
+  g_autofree gchar* i18nSettings =
+      g_build_filename(appDataDirectory().c_str(), "i18n-manager.ini", nullptr);
   auto contextContainer = createContextContainer({
       .desktopSettings = desktopSettings_,
       .windows = windows_,
@@ -322,6 +327,7 @@ void Application::start() {
       .memoryWarnings = memoryWarnings_,
       .blobs = blobs_,
       .openedUrls = openedUrls_,
+      .i18nUtil = std::make_shared<I18nUtil>(i18nSettings),
       .openWindow =
           [this](const WindowOptions& options) { return openWindow(options); },
       .quit = [this] { quit(); },

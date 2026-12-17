@@ -76,6 +76,14 @@ ScrollViewComponentView::ScrollViewComponentView(
                         ->scrollEnabled_;
           }),
       this);
+  // Right to left, GTK mirrors the horizontal scrollbar's range, though the
+  // offset counts from the left: it would show the other end, and drag the
+  // other way.
+  GtkWidget* range = gtk_widget_get_first_child(
+      gtk_scrolled_window_get_hscrollbar(scrolledWindow_));
+  if (GTK_IS_RANGE(range)) {
+    gtk_range_set_flippable(GTK_RANGE(range), FALSE);
+  }
   setViewNativeChild(view_, GTK_WIDGET(scrolledWindow_));
   for (GtkAdjustment* adjustment :
        {gtk_scrolled_window_get_hadjustment(scrolledWindow_),
@@ -159,15 +167,31 @@ void ScrollViewComponentView::updateScrollbars() {
 }
 
 void ScrollViewComponentView::finalizeUpdates(UpdateMask /*updateMask*/) {
+  auto offset = contentOffset();
+  const bool keepsOffsetFromRight =
+      scrollsFromRight() && firstVisibleView_ == nullptr;
+  if (keepsOffsetFromRight) {
+    // Content at its end, on the left, leaves what shows in place, and the
+    // scroll view starts at the right, as Android keeps the distance to the
+    // content's right edge. Unless maintainVisibleContentPosition keeps its
+    // views in place, once mounted.
+    offset.x = endOffset().x - lastOffsetFromRight();
+  }
   if (isFlipped()) {
     // New content goes at the far end of the offsets, which the scrolled
     // window counts from the other: the same offset stays where it is, as in a
     // view that is flipped whole.
-    const auto offset = contentOffset();
     isAnimationStep_ = true;
     scrollWithinContent(offset);
     isAnimationStep_ = false;
     updateFlipTransform();
+  } else if (keepsOffsetFromRight) {
+    scrollWithinContent(offset);
+  }
+  if (keepsOffsetFromRight) {
+    // A flipped view's scrolled window, which counts from the right, hasn't
+    // moved.
+    onScroll();
   }
   applyPendingContentOffset();
 }
@@ -202,11 +226,13 @@ void ScrollViewComponentView::attachContent(GtkWidget* content) {
     return;
   }
   flipContainer_ = gtk_fixed_new();
+  // The transform places the content from the left, in any direction.
+  gtk_widget_set_direction(flipContainer_, GTK_TEXT_DIR_LTR);
   gtk_widget_set_halign(flipContainer_, GTK_ALIGN_START);
   gtk_widget_set_valign(flipContainer_, GTK_ALIGN_START);
   gtk_viewport_set_child(viewport_, flipContainer_);
   gtk_fixed_put(GTK_FIXED(flipContainer_), content, 0, 0);
-  flipSize_ = {};
+  flipFrame_ = {};
   updateFlipTransform();
 }
 
@@ -230,10 +256,15 @@ void ScrollViewComponentView::updateFlipTransform() {
   const Size size{
       .width = std::ceil(std::max(content.width, frame.width)),
       .height = std::ceil(std::max(content.height, frame.height))};
-  if (size == flipSize_) {
+  // Content that fits is at the right, right to left.
+  const Rect flipFrame{
+      .origin =
+          {.x = state_ ? state_->getData().contentBoundingRect.origin.x : 0},
+      .size = size};
+  if (flipFrame == flipFrame_) {
     return;
   }
-  flipSize_ = size;
+  flipFrame_ = flipFrame;
   const graphene_point_t origin{
       flipX_ ? static_cast<float>(size.width) : 0,
       flipY_ ? static_cast<float>(size.height) : 0};
@@ -241,6 +272,8 @@ void ScrollViewComponentView::updateFlipTransform() {
       gsk_transform_translate(nullptr, &origin),
       flipX_ ? -1.0F : 1.0F,
       flipY_ ? -1.0F : 1.0F);
+  const graphene_point_t position{static_cast<float>(flipFrame.origin.x), 0};
+  transform = gsk_transform_translate(transform, &position);
   gtk_fixed_set_child_transform(
       GTK_FIXED(flipContainer_), contentView_, transform);
   gsk_transform_unref(transform);
@@ -301,11 +334,18 @@ Point ScrollViewComponentView::contentOffset() const {
           mirrored(vertical, gtk_adjustment_get_value(vertical), flipY_))};
 }
 
+Float ScrollViewComponentView::lastOffsetFromRight() const {
+  GtkAdjustment* horizontal =
+      gtk_scrolled_window_get_hadjustment(scrolledWindow_);
+  return static_cast<Float>(
+      mirrored(horizontal, contentOffset().x, /*flipped=*/true));
+}
+
 Size ScrollViewComponentView::contentSize() const {
   if (state_) {
     // As the viewport rounds it, which a flipped view counts offsets from.
     const auto size = state_->getData().contentBoundingRect.size;
-    return isFlipped()
+    return countsFromEnd()
         ? Size{.width = std::ceil(size.width), .height = std::ceil(size.height)}
         : size;
   }
@@ -368,7 +408,7 @@ void ScrollViewComponentView::stopScrollAnimation() {
 
 Size ScrollViewComponentView::pageSize() const {
   const auto& frame = layoutMetrics_.frame.size;
-  return isFlipped()
+  return countsFromEnd()
       ? Size{.width = std::ceil(frame.width), .height = std::ceil(frame.height)}
       : frame;
 }
@@ -532,9 +572,11 @@ void ScrollViewComponentView::mountingTransactionWillMount(
       continue;
     }
     const auto frame = viewFrame(RNGTK_VIEW(child));
-    const bool isVisible = horizontal_
-        ? frame.origin.x + frame.size.width > offset.x
-        : frame.origin.y + frame.size.height > offset.y;
+    // Right to left, the views go from the right.
+    const bool isVisible = scrollsFromRight()
+        ? frame.origin.x < offset.x + pageSize().width
+        : horizontal_ ? frame.origin.x + frame.size.width > offset.x
+                      : frame.origin.y + frame.size.height > offset.y;
     if (isVisible || gtk_widget_get_next_sibling(child) == nullptr) {
       firstVisibleView_ = GTK_WIDGET(g_object_ref(child));
       firstVisibleFrame_ = frame;
@@ -556,11 +598,20 @@ void ScrollViewComponentView::mountingTransactionDidMount(
   const Float delta = horizontal_
       ? frame.origin.x - firstVisibleFrame_.origin.x
       : frame.origin.y - firstVisibleFrame_.origin.y;
-  if (std::abs(delta) <= 0.5F) {
-    return;
-  }
   auto offset = contentOffset();
   const Float start = horizontal_ ? offset.x : offset.y;
+  // How far it was from the start, and how far the view moved from it. Right
+  // to left, the start is the content's right edge, which moves as the content
+  // changes size, and which the viewport would follow.
+  Float fromStart = start;
+  Float movedFromStart = delta;
+  if (scrollsFromRight()) {
+    fromStart = lastOffsetFromRight();
+    movedFromStart = endOffset().x - (start + fromStart) - delta;
+  }
+  if (std::abs(delta) <= 0.5F && std::abs(movedFromStart) <= 0.5F) {
+    return;
+  }
   (horizontal_ ? offset.x : offset.y) = start + delta;
   stopScrollAnimation();
   // At once, so the frame this mounts in shows the same content, and JavaScript
@@ -571,8 +622,9 @@ void ScrollViewComponentView::mountingTransactionDidMount(
   const auto threshold =
       propsAs<ScrollViewProps>()
           .maintainVisibleContentPosition->autoscrollToTopThreshold;
-  if (threshold && start <= *threshold) {
-    (horizontal_ ? offset.x : offset.y) = 0;
+  if (threshold && std::abs(movedFromStart) > 0.5F && fromStart <= *threshold) {
+    (horizontal_ ? offset.x : offset.y) =
+        scrollsFromRight() ? endOffset().x : 0;
     scrollTo(offset, /*animated=*/true);
   }
 }

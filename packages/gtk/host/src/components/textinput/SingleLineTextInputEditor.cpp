@@ -140,11 +140,14 @@ void SingleLineTextInputEditor::setTextAttributes(
   if (!isEntry()) {
     gtk_text_set_attributes(gtkText(), attributes);
   }
+  // From the start: GTK mirrors it in a widget laid out right to left, where
+  // left and right swap, as on Android and iOS.
   gtk_editable_set_alignment(
       GTK_EDITABLE(gtkText()),
-      alignment == TextAlignment::Center      ? 0.5F
-          : alignment == TextAlignment::Right ? 1.0F
-                                              : 0.0F);
+      alignment == TextAlignment::Center ? 0.5F
+          : alignment == TextAlignment::Right || alignment == TextAlignment::End
+          ? 1.0F
+          : 0.0F);
 }
 
 void SingleLineTextInputEditor::focus() {
