@@ -364,6 +364,8 @@ void TextInputComponentView::updatePlaceholder() {
   auto attributes = baseTextAttributes();
   const bool themeColor = !props->placeholderTextColor;
   attributes.foregroundColor = props->placeholderTextColor;
+  // Aligned as the editor's text, in the view's direction.
+  attributes.layoutDirection = layoutMetrics_.layoutDirection;
   AttributedString placeholder;
   placeholder.setBaseTextAttributes(attributes);
   placeholder.appendFragment(

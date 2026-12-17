@@ -5,6 +5,7 @@
 #include "modules/DevMenuModule.h"
 #include "modules/DevSettingsModule.h"
 #include "modules/ExceptionsManagerModule.h"
+#include "modules/I18nUtil.h"
 #include "modules/SourceCodeModule.h"
 #include "mounting/GtkSchedulerDelegate.h"
 #include "runtime/GtkEventBeat.h"
@@ -170,6 +171,8 @@ struct ReactHost::Instance {
   // The script it runs, Metro's bundle URL or the bundle file's URI, which
   // SourceCode reports. Set before the script loads.
   std::string sourceUrl;
+  // How its surfaces lay out, which I18nManager reports.
+  I18nUtil::Layout layout;
 };
 
 ReactHost::ReactHost(Config config) : config_(std::move(config)) {}
@@ -311,6 +314,18 @@ void ReactHost::createInstance() {
   contextContainer->insert(
       RuntimeSchedulerKey,
       std::weak_ptr<RuntimeScheduler>(reactInstance.getRuntimeScheduler()));
+  // Left to right or right to left, as the app's settings say as it starts,
+  // as Android decides it as a surface starts. GTK's own widgets, such as
+  // dialogs and menus, take the same direction, which the views give the
+  // widgets in them.
+  instance.layout =
+      config_.contextContainer
+          ->at<std::shared_ptr<I18nUtil>>(I18nUtil::kContextContainerKey)
+          ->layout();
+  contextContainer->insert(
+      I18nUtil::Layout::kContextContainerKey, instance.layout);
+  gtk_widget_set_default_direction(
+      instance.layout.isRTL ? GTK_TEXT_DIR_RTL : GTK_TEXT_DIR_LTR);
 
   SchedulerToolbox toolbox;
   toolbox.contextContainer = contextContainer;
@@ -494,7 +509,11 @@ void ReactHost::startSurface(
     const LayoutConstraints& layoutConstraints,
     const LayoutContext& layoutContext) {
   instance_->surfaceManager->startSurface(
-      surfaceId, moduleName, initialProps, layoutConstraints, layoutContext);
+      surfaceId,
+      moduleName,
+      initialProps,
+      withDirection(layoutConstraints),
+      withDirection(layoutContext));
   // Its transactions go through LayoutAnimation's driver, as Android's
   // FabricUIManagerBinding sets it once the surface has started. Nothing
   // pulls them in between: they mount on this thread.
@@ -507,7 +526,23 @@ void ReactHost::setSurfaceConstraints(
     const LayoutConstraints& layoutConstraints,
     const LayoutContext& layoutContext) {
   instance_->surfaceManager->constraintSurfaceLayout(
-      surfaceId, layoutConstraints, layoutContext);
+      surfaceId,
+      withDirection(layoutConstraints),
+      withDirection(layoutContext));
+}
+
+LayoutConstraints ReactHost::withDirection(
+    LayoutConstraints layoutConstraints) const {
+  layoutConstraints.layoutDirection = instance_->layout.isRTL
+      ? LayoutDirection::RightToLeft
+      : LayoutDirection::LeftToRight;
+  return layoutConstraints;
+}
+
+LayoutContext ReactHost::withDirection(LayoutContext layoutContext) const {
+  layoutContext.swapLeftAndRightInRTL =
+      instance_->layout.doLeftAndRightSwapInRTL;
+  return layoutContext;
 }
 
 void ReactHost::stopSurface(SurfaceId surfaceId) {

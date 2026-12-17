@@ -2,7 +2,7 @@
 
 #include "app/DesktopSettings.h"
 
-#include <initializer_list>
+#include <algorithm>
 
 namespace rngtk {
 
@@ -10,23 +10,6 @@ using namespace facebook::react;
 namespace yoga = facebook::yoga;
 
 const char ScrollViewComponentName[] = "ScrollView";
-
-namespace {
-
-// The width the first of `edges` that the style sets gives a border, as Yoga
-// takes it from them, or none. Border widths are points.
-Float borderWidth(
-    const yoga::Style& style,
-    std::initializer_list<yoga::Edge> edges) {
-  for (const auto edge : edges) {
-    if (style.border(edge).isDefined()) {
-      return style.border(edge).value().unwrapOrDefault(0);
-    }
-  }
-  return 0;
-}
-
-} // namespace
 
 bool showsScrollbar(const ScrollViewProps& props) {
   return props.scrollEnabled &&
@@ -54,15 +37,17 @@ ScrollViewState ScrollViewShadowNode::initialStateData(
     const ShadowNodeFamily::Shared& /*family*/,
     const ComponentDescriptor& componentDescriptor) {
   // The desktop's, so it lays out with them from the start.
+  const auto& contextContainer = componentDescriptor.getContextContainer();
   const auto& desktopSettings =
-      componentDescriptor.getContextContainer()
-          ->at<std::shared_ptr<const DesktopSettings>>(
-              DesktopSettings::kContextContainerKey);
+      contextContainer->at<std::shared_ptr<const DesktopSettings>>(
+          DesktopSettings::kContextContainerKey);
   return {
       .contentOffset =
           static_cast<const ScrollViewProps&>(*props).contentOffset,
       .contentBoundingRect = {},
-      .scrollbars = desktopSettings->scrollbars()};
+      .scrollbars = desktopSettings->scrollbars(),
+      .appLayout = contextContainer->at<I18nUtil::Layout>(
+          I18nUtil::Layout::kContextContainerKey)};
 }
 
 void ScrollViewShadowNode::reserveScrollbarRoom() {
@@ -71,24 +56,41 @@ void ScrollViewShadowNode::reserveScrollbarRoom() {
   const Float room = !showsScrollbar(props) ? 0
       : props.horizontal                    ? scrollbars.height
                                             : scrollbars.width;
-  // The props' border, without the room a state before took, and the room
-  // on the side of the scrollbar: the bottom, or the right, as the host lays
-  // out left to right, where Yoga takes End before Right, Horizontal and All.
   const auto& base = props.yogaStyle;
+  const auto& appLayout = getStateData().appLayout;
   auto style = yogaNode_.style();
-  style.setBorder(yoga::Edge::End, base.border(yoga::Edge::End));
-  style.setBorder(yoga::Edge::Bottom, base.border(yoga::Edge::Bottom));
+  // The props' border, without the room a state before took.
+  for (const auto edge :
+       {yoga::Edge::Left,
+        yoga::Edge::Right,
+        yoga::Edge::Start,
+        yoga::Edge::End,
+        yoga::Edge::Bottom}) {
+    style.setBorder(edge, base.border(edge));
+  }
+  if (appLayout.isRTL && appLayout.doLeftAndRightSwapInRTL) {
+    // As React Native swaps it before it lays out (swapStyleLeftAndRight),
+    // where the right would replace the end, and the room in it.
+    const auto swap = [&style](yoga::Edge from, yoga::Edge to) {
+      if (style.border(from).isDefined()) {
+        style.setBorder(to, style.border(from));
+        style.setBorder(from, yoga::StyleLength::undefined());
+      }
+    };
+    swap(yoga::Edge::Left, yoga::Edge::Start);
+    swap(yoga::Edge::Right, yoga::Edge::End);
+  }
+  // The room on the side of the scrollbar: the bottom, or the end.
   if (room > 0) {
     const auto edge = props.horizontal ? yoga::Edge::Bottom : yoga::Edge::End;
-    const auto width = props.horizontal
-        ? borderWidth(
-              base, {yoga::Edge::Bottom, yoga::Edge::Vertical, yoga::Edge::All})
-        : borderWidth(
-              base,
-              {yoga::Edge::End,
-               yoga::Edge::Right,
-               yoga::Edge::Horizontal,
-               yoga::Edge::All});
+    const auto axis = props.horizontal ? yoga::FlexDirection::Column
+                                       : yoga::FlexDirection::Row;
+    // As the ScrollView's style says, or the app.
+    const auto direction = base.direction() != yoga::Direction::Inherit
+        ? base.direction()
+        : appLayout.isRTL ? yoga::Direction::RTL
+                          : yoga::Direction::LTR;
+    const Float width = style.computeInlineEndBorder(axis, direction);
     style.setBorder(edge, yoga::StyleLength::points(width + room));
   }
   if (style != yogaNode_.style()) {
@@ -99,8 +101,15 @@ void ScrollViewShadowNode::reserveScrollbarRoom() {
 
 void ScrollViewShadowNode::updateStateIfNeeded() {
   ensureUnsealed();
+  const auto children = getLayoutableChildNodes();
   auto contentBoundingRect = Rect{};
-  for (const auto& childNode : getLayoutableChildNodes()) {
+  if (getLayoutMetrics().layoutDirection == LayoutDirection::RightToLeft &&
+      !children.empty()) {
+    // Where content that fits is, at the right, rather than from the left.
+    contentBoundingRect.origin.x =
+        children.front()->getLayoutMetrics().frame.origin.x;
+  }
+  for (const auto& childNode : children) {
     contentBoundingRect.unionInPlace(childNode->getLayoutMetrics().frame);
   }
   auto state = getStateData();
@@ -116,8 +125,11 @@ void ScrollViewShadowNode::updateScrollContentOffsetIfNeeded() {
   }
   for (auto* layoutableNode : getLayoutableChildNodes()) {
     auto layoutMetrics = layoutableNode->getLayoutMetrics();
-    if (layoutMetrics.frame.origin.x != 0) {
-      layoutMetrics.frame.origin.x = 0;
+    const Float x = std::max<Float>(
+        0,
+        getLayoutMetrics().frame.size.width - layoutMetrics.frame.size.width);
+    if (layoutMetrics.frame.origin.x != x) {
+      layoutMetrics.frame.origin.x = x;
       layoutableNode->setLayoutMetrics(layoutMetrics);
     }
   }

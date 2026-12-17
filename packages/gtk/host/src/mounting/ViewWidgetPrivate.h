@@ -38,6 +38,8 @@ struct ViewState {
   // Sends focusHandlers' onFocus and onBlur.
   std::unique_ptr<KeyboardFocusWatch> focusWatch;
   facebook::react::Rect frame;
+  // As its layout's, which its native child takes too.
+  GtkTextDirection direction{GTK_TEXT_DIR_NONE};
   GskTransform* transform{nullptr};
   ViewStyle style;
   ViewContentSnapshot snapshotContent;

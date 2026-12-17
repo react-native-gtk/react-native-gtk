@@ -2,7 +2,7 @@
 // the network, animations, and what the platform's modules and the linked
 // packages answer. Coordinates are documented in each screen.
 
-import {click, open, wait} from '../harness/input.mts';
+import {click, drag, keys, open, wait} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 
 // What the Components screen causes: the exports that throw, which it lists.
@@ -81,6 +81,30 @@ export const VIEWS_SCENARIOS = [
   // The locale I18nManager reports: none in the tests' C.UTF-8, and the
   // first of the person's languages, without its codeset and modifier.
   ...screen('Locale', {}, {'': [], language: {languages: 'sr_RS.UTF-8@latin:sr:en', steps: []}}),
+  // Forced right to left, and reloaded, as an app does with I18nManager: the
+  // views lay out from the right, and GTK's widgets in them mirror.
+  ...screen(
+    'RightToLeft',
+    {dev: true, before: [...click(144, 44), 'until Right-to-left screen: shown']},
+    {
+      '': ['screenshot', 'tree'],
+      // Tab goes from the right, and the left arrow key on from there.
+      focus: [...keys('Tab', 'Left'), 'screenshot'],
+      // An item added at the end, on the left, leaves what shows in place.
+      add: [...click(726, 379), 'screenshot'],
+      // One added at the start, on the right, does too, where the scroll view
+      // keeps its items in place.
+      prepend: [...click(358, 487), 'screenshot'],
+      // The vertical scroll view's scrollbar is on its left, which leaves it
+      // room there.
+      'classic-scrollbars': {overlayScrolling: false, steps: ['screenshot']},
+      // Dragged left, the horizontal scrollbar scrolls left.
+      'drag-scrollbar': {
+        overlayScrolling: false,
+        steps: [...drag([566, 404], [516, 404]), 'screenshot'],
+      },
+    },
+  ),
   // What Platform reports of GTK and the system.
   ...screen('Platform', {}, {'': []}),
   // Linking, as the app launches without a URL; then with a URL and a file,

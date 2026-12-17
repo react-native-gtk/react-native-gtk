@@ -110,6 +110,15 @@ modules, which its `TurboModuleManager` creates once each, as Android's and iOS'
 that belong to the instance, such as `SourceCode` and `DevSettings`, then the packages', the
 host's own first (`CorePackage`), then React Native's defaults.
 
+Each instance lays out in one direction, which `I18nUtil` decides as it starts, as Android's does:
+right to left in a language GTK writes right to left (`gtk_get_locale_direction`), unless the app
+has turned that off (`I18nManager.allowRTL`), or always, if the app forces it (`forceRTL`). The
+React host gives the instance's surfaces that direction, and whether `left` and `right` swap in it
+(`swapLeftAndRightInRTL`), and sets GTK's default direction to it, which GTK's widgets outside
+views, such as dialogs and menus, take. What the app sets is kept in a key file in its data
+directory, as Android keeps it in its shared preferences, for the next instance: a reload, or the
+next launch.
+
 In development builds, the app's JavaScript comes from Metro, with the bundle file as the
 fallback, or from the bundle file; release builds run the bundle file only. The bundle
 downloads in the background (`DevServerHelper`), so the window shows at once, with the loading
@@ -132,12 +141,14 @@ iOS's `RCTMountingManager` does: each view is a widget (`RngtkView`), created on
 Insert it gets its props, state and layout, and is mounted in its parent; an update applies
 only what changed. It keeps each view in its view registry (`ComponentViewRegistry`, as iOS's
 `RCTComponentViewRegistry`): its widget, its component view, whether that observes its
-surface's transactions, and what the view was last updated with. The manager applies what every view has: its frame, style, transform,
-opacity, cursor, pointer events and focusability, and, once the component view has applied
+surface's transactions, and what the view was last updated with. The manager applies what every view has: its frame, direction, style,
+transform, opacity, cursor, pointer events and focusability, and, once the component view has applied
 its own, how assistive technologies read it (`ViewAccessibility`, described in
 [accessibility](/contributing/architecture/accessibility/)). A view draws again only when its style
 changes, not on each frame of a native animation that moves it. It keeps no code for any one
-component.
+component. A view's widget takes its layout's direction, as Android and iOS give each view
+theirs, so GTK mirrors the widgets in it and moves the keyboard focus through it in that order. A
+GTK widget takes no direction from its parent, so the view gives its native child its own.
 Each React instance's scheduler reaches it through a scheduler delegate
 (`GtkSchedulerDelegate`), as Android's Fabric binding does: committed transactions go to the
 manager's queue, and the commands JavaScript sends to views run on the main thread.
@@ -206,6 +217,10 @@ links first, as Android's apps list `MainReactPackage`:
   (`ReactHost::remeasureSurface`), and text views lay their text out again. Its view is a
   widget of its own type (`RngtkParagraphView`), which is what GTK's accessible text interfaces and
   key bindings ask of a widget, and whose CSS node is a `label`, which themes style selections in.
+  Lines align as iOS's `RCTResolveTextAlignment` places them: the natural alignment, start and
+  end follow the view's direction, and left and right swap right to left. Each paragraph's
+  direction comes from its text, and the Pango contexts have none of their own (neutral), so Pango
+  never swaps the alignment of a paragraph in the other direction.
   With `selectable` (or `userSelect`), its text selects as a selectable `GtkLabel`'s does: by
   dragging, a double click for a word and a triple click for all of it, Shift and the arrow keys,
   and the secondary button or Menu key for a menu. What is selected goes to the primary clipboard,
@@ -240,6 +255,13 @@ links first, as Android's apps list `MainReactPackage`:
   `GtkFixed` in the viewport (`showsTransformItself`): to GTK, it is a plain list, with its
   scrollbar, wheel, keys and touch going the way they look. Its offsets still count from the
   newest, as React Native's do, the other way from the scrolled window's.
+  Right to left, Yoga lays the content out from the right, and a horizontal scroll view starts at
+  its right end: as its content changes size, it keeps the offset from the end, as Android keeps
+  the distance to the content's right edge, unless `maintainVisibleContentPosition` keeps its
+  views in place. Its offsets count from the left, as Android's do and `VirtualizedList`
+  expects, and so does its scrollbar, whose range GTK would mirror. Content that fits is at the
+  right. GTK puts a vertical one's
+  scrollbar on the left, where the shadow node leaves it room.
 - **TextInput** uses upstream's iOS flavor, which is plain C++, and follows the iOS
   implementation's event counting (`RCTTextInputComponentView.mm`). As there, it sends
   `onContentSizeChange` when a new layout changes the size of its text, or of its placeholder

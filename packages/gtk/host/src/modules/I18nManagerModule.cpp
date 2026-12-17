@@ -30,8 +30,8 @@ std::optional<std::string> localeIdentifier() {
 I18nManagerConstants I18nManagerModule::getConstants(
     facebook::jsi::Runtime& /*rt*/) {
   return I18nManagerConstants{
-      .doLeftAndRightSwapInRTL = true,
-      .isRTL = false,
+      .doLeftAndRightSwapInRTL = layout_.doLeftAndRightSwapInRTL,
+      .isRTL = layout_.isRTL,
       .localeIdentifier = localeIdentifier(),
   };
 }

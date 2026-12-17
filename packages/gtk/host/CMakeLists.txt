@@ -199,6 +199,7 @@ add_library(rngtk_host STATIC
   src/modules/GtkIconsModule.cpp
   src/modules/GtkWindowModule.cpp
   src/modules/I18nManagerModule.cpp
+  src/modules/I18nUtil.cpp
   src/modules/DeviceInfoModule.cpp
   src/modules/ExceptionsManagerModule.cpp
   src/modules/LinkingModule.cpp

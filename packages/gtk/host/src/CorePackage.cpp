@@ -182,7 +182,12 @@ const std::unordered_map<std::string_view, CreateModule>& coreModules() {
        }},
       {I18nManagerModule::kModuleName,
        [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
-         return std::make_shared<I18nManagerModule>(context.jsInvoker());
+         return std::make_shared<I18nManagerModule>(
+             context.jsInvoker(),
+             fromContext<std::shared_ptr<I18nUtil>>(
+                 context, I18nUtil::kContextContainerKey),
+             fromContext<I18nUtil::Layout>(
+                 context, I18nUtil::Layout::kContextContainerKey));
        }},
       {AlertModule::kModuleName,
        [](const ReactContext& context) -> std::shared_ptr<TurboModule> {

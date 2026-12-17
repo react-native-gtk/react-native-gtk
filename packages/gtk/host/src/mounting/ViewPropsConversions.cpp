@@ -5,7 +5,9 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <optional>
 #include <type_traits>
+#include <utility>
 
 namespace rngtk {
 
@@ -416,6 +418,25 @@ ViewFilter resolveFilter(const FilterFunction& function) {
   return colorFilter({{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}});
 }
 
+// The widths the layout gives the borders, on its sides. Where it swaps left
+// and right, React Native swaps the colors, styles and radii in the props,
+// but not the widths, which resolveBorderMetrics takes as the app wrote them.
+BorderWidths resolveBorderWidths(
+    const ViewProps& props,
+    const LayoutMetrics& layout) {
+  auto widths = props.getBorderWidths();
+  if (layout.wasLeftAndRightSwapped) {
+    if (widths.left) {
+      widths.start = std::exchange(widths.left, std::nullopt);
+    }
+    if (widths.right) {
+      widths.end = std::exchange(widths.right, std::nullopt);
+    }
+  }
+  return widths.resolve(
+      layout.layoutDirection == LayoutDirection::RightToLeft, 0);
+}
+
 } // namespace
 
 ViewStyle resolveViewStyle(
@@ -429,7 +450,7 @@ ViewStyle resolveViewStyle(
   const auto radius = [](const CornerRadii& radii) {
     return graphene_size_t{.width = radii.horizontal, .height = radii.vertical};
   };
-  const auto& widths = border.borderWidths;
+  const auto widths = resolveBorderWidths(props, layout);
   const auto& colors = border.borderColors;
   const auto& radii = border.borderRadii;
 

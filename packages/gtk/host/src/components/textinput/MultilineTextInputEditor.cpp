@@ -130,10 +130,13 @@ void MultilineTextInputEditor::setTextAttributes(
     TextAlignment alignment) {
   setTagFromAttributes(textTag_, attributes);
   applyTextTag();
+  // GTK aligns each paragraph by its own text's direction, where left is its
+  // start, as Android's EditText does by default.
   gtk_text_view_set_justification(
       textView(),
-      alignment == TextAlignment::Center          ? GTK_JUSTIFY_CENTER
-          : alignment == TextAlignment::Right     ? GTK_JUSTIFY_RIGHT
+      alignment == TextAlignment::Center ? GTK_JUSTIFY_CENTER
+          : alignment == TextAlignment::Right || alignment == TextAlignment::End
+          ? GTK_JUSTIFY_RIGHT
           : alignment == TextAlignment::Justified ? GTK_JUSTIFY_FILL
                                                   : GTK_JUSTIFY_LEFT);
 }

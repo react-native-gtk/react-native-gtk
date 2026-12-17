@@ -47,6 +47,14 @@ void removeViewChild(GtkWidget* child);
 // gives it that size.
 void setViewFrame(RngtkView* view, const facebook::react::Rect& frame);
 
+// Sets the direction the view and its native child lay out and read in, as
+// its layout's: GTK mirrors its widgets right to left, and moves the keyboard
+// focus through the view's children in that order. A GTK widget takes no
+// direction from its parent, so the native child takes the view's.
+void setViewDirection(
+    RngtkView* view,
+    facebook::react::LayoutDirection layoutDirection);
+
 facebook::react::Rect viewFrame(RngtkView* view);
 
 // Makes a view in a GTK widget ask for no minimum size, only for its frame as

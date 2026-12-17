@@ -228,8 +228,7 @@ for its own widgets, by two rules (`<rngtk/SizedByGtk.h>`):
   across, and leaves their height to what they hold; a toolbar view fills its content. Such a
   view is out of its parent's layout, as React Native lays a Modal out at the window's size,
   where GTK placed it in its React parent: its shadow node is a `SizedByGtkShadowNode`, which
-  gives it GTK's position as an absolutely positioned view's `left` and `top`, from inside its
-  parent's border. So its `onLayout`, `measure` and `measureInWindow`, and those of what it
+  gives its frame GTK's position, from its parent's top left corner in any layout direction. So its `onLayout`, `measure` and `measureInWindow`, and those of what it
   holds, say where it shows. Its parent is where its component shows it: its view, or the
   widget a container holds in the view's place (`containerChildOf`). A component whose view a GTK
   widget holds, as a navigation page, is sized so too, and so is one whose own GTK

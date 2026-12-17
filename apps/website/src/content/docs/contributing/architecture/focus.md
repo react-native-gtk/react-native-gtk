@@ -156,7 +156,8 @@ events of focusable views, written in another order than they are placed, with a
 not focusable, which a button gives the focus of assistive technologies, and a `Pressable`
 that counts its presses, and keeps the focus as it becomes a link. The `Modal` screen keeps the focus in
 a dialog, and closes it with Escape. The `Popovers` screen moves the focus into a popover with Tab, lists the
-keys pressed in it, and gives the focus back to its button as Escape closes it. The `DropDowns` screen opens a drop-down
+keys pressed in it, and gives the focus back to its button as Escape closes it. The `RightToLeft`
+screen moves the focus from the right, laid out right to left. The `DropDowns` screen opens a drop-down
 with Space and Return, chooses an item with the arrow keys, and gives the drop-down the focus back
 as Escape closes it. The `WindowFocus` screen opens an alert from a focused
 `TextInput` and from a focused button, and lists their focus events, with real input. The `KeyEvents` screen lists the key events of a focusable view and of

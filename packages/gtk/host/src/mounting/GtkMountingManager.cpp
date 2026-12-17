@@ -58,6 +58,7 @@ void GtkMountingManager::updateView(
   const auto& layoutMetrics = newShadowView.layoutMetrics;
   if (layoutChanged) {
     setViewFrame(view, layoutMetrics.frame);
+    setViewDirection(view, layoutMetrics.layoutDirection);
   }
   // Every host component's props derive from ViewProps.
   if (const auto* props =

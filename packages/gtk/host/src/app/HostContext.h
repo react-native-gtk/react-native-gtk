@@ -14,6 +14,7 @@ namespace rngtk {
 
 class BlobStore;
 class DesktopSettings;
+class I18nUtil;
 class ImageLoader;
 class MemoryWarnings;
 class OpenedUrls;
@@ -33,6 +34,8 @@ struct HostContext {
   std::shared_ptr<BlobStore> blobs;
   // What the app is opened with.
   std::shared_ptr<OpenedUrls> openedUrls;
+  // Whether the app lays out right to left.
+  std::shared_ptr<I18nUtil> i18nUtil;
   // Opens a window, and ends the app (GtkWindowModule).
   GtkWindowModule::OpenWindow openWindow;
   std::function<void()> quit;
