@@ -192,7 +192,7 @@ add_library(rngtk_host STATIC
   src/modules/AlertModule.cpp
   src/modules/AppStateModule.cpp
   src/modules/AppearanceModule.cpp
-  src/modules/GtkWindowModule.cpp
+  src/modules/AppWindowModule.cpp
   src/modules/I18nManagerModule.cpp
   src/modules/I18nUtil.cpp
   src/modules/DeviceInfoModule.cpp

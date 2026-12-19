@@ -20,8 +20,8 @@ export type OpenOptions = {
   height?: number;
 };
 
-// The host's GtkWindowModule: the app's windows, by their root tags, which
-// sends gtkWindowStateDidChange, with a window's root tag and WindowState, as
+// The host's AppWindowModule: the app's windows, by their root tags, which
+// sends appWindowStateDidChange, with a window's root tag and WindowState, as
 // that changes, or null once the window closes.
 export interface Spec extends TurboModule {
   // Opens a window showing `component`, which the app registered with
@@ -38,4 +38,4 @@ export interface Spec extends TurboModule {
   minimize(rootTag: number): void;
 }
 
-export default TurboModuleRegistry.getEnforcing<Spec>('GtkWindow');
+export default TurboModuleRegistry.getEnforcing<Spec>('AppWindow');

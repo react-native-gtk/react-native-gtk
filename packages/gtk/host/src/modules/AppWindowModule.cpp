@@ -1,4 +1,4 @@
-#include "modules/GtkWindowModule.h"
+#include "modules/AppWindowModule.h"
 
 #include "app/AppWindow.h"
 
@@ -10,7 +10,7 @@ using namespace facebook::react;
 
 namespace {
 
-GtkWindowState stateOf(const WindowState& windowState) {
+AppWindowState stateOf(const WindowState& windowState) {
   const auto& metrics = windowState.metrics;
   return {
       .maximized = windowState.placement.maximized,
@@ -24,10 +24,10 @@ GtkWindowState stateOf(const WindowState& windowState) {
 
 } // namespace
 
-AsyncPromise<int> GtkWindowModule::open(
+AsyncPromise<int> AppWindowModule::open(
     facebook::jsi::Runtime& rt,
     std::string moduleName,
-    GtkWindowOpenOptions options) {
+    AppWindowOpenOptions options) {
   AsyncPromise<int> promise(rt, jsInvoker_);
   const auto pixels = [](std::optional<double> size) -> std::optional<int> {
     if (!size) {
@@ -50,7 +50,7 @@ AsyncPromise<int> GtkWindowModule::open(
   return promise;
 }
 
-std::optional<GtkWindowState> GtkWindowModule::getState(
+std::optional<AppWindowState> AppWindowModule::getState(
     facebook::jsi::Runtime& /*rt*/,
     int rootTag) {
   const auto windowState = windows_->state(rootTag);
@@ -63,7 +63,7 @@ std::optional<GtkWindowState> GtkWindowModule::getState(
   return state;
 }
 
-void GtkWindowModule::changeWindow(
+void AppWindowModule::changeWindow(
     int rootTag,
     std::function<void(GtkWindow*)> change) {
   runOnMainThread([windows = windows_, rootTag, change = std::move(change)] {
@@ -73,7 +73,7 @@ void GtkWindowModule::changeWindow(
   });
 }
 
-void GtkWindowModule::setTitle(
+void AppWindowModule::setTitle(
     facebook::jsi::Runtime& /*rt*/,
     int rootTag,
     const std::string& title) {
@@ -82,16 +82,16 @@ void GtkWindowModule::setTitle(
   });
 }
 
-void GtkWindowModule::close(facebook::jsi::Runtime& /*rt*/, int rootTag) {
+void AppWindowModule::close(facebook::jsi::Runtime& /*rt*/, int rootTag) {
   // Through close-request, as the close button.
   changeWindow(rootTag, gtk_window_close);
 }
 
-void GtkWindowModule::quit(facebook::jsi::Runtime& /*rt*/) {
+void AppWindowModule::quit(facebook::jsi::Runtime& /*rt*/) {
   runOnMainThread(quit_);
 }
 
-void GtkWindowModule::setFullscreen(
+void AppWindowModule::setFullscreen(
     facebook::jsi::Runtime& /*rt*/,
     int rootTag,
     bool fullscreen) {
@@ -99,25 +99,25 @@ void GtkWindowModule::setFullscreen(
       rootTag, fullscreen ? gtk_window_fullscreen : gtk_window_unfullscreen);
 }
 
-void GtkWindowModule::maximize(facebook::jsi::Runtime& /*rt*/, int rootTag) {
+void AppWindowModule::maximize(facebook::jsi::Runtime& /*rt*/, int rootTag) {
   changeWindow(rootTag, gtk_window_maximize);
 }
 
-void GtkWindowModule::unmaximize(facebook::jsi::Runtime& /*rt*/, int rootTag) {
+void AppWindowModule::unmaximize(facebook::jsi::Runtime& /*rt*/, int rootTag) {
   changeWindow(rootTag, gtk_window_unmaximize);
 }
 
-void GtkWindowModule::minimize(facebook::jsi::Runtime& /*rt*/, int rootTag) {
+void AppWindowModule::minimize(facebook::jsi::Runtime& /*rt*/, int rootTag) {
   changeWindow(rootTag, gtk_window_minimize);
 }
 
 // Sends each window's state that changed, with its root tag, and null for
 // each window that closed.
-void GtkWindowModule::windowsChanged(const Windows& windows) {
-  std::vector<std::pair<SurfaceId, std::optional<GtkWindowState>>> changed;
+void AppWindowModule::windowsChanged(const Windows& windows) {
+  std::vector<std::pair<SurfaceId, std::optional<AppWindowState>>> changed;
   {
     std::scoped_lock lock(mutex_);
-    std::map<SurfaceId, GtkWindowState> states;
+    std::map<SurfaceId, AppWindowState> states;
     for (const auto& [surfaceId, windowState] : windows.all()) {
       const auto state = stateOf(windowState);
       if (auto last = lastStates_.find(surfaceId);
@@ -135,7 +135,7 @@ void GtkWindowModule::windowsChanged(const Windows& windows) {
   }
   for (const auto& [surfaceId, state] : changed) {
     emitDeviceEvent(
-        "gtkWindowStateDidChange",
+        "appWindowStateDidChange",
         [rootTag = surfaceId, state, jsInvoker = jsInvoker_](
             facebook::jsi::Runtime& rt,
             std::vector<facebook::jsi::Value>& args) {

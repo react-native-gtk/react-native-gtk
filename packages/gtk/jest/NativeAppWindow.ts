@@ -1,6 +1,6 @@
 import {DeviceEventEmitter} from 'react-native';
 
-import type {OpenOptions, Spec, WindowState} from '../src/NativeGtkWindow';
+import type {OpenOptions, Spec, WindowState} from '../src/NativeAppWindow';
 
 // The app's windows, as a desktop's: the window a test renders in, 800 by
 // 600, as Dimensions has it, active, neither maximized nor full screen, until
@@ -33,13 +33,13 @@ function change(rootTag: number, changed: Partial<WindowState>) {
   } else {
     main = state;
   }
-  DeviceEventEmitter.emit('gtkWindowStateDidChange', {rootTag, state});
+  DeviceEventEmitter.emit('appWindowStateDidChange', {rootTag, state});
 }
 
 // As the host sends that a window closed.
 function closeOpened(rootTag: number) {
   if (opened.delete(rootTag)) {
-    DeviceEventEmitter.emit('gtkWindowStateDidChange', {rootTag, state: null});
+    DeviceEventEmitter.emit('appWindowStateDidChange', {rootTag, state: null});
   }
 }
 

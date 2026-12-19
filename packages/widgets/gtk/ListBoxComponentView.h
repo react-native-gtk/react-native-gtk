@@ -13,7 +13,7 @@ namespace rngtk::widgets {
 
 class ListBoxRowComponentView;
 
-// `packages/gtk/list-box`'s list.
+// GTK's list box: `src/ListBoxNativeComponent.ts`'s spec.
 inline constexpr char ListBoxComponentName[] = "GtkListBox";
 
 using ListBoxShadowNode = SizedByGtkShadowNode<

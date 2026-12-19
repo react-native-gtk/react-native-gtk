@@ -20,7 +20,7 @@ export interface NativeProps extends ViewProps {
   onPress?: CodegenTypes.DirectEventHandler<{}>;
 }
 
-// A GtkButton. The host's shadow node lays it out at the size GTK gives it.
+// A GtkButton. The package's shadow node lays it out at the size GTK gives it.
 export default codegenNativeComponent<NativeProps>('GtkButton', {
   interfaceOnly: true,
 }) as HostComponent<NativeProps>;

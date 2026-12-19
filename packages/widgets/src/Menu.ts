@@ -1,5 +1,5 @@
 // The menus MenuButton and ContextMenu show, as their props take them, and as
-// the host's Menu takes them.
+// the host's Menu (<rngtk/Menu.h>) takes them.
 
 /** An item of a {@link MenuButton}'s or a {@link ContextMenu}'s menu. */
 export type MenuItem = {

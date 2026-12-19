@@ -7,7 +7,7 @@ import {
   type ScaledSize,
 } from 'react-native';
 
-import NativeGtkWindow, {type WindowState as NativeWindowState} from './NativeGtkWindow';
+import NativeAppWindow, {type WindowState as NativeWindowState} from './NativeAppWindow';
 
 /** A window's state, which {@link useWindowState} gives. */
 export type WindowState = {
@@ -64,12 +64,12 @@ function handleOf(rootTag: number): AppWindowHandle {
   let handle = handles.get(rootTag);
   if (handle == null) {
     handle = {
-      setTitle: title => NativeGtkWindow.setTitle(rootTag, title),
-      close: () => NativeGtkWindow.close(rootTag),
-      setFullscreen: fullscreen => NativeGtkWindow.setFullscreen(rootTag, fullscreen),
-      maximize: () => NativeGtkWindow.maximize(rootTag),
-      unmaximize: () => NativeGtkWindow.unmaximize(rootTag),
-      minimize: () => NativeGtkWindow.minimize(rootTag),
+      setTitle: title => NativeAppWindow.setTitle(rootTag, title),
+      close: () => NativeAppWindow.close(rootTag),
+      setFullscreen: fullscreen => NativeAppWindow.setFullscreen(rootTag, fullscreen),
+      maximize: () => NativeAppWindow.maximize(rootTag),
+      unmaximize: () => NativeAppWindow.unmaximize(rootTag),
+      minimize: () => NativeAppWindow.minimize(rootTag),
     };
     handles.set(rootTag, handle);
   }
@@ -111,14 +111,14 @@ export const AppWindow = {
     if (!AppRegistry.getAppKeys().includes(component)) {
       throw new Error(`"${component}" is no component the app registered with AppRegistry`);
     }
-    return handleOf(await NativeGtkWindow.open(component, options));
+    return handleOf(await NativeAppWindow.open(component, options));
   },
   /**
    * Ends the app, closing its windows, even while a package would keep it
    * running.
    */
   quit() {
-    NativeGtkWindow.quit();
+    NativeAppWindow.quit();
   },
 };
 
@@ -158,7 +158,7 @@ function stateOf(rootTag: number): NativeWindowState | null {
   if (!listening) {
     listening = true;
     DeviceEventEmitter.addListener(
-      'gtkWindowStateDidChange',
+      'appWindowStateDidChange',
       ({rootTag: changed, state}: {rootTag: number; state: NativeWindowState | null}) => {
         if (state != null) {
           states.set(changed, state);
@@ -171,7 +171,7 @@ function stateOf(rootTag: number): NativeWindowState | null {
   }
   let state = states.get(rootTag);
   if (state == null) {
-    state = NativeGtkWindow.getState(rootTag) ?? undefined;
+    state = NativeAppWindow.getState(rootTag) ?? undefined;
     if (state != null) {
       states.set(rootTag, state);
     }

@@ -7,8 +7,8 @@
 
 namespace rngtk::widgets {
 
-// Shows GTK's own component, `packages/gtk/popover`'s spec, whose shadow node
-// is codegen's: a view, laid out as any, with a popover of its slot
+// Shows `src/PopoverNativeComponent.ts`'s spec, whose shadow node is
+// codegen's: a view, laid out as any, with a popover of its slot
 // ('popover', PopoverSlot), which points at the view, below it unless there
 // is no room there. Its other children are the view's own. The popover shows
 // while its props say it is visible, once the view is in a window. GTK closes

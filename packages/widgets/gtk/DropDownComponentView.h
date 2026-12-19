@@ -12,7 +12,7 @@
 
 namespace rngtk::widgets {
 
-// GTK's own component: `packages/gtk/components/drop-down`'s spec.
+// GTK's drop-down: `src/DropDownNativeComponent.ts`'s spec.
 inline constexpr char DropDownComponentName[] = "GtkDropDown";
 
 using DropDownShadowNode = SizedByGtkLeafShadowNode<

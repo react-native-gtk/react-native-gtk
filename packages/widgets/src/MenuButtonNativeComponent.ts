@@ -48,7 +48,7 @@ export const Commands: NativeCommands = codegenNativeCommands<NativeCommands>({
 });
 
 // A GtkMenuButton, with a GtkPopoverMenu of its items, or a popover of its
-// one slot ('popover'). The host's shadow node lays it out at the size GTK
+// one slot ('popover'). The package's shadow node lays it out at the size GTK
 // gives it.
 export default codegenNativeComponent<NativeProps>('GtkMenuButton', {
   interfaceOnly: true,

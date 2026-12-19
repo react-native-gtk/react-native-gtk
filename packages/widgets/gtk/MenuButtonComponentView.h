@@ -11,7 +11,7 @@
 
 namespace rngtk::widgets {
 
-// GTK's own component: `packages/gtk/menu-button`'s spec.
+// GTK's menu button: `src/MenuButtonNativeComponent.ts`'s spec.
 inline constexpr char MenuButtonComponentName[] = "GtkMenuButton";
 
 using MenuButtonShadowNode = SizedByGtkLeafWithSlotsShadowNode<

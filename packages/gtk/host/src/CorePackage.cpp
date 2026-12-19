@@ -24,9 +24,9 @@
 #include "modules/AccessibilityManagerModule.h"
 #include "modules/AlertModule.h"
 #include "modules/AppStateModule.h"
+#include "modules/AppWindowModule.h"
 #include "modules/AppearanceModule.h"
 #include "modules/DeviceInfoModule.h"
-#include "modules/GtkWindowModule.h"
 #include "modules/I18nManagerModule.h"
 #include "modules/LinkingModule.h"
 #include "modules/PlatformConstantsModule.h"
@@ -151,14 +151,14 @@ const std::unordered_map<std::string_view, CreateModule>& coreModules() {
        [](const ReactContext& context) {
          return createDesktopSettingsModule<AppearanceModule>(context);
        }},
-      {GtkWindowModule::kModuleName,
+      {AppWindowModule::kModuleName,
        [](const ReactContext& context) {
-         return createWindowsModule<GtkWindowModule>(
+         return createWindowsModule<AppWindowModule>(
              context,
-             fromContext<GtkWindowModule::OpenWindow>(
-                 context, GtkWindowModule::kOpenWindowKey),
+             fromContext<AppWindowModule::OpenWindow>(
+                 context, AppWindowModule::kOpenWindowKey),
              fromContext<std::function<void()>>(
-                 context, GtkWindowModule::kQuitKey));
+                 context, AppWindowModule::kQuitKey));
        }},
       {AccessibilityManagerModule::kModuleName,
        [](const ReactContext& context) {

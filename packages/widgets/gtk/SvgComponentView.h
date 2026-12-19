@@ -11,10 +11,9 @@ namespace rngtk::widgets {
 // packages/icons/scripts/generate.mts.
 inline constexpr char kIconsResourcePath[] = "/org/reactnativegtk/icons";
 
-// Shows GTK's own component, `packages/gtk/svg`'s spec, whose shadow node is
-// codegen's: an SVG in a GtkSvgWidget, which draws it as GTK does its own
-// icons: in the widget's color, at the font's weight, moving between its
-// states.
+// Shows `src/SvgNativeComponent.ts`'s spec, whose shadow node is codegen's: an
+// SVG in a GtkSvgWidget, which draws it as GTK does its own icons: in the
+// widget's color, at the font's weight, moving between its states.
 class SvgComponentView : public ComponentView {
  public:
   explicit SvgComponentView(RngtkView* view);

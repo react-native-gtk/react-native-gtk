@@ -32,7 +32,7 @@ export const Commands: NativeCommands = codegenNativeCommands<NativeCommands>({
   supportedCommands: ['applySelection'],
 });
 
-// A GtkListBox. The host's shadow node lays it out at the size GTK gives it.
+// A GtkListBox. The package's shadow node lays it out at the size GTK gives it.
 export default codegenNativeComponent<NativeProps>('GtkListBox', {
   interfaceOnly: true,
 }) as ComponentType;

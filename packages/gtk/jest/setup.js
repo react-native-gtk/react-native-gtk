@@ -12,7 +12,7 @@ jest.mock('react-native/Libraries/Utilities/NativePlatformConstantsGtk', () =>
   require('./NativePlatformConstants'),
 );
 jest.mock('react-native/Libraries/Utilities/NativeDeviceInfo', () => require('./NativeDeviceInfo'));
-jest.mock('../src/NativeGtkWindow', () => require('./NativeGtkWindow'));
+jest.mock('../src/NativeAppWindow', () => require('./NativeAppWindow'));
 
 jest.mock('../src/ShortcutsNativeComponent', () => require('./GtkShortcuts'));
 jest.mock('../src/TitleBarNativeComponent', () => require('./GtkTitleBar'));

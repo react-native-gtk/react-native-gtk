@@ -25,7 +25,7 @@ export interface NativeProps extends ViewProps {
   onFocusEnter?: CodegenTypes.DirectEventHandler<null>;
 }
 
-// A GtkListBoxRow, whose child is a slot ('child'). The host's shadow node
+// A GtkListBoxRow, whose child is a slot ('child'). The package's shadow node
 // lays it out at the size GTK gives it.
 export default codegenNativeComponent<NativeProps>('GtkListBoxRow', {
   interfaceOnly: true,

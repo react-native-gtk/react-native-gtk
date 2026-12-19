@@ -6,7 +6,7 @@
 #include "app/Windows.h"
 #include "blob/BlobStore.h"
 #include "images/ImageLoader.h"
-#include "modules/GtkWindowModule.h"
+#include "modules/AppWindowModule.h"
 #include "modules/I18nUtil.h"
 
 #include <react/renderer/imagemanager/GtkImageLoader.h>
@@ -31,8 +31,8 @@ std::shared_ptr<const ContextContainer> createContextContainer(
   contextContainer->insert(Windows::kContextContainerKey, context.windows);
   contextContainer->insert(
       MemoryWarnings::kContextContainerKey, context.memoryWarnings);
-  contextContainer->insert(GtkWindowModule::kOpenWindowKey, context.openWindow);
-  contextContainer->insert(GtkWindowModule::kQuitKey, context.quit);
+  contextContainer->insert(AppWindowModule::kOpenWindowKey, context.openWindow);
+  contextContainer->insert(AppWindowModule::kQuitKey, context.quit);
   contextContainer->insert(BlobStore::kContextContainerKey, context.blobs);
   contextContainer->insert(
       OpenedUrls::kContextContainerKey, context.openedUrls);

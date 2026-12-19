@@ -43,7 +43,7 @@ export const Commands: NativeCommands = codegenNativeCommands<NativeCommands>({
   supportedCommands: ['setValue'],
 });
 
-// A GtkDropDown of text items. The host's shadow node lays it out at the size
+// A GtkDropDown of text items. The package's shadow node lays it out at the size
 // GTK gives it.
 export default codegenNativeComponent<NativeProps>('GtkDropDown', {
   interfaceOnly: true,

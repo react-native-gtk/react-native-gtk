@@ -13,7 +13,8 @@
 
 namespace rngtk::widgets {
 
-// `packages/gtk/list-box`'s row and spacer.
+// GTK's list box row, and a spacer row: `src/ListBoxRowNativeComponent.ts`'s
+// and `src/ListBoxSpacerNativeComponent.ts`'s specs.
 inline constexpr char ListBoxRowComponentName[] = "GtkListBoxRow";
 inline constexpr char ListBoxSpacerComponentName[] = "GtkListBoxSpacer";
 
