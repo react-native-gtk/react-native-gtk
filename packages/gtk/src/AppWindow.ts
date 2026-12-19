@@ -17,6 +17,13 @@ export type WindowState = {
   fullscreen: boolean;
   /** Whether it's active: whether it has the keyboard focus. */
   active: boolean;
+  /**
+   * Whether it has a title bar, with its title and the window's controls,
+   * above the app: `app.json`'s `gtk.window.titleBar`, or what
+   * {@link AppWindow.open} opened it with. It has one or not from when it
+   * opens, and hides it in full screen.
+   */
+  titleBar: boolean;
 };
 
 /**
@@ -204,7 +211,12 @@ function kept<T extends object>(cache: Map<number, T>, rootTag: number, value: T
 
 const windowStates = new Map<number, WindowState>();
 // What a component in no window, or in one that closed, has.
-const noWindow: WindowState = {maximized: false, fullscreen: false, active: false};
+const noWindow: WindowState = {
+  maximized: false,
+  fullscreen: false,
+  active: false,
+  titleBar: false,
+};
 
 /**
  * The state of the window the component shows in, which renders it again as
@@ -217,8 +229,8 @@ export function useWindowState(): WindowState {
     if (state == null) {
       return noWindow;
     }
-    const {maximized, fullscreen, active} = state;
-    return kept(windowStates, rootTag, {maximized, fullscreen, active});
+    const {maximized, fullscreen, active, titleBar} = state;
+    return kept(windowStates, rootTag, {maximized, fullscreen, active, titleBar});
   });
 }
 

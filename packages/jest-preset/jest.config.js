@@ -14,6 +14,8 @@ const packageTests = (name, root = 'jest') => ({
   preset: path.join(__dirname, 'jest-preset.js'),
   rootDir: path.join(__dirname, '..', name),
   roots: [`<rootDir>/${root}`],
+  // As GNOME's apps' windows, whose screens show their own header bars.
+  testEnvironmentOptions: {windowTitleBar: false},
 });
 
 module.exports = {

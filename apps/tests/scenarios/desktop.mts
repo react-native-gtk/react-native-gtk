@@ -175,7 +175,8 @@ export const DESKTOP_SCENARIOS = [
   // app.json says, and what assistive technologies read then; a window opened
   // with one, with its title and controls, and what they read; that window
   // in full screen, which hides it, then leaving full screen, which shows it
-  // again; and a window opened as the app's are, without one.
+  // again; a window opened as the app's are, without one; and, from Metro, a
+  // window with a title bar and a header bar, which LogBox reports.
   ...screen(
     'TitleBar',
     {windowed: true},
@@ -191,6 +192,11 @@ export const DESKTOP_SCENARIOS = [
         'screenshot title-bar-shown',
       ],
       app: [...click(288, 84), 'window w2', 'screenshot'],
+      'header-bar': {
+        dev: true,
+        expectedErrors: ['This window shows its title bar and a HeaderBar'],
+        steps: [...click(104, 148), 'window w2', 'screenshot'],
+      },
     },
   ),
   // Text typed just before the window closes, with no wait between, which the

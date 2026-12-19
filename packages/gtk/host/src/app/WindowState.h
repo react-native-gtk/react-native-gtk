@@ -6,7 +6,8 @@ namespace rngtk {
 
 // What one of the app's windows reports, as React Native's DeviceInfo and
 // AppState modules and the window module have it: its size and the
-// screen's, its scale, and whether it is active, maximized or full screen.
+// screen's, its scale, whether it is active, maximized or full screen, and
+// whether it has a title bar.
 // What the desktop gives the whole app is its DesktopSettings.
 struct WindowState {
   struct Metrics {
@@ -35,6 +36,8 @@ struct WindowState {
   Metrics metrics;
   Activity activity{Activity::Background};
   Placement placement;
+  // Which it has or not from when it is created.
+  bool titleBar{true};
 
   bool operator==(const WindowState& other) const = default;
 };

@@ -47,6 +47,7 @@ AppWindow::AppWindow(
   }
   // Before JavaScript reads Dimensions, as the bundle loads.
   state_.metrics = metrics();
+  state_.titleBar = titleBar;
   windows_->add(surfaceId_, this, state_);
 }
 

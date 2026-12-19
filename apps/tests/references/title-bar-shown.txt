@@ -12,6 +12,8 @@ application "host-tests" description="TitleBar" [insensitive]
                 label "App's"
               group "Full Screen" [focusable] actions=view.activate
                 label "Full Screen"
+              group "Header Bar" [focusable] actions=view.activate
+                label "Header Bar"
   window "Second" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic
@@ -26,6 +28,8 @@ application "host-tests" description="TitleBar" [insensitive]
                   label "App's"
                 group "Full Screen" [focusable] actions=view.activate
                   label "Full Screen"
+                group "Header Bar" [focusable] actions=view.activate
+                  label "Header Bar"
             group
               generic
                 generic

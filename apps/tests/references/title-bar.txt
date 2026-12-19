@@ -12,3 +12,5 @@ application "host-tests" description="TitleBar" [insensitive]
                 label "App's"
               group "Full Screen" [focusable] actions=view.activate
                 label "Full Screen"
+              group "Header Bar" [focusable] actions=view.activate
+                label "Header Bar"

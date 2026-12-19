@@ -11,6 +11,8 @@ export type WindowState = {
   width: number;
   height: number;
   scale: number;
+  // Whether it has a title bar, which it has or not from when it opens.
+  titleBar: boolean;
 };
 
 export type OpenOptions = {

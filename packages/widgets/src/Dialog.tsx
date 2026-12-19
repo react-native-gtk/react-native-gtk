@@ -2,6 +2,7 @@ import {Slot} from '@react-native-gtk/gtk/slot';
 import {type ReactNode, useState} from 'react';
 import {StyleSheet, type ViewProps} from 'react-native';
 
+import {InDialogContext} from './DialogContext';
 import DialogNativeComponent from './DialogNativeComponent';
 
 /** {@link Dialog}'s props. */
@@ -90,7 +91,11 @@ export default function Dialog({
         onDismiss?.();
       }}
       style={styles.dialog}>
-      {(visible || closing) && <Slot name="child">{children}</Slot>}
+      {(visible || closing) && (
+        <Slot name="child">
+          <InDialogContext.Provider value>{children}</InDialogContext.Provider>
+        </Slot>
+      )}
     </DialogNativeComponent>
   );
 }

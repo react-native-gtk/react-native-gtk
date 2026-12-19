@@ -1,4 +1,5 @@
 import {AppWindow, useAppWindow, useWindowState} from '@react-native-gtk/gtk';
+import {HeaderBar, ToolbarView} from '@react-native-gtk/widgets';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 
 // A window's title bar, which the tests app's windows have none of
@@ -8,11 +9,19 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 // bar where the window has one, 46 high: With Title Bar, which opens a window
 // of this screen, 560 by 360, titled Second, with a title bar; App's, at
 // (208, 64), which opens one as the app's windows are; and Full Screen, at
-// (392, 64), which makes this window full screen, or leaves it.
-export default function TitleBarScreen({titleBar}: {titleBar?: 'shown' | 'app'}) {
+// (392, 64), which makes this window full screen, or leaves it. Below them,
+// at (24, 128): Header Bar, which opens one with a title bar and a header bar
+// titled Notes, which a development build reports shows two.
+export default function TitleBarScreen({
+  titleBar,
+  headerBar = false,
+}: {
+  titleBar?: 'shown' | 'app';
+  headerBar?: boolean;
+}) {
   const window = useAppWindow();
   const {fullscreen} = useWindowState();
-  const open = (props: {titleBar: 'shown' | 'app'}, titleBarShown?: boolean) =>
+  const open = (props: {titleBar: 'shown' | 'app'; headerBar?: boolean}, titleBarShown?: boolean) =>
     AppWindow.open('TitleBar', {
       initialProps: props,
       title: 'Second',
@@ -20,7 +29,7 @@ export default function TitleBarScreen({titleBar}: {titleBar?: 'shown' | 'app'})
       height: 360,
       titleBar: titleBarShown,
     });
-  return (
+  const screen = (
     <View style={styles.screen}>
       <Text style={styles.text}>
         {titleBar == null ? 'Main window' : `Opened, title bar: ${titleBar}`}
@@ -33,7 +42,18 @@ export default function TitleBarScreen({titleBar}: {titleBar?: 'shown' | 'app'})
           onPress={() => window.setFullscreen(!fullscreen)}
         />
       </View>
+      <View style={styles.buttons}>
+        <Button
+          label="Header Bar"
+          onPress={() => open({titleBar: 'shown', headerBar: true}, true)}
+        />
+      </View>
     </View>
+  );
+  return headerBar ? (
+    <ToolbarView topBar={<HeaderBar title="Notes" />}>{screen}</ToolbarView>
+  ) : (
+    screen
   );
 }
 

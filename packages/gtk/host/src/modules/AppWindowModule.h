@@ -17,7 +17,7 @@
 namespace facebook::react {
 
 using AppWindowState =
-    NativeAppWindowWindowState<bool, bool, bool, double, double, double>;
+    NativeAppWindowWindowState<bool, bool, bool, double, double, double, bool>;
 
 template <>
 struct Bridging<AppWindowState>

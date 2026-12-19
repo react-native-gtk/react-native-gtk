@@ -19,6 +19,7 @@ AppWindowState stateOf(const WindowState& windowState) {
       .width = metrics.window.width,
       .height = metrics.window.height,
       .scale = metrics.scale,
+      .titleBar = windowState.titleBar,
   };
 }
 

@@ -51,7 +51,7 @@ dependencies: the next build links it.
 - [`HeaderBar`](/api/widgets/header-bar/) is the bar at the top, with the title, the window's
   buttons, and what you put at its start and end. Give every screen one, and set `app.json`'s
   [`gtk.window.titleBar`](/reference/app-json/#its-window) to `false`, so the window has no title
-  bar of its own above it.
+  bar of its own above it. A development build reports it if it has one.
 - [`Banner`](/api/widgets/banner/) reports a lasting state under the header bar, such as being
   offline, with a button to act on it, and slides in and out as `revealed` changes.
 
