@@ -173,9 +173,13 @@ export const WIDGETS_SCENARIOS = [
         FOCUS_MOVED,
         'screenshot popovers-color-chosen',
       ],
+      // The pointer leaves Details first: whether Details is hovered once
+      // the popover shows again depends on whether the pointer's return to
+      // the window, as the popover closes, comes before it shows.
       kept: [
         ...click(...DETAILS),
         FOCUS_MOVED,
+        AWAY,
         ...keys('Escape'),
         wait(300),
         'screenshot',
