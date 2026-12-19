@@ -31,7 +31,7 @@ for the screenshot tests' scenarios and the development aids. The docs' other pa
 | `packages/gtk/host` | The native host: `include/rngtk` (public API), `src` (private), `platform` (GTK versions of ReactCommon's platform code), `cmake`, and `app`, the CMake project that builds every app, which has no native project of its own |
 | `packages/create-react-native-gtk` | `npm create react-native-gtk`, and the new app's template |
 | `packages/host-linux-x64`, `packages/gtk/scripts/build-prebuilt.mts` | The prebuilt host apps use rather than compiling it (`contributing/index.md`) |
-| `packages/gtk/src` | What a desktop app has beyond React Native's API, which `@react-native-gtk/gtk` (`index.ts`) exports for apps: `AppWindow`, `TitleBar` and `Shortcuts`. What only packages use keeps a path of its own: `slot` (`Slot.tsx`) and `entry` (`entryComponent.ts`) |
+| `packages/gtk/src` | What a desktop app has beyond React Native's API, which `@react-native-gtk/gtk` (`index.ts`) exports for apps: `AppWindow` and `Shortcuts`. What only packages use keeps a path of its own: `slot` (`Slot.tsx`) and `entry` (`entryComponent.ts`) |
 | `packages/widgets` | GTK's and libadwaita's widgets: their components (`src`), with `Svg` and what gives the package icons (`icons.ts`), which `@react-native-gtk/widgets/icons` exports for `@react-native-gtk/icons`, and their native code (`gtk`) |
 | `packages/navigation` | React Navigation's navigators on the widgets package's components, in JavaScript only |
 | `packages/icons` | GNOME's symbolic icons, in JavaScript only: compiled GResources `scripts/generate.mts` generates from its Icon Development Kit, and the Babel plugin that keeps only those an app uses |

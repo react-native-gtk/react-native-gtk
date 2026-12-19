@@ -11,6 +11,8 @@ export type WindowState = {
   width: number;
   height: number;
   scale: number;
+  // Whether it has a title bar, which it has or not from when it opens.
+  titleBar: boolean;
 };
 
 export type OpenOptions = {
@@ -18,6 +20,7 @@ export type OpenOptions = {
   title?: string;
   width?: number;
   height?: number;
+  titleBar?: boolean;
 };
 
 // The host's AppWindowModule: the app's windows, by their root tags, which

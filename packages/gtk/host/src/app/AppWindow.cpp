@@ -4,36 +4,31 @@
 
 namespace rngtk {
 
-namespace {
-
-// What a GtkWindow holds its AppWindow as.
-GQuark appWindowQuark() {
-  static const GQuark quark = g_quark_from_static_string("rngtk-app-window");
-  return quark;
-}
-
-} // namespace
-
 AppWindow::AppWindow(
     GtkApplication* application,
     facebook::react::SurfaceId surfaceId,
     const std::string& title,
     WindowSize size,
     WindowSize minimumSize,
+    bool titleBar,
     std::shared_ptr<Windows> windows)
     : surfaceId_(surfaceId),
       window_(
           GTK_WINDOW(g_object_ref(adw_application_window_new(application)))),
-      titleBar_(adw_header_bar_new()),
       overlay_(gtk_overlay_new()),
       size_(size),
       windows_(std::move(windows)) {
-  GtkWidget* toolbarView = adw_toolbar_view_new();
-  adw_toolbar_view_add_top_bar(ADW_TOOLBAR_VIEW(toolbarView), titleBar_);
-  adw_toolbar_view_set_content(ADW_TOOLBAR_VIEW(toolbarView), overlay_);
-  adw_application_window_set_content(
-      ADW_APPLICATION_WINDOW(window_), toolbarView);
-  g_object_set_qdata(G_OBJECT(window_), appWindowQuark(), this);
+  if (titleBar) {
+    titleBar_ = adw_header_bar_new();
+    GtkWidget* toolbarView = adw_toolbar_view_new();
+    adw_toolbar_view_add_top_bar(ADW_TOOLBAR_VIEW(toolbarView), titleBar_);
+    adw_toolbar_view_set_content(ADW_TOOLBAR_VIEW(toolbarView), overlay_);
+    adw_application_window_set_content(
+        ADW_APPLICATION_WINDOW(window_), toolbarView);
+  } else {
+    adw_application_window_set_content(
+        ADW_APPLICATION_WINDOW(window_), overlay_);
+  }
   g_autoptr(GtkWindowGroup) group = gtk_window_group_new();
   gtk_window_group_add_window(group, window_);
   gtk_window_set_title(window_, title.c_str());
@@ -52,20 +47,17 @@ AppWindow::AppWindow(
   }
   // Before JavaScript reads Dimensions, as the bundle loads.
   state_.metrics = metrics();
+  state_.titleBar = titleBar;
   windows_->add(surfaceId_, this, state_);
 }
 
 AppWindow::~AppWindow() {
   // While what shows over it can still move to another window.
   windows_->remove(surfaceId_);
-  g_object_set_qdata(G_OBJECT(window_), appWindowQuark(), nullptr);
   g_signal_handlers_disconnect_by_data(window_, this);
   if (GdkSurface* surface = gtk_native_get_surface(GTK_NATIVE(window_))) {
     g_signal_handlers_disconnect_by_data(surface, this);
   }
-  // Hidden first, so what shows in it unmaps, as title bar requests pop,
-  // while the window is whole.
-  gtk_widget_set_visible(GTK_WIDGET(window_), FALSE);
   gtk_window_destroy(window_);
   g_clear_object(&window_);
 }
@@ -91,30 +83,6 @@ void AppWindow::updateMetrics() {
 void AppWindow::setEnding(bool ending) {
   ending_ = ending;
   updateActivity();
-}
-
-void AppWindow::pushTitleBar(const TitleBarRequest* request) {
-  titleBars_.push_back(request);
-  titleBarChanged();
-}
-
-void AppWindow::popTitleBar(const TitleBarRequest* request) {
-  std::erase(titleBars_, request);
-  titleBarChanged();
-}
-
-// Hidden in full screen too, as GTK hides a window's own title bar.
-void AppWindow::titleBarChanged() {
-  const bool hidden = gtk_window_is_fullscreen(window_) ||
-      (!titleBars_.empty() && titleBars_.back()->hidden());
-  gtk_widget_set_visible(titleBar_, !hidden);
-}
-
-AppWindow* AppWindow::of(GtkWidget* widget) {
-  GtkWidget* window = gtk_widget_get_ancestor(widget, GTK_TYPE_WINDOW);
-  return window != nullptr ? static_cast<AppWindow*>(g_object_get_qdata(
-                                 G_OBJECT(window), appWindowQuark()))
-                           : nullptr;
 }
 
 // The window's metrics, as Dimensions and PixelRatio report them.
@@ -209,7 +177,9 @@ void AppWindow::onPlacementChanged(
       .fullscreen = gtk_window_is_fullscreen(self->window_) != FALSE,
   };
   self->windows_->update(self->surfaceId_, self->state_);
-  self->titleBarChanged();
+  if (self->titleBar_ != nullptr) {
+    gtk_widget_set_visible(self->titleBar_, !self->state_.placement.fullscreen);
+  }
 }
 
 void AppWindow::onActivitySourceChanged(

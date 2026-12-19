@@ -33,8 +33,10 @@ own API is documented at https://reactnative.dev.
 - Take colors from the theme, never hardcoded: `PlatformColor('accent-bg-color')` and libadwaita's
   other [variables](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/css-variables.html),
   which follow dark mode and the accent color.
-- The app's windows, their title bar and their keyboard shortcuts are `AppWindow`, `TitleBar`
-  and `Shortcuts`, from `@react-native-gtk/gtk`.
+- The app's windows and their keyboard shortcuts are `AppWindow` and `Shortcuts`, from
+  `@react-native-gtk/gtk`. The windows have no title bar (`app.json`'s `gtk.window.titleBar` is
+  false), so every screen shows a header bar, with the window's controls: the navigators' pages
+  have one, and a screen of your own puts a `HeaderBar` in a `ToolbarView`.
 - Give a button with an icon alone a `tooltip`, as GNOME's guidelines ask, which also names it for
   screen readers: `<Button icon={HeartIcon} tooltip="Add to favorites" />`. Every view takes it.
 - Icons are GNOME's, from `@react-native-gtk/icons`: `<LoupeIcon size={16} />`. Search

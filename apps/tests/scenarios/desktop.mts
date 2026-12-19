@@ -8,7 +8,6 @@ import {
   changeSettings,
   chooseFiles,
   click,
-  keys,
   lowMemoryWarning,
   move,
   pressNotification,
@@ -58,24 +57,23 @@ export const DESKTOP_SCENARIOS = [
   // The window from JavaScript, at its own size: maximized and back, full
   // screen and back, and retitled; and closed, or the app quit, which end it as
   // the close button does. Not minimized: the automation tool's desktop ignores it. Its
-  // buttons' centers, from (50, 82) below its title bar, one every 48; full
-  // screen, without the title bar, 38 higher.
+  // buttons' centers, from (50, 44), one every 48.
   ...screen(
     'AppWindow',
     {windowed: true},
     {
       '': [],
-      maximized: [...click(50, 82), 'until AppWindow: maximized true'],
+      maximized: [...click(50, 44), 'until AppWindow: maximized true'],
       unmaximized: [
-        ...click(50, 82),
+        ...click(50, 44),
         'until AppWindow: maximized true',
-        ...click(50, 130),
+        ...click(50, 92),
         'until AppWindow: maximized false',
         AWAY_FROM_BUTTONS,
         'screenshot app-window',
       ],
       fullscreen: [
-        ...click(50, 178),
+        ...click(50, 140),
         'until AppWindow: maximized false, fullscreen true',
         'screenshot',
         ...click(50, 188),
@@ -83,18 +81,18 @@ export const DESKTOP_SCENARIOS = [
         AWAY_FROM_BUTTONS,
         'screenshot app-window',
       ],
-      title: click(50, 322),
+      title: click(50, 284),
       // Closed as its close button closes it, or quit, which ends the app.
-      closed: {exits: true, steps: ['screenshot app-window', ...click(50, 370)]},
-      quit: {exits: true, steps: ['screenshot app-window', ...click(50, 418)]},
+      closed: {exits: true, steps: ['screenshot app-window', ...click(50, 332)]},
+      quit: {exits: true, steps: ['screenshot app-window', ...click(50, 380)]},
     },
   ),
   // Several windows, at their own sizes: a second one opened over the middle
   // of the main window, as the screen has no room beside it, which each keep
   // their own state, and take input while the other shows an alert. Either
   // closes, and the app goes on with the other; both, and it ends. GNOME
-  // Shell's "New Window" opens another. The buttons' centers, from (50, 145)
-  // below the title bar, one every 48: Open, Close, Alert and Press; the
+  // Shell's "New Window" opens another. The buttons' centers, from (50, 100),
+  // one every 48: Open, Close, Alert and Press; the
   // second window covers the main one's from (120, 60) to (520, 420).
   // A window's surface stops as it closes, and the others' as the app ends
   // just after: React Native's leak checker, in development builds, checks a
@@ -103,25 +101,25 @@ export const DESKTOP_SCENARIOS = [
     'Windows',
     {
       windowed: true,
-      before: [...click(50, 145), 'until Windows Second: mounted'],
+      before: [...click(50, 100), 'until Windows Second: mounted'],
       expectedErrors: ['[LeakChecker] Surface with id: '],
     },
     {
       '': ['screenshot', 'window w2', 'screenshot windows-second'],
       'close-second': [
         'window w2',
-        ...click(50, 193),
+        ...click(50, 148),
         'until Windows Second: unmounted',
         'window main',
-        ...click(50, 289),
+        ...click(50, 244),
         'until Windows Main: pressed 1',
         'screenshot',
       ],
       // The second is the main window then.
       'close-main': [
-        ...click(50, 193),
+        ...click(50, 148),
         'until Windows Main: unmounted',
-        ...click(50, 289),
+        ...click(50, 244),
         'until Windows Second: pressed 1',
         'screenshot',
       ],
@@ -130,10 +128,10 @@ export const DESKTOP_SCENARIOS = [
         steps: [
           'screenshot windows',
           'window w2',
-          ...click(50, 193),
+          ...click(50, 148),
           'until Windows Second: unmounted',
           'window main',
-          ...click(50, 193),
+          ...click(50, 148),
         ],
       },
       // libadwaita's alert dialog, modal in the second window only: the main
@@ -147,15 +145,15 @@ export const DESKTOP_SCENARIOS = [
         expectedErrors: ['called gtk_widget_queue_resize() during size_allocate()'],
         steps: [
           'window w2',
-          ...click(50, 241),
+          ...click(50, 196),
           // Until the Alert button's hover, under the pointer, has faded.
           wait(500),
           'screenshot',
           'window main',
-          ...click(50, 289),
+          ...click(50, 244),
           'until Windows Main: pressed 1',
           'screenshot windows-alert-main',
-          ...click(50, 193),
+          ...click(50, 148),
           'until Windows Main: unmounted',
           'window w2',
           ...click(200, 215),
@@ -173,42 +171,32 @@ export const DESKTOP_SCENARIOS = [
       ],
     },
   ),
-  // The window's title bar, which shows until a TitleBar or a header bar
-  // hides it, and hides in full screen: a bare screen's, and what assistive
-  // technologies read; a hidden TitleBar mounting, then unmounting; one that
-  // shows the title bar mounted after it, which wins, then unmounting, which
-  // leaves it hidden; a new window, whose title bar is its own; a header bar
-  // showing, which hides it in the same frame, so the window never shows
-  // both, then going, which shows it again; and a header bar in a dialog,
-  // which leaves it.
+  // A window's title bar: none in the main window, as the tests app's
+  // app.json says, and what assistive technologies read then; a window opened
+  // with one, with its title and controls, and what they read; that window
+  // in full screen, which hides it, then leaving full screen, which shows it
+  // again; a window opened as the app's are, without one; and, from Metro, a
+  // window with a title bar and a header bar, which LogBox reports.
   ...screen(
     'TitleBar',
     {windowed: true},
     {
       '': ['screenshot', 'tree'],
-      hidden: [
-        ...click(104, 436),
+      shown: [...click(104, 84), 'window w2', 'screenshot', 'tree'],
+      'full-screen': [
+        ...click(104, 84),
+        'window w2',
+        ...click(472, 130),
         'screenshot',
-        'tree',
-        ...click(104, 436),
-        'screenshot title-bar',
+        ...click(472, 84),
+        'screenshot title-bar-shown',
       ],
-      stacked: [
-        ...click(104, 436),
-        ...click(288, 436),
-        'screenshot',
-        ...click(288, 436),
-        'screenshot title-bar-hidden',
-      ],
-      window: [...click(104, 436), ...click(472, 436), 'window w2', 'screenshot'],
-      'header-bar': [
-        ...click(104, 380),
-        'screenshot',
-        'tree',
-        ...click(104, 380),
-        'screenshot title-bar',
-      ],
-      dialog: [...click(288, 380), 'screenshot', ...keys('Escape'), wait(500)],
+      app: [...click(288, 84), 'window w2', 'screenshot'],
+      'header-bar': {
+        dev: true,
+        expectedErrors: ['This window shows its title bar and a HeaderBar'],
+        steps: [...click(104, 148), 'window w2', 'screenshot'],
+      },
     },
   ),
   // Text typed just before the window closes, with no wait between, which the

@@ -18,7 +18,6 @@
 #include "components/SwitchComponentView.h"
 #include "components/SwitchShadowNode.h"
 #include "components/TextInputComponentView.h"
-#include "components/TitleBarComponentView.h"
 #include "images/ImageLoader.h"
 #include "images/ImageLoaderModule.h"
 #include "modules/AccessibilityManagerModule.h"
@@ -325,9 +324,6 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
       });
   registry.add<GtkShortcutsComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ShortcutsComponentView>(view);
-  });
-  registry.add<GtkTitleBarComponentDescriptor>([](RngtkView* view) {
-    return std::make_shared<TitleBarComponentView>(view);
   });
   registry.add<SlotComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<SlotComponentView>(view);

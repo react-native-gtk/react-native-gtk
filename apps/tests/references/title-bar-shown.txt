@@ -1,0 +1,48 @@
+application "host-tests" description="TitleBar" [insensitive]
+  window "TitleBar" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              label "Main window, without a title bar"
+              group "With Title Bar" [focusable] actions=view.activate
+                label "With Title Bar"
+              group "App's" [focusable] actions=view.activate
+                label "App's"
+              group "Full Screen" [focusable] actions=view.activate
+                label "Full Screen"
+              group "Header Bar" [focusable] actions=view.activate
+                label "Header Bar"
+  window "Second" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          group
+            generic
+              generic
+                label "Opened with a title bar"
+                group "With Title Bar" [focusable] actions=view.activate
+                  label "With Title Bar"
+                group "App's" [focusable] actions=view.activate
+                  label "App's"
+                group "Full Screen" [focusable] actions=view.activate
+                  label "Full Screen"
+                group "Header Bar" [focusable] actions=view.activate
+                  label "Header Bar"
+            group
+              generic
+                generic
+                  group
+                    generic
+                      generic
+                        generic
+                        generic
+                          label "Second" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                        generic
+                          generic
+                            group
+                              button "Close" description="Close the window" [focusable] actions=Click
+            group
+              generic
+                generic

@@ -19,6 +19,7 @@ AppWindowState stateOf(const WindowState& windowState) {
       .width = metrics.window.width,
       .height = metrics.window.height,
       .scale = metrics.scale,
+      .titleBar = windowState.titleBar,
   };
 }
 
@@ -42,6 +43,7 @@ AsyncPromise<int> AppWindowModule::open(
       .title = options.title.value_or(""),
       .width = pixels(options.width),
       .height = pixels(options.height),
+      .titleBar = options.titleBar,
   };
   runOnMainThread(
       [openWindow = openWindow_,

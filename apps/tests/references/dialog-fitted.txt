@@ -3,22 +3,15 @@ application "host-tests" description="Dialog" [insensitive]
     generic
       generic
         generic
-          group
+          generic
             generic
+              group "Open sized" [focusable] actions=view.activate
+                label "Open sized"
+              group "Open fitted" [focusable] actions=view.activate
+                label "Open fitted"
+              label "Presses: 0, requests: 0, dismissed: 0"
               generic
-                group "Open sized" [focusable] actions=view.activate
-                  label "Open sized"
-                group "Open fitted" [focusable] actions=view.activate
-                  label "Open fitted"
-                label "Presses: 0, requests: 0, dismissed: 0"
-                generic
-                generic
-            group
               generic
-                generic
-            group
-              generic
-                generic
       dialog "Fitted" actions=default.activate
         generic
           generic actions=sheet.close

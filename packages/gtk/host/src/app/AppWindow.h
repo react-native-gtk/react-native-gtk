@@ -4,20 +4,19 @@
 
 #include <rngtk/ActiveWindow.h>
 #include <rngtk/Host.h>
-#include <rngtk/TitleBar.h>
 
 #include <React/RendererCore.h>
 #include <gtk/gtk.h>
 
 #include <memory>
 #include <string>
-#include <vector>
 
 namespace rngtk {
 
-// One of the app's windows, an AdwApplicationWindow, which shows a surface
-// under its title bar: an AdwHeaderBar with the window's title, shown while
-// the app shows none of its own (TitleBar), and the window isn't full screen.
+// One of the app's windows, an AdwApplicationWindow, which shows a surface,
+// under its title bar if it has one: an AdwHeaderBar with the window's title
+// and its controls, hidden while the window is full screen, as GTK hides a
+// window's own title bar.
 // Keeps its state in the app's windows, by the surface's ID, as the window
 // resizes, moves between monitors, changes scale, gains or loses the focus, is
 // hidden, maximized or made full screen, from when it is created until it is
@@ -27,14 +26,15 @@ namespace rngtk {
 class AppWindow {
  public:
   // A window of `application` showing the surface `surfaceId`, at `size`,
-  // with `minimumSize` as the least the user can resize it to
-  // (App::windowSize, minimumWindowSize).
+  // with `minimumSize` as the least the user can resize it to, with a title
+  // bar or without (App::windowSize, minimumWindowSize, windowTitleBar).
   AppWindow(
       GtkApplication* application,
       facebook::react::SurfaceId surfaceId,
       const std::string& title,
       WindowSize size,
       WindowSize minimumSize,
+      bool titleBar,
       std::shared_ptr<Windows> windows);
   // Destroys the window.
   ~AppWindow();
@@ -70,17 +70,6 @@ class AppWindow {
   // whatever the window shows.
   void setEnding(bool ending);
 
-  // The window's title bar does as the last request pushed asks, and shows
-  // without one (TitleBarRequest). A request is pushed as its widget maps,
-  // and popped as it unmaps, which it is before the window goes.
-  void pushTitleBar(const TitleBarRequest* request);
-  void popTitleBar(const TitleBarRequest* request);
-  // As a pushed request changes.
-  void titleBarChanged();
-
-  // The window `widget` is in, or null for none.
-  static AppWindow* of(GtkWidget* widget);
-
  private:
   WindowState::Metrics metrics() const;
   void updateActivity();
@@ -103,10 +92,9 @@ class AppWindow {
 
   const facebook::react::SurfaceId surfaceId_;
   GtkWindow* window_;
-  // The window's title bar, the top bar of its toolbar view, whose content
-  // is the overlay.
-  GtkWidget* titleBar_;
-  std::vector<const TitleBarRequest*> titleBars_;
+  // The window's title bar, the top bar of a toolbar view whose content is
+  // the overlay, or null for none.
+  GtkWidget* titleBar_{nullptr};
   // Holds the surface view, and what shows over it.
   GtkWidget* overlay_;
   GtkWidget* surfaceView_{nullptr};

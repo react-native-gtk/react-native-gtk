@@ -3,44 +3,37 @@ application "host-tests" description="Navigation" [insensitive]
     generic
       generic
         generic
-          group
+          generic
             generic
               generic
-                generic
-                  group actions=navigation.pop
-                    group "Page 2"
+                group actions=navigation.pop
+                  group "Page 2"
+                    generic
                       generic
-                        generic
+                        group
+                          generic
+                            group "Pop page 2" [focusable] actions=view.activate
+                              label "Pop page 2"
+                            group "Push page 3" [focusable] actions=view.activate
+                              label "Push page 3"
+                            label "Popped by the user: none"
                           group
                             generic
-                              group "Pop page 2" [focusable] actions=view.activate
-                                label "Pop page 2"
-                              group "Push page 3" [focusable] actions=view.activate
-                                label "Push page 3"
-                              label "Popped by the user: none"
-                            group
                               generic
                                 generic
-                                  generic
-                                    group
+                                  group
+                                    generic
                                       generic
                                         generic
                                           generic
-                                            generic
-                                              generic actions=menu.popup
-                                                button "Back" [focusable] actions=Click
+                                            generic actions=menu.popup
+                                              button "Back" [focusable] actions=Click
+                                        generic
+                                          label "Page 2" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                        generic
                                           generic
-                                            label "Page 2" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                                          generic
-                                            generic
-                                              group
-                                                button "Close" description="Close the window" [focusable] actions=Click
-                            group
+                                            group
+                                              button "Close" description="Close the window" [focusable] actions=Click
+                          group
+                            generic
                               generic
-                                generic
-            group
-              generic
-                generic
-            group
-              generic
-                generic

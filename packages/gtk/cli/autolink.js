@@ -24,12 +24,12 @@ function cmakePath(file) {
 }
 
 /**
- * What sets the window's sizes app.json gives, leaving App's defaults for
- * the rest.
+ * What sets the window's sizes, and whether it has a title bar, as app.json
+ * gives them, leaving App's defaults for the rest.
  *
- * @param {Record<string, number>} window
+ * @param {Record<string, number | boolean>} window
  */
-function windowSizeLines(window) {
+function windowLines(window) {
   const fields = {
     width: 'windowSize.width',
     height: 'windowSize.height',
@@ -38,7 +38,8 @@ function windowSizeLines(window) {
   };
   return Object.entries(fields)
     .filter(([key]) => window[key] != null)
-    .map(([key, field]) => `  app.${field} = ${window[key]};`);
+    .map(([key, field]) => `  app.${field} = ${window[key]};`)
+    .concat(window.titleBar == null ? [] : [`  app.windowTitleBar = ${window.titleBar};`]);
 }
 
 // The files under `dir` that codegen reads.
@@ -130,7 +131,7 @@ function linkPackages(ctx, project, outputDir) {
       '  app.applicationId += RNGTK_APPLICATION_ID_SUFFIX;',
       '#endif',
       `  app.version = ${JSON.stringify(project.version)};`,
-      ...windowSizeLines(project.window),
+      ...windowLines(project.window),
       ...(project.newWindow == null
         ? []
         : [

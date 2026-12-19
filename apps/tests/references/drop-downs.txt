@@ -3,44 +3,37 @@ application "host-tests" description="DropDowns" [insensitive]
     generic
       generic
         generic
-          group
+          generic
             generic
               generic
-                generic
-                generic
-                  combo box "Sort By"
-                    toggle button "Sort By" [focusable] actions=Click
-                      generic
-                        generic
-                          tab panel
-                            generic [focusable] actions=listitem.scroll-to
-                              generic
-                                label "Name" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                generic
-                  combo box "View" description="How the albums show"
-                    toggle button "View" description="How the albums show" [focusable] actions=Click
-                      generic
-                        generic
-                          tab panel
-                            generic [focusable] actions=listitem.scroll-to
-                              generic
-                                label "Grid" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                generic
-                  combo box "Quality" [insensitive]
-                    toggle button "Quality" [focusable] actions=Click
-                      generic
-                        generic
-                          tab panel
-                            generic [focusable]
-                              generic
-                                label "High"
-                label "Sort: name, chosen: 0, ignored: 0"
-                generic
-                  button "Change Sorts" [focusable] actions=Click labelled-by="Change Sorts"
-                    label "Change Sorts" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Change Sorts"
-            group
               generic
-                generic
-            group
+                combo box "Sort By"
+                  toggle button "Sort By" [focusable] actions=Click
+                    generic
+                      generic
+                        tab panel
+                          generic [focusable] actions=listitem.scroll-to
+                            generic
+                              label "Name" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
               generic
-                generic
+                combo box "View" description="How the albums show"
+                  toggle button "View" description="How the albums show" [focusable] actions=Click
+                    generic
+                      generic
+                        tab panel
+                          generic [focusable] actions=listitem.scroll-to
+                            generic
+                              label "Grid" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+              generic
+                combo box "Quality" [insensitive]
+                  toggle button "Quality" [focusable] actions=Click
+                    generic
+                      generic
+                        tab panel
+                          generic [focusable]
+                            generic
+                              label "High"
+              label "Sort: name, chosen: 0, ignored: 0"
+              generic
+                button "Change Sorts" [focusable] actions=Click labelled-by="Change Sorts"
+                  label "Change Sorts" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Change Sorts"

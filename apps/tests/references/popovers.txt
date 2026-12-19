@@ -3,27 +3,20 @@ application "host-tests" description="Popovers" [insensitive]
     generic
       generic
         generic
-          group
+          generic
             generic
               generic
-                generic
-                generic
-                  button "Zoom"
-                    toggle button "Zoom" [focusable] actions=Click
+              generic
+                button "Zoom"
+                  toggle button "Zoom" [focusable] actions=Click
+                    generic
+                      label "Zoom" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
                       generic
-                        label "Zoom" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                        generic
-                generic
-                  button "Color" [focusable] actions=view.activate
-                generic
-                  generic
-                    button "Details" [focusable] actions=Click labelled-by="Details"
-                      label "Details" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Details"
-                label "Zoom: 100%"
-                label "Events: none"
-            group
+              generic
+                button "Color" [focusable] actions=view.activate
               generic
                 generic
-            group
-              generic
-                generic
+                  button "Details" [focusable] actions=Click labelled-by="Details"
+                    label "Details" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Details"
+              label "Zoom: 100%"
+              label "Events: none"

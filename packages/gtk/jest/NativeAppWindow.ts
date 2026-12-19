@@ -4,8 +4,9 @@ import type {OpenOptions, Spec, WindowState} from '../src/NativeAppWindow';
 
 // The app's windows, as a desktop's: the window a test renders in, 800 by
 // 600, as Dimensions has it, active, neither maximized nor full screen, until
-// the app changes that, which a test sees in useWindowState; and those the
-// app opens, each with a root tag of its own, until they close. Closing the
+// the app changes that, which a test sees in useWindowState, with a title bar
+// as the app's app.json says (the preset's environment reads it); and those
+// the app opens, each with a root tag of its own, until they close. Closing the
 // test's window and quitting do nothing but what a test expects of them.
 const initialState: WindowState = {
   maximized: false,
@@ -14,6 +15,7 @@ const initialState: WindowState = {
   width: 800,
   height: 600,
   scale: 1,
+  titleBar: (globalThis as {__rngtkWindowTitleBar?: boolean}).__rngtkWindowTitleBar ?? true,
 };
 let main = initialState;
 let opened = new Map<number, WindowState>();
@@ -59,6 +61,7 @@ export default {
     change(rootTag, {
       width: options.width ?? initialState.width,
       height: options.height ?? initialState.height,
+      titleBar: options.titleBar ?? initialState.titleBar,
     });
     return rootTag;
   }),

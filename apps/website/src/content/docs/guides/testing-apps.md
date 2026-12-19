@@ -38,6 +38,8 @@ looks, [drive the app](/guides/driving/).
 ```
 
 `Platform.OS` is `'gtk'`, and the window is 800 by 600, so the navigators lay out as on a desktop.
+It has a title bar as `app.json`'s `gtk.window.titleBar` says, so a `HeaderBar` under it reports an
+error in your tests as in the app.
 The preset mocks what's native, and runs the rest as the app does: the packages' JavaScript, React
 Navigation and the router. It compiles React Native's, React Navigation's and `@react-native-gtk`'s
 packages. Add other packages shipped as ES modules or TypeScript to `transformIgnorePatterns`,

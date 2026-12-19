@@ -3,39 +3,32 @@ application "host-tests" description="Popovers" [insensitive]
     generic
       generic
         generic
-          group
+          generic
             generic
               generic
-                generic
-                generic
-                  button "Zoom"
-                    toggle button "Zoom" [focusable] actions=Click
-                      generic
-                        label "Zoom" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                        generic
-                generic label-for="Color"
-                  button "Color" [focusable] actions=view.activate
-                  dialog "Color" actions=default.activate
+              generic
+                button "Zoom"
+                  toggle button "Zoom" [focusable] actions=Click
                     generic
+                      label "Zoom" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
                       generic
-                        button "Blue" [focusable, focused] actions=view.activate
-                          generic
-                          label "Blue"
-                        button "Green" [focusable] actions=view.activate
-                          generic
-                          label "Green"
-                        button "Orange" [focusable] actions=view.activate
-                          generic
-                          label "Orange"
-                generic
+              generic label-for="Color"
+                button "Color" [focusable] actions=view.activate
+                dialog "Color" actions=default.activate
                   generic
-                    button "Details" [focusable] actions=Click labelled-by="Details"
-                      label "Details" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Details"
-                label "Zoom: 100%"
-                label "Events: none"
-            group
+                    generic
+                      button "Blue" [focusable, focused] actions=view.activate
+                        generic
+                        label "Blue"
+                      button "Green" [focusable] actions=view.activate
+                        generic
+                        label "Green"
+                      button "Orange" [focusable] actions=view.activate
+                        generic
+                        label "Orange"
               generic
                 generic
-            group
-              generic
-                generic
+                  button "Details" [focusable] actions=Click labelled-by="Details"
+                    label "Details" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Details"
+              label "Zoom: 100%"
+              label "Events: none"

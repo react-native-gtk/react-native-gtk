@@ -359,8 +359,8 @@ surface's fractional scale, and runs again when it changes. Each window has a
 window.
 
 `Windows`, in the context container, holds each window's `WindowState`, what is its own: its
-size and the screen's, its scale, its focus and visibility, and whether it is maximized or full
-screen, with the windows in the order they last had the focus. The active window is the first
+size and the screen's, its scale, its focus and visibility, whether it is maximized or full
+screen, and whether it has a title bar, with the windows in the order they last had the focus. The active window is the first
 that shows, or the first. `DesktopSettings` holds what GTK's settings give the whole app: the
 color scheme, the accessibility settings, the room scrollbars take, the font scale from GTK's
 text scaling, and the fonts. `GtkSettingsWatch` keeps it current. `useWindowDimensions` reads
@@ -383,18 +383,13 @@ theirs: the surface's root view measures as nothing, as React Native's layout ha
 size.
 
 The application is an `AdwApplication`, which initializes libadwaita as it starts: its stylesheet,
-its style manager, and the desktop's accent color. Each window is an `AdwApplicationWindow`
-whose content is an `AdwToolbarView`: the window's title bar, an `AdwHeaderBar` with the
-window's title, as its top bar, and the surface below it. The title bar shows while the app
-shows none of its own, and the window isn't full screen, as GTK hides a window's own title bar
-then. What asks it to hide is a `TitleBarRequest` (`<rngtk/TitleBar.h>`), which asks while its
-widget is mapped: `TitleBar`'s, whose props say whether it hides, and a package's header bar's,
-as the widgets package's `HeaderBar`. The window keeps the requests in the order they mapped,
-and its title bar does as the last asks, as React Native's `StatusBar` does with its stack. A
-request asks as its widget maps, in the transaction that mounts it, so the window's title bar
-and the app's own header bars change in the same frame; and a request in a page a stack keeps,
-but doesn't show, asks nothing. A widget in a dialog (`AdwDialog`), which has its own title,
-asks nothing either.
+its style manager, and the desktop's accent color. Each window is an `AdwApplicationWindow`.
+A window with a title bar (`App::windowTitleBar`, or what JavaScript opens it with) has an
+`AdwToolbarView` for its content: the title bar, an `AdwHeaderBar` with the window's title, as
+its top bar, hidden while the window is full screen, as GTK hides a window's own title bar
+then, and the surface below it. A window without one shows the surface alone, and the app shows
+its own header bars, as libadwaita's apps do. The window has one or not from when it is
+created, so its first frame already shows the window the app asked for.
 
 An app whose `app.json` names a component for new windows
 (`App::newWindow`) has the `app.new-window` action, which GNOME Shell's "New Window"

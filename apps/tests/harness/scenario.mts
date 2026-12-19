@@ -55,8 +55,9 @@ export type Scenario = {
   // The output's scale, as a HiDPI screen's: the app draws at it, and its
   // screenshots have two pixels for each of the coordinates its steps use.
   scale?: 2;
-  // Runs the window at its own size, as on a desktop, with its title bar,
-  // which its steps can resize (resize()), rather than full screen.
+  // Runs the window at its own size, as on a desktop, with its title bar if
+  // it has one, which its steps can resize (resize()), rather than full
+  // screen.
   windowed?: true;
   // GTK draws no shadow around its windows, for screenshots the website
   // casts its own shadow under.

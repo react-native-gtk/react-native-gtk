@@ -565,6 +565,7 @@ describe('projectConfig', () => {
     ['a MIME type', {mimeTypes: ['markdown']}, /which isn't a MIME type/],
     ['a window size', {window: {width: -1}}, /not a number of pixels/],
     ['a window setting', {window: {depth: 1}}, /gtk\.window has depth/],
+    ['a title bar', {window: {titleBar: 'no'}}, /gtk\.window\.titleBar is "no", not true or false/],
     ['a new window', {newWindow: false}, /gtk\.newWindow is false/],
     ['a Flatpak setting', {flatpak: {modules: []}}, /gtk\.flatpak has modules/],
     ['permissions', {flatpak: {finishArgs: 'all'}}, /no list of strings/],

@@ -16,10 +16,10 @@ const DRIVE_GTK = path.join(REPOSITORY, 'packages/automation/cli/bin/drive-gtk.t
 const TESTS_APP = path.join(REPOSITORY, 'build/host/tests/bin/host-tests');
 const TESTS_DIR = path.join(REPOSITORY, 'apps/tests');
 const BUNDLE = path.join(TESTS_DIR, 'build/index.gtk.bundle');
-// The Accessibility screen's Save button and text input, in the window,
-// below its title bar, 39 high.
-const SAVE: [number, number] = [104, 79];
-const NAME: [number, number] = [576, 119];
+// The Accessibility screen's Save button and text input, in the window, which
+// has no title bar, as the tests app's app.json says.
+const SAVE: [number, number] = [104, 40];
+const NAME: [number, number] = [576, 80];
 // The session the commands drive unless they name one: the repository's,
 // where they run.
 const PROJECT_SESSION = projectSession(REPOSITORY);

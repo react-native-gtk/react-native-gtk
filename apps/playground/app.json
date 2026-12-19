@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "gtk": {
     "applicationId": "io.github.react_native_gtk.Playground",
-    "window": {"minimumWidth": 360, "minimumHeight": 294},
+    "window": {"minimumWidth": 360, "minimumHeight": 294, "titleBar": false},
     "icon": "./assets/icon.svg",
     "categories": ["Development"],
     "metainfo": "./metainfo.xml"

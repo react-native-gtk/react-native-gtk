@@ -15,4 +15,3 @@ jest.mock('react-native/Libraries/Utilities/NativeDeviceInfo', () => require('./
 jest.mock('../src/NativeAppWindow', () => require('./NativeAppWindow'));
 
 jest.mock('../src/ShortcutsNativeComponent', () => require('./GtkShortcuts'));
-jest.mock('../src/TitleBarNativeComponent', () => require('./GtkTitleBar'));

@@ -3,30 +3,23 @@ application "host-tests" description="Controls" [insensitive]
     generic
       generic
         generic
-          group
+          generic
             generic
               generic
-                generic
-                  switch [focusable] actions=Toggle
-                label "Controlled: off, 0 changes"
-                generic
-                  switch [focusable] actions=Toggle
-                label "Off"
-                generic
-                  switch [checked, focusable] actions=Toggle
-                label "On"
-                generic
-                  switch [checked, focusable, insensitive] actions=Toggle
-                label "Disabled"
-                generic
-                  switch [checked, focusable] actions=Toggle
-                label "Colors"
-                generic
-                generic
-                  image
-            group
+                switch [focusable] actions=Toggle
+              label "Controlled: off, 0 changes"
               generic
-                generic
-            group
+                switch [focusable] actions=Toggle
+              label "Off"
               generic
-                generic
+                switch [checked, focusable] actions=Toggle
+              label "On"
+              generic
+                switch [checked, focusable, insensitive] actions=Toggle
+              label "Disabled"
+              generic
+                switch [checked, focusable] actions=Toggle
+              label "Colors"
+              generic
+              generic
+                image

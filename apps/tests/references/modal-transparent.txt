@@ -3,21 +3,14 @@ application "host-tests" description="Modal" [insensitive]
     generic
       generic
         generic
-          group
+          generic
             generic
-              generic
-                dialog [modal]
+              dialog [modal]
+                generic
                   generic
-                    generic
-                    generic
-                    label "A dialog over the screen"
-                    group "Close" [focusable, focused] actions=view.activate
-                      label "Close"
-                    group "Confirm" [focusable] actions=view.activate
-                      label "Confirm"
-            group
-              generic
-                generic
-            group
-              generic
-                generic
+                  generic
+                  label "A dialog over the screen"
+                  group "Close" [focusable, focused] actions=view.activate
+                    label "Close"
+                  group "Confirm" [focusable] actions=view.activate
+                    label "Confirm"
