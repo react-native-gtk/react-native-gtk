@@ -13,10 +13,10 @@ import {
   type Variant,
   pixels,
   ratio,
+  sameIn,
   sdkName,
   sdkResource,
   sdkVersion,
-  variantName,
 } from '../../gtk/scripts/stylesheet.mts';
 
 export const STYLE_FILE = path.resolve(import.meta.dirname, '../src/style.generated.ts');
@@ -47,21 +47,6 @@ const RUNTIME_FONTS: Record<string, Record<string, string>> = {
     'font-size': 'var(--monospace-font-size)',
   },
 };
-
-// A value that must be the same in each of `variants`.
-function same<T>(variants: Variant[], read: (variant: Variant) => T, what: string): T {
-  const values = variants.map(read);
-  for (const [index, value] of values.entries()) {
-    if (JSON.stringify(value) !== JSON.stringify(values[0])) {
-      throw new Error(
-        `${what} is ${JSON.stringify(values[0])} ${variantName(variants[0])}, but ` +
-          `${JSON.stringify(value)} ${variantName(variants[index])}: the generated style ` +
-          'needs to tell them apart.',
-      );
-    }
-  }
-  return values[0];
-}
 
 type Typography = {fontSize?: number; fontWeight?: string; lineHeight?: number};
 
@@ -110,22 +95,20 @@ export function generateStyle(): string {
   const variants = Object.fromEntries(
     TYPOGRAPHY.map(name => [
       name,
-      same(VARIANTS, variant => typography(stylesheet, variant, `.${name}`), `.${name}`),
+      sameIn(variant => typography(stylesheet, variant, `.${name}`), `.${name}`),
     ]),
   );
-  const numeric = same(
-    VARIANTS,
+  const numeric = sameIn(
     variant => stylesheet.value('.numeric', 'font-variant-numeric', variant).split(/\s+/),
     '.numeric',
   );
   const dimOpacity = (highContrast: boolean) =>
-    same(
-      VARIANTS.filter(variant => variant.highContrast === highContrast),
+    sameIn(
       variant => ratio(stylesheet.value('.dimmed', 'opacity', variant)),
       '.dimmed',
+      VARIANTS.filter(variant => variant.highContrast === highContrast),
     );
-  const cardBorderRadius = same(
-    VARIANTS,
+  const cardBorderRadius = sameIn(
     variant => pixels(stylesheet.value('.card', 'border-radius', variant)),
     '.card',
   );

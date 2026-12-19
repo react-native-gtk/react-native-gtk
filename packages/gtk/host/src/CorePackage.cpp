@@ -26,6 +26,7 @@
 #include "components/SwitchComponentView.h"
 #include "components/SwitchShadowNode.h"
 #include "components/TextInputComponentView.h"
+#include "components/Theme.h"
 #include "components/TitleBarComponentView.h"
 #include "images/ImageLoader.h"
 #include "images/ImageLoaderModule.h"
@@ -62,7 +63,6 @@
 #include <react/renderer/components/text/TextComponentDescriptor.h>
 #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
 #include <rngtk/Entry.h>
-#include "components/Theme.h"
 
 #include <string_view>
 #include <unordered_map>

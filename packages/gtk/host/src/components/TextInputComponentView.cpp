@@ -1,10 +1,10 @@
 #include "components/TextInputComponentView.h"
 
-#include <rngtk/WidgetStyle.h>
 #include "components/ThemeColors.h"
 #include "mounting/ViewPropsConversions.h"
 
 #include <glog/logging.h>
+#include <rngtk/WidgetStyle.h>
 
 #include <algorithm>
 #include <cmath>

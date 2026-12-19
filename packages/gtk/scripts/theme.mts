@@ -12,12 +12,11 @@ import {
   Stylesheet,
   type ThemeColor,
   VARIANTS,
-  type Variant,
   cppFloat,
   cppRGBA,
   pixels,
   ratio,
-  sameInEach,
+  sameIn,
   sdkName,
   sdkResource,
   sdkVersion,
@@ -28,21 +27,6 @@ export const THEME_FILE = path.resolve(
   import.meta.dirname,
   '../host/src/components/Theme.generated.h',
 );
-
-// A value that must be the same in each of `variants`.
-function same<T>(variants: Variant[], read: (variant: Variant) => T, what: string): T {
-  const values = variants.map(read);
-  for (const [index, value] of values.entries()) {
-    if (JSON.stringify(value) !== JSON.stringify(values[0])) {
-      throw new Error(
-        `${what} is ${JSON.stringify(values[0])} ${variantName(variants[0])}, but ` +
-          `${JSON.stringify(value)} ${variantName(variants[index])}: the generated theme ` +
-          'needs to tell them apart.',
-      );
-    }
-  }
-  return values[0];
-}
 
 const readStylesheet = () => ({
   stylesheet: new Stylesheet(
@@ -114,7 +98,7 @@ export function generateTheme(): string {
       }
       return colorSource(value);
     });
-    const source = same(VARIANTS, variant => sources[VARIANTS.indexOf(variant)], name);
+    const source = sameIn(variant => sources[VARIANTS.indexOf(variant)], name);
     // What the host starts from: the color, or the background a standalone
     // color is made of.
     const rgbas = values.map(value => {
@@ -142,7 +126,7 @@ export function generateTheme(): string {
     const offset = pixels(stylesheet.value(FOCUSED_LINK, 'outline-offset', variant));
     return `{"${faded[1]}", ${cppFloat(ratio(`${faded[2]}%`))}, ${cppFloat(width)}, ${cppFloat(offset)}}`;
   });
-  const normalIconSize = sameInEach(
+  const normalIconSize = sameIn(
     variant => pixels(stylesheet.value(NORMAL_ICONS, '-gtk-icon-size', variant)),
     `libadwaita's ${NORMAL_ICONS}`,
   );

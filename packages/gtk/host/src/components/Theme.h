@@ -1,8 +1,8 @@
 #pragma once
 
 // What the host draws with from libadwaita's stylesheet: PlatformColor's
-// colors, the placeholders' opacity, and how it styles what the stylesheet has
-// no style class for. The values are generated from the stylesheet libadwaita
+// colors, the placeholders' opacity, focused links' outline and the normal
+// icon size. The values are generated from the stylesheet libadwaita
 // ships (Theme.generated.h), never read from widgets, with the accent the user
 // picked from its style manager. Main thread only, but for normalIconSize.
 
@@ -10,7 +10,6 @@
 
 #include <cstddef>
 #include <optional>
-#include <string>
 #include <string_view>
 
 namespace rngtk {
@@ -50,19 +49,5 @@ Outline focusedLinkOutline(ThemeVariant variant);
 // variant, which icons take without one of their own. A constant, read on any
 // thread.
 float normalIconSize();
-
-// How a button is filled with `color`, as Button's `color` asks: a style
-// class it takes in place of its appearance's, and rules for
-// kWidgetStyleSelector (rngtk/WidgetStyle.h). Its text and its feedback are
-// the stylesheet's.
-struct ButtonFill {
-  const char* styleClass;
-  std::string css;
-};
-ButtonFill buttonFill(const GdkRGBA& color);
-
-// A button's child that shows an icon beside a label, as the stylesheet lays
-// them out, for a GtkButton or a GtkMenuButton, which hold one or the other.
-GtkWidget* createButtonContent(const char* iconName, const char* label);
 
 } // namespace rngtk

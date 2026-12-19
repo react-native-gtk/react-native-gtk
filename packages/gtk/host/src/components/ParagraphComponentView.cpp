@@ -1,10 +1,10 @@
 #include "components/ParagraphComponentView.h"
 
+#include "components/ThemeColors.h"
 #include "mounting/ViewPropsConversions.h"
 
 #include <react/renderer/graphics/PlatformColorParser.h>
 #include <rngtk/WidgetStyle.h>
-#include "components/ThemeColors.h"
 
 #include <algorithm>
 #include <array>

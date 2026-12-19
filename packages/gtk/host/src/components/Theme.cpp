@@ -3,7 +3,6 @@
 #include "components/Theme.generated.h"
 
 #include <adwaita.h>
-#include <rngtk/WidgetStyle.h>
 
 #include <algorithm>
 
@@ -67,22 +66,6 @@ Outline focusedLinkOutline(ThemeVariant variant) {
 
 float normalIconSize() {
   return generated::kNormalIconSize;
-}
-
-// A suggested-action button with the color as its accent, which libadwaita
-// draws with its text color and its feedback.
-ButtonFill buttonFill(const GdkRGBA& color) {
-  return {
-      .styleClass = "suggested-action",
-      .css = std::string(kWidgetStyleSelector) +
-          " { --accent-bg-color: " + cssColor(color) + "; }"};
-}
-
-GtkWidget* createButtonContent(const char* iconName, const char* label) {
-  GtkWidget* content = adw_button_content_new();
-  adw_button_content_set_icon_name(ADW_BUTTON_CONTENT(content), iconName);
-  adw_button_content_set_label(ADW_BUTTON_CONTENT(content), label);
-  return content;
 }
 
 } // namespace rngtk

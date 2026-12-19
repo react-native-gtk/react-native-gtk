@@ -390,15 +390,19 @@ export function pixels(value: string): number {
   return Number(match[1]);
 }
 
-// A value that must be the same in each variant, as what a generated file
-// has once.
-export function sameInEach<T>(read: (variant: Variant) => T, what: string): T {
-  const values = VARIANTS.map(read);
+// A value that must be the same in each of `variants`, each of the
+// stylesheet's by default.
+export function sameIn<T>(
+  read: (variant: Variant) => T,
+  what: string,
+  variants: Variant[] = VARIANTS,
+): T {
+  const values = variants.map(read);
   for (const [index, value] of values.entries()) {
     if (JSON.stringify(value) !== JSON.stringify(values[0])) {
       throw new Error(
-        `${what} is ${JSON.stringify(values[0])} ${variantName(VARIANTS[0])}, but ` +
-          `${JSON.stringify(value)} ${variantName(VARIANTS[index])}: the generated file ` +
+        `${what} is ${JSON.stringify(values[0])} ${variantName(variants[0])}, but ` +
+          `${JSON.stringify(value)} ${variantName(variants[index])}: the generated file ` +
           'needs to tell them apart.',
       );
     }
