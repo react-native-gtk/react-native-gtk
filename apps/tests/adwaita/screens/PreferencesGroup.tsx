@@ -1,4 +1,4 @@
-import {ActionRow, PreferencesGroup, SwitchRow} from '@react-native-gtk/adwaita';
+import {ActionRow, PreferencesGroup, SwitchRow} from '@react-native-gtk/widgets';
 import {useState} from 'react';
 import {PlatformColor, StyleSheet, View} from 'react-native';
 

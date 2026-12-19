@@ -1,10 +1,10 @@
 #pragma once
 
 // What the host draws with from libadwaita's stylesheet: PlatformColor's
-// colors, the placeholders' opacity, focused links' outline and the normal
-// icon size. The values are generated from the stylesheet libadwaita
-// ships (Theme.generated.h), never read from widgets, with the accent the user
-// picked from its style manager. Main thread only, but for normalIconSize.
+// colors, the placeholders' opacity and focused links' outline. The values are
+// generated from the stylesheet libadwaita ships (Theme.generated.h), never
+// read from widgets, with the accent the user picked from its style manager.
+// Main thread only.
 
 #include <gtk/gtk.h>
 
@@ -44,10 +44,5 @@ struct Outline {
   float offset;
 };
 Outline focusedLinkOutline(ThemeVariant variant);
-
-// The size of an icon at GTK's normal size (.normal-icons), the same in each
-// variant, which icons take without one of their own. A constant, read on any
-// thread.
-float normalIconSize();
 
 } // namespace rngtk

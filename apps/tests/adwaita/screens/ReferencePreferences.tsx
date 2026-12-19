@@ -7,7 +7,7 @@ import {
   SwitchRow,
   ToggleGroup,
   ToolbarView,
-} from '@react-native-gtk/adwaita';
+} from '@react-native-gtk/widgets';
 import {ArrowSmallRightIcon, MoonIcon, SunIcon, SunWithMoonIcon} from '@react-native-gtk/icons';
 
 // The preferences the API reference shows on PreferencesPage's,
@@ -17,7 +17,7 @@ import {ArrowSmallRightIcon, MoonIcon, SunIcon, SunWithMoonIcon} from '@react-na
 // toggle group (Follow System, Light, Dark), Playback's switch rows
 // (Crossfade, on, Gapless Playback, off), and Library's rows (Sort By, a combo
 // row on Date Added, Output, which opens its page, and the library's
-// location, as a property). Run with the Adwaita package.
+// location, as a property). Run with the widgets package.
 export default function ReferencePreferencesScreen() {
   return (
     <ToolbarView topBar={<HeaderBar title="Preferences" />}>

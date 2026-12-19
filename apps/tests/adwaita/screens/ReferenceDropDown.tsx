@@ -1,5 +1,4 @@
-import {HeaderBar, Text, ToolbarView} from '@react-native-gtk/adwaita';
-import {DropDown} from '@react-native-gtk/gtk/components';
+import {DropDown, HeaderBar, Text, ToolbarView} from '@react-native-gtk/widgets';
 import {useState} from 'react';
 import {StyleSheet, View} from 'react-native';
 
@@ -14,7 +13,7 @@ const SORTS = [
 // titled Albums, with a drop-down at its start, centered at (43, 23), that
 // sorts the albums by Title or Artist, and below, from (40, 70), the albums,
 // sorted, three to a row, each a cover 200 by 200 with its title and artist.
-// Run with the Adwaita package.
+// Run with the widgets package.
 export default function ReferenceDropDownScreen() {
   const [sort, setSort] = useState('title');
   const sorted = [...albums].sort((a, b) =>

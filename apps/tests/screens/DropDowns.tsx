@@ -1,4 +1,4 @@
-import {Button, DropDown} from '@react-native-gtk/gtk/components';
+import {Button, DropDown} from '@react-native-gtk/widgets';
 import {useState} from 'react';
 import {PlatformColor, StyleSheet, Text, View} from 'react-native';
 

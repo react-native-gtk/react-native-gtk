@@ -2,7 +2,7 @@ import {
   createAdwaitaSidebarNavigator,
   createAdwaitaStackNavigator,
   createAdwaitaTabNavigator,
-} from '@react-native-gtk/adwaita-navigation';
+} from '@react-native-gtk/navigation';
 
 import {withLayoutContext} from './layout';
 

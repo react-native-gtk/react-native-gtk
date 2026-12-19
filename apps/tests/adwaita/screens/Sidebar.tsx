@@ -1,7 +1,7 @@
 import {
   type AdwaitaSidebarScreenProps,
   createAdwaitaSidebarNavigator,
-} from '@react-native-gtk/adwaita-navigation';
+} from '@react-native-gtk/navigation';
 import {NavigationContainer, useNavigationState} from '@react-navigation/native';
 import {createContext, useContext, useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
@@ -11,7 +11,7 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 // focused route, and the inbox a 160 by 40 button that keeps the user from
 // picking the archive, or allows it again; the window then shows that it
 // prevented a pick. Coordinates are in scenarios.mts, as the layout
-// follows the window's width. Run with the Adwaita package.
+// follows the window's width. Run with the widgets package.
 type ParamList = {
   Inbox: undefined;
   Sent: undefined;

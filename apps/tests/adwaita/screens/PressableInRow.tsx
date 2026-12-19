@@ -1,11 +1,11 @@
-import {ActionRow, BoxedList, Text} from '@react-native-gtk/adwaita';
+import {ActionRow, BoxedList, Text} from '@react-native-gtk/widgets';
 import {useState} from 'react';
 import {PlatformColor, Pressable, StyleSheet, View} from 'react-native';
 
 // An activatable action row, from (24, 24) to (384, 78), with two 72 by 34
 // Pressables after its title: "Edit" at (220, 34), which counts its presses,
 // and "Locked", disabled, at (298, 34). Below it, what they and the row did.
-// Run with the Adwaita package.
+// Run with the widgets package.
 export default function PressableInRowScreen() {
   const [edited, setEdited] = useState(0);
   const [activated, setActivated] = useState(0);

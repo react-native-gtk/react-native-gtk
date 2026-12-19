@@ -1,4 +1,4 @@
-import {StatusPage} from '@react-native-gtk/adwaita';
+import {StatusPage} from '@react-native-gtk/widgets';
 import {useNavigation} from '@react-navigation/native';
 import {useLayoutEffect} from 'react';
 

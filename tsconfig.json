@@ -22,8 +22,8 @@
     "packages/gtk/test/*.mts",
     "packages/automation/cli/test/*.mts",
     "packages/automation/scripts/*.mts",
-    "packages/adwaita/scripts/*.mts",
-    "packages/adwaita/test/*.mts",
+    "packages/widgets/scripts/*.mts",
+    "packages/widgets/test/*.mts",
     "apps/tests/*.mts",
     "apps/tests/harness/*.mts",
     "apps/tests/scenarios/*.mts"

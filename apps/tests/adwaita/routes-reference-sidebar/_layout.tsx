@@ -1,4 +1,4 @@
-import {Button} from '@react-native-gtk/gtk/components';
+import {Button} from '@react-native-gtk/widgets';
 import {
   MediaPlaylistShuffleIcon,
   MusicArtistIcon,

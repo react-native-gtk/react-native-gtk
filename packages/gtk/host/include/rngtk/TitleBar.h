@@ -1,6 +1,6 @@
 #pragma once
 
-// What a component that shows its own header bar builds on, as the adwaita
+// What a component that shows its own header bar builds on, as the widgets
 // package's HeaderBar does: it hides its window's title bar while it shows,
 // as <TitleBar hidden /> would from where it is. Part of the host's public
 // API, versioned with the platform.

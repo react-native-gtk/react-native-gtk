@@ -1,4 +1,5 @@
-import {AppWindow, Button, useAppWindow, useWindowState} from '@react-native-gtk/gtk/components';
+import {AppWindow, useAppWindow, useWindowState} from '@react-native-gtk/gtk';
+import {Button} from '@react-native-gtk/widgets';
 import {useEffect} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 

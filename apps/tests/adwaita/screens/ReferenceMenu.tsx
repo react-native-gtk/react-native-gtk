@@ -1,5 +1,5 @@
-import {HeaderBar, Text, ToolbarView} from '@react-native-gtk/adwaita';
-import {MenuButton, Shortcuts} from '@react-native-gtk/gtk/components';
+import {HeaderBar, MenuButton, Text, ToolbarView} from '@react-native-gtk/widgets';
+import {Shortcuts} from '@react-native-gtk/gtk';
 import {OpenMenuIcon} from '@react-native-gtk/icons';
 import {StyleSheet, View} from 'react-native';
 

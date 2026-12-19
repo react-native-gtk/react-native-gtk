@@ -1,4 +1,4 @@
-import {Button, MenuButton, Popover, usePopover} from '@react-native-gtk/gtk/components';
+import {Button, MenuButton, Popover, usePopover} from '@react-native-gtk/widgets';
 import {MinusIcon, PlusIcon} from '@react-native-gtk/icons';
 import {useState} from 'react';
 import {PlatformColor, Pressable, StyleSheet, Text, View} from 'react-native';

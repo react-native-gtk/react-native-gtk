@@ -5,10 +5,10 @@ description: Style your views with StyleSheet, in the theme's colors, so they fo
 
 import Window from '../../../components/api/Window.astro';
 
-`StyleSheet` styles your views, as on every platform. GTK's own components, such as `Button`,
-`Entry`, `Switch` and the [Adwaita components](/guides/adwaita/), look as the theme has them. Their
-`style` only lays them out. For a design of your own, build it from `View`, `Text`, `Pressable` and,
-in an Adwaita app, [`Card`](#cards), in the theme's colors.
+`StyleSheet` styles your views, as on every platform. GTK's and libadwaita's widgets, such as
+`Switch` and those of the [widgets package](/guides/widgets/), look as the theme has them. Their
+`style` only lays them out. For a design of your own, build it from `View`, `Text`, `Pressable` and
+[`Card`](#cards), in the theme's colors.
 
 <Window
   name="reference-styling"
@@ -36,14 +36,14 @@ With several names, it takes the first the theme has, then the `fallback`.
 
 ## Cards
 
-In an Adwaita app, the Adwaita package's [`Card`](/api/adwaita/card/) sets content apart on a
+The widgets package's [`Card`](/api/widgets/card/) sets content apart on a
 raised, rounded background, as libadwaita's cards do, which the theme draws in light, dark and high
 contrast. It lays out what it holds as a `View` does, so give it the padding its content needs.
 With `onPress`, it is a button, which highlights under the pointer and as it's pressed, and takes
 the keyboard focus:
 
 ```tsx
-import {Card, Text} from '@react-native-gtk/adwaita';
+import {Card, Text} from '@react-native-gtk/widgets';
 import {Image} from 'react-native';
 
 <Card style={{padding: 16, gap: 4}}>
@@ -70,8 +70,8 @@ GTK's widgets follow too.
 ## A design of your own
 
 An app can look its own way, in its brand's colors, with views of its own up to the window's top
-edge. A [`ToolbarView`](/api/adwaita/toolbar-view/) with `extendContentToTopEdge` lays its content
-out under its top bar, and a flat [`HeaderBar`](/api/adwaita/header-bar/) there is clear, so the
+edge. A [`ToolbarView`](/api/widgets/toolbar-view/) with `extendContentToTopEdge` lays its content
+out under its top bar, and a flat [`HeaderBar`](/api/widgets/header-bar/) there is clear, so the
 content shows through. The header bar keeps the window's buttons, and people drag the window by it.
 Its `titleWidget`, `start` and `end` show views of yours:
 
@@ -82,7 +82,7 @@ Its `titleWidget`, `start` and `end` show views of yours:
 />
 
 ```tsx
-import {HeaderBar, ToolbarView} from '@react-native-gtk/adwaita';
+import {HeaderBar, ToolbarView} from '@react-native-gtk/widgets';
 
 <ToolbarView
   extendContentToTopEdge
@@ -99,11 +99,10 @@ on it. In a [routed](/guides/routing/) app, a page with `headerShown: false` sho
 ## Text
 
 Text without a `color` is in the theme's, so it follows dark mode, and in the desktop's interface
-font. In an Adwaita app, the Adwaita package's [`Text`](/api/adwaita/text/) adds libadwaita's
-typography:
+font. The widgets package's [`Text`](/api/widgets/text/) adds libadwaita's typography:
 
 ```tsx
-import {Text} from '@react-native-gtk/adwaita';
+import {Text} from '@react-native-gtk/widgets';
 
 <Text variant="title-1" numeric>5.2 km</Text>
 <Text variant="caption" dimmed>Pace</Text>

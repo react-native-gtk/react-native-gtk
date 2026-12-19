@@ -1,4 +1,4 @@
-import {Shortcuts} from '@react-native-gtk/gtk/components';
+import {Shortcuts} from '@react-native-gtk/gtk';
 import {useEffect, useState} from 'react';
 import {
   DevMenu as ReactNativeDevMenu,

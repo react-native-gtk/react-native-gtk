@@ -10,8 +10,8 @@ const config = {
   watchFolders: [
     path.join(workspaceRoot, 'node_modules'),
     path.join(workspaceRoot, 'packages/gtk'),
-    path.join(workspaceRoot, 'packages/adwaita'),
-    path.join(workspaceRoot, 'packages/adwaita-navigation'),
+    path.join(workspaceRoot, 'packages/widgets'),
+    path.join(workspaceRoot, 'packages/navigation'),
     path.join(workspaceRoot, 'packages/file-system'),
     path.join(workspaceRoot, 'packages/icons'),
     path.join(workspaceRoot, 'packages/portals'),

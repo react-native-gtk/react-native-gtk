@@ -5,13 +5,13 @@ won't be done, is in `getting-started/status.md`, in the docs. New apps default 
 navigation and file-based routing.
 
 Its packages, under the `@react-native-gtk` scope: `@react-native-gtk/gtk`, the out-of-tree
-platform (`Platform.OS === 'gtk'`), which every app uses, `@react-native-gtk/adwaita`, libadwaita's
-components, `@react-native-gtk/adwaita-navigation`, React Navigation's navigators on its widgets,
+platform (`Platform.OS === 'gtk'`), which every app uses, `@react-native-gtk/widgets`, GTK's and
+libadwaita's widgets, `@react-native-gtk/navigation`, React Navigation's navigators on them,
 `@react-native-gtk/icons`, GNOME's symbolic icons, `@react-native-gtk/file-system`, files and
 directories, `@react-native-gtk/portals`, freedesktop's portals, `@react-native-gtk/video`, video,
 `@react-native-gtk/router`, file-based routing on them, and `@react-native-gtk/jest-preset`, apps'
-Jest config, with each package's mocks. What works on any GTK desktop, such as GTK's own components, belongs in `gtk`; what is
-GNOME's, in `adwaita`.
+Jest config, with each package's mocks. React Native's API, and what a desktop app has beyond it,
+such as its windows, belongs in `gtk`; GTK's and libadwaita's widgets, in `widgets`.
 
 How it works is documented in `apps/website/src/content/docs/contributing`: read
 `architecture/overview.md` and `architecture/host.md` before changing the host
@@ -29,10 +29,9 @@ for the screenshot tests' scenarios and the development aids. The docs' other pa
 | `packages/gtk/host` | The native host: `include/rngtk` (public API), `src` (private), `platform` (GTK versions of ReactCommon's platform code), `cmake`, and `app`, the CMake project that builds every app, which has no native project of its own |
 | `packages/create-react-native-gtk` | `npm create react-native-gtk`, and the new app's template |
 | `packages/host-linux-x64`, `packages/gtk/scripts/build-prebuilt.mts` | The prebuilt host apps use rather than compiling it (`contributing/index.md`) |
-| `packages/adwaita` | The Adwaita package |
-| `packages/adwaita-navigation` | The navigators on the Adwaita package's components, in JavaScript only |
-| `packages/gtk/components` | GTK's own components and the app's window, a directory each (`button`, `list-box`, `window`…), which `@react-native-gtk/gtk/components` (`index.ts`) exports for apps. What only packages use keeps a path of its own: `slot`, `entry` (`entryComponent`) and `svg-icons` |
-| `packages/gtk/components/svg` | `Svg`, GTK's own component, and what gives the host icons (`icons.ts`), which `@react-native-gtk/gtk/svg-icons` exports for `@react-native-gtk/icons` |
+| `packages/gtk/src` | What a desktop app has beyond React Native's API, which `@react-native-gtk/gtk` (`index.ts`) exports for apps: `AppWindow`, `TitleBar` and `Shortcuts`. What only packages use keeps a path of its own: `slot` (`Slot.tsx`) and `entry` (`entryComponent.ts`) |
+| `packages/widgets` | GTK's and libadwaita's widgets: their components (`src`), with `Svg` and what gives the package icons (`icons.ts`), which `@react-native-gtk/widgets/icons` exports for `@react-native-gtk/icons`, and their native code (`gtk`) |
+| `packages/navigation` | React Navigation's navigators on the widgets package's components, in JavaScript only |
 | `packages/icons` | GNOME's symbolic icons, in JavaScript only: compiled GResources `scripts/generate.mts` generates from its Icon Development Kit, and the Babel plugin that keeps only those an app uses |
 | `packages/file-system` | Files and directories: the app's own directories, reading, writing, copying and moving files, and the file dialog |
 | `packages/portals` | Freedesktop's portals, on libportal: notifications so far |
@@ -52,7 +51,8 @@ for the screenshot tests' scenarios and the development aids. The docs' other pa
 - Prefer a documented limitation to a workaround.
 - The first run matters most: creating and running a first app must be fast, and must explain
   what goes wrong.
-- Components keep libadwaita's names, such as `HeaderBar` and `ActionRow`, and icons GNOME's.
+- Components keep GTK's and libadwaita's names, such as `ListBox` and `HeaderBar`, and icons
+  GNOME's.
 - Keep styling simple: `StyleSheet` is the styling API, and custom design is built with `View`,
   in the theme's colors through `PlatformColor`.
 - Follow React Native's own platforms. For anything the platform implements, find what Android
@@ -121,7 +121,7 @@ The host:
 - Never send pointer enter, leave, over or out: React Native derives them.
 - Style GTK widgets through `rngtk/WidgetStyle.h`, never with per-widget style providers.
 - Never set `gtk-interface-color-scheme`: libadwaita's style manager does. The host and the
-  Adwaita package are capped at libadwaita 1.10.
+  widgets package are capped at libadwaita 1.10.
 - Where upstream's JavaScript takes its iOS path on `gtk` (`Linking`, `Alert`), implement iOS's
   module spec. Dialogs and launchers take `activeAppWindow()` as their parent.
 - Keep `TextInputComponentView` in step with iOS's event counting
@@ -139,7 +139,7 @@ use.
 
 1. Build the host (`pnpm build:host`), and run `pnpm typecheck`.
 2. Give each feature a screen in `apps/tests/screens` (`apps/tests/adwaita/screens` for the
-   Adwaita package's), or extend one, with scenarios for its input in `apps/tests/scenarios`: real input (steps). Lay screens out at fixed positions, with the coordinates in
+   widgets package's), or extend one, with scenarios for its input in `apps/tests/scenarios`: real input (steps). Lay screens out at fixed positions, with the coordinates in
    the screen's comment. A scenario lists the errors it causes in `expectedErrors`.
 3. Run `pnpm test:host`. Look at every new or changed reference before committing it: a
    reference that shows a bug makes the bug the expected result. Regenerate references
@@ -169,7 +169,7 @@ To upgrade React Native, follow `contributing/index.md`.
 | `pnpm test:automation` | Test the automation tool (`cargo test`), then `drive-gtk` on the tests app; `UPDATE_PROTOCOL=1` in `packages/automation` rewrites `protocol.ts` from the Rust |
 | `pnpm test:reference` | Test the API reference's extractor, and that the documented packages' exports have doc comments, and its links and screenshots reach something; `apps/website/scripts/reference/pages.mts` places the exports |
 | `pnpm test:icons` | Test the Babel plugin that keeps only the icons an app uses |
-| `pnpm test:styles` | Check the styles generated from libadwaita's stylesheet, in the targeted GNOME SDK, are current; `packages/gtk/scripts/generate-theme.mts` (the host's theme) and `packages/adwaita/scripts/generate-style.mts` (the Adwaita package's typography) rewrite them |
+| `pnpm test:styles` | Check the styles generated from libadwaita's stylesheet, in the targeted GNOME SDK, are current; `packages/gtk/scripts/generate-theme.mts` (the host's theme) and `packages/widgets/scripts/generate-style.mts` (the widgets package's typography and icon size) rewrite them |
 | `pnpm test:jest` | Test the packages' mocks, which apps' Jest tests run on, the router's testing library, and the playground's and the app template's tests |
 | `pnpm test:router` | Test how the router makes routes of files and matches hrefs; how it navigates is the `router-conformance` scenario |
 | `pnpm start` | Start Metro for the playground (`pnpm --filter playground exec react-native start --no-interactive` without a terminal) |

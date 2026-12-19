@@ -1,4 +1,4 @@
-import {HeaderBar, ToolbarView} from '@react-native-gtk/adwaita';
+import {HeaderBar, ToolbarView} from '@react-native-gtk/widgets';
 import {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 
@@ -8,7 +8,7 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 // button at (24, 24) of it, which counts its presses; a green line marks its
 // bottom edge. The bottom bar is hidden from assistive technologies, and
 // the toolbar view becomes the main landmark once the button is pressed.
-// Run with the Adwaita package.
+// Run with the widgets package.
 export default function ToolbarScreen() {
   const [presses, setPresses] = useState(0);
   const [size, setSize] = useState('none');

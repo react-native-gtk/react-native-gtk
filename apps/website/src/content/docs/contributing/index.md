@@ -14,8 +14,8 @@ builds the host and the apps, [run the playground](/contributing/running/) runs 
 | Path | Contents |
 | --- | --- |
 | `packages/gtk` | The npm package: the `gtk` JavaScript, the CLI's `gtk` platform (`cli/`), the app template (`template/`), and the native host (`host/`) |
-| `packages/adwaita` | The [Adwaita package](/guides/adwaita/) |
-| `packages/adwaita-navigation` | React Navigation's navigators on its components |
+| `packages/widgets` | The [widgets package](/guides/widgets/) |
+| `packages/navigation` | React Navigation's navigators on its components |
 | `packages/router` | [File-based routing](/guides/routing/) on those navigators |
 | `packages/icons` | GNOME's [symbolic icons](/guides/icons/) |
 | `packages/file-system` | [Files and directories](/guides/file-system/) |
@@ -204,7 +204,7 @@ animations. Look at what `git diff` shows, as a removed icon breaks apps that us
 ## Updating the generated styles
 
 The values the host and the packages take from libadwaita's stylesheet, such as PlatformColor's
-colors, the placeholders' opacity and the Adwaita package's typography, are never copied by hand:
+colors, the placeholders' opacity and the widgets package's typography, are never copied by hand:
 they are generated from the stylesheet the library ships, as a GResource, in the
 GNOME SDK the platform targets, and the generated files are committed. `pnpm test:styles`
 regenerates them and fails if they differ, so it fails after the platform raises its GNOME release
@@ -212,7 +212,7 @@ until they're written again:
 
 ```sh
 node packages/gtk/scripts/generate-theme.mts
-node packages/adwaita/scripts/generate-style.mts
+node packages/widgets/scripts/generate-style.mts
 ```
 
 It runs `gresource` in the SDK, through Flatpak. `packages/gtk/scripts/stylesheet.mts` reads a

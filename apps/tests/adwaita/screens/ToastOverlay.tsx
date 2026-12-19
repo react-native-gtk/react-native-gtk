@@ -3,7 +3,7 @@ import {
   type ToastOptions,
   ToastOverlay,
   useToastOverlay,
-} from '@react-native-gtk/adwaita';
+} from '@react-native-gtk/widgets';
 import {useRef, useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 
@@ -13,7 +13,7 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 // then "Second"; Urgent, "Connection lost" at high priority; Brief, "Copied"
 // for a second; Dismiss dismisses the last toast added. The text below them,
 // at (24, 344), counts the presses of Undo and the toasts dismissed.
-// Run with the Adwaita package.
+// Run with the widgets package.
 export default function ToastOverlayScreen() {
   return (
     <ToastOverlay>

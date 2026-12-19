@@ -5,7 +5,7 @@ import {
   ToastOverlay,
   type ToastOverlayHandle,
   ToolbarView,
-} from '@react-native-gtk/adwaita';
+} from '@react-native-gtk/widgets';
 import {useEffect, useRef} from 'react';
 import {ScrollView, StyleSheet, View} from 'react-native';
 
@@ -13,7 +13,7 @@ import {referenceNotes} from '../reference';
 
 // The toast the API reference shows on ToastOverlay's page: notes, in a boxed
 // list, the first of them deleted, with a toast at the bottom of the window
-// that says so, with an Undo button. Run with the Adwaita package.
+// that says so, with an Undo button. Run with the widgets package.
 export default function ReferenceToastScreen() {
   const toastOverlay = useRef<ToastOverlayHandle>(null);
   const [deleted, ...notes] = referenceNotes;

@@ -14,8 +14,8 @@ interface Props {
 }
 
 const {name, imports, guide} = Astro.props;
-// The package to install, as `@react-native-gtk/gtk` for
-// `@react-native-gtk/gtk/components`, unless new apps have it.
+// The package to install, as `@react-native-gtk/widgets` for
+// `@react-native-gtk/widgets/icons`, unless new apps have it.
 const npmPackage = name.split('/').slice(0, 2).join('/');
 const inNewApps = npmPackage in template.dependencies;
 ---

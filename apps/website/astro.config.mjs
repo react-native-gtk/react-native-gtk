@@ -55,7 +55,7 @@ export default defineConfig({
           label: 'Build',
           items: [
             'guides/routing',
-            'guides/adwaita',
+            'guides/widgets',
             'guides/styling',
             'guides/accessibility',
             'guides/icons',

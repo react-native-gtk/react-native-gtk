@@ -9,8 +9,8 @@ import * as NativeComponentRegistry from '../../NativeComponent/NativeComponentR
 const components: Map<string, any> = new Map();
 
 // The native component a TextInput shows in rather than its bare editor, by
-// its gtkEntryComponentName prop: one of GTK's entries, or an entry a package
-// adds, such as libadwaita's entry rows, which the host's addEntry registers
+// its gtkEntryComponentName prop: an entry a package adds, such as GTK's own
+// or libadwaita's entry rows, which the host's addEntry registers
 // (rngtk/Entry.h). They take TextInput's props, as the host's
 // TextInputComponentView shows them all.
 export default function entryNativeComponent(name: string): any {

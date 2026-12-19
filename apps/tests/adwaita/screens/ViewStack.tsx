@@ -5,7 +5,7 @@ import {
   ViewStackPage,
   ViewSwitcher,
   ViewSwitcherBar,
-} from '@react-native-gtk/adwaita';
+} from '@react-native-gtk/widgets';
 import {FolderIcon} from '@react-native-gtk/icons';
 import {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
@@ -17,7 +17,7 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 // button that makes the view stack follow the switchers or not, and at
 // (24, 134) one that shows the bar or hides it, and shows the page the user
 // switched to last.
-// Run with the Adwaita package.
+// Run with the widgets package.
 export default function ViewStackScreen() {
   const [page, setPage] = useState('inbox');
   const [follow, setFollow] = useState(true);

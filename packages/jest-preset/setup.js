@@ -11,7 +11,7 @@ const installed = require('./packages');
 require('@react-native-gtk/gtk/jest/setup');
 
 for (const name of [
-  '@react-native-gtk/adwaita',
+  '@react-native-gtk/widgets',
   '@react-native-gtk/file-system',
   '@react-native-gtk/portals',
   '@react-native-gtk/video',

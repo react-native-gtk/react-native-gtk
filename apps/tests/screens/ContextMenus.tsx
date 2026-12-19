@@ -1,4 +1,4 @@
-import {ContextMenu} from '@react-native-gtk/gtk/components';
+import {ContextMenu} from '@react-native-gtk/widgets';
 import {useState} from 'react';
 import {PlatformColor, Pressable, StyleSheet, Text, View} from 'react-native';
 

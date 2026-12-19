@@ -1,4 +1,4 @@
-import {HeaderBar, Text, ToolbarView} from '@react-native-gtk/adwaita';
+import {HeaderBar, Text, ToolbarView} from '@react-native-gtk/widgets';
 import {MusicNoteIcon} from '@react-native-gtk/icons';
 import {ScrollView, StyleSheet, View} from 'react-native';
 
@@ -16,7 +16,7 @@ const tracks = [
 // Album, then, in a column 480 wide from x 160, from y 70, the album's
 // cover, 120 across, beside its title (title-1), its artist (title-4), and a
 // dimmed caption, then its tracks, each a number, a title, and its length in
-// numeric digits. Run with the Adwaita package.
+// numeric digits. Run with the widgets package.
 export default function ReferenceAlbumScreen() {
   return (
     <ToolbarView topBar={<HeaderBar title="Album" />}>

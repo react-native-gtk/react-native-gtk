@@ -1,4 +1,4 @@
-import {HeaderBar, ToggleGroup, ToolbarView} from '@react-native-gtk/adwaita';
+import {HeaderBar, ToggleGroup, ToolbarView} from '@react-native-gtk/widgets';
 import {ViewGridIcon, ViewListIcon} from '@react-native-gtk/icons';
 import {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
@@ -11,7 +11,7 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 // them, at (24, 275), a 160 by 40 button makes the header bar's group follow
 // the user's switches or not, and the text shows the active toggles and the
 // one switched to last in the header bar.
-// Run with the Adwaita package.
+// Run with the widgets package.
 export default function ToggleGroupScreen() {
   const [range, setRange] = useState('week');
   const [follow, setFollow] = useState(true);

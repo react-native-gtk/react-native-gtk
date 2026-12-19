@@ -1,5 +1,4 @@
-import {Banner, HeaderBar, Text, ToolbarView} from '@react-native-gtk/adwaita';
-import {ListBox, ListBoxRow} from '@react-native-gtk/gtk/components';
+import {Banner, HeaderBar, ListBox, ListBoxRow, Text, ToolbarView} from '@react-native-gtk/widgets';
 import {StyleSheet, View} from 'react-native';
 
 import {albums} from '../reference';

@@ -16,6 +16,9 @@
     "react": "*",
     "react-native": "*"
   },
+  "devDependencies": {
+    "@react-native-gtk/widgets": "workspace:*"
+  },
   "codegenConfig": {
     "name": "RNGtkVideoSpec",
     "type": "all",

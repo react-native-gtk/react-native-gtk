@@ -64,8 +64,4 @@ Outline focusedLinkOutline(ThemeVariant variant) {
   return {.color = color, .width = outline.width, .offset = outline.offset};
 }
 
-float normalIconSize() {
-  return generated::kNormalIconSize;
-}
-
 } // namespace rngtk

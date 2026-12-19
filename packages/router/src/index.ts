@@ -1,4 +1,5 @@
-// File-based routing, with Expo Router's conventions, on the Adwaita navigators.
+// File-based routing, with Expo Router's conventions, on the navigation package's
+// navigators.
 export {
   useFocusEffect,
   useIsFocused,

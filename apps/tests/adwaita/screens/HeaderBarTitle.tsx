@@ -1,10 +1,10 @@
-import {Avatar, HeaderBar, Text, ToolbarView} from '@react-native-gtk/adwaita';
+import {Avatar, HeaderBar, Text, ToolbarView} from '@react-native-gtk/widgets';
 import {StyleSheet, View} from 'react-native';
 
 // A header bar whose title widget is React content, as a chat shows who it is
 // with: an avatar beside a name and a status, as large as they are, which the
 // header bar centers in itself.
-// Run with the Adwaita package.
+// Run with the widgets package.
 export default function HeaderBarTitleScreen() {
   return (
     <ToolbarView

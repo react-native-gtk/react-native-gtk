@@ -40,8 +40,8 @@ struct App {
   WindowSize windowSize{.width = 800, .height = 600};
   // The least size the user can resize a window to (`minimumWidth` and
   // `minimumHeight`), or -1 for the window's own: what its content needs,
-  // which React Native's layout does not tell GTK, and at least 360 by 200
-  // in an Adwaita app.
+  // which React Native's layout does not tell GTK, and at least 360 by 200,
+  // as libadwaita's windows are.
   WindowSize minimumWindowSize{.width = -1, .height = -1};
   // The component GNOME Shell's "New Window" opens in a window of its own
   // (app.json's `gtk.newWindow`), empty for the app's, or nothing for none:

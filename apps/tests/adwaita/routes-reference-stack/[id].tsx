@@ -1,5 +1,4 @@
-import {BoxedList, SwitchRow, Text} from '@react-native-gtk/adwaita';
-import {Button} from '@react-native-gtk/gtk/components';
+import {BoxedList, Button, SwitchRow, Text} from '@react-native-gtk/widgets';
 import {StarIcon} from '@react-native-gtk/icons';
 import {Stack, useLocalSearchParams} from '@react-native-gtk/router';
 import {ScrollView, StyleSheet, View} from 'react-native';

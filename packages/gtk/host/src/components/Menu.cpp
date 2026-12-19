@@ -1,4 +1,4 @@
-#include "components/Menu.h"
+#include <rngtk/Menu.h>
 
 #include "mounting/ViewWidget.h"
 

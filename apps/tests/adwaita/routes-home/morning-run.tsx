@@ -1,5 +1,4 @@
-import {ActionRow, BoxedList, Text} from '@react-native-gtk/adwaita';
-import {Button} from '@react-native-gtk/gtk/components';
+import {ActionRow, BoxedList, Button, Text} from '@react-native-gtk/widgets';
 import {MediaPlaybackStartIcon, MediaPlaylistShuffleIcon} from '@react-native-gtk/icons';
 import {ScrollView, StyleSheet, View} from 'react-native';
 

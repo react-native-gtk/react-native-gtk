@@ -162,9 +162,6 @@ inline constexpr std::array<ThemeOutline, 4> kFocusedLinkOutline{{
     {"accent-color", 0.8F, 2.0F, -2.0F},
     {"accent-color", 0.8F, 2.0F, -2.0F}}};
 
-// .normal-icons' -gtk-icon-size, the same in each variant.
-inline constexpr float kNormalIconSize = 16.0F;
-
 } // namespace rngtk::generated
 
 // clang-format on

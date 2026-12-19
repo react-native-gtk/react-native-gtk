@@ -1,6 +1,6 @@
 #pragma once
 
-#include "modules/GtkWindowModule.h"
+#include "modules/AppWindowModule.h"
 
 #include <React/Utils.h>
 
@@ -33,8 +33,8 @@ struct HostContext {
   std::shared_ptr<OpenedUrls> openedUrls;
   // Whether the app lays out right to left.
   std::shared_ptr<I18nUtil> i18nUtil;
-  // Opens a window, and ends the app (GtkWindowModule).
-  GtkWindowModule::OpenWindow openWindow;
+  // Opens a window, and ends the app (AppWindowModule).
+  AppWindowModule::OpenWindow openWindow;
   std::function<void()> quit;
 };
 

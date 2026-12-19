@@ -35,7 +35,7 @@ export const PAGES: [string, string[]][] = [
     'Build',
     [
       'guides/routing',
-      'guides/adwaita',
+      'guides/widgets',
       'guides/styling',
       'guides/accessibility',
       'guides/icons',

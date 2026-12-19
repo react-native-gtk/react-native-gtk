@@ -1,12 +1,12 @@
 import {
   ActionRow,
   BoxedList,
+  Button,
   Dialog,
   EntryRow,
   HeaderBar,
   ToolbarView,
-} from '@react-native-gtk/adwaita';
-import {Button} from '@react-native-gtk/gtk/components';
+} from '@react-native-gtk/widgets';
 import {useState} from 'react';
 import {ScrollView, StyleSheet, View} from 'react-native';
 
@@ -15,7 +15,7 @@ import {referenceNotes} from '../reference';
 // The dialog the API reference shows on Dialog's page: notes, in a boxed list,
 // with a Rename Note dialog over them, 360 by 140, centered: a header bar with
 // Cancel and Rename, and an entry row with the note's title. Escape closes
-// it. Run with the Adwaita package.
+// it. Run with the widgets package.
 export default function ReferenceRenameScreen() {
   const [renaming, setRenaming] = useState(true);
   return (

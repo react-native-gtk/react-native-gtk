@@ -1,13 +1,13 @@
 import {
   Avatar,
   BoxedList,
+  Button,
   EntryRow,
   HeaderBar,
   PasswordEntryRow,
   Text,
   ToolbarView,
-} from '@react-native-gtk/adwaita';
-import {Button} from '@react-native-gtk/gtk/components';
+} from '@react-native-gtk/widgets';
 import {ScrollView, StyleSheet, View} from 'react-native';
 
 // The profile the API reference shows on Avatar's, BoxedList's, EntryRow's
@@ -15,7 +15,7 @@ import {ScrollView, StyleSheet, View} from 'react-native';
 // and Save at its end, then, in a column 400 wide from x 200, an avatar 96
 // across with Mira Sol's initials, centered at (400, 118), her name and a
 // caption below it, and from y 241 a boxed list of her name, her email and
-// her password. Run with the Adwaita package.
+// her password. Run with the widgets package.
 export default function ReferenceProfileScreen() {
   return (
     <ToolbarView

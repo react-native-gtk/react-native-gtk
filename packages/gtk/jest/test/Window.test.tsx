@@ -1,6 +1,6 @@
-import {AppWindow, Button, useAppWindow, useWindowState} from '@react-native-gtk/gtk/components';
+import {AppWindow, useAppWindow, useWindowState} from '@react-native-gtk/gtk';
 import {act, render, screen, userEvent} from '@testing-library/react-native';
-import {AppRegistry, Text, View, useWindowDimensions} from 'react-native';
+import {AppRegistry, Pressable, Text, View, useWindowDimensions} from 'react-native';
 
 function State() {
   const window = useAppWindow();
@@ -10,7 +10,9 @@ function State() {
     <View>
       <Text>{`maximized ${maximized}, fullscreen ${fullscreen}, active ${active}`}</Text>
       <Text>{`${width} x ${height}`}</Text>
-      <Button title="Maximize" onPress={window.maximize} />
+      <Pressable accessibilityRole="button" onPress={window.maximize}>
+        <Text>Maximize</Text>
+      </Pressable>
     </View>
   );
 }

@@ -266,6 +266,9 @@ importers:
       '@react-native-gtk/icons':
         specifier: workspace:*
         version: link:../../packages/icons
+      '@react-native-gtk/widgets':
+        specifier: workspace:*
+        version: link:../../packages/widgets
       react:
         specifier: 'catalog:'
         version: 19.3.0
@@ -309,12 +312,12 @@ importers:
 
   apps/benchmarks/adwaita:
     dependencies:
-      '@react-native-gtk/adwaita':
-        specifier: workspace:*
-        version: link:../../../packages/adwaita
       '@react-native-gtk/gtk':
         specifier: workspace:*
         version: link:../../../packages/gtk
+      '@react-native-gtk/widgets':
+        specifier: workspace:*
+        version: link:../../../packages/widgets
       react:
         specifier: 'catalog:'
         version: 19.3.0
@@ -355,15 +358,15 @@ importers:
 
   apps/playground:
     dependencies:
-      '@react-native-gtk/adwaita':
-        specifier: workspace:*
-        version: link:../../packages/adwaita
-      '@react-native-gtk/adwaita-navigation':
-        specifier: workspace:*
-        version: link:../../packages/adwaita-navigation
       '@react-native-gtk/gtk':
         specifier: workspace:*
         version: link:../../packages/gtk
+      '@react-native-gtk/navigation':
+        specifier: workspace:*
+        version: link:../../packages/navigation
+      '@react-native-gtk/widgets':
+        specifier: workspace:*
+        version: link:../../packages/widgets
       '@react-navigation/native':
         specifier: 'catalog:'
         version: 7.5.3(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
@@ -440,6 +443,9 @@ importers:
       '@react-native-gtk/video':
         specifier: workspace:*
         version: link:../../packages/video
+      '@react-native-gtk/widgets':
+        specifier: workspace:*
+        version: link:../../packages/widgets
       react:
         specifier: 'catalog:'
         version: 19.3.0
@@ -483,21 +489,21 @@ importers:
 
   apps/tests/adwaita:
     dependencies:
-      '@react-native-gtk/adwaita':
-        specifier: workspace:*
-        version: link:../../../packages/adwaita
-      '@react-native-gtk/adwaita-navigation':
-        specifier: workspace:*
-        version: link:../../../packages/adwaita-navigation
       '@react-native-gtk/gtk':
         specifier: workspace:*
         version: link:../../../packages/gtk
       '@react-native-gtk/icons':
         specifier: workspace:*
         version: link:../../../packages/icons
+      '@react-native-gtk/navigation':
+        specifier: workspace:*
+        version: link:../../../packages/navigation
       '@react-native-gtk/router':
         specifier: workspace:*
         version: link:../../../packages/router
+      '@react-native-gtk/widgets':
+        specifier: workspace:*
+        version: link:../../../packages/widgets
       '@react-navigation/native':
         specifier: 'catalog:'
         version: 7.5.3(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
@@ -541,18 +547,18 @@ importers:
 
   apps/tests/router-types:
     dependencies:
-      '@react-native-gtk/adwaita':
-        specifier: workspace:*
-        version: link:../../../packages/adwaita
-      '@react-native-gtk/adwaita-navigation':
-        specifier: workspace:*
-        version: link:../../../packages/adwaita-navigation
       '@react-native-gtk/gtk':
         specifier: workspace:*
         version: link:../../../packages/gtk
+      '@react-native-gtk/navigation':
+        specifier: workspace:*
+        version: link:../../../packages/navigation
       '@react-native-gtk/router':
         specifier: workspace:*
         version: link:../../../packages/router
+      '@react-native-gtk/widgets':
+        specifier: workspace:*
+        version: link:../../../packages/widgets
       '@react-navigation/native':
         specifier: 'catalog:'
         version: 7.5.3(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
@@ -597,33 +603,6 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
-
-  packages/adwaita:
-    dependencies:
-      '@react-native-gtk/gtk':
-        specifier: workspace:*
-        version: link:../gtk
-      react:
-        specifier: '*'
-        version: 19.3.0
-      react-native:
-        specifier: '*'
-        version: 0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1)
-
-  packages/adwaita-navigation:
-    dependencies:
-      '@react-native-gtk/adwaita':
-        specifier: workspace:*
-        version: link:../adwaita
-      '@react-navigation/native':
-        specifier: ^7.5.3
-        version: 7.5.3(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
-      react:
-        specifier: '*'
-        version: 19.3.0
-      react-native:
-        specifier: '*'
-        version: 0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1)
 
   packages/automation:
     dependencies:
@@ -676,9 +655,9 @@ importers:
 
   packages/icons:
     dependencies:
-      '@react-native-gtk/gtk':
+      '@react-native-gtk/widgets':
         specifier: workspace:*
-        version: link:../gtk
+        version: link:../widgets
       react:
         specifier: '*'
         version: 19.3.0
@@ -708,12 +687,6 @@ importers:
       '@babel/core':
         specifier: ^7.25.2
         version: 7.29.7(supports-color@8.1.1)
-      '@react-native-gtk/adwaita':
-        specifier: workspace:*
-        version: link:../adwaita
-      '@react-native-gtk/adwaita-navigation':
-        specifier: workspace:*
-        version: link:../adwaita-navigation
       '@react-native-gtk/file-system':
         specifier: workspace:*
         version: link:../file-system
@@ -723,6 +696,9 @@ importers:
       '@react-native-gtk/icons':
         specifier: workspace:*
         version: link:../icons
+      '@react-native-gtk/navigation':
+        specifier: workspace:*
+        version: link:../navigation
       '@react-native-gtk/portals':
         specifier: workspace:*
         version: link:../portals
@@ -732,6 +708,9 @@ importers:
       '@react-native-gtk/video':
         specifier: workspace:*
         version: link:../video
+      '@react-native-gtk/widgets':
+        specifier: workspace:*
+        version: link:../widgets
       '@react-native/typescript-config':
         specifier: 'catalog:'
         version: 0.89.1
@@ -763,6 +742,21 @@ importers:
         specifier: 'catalog:'
         version: 6.0.3
 
+  packages/navigation:
+    dependencies:
+      '@react-native-gtk/widgets':
+        specifier: workspace:*
+        version: link:../widgets
+      '@react-navigation/native':
+        specifier: ^7.5.3
+        version: 7.5.3(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
+      react:
+        specifier: '*'
+        version: 19.3.0
+      react-native:
+        specifier: '*'
+        version: 0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1)
+
   packages/portals:
     dependencies:
       '@react-native-gtk/gtk':
@@ -774,15 +768,15 @@ importers:
 
   packages/router:
     dependencies:
-      '@react-native-gtk/adwaita':
-        specifier: workspace:*
-        version: link:../adwaita
-      '@react-native-gtk/adwaita-navigation':
-        specifier: workspace:*
-        version: link:../adwaita-navigation
       '@react-native-gtk/gtk':
         specifier: workspace:*
         version: link:../gtk
+      '@react-native-gtk/navigation':
+        specifier: workspace:*
+        version: link:../navigation
+      '@react-native-gtk/widgets':
+        specifier: workspace:*
+        version: link:../widgets
       '@react-navigation/native':
         specifier: ^7.5.3
         version: 7.5.3(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
@@ -797,6 +791,22 @@ importers:
         version: 0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1)
 
   packages/video:
+    dependencies:
+      '@react-native-gtk/gtk':
+        specifier: workspace:*
+        version: link:../gtk
+      react:
+        specifier: '*'
+        version: 19.3.0
+      react-native:
+        specifier: '*'
+        version: 0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1)
+    devDependencies:
+      '@react-native-gtk/widgets':
+        specifier: workspace:*
+        version: link:../widgets
+
+  packages/widgets:
     dependencies:
       '@react-native-gtk/gtk':
         specifier: workspace:*

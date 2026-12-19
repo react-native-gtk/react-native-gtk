@@ -8,7 +8,7 @@ description: Build the native host, the automation tool and the repository's app
 - Node 22.18 or newer, and pnpm, which `corepack enable` provides at the version the
   project pins.
 - To build the host: Clang (React Native's C++ does not build with GCC), CMake 3.25 or newer,
-  Ninja, GTK 4.24 or newer (GNOME 51, Fedora 45), libadwaita 1.10 for the Adwaita package,
+  Ninja, GTK 4.24 or newer (GNOME 51, Fedora 45), libadwaita 1.10 for the widgets package,
   libsoup 3, glycin 2, libportal for the portals package, GStreamer 1.28 with GstPlay for the
   video package, Wayland's client library and wayland-scanner, and Python 3 for Hermes.
 - To play videos, GStreamer's base and good plugins, and its GTK 4 sink.

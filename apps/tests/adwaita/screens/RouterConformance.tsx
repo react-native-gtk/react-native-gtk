@@ -19,7 +19,7 @@ import {DeviceEventEmitter, Linking, StyleSheet, Text, View} from 'react-native'
 // How the router navigates, on the Adwaita navigators: each case mounts routes
 // from memory and goes through them, most from Expo Router's navigation tests.
 // When they end, the screen shows how many passed, and each failure.
-// Run with the Adwaita package.
+// Run with the widgets package.
 
 const Page = () => null;
 const StackLayout = () => <Stack />;

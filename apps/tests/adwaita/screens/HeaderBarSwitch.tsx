@@ -1,4 +1,4 @@
-import {HeaderBar, ToolbarView} from '@react-native-gtk/adwaita';
+import {HeaderBar, ToolbarView} from '@react-native-gtk/widgets';
 import {useState} from 'react';
 import {StyleSheet, Switch, Text, View} from 'react-native';
 
@@ -7,7 +7,7 @@ import {StyleSheet, Switch, Text, View} from 'react-native';
 // centered as the window's buttons are; a switch in the content, at
 // (24, 70), has none, and is 46 by 26. The content shows the sizes React
 // Native lays both out at.
-// Run with the Adwaita package.
+// Run with the widgets package.
 export default function HeaderBarSwitchScreen() {
   const [headerSize, setHeaderSize] = useState('none');
   const [contentSize, setContentSize] = useState('none');

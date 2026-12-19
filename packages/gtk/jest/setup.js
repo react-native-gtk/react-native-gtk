@@ -12,37 +12,7 @@ jest.mock('react-native/Libraries/Utilities/NativePlatformConstantsGtk', () =>
   require('./NativePlatformConstants'),
 );
 jest.mock('react-native/Libraries/Utilities/NativeDeviceInfo', () => require('./NativeDeviceInfo'));
-jest.mock('../components/svg/NativeGtkIcons', () => require('./NativeGtkIcons'));
-jest.mock('../components/window/NativeGtkWindow', () => require('./NativeGtkWindow'));
+jest.mock('../src/NativeAppWindow', () => require('./NativeAppWindow'));
 
-jest.mock('../components/button/ButtonNativeComponent', () => require('./GtkButton'));
-jest.mock('../components/context-menu/ContextMenuNativeComponent', () =>
-  require('./GtkContextMenu'),
-);
-jest.mock('../components/drop-down/DropDownNativeComponent', () => ({
-  __esModule: true,
-  default: require('./GtkDropDown').default,
-  // Its value prop chooses its item already.
-  Commands: {setValue() {}},
-}));
-jest.mock('../components/list-box/ListBoxNativeComponent', () => ({
-  __esModule: true,
-  default: require('./GtkListBox').default,
-  // Its rows' selected props select them already.
-  Commands: {applySelection() {}},
-}));
-jest.mock('../components/list-box/ListBoxRowNativeComponent', () => require('./GtkListBoxRow'));
-jest.mock('../components/menu-button/MenuButtonNativeComponent', () => ({
-  __esModule: true,
-  default: require('./GtkMenuButton').default,
-  Commands: require('./GtkMenuButton').menuButtonCommands,
-}));
-jest.mock('../components/popover/PopoverNativeComponent', () => ({
-  __esModule: true,
-  default: require('./GtkPopover').default,
-  // It shows as its props say.
-  Commands: {setVisible() {}},
-}));
-jest.mock('../components/shortcuts/ShortcutsNativeComponent', () => require('./GtkShortcuts'));
-jest.mock('../components/svg/SvgNativeComponent', () => require('./GtkSvg'));
-jest.mock('../components/title-bar/TitleBarNativeComponent', () => require('./GtkTitleBar'));
+jest.mock('../src/ShortcutsNativeComponent', () => require('./GtkShortcuts'));
+jest.mock('../src/TitleBarNativeComponent', () => require('./GtkTitleBar'));

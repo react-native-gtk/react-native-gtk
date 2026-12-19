@@ -1,12 +1,18 @@
-import {HeaderBar, Text, ToolbarView} from '@react-native-gtk/adwaita';
-import {Entry, PasswordEntry, SearchEntry} from '@react-native-gtk/gtk/components';
+import {
+  Entry,
+  HeaderBar,
+  PasswordEntry,
+  SearchEntry,
+  Text,
+  ToolbarView,
+} from '@react-native-gtk/widgets';
 import {StyleSheet, View} from 'react-native';
 
 // The sign-in the API reference shows on Entry's page: a header bar titled
 // Sign In, then, in a column 320 wide from x 240, from y 70, a search entry
 // with Odile in it, an entry for an email, with its placeholder, and a
 // password entry, its text hidden, each with its label above it. Run with
-// the Adwaita package.
+// the widgets package.
 export default function ReferenceEntriesScreen() {
   return (
     <ToolbarView topBar={<HeaderBar title="Sign In" />}>

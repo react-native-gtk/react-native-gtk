@@ -1,7 +1,7 @@
 #pragma once
 
 #include "app/Options.h"
-#include "modules/GtkWindowModule.h"
+#include "modules/AppWindowModule.h"
 
 #include <rngtk/Host.h>
 #include <rngtk/Package.h>
@@ -98,7 +98,7 @@ class Application {
   // The last window shows again, as the app is launched, or opens another,
   // before it ends: the app goes on.
   void cancelClosing();
-  // Ends the app as JavaScript asks (GtkWindowModule::quit).
+  // Ends the app as JavaScript asks (AppWindowModule::quit).
   void quit();
   void printLoadError() const;
 

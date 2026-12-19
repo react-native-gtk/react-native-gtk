@@ -1,6 +1,6 @@
 #pragma once
 
-#include "components/Menu.h"
+#include <rngtk/Menu.h>
 
 #include <gtk/gtk.h>
 

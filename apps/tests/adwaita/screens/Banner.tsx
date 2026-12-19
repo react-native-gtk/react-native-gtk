@@ -1,4 +1,4 @@
-import {Banner, HeaderBar, ToolbarView} from '@react-native-gtk/adwaita';
+import {Banner, HeaderBar, ToolbarView} from '@react-native-gtk/widgets';
 import {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 
@@ -9,7 +9,7 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 // the size React Native lays the banner out at, a 320-wide banner without a
 // button, whose title wraps, and a hidden banner, which takes no room, above
 // a line of text.
-// Run with the Adwaita package.
+// Run with the widgets package.
 export default function BannerScreen() {
   const [online, setOnline] = useState(false);
   const [size, setSize] = useState('none');

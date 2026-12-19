@@ -1,4 +1,4 @@
-import {ActionRow, BoxedList} from '@react-native-gtk/adwaita';
+import {ActionRow, BoxedList} from '@react-native-gtk/widgets';
 import {ArrowMediumRightIcon} from '@react-native-gtk/icons';
 import {router} from '@react-native-gtk/router';
 import {ScrollView, StyleSheet} from 'react-native';

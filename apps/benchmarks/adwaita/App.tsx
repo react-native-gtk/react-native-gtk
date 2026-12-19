@@ -6,12 +6,12 @@ import {
   NavigationView,
   Text,
   ToolbarView,
-} from '@react-native-gtk/adwaita';
+} from '@react-native-gtk/widgets';
 import {PlatformColor, ScrollView, StyleSheet, Switch, Text as PlainText, View} from 'react-native';
 
 import useBenchmark from '../useBenchmark';
 
-// What run.mts measures in an app with the Adwaita package: a settings page of
+// What run.mts measures in an app with the widgets package: a settings page of
 // `count` rows, in sections of ten, mounted and resized. Each row has a title,
 // a subtitle long enough to wrap in a narrow window, and a switch. The page is
 // built twice: with libadwaita's widgets, whose sizes GTK decides and React

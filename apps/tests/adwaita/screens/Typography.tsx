@@ -1,4 +1,4 @@
-import {HeaderBar, Text, ToolbarView} from '@react-native-gtk/adwaita';
+import {HeaderBar, Text, ToolbarView} from '@react-native-gtk/widgets';
 import {Text as ReactNativeText, StyleSheet, View} from 'react-native';
 
 // libadwaita's typography, under a header bar whose title is a GtkLabel in
@@ -7,7 +7,7 @@ import {Text as ReactNativeText, StyleSheet, View} from 'react-native';
 // where proportional ones don't, nested text, and
 // React Native's own Text, black as upstream's. To the right, from (360, 16),
 // two long texts wrapped at 240 pixels, in the body and caption variants'
-// line heights. Run with the Adwaita package.
+// line heights. Run with the widgets package.
 export default function TypographyScreen() {
   return (
     <ToolbarView topBar={<HeaderBar title="Typography" />}>

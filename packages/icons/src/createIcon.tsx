@@ -1,5 +1,5 @@
-import {Svg} from '@react-native-gtk/gtk/components';
-import {addIconToTheme, normalIconSize, registerIcon} from '@react-native-gtk/gtk/svg-icons';
+import {Svg} from '@react-native-gtk/widgets';
+import {addIconToTheme, normalIconSize, registerIcon} from '@react-native-gtk/widgets/icons';
 import type {ColorValue, ViewProps} from 'react-native';
 
 /**

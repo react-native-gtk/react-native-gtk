@@ -1,4 +1,4 @@
-import {Button, Svg} from '@react-native-gtk/gtk/components';
+import {Button, Svg} from '@react-native-gtk/widgets';
 import {StarIcon} from '@react-native-gtk/icons';
 import {useEffect, useRef, useState} from 'react';
 import {

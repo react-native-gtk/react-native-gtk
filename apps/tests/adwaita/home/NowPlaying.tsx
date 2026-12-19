@@ -1,5 +1,4 @@
-import {Text} from '@react-native-gtk/adwaita';
-import {Button} from '@react-native-gtk/gtk/components';
+import {Button, Text} from '@react-native-gtk/widgets';
 import {
   MediaPlaybackPauseIcon,
   MediaSkipBackwardIcon,

@@ -1,7 +1,6 @@
 #include "components/SwitchComponentView.h"
 
 #include <rngtk/WidgetStyle.h>
-#include "mounting/ViewPropsConversions.h"
 
 namespace rngtk {
 
@@ -54,7 +53,7 @@ void SwitchComponentView::updateProps(
                         const SharedColor& color) {
     if (color) {
       css += std::string(kWidgetStyleSelector) + selector + " { " + property +
-          ": " + cssColor(toGdkRGBA(color, GdkRGBA{})) + "; }\n";
+          ": " + cssColor(color) + "; }\n";
     }
   };
   rule("", "background", newProps.tintColor);

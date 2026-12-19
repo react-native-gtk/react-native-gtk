@@ -35,8 +35,8 @@ The host's C++ is grouped by feature, as Android's `ReactAndroid` and iOS's `Rea
 `cmake/Dependencies.cmake`, with `cmake/third-party-archives.json`, does what upstream's Gradle tasks do: it downloads the pinned
 third-party libraries and Hermes, prepares them, and runs codegen for React Native's own
 specs. The host's `CMakeLists.txt` runs it for the gtk package's own, `RNGtkSpec`: the specs in
-its components' directories, generated as an app's packages' are (`cli/codegen.js`), again as
-they change. The libraries build with the CMake files ReactAndroid ships, or with the host's own in
+its JavaScript (`src/`) and its overrides, generated as an app's packages' are (`cli/codegen.js`),
+again as they change. The libraries build with the CMake files ReactAndroid ships, or with the host's own in
 `cmake/third-party`, for boost and folly, whose ReactAndroid files need the Android NDK.
 `cmake/ReactNative.cmake` adds React Native's modules.
 
@@ -280,7 +280,9 @@ links first, as Android's apps list `MainReactPackage`:
   their views drive a `GtkSwitch` and libadwaita's `AdwSpinner`, styled through `WidgetStyle.h`.
   An `AdwSpinner` spins whenever it shows, so a stopped indicator that still shows
   (`hidesWhenStopped={false}`) draws the spinner's paintable, standing still, without a widget
-  to animate it. GTK's own components, such as `Button`, `ListBox` and `Svg`, which React Native's specs have no counterpart for, have their props and events from `RNGtkSpec`, and their shadow nodes from it too, unless GTK sizes them (`interfaceOnly`). `GtkIconsModule` implements the package's `NativeGtkIcons` spec: it takes icons as compiled GResources, from memory, for `Svg` to show by name, and for the icon theme, for what takes only an icon's name.
+  to animate it. GTK's own widgets, such as `Button`, `ListBox` and `Svg`, which React Native has
+  no counterpart for, are the widgets package's, built on the host's public API as any package's
+  components are.
 - **Modal** follows iOS's component view, in the window: its children go in a layer over the
   surface (`showSurfaceLayer`), laid out at the window's size, which the shadow node takes
   from its state. While the layer shows, only it takes touches, the pointer and the keyboard
@@ -387,7 +389,7 @@ window's title, as its top bar, and the surface below it. The title bar shows wh
 shows none of its own, and the window isn't full screen, as GTK hides a window's own title bar
 then. What asks it to hide is a `TitleBarRequest` (`<rngtk/TitleBar.h>`), which asks while its
 widget is mapped: `TitleBar`'s, whose props say whether it hides, and a package's header bar's,
-as the Adwaita package's `HeaderBar`. The window keeps the requests in the order they mapped,
+as the widgets package's `HeaderBar`. The window keeps the requests in the order they mapped,
 and its title bar does as the last asks, as React Native's `StatusBar` does with its stack. A
 request asks as its widget maps, in the transaction that mounts it, so the window's title bar
 and the app's own header bars change in the same frame; and a request in a page a stack keeps,
@@ -433,9 +435,8 @@ The host's modules are in its core package, `CorePackage.cpp`, by name, as iOS l
 modules, and in the folders of their features. Where upstream's JavaScript takes its Android path on
 `gtk`, as `Image` and `fetch` do, the host implements Android's spec, and where it takes its
 iOS path, as `Linking`, `Alert` and `AccessibilityInfo` do, iOS's. Dialogs and launchers take
-the app's window as their parent. `Alert`'s module reads iOS's arguments into an `rngtk::Alert`
-(`include/rngtk/Alert.h`), which the application's `showAlert` hook shows: GTK's alert dialog, or
-libadwaita's in an Adwaita app.
+the app's window as their parent. `Alert`'s module reads iOS's arguments, and shows them in
+libadwaita's alert dialog (`src/modules/AlertDialog.h`).
 
 The networking modules follow Android's, with libsoup, on one session that opens up to 6 connections
 to a host, as browsers do. A request gives its connection back as soon as it ends:

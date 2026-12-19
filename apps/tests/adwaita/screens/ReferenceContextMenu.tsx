@@ -1,5 +1,4 @@
-import {HeaderBar, Text, ToolbarView} from '@react-native-gtk/adwaita';
-import {ContextMenu} from '@react-native-gtk/gtk/components';
+import {ContextMenu, HeaderBar, Text, ToolbarView} from '@react-native-gtk/widgets';
 import {StyleSheet, View} from 'react-native';
 
 const tracks = [
@@ -13,7 +12,7 @@ const tracks = [
 // titled Road Trip, then, in a column 480 wide from x 160, from y 70, the
 // tracks, each a row 48 high with a context menu, which the scenarios open
 // on the second, at (300, 142): Play Next and Add to Queue, then Remove From
-// Playlist. Run with the Adwaita package.
+// Playlist. Run with the widgets package.
 export default function ReferenceContextMenuScreen() {
   return (
     <ToolbarView topBar={<HeaderBar title="Road Trip" />}>

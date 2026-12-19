@@ -1,8 +1,4 @@
-import {
-  AppWindow,
-  type AppWindowHandle,
-  type AppWindowOptions,
-} from '@react-native-gtk/gtk/components';
+import {AppWindow, type AppWindowHandle, type AppWindowOptions} from '@react-native-gtk/gtk';
 import {CommonActions, type NavigationState, StackActions} from '@react-navigation/native';
 import {Linking} from 'react-native';
 

@@ -1,7 +1,6 @@
 #include "components/ActivityIndicatorComponentView.h"
 
 #include <rngtk/WidgetStyle.h>
-#include "mounting/ViewPropsConversions.h"
 
 #include <adwaita.h>
 #include <react/renderer/components/FBReactNativeSpec/Props.h>
@@ -45,7 +44,7 @@ void ActivityIndicatorComponentView::updateProps(
   }
   // Without a color, the theme's text color, as Android uses its theme's.
   const std::string style = newProps.color ? std::string(kWidgetStyleSelector) +
-          " { color: " + cssColor(toGdkRGBA(newProps.color, GdkRGBA{})) + "; }"
+          " { color: " + cssColor(newProps.color) + "; }"
                                            : "";
   setWidgetStyle(spinner_, style);
   setWidgetStyle(stopped_, style);

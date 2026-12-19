@@ -1,6 +1,6 @@
 // libadwaita's widgets, and GTK's that it styles: menus, drop-downs, rows,
-// lists, avatars, spinners, status pages, toolbars and header bars, with a
-// person's mouse, finger and keyboard. Coordinates are documented in each
+// lists, avatars, status pages, toolbars and header bars, with a person's
+// mouse, finger and keyboard. Coordinates are documented in each
 // screen.
 
 import {
@@ -74,14 +74,6 @@ const OPEN_ZOOM = [...click(...ZOOM), FOCUS_MOVED];
 // The pointer away from rows, which it would highlight.
 const AWAY = move(700, 500);
 
-// Where the Spinner screen's spinners are, inside their outlines.
-const SPINNERS: [number, number, number, number][] = [
-  [41, 65, 16, 16],
-  [99, 57, 32, 32],
-  [157, 41, 64, 64],
-  [247, 25, 96, 96],
-];
-
 // The middle of the Undo button of the toast overlay screen's Note deleted
 // toast, at the bottom of the window.
 const UNDO: [number, number] = [530, 552];
@@ -94,9 +86,6 @@ const GO_OFFLINE: [number, number] = [104, 87];
 // Closes the reference's dialog: a click on its title, then Escape, and a
 // wait while it hides, as the window won't close while it's open.
 const CLOSE_REFERENCE_DIALOG = [...click(400, 253), ...keys('Escape'), wait(500)];
-
-// The reference's loading screen's spinner.
-const REFERENCE_SPINNER: [number, number, number, number] = [376, 282, 48, 48];
 
 export const ADWAITA_SCENARIOS = [
   // Real GtkMenuButtons, as libadwaita styles them: closed; a person opening
@@ -447,10 +436,6 @@ export const ADWAITA_SCENARIOS = [
       ],
     },
   ),
-  // libadwaita's spinners, at their own size and at others. They turn
-  // whatever the desktop's settings, so what is inside their outlines is left
-  // out: the outlines show their sizes.
-  ...screen('Spinner', {app: 'adwaita', moving: SPINNERS}, {'': ['screenshot', 'tree']}),
   ...screen(
     'Dialog',
     {app: 'adwaita'},
@@ -636,14 +621,13 @@ export const ADWAITA_SCENARIOS = [
     },
   ),
   // The apps the API reference shows on the components' pages, at scale 2,
-  // light and dark: a profile, preferences, empty playlists, albums loading, a dialog
-  // over notes, an album, and recipes with a view switcher bar, then, for
+  // light and dark: a profile, preferences, empty playlists, a dialog over
+  // notes, an album, and recipes with a view switcher bar, then, for
   // GTK's components, an album's buttons, a sign-in's entries, lists of
   // playlists and albums, and a forecast's SVGs, and for the Styling guide,
   // an activity in the theme's colors. The dialog
   // closes with Escape, once a click on its title gives it the keyboard, as
-  // the window would first ask it to. The spinner
-  // turns, so what is inside it is left out.
+  // the window would first ask it to.
   ...[
     'ReferenceProfile',
     'ReferencePreferences',
@@ -716,9 +700,4 @@ export const ADWAITA_SCENARIOS = [
     '': [...click(711, 151)],
     dark: {colorScheme: 'dark', steps: [...click(711, 151)]},
   }),
-  ...screen(
-    'ReferenceLoading',
-    {app: 'adwaita', scale: 2, moving: [REFERENCE_SPINNER]},
-    {'': [], dark: {colorScheme: 'dark', steps: []}},
-  ),
 ];

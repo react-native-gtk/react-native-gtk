@@ -1,5 +1,4 @@
-import {HeaderBar, Text, ToolbarView} from '@react-native-gtk/adwaita';
-import {Svg} from '@react-native-gtk/gtk/components';
+import {HeaderBar, Svg, Text, ToolbarView} from '@react-native-gtk/widgets';
 import {StyleSheet, View} from 'react-native';
 
 // A sun, a cloud and a raindrop, drawn in the foreground color, which `color`
@@ -26,7 +25,7 @@ const days = [
 // The forecast the API reference shows on Svg's page: a header bar titled
 // Weekend, and three cards, 160 by 168, centered in a row from y 70, each
 // with a day, an SVG 64 across in its color, and what it is. Run with the
-// Adwaita package.
+// widgets package.
 export default function ReferenceSvgScreen() {
   return (
     <ToolbarView topBar={<HeaderBar title="Weekend" />}>

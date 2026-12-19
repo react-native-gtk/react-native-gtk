@@ -4,7 +4,7 @@ description: Link native packages into an app, and write one in C++.
 ---
 
 A native package adds native code to apps: components, modules, and changes to the application,
-as the [Adwaita package](/guides/adwaita/) does. Apps link the packages they depend on when they're
+as the [widgets package](/guides/widgets/) does. Apps link the packages they depend on when they're
 built, as React Native's autolinking does on Android.
 
 ## The app's build

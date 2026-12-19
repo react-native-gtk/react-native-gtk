@@ -1,4 +1,4 @@
-import {StatusPage} from '@react-native-gtk/adwaita';
+import {StatusPage} from '@react-native-gtk/widgets';
 import {MusicPlaylistIcon} from '@react-native-gtk/icons';
 
 export default function Playlists() {

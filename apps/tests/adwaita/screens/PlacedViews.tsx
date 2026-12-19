@@ -1,12 +1,12 @@
 import {
   BoxedList,
+  Button,
   EntryRow,
   HeaderBar,
   StatusPage,
   Text,
   ToolbarView,
-} from '@react-native-gtk/adwaita';
-import {Button} from '@react-native-gtk/gtk/components';
+} from '@react-native-gtk/widgets';
 import {type ComponentRef, type RefObject, useEffect, useRef, useState} from 'react';
 import {StyleSheet, type TextInput, View} from 'react-native';
 

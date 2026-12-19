@@ -23,7 +23,7 @@ The host builds on ReactCommon, React Native's C++ core, as Android and iOS do: 
   a GTK widget that draws its background, borders, shadows and images with GSK, GTK's
   renderer, at the frame Yoga computed. Some components embed GTK's own widgets: GtkText and
   GtkTextView for text inputs, GtkSwitch, AdwSpinner, and a GtkScrolledWindow for scroll
-  views.
+  views. The widgets package's components are GTK's and libadwaita's widgets.
 - **Text.** Text is measured and drawn with the same Pango layout, so measurement and drawing
   cannot disagree.
 - **Images.** The image manager loads with the host's loader, which fetches over HTTP and

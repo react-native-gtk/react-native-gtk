@@ -22,8 +22,8 @@ import {cacheDir} from '../cli/flatpak/sdk.js';
 
 const PACKAGES = [
   'gtk',
-  'adwaita',
-  'adwaita-navigation',
+  'widgets',
+  'navigation',
   'automation',
   'automation-linux-x64',
   'icons',
