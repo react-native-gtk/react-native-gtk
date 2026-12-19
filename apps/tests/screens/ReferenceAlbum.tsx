@@ -2,7 +2,7 @@ import {HeaderBar, Text, ToolbarView} from '@react-native-gtk/widgets';
 import {MusicNoteIcon} from '@react-native-gtk/icons';
 import {ScrollView, StyleSheet, View} from 'react-native';
 
-import {albums} from '../reference';
+import {albums} from '../support/reference';
 
 const album = albums[2];
 const tracks = [

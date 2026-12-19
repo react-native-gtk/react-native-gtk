@@ -7,9 +7,10 @@
  * views, says what GTK's and React Native's layouts agreeing costs.
  *
  * Usage: node apps/benchmarks/run.mts [--build=DIR] [--runs=N] [--only=TEXT]
- *        [--scroll=MS] [--resize=MS] [--renderer=NAME] [--mutter]
+ *        [--scroll=MS] [--resize=MS] [--renderer=NAME] [--mutter] [--bundle=FILE]
  *
  * --build     The release build (default: build/release at the repository root).
+ * --bundle    Runs the app from this bundle, as a development build needs.
  * --runs      How many times to run each scenario; the median is shown (default 3).
  * --only      Runs the scenarios whose names have this in them.
  * --scroll    How long to scroll the long list, in milliseconds (default 5000).
@@ -17,9 +18,9 @@
  * --renderer  GSK_RENDERER (default: vulkan, on Mesa's software driver, as the
  *             screenshot tests), on the automation tool's compositor, whose frame
  *             times are not a GPU's or a real display's.
- * --mutter    Runs the apps on GNOME's compositor, Mutter, headless, with the
+ * --mutter    Runs the app on GNOME's compositor, Mutter, headless, with the
  *             machine's GPU and GTK's own choice of renderer, as a person's
- *             desktop runs them. It takes the machine's Mutter, and skips the
+ *             desktop runs it. It takes the machine's Mutter, and skips the
  *             resizing scenarios, as nothing drives the window there yet.
  */
 
@@ -415,9 +416,7 @@ async function main() {
   const runs = Number(option('runs', '3'));
   const renderer = option('renderer', 'vulkan');
   const executable = path.join(build, 'benchmarks/bin/Benchmarks');
-  const executableArguments = process.argv
-    .filter(arg => arg.startsWith('--bundle=') || arg === '--app=Benchmarks')
-    .map(arg => arg);
+  const executableArguments = process.argv.filter(arg => arg.startsWith('--bundle='));
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'rngtk-bench-'));
   const mutter = process.argv.includes('--mutter');
   const automationExecutable = repositoryAutomation(build);

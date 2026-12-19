@@ -1,10 +1,10 @@
 import {type RouteContext, RouterRoot} from '@react-native-gtk/router';
 
-// The app the API reference shows on Sidebar's page, from ../routes-reference-sidebar:
+// The app the API reference shows on Sidebar's page, from ../routes/reference-sidebar:
 // albums beside a sidebar of Albums, Artists and Playlists, 200 wide,
 // with six covers, 168 square, from (224, 70) to (776, 475).
 const context: RouteContext = (require as any).context(
-  '../routes-reference-sidebar',
+  '../routes/reference-sidebar',
   true,
   /\.tsx$/,
 );

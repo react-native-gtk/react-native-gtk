@@ -7,7 +7,7 @@ import {
 } from '@react-native-gtk/icons';
 import {StyleSheet, View} from 'react-native';
 
-import {albums} from '../reference';
+import {albums} from '../support/reference';
 
 const album = albums[1];
 

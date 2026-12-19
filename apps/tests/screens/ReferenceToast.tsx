@@ -9,7 +9,7 @@ import {
 import {useEffect, useRef} from 'react';
 import {ScrollView, StyleSheet, View} from 'react-native';
 
-import {referenceNotes} from '../reference';
+import {referenceNotes} from '../support/reference';
 
 // The toast the API reference shows on ToastOverlay's page: notes, in a boxed
 // list, the first of them deleted, with a toast at the bottom of the window

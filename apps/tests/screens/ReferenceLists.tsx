@@ -2,7 +2,7 @@ import {ListBox, ListBoxFlatList, ListBoxRow, Text} from '@react-native-gtk/widg
 import {ClockIcon, HeartIcon, MusicPlaylistIcon, SunIcon} from '@react-native-gtk/icons';
 import {PlatformColor, StyleSheet, View} from 'react-native';
 
-import {albums} from '../reference';
+import {albums} from '../support/reference';
 
 const playlists = [
   {id: 'favorites', title: 'Favorites', Icon: HeartIcon},

@@ -10,7 +10,7 @@ import {
 import {useState} from 'react';
 import {ScrollView, StyleSheet, View} from 'react-native';
 
-import {referenceNotes} from '../reference';
+import {referenceNotes} from '../support/reference';
 
 // The dialog the API reference shows on Dialog's page: notes, in a boxed list,
 // with a Rename Note dialog over them, 360 by 140, centered: a header bar with

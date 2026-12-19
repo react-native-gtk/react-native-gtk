@@ -1,13 +1,12 @@
 import {Banner, HeaderBar, ListBox, ListBoxRow, Text, ToolbarView} from '@react-native-gtk/widgets';
 import {StyleSheet, View} from 'react-native';
 
-import {albums} from '../reference';
+import {albums} from '../support/reference';
 
 // The albums the API reference shows on Banner's page, offline: a header bar
 // titled Albums, the Offline banner below it, with Reconnect, and the
 // albums downloaded, a list in the rich list style, each a row with its
-// cover, title and artist, 24 from the window's sides. Run with the Adwaita
-// package.
+// cover, title and artist, 24 from the window's sides.
 export default function ReferenceBannerScreen() {
   return (
     <ToolbarView

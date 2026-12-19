@@ -2,14 +2,14 @@ import {HeaderBar, ToolbarView} from '@react-native-gtk/widgets';
 import {useEffect} from 'react';
 import {Appearance, Pressable, StyleSheet, Text, View} from 'react-native';
 
-import {albums} from '../albums';
-import {Cover} from '../home/Cover';
+import {albums} from '../support/albums';
+import {Cover} from '../support/home/Cover';
 
 const featured = albums[7];
 const playing = albums[2];
 
 // The music app the website's home page shows in a design of a company's
-// own, Encore, on the same albums as the GNOME one (routes-home), at scale
+// own, Encore, on the same albums as the GNOME one (../routes/home), at scale
 // 2: views of its own under a header bar of its own, which keeps the
 // window's close button, in the dark style it always has. The content goes on
 // under the header bar, which shows Encore's name at its start, a search

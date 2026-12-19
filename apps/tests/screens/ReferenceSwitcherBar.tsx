@@ -9,7 +9,7 @@ import {
 import {CutleryIcon, HeartIcon, ShoppingCartIcon} from '@react-native-gtk/icons';
 import {StyleSheet, View} from 'react-native';
 
-import {recipes} from '../reference';
+import {recipes} from '../support/reference';
 
 // The recipes the API reference shows on ViewSwitcherBar's page, as a narrow
 // window has them: a header bar titled Recipes, the recipes' titles, and at

@@ -12,7 +12,7 @@ import {SpeedometerIcon} from '@react-native-gtk/icons';
 import {useState} from 'react';
 import {Pressable, StyleSheet, View} from 'react-native';
 
-import {albums} from '../reference';
+import {albums} from '../support/reference';
 
 // The music app the API reference shows on Popover's and MenuButton's pages:
 // a header bar titled Music, with a playback speed button at its end, at

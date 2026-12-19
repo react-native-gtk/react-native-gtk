@@ -2,7 +2,7 @@ import {DropDown, HeaderBar, Text, ToolbarView} from '@react-native-gtk/widgets'
 import {useState} from 'react';
 import {StyleSheet, View} from 'react-native';
 
-import {albums} from '../reference';
+import {albums} from '../support/reference';
 
 const SORTS = [
   {value: 'title', label: 'Title'},

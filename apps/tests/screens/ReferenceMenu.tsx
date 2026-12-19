@@ -3,14 +3,13 @@ import {Shortcuts} from '@react-native-gtk/gtk';
 import {OpenMenuIcon} from '@react-native-gtk/icons';
 import {StyleSheet, View} from 'react-native';
 
-import {albums} from '../reference';
+import {albums} from '../support/reference';
 
 // The music app the API reference shows on MenuButton's and Shortcuts'
 // pages: a header bar titled Music, with the main menu at its end, at
 // (737, 23), which the scenarios open: Preferences and Keyboard
 // Shortcuts, with their shortcuts beside them, and About Music, then Show
-// Lyrics, checked. The albums' titles are below. Run with the Adwaita
-// package.
+// Lyrics, checked. The albums' titles are below.
 export default function ReferenceMenuScreen() {
   return (
     <Shortcuts
