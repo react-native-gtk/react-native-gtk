@@ -1,4 +1,4 @@
-#include "GtkIconsModule.h"
+#include "IconsModule.h"
 
 #include <rngtk/MainThread.h>
 #include "SvgComponentView.h"
@@ -63,14 +63,14 @@ void updateIconTheme(const std::string& name) {
 
 } // namespace
 
-void GtkIconsModule::registerIcon(
+void IconsModule::registerIcon(
     jsi::Runtime& /*rt*/,
     const std::string& name,
     const std::string& resource) {
   registerResource(name, resource);
 }
 
-void GtkIconsModule::addIconToTheme(
+void IconsModule::addIconToTheme(
     jsi::Runtime& /*rt*/,
     const std::string& name,
     const std::string& resource) {

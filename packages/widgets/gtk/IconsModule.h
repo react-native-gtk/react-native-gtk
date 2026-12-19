@@ -9,14 +9,12 @@ namespace rngtk::widgets {
 
 // Icons given as compiled GResources, from memory, so that Svg shows them by
 // name, and what takes only an icon's name, such as libadwaita's view
-// switchers, finds them in the icon theme. `src/NativeGtkIcons` is its spec,
+// switchers, finds them in the icon theme. `src/NativeIcons` is its spec,
 // which React Native's specs have no counterpart for.
-class GtkIconsModule
-    : public facebook::react::NativeGtkIconsCxxSpec<GtkIconsModule> {
+class IconsModule : public facebook::react::NativeIconsCxxSpec<IconsModule> {
  public:
-  explicit GtkIconsModule(
-      std::shared_ptr<facebook::react::CallInvoker> jsInvoker)
-      : NativeGtkIconsCxxSpec(std::move(jsInvoker)) {}
+  explicit IconsModule(std::shared_ptr<facebook::react::CallInvoker> jsInvoker)
+      : NativeIconsCxxSpec(std::move(jsInvoker)) {}
 
   // Registers the icon's GResource, in base64, once for each icon: an app
   // that reloads asks again. On JavaScript's thread, so that the icon is there

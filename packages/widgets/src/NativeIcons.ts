@@ -1,6 +1,6 @@
 import {type TurboModule, TurboModuleRegistry} from 'react-native';
 
-// The package's GtkIconsModule.
+// The package's IconsModule.
 export interface Spec extends TurboModule {
   // Registers an icon, as a compiled GResource in base64, once for each name,
   // so that Svg's `icon` shows it.
@@ -9,4 +9,4 @@ export interface Spec extends TurboModule {
   addIconToTheme(name: string, resource: string): void;
 }
 
-export default TurboModuleRegistry.getEnforcing<Spec>('GtkIcons');
+export default TurboModuleRegistry.getEnforcing<Spec>('Icons');

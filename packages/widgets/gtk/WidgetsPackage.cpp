@@ -1,7 +1,6 @@
 #include <rngtk-widgets/WidgetsPackage.h>
 
 #include "ActionRowComponentView.h"
-#include "AdwaitaFontsModule.h"
 #include "AvatarComponentView.h"
 #include "BannerComponentView.h"
 #include "ButtonComponentView.h"
@@ -10,8 +9,9 @@
 #include "ContextMenuComponentView.h"
 #include "DialogComponentView.h"
 #include "DropDownComponentView.h"
-#include "GtkIconsModule.h"
+#include "FontsModule.h"
 #include "HeaderBarComponentView.h"
+#include "IconsModule.h"
 #include "ListBoxComponentView.h"
 #include "ListBoxRowComponentView.h"
 #include "MenuButtonComponentView.h"
@@ -208,11 +208,11 @@ class WidgetsPackage : public Package {
   std::shared_ptr<TurboModule> getTurboModule(
       const std::string& name,
       const ReactContext& context) override {
-    if (name == AdwaitaFontsModule::kModuleName) {
-      return std::make_shared<AdwaitaFontsModule>(context.jsInvoker(), fonts_);
+    if (name == FontsModule::kModuleName) {
+      return std::make_shared<FontsModule>(context.jsInvoker(), fonts_);
     }
-    if (name == GtkIconsModule::kModuleName) {
-      return std::make_shared<GtkIconsModule>(context.jsInvoker());
+    if (name == IconsModule::kModuleName) {
+      return std::make_shared<IconsModule>(context.jsInvoker());
     }
     return nullptr;
   }
@@ -230,7 +230,7 @@ class WidgetsPackage : public Package {
   }
 
  private:
-  AdwaitaFonts fonts_;
+  Fonts fonts_;
 };
 
 } // namespace

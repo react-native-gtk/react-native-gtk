@@ -1,4 +1,4 @@
-import type {Spec} from '../src/NativeGtkIcons';
+import type {Spec} from '../src/NativeIcons';
 
 // The package takes icons, which Svg's mock doesn't draw.
 export default {

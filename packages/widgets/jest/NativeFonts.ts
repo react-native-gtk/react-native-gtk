@@ -1,4 +1,4 @@
-import type {Spec} from '../src/NativeAdwaitaFonts';
+import type {Spec} from '../src/NativeFonts';
 
 // Points, in pixels.
 const pt = (points: number) => (points * 96) / 72;

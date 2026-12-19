@@ -7,7 +7,6 @@ pkg_check_modules(ADWAITA REQUIRED IMPORTED_TARGET libadwaita-1>=1.10)
 
 add_library(rngtk_widgets STATIC
   ActionRowComponentView.cpp
-  AdwaitaFontsModule.cpp
   AvatarComponentView.cpp
   BannerComponentView.cpp
   ButtonComponentView.cpp
@@ -16,8 +15,9 @@ add_library(rngtk_widgets STATIC
   ContextMenuComponentView.cpp
   DialogComponentView.cpp
   DropDownComponentView.cpp
-  GtkIconsModule.cpp
+  FontsModule.cpp
   HeaderBarComponentView.cpp
+  IconsModule.cpp
   ListBoxComponentView.cpp
   ListBoxRowComponentView.cpp
   MenuButtonComponentView.cpp

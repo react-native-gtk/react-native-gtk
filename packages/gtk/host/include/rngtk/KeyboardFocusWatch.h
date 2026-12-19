@@ -29,12 +29,13 @@ class KeyboardFocusWatch {
   KeyboardFocusWatch(const KeyboardFocusWatch&) = delete;
   KeyboardFocusWatch& operator=(const KeyboardFocusWatch&) = delete;
 
-  // The host's: whether `focus`, a window's focus widget, or null, is the
-  // widget's, and calling `changed`.
-  bool isFocused(GtkWidget* focus) const;
-  void notify(bool focused) const;
-
  private:
+  // The host's, which tells watches their widgets' focus changed.
+  friend class KeyboardFocusWatches;
+
+  // Whether `focus`, a window's focus widget, or null, is the widget's.
+  bool isFocused(GtkWidget* focus) const;
+
   GtkWidget* const widget_;
   const bool withinWidget_;
   const std::function<void(bool focused)> changed_;

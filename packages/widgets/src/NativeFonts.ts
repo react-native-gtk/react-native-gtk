@@ -19,4 +19,4 @@ export interface Spec extends TurboModule {
   readonly getConstants: () => Fonts;
 }
 
-export default TurboModuleRegistry.getEnforcing<Spec>('AdwaitaFonts');
+export default TurboModuleRegistry.getEnforcing<Spec>('Fonts');

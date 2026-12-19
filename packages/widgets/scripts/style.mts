@@ -36,7 +36,7 @@ const TYPOGRAPHY = [
 ];
 
 // The classes whose font the style manager sets at runtime, from the desktop's
-// settings, through these variables; NativeAdwaitaFonts gives the host's.
+// settings, through these variables; NativeFonts gives the host's.
 const RUNTIME_FONTS: Record<string, Record<string, string>> = {
   document: {
     'font-family': 'var(--document-font-family)',
@@ -57,7 +57,7 @@ function typography(stylesheet: Stylesheet, variant: Variant, selector: string):
     if (declared.get(property) !== expected) {
       throw new Error(
         `libadwaita's ${selector} sets ${property} to ${declared.get(property)}, ` +
-          `not ${expected}, which NativeAdwaitaFonts gives.`,
+          `not ${expected}, which NativeFonts gives.`,
       );
     }
   }

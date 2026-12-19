@@ -1,4 +1,4 @@
-#include "AdwaitaFontsModule.h"
+#include "FontsModule.h"
 
 #include <adwaita.h>
 
@@ -33,7 +33,7 @@ Font parseFont(const char* name) {
 
 } // namespace
 
-AdwaitaFonts readFonts() {
+Fonts readFonts() {
   g_autofree gchar* interfaceName = nullptr;
   g_object_get(
       gtk_settings_get_default(), "gtk-font-name", &interfaceName, nullptr);
@@ -44,7 +44,7 @@ AdwaitaFonts readFonts() {
       parseFont(adw_style_manager_get_document_font_name(styleManager));
   const Font monospace =
       parseFont(adw_style_manager_get_monospace_font_name(styleManager));
-  return AdwaitaFonts{
+  return Fonts{
       .interfaceFontSize = interfaceFont.size,
       .documentFontFamily = document.family,
       .documentFontSize = document.size,

@@ -8,6 +8,23 @@
 
 namespace rngtk {
 
+// Tells a watch its widget's focus changed.
+class KeyboardFocusWatches {
+ public:
+  // Calls `watch` if the focus moving from `before` to `after` gives its
+  // widget the focus, or takes it, as `focused` says.
+  static void notify(
+      const KeyboardFocusWatch& watch,
+      GtkWidget* before,
+      GtkWidget* after,
+      bool focused) {
+    if (watch.isFocused(before) != focused &&
+        watch.isFocused(after) == focused) {
+      watch.changed_(focused);
+    }
+  }
+};
+
 namespace {
 
 // The watches of a widget, on the widget.
@@ -62,10 +79,7 @@ void notifyChanged(
           std::ranges::find(*current, watch) == current->end()) {
         continue;
       }
-      if (watch->isFocused(before) != focused &&
-          watch->isFocused(after) == focused) {
-        watch->notify(focused);
-      }
+      KeyboardFocusWatches::notify(*watch, before, after, focused);
     }
   }
 }
@@ -183,10 +197,6 @@ bool KeyboardFocusWatch::isFocused(GtkWidget* focus) const {
   return focus != nullptr &&
       (focus == widget_ ||
        (withinWidget_ && gtk_widget_is_ancestor(focus, widget_)));
-}
-
-void KeyboardFocusWatch::notify(bool focused) const {
-  changed_(focused);
 }
 
 } // namespace rngtk

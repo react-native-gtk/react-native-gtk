@@ -10,8 +10,8 @@
 
 'use strict';
 
-jest.mock('../src/NativeAdwaitaFonts', () => require('./NativeAdwaitaFonts'));
-jest.mock('../src/NativeGtkIcons', () => require('./NativeGtkIcons'));
+jest.mock('../src/NativeFonts', () => require('./NativeFonts'));
+jest.mock('../src/NativeIcons', () => require('./NativeIcons'));
 
 jest.mock('../src/ButtonNativeComponent', () => require('./GtkButton'));
 jest.mock('../src/ContextMenuNativeComponent', () => require('./GtkContextMenu'));

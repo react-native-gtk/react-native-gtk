@@ -7,7 +7,7 @@ import {
   unstable_TextAncestorContext as TextAncestorContext,
 } from 'react-native';
 
-import NativeAdwaitaFonts from './NativeAdwaitaFonts';
+import NativeFonts from './NativeFonts';
 import {dimOpacity, numericFontVariant, typography} from './style.generated';
 
 /**
@@ -42,7 +42,7 @@ export type TextProps = ReactNativeTextProps & {
   numeric?: boolean;
 };
 
-const fonts = NativeAdwaitaFonts.getConstants();
+const fonts = NativeFonts.getConstants();
 
 // The desktop's fonts the document and monospace variants have, which
 // libadwaita's style manager sets.
