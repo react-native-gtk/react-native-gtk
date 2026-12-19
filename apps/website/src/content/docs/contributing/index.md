@@ -203,9 +203,9 @@ animations. Look at what `git diff` shows, as a removed icon breaks apps that us
 
 ## Updating the generated styles
 
-The values the host and the packages take from GTK's and libadwaita's stylesheets, such as
-PlatformColor's colors, the placeholders' opacity and the Adwaita package's typography, are never
-copied by hand: they are generated from the stylesheets the libraries ship, as GResources, in the
+The values the host and the packages take from libadwaita's stylesheet, such as PlatformColor's
+colors, the placeholders' opacity and the Adwaita package's typography, are never copied by hand:
+they are generated from the stylesheet the library ships, as a GResource, in the
 GNOME SDK the platform targets, and the generated files are committed. `pnpm test:styles`
 regenerates them and fails if they differ, so it fails after the platform raises its GNOME release
 until they're written again:

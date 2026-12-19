@@ -25,6 +25,8 @@ Watches* watchesOf(GtkWidget* widget) {
 struct WindowFocus {
   // A reference to the focus widget, or null.
   GtkWidget* focus{nullptr};
+  // How many dialogs keep it.
+  int kept{0};
 
   ~WindowFocus() {
     g_clear_object(&focus);
@@ -69,11 +71,11 @@ void notifyChanged(
 }
 
 // Not as the window becomes inactive, or active again: its focus widget
-// changes only as the focus moves.
+// changes only as the focus moves. Nor while a dialog keeps it.
 void onFocusWidgetChanged(GObject* root, GParamSpec* /*pspec*/, gpointer data) {
   auto& windowFocus = *static_cast<WindowFocus*>(data);
   GtkWidget* focus = gtk_root_get_focus(GTK_ROOT(root));
-  if (focus == windowFocus.focus) {
+  if (focus == windowFocus.focus || windowFocus.kept > 0) {
     return;
   }
   // Held while the watches run, which may move the focus again.
@@ -109,6 +111,17 @@ void followWindowFocus(GtkWidget* widget) {
       "notify::focus-widget",
       G_CALLBACK(onFocusWidgetChanged),
       windowFocus);
+}
+
+// As a dialog that kept the focus of `window` closes: the focus it gave back
+// is the views' again.
+void onKeepingDialogClosed(AdwDialog* /*dialog*/, gpointer window) {
+  auto* windowFocus = static_cast<WindowFocus*>(
+      g_object_get_data(G_OBJECT(window), kWindowFocusKey));
+  if (windowFocus == nullptr || --windowFocus->kept > 0) {
+    return;
+  }
+  onFocusWidgetChanged(G_OBJECT(window), nullptr, windowFocus);
 }
 
 void onRootChanged(
@@ -150,6 +163,20 @@ KeyboardFocusWatch::~KeyboardFocusWatch() {
   if (auto* watches = watchesOf(widget_)) {
     std::erase(*watches, this);
   }
+}
+
+void keepKeyboardFocus(GtkWindow* window, AdwDialog* dialog) {
+  followWindowFocus(GTK_WIDGET(window));
+  auto* windowFocus = static_cast<WindowFocus*>(
+      g_object_get_data(G_OBJECT(window), kWindowFocusKey));
+  ++windowFocus->kept;
+  g_signal_connect_data(
+      dialog,
+      "closed",
+      G_CALLBACK(onKeepingDialogClosed),
+      g_object_ref(window),
+      [](gpointer window, GClosure* /*closure*/) { g_object_unref(window); },
+      G_CONNECT_DEFAULT);
 }
 
 bool KeyboardFocusWatch::isFocused(GtkWidget* focus) const {

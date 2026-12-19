@@ -1,8 +1,8 @@
 import {useState} from 'react';
 import {Alert, Pressable, StyleSheet, Text, TextInput, View} from 'react-native';
 
-// What keeps the keyboard focus while another window has it, as an alert
-// does. An input that clears its text as it takes the focus, 240 by 40 at
+// What keeps the keyboard focus while an alert, in the window, has it. An
+// input that clears its text as it takes the focus, 240 by 40 at
 // (24, 24), and a button, 160 by 40 at (24, 80), focusable, which opens an
 // alert with OK. Neither loses the focus, nor takes it again, while the
 // alert shows. The focus and blur events are listed from y 136.

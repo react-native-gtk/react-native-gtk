@@ -11,7 +11,7 @@ export type EntryProps = Omit<TextInputProps, 'multiline' | 'numberOfLines'> & {
 
 /**
  * A text field of the theme, GTK's `GtkEntry`: a `TextInput` with the frame,
- * height and text of the theme, with libadwaita as in GNOME's apps. It takes
+ * height and text of the theme, libadwaita's, as in GNOME's apps. It takes
  * `TextInput`'s props and methods, except `multiline`, and works the same,
  * controlled or not. Its `style` lays it out, and `color` and the font props
  * have no effect. For a design of your own, use `TextInput`, which has none

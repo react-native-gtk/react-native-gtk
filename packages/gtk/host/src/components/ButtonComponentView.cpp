@@ -2,8 +2,10 @@
 
 #include "mounting/ViewPropsConversions.h"
 
-#include <rngtk/ThemeColors.h>
+#include <adwaita.h>
 #include <rngtk/WidgetStyle.h>
+
+#include <string>
 
 namespace rngtk {
 
@@ -82,11 +84,13 @@ void ButtonComponentView::updateContent(const GtkButtonProps& props) {
     gtk_button_set_icon_name(button, props.iconName.c_str());
     return;
   }
-  // Both, as the theme lays them out: GtkButton itself has one or the other.
-  gtk_button_set_child(
-      button,
-      currentTheme().createButtonContent(
-          props.iconName.c_str(), props.title.c_str()));
+  // Both, as libadwaita lays them out: GtkButton itself has one or the other.
+  GtkWidget* content = adw_button_content_new();
+  adw_button_content_set_icon_name(
+      ADW_BUTTON_CONTENT(content), props.iconName.c_str());
+  adw_button_content_set_label(
+      ADW_BUTTON_CONTENT(content), props.title.c_str());
+  gtk_button_set_child(button, content);
 }
 
 void ButtonComponentView::updateProps(
@@ -99,16 +103,19 @@ void ButtonComponentView::updateProps(
   }
   gtk_widget_set_sensitive(button_, !newProps.disabled);
 
-  // Its own color fills it, as the theme does, over its appearance.
-  Theme::ButtonFill fill{
-      .styleClass = appearanceClass(newProps.appearance), .css = {}};
+  // Its own color fills it over its appearance: a suggested button with the
+  // color as its accent, which libadwaita draws with its text color and its
+  // feedback.
+  const char* styleClass = appearanceClass(newProps.appearance);
+  std::string css;
   if (newProps.color) {
-    fill = currentTheme().buttonFill(
-        toGdkRGBA(newProps.color, GdkRGBA{}), currentThemeVariant());
+    styleClass = "suggested-action";
+    css = std::string(kWidgetStyleSelector) + " { --accent-bg-color: " +
+        cssColor(toGdkRGBA(newProps.color, GdkRGBA{})) + "; }";
   }
-  replaceClass(button_, appearanceClass_, fill.styleClass);
+  replaceClass(button_, appearanceClass_, styleClass);
   replaceClass(button_, shapeClass_, shapeClass(newProps.shape));
-  setWidgetStyle(button_, fill.css);
+  setWidgetStyle(button_, css);
 }
 
 GtkAccessible* ButtonComponentView::accessibilityElement() const {

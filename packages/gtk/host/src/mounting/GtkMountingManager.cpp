@@ -1,5 +1,6 @@
 #include "mounting/GtkMountingManager.h"
 
+#include "components/ThemeColors.h"
 #include "mounting/ViewPropsConversions.h"
 #include "runtime/MainThread.h"
 
@@ -9,8 +10,6 @@
 #include <react/renderer/scheduler/Scheduler.h>
 
 #include <algorithm>
-
-#include <rngtk/ThemeColors.h>
 
 namespace rngtk {
 

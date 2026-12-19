@@ -1,7 +1,8 @@
 /**
- * GTK's own theme, as the host draws with it without libadwaita:
- * host/src/components/GtkTheme.generated.h, from the stylesheets GTK ships, in
- * the GNOME SDK the platform targets. generate-theme.mts writes it, and
+ * The host's theme: host/src/components/Theme.generated.h, the colors,
+ * placeholder opacity, focused link outline and icon size the host draws
+ * with, from libadwaita's stylesheet, as the library ships it in the GNOME SDK
+ * the platform targets. generate-theme.mts writes it, and
  * test/theme.test.mts checks it is current.
  */
 
@@ -9,12 +10,13 @@ import path from 'node:path';
 
 import {
   Stylesheet,
+  type ThemeColor,
   VARIANTS,
   cppFloat,
   cppRGBA,
   pixels,
   ratio,
-  sameInEach,
+  sameIn,
   sdkName,
   sdkResource,
   sdkVersion,
@@ -23,88 +25,113 @@ import {
 
 export const THEME_FILE = path.resolve(
   import.meta.dirname,
-  '../host/src/components/GtkTheme.generated.h',
+  '../host/src/components/Theme.generated.h',
 );
 
-// GTK's own theme's stylesheet for each variant, in VARIANTS' order, as its
-// gtk.css imports them by media query.
-const STYLESHEETS = ['Default-light', 'Default-dark', 'Default-hc', 'Default-hc-dark'];
+const readStylesheet = () => ({
+  stylesheet: new Stylesheet(
+    "libadwaita's stylesheet",
+    sdkResource('libadwaita-1.so.0', '/org/gnome/Adwaita/styles/gtk.css'),
+  ),
+  version: sdkVersion('libadwaita-1'),
+});
 
-// PlatformColor's names, libadwaita's variables, that GTK's own theme has
-// under other names: its @define-color names.
-const COLORS: Record<string, string> = {
-  'accent-bg-color': 'theme_selected_bg_color',
-  'accent-color': 'theme_selected_bg_color',
-  'accent-fg-color': 'theme_selected_fg_color',
-  'error-color': 'error_color',
-  'success-color': 'success_color',
-  'view-bg-color': 'theme_base_color',
-  'view-fg-color': 'theme_text_color',
-  'warning-color': 'warning_color',
-  'window-bg-color': 'theme_bg_color',
-  'window-fg-color': 'theme_fg_color',
-};
+// The colors libadwaita's style manager sets at runtime: the accent the user
+// picked, which adw_style_manager_get_accent_color_rgba gives, and its
+// foreground, white, as that function documents.
+const RUNTIME_COLORS = {
+  accent_bg_color: {kind: 'runtime', name: 'accent'},
+  accent_fg_color: {kind: 'fixed', rgba: [1, 1, 1, 1]},
+} satisfies Record<string, ThemeColor>;
 
-// What GTK dims an entry's placeholder with.
+// What a placeholder is dimmed with.
 const PLACEHOLDER = 'entry > text > placeholder';
 // The class of an image at GTK's normal icon size.
 const NORMAL_ICONS = '.normal-icons';
 // A link in a label, with the keyboard's focus.
 const LINK = 'link';
 const FOCUSED_LINK = 'link:focus:focus-visible';
+// A color of the table, made translucent, as the outline's is.
+const FADED_COLOR = /^color-mix\(in srgb, var\(--([\w-]+)\) ([\d.]+)%, transparent\)$/;
 
-// The generated file's text.
+// How the host gets a color, as Theme.generated.h's ColorSource.
+function colorSource(color: ThemeColor): string {
+  if (color.kind === 'fixed') {
+    return 'Fixed';
+  }
+  if (color.kind === 'runtime') {
+    return 'Accent';
+  }
+  if (color.kind === 'standalone' && color.of.kind === 'fixed') {
+    return 'Standalone';
+  }
+  if (color.kind === 'standalone' && color.of.kind === 'runtime') {
+    return 'AccentStandalone';
+  }
+  throw new Error(`A color the host can't make: ${JSON.stringify(color)}`);
+}
+
+// The generated C++'s text.
 export function generateTheme(): string {
-  const stylesheets = STYLESHEETS.map(
-    name =>
-      new Stylesheet(
-        `GTK's ${name}.css`,
-        sdkResource('libgtk-4.so.1', `/org/gtk/libgtk/theme/Default/${name}.css`),
-      ),
-  );
-  const version = sdkVersion('gtk4');
-
-  // In the order C++ compares them.
-  const colors = Object.entries(COLORS)
-    .sort(([first], [second]) => (first < second ? -1 : first > second ? 1 : 0))
-    .map(([name, gtkName]) => {
-      const values = VARIANTS.map((variant, index) => {
-        const color = stylesheets[index].color(`@${gtkName}`, variant);
-        if (color?.kind !== 'fixed') {
-          throw new Error(`GTK's @${gtkName} has no fixed color (${variantName(variant)}).`);
-        }
-        return cppRGBA(color.rgba);
-      });
-      return `    {"${name}", {{${values.join(', ')}}}},`;
-    });
-  const placeholderOpacity = VARIANTS.map((variant, index) =>
-    cppFloat(ratio(stylesheets[index].value(PLACEHOLDER, 'opacity', variant))),
-  );
-  const focusedLinkOutline = VARIANTS.map((variant, index) => {
-    const stylesheet = stylesheets[index];
-    if (stylesheet.declarations(LINK, variant).has('border-radius')) {
-      throw new Error(`GTK's ${LINK} has a border-radius, which its outline follows.`);
-    }
-    const color = stylesheet.color(
-      stylesheet.value(FOCUSED_LINK, 'outline-color', variant),
-      variant,
+  const {stylesheet, version} = readStylesheet();
+  const names = [
+    ...new Set(VARIANTS.flatMap(variant => [...stylesheet.declarations(':root', variant).keys()])),
+  ]
+    .filter(name => name.startsWith('--'))
+    .sort();
+  const colors: string[] = [];
+  const unfixed: string[] = [];
+  for (const name of names) {
+    const values = VARIANTS.map(variant =>
+      stylesheet.color(`var(${name})`, variant, RUNTIME_COLORS),
     );
-    if (color?.kind !== 'fixed') {
+    if (values.every(value => value == null)) {
+      continue;
+    }
+    if (values.some(value => value?.kind === 'current')) {
+      unfixed.push(name);
+      continue;
+    }
+    const sources = values.map(value => {
+      if (value == null) {
+        throw new Error(`libadwaita's ${name} is a color in some variants only.`);
+      }
+      return colorSource(value);
+    });
+    const source = sameIn(variant => sources[VARIANTS.indexOf(variant)], name);
+    // What the host starts from: the color, or the background a standalone
+    // color is made of.
+    const rgbas = values.map(value => {
+      const fixed = value?.kind === 'standalone' ? value.of : value;
+      return fixed?.kind === 'fixed' ? cppRGBA(fixed.rgba) : '{}';
+    });
+    colors.push(`    {"${name.slice(2)}", ColorSource::${source}, {{${rgbas.join(', ')}}}},`);
+  }
+  const placeholderOpacity = VARIANTS.map(variant =>
+    cppFloat(ratio(stylesheet.value(PLACEHOLDER, 'opacity', variant))),
+  );
+  const focusedLinkOutline = VARIANTS.map(variant => {
+    if (stylesheet.declarations(LINK, variant).has('border-radius')) {
+      throw new Error(`libadwaita's ${LINK} has a border-radius, which its outline follows.`);
+    }
+    const color = stylesheet.declarations(FOCUSED_LINK, variant).get('outline-color') ?? '';
+    const faded = FADED_COLOR.exec(color);
+    if (faded == null || !names.includes(`--${faded[1]}`)) {
       throw new Error(
-        `GTK's ${FOCUSED_LINK} has no fixed outline-color (${variantName(variant)}).`,
+        `libadwaita's ${FOCUSED_LINK} has the outline-color ${color}, not a color of ` +
+          `the table made translucent (${variantName(variant)}).`,
       );
     }
     const width = pixels(stylesheet.value(FOCUSED_LINK, 'outline-width', variant));
     const offset = pixels(stylesheet.value(FOCUSED_LINK, 'outline-offset', variant));
-    return `{${cppRGBA(color.rgba)}, ${cppFloat(width)}, ${cppFloat(offset)}}`;
+    return `{"${faded[1]}", ${cppFloat(ratio(`${faded[2]}%`))}, ${cppFloat(width)}, ${cppFloat(offset)}}`;
   });
-  const normalIconSize = sameInEach(
-    variant =>
-      pixels(stylesheets[VARIANTS.indexOf(variant)].value(NORMAL_ICONS, '-gtk-icon-size', variant)),
-    `GTK's ${NORMAL_ICONS}`,
+  const normalIconSize = sameIn(
+    variant => pixels(stylesheet.value(NORMAL_ICONS, '-gtk-icon-size', variant)),
+    `libadwaita's ${NORMAL_ICONS}`,
   );
 
-  return `// Generated from GTK ${version}'s stylesheets, in ${sdkName()}, by
+  return `// Generated from libadwaita ${version}'s stylesheet, in ${sdkName()}, by
 // packages/gtk/scripts/generate-theme.mts: don't edit it, run that.
 
 #pragma once
@@ -118,36 +145,51 @@ export function generateTheme(): string {
 
 namespace rngtk::generated {
 
-// An outline: its color, its width, and how far out from the box it starts,
-// inside it for less than zero.
-struct GtkThemeOutline {
-  GdkRGBA color;
+// Where a color comes from.
+enum class ColorSource {
+  // The stylesheet's, in \`variants\`.
+  Fixed,
+  // The accent the user picked.
+  Accent,
+  // adw_rgba_to_standalone of the background in \`variants\`.
+  Standalone,
+  // adw_rgba_to_standalone of the accent.
+  AccentStandalone,
+};
+
+// An outline: the color of the table it takes, at an opacity, its width, and
+// how far out from the box it starts, inside it for less than zero.
+struct ThemeOutline {
+  std::string_view color;
+  float opacity;
   float width;
   float offset;
 };
 
-// A color GTK's own theme has, by PlatformColor's name, in each variant, in
-// ThemeVariant::index's order.
-struct GtkThemeColor {
+// A color libadwaita's stylesheet has, by its variable's name without its
+// dashes, PlatformColor's, in each variant, in ThemeVariant::index's order.
+struct ThemeColor {
   std::string_view name;
+  ColorSource source;
   std::array<GdkRGBA, 4> variants;
 };
 
-// By name.
-inline constexpr std::array<GtkThemeColor, ${colors.length}> kGtkThemeColors{{
+// By name. Without those that depend on the color of the text they're drawn
+// with: ${unfixed.join(', ')}.
+inline constexpr std::array<ThemeColor, ${colors.length}> kThemeColors{{
 ${colors.join('\n')}
 }};
 
 // ${PLACEHOLDER}'s opacity, in each variant.
-inline constexpr std::array<float, 4> kGtkPlaceholderOpacity{
+inline constexpr std::array<float, 4> kPlaceholderOpacity{
     ${placeholderOpacity.join(', ')}};
 
 // ${FOCUSED_LINK}'s outline, around the link's text, in each variant.
-inline constexpr std::array<GtkThemeOutline, 4> kGtkFocusedLinkOutline{{
+inline constexpr std::array<ThemeOutline, 4> kFocusedLinkOutline{{
     ${focusedLinkOutline.join(',\n    ')}}};
 
 // ${NORMAL_ICONS}' -gtk-icon-size, the same in each variant.
-inline constexpr float kGtkNormalIconSize = ${cppFloat(normalIconSize)};
+inline constexpr float kNormalIconSize = ${cppFloat(normalIconSize)};
 
 } // namespace rngtk::generated
 

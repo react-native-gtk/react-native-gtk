@@ -2,30 +2,40 @@ application "host-tests" description="Accessibility" [insensitive]
   window "Accessibility" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic
-        button "Save" [focusable] actions=view.activate
-          label "Save"
-        label "Pressed 0 times"
-        heading "Settings"
-        checkbox "Notifications" [focusable] actions=view.activate
-          label "Notifications"
-        group "Battery, 80%"
-          label "Battery"
-          label "80%"
-        slider "Volume" value=3 [0, 10] actions=view.increment,view.decrement
-          label "Volume 3"
-        image "Application icon"
-        label "Your name" label-for="Your name"
         generic
-          text box "Your name" [editable, focusable] placeholder="Name" actions=text.undo,text.redo,clipboard.copy,selection.delete,text.clear,misc.insert-emoji,clipboard.cut,menu.popup,misc.toggle-visibility,misc.toggle-direction,selection.select-all labelled-by="Your name"
-        generic
-          switch "Wi-Fi" [checked, focusable] actions=Toggle
-        button "Delete" description="Removes every file" [focusable, insensitive]
-          label "Delete"
-        toggle button "Bold" [focusable, pressed] actions=view.activate
-          label "Bold"
-        generic
-          label "Only the text counts"
-        button "Announce" [focusable] actions=view.activate
-          label "Announce"
-        label "Reduce motion on, screen reader off, bold text off"
-        label "Help"
+          group
+            generic
+              generic
+                button "Save" [focusable] actions=view.activate
+                  label "Save"
+                label "Pressed 0 times"
+                heading "Settings"
+                checkbox "Notifications" [focusable] actions=view.activate
+                  label "Notifications"
+                group "Battery, 80%"
+                  label "Battery"
+                  label "80%"
+                slider "Volume" value=3 [0, 10] actions=view.increment,view.decrement
+                  label "Volume 3"
+                image "Application icon"
+                label "Your name" label-for="Your name"
+                generic
+                  text box "Your name" [editable, focusable] placeholder="Name" actions=text.undo,text.redo,clipboard.copy,selection.delete,text.clear,misc.insert-emoji,clipboard.cut,menu.popup,misc.toggle-visibility,misc.toggle-direction,selection.select-all labelled-by="Your name"
+                generic
+                  switch "Wi-Fi" [checked, focusable] actions=Toggle
+                button "Delete" description="Removes every file" [focusable, insensitive]
+                  label "Delete"
+                toggle button "Bold" [focusable, pressed] actions=view.activate
+                  label "Bold"
+                generic
+                  label "Only the text counts"
+                button "Announce" [focusable] actions=view.activate
+                  label "Announce"
+                label "Reduce motion on, screen reader off, bold text off"
+                label "Help"
+            group
+              generic
+                generic
+            group
+              generic
+                generic

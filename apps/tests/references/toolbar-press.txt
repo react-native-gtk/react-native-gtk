@@ -3,32 +3,39 @@ application "adwaita-tests" description="Toolbar" [insensitive]
     generic
       generic
         generic
-          generic
+          group
             generic
-              main
-                group
-                  generic
-                    group "Pressed 1 times" [focusable] actions=view.activate
-                      label "Pressed 1 times"
-                    label "Content laid out at 800 by 506"
-                    generic
+              generic
+                main
                   group
                     generic
+                      group "Pressed 1 times" [focusable] actions=view.activate
+                        label "Pressed 1 times"
+                      label "Content laid out at 800 by 506"
+                      generic
+                    group
                       generic
                         generic
-                          group
-                            generic
+                          generic
+                            group
                               generic
                                 generic
-                                generic
+                                  generic
                                   generic
                                     generic
-                                      label "Notes" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                                      label "A toolbar view" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                                generic
+                                      generic
+                                        label "Notes" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                        label "A toolbar view" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
                                   generic
-                                    group
-                                      button "Close" description="Close the window" [focusable] actions=Click
-                  group
-                    generic
+                                    generic
+                                      group
+                                        button "Close" description="Close the window" [focusable] actions=Click
+                    group
                       generic
+                        generic
+            group
+              generic
+                generic
+            group
+              generic
+                generic

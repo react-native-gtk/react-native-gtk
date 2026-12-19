@@ -1,8 +1,8 @@
 #include "components/MenuButtonComponentView.h"
 
+#include <adwaita.h>
 #include <glog/logging.h>
 #include <rngtk/Slot.h>
-#include <rngtk/ThemeColors.h>
 
 namespace rngtk {
 
@@ -79,13 +79,15 @@ void MenuButtonComponentView::updateProps(
   auto* button = GTK_MENU_BUTTON(button_);
   if (!props_ || propsAs<GtkMenuButtonProps>().title != newProps.title ||
       propsAs<GtkMenuButtonProps>().iconName != newProps.iconName) {
-    // An icon beside the label with both, as the theme lays them out, and
+    // An icon beside the label with both, as libadwaita lays them out, and
     // GTK's arrow alone, after an empty label, with neither.
     if (!newProps.iconName.empty() && !newProps.title.empty()) {
-      gtk_menu_button_set_child(
-          button,
-          currentTheme().createButtonContent(
-              newProps.iconName.c_str(), newProps.title.c_str()));
+      GtkWidget* content = adw_button_content_new();
+      adw_button_content_set_icon_name(
+          ADW_BUTTON_CONTENT(content), newProps.iconName.c_str());
+      adw_button_content_set_label(
+          ADW_BUTTON_CONTENT(content), newProps.title.c_str());
+      gtk_menu_button_set_child(button, content);
     } else if (!newProps.iconName.empty()) {
       gtk_menu_button_set_icon_name(button, newProps.iconName.c_str());
     } else {

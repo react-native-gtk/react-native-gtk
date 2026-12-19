@@ -19,6 +19,8 @@
 #include "runtime/ReactHost.h"
 #include "runtime/ReactSurface.h"
 
+#include <adwaita.h>
+
 #include <algorithm>
 #include <iostream>
 #include <utility>
@@ -51,9 +53,11 @@ std::string bundlePath(const std::string& bundle) {
 
 } // namespace
 
-Application::Application(App app, ApplicationConfig config)
+// An AdwApplication, which initializes libadwaita as it starts up: its
+// stylesheet, its style manager, and the desktop's accent color.
+Application::Application(App app)
     : application_(GTK_APPLICATION(g_object_new(
-          config.applicationType,
+          ADW_TYPE_APPLICATION,
           "application-id",
           app.applicationId.empty() ? nullptr : app.applicationId.c_str(),
           "flags",
@@ -67,7 +71,6 @@ Application::Application(App app, ApplicationConfig config)
       minimumWindowSize_(app.minimumWindowSize),
       newWindow_(std::move(app.newWindow)),
       packages_(std::move(app.packages)),
-      config_(std::move(config)),
       desktopSettings_(std::make_shared<DesktopSettings>()),
       windows_(std::make_shared<Windows>()),
       openedUrls_(std::make_shared<OpenedUrls>()),
@@ -331,8 +334,6 @@ void Application::start() {
       .openWindow =
           [this](const WindowOptions& options) { return openWindow(options); },
       .quit = [this] { quit(); },
-      .setColorScheme = config_.setColorScheme,
-      .showAlert = config_.showAlert,
   });
   mountingManager_ =
       std::make_shared<GtkMountingManager>(contextContainer, packages_);
@@ -383,8 +384,7 @@ SurfaceId Application::createWindow(const WindowOptions& options) {
           .width = options.width.value_or(windowSize_.width),
           .height = options.height.value_or(windowSize_.height)},
       minimumWindowSize_,
-      windows_,
-      config_.createWindow);
+      windows_);
   // The window's metrics follow its size.
   auto surface = ReactSurface::create(
       surfaceId,

@@ -1,7 +1,5 @@
 // Text: how it lays out, and selecting it, its links and its cursors, with a
-// person's mouse and keyboard. TextSelection runs in both apps; its cases
-// that run in both end in -gtk and -adwaita. Coordinates are documented in
-// each screen.
+// person's mouse and keyboard. Coordinates are documented in each screen.
 
 import {chord, click, drag, keys, move, rightClick} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
@@ -30,7 +28,15 @@ export const TEXT_SCENARIOS = [
       // Selecting doesn't change how the text looks until something is
       // selected, and assistive technologies read it, with its links.
       '': ['screenshot', 'tree'],
-      'drag-gtk': [...SELECT_ACROSS, 'screenshot', 'tree'],
+      // Selected text in libadwaita's accent color, and gray once the focus
+      // leaves.
+      drag: [
+        ...SELECT_ACROSS,
+        'screenshot',
+        'tree',
+        ...click(...INPUT),
+        'screenshot text-selection-unfocused',
+      ],
       // A double click selects a word, and a triple click all of it.
       word: [...click(90, 32, 2), 'screenshot', 'tree'],
       all: click(90, 32, 3),
@@ -80,7 +86,7 @@ export const TEXT_SCENARIOS = [
         'cursor pointer',
       ],
       // Text selected in a text input shows as in selectable text.
-      'input-selected-gtk': TYPE_AND_SELECT,
+      'input-selected': TYPE_AND_SELECT,
       // Tab selects all of selectable text, then reaches its link, which
       // Return activates; then the text that can't be selected, and each of
       // its links.
@@ -94,32 +100,14 @@ export const TEXT_SCENARIOS = [
       'links-tab': [...keys('Tab', 'Tab', 'Tab', 'Tab', 'Return'), 'screenshot', 'tree'],
       // Shift+Tab reaches the last link first.
       'links-tab-backward': [...click(...INPUT), ...chord('Shift', 'Tab'), ...keys('Return')],
-      // A focused link's ring in GTK's own dark high-contrast theme, which
-      // draws it in white.
-      'links-tab-dark-high-contrast': {
-        colorScheme: 'dark',
+      // A focused link's ring in libadwaita's accent color, fainter than with
+      // high contrast, light and dark.
+      'links-tab-high-contrast': {
         highContrast: true,
         steps: [...keys('Tab', 'Tab', 'Tab', 'Tab'), 'screenshot'],
       },
-    },
-  ),
-  // In libadwaita's stylesheet: selected text in its accent color, and gray
-  // once the focus leaves; selected text in a text input.
-  ...screen(
-    'TextSelection',
-    {app: 'adwaita'},
-    {
-      'drag-adwaita': [
-        ...SELECT_ACROSS,
-        'screenshot',
-        ...click(...INPUT),
-        'screenshot text-selection-unfocused-adwaita',
-      ],
-      'input-selected-adwaita': TYPE_AND_SELECT,
-      // A focused link's ring in libadwaita's accent color, fainter than with
-      // high contrast.
-      'links-tab-adwaita': [...keys('Tab', 'Tab', 'Tab', 'Tab'), 'screenshot'],
-      'links-tab-high-contrast-adwaita': {
+      'links-tab-dark-high-contrast': {
+        colorScheme: 'dark',
         highContrast: true,
         steps: [...keys('Tab', 'Tab', 'Tab', 'Tab'), 'screenshot'],
       },

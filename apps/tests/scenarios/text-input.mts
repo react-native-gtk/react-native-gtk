@@ -1,7 +1,6 @@
 // Text inputs and GTK's entries: typing, editing, selecting and submitting
-// with a person's keyboard and mouse, and what JavaScript controls. TextInput
-// and Entries run in both apps; their cases that run in both end in -gtk and
-// -adwaita. Coordinates are documented in each screen.
+// with a person's keyboard and mouse, and what JavaScript controls.
+// Coordinates are documented in each screen.
 
 import {chord, click, drag, keys, text} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
@@ -22,7 +21,7 @@ export const TEXT_INPUT_SCENARIOS = [
       '': ['screenshot', 'tree'],
       // Typing, then the Clear button, with which JavaScript clears it, so
       // the placeholder shows again.
-      'typing-gtk': [
+      typing: [
         ...text('Hello GTK'),
         'screenshot',
         ...click(...CLEAR),
@@ -40,11 +39,6 @@ export const TEXT_INPUT_SCENARIOS = [
       'multiline-selected': [...click(200, 150), ...text('hello'), ...chord('Control', 'a')],
     },
   ),
-  ...screen(
-    'TextInput',
-    {app: 'adwaita', expectedErrors: TEXT_VIEW_ERRORS},
-    {'typing-adwaita': text('Hello GTK')},
-  ),
   // The content sizes of an input that grows with its text: its placeholder's
   // line as it mounts, then each new line's, typed a line at a time, until its
   // maximum height, whose
@@ -55,16 +49,14 @@ export const TEXT_INPUT_SCENARIOS = [
     {expectedErrors: TEXT_VIEW_ERRORS},
     {'': [...click(174, 44), ...['a\n', 'b\n', 'c\n', 'd\n', 'e\n', 'f'].flatMap(text)]},
   ),
-  // Real GtkEntries, as GTK's own theme styles them.
-  ...screen('Entries', {}, {gtk: []}),
-  // As libadwaita styles them; a person's typing and submitting, which GTK
-  // handles, with JavaScript controlling the text; and JavaScript clearing
-  // it, which shows the placeholder again.
+  // Real GtkEntries, as libadwaita styles them; a person's typing and
+  // submitting, which GTK handles, with JavaScript controlling the text; and
+  // JavaScript clearing it, which shows the placeholder again.
   ...screen(
     'Entries',
-    {app: 'adwaita'},
+    {},
     {
-      adwaita: ['screenshot', 'tree'],
+      '': ['screenshot', 'tree'],
       input: typeInto(100, 40, 'hi\n'),
       clear: [...typeInto(100, 40, 'hi'), ...click(60, 180)],
       // Typing in a search entry, then its clear icon, which JavaScript hears

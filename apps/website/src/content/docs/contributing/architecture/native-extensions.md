@@ -64,10 +64,8 @@ class Package {
     return nullptr;
   }
 
-  // Changes to the application: see "Application hooks".
-  virtual void configureApplication(ApplicationConfig& config) {}
-
-  // Hands the package the application, for GTK's own signals: see the same.
+  // Hands the package the application, for GTK's own signals: see "The
+  // application".
   virtual void applicationCreated(GtkApplication* application) {}
 };
 
@@ -347,7 +345,7 @@ there, needs no task.
 
 What packages build on, under `rngtk/` and versioned with the platform:
 
-- `Package`, `ComponentView`, `ComponentRegistry`, `ReactContext` and `ApplicationConfig`;
+- `Package`, `ComponentView`, `ComponentRegistry` and `ReactContext`;
 - what component views do with the view widget (`View.h`): its tag, the native child with its
   layout, layers over its surface, views that take the surface's input outside its widgets,
   and its component view;
@@ -356,10 +354,7 @@ What packages build on, under `rngtk/` and versioned with the platform:
 - TextInputs in a package's entries (`Entry.h`);
 - running on the main thread, for callbacks from other threads (`MainThread.h`);
 - the work the app finishes once its window has closed, before it ends (`BackgroundTask.h`);
-- what `Alert` asks to show, for a package's `showAlert` (`Alert.h`);
-- what the host draws with from the stylesheet, PlatformColor's colors, the placeholders'
-  opacity, a button's own color and an icon beside a button's label, for a package's `theme`,
-  and the variant that applies now (`Theme.h`, `ThemeColors.h`);
+- hiding the window's title bar while a package's own header bar shows (`TitleBar.h`);
 - the app's own data and cache directories (`AppDirectories.h`);
 - the window a package's dialogs and launchers belong to, their parent (`ActiveWindow.h`);
 - React Native's own C++ API: shadow nodes, props, event emitters, state, TurboModules, and
@@ -367,58 +362,38 @@ What packages build on, under `rngtk/` and versioned with the platform:
   cache, into a `GdkTexture`, as an `Avatar` loads its picture.
 
 Anything else in the host is private, and becomes public as packages need it, such as
-`setWidgetStyle` to color stock widgets, and `refreshThemeColors` for what else
-changes the stylesheet, as libadwaita's accent color does. A package built for one version of the platform
+`setWidgetStyle` to color stock widgets. A package built for one version of the platform
 rebuilds for the next; the API changes with React Native's own C++ API, which is not stable
 either.
 
-### Application hooks
+### The application
+
+The host makes the application libadwaita's: an `AdwApplication`, whose windows are
+`AdwApplicationWindow`s, its alerts `AdwAlertDialog`s, its color scheme set through
+libadwaita's style manager, and its stylesheet libadwaita's, which the host draws with, as
+PlatformColor's colors, from tables generated from the stylesheet libadwaita ships, never from
+widgets, as the [contributing guide](/contributing/#updating-the-generated-styles) describes. A
+package uses libadwaita once the application has started up.
+
+`Package::applicationCreated` hands a package the `GtkApplication*` before it runs, so it
+connects to GTK's own signals: at `startup`, it calls `gst_init`, say, and at `shutdown` it
+saves what it holds. The host's handlers come first, so libadwaita is initialized by a
+package's `startup`, and React Native has stopped by its `shutdown`, and GTK still runs. The
+app ends once its window has closed and JavaScript has saved what it must, as GTK's apps end
+with their windows. The host hides the window as it closes, so an app a package keeps running,
+by holding the application at `startup`, shows the same window at the next launch.
+
+React Native's root view fills the window's content, below the window's title bar. A package's
+header bar, a component rendered by React Native as the Adwaita package's `<HeaderBar>` is,
+hides the title bar while it shows, with a `TitleBarRequest` (`<rngtk/TitleBar.h>`), so the
+window never shows two:
 
 ```cpp
-struct ApplicationConfig {
-  // The GtkApplication subclass the host instantiates, such as
-  // ADW_TYPE_APPLICATION. One package at most may set it.
-  GType applicationType = GTK_TYPE_APPLICATION;
-  // Sets the app's color scheme, as Appearance.setColorScheme asks, such as
-  // through AdwStyleManager, which sets GTK's setting itself. One package at
-  // most may set it; without it, the host sets GTK's setting.
-  std::function<void(GtkInterfaceColorScheme)> setColorScheme;
-  // Creates the window, with the surface and what shows over it as its
-  // content, such as an AdwApplicationWindow. One package at most may set
-  // it; without it, the host creates a GtkApplicationWindow.
-  std::function<GtkWindow*(GtkApplication*, GtkWidget* content)> createWindow;
-  // Shows Alert.alert's dialogs over the app's window, from what
-  // rngtk/Alert.h describes, such as with AdwAlertDialog. One package at most
-  // may set it; without it, the host shows GTK's alert dialog.
-  ShowAlert showAlert;
-  // The values of the stylesheet a package replaces GTK's with, such as
-  // libadwaita's, which the host draws with: PlatformColor's colors and the
-  // placeholders' opacity, in each variant, light or dark, with high contrast
-  // or not. One package at most may set it; without it, GTK's own theme's.
-  std::shared_ptr<const Theme> theme;
+class HeaderBarComponentView : public ComponentView {
+  // ...
+  TitleBarRequest titleBar_{GTK_WIDGET(view_), /*hidden=*/true};
 };
 ```
-
-A `Theme`'s values come from tables generated from the stylesheet the library ships, never
-from widgets, as the [contributing guide](/contributing/#updating-the-generated-styles)
-describes: the Adwaita package's has libadwaita's, with the accent the user picked from its
-style manager, and the standalone colors made from it with `adw_rgba_to_standalone`. It also
-fills a button with its own color as libadwaita's suggested button, through `--accent-bg-color`,
-and lays out an icon beside a button's label with `AdwButtonContent`. The host
-reads the variant from GTK's settings, which libadwaita's style manager sets in an Adwaita app.
-
-Hooks are added as packages need them. `Package::applicationCreated` hands a package the
-`GtkApplication*` before it runs, so it connects to GTK's own signals: at `startup`, it calls
-`gst_init`, say, and at `shutdown` it saves what it holds. The host's handlers come first, so
-React Native has stopped by a package's `shutdown`, and GTK still runs. The app ends once its
-window has closed and JavaScript has saved what it must, as GTK's apps end with their windows.
-The host hides the window as it closes, so an app a package keeps running, by holding the
-application at `startup`, shows the same window at the next launch.
-
-Two packages setting the same exclusive hook is a startup error that names both. React
-Native's root view fills the window's content. An Adwaita app's
-header bar and toolbars are components rendered by React Native (`<ToolbarView>`,
-`<HeaderBar>`), as in GTK, where they are part of the window's content.
 
 ## Linking
 

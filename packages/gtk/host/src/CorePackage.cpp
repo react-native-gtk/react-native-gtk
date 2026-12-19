@@ -26,6 +26,8 @@
 #include "components/SwitchComponentView.h"
 #include "components/SwitchShadowNode.h"
 #include "components/TextInputComponentView.h"
+#include "components/Theme.h"
+#include "components/TitleBarComponentView.h"
 #include "images/ImageLoader.h"
 #include "images/ImageLoaderModule.h"
 #include "modules/AccessibilityManagerModule.h"
@@ -61,7 +63,6 @@
 #include <react/renderer/components/text/TextComponentDescriptor.h>
 #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
 #include <rngtk/Entry.h>
-#include <rngtk/ThemeColors.h>
 
 #include <string_view>
 #include <unordered_map>
@@ -159,10 +160,7 @@ const std::unordered_map<std::string_view, CreateModule>& coreModules() {
        }},
       {AppearanceModule::kModuleName,
        [](const ReactContext& context) {
-         return createDesktopSettingsModule<AppearanceModule>(
-             context,
-             fromContext<std::function<void(GtkInterfaceColorScheme)>>(
-                 context, AppearanceModule::kSetColorSchemeKey));
+         return createDesktopSettingsModule<AppearanceModule>(context);
        }},
       {GtkWindowModule::kModuleName,
        [](const ReactContext& context) {
@@ -191,9 +189,7 @@ const std::unordered_map<std::string_view, CreateModule>& coreModules() {
        }},
       {AlertModule::kModuleName,
        [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
-         return std::make_shared<AlertModule>(
-             context.jsInvoker(),
-             fromContext<ShowAlert>(context, AlertModule::kShowAlertKey));
+         return std::make_shared<AlertModule>(context.jsInvoker());
        }},
       {LinkingModule::kModuleName,
        [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
@@ -205,7 +201,7 @@ const std::unordered_map<std::string_view, CreateModule>& coreModules() {
       {GtkIconsModule::kModuleName,
        [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
          return std::make_shared<GtkIconsModule>(
-             context.jsInvoker(), currentTheme().normalIconSize());
+             context.jsInvoker(), normalIconSize());
        }},
       {StatusBarManagerModule::kModuleName,
        [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
@@ -389,6 +385,9 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
   });
   registry.add<GtkShortcutsComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ShortcutsComponentView>(view);
+  });
+  registry.add<GtkTitleBarComponentDescriptor>([](RngtkView* view) {
+    return std::make_shared<TitleBarComponentView>(view);
   });
   registry.add<SlotComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<SlotComponentView>(view);

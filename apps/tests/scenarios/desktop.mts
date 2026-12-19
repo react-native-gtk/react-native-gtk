@@ -1,8 +1,6 @@
 // The desktop's settings and the window: its size, the color scheme, the
 // theme's colors and fonts, text scaling, icons, and what assistive
-// technologies read. Appearance and PlatformColors run in both apps; their
-// cases that run in both end in -gtk and -adwaita. Coordinates are
-// documented in each screen.
+// technologies read. Coordinates are documented in each screen.
 
 import {
   activate,
@@ -94,7 +92,7 @@ export const DESKTOP_SCENARIOS = [
   // of the main window, as the screen has no room beside it, which each keep
   // their own state, and take input while the other shows an alert. Either
   // closes, and the app goes on with the other; both, and it ends. GNOME
-  // Shell's "New Window" opens another. The buttons' centers, from (50, 138)
+  // Shell's "New Window" opens another. The buttons' centers, from (50, 145)
   // below the title bar, one every 48: Open, Close, Alert and Press; the
   // second window covers the main one's from (120, 60) to (520, 420).
   // A window's surface stops as it closes, and the others' as the app ends
@@ -104,25 +102,25 @@ export const DESKTOP_SCENARIOS = [
     'Windows',
     {
       windowed: true,
-      before: [...click(50, 138), 'until Windows Second: mounted'],
+      before: [...click(50, 145), 'until Windows Second: mounted'],
       expectedErrors: ['[LeakChecker] Surface with id: '],
     },
     {
       '': ['screenshot', 'window w2', 'screenshot windows-second'],
       'close-second': [
         'window w2',
-        ...click(50, 186),
+        ...click(50, 193),
         'until Windows Second: unmounted',
         'window main',
-        ...click(50, 282),
+        ...click(50, 289),
         'until Windows Main: pressed 1',
         'screenshot',
       ],
       // The second is the main window then.
       'close-main': [
-        ...click(50, 186),
+        ...click(50, 193),
         'until Windows Main: unmounted',
-        ...click(50, 282),
+        ...click(50, 289),
         'until Windows Second: pressed 1',
         'screenshot',
       ],
@@ -131,23 +129,38 @@ export const DESKTOP_SCENARIOS = [
         steps: [
           'screenshot windows',
           'window w2',
-          ...click(50, 186),
+          ...click(50, 193),
           'until Windows Second: unmounted',
           'window main',
-          ...click(50, 186),
+          ...click(50, 193),
         ],
       },
-      // GTK's alert dialog, modal in the second window only: the main window,
-      // whose buttons show left of the second, still takes input.
-      alert: [
-        'window w2',
-        ...click(50, 234),
-        'screenshot',
-        'window main',
-        ...click(50, 282),
-        'until Windows Main: pressed 1',
-        'screenshot windows-alert-main',
-      ],
+      // libadwaita's alert dialog, modal in the second window only: the main
+      // window, whose buttons show left of the second, still takes input.
+      // The main window, which the click raised over the second, closes then,
+      // and the alert's OK, 264 by 44 from (68, 193), dismisses it, as closing
+      // the window would first close the alert, not the window.
+      alert: {
+        // Which libadwaita's alert dialog, at the second window's width,
+        // warns about as its breakpoint applies.
+        expectedErrors: ['called gtk_widget_queue_resize() during size_allocate()'],
+        steps: [
+          'window w2',
+          ...click(50, 241),
+          // Until the Alert button's hover, under the pointer, has faded.
+          wait(500),
+          'screenshot',
+          'window main',
+          ...click(50, 289),
+          'until Windows Main: pressed 1',
+          'screenshot windows-alert-main',
+          ...click(50, 193),
+          'until Windows Main: unmounted',
+          'window w2',
+          ...click(200, 215),
+          wait(500),
+        ],
+      },
       // The focus back in the main window, right of the second: the app
       // stays active.
       'app-state': [...click(600, 300), 'screenshot'],
@@ -157,6 +170,33 @@ export const DESKTOP_SCENARIOS = [
         'window w3',
         'screenshot',
       ],
+    },
+  ),
+  // The window's title bar, which shows until a TitleBar hides it, and hides
+  // in full screen: a bare screen's, and what assistive technologies read; a
+  // hidden TitleBar mounting, then unmounting; one that shows the title bar
+  // mounted after it, which wins, then unmounting, which leaves it hidden;
+  // and a new window, whose title bar is its own.
+  ...screen(
+    'TitleBar',
+    {windowed: true},
+    {
+      '': ['screenshot', 'tree'],
+      hidden: [
+        ...click(104, 436),
+        'screenshot',
+        'tree',
+        ...click(104, 436),
+        'screenshot title-bar',
+      ],
+      stacked: [
+        ...click(104, 436),
+        ...click(288, 436),
+        'screenshot',
+        ...click(288, 436),
+        'screenshot title-bar-hidden',
+      ],
+      window: [...click(104, 436), ...click(472, 436), 'window w2', 'screenshot'],
     },
   ),
   // Text typed just before the window closes, with no wait between, which the
@@ -174,8 +214,8 @@ export const DESKTOP_SCENARIOS = [
     {},
     {
       '': [],
-      // Dark, chosen in the app.
-      'chosen-gtk': click(182, 44),
+      // Dark, chosen in the app, through libadwaita's style manager.
+      chosen: click(182, 44),
       // A desktop that prefers dark: the app starts dark, and follows it
       // again after choosing light, then the system's.
       dark: {
@@ -189,7 +229,7 @@ export const DESKTOP_SCENARIOS = [
       },
       // The desktop turning dark while the app runs, which it follows, as
       // it does starting dark.
-      'desktop-dark-gtk': [...changeSettings({colorScheme: 'dark'}), 'screenshot appearance-dark'],
+      'desktop-dark': [...changeSettings({colorScheme: 'dark'}), 'screenshot appearance-dark'],
     },
   ),
   // Text in another interface font, as the app starts with it, and as the
@@ -211,16 +251,6 @@ export const DESKTOP_SCENARIOS = [
         'screenshot desktop-font-mono-typed',
       ],
       'mono-typed': {fontName: 'Adwaita Mono 11', steps: [...click(174, 138), ...text('!')]},
-    },
-  ),
-  // Dark, chosen in an Adwaita app, through libadwaita's style manager, and
-  // the desktop turning dark while it runs.
-  ...screen(
-    'Appearance',
-    {app: 'adwaita'},
-    {
-      'chosen-adwaita': click(182, 44),
-      'desktop-dark-adwaita': changeSettings({colorScheme: 'dark'}),
     },
   ),
   // What assistive technologies read, then after pressing Save, which a live
@@ -323,35 +353,23 @@ export const DESKTOP_SCENARIOS = [
   // More colors, one after the other, than a stylesheet should keep: it ends
   // showing the last ones, with earlier ones still in use.
   ...screen('IconColors', {}, {'': ['until Icon colors: done']}),
-  // Theme colors in a GTK app without libadwaita, which has fewer, light and
-  // dark.
-  ...screen(
-    'PlatformColors',
-    {},
-    {
-      gtk: [],
-      'dark-gtk': {colorScheme: 'dark', steps: []},
-      // GTK's own theme's high-contrast colors.
-      'high-contrast-gtk': {highContrast: true, steps: []},
-    },
-  ),
   // Theme colors, in libadwaita, light and dark; a change of color scheme
   // while running, which must look as starting in it does, and back.
   ...screen(
     'PlatformColors',
-    {app: 'adwaita'},
+    {},
     {
-      adwaita: [],
-      'dark-adwaita': {colorScheme: 'dark', steps: []},
+      '': [],
+      dark: {colorScheme: 'dark', steps: []},
       // libadwaita's high-contrast colors, which its stylesheet changes
       // little, and the accent, in dark.
-      'high-contrast-dark-adwaita': {colorScheme: 'dark', highContrast: true, steps: []},
+      'high-contrast-dark': {colorScheme: 'dark', highContrast: true, steps: []},
       live: [
         ...click(104, 364),
-        'screenshot platform-colors-dark-adwaita',
+        'screenshot platform-colors-dark',
         wait(500),
         ...click(104, 364),
-        'screenshot platform-colors-adwaita',
+        'screenshot platform-colors',
       ],
     },
   ),

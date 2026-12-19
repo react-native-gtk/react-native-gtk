@@ -43,6 +43,8 @@ set(RNGTK_PLATFORM_DIR "${CMAKE_CURRENT_SOURCE_DIR}/platform")
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GTK4 REQUIRED IMPORTED_TARGET gtk4>=4.24)
+# libadwaita, whose application, windows, dialogs and stylesheet every app has.
+pkg_check_modules(ADWAITA REQUIRED IMPORTED_TARGET libadwaita-1>=1.10)
 pkg_check_modules(SOUP REQUIRED IMPORTED_TARGET libsoup-3.0)
 # Sandboxed image decoding, as GNOME applications do it.
 pkg_check_modules(GLYCIN REQUIRED IMPORTED_TARGET glycin-2 glycin-gtk4-2)
@@ -54,6 +56,8 @@ set(RNGTK_LIBRARY_VERSION_DEFINITIONS
   GLIB_VERSION_MAX_ALLOWED=GLIB_VERSION_2_90
   GDK_VERSION_MIN_REQUIRED=GDK_VERSION_4_24
   GDK_VERSION_MAX_ALLOWED=GDK_VERSION_4_24
+  ADW_VERSION_MIN_REQUIRED=ADW_VERSION_1_10
+  ADW_VERSION_MAX_ALLOWED=ADW_VERSION_1_10
   SOUP_VERSION_MIN_REQUIRED=SOUP_VERSION_3_0
   SOUP_VERSION_MAX_ALLOWED=SOUP_VERSION_3_0)
 
@@ -151,8 +155,8 @@ add_library(rngtk_host STATIC
   src/app/MemoryWarnings.cpp
   src/app/OpenedUrls.cpp
   src/app/Options.cpp
-  src/app/Packages.cpp
   src/app/ScreenReaderStatus.cpp
+  src/app/TitleBarRequest.cpp
   src/app/Windows.cpp
   src/blob/BlobModule.cpp
   src/blob/BlobStore.cpp
@@ -167,7 +171,7 @@ add_library(rngtk_host STATIC
   src/components/ParagraphView.cpp
   src/components/ScrollViewComponentView.cpp
   src/components/ScrollViewShadowNode.cpp
-  src/components/GtkTheme.cpp
+  src/components/Theme.cpp
   src/components/ThemeColors.cpp
   src/components/ListBoxComponentView.cpp
   src/components/ListBoxRowComponentView.cpp
@@ -180,6 +184,7 @@ add_library(rngtk_host STATIC
   src/components/SvgComponentView.cpp
   src/components/SwitchComponentView.cpp
   src/components/SwitchShadowNode.cpp
+  src/components/TitleBarComponentView.cpp
   src/components/TextInputComponentView.cpp
   src/components/UnimplementedViewComponentView.cpp
   src/components/textinput/MultilineTextInputEditor.cpp
@@ -192,8 +197,8 @@ add_library(rngtk_host STATIC
   src/input/SurfacePointerHandler.cpp
   src/input/SurfaceTouchHandler.cpp
   src/modules/AccessibilityManagerModule.cpp
+  src/modules/AlertDialog.cpp
   src/modules/AlertModule.cpp
-  src/modules/GtkAlert.cpp
   src/modules/AppStateModule.cpp
   src/modules/AppearanceModule.cpp
   src/modules/GtkIconsModule.cpp
@@ -285,6 +290,7 @@ target_link_libraries(rngtk_host
     rrc_textinput
     rrc_view
   PRIVATE
+    PkgConfig::ADWAITA
     PkgConfig::SOUP
     PkgConfig::GLYCIN
     ${RNGTK_REACT_NATIVE_LIBRARIES}

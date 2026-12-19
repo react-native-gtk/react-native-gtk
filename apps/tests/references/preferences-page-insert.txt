@@ -3,77 +3,84 @@ application "adwaita-tests" description="PreferencesPage" [insensitive]
     generic
       generic
         generic
-          generic
+          group
             generic
               generic
-                group described-by="Settings for this device"
-                  generic [focusable]
-                    generic
-                      group
-                        generic
-                          label "Settings for this device" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                          group "Account" labelled-by="Account" described-by="Who others see"
-                            generic
-                              generic
-                                generic
-                                  label "Account" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Account"
-                                  label "Who others see" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                                generic
-                                  generic
-                                    button "Add Email" [focusable] actions=Click labelled-by="Add Email"
-                                      label "Add Email" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Add Email"
-                              generic
-                                list [focusable]
-                                  list item "Name" [focusable] labelled-by="Name" described-by="Ada Lovelace"
-                                    generic
-                                      generic
-                                        label "Name" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Name"
-                                        label "Ada Lovelace" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                                  list item "Handle" [focusable] labelled-by="Handle" described-by="@abcde"
-                                    generic
-                                      generic
-                                        label "Handle" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Handle"
-                                        label "@abcde" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                                  list item "Nickname Nickname" [focusable] text="abcde" word-at-caret="abcde" labelled-by="Nickname" labelled-by="Nickname"
-                                    generic
-                                      generic
-                                        label "Nickname" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Nickname Nickname"
-                                        label "Nickname" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Nickname Nickname" label-for="Nickname"
-                                        text box "Nickname" [editable, focusable, focused] text="abcde" word-at-caret="abcde" actions=text.undo,text.redo,text.clear,misc.insert-emoji,menu.popup,misc.toggle-visibility,misc.toggle-direction,selection.select-all labelled-by="Nickname"
-                          group "Behavior" labelled-by="Behavior"
-                            generic
-                              generic
-                                generic
-                                  label "Behavior" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Behavior"
-                              generic
-                                list [focusable]
-                                  switch "Dark Style" [focusable] labelled-by="Dark Style"
-                                    generic
-                                      generic
-                                        label "Dark Style" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Dark Style" label-for="Dark Style"
-                                      generic
-                                        switch "Dark Style" [focusable] actions=Toggle labelled-by="Dark Style"
-                                  list item [focusable]
-                                    generic
-                                      label "A Row of Its Own"
-                                generic
-                                  label "Activated: 0, dark: false, style: system"
-                          group "Style" labelled-by="Style"
-                            generic
-                              generic
-                                generic
-                                  label "Style" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Style"
+                generic
+                  group described-by="Settings for this device"
+                    generic [focusable]
+                      generic
+                        group
+                          generic
+                            label "Settings for this device" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                            group "Account" labelled-by="Account" described-by="Who others see"
                               generic
                                 generic
                                   generic
-                                    radio group
-                                      radio "Follow System" [checked, focusable, pressed] actions=Click labelled-by="Follow System"
-                                        label "Follow System" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Follow System"
-                                      separator
-                                      radio "Light" [focusable] actions=Click labelled-by="Light"
-                                        label "Light" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Light"
-                                      separator
-                                      radio "Dark" [focusable] actions=Click labelled-by="Dark"
-                                        label "Dark" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Dark"
-                    scroll bar value=0 [0, 7]
-                      generic value=0 [0, 7]
+                                    label "Account" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Account"
+                                    label "Who others see" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                  generic
+                                    generic
+                                      button "Add Email" [focusable] actions=Click labelled-by="Add Email"
+                                        label "Add Email" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Add Email"
+                                generic
+                                  list [focusable]
+                                    list item "Name" [focusable] labelled-by="Name" described-by="Ada Lovelace"
+                                      generic
+                                        generic
+                                          label "Name" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Name"
+                                          label "Ada Lovelace" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                    list item "Handle" [focusable] labelled-by="Handle" described-by="@abcde"
+                                      generic
+                                        generic
+                                          label "Handle" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Handle"
+                                          label "@abcde" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                    list item "Nickname Nickname" [focusable] text="abcde" word-at-caret="abcde" labelled-by="Nickname" labelled-by="Nickname"
+                                      generic
+                                        generic
+                                          label "Nickname" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Nickname Nickname"
+                                          label "Nickname" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Nickname Nickname" label-for="Nickname"
+                                          text box "Nickname" [editable, focusable, focused] text="abcde" word-at-caret="abcde" actions=text.undo,text.redo,text.clear,misc.insert-emoji,menu.popup,misc.toggle-visibility,misc.toggle-direction,selection.select-all labelled-by="Nickname"
+                            group "Behavior" labelled-by="Behavior"
+                              generic
+                                generic
+                                  generic
+                                    label "Behavior" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Behavior"
+                                generic
+                                  list [focusable]
+                                    switch "Dark Style" [focusable] labelled-by="Dark Style"
+                                      generic
+                                        generic
+                                          label "Dark Style" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Dark Style" label-for="Dark Style"
+                                        generic
+                                          switch "Dark Style" [focusable] actions=Toggle labelled-by="Dark Style"
+                                    list item [focusable]
+                                      generic
+                                        label "A Row of Its Own"
+                                  generic
+                                    label "Activated: 0, dark: false, style: system"
+                            group "Style" labelled-by="Style"
+                              generic
+                                generic
+                                  generic
+                                    label "Style" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Style"
+                                generic
+                                  generic
+                                    generic
+                                      radio group
+                                        radio "Follow System" [checked, focusable, pressed] actions=Click labelled-by="Follow System"
+                                          label "Follow System" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Follow System"
+                                        separator
+                                        radio "Light" [focusable] actions=Click labelled-by="Light"
+                                          label "Light" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Light"
+                                        separator
+                                        radio "Dark" [focusable] actions=Click labelled-by="Dark"
+                                          label "Dark" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Dark"
+                      scroll bar value=0 [0, 7]
+                        generic value=0 [0, 7]
+            group
+              generic
+                generic
+            group
+              generic
+                generic

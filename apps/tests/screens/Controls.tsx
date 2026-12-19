@@ -2,9 +2,9 @@ import {useState, type ReactNode} from 'react';
 import {ActivityIndicator, StyleSheet, Switch, Text, View} from 'react-native';
 
 // Switches in rows 40 high from (24, 24); the first, at (24, 24), is
-// controlled and counts its changes. Stopped indicators, which draw nothing,
-// are in a row at y 300: GTK's spinner spins even with animations disabled,
-// so a running one differs in every screenshot.
+// controlled and counts its changes. Stopped indicators are in a row at
+// y 300: one that hides as it stops, then one that shows libadwaita's
+// spinner standing still. A running one would differ in every screenshot.
 export default function Controls() {
   const [value, setValue] = useState(false);
   const [changes, setChanges] = useState(0);

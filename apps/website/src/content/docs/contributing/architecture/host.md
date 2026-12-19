@@ -277,7 +277,10 @@ links first, as Android's apps list `MainReactPackage`:
 - **Switch** has a shadow node of its own, as Android's and iOS's do, which GTK sizes
   (`SizedByGtkLeafShadowNode`): it measures as its `GtkSwitch`, as GTK measures it where it is.
   **ActivityIndicator** uses the codegen one;
-  their views drive a `GtkSwitch` and a `GtkSpinner`, styled through `WidgetStyle.h`. GTK's own components, such as `Button`, `ListBox` and `Svg`, which React Native's specs have no counterpart for, have their props and events from `RNGtkSpec`, and their shadow nodes from it too, unless GTK sizes them (`interfaceOnly`). `GtkIconsModule` implements the package's `NativeGtkIcons` spec: it takes icons as compiled GResources, from memory, for `Svg` to show by name, and for the icon theme, for what takes only an icon's name.
+  their views drive a `GtkSwitch` and libadwaita's `AdwSpinner`, styled through `WidgetStyle.h`.
+  An `AdwSpinner` spins whenever it shows, so a stopped indicator that still shows
+  (`hidesWhenStopped={false}`) draws the spinner's paintable, standing still, without a widget
+  to animate it. GTK's own components, such as `Button`, `ListBox` and `Svg`, which React Native's specs have no counterpart for, have their props and events from `RNGtkSpec`, and their shadow nodes from it too, unless GTK sizes them (`interfaceOnly`). `GtkIconsModule` implements the package's `NativeGtkIcons` spec: it takes icons as compiled GResources, from memory, for `Svg` to show by name, and for the icon theme, for what takes only an icon's name.
 - **Modal** follows iOS's component view, in the window: its children go in a layer over the
   surface (`showSurfaceLayer`), laid out at the window's size, which the shadow node takes
   from its state. While the layer shows, only it takes touches, the pointer and the keyboard
@@ -368,14 +371,30 @@ active as the focus moves from one window to another. As memory runs low, the ho
 does on a memory warning (`MemoryWarnings`): `AppState` sends `memoryWarning`, the image cache
 empties, and JavaScript collects its garbage. GLib's memory monitor gives the warnings: from
 low-memory-monitor, or its portal in a sandbox, or else from the kernel's memory pressure. LogBox
-and the development menu show over the active window, and move with it. `Appearance` reports and
-sets GTK's color scheme, so GTK's widgets follow the app's.
+and the development menu show over the active window, and move with it. `Appearance` reports
+GTK's color scheme, and sets it through libadwaita's style manager, so the widgets follow the
+app's.
 
 A window opens at the size the app gives (`App::windowSize`), or the size JavaScript opens it
 at, and its minimum size is the app's too (`minimumWindowSize`), as libadwaita's apps set
 theirs: the surface's root view measures as nothing, as React Native's layout has no minimum
-size. A package can create the windows itself (`createWindow`), as the Adwaita package makes
-them `AdwApplicationWindow`s. An app whose `app.json` names a component for new windows
+size.
+
+The application is an `AdwApplication`, which initializes libadwaita as it starts: its stylesheet,
+its style manager, and the desktop's accent color. Each window is an `AdwApplicationWindow`
+whose content is an `AdwToolbarView`: the window's title bar, an `AdwHeaderBar` with the
+window's title, as its top bar, and the surface below it. The title bar shows while the app
+shows none of its own, and the window isn't full screen, as GTK hides a window's own title bar
+then. What asks it to hide is a `TitleBarRequest` (`<rngtk/TitleBar.h>`), which asks while its
+widget is mapped: `TitleBar`'s, whose props say whether it hides, and a package's header bar's,
+as the Adwaita package's `HeaderBar`. The window keeps the requests in the order they mapped,
+and its title bar does as the last asks, as React Native's `StatusBar` does with its stack. A
+request asks as its widget maps, in the transaction that mounts it, so the window's title bar
+and the app's own header bars change in the same frame; and a request in a page a stack keeps,
+but doesn't show, asks nothing. A widget in a dialog (`AdwDialog`), which has its own title,
+asks nothing either.
+
+An app whose `app.json` names a component for new windows
 (`App::newWindow`) has the `app.new-window` action, which GNOME Shell's "New Window"
 activates; one without declares a single main window in its launcher (`SingleMainWindow`).
 Launched again, the app presents its active window.

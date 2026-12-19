@@ -1,0 +1,22 @@
+application "host-tests" description="TitleBar" [insensitive]
+  window "TitleBar" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          group
+            generic
+              generic
+                generic
+                label "Hidden: mounted, shown: none"
+                group "Hide" [focusable] actions=view.activate
+                  label "Hide"
+                group "Show Over" [focusable] actions=view.activate
+                  label "Show Over"
+                group "New Window" [focusable] actions=view.activate
+                  label "New Window"
+            group
+              generic
+                generic
+            group
+              generic
+                generic

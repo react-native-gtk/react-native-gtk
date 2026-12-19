@@ -1,7 +1,5 @@
 // A person's mouse and finger on views and GTK's widgets: presses, clicks,
-// drags and hover. Controls and Buttons run in both apps; their cases that
-// run in both end in -gtk and -adwaita. Coordinates are documented in each
-// screen.
+// drags and hover. Coordinates are documented in each screen.
 
 import {click, drag, keys, move, rightClick, wait} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
@@ -80,42 +78,28 @@ export const POINTER_SCENARIOS = [
       view: [move(72, 118), wait(1000), 'screenshot'],
     },
   ),
-  // A switch, as GTK's own theme styles it, and a person's clicks on it,
-  // which GTK takes from the surface: on, off, then on again.
+  // Switches, as libadwaita styles them, and a person's clicks on one, which
+  // GTK takes from the surface: on, off, then on again.
   ...screen(
     'Controls',
     {},
     {
-      gtk: ['screenshot', 'tree'],
+      '': ['screenshot', 'tree'],
       toggle: [...click(44, 44), wait(500), ...click(44, 44), wait(500), ...click(44, 44)],
     },
   ),
-  // GTK's widgets in libadwaita's style, and the color scheme set through
-  // its style manager.
-  ...screen('Controls', {app: 'adwaita'}, {adwaita: []}),
-  // Real GtkButtons, as GTK's own theme styles them.
+  // Real GtkButtons, as libadwaita styles them; a person's clicks on React
+  // Native's and the package's, and keys, which GTK handles.
   ...screen(
     'Buttons',
     {},
     {
-      gtk: [],
-      // The pointer over the colored button, which GTK's own theme gives no
-      // feedback for a color of the app's.
-      'colored-hover-gtk': [move(286, 41), 'screenshot'],
-    },
-  ),
-  // As libadwaita styles them; a person's clicks on React Native's and the
-  // package's, and keys, which GTK handles.
-  ...screen(
-    'Buttons',
-    {app: 'adwaita'},
-    {
-      adwaita: ['screenshot', 'tree'],
+      '': ['screenshot', 'tree'],
       input: [...click(50, 40), ...click(50, 86)],
       keyboard: keys('Tab', 'Return'),
       // The pointer over the colored button, which libadwaita lightens, as it
       // does a suggested one.
-      'colored-hover-adwaita': [move(290, 41), 'screenshot'],
+      'colored-hover': [move(290, 41), 'screenshot'],
     },
   ),
 ];

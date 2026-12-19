@@ -3,44 +3,51 @@ application "adwaita-tests" description="PreferencesGroup" [insensitive]
     generic
       generic
         generic
-          generic
+          group
             generic
               generic
-              generic
-                group "Sync" labelled-by="Sync" described-by="Across your devices"
-                  generic
+                generic
+                generic
+                  group "Sync" labelled-by="Sync" described-by="Across your devices"
                     generic
                       generic
-                        label "Sync" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Sync"
-                        label "Across your devices" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                    generic
-                      list [focusable]
-                        switch "Sync Bookmarks" [checked, focusable] labelled-by="Sync Bookmarks"
-                          generic
+                        generic
+                          label "Sync" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Sync"
+                          label "Across your devices" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                      generic
+                        list [focusable]
+                          switch "Sync Bookmarks" [checked, focusable] labelled-by="Sync Bookmarks"
                             generic
-                              label "Sync Bookmarks" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Sync Bookmarks" label-for="Sync Bookmarks"
+                              generic
+                                label "Sync Bookmarks" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Sync Bookmarks" label-for="Sync Bookmarks"
+                              generic
+                                switch "Sync Bookmarks" [checked, focusable] actions=Toggle labelled-by="Sync Bookmarks"
+                          list item "Last Synced" [focusable] labelled-by="Last Synced" described-by="Today"
                             generic
-                              switch "Sync Bookmarks" [checked, focusable] actions=Toggle labelled-by="Sync Bookmarks"
-                        list item "Last Synced" [focusable] labelled-by="Last Synced" described-by="Today"
-                          generic
-                            generic
-                              label "Last Synced" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Last Synced"
-                              label "Today" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-              generic
-                group "Devices" labelled-by="Devices"
-                  generic
+                              generic
+                                label "Last Synced" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Last Synced"
+                                label "Today" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                generic
+                  group "Devices" labelled-by="Devices"
                     generic
                       generic
-                        label "Devices" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Devices"
-                    generic
-                      list [focusable]
-                        list item "Laptop" [focusable] labelled-by="Laptop" described-by="This device"
-                          generic
+                        generic
+                          label "Devices" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Devices"
+                      generic
+                        list [focusable]
+                          list item "Laptop" [focusable] labelled-by="Laptop" described-by="This device"
                             generic
-                              label "Laptop" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Laptop"
-                              label "This device" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                        list item "Phone" [focusable] labelled-by="Phone" described-by="Seen yesterday"
-                          generic
+                              generic
+                                label "Laptop" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Laptop"
+                                label "This device" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                          list item "Phone" [focusable] labelled-by="Phone" described-by="Seen yesterday"
                             generic
-                              label "Phone" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Phone"
-                              label "Seen yesterday" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                              generic
+                                label "Phone" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Phone"
+                                label "Seen yesterday" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+            group
+              generic
+                generic
+            group
+              generic
+                generic

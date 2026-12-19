@@ -2,12 +2,22 @@ application "host-tests" description="Modal" [insensitive]
   window "Modal" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic
-        dialog [modal]
-          generic
+        generic
+          group
             generic
-            generic
-            label "A dialog over the screen"
-            group "Close" [focusable, focused] actions=view.activate
-              label "Close"
-            group "Confirm" [focusable] actions=view.activate
-              label "Confirm"
+              generic
+                dialog [modal]
+                  generic
+                    generic
+                    generic
+                    label "A dialog over the screen"
+                    group "Close" [focusable, focused] actions=view.activate
+                      label "Close"
+                    group "Confirm" [focusable] actions=view.activate
+                      label "Confirm"
+            group
+              generic
+                generic
+            group
+              generic
+                generic

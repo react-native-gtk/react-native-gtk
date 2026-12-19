@@ -45,3 +45,4 @@ jest.mock('../components/popover/PopoverNativeComponent', () => ({
 }));
 jest.mock('../components/shortcuts/ShortcutsNativeComponent', () => require('./GtkShortcuts'));
 jest.mock('../components/svg/SvgNativeComponent', () => require('./GtkSvg'));
+jest.mock('../components/title-bar/TitleBarNativeComponent', () => require('./GtkTitleBar'));

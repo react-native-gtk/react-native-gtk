@@ -2,10 +2,7 @@
 
 #include "modules/GtkWindowModule.h"
 
-#include <rngtk/Alert.h>
-
 #include <React/Utils.h>
-#include <gtk/gtk.h>
 
 #include <functional>
 #include <memory>
@@ -39,9 +36,6 @@ struct HostContext {
   // Opens a window, and ends the app (GtkWindowModule).
   GtkWindowModule::OpenWindow openWindow;
   std::function<void()> quit;
-  // The application's hooks (ApplicationConfig).
-  std::function<void(GtkInterfaceColorScheme)> setColorScheme;
-  ShowAlert showAlert;
 };
 
 // A context container with what `context` holds, under the keys its users

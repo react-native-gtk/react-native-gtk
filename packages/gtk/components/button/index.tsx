@@ -26,10 +26,8 @@ export type ButtonProps = Omit<ViewProps, 'children'> & {
    */
   shape?: 'pill' | 'circular';
   /**
-   * What it fills the button with, over its appearance. In an Adwaita app,
-   * it's libadwaita's suggested button in that color, with its feedback.
-   * GTK's own theme has no feedback for it, so there it stays the same in
-   * every state.
+   * What it fills the button with, over its appearance: libadwaita's
+   * suggested button in that color, with its feedback.
    */
   color?: ColorValue;
   /** Whether a person can't press it, which dims it. */
@@ -43,7 +41,7 @@ export type ButtonProps = Omit<ViewProps, 'children'> & {
 
 /**
  * A button of the theme, GTK's `GtkButton`, which looks and behaves as the
- * theme has it: with libadwaita, as in GNOME's apps. It takes the place of
+ * theme has it, libadwaita's, as in GNOME's apps. It takes the place of
  * `Button` from `react-native`, which React Native is deprecating and GTK doesn't
  * have. Its `style` lays it out, and its look is the theme's: for a design of
  * your own, use `Pressable`.

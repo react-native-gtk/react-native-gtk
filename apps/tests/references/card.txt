@@ -3,15 +3,22 @@ application "adwaita-tests" description="Card" [insensitive]
     generic
       generic
         generic
-          generic
+          group
             generic
               generic
-              generic
-                label "Morning Run"
-                label "5.2 km"
-              button "Holidays, Presses: 0" [focusable] actions=view.activate
-                label "Holidays"
-                label "Presses: 0"
+                generic
+                generic
+                  label "Morning Run"
+                  label "5.2 km"
+                button "Holidays, Presses: 0" [focusable] actions=view.activate
+                  label "Holidays"
+                  label "Presses: 0"
+                generic
+                  generic
+                  label "Clipped"
+            group
               generic
                 generic
-                label "Clipped"
+            group
+              generic
+                generic

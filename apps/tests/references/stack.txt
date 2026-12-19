@@ -3,35 +3,42 @@ application "adwaita-tests" description="Stack" [insensitive]
     generic
       generic
         generic
-          generic
+          group
             generic
               generic
-                group actions=navigation.pop
-                  group "Notes"
-                    generic
+                generic
+                  group actions=navigation.pop
+                    group "Notes"
                       generic
-                        group
-                          generic
-                            group "Open note 1" [focusable] actions=view.activate
-                              label "Open note 1"
-                            label "Stack: Home"
+                        generic
                           group
                             generic
+                              group "Open note 1" [focusable] actions=view.activate
+                                label "Open note 1"
+                              label "Stack: Home"
+                            group
                               generic
                                 generic
-                                  group
-                                    generic
+                                  generic
+                                    group
                                       generic
                                         generic
-                                        generic
-                                          label "Notes" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                                        generic
+                                          generic
+                                          generic
+                                            label "Notes" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
                                           generic
                                             generic
                                               generic
-                                              label "End"
-                                            group
-                                              button "Close" description="Close the window" [focusable] actions=Click
-                          group
-                            generic
+                                                generic
+                                                label "End"
+                                              group
+                                                button "Close" description="Close the window" [focusable] actions=Click
+                            group
                               generic
+                                generic
+            group
+              generic
+                generic
+            group
+              generic
+                generic

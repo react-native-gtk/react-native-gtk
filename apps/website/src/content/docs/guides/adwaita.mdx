@@ -30,10 +30,11 @@ export default function Settings() {
 }
 ```
 
-With it, GTK's widgets in the app, such as `Switch` and `TextInput`, take libadwaita's style and the
-desktop's accent color. `Alert.alert` shows libadwaita's alert dialog, and
-[`PlatformColor`](/guides/styling/#theme-colors) takes libadwaita's color names. To add it to an
-app that doesn't have it, add it to the app's dependencies: the next build links it.
+Every app runs on libadwaita, with this package or without it: GTK's widgets in the app, such as
+`Switch` and `TextInput`, take libadwaita's style and the desktop's accent color, `Alert.alert`
+shows libadwaita's alert dialog, and [`PlatformColor`](/guides/styling/#theme-colors) takes
+libadwaita's color names. To add the package to an app that doesn't have it, add it to the app's
+dependencies: the next build links it.
 
 ## The window
 
@@ -48,7 +49,8 @@ app that doesn't have it, add it to the app's dependencies: the next build links
 - [`ToolbarView`](/api/adwaita/toolbar-view/) is a page of the window: its content, with bars above
   and below it.
 - [`HeaderBar`](/api/adwaita/header-bar/) is the bar at the top, with the title, the window's
-  buttons, and what you put at its start and end.
+  buttons, and what you put at its start and end. While it shows, it takes the place of the
+  window's own title bar.
 - [`Banner`](/api/adwaita/banner/) reports a lasting state under the header bar, such as being
   offline, with a button to act on it, and slides in and out as `revealed` changes.
 

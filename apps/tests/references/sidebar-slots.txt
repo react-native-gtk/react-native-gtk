@@ -3,37 +3,44 @@ application "adwaita-tests" description="SidebarSlots" [insensitive]
     generic
       generic
         generic
-          generic
+          group
             generic
               generic
-              generic
-              generic
+                generic
+                generic
                 generic
                   generic
-                    generic [focusable]
-                      generic
+                    generic
+                      generic [focusable]
                         generic
                           generic
                             generic
-                              label "Ada Lovelace"
-                              label "ada@example.com"
-                          list [focusable]
-                            list item [focusable, selected]
                               generic
+                                label "Ada Lovelace"
+                                label "ada@example.com"
+                            list [focusable]
+                              list item [focusable, selected]
                                 generic
-                                  label "Inbox" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                            list item [focusable]
-                              generic
+                                  generic
+                                    label "Inbox" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                              list item [focusable]
                                 generic
-                                  label "Sent" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                          generic
+                                  generic
+                                    label "Sent" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
                             generic
                               generic
-                                button "New Folder" [focusable] actions=Click labelled-by="New Folder"
-                                  label "New Folder" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="New Folder"
+                                generic
+                                  button "New Folder" [focusable] actions=Click labelled-by="New Folder"
+                                    label "New Folder" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="New Folder"
+                generic
+                  group
+                    tab panel "Inbox"
+                      generic
+                        label "Inbox"
+                    tab panel "Sent"
+            group
               generic
-                group
-                  tab panel "Inbox"
-                    generic
-                      label "Inbox"
-                  tab panel "Sent"
+                generic
+            group
+              generic
+                generic

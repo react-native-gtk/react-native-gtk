@@ -1,9 +1,9 @@
 #include "components/ParagraphComponentView.h"
 
+#include "components/ThemeColors.h"
 #include "mounting/ViewPropsConversions.h"
 
 #include <react/renderer/graphics/PlatformColorParser.h>
-#include <rngtk/ThemeColors.h>
 #include <rngtk/WidgetStyle.h>
 
 #include <algorithm>
@@ -1077,7 +1077,7 @@ void ParagraphComponentView::snapshotFocusedLink(GtkSnapshot* snapshot) {
       cairo_region_destroy};
   cairo_rectangle_int_t extents;
   cairo_region_get_extents(region.get(), &extents);
-  const auto outline = currentTheme().focusedLinkOutline(currentThemeVariant());
+  const auto outline = focusedLinkOutline(currentThemeVariant());
   // From `offset` out from the text, `width` wide.
   const float outset = outline.offset + outline.width;
   graphene_rect_t bounds;

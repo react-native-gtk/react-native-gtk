@@ -3,41 +3,51 @@ application "host-tests" description="DevMenu" [insensitive]
     generic
       generic
         generic
-          group "Pressed 0 times" [focusable] actions=view.activate
-            label "Pressed 0 times"
-          group "Take Ctrl+M" [focusable] actions=view.activate
-            label "Take Ctrl+M"
-          label "Ctrl+M pressed 0 times"
-          label "Said hello 0 times"
-          group "Show Dev Menu" [focusable] actions=view.activate
-            label "Show Dev Menu"
-        menu actions=menu.item-0,menu.item-2,menu.item-4,menu.item-1,menu.item-3,default.activate
-          generic
-            generic [focusable]
+          group
+            generic
               generic
-                group
-                  tab panel
-                    generic
+                generic
+                  group "Pressed 0 times" [focusable] actions=view.activate
+                    label "Pressed 0 times"
+                  group "Take Ctrl+M" [focusable] actions=view.activate
+                    label "Take Ctrl+M"
+                  label "Ctrl+M pressed 0 times"
+                  label "Said hello 0 times"
+                  group "Show Dev Menu" [focusable] actions=view.activate
+                    label "Show Dev Menu"
+                menu actions=menu.item-0,menu.item-2,menu.item-4,menu.item-1,menu.item-3,default.activate
+                  generic
+                    generic [focusable]
                       generic
-                        generic
-                          generic
-                            menu item "Reload" [focusable, focused] actions=Click labelled-by="Reload"
-                              generic
-                              label "Reload" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Reload"
-                            menu item "Open DevTools" [focusable] actions=Click labelled-by="Open DevTools"
-                              generic
-                              label "Open DevTools" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Open DevTools"
-                            menu item "Fast Refresh" [checked, focusable] actions=Click labelled-by="Fast Refresh"
+                        group
+                          tab panel
+                            generic
                               generic
                                 generic
-                              label "Fast Refresh" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Fast Refresh"
-                            menu item "Element Inspector" [focusable] actions=Click labelled-by="Element Inspector"
-                              generic
+                                  generic
+                                    menu item "Reload" [focusable, focused] actions=Click labelled-by="Reload"
+                                      generic
+                                      label "Reload" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Reload"
+                                    menu item "Open DevTools" [focusable] actions=Click labelled-by="Open DevTools"
+                                      generic
+                                      label "Open DevTools" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Open DevTools"
+                                    menu item "Fast Refresh" [checked, focusable] actions=Click labelled-by="Fast Refresh"
+                                      generic
+                                        generic
+                                      label "Fast Refresh" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Fast Refresh"
+                                    menu item "Element Inspector" [focusable] actions=Click labelled-by="Element Inspector"
+                                      generic
+                                        generic
+                                      label "Element Inspector" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Element Inspector"
                                 generic
-                              label "Element Inspector" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Element Inspector"
-                        generic
-                          separator
-                          generic
-                            menu item "Say Hello" [focusable] actions=Click labelled-by="Say Hello"
-                              generic
-                              label "Say Hello" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Say Hello"
+                                  separator
+                                  generic
+                                    menu item "Say Hello" [focusable] actions=Click labelled-by="Say Hello"
+                                      generic
+                                      label "Say Hello" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Say Hello"
+            group
+              generic
+                generic
+            group
+              generic
+                generic

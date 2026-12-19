@@ -2,8 +2,8 @@
 
 #include "runtime/MainThread.h"
 
+#include <adwaita.h>
 #include <glog/logging.h>
-#include <gtk/gtk.h>
 
 namespace rngtk {
 
@@ -32,23 +32,15 @@ void AppearanceModule::setColorScheme(
     LOG(WARNING) << "Unknown color scheme " << colorScheme;
     return;
   }
-  const auto scheme = colorScheme == "unspecified"
-      ? GTK_INTERFACE_COLOR_SCHEME_DEFAULT
-      : colorScheme == "dark" ? GTK_INTERFACE_COLOR_SCHEME_DARK
-                              : GTK_INTERFACE_COLOR_SCHEME_LIGHT;
-  // The desktop settings hear of the change to GTK's setting, and report it.
-  runOnMainThread([setAppColorScheme = setAppColorScheme_, scheme] {
-    setAppColorScheme(scheme);
+  const auto scheme = colorScheme == "unspecified" ? ADW_COLOR_SCHEME_DEFAULT
+      : colorScheme == "dark"                      ? ADW_COLOR_SCHEME_FORCE_DARK
+                              : ADW_COLOR_SCHEME_FORCE_LIGHT;
+  // The style manager sets GTK's gtk-interface-color-scheme, which the
+  // desktop settings hear of, and report. Never set it directly: the style
+  // manager would not know.
+  runOnMainThread([scheme] {
+    adw_style_manager_set_color_scheme(adw_style_manager_get_default(), scheme);
   });
-}
-
-void setGtkColorScheme(GtkInterfaceColorScheme colorScheme) {
-  GtkSettings* settings = gtk_settings_get_default();
-  if (colorScheme == GTK_INTERFACE_COLOR_SCHEME_DEFAULT) {
-    gtk_settings_reset_property(settings, "gtk-interface-color-scheme");
-  } else {
-    g_object_set(settings, "gtk-interface-color-scheme", colorScheme, nullptr);
-  }
 }
 
 // JavaScript's listeners are its own; events go to all of them.
