@@ -1,5 +1,6 @@
-const {mergeConfig} = require('@react-native/metro-config');
-const {getDefaultConfig} = require('@react-native-gtk/gtk/metro-config');
+const {getDefaultConfig, mergeConfig} = require('@react-native/metro-config');
+const {withGtk} = require('@react-native-gtk/gtk/metro-config');
+const {withIcons} = require('@react-native-gtk/icons/metro');
 const path = require('node:path');
 
 const workspaceRoot = path.resolve(__dirname, '../..');
@@ -12,13 +13,19 @@ const config = {
     path.join(workspaceRoot, 'packages/gtk'),
     path.join(workspaceRoot, 'packages/widgets'),
     path.join(workspaceRoot, 'packages/navigation'),
+    path.join(workspaceRoot, 'packages/router'),
     path.join(workspaceRoot, 'packages/file-system'),
     path.join(workspaceRoot, 'packages/icons'),
     path.join(workspaceRoot, 'packages/portals'),
     path.join(workspaceRoot, 'packages/video'),
+    // The app template, whose app the website's quick start shows.
+    path.join(workspaceRoot, 'packages/create-react-native-gtk/template'),
   ],
   // index.js registers the screens it finds.
   transformer: {unstable_allowRequireContext: true},
 };
 
-module.exports = mergeConfig(getDefaultConfig(__dirname), config);
+// React Native's, made to bundle for gtk, with the icons, rather than the
+// platform's default, as the router's screens run their routes themselves,
+// from directories of their own.
+module.exports = mergeConfig(withIcons(withGtk(getDefaultConfig(__dirname))), config);

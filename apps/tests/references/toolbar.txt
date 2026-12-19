@@ -1,4 +1,4 @@
-application "adwaita-tests" description="Toolbar" [insensitive]
+application "host-tests" description="Toolbar" [insensitive]
   window "Toolbar" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic

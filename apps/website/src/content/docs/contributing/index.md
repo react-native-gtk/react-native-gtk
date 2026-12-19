@@ -92,7 +92,7 @@ them, rather than being listed again. Comments about how something works stay `/
    package's overview, unless `pages` in `pages.mts` gives it a page; its `with` puts the types it
    takes on that page too.
 3. A component's page shows a screenshot of an app of its own, never a test's screen: add a
-   screen to the tests' apps, such as `apps/tests/adwaita/screens/ReferenceButtons.tsx`, with its
+   screen to the tests app, such as `apps/tests/screens/ReferenceButtons.tsx`, with its
    scenarios, light and dark, in `apps/tests/scenarios`, and name its reference and its crop, in
    the reference's pixels, in `pages.mts`.
 4. Run `pnpm test:reference`. It checks that every export of a package `DOCUMENTED` lists, with its

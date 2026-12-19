@@ -1,14 +1,12 @@
 /**
  * Runs the host's screenshot tests.
  *
- * Each scenario (scenarios/) runs one screen of a tests app, built as any
+ * Each scenario (scenarios/) runs one screen of the tests app, built as any
  * app is, runs its steps on it (steps.mts), and compares its screenshots and
- * accessibility trees with the references in references/. The tests app links
- * the tests' native package; the Adwaita screens run in adwaita/, which links
- * the widgets package. The apps run on the automation tool's desktop
- * (packages/automation). Scenarios run side by side, each worker with a
- * automation tool of its own, then the development scenarios, which run from Metro,
- * one at a time.
+ * accessibility trees with the references in references/. The app runs on the
+ * automation tool's desktop (packages/automation). Scenarios run side by side,
+ * each worker with an automation tool of its own, then the development
+ * scenarios, which run from Metro, one at a time.
  *
  * Usage: node apps/tests/harness/run.mts [--update] [--no-bundle]
  *                                       [--build=DIR] [--jobs=N] [NAME...]
@@ -18,10 +16,10 @@
  * --update     Saves the screenshots and trees that are new or differ from
  *              their references as the new references, instead of failing.
  *              Review the changed references before committing.
- * --no-bundle  Uses the apps' existing bundles, build/index.gtk.bundle.
+ * --no-bundle  Uses the app's existing bundle, build/index.gtk.bundle.
  * --jobs=N     Runs N scenarios at a time (default: one for each
  *              processor).
- * --build=DIR  The repository's build, with the apps' executables
+ * --build=DIR  The repository's build, with the app's executable
  *              (default: build/host at the repository root).
  *
  * Failed scenarios leave their screenshots, diff images, trees and the host's
@@ -44,11 +42,10 @@ import {type Checkpoint, checkpointExtension, runSteps} from './steps.mts';
 
 const APP_DIR = path.resolve(import.meta.dirname, '..');
 const REPOSITORY_ROOT = path.resolve(APP_DIR, '../..');
-// The Adwaita tests' app, in adwaita/.
-const ADWAITA_APP_DIR = path.join(APP_DIR, 'adwaita');
 // The tests app's application ID, which D-Bus knows it by, and which names
 // its directories.
 const TESTS_APPLICATION_ID = 'io.github.react_native_gtk.Tests';
+const BUNDLE = path.join(APP_DIR, 'build/index.gtk.bundle');
 const REFERENCES_DIR = path.join(APP_DIR, 'references');
 const RESULTS_DIR = path.join(APP_DIR, 'build/results');
 const SCENARIO_TIMEOUT_MS = 60_000;
@@ -85,10 +82,9 @@ async function main() {
   const scenarios = SCENARIOS.filter(
     scenario => names.length === 0 || names.some(name => selects(name, scenario)),
   );
-  for (const executable of new Set(scenarios.map(scenario => appExecutable(buildDir, scenario)))) {
-    if (!fs.existsSync(executable)) {
-      fail(`${executable} does not exist. Build the host first.`);
-    }
+  const executable = appExecutable(buildDir);
+  if (!fs.existsSync(executable)) {
+    fail(`${executable} does not exist. Build the host first.`);
   }
   const automation = repositoryAutomation(buildDir);
   if (automation == null) {
@@ -96,17 +92,14 @@ async function main() {
   }
 
   if (bundle) {
-    for (const appDir of new Set(scenarios.map(appDirectory))) {
-      run('pnpm', ['-s', 'bundle:gtk'], {cwd: appDir, stdio: 'inherit'});
-      // As a release build runs it, as bytecode.
-      const script = path.join(appDir, 'build/index.gtk.bundle');
-      run(
-        path.join(buildDir, 'hermes/bin/hermesc'),
-        ['-emit-binary', '-O', '-w', '-out', `${script}.hbc`, script],
-        {},
-      );
-      fs.renameSync(`${script}.hbc`, script);
-    }
+    run('pnpm', ['-s', 'bundle:gtk'], {cwd: APP_DIR, stdio: 'inherit'});
+    // As a release build runs it, as bytecode.
+    run(
+      path.join(buildDir, 'hermes/bin/hermesc'),
+      ['-emit-binary', '-O', '-w', '-out', `${BUNDLE}.hbc`, BUNDLE],
+      {},
+    );
+    fs.renameSync(`${BUNDLE}.hbc`, BUNDLE);
   }
   fs.rmSync(RESULTS_DIR, {recursive: true, force: true});
   fs.mkdirSync(RESULTS_DIR, {recursive: true});
@@ -184,17 +177,10 @@ function defaultJobs(): number {
   return os.availableParallelism();
 }
 
-// The directory of the app whose screen `scenario` runs.
-function appDirectory(scenario: Scenario): string {
-  return scenario.app === 'adwaita' ? ADWAITA_APP_DIR : APP_DIR;
-}
-
-// The executable of the app whose screen `scenario` runs, in the
-// repository's build, `buildDir`, which builds each app as any app is built.
-function appExecutable(buildDir: string, scenario: Scenario): string {
-  return scenario.app === 'adwaita'
-    ? path.join(buildDir, 'tests-adwaita/bin/adwaita-tests')
-    : path.join(buildDir, 'tests/bin/host-tests');
+// The tests app's executable in the repository's build, `buildDir`, which
+// builds it as any app is built.
+function appExecutable(buildDir: string): string {
+  return path.join(buildDir, 'tests/bin/host-tests');
 }
 
 // Runs a scenario and compares what it saved with its references. Resolves to
@@ -294,16 +280,11 @@ async function runHost(
   }
 }
 
-// A data directory where the scenario's app has kept that it lays out right
-// to left, as I18nManager.forceRTL keeps it: in the tests app's directory, or
-// the Adwaita tests app's, which has no application ID, and which its screen
-// names.
-function rightToLeftData(scenario: Scenario, resultsDir: string): string {
+// A data directory where the app has kept that it lays out right to left, as
+// I18nManager.forceRTL keeps it, in the app's directory.
+function rightToLeftData(resultsDir: string): string {
   const data = path.join(resultsDir, 'data');
-  const appData = path.join(
-    data,
-    scenario.app === 'adwaita' ? scenario.screen : TESTS_APPLICATION_ID,
-  );
+  const appData = path.join(data, TESTS_APPLICATION_ID);
   fs.mkdirSync(appData, {recursive: true});
   fs.writeFileSync(path.join(appData, 'i18n-manager.ini'), '[I18nUtil]\nforceRTL=true\n');
   return data;
@@ -322,18 +303,15 @@ async function runHostOn(
     return text;
   };
   const appArguments = [
-    scenario.dev === true
-      ? `--dev-server=localhost:${METRO_PORT}`
-      : `--bundle=${path.join(appDirectory(scenario), 'build/index.gtk.bundle')}`,
+    scenario.dev === true ? `--dev-server=localhost:${METRO_PORT}` : `--bundle=${BUNDLE}`,
     `--app=${scenario.screen}`,
   ];
   const opened = scenario.opened ?? [];
-  const executable = appExecutable(buildDir, scenario);
   try {
     await automation.request('launch', {
       // As its D-Bus service runs it, for an app the desktop activates.
       argv: [
-        executable,
+        appExecutable(buildDir),
         ...(scenario.dbusActivated === true ? ['--gapplication-service'] : []),
         ...appArguments,
         ...(scenario.dbusActivated === true ? [] : opened),
@@ -349,7 +327,7 @@ async function runHostOn(
         // views must not do.
         GTK_DEBUG: 'geometry',
         ...(scenario.rightToLeft === true && {
-          XDG_DATA_HOME: rightToLeftData(scenario, resultsDir),
+          XDG_DATA_HOME: rightToLeftData(resultsDir),
         }),
       },
       window: scenario.windowed === true ? 'windowed' : 'fullscreen',

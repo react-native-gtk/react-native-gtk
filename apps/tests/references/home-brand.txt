@@ -1,4 +1,4 @@
-application "adwaita-tests" description="HomeBrand" [insensitive]
+application "host-tests" description="HomeBrand" [insensitive]
   window "HomeBrand" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic

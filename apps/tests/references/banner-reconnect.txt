@@ -1,4 +1,4 @@
-application "adwaita-tests" description="Banner" [insensitive]
+application "host-tests" description="Banner" [insensitive]
   window "Banner" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic

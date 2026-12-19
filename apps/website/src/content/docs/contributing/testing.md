@@ -3,9 +3,8 @@ title: Screenshot tests
 description: Check what the host renders, and how it responds to input.
 ---
 
-`apps/tests` holds the host's screenshot tests, in two apps, built as any app is: the tests app, which links the tests' native package, and, in
-`apps/tests/adwaita`, the tests' Adwaita app, which links the widgets package, with the Adwaita
-screens and some of the tests app's. Each screen is an app the executable runs by name
+`apps/tests` holds the host's screenshot tests, in an app built as any app is, which links the
+widgets package and the tests' native package. Each screen is an app the executable runs by name
 (`--app=<Screen>`); each
 scenario, in `apps/tests/scenarios`, an area in each file, runs a screen, sends it input, and
 compares its
@@ -41,11 +40,9 @@ content), which GTK and libadwaita read from the desktop's Settings portal, as o
 GNOME's defaults, with animations off unless set, as they draw differently each run, and the
 caret not blinking. A step can change them while the app runs
 (`changeSettings({colorScheme: 'dark'})`), as a person does in GNOME's Settings, to check how the
-app follows them. A scenario can also set the person's languages (`languages`), lay an Adwaita screen out right to left (`rightToLeft`), leave out GTK's shadow around its
-windows (`windowShadows: false`, which the website's windows are taken with), launch the app
-with files and URLs (`opened`), which a step can open with the running app too (`open`), and run a
-screen of the Adwaita app
-(`app: 'adwaita'`). A development scenario (`dev`) runs from Metro, which
+app follows them. A scenario can also set the person's languages (`languages`), lay the screen out right to left (`rightToLeft`), leave out GTK's shadow around its
+windows (`windowShadows: false`, which the website's windows are taken with), and launch the app
+with files and URLs (`opened`), which a step can open with the running app too (`open`). A development scenario (`dev`) runs from Metro, which
 the runner starts on port 48081, to check what React Native shows while developing, such as
 LogBox; with `metroReload`, the runner sends Metro's reload, as Metro's terminal does, once the
 app runs or once the host logs a given text, and expects the app to start again. Screens
@@ -81,9 +78,8 @@ before committing it: a reference that shows a bug makes the bug the expected re
 ## Benchmarks
 
 `apps/benchmarks` is an app that measures a release build: startup, memory, mounting many views,
-idle CPU, and scrolling a long list, with and without images. Its Adwaita app, in
-`apps/benchmarks/adwaita`, mounts and resizes a settings page of action rows with switches, built
-with libadwaita's widgets and again in plain views: what it takes for GTK's layout and React
+idle CPU, scrolling a long list, with and without images, and mounting and resizing a settings
+page of action rows with switches, built with libadwaita's widgets and again in plain views: what it takes for GTK's layout and React
 Native's to agree, as the surface settles, is the difference. The automation tool resizes the window
 a step each refresh, in a window of its own size, as a person dragging its edge does. It needs a
 release build:
@@ -92,13 +88,13 @@ release build:
 cmake -S . -B build/release -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release
 cmake --build build/release
 node apps/benchmarks/run.mts --renderer=cairo
-node apps/benchmarks/run.mts --only=settings   # the Adwaita app's
+node apps/benchmarks/run.mts --only=settings   # the settings page's
 node apps/benchmarks/run.mts --mutter          # on Mutter, with the GPU
 ```
 
-It runs the apps on the automation tool's compositor, with Mesa's software renderer, so its frame
-times are not a GPU's or a real display's: use it to compare builds. With `--mutter`, it runs them on
-GNOME's compositor, the machine's Mutter, headless, where they draw on the GPU, with GTK's own choice
+It runs the app on the automation tool's compositor, with Mesa's software renderer, so its frame
+times are not a GPU's or a real display's: use it to compare builds. With `--mutter`, it runs it on
+GNOME's compositor, the machine's Mutter, headless, where it draws on the GPU, with GTK's own choice
 of renderer, as on a person's desktop, without a window on yours. Nothing resizes a window on Mutter
 yet, so it skips the resizing scenarios.
 

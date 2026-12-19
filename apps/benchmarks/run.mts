@@ -3,9 +3,8 @@
  * CPU and scrolling a long list, each in a new process, on the automation tool's
  * headless desktop (@react-native-gtk/automation), whose profiler collects GTK's
  * marks of each frame, from outside the app.
- * The benchmarks' Adwaita app (adwaita/) mounts and resizes a settings page,
- * with libadwaita's widgets and in plain views, which says what GTK's and React
- * Native's layouts agreeing costs.
+ * A settings page, mounted and resized with libadwaita's widgets and in plain
+ * views, says what GTK's and React Native's layouts agreeing costs.
  *
  * Usage: node apps/benchmarks/run.mts [--build=DIR] [--runs=N] [--only=TEXT]
  *        [--scroll=MS] [--resize=MS] [--renderer=NAME] [--mutter]
@@ -36,8 +35,6 @@ const option = (name: string, fallback: string) =>
 
 type Scenario = {
   name: string;
-  // The app it runs in: this one, or the Adwaita one.
-  app?: 'adwaita';
   kind:
     | 'empty'
     | 'views'
@@ -73,20 +70,18 @@ const ALL_SCENARIOS: Scenario[] = [
     count: 10000,
     scrollMs: LONG_SCROLL_MS,
   },
-  {name: 'settings of 50 rows, libadwaita', app: 'adwaita', kind: 'settingsWidgets', count: 50},
-  {name: 'settings of 50 rows, plain views', app: 'adwaita', kind: 'settingsViews', count: 50},
-  {name: 'settings of 500 rows, libadwaita', app: 'adwaita', kind: 'settingsWidgets', count: 500},
-  {name: 'settings of 500 rows, plain views', app: 'adwaita', kind: 'settingsViews', count: 500},
+  {name: 'settings of 50 rows, libadwaita', kind: 'settingsWidgets', count: 50},
+  {name: 'settings of 50 rows, plain views', kind: 'settingsViews', count: 50},
+  {name: 'settings of 500 rows, libadwaita', kind: 'settingsWidgets', count: 500},
+  {name: 'settings of 500 rows, plain views', kind: 'settingsViews', count: 500},
   {
     name: 'resizing settings of 50 rows, libadwaita',
-    app: 'adwaita',
     kind: 'settingsWidgets',
     count: 50,
     resizeMs: RESIZE_MS,
   },
   {
     name: 'resizing settings of 50 rows, plain views',
-    app: 'adwaita',
     kind: 'settingsViews',
     count: 50,
     resizeMs: RESIZE_MS,
@@ -419,10 +414,7 @@ async function main() {
   const build = path.resolve(ROOT, option('build', 'build/release'));
   const runs = Number(option('runs', '3'));
   const renderer = option('renderer', 'vulkan');
-  const executables = {
-    main: path.join(build, 'benchmarks/bin/Benchmarks'),
-    adwaita: path.join(build, 'benchmarks-adwaita/bin/AdwaitaBenchmarks'),
-  };
+  const executable = path.join(build, 'benchmarks/bin/Benchmarks');
   const executableArguments = process.argv
     .filter(arg => arg.startsWith('--bundle=') || arg === '--app=Benchmarks')
     .map(arg => arg);
@@ -454,14 +446,7 @@ async function main() {
       const results: Result[] = [];
       for (let run = 0; run < runs; run++) {
         results.push(
-          await runScenario(
-            executables[scenario.app ?? 'main'],
-            scenario,
-            env,
-            scenario.app == null ? executableArguments : [],
-            mutter,
-            automation,
-          ),
+          await runScenario(executable, scenario, env, executableArguments, mutter, automation),
         );
         await pause(300);
       }

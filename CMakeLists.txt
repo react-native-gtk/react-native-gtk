@@ -1,9 +1,8 @@
 # This repository's build: the host, and the apps that run on it, each built by
 # the platform's project for apps (packages/gtk/host/app) as any app is, with
-# the native packages `react-native generate-gtk` links: the playground, an
-# Adwaita app, and the tests' apps, one with the tests' native package and one
-# with the widgets package, and the benchmarks' apps, with the benchmarks'
-# native package, one with the widgets package too. Build it with Clang:
+# the native packages `react-native generate-gtk` links: the playground, the
+# tests' app, with the tests' native package, and the benchmarks' app. Build it
+# with Clang:
 #
 #   cmake -S . -B build/host -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
 
@@ -21,6 +20,4 @@ endfunction()
 
 rngtk_add_repository_app(apps/playground playground)
 rngtk_add_repository_app(apps/tests tests)
-rngtk_add_repository_app(apps/tests/adwaita tests-adwaita)
 rngtk_add_repository_app(apps/benchmarks benchmarks)
-rngtk_add_repository_app(apps/benchmarks/adwaita benchmarks-adwaita)

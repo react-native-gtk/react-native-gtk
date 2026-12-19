@@ -110,7 +110,7 @@ export const SCROLL_SCENARIOS = [
   // the content's height and the rows are the same each run.
   ...screen(
     'ListBox',
-    {app: 'adwaita', before: ['until List box: rendered']},
+    {before: ['until List box: rendered']},
     {
       '': [...AWAY, 'screenshot', 'tree'],
       // With GNOME's Overlay Scrollbars off, the scrollbar stays beside the

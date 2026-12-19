@@ -8,6 +8,7 @@ import {
   changeSettings,
   chooseFiles,
   click,
+  keys,
   lowMemoryWarning,
   move,
   pressNotification,
@@ -172,11 +173,14 @@ export const DESKTOP_SCENARIOS = [
       ],
     },
   ),
-  // The window's title bar, which shows until a TitleBar hides it, and hides
-  // in full screen: a bare screen's, and what assistive technologies read; a
-  // hidden TitleBar mounting, then unmounting; one that shows the title bar
-  // mounted after it, which wins, then unmounting, which leaves it hidden;
-  // and a new window, whose title bar is its own.
+  // The window's title bar, which shows until a TitleBar or a header bar
+  // hides it, and hides in full screen: a bare screen's, and what assistive
+  // technologies read; a hidden TitleBar mounting, then unmounting; one that
+  // shows the title bar mounted after it, which wins, then unmounting, which
+  // leaves it hidden; a new window, whose title bar is its own; a header bar
+  // showing, which hides it in the same frame, so the window never shows
+  // both, then going, which shows it again; and a header bar in a dialog,
+  // which leaves it.
   ...screen(
     'TitleBar',
     {windowed: true},
@@ -197,6 +201,14 @@ export const DESKTOP_SCENARIOS = [
         'screenshot title-bar-hidden',
       ],
       window: [...click(104, 436), ...click(472, 436), 'window w2', 'screenshot'],
+      'header-bar': [
+        ...click(104, 380),
+        'screenshot',
+        'tree',
+        ...click(104, 380),
+        'screenshot title-bar',
+      ],
+      dialog: [...click(288, 380), 'screenshot', ...keys('Escape'), wait(500)],
     },
   ),
   // Text typed just before the window closes, with no wait between, which the
@@ -264,7 +276,6 @@ export const DESKTOP_SCENARIOS = [
       press: [...click(104, 40), ...click(104, 160), ...click(480, 280), 'screenshot', 'tree'],
     },
   ),
-  ...screen('IconsGtk', {}, {'': []}),
   // The portals package's notifications, on the automation tool's portal: none, one
   // added, one replaced where it was, one withdrawn, one the portal refuses,
   // and one added on a desktop without a portal.
@@ -378,7 +389,7 @@ export const DESKTOP_SCENARIOS = [
   // scales the line heights too.
   ...screen(
     'Typography',
-    {app: 'adwaita'},
+    {},
     {
       '': [],
       dark: {colorScheme: 'dark', steps: []},
@@ -391,7 +402,7 @@ export const DESKTOP_SCENARIOS = [
   // once the theme has been read.
   ...screen(
     'Icons',
-    {app: 'adwaita'},
+    {},
     {
       '': ['screenshot', 'tree'],
       dark: {colorScheme: 'dark', steps: []},
@@ -406,7 +417,7 @@ export const DESKTOP_SCENARIOS = [
   // status page its button.
   ...screen(
     'PlacedViews',
-    {app: 'adwaita', before: ['until Placed views: measured']},
+    {before: ['until Placed views: measured']},
     {
       '': [],
       resized: {windowed: true, steps: resize(500, 400)},
@@ -419,7 +430,7 @@ export const DESKTOP_SCENARIOS = [
   // screen churns.
   ...screen(
     'LayoutChurn',
-    {app: 'adwaita'},
+    {},
     {
       '': {
         windowed: true,

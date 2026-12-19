@@ -1,4 +1,4 @@
-application "adwaita-tests" description="RouterHome" [insensitive]
+application "host-tests" description="RouterHome" [insensitive]
   window "RouterHome" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic
