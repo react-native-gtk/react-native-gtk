@@ -1,4 +1,4 @@
-import {HeaderBar, ToolbarView} from '@react-native-gtk/adwaita';
+import {HeaderBar, ToolbarView} from '@react-native-gtk/widgets';
 import {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 
@@ -7,7 +7,7 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 // libadwaita spaces as its own children. The toggle shows a box before itself
 // at the start, at (6, 6), which moves the toggle to (92, 6) while it has the
 // keyboard focus, and one before the end's box, at (588, 6).
-// Run with the Adwaita package.
+// Run with the widgets package.
 export default function HeaderBarSlotsScreen() {
   const [shown, setShown] = useState(false);
   return (

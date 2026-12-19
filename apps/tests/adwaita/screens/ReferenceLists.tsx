@@ -1,5 +1,4 @@
-import {Text} from '@react-native-gtk/adwaita';
-import {ListBox, ListBoxFlatList, ListBoxRow} from '@react-native-gtk/gtk/components';
+import {ListBox, ListBoxFlatList, ListBoxRow, Text} from '@react-native-gtk/widgets';
 import {ClockIcon, HeartIcon, MusicPlaylistIcon, SunIcon} from '@react-native-gtk/icons';
 import {PlatformColor, StyleSheet, View} from 'react-native';
 
@@ -17,7 +16,7 @@ const playlists = [
 // ListBoxFlatList in the navigation sidebar's style, with Road Trip
 // selected, and at the right, from (288, 24), 488 wide, a ListBox in the
 // rich list style of albums, each a row with its cover, title and artist.
-// Run with the Adwaita package.
+// Run with the widgets package.
 export default function ReferenceListsScreen() {
   return (
     <View style={styles.screen}>

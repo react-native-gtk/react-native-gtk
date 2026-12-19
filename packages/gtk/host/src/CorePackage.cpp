@@ -7,26 +7,17 @@
 #include "blob/BlobStore.h"
 #include "blob/FileReaderModule.h"
 #include "components/ActivityIndicatorComponentView.h"
-#include "components/ButtonComponentView.h"
-#include "components/ContextMenuComponentView.h"
-#include "components/DropDownComponentView.h"
 #include "components/ImageComponentView.h"
-#include "components/ListBoxComponentView.h"
-#include "components/ListBoxRowComponentView.h"
-#include "components/MenuButtonComponentView.h"
 #include "components/ModalHostViewComponentView.h"
 #include "components/ParagraphComponentView.h"
 #include "components/ParagraphView.h"
-#include "components/PopoverComponentView.h"
 #include "components/ScrollViewComponentView.h"
 #include "components/ScrollViewShadowNode.h"
 #include "components/ShortcutsComponentView.h"
 #include "components/SlotComponentView.h"
-#include "components/SvgComponentView.h"
 #include "components/SwitchComponentView.h"
 #include "components/SwitchShadowNode.h"
 #include "components/TextInputComponentView.h"
-#include "components/Theme.h"
 #include "components/TitleBarComponentView.h"
 #include "images/ImageLoader.h"
 #include "images/ImageLoaderModule.h"
@@ -35,7 +26,6 @@
 #include "modules/AppStateModule.h"
 #include "modules/AppearanceModule.h"
 #include "modules/DeviceInfoModule.h"
-#include "modules/GtkIconsModule.h"
 #include "modules/GtkWindowModule.h"
 #include "modules/I18nManagerModule.h"
 #include "modules/LinkingModule.h"
@@ -62,7 +52,6 @@
 #include <react/renderer/components/text/SelectableParagraphComponentDescriptor.h>
 #include <react/renderer/components/text/TextComponentDescriptor.h>
 #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
-#include <rngtk/Entry.h>
 
 #include <string_view>
 #include <unordered_map>
@@ -198,11 +187,6 @@ const std::unordered_map<std::string_view, CreateModule>& coreModules() {
              fromContext<std::shared_ptr<OpenedUrls>>(
                  context, OpenedUrls::kContextContainerKey));
        }},
-      {GtkIconsModule::kModuleName,
-       [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
-         return std::make_shared<GtkIconsModule>(
-             context.jsInvoker(), normalIconSize());
-       }},
       {StatusBarManagerModule::kModuleName,
        [](const ReactContext& context) -> std::shared_ptr<TurboModule> {
          return std::make_shared<StatusBarManagerModule>(context.jsInvoker());
@@ -274,18 +258,6 @@ const std::unordered_map<std::string_view, CreateModule>& coreModules() {
   return modules;
 }
 
-// GTK's entries, which Entry, SearchEntry and PasswordEntry show
-// (`@react-native-gtk/gtk/entry`).
-constexpr char EntryComponentName[] = "GtkEntry";
-constexpr char SearchEntryComponentName[] = "GtkSearchEntry";
-constexpr char PasswordEntryComponentName[] = "GtkPasswordEntry";
-
-GtkWidget* createPasswordEntry() {
-  GtkWidget* entry = gtk_password_entry_new();
-  gtk_password_entry_set_show_peek_icon(GTK_PASSWORD_ENTRY(entry), TRUE);
-  return entry;
-}
-
 // React Native's core components and the host's native modules, as
 // Android's MainReactPackage and CoreModulesPackage provide them, through the
 // API every package uses: they take what they need from the host's context
@@ -320,31 +292,8 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
   registry.add<ActivityIndicatorViewComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ActivityIndicatorComponentView>(view);
   });
-  // What a Button measures as until GTK has measured its own.
-  ButtonShadowNode::setDefaultSize(naturalSizeOutOfWindow(gtk_button_new()));
-  registry.add<ButtonComponentDescriptor>([](RngtkView* view) {
-    return std::make_shared<ButtonComponentView>(view);
-  });
-  registry.add<GtkContextMenuComponentDescriptor>([](RngtkView* view) {
-    return std::make_shared<ContextMenuComponentView>(view);
-  });
-  // What a DropDown measures as until GTK has measured its own.
-  DropDownShadowNode::setDefaultSize(
-      naturalSizeOutOfWindow(gtk_drop_down_new(nullptr, nullptr)));
-  registry.add<DropDownComponentDescriptor>([](RngtkView* view) {
-    return std::make_shared<DropDownComponentView>(view);
-  });
   registry.add<ImageComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ImageComponentView>(view);
-  });
-  // What a MenuButton measures as until GTK has measured its own.
-  MenuButtonShadowNode::setDefaultSize(
-      naturalSizeOutOfWindow(gtk_menu_button_new()));
-  registry.add<MenuButtonComponentDescriptor>([](RngtkView* view) {
-    return std::make_shared<MenuButtonComponentView>(view);
-  });
-  registry.add<GtkPopoverComponentDescriptor>([](RngtkView* view) {
-    return std::make_shared<PopoverComponentView>(view);
   });
   registry.add<ModalHostViewComponentDescriptor>([windows](RngtkView* view) {
     auto componentView =
@@ -374,15 +323,6 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
         desktopSettings->addObserver(componentView);
         return componentView;
       });
-  registry.add<ListBoxComponentDescriptor>([](RngtkView* view) {
-    return std::make_shared<ListBoxComponentView>(view);
-  });
-  registry.add<ListBoxRowComponentDescriptor>([](RngtkView* view) {
-    return std::make_shared<ListBoxRowComponentView>(view, /*spacer=*/false);
-  });
-  registry.add<ListBoxSpacerComponentDescriptor>([](RngtkView* view) {
-    return std::make_shared<ListBoxRowComponentView>(view, /*spacer=*/true);
-  });
   registry.add<GtkShortcutsComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<ShortcutsComponentView>(view);
   });
@@ -394,8 +334,6 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
   });
   // What a Switch measures as until GTK has measured its own.
   SwitchShadowNode::setDefaultSize(naturalSizeOutOfWindow(gtk_switch_new()));
-  registry.add<GtkSvgComponentDescriptor>(
-      [](RngtkView* view) { return std::make_shared<SvgComponentView>(view); });
   registry.add<SwitchComponentDescriptor>([](RngtkView* view) {
     return std::make_shared<SwitchComponentView>(view);
   });
@@ -408,11 +346,6 @@ void CorePackage::registerComponents(ComponentRegistry& registry) {
         desktopSettings->addObserver(componentView);
         return componentView;
       });
-  addEntry<EntryComponentName>(registry, {.create = gtk_entry_new});
-  addEntry<SearchEntryComponentName>(
-      registry, {.create = gtk_search_entry_new});
-  addEntry<PasswordEntryComponentName>(
-      registry, {.create = createPasswordEntry, .hidesText = true});
   registry.add<ViewComponentDescriptor>();
 }
 

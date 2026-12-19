@@ -1,5 +1,13 @@
-import {HeaderBar, Text, ToggleGroup, ToolbarView} from '@react-native-gtk/adwaita';
-import {Button, MenuButton, Popover, usePopover} from '@react-native-gtk/gtk/components';
+import {
+  Button,
+  HeaderBar,
+  MenuButton,
+  Popover,
+  Text,
+  ToggleGroup,
+  ToolbarView,
+  usePopover,
+} from '@react-native-gtk/widgets';
 import {SpeedometerIcon} from '@react-native-gtk/icons';
 import {useState} from 'react';
 import {Pressable, StyleSheet, View} from 'react-native';
@@ -11,7 +19,7 @@ import {albums} from '../reference';
 // (737, 23), whose popover holds a heading and the speeds; and below, from
 // (40, 70), three album covers, 200 by 200, 40 apart, the first of which,
 // centered at (140, 170), opens a popover of the album: its title, its
-// artist, and Play and Add to Queue. Run with the Adwaita package.
+// artist, and Play and Add to Queue. Run with the widgets package.
 export default function ReferencePopoverScreen() {
   const [speed, setSpeed] = useState('1');
   const [opened, setOpened] = useState<string | null>(null);

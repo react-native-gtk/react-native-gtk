@@ -1,4 +1,4 @@
-import {Button} from '@react-native-gtk/gtk/components';
+import {Button} from '@react-native-gtk/widgets';
 import {Directory, File, Paths} from '@react-native-gtk/file-system';
 import {useEffect, useState} from 'react';
 import {StyleSheet, Text, View} from 'react-native';

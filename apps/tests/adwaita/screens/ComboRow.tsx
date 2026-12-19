@@ -1,5 +1,4 @@
-import {BoxedList, ComboRow, Text} from '@react-native-gtk/adwaita';
-import {Button} from '@react-native-gtk/gtk/components';
+import {BoxedList, Button, ComboRow, Text} from '@react-native-gtk/widgets';
 import {PadlockClosedIcon, SunWithMoonIcon} from '@react-native-gtk/icons';
 import {useState} from 'react';
 import {PlatformColor, StyleSheet, View} from 'react-native';

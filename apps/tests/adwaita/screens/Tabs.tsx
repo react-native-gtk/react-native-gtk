@@ -1,7 +1,4 @@
-import {
-  type AdwaitaTabScreenProps,
-  createAdwaitaTabNavigator,
-} from '@react-native-gtk/adwaita-navigation';
+import {type AdwaitaTabScreenProps, createAdwaitaTabNavigator} from '@react-native-gtk/navigation';
 import {NavigationContainer, useNavigationState} from '@react-navigation/native';
 import {createContext, useContext, useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
@@ -14,7 +11,7 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 // screens. Each screen shows the focused route, and the inbox, at (24, 70),
 // a 160 by 40 button that keeps the user from switching to the archive, or
 // allows it again; the window then shows that it prevented a switch.
-// Run with the Adwaita package.
+// Run with the widgets package.
 type ParamList = {
   Inbox: undefined;
   Sent: undefined;

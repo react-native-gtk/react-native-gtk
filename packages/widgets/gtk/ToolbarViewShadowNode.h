@@ -1,0 +1,34 @@
+#pragma once
+
+#include <React/RendererCore.h>
+#include <React/View.h>
+#include <react/renderer/components/RNGtkWidgetsSpec/EventEmitters.h>
+#include <react/renderer/components/RNGtkWidgetsSpec/Props.h>
+
+namespace rngtk::widgets {
+
+inline constexpr char ToolbarViewComponentName[] = "AdwToolbarView";
+
+// Keeps a toolbar view's children, its bars and its content, views of their
+// own, which the AdwToolbarView lays out: React Native would flatten a bar
+// that only lays out its children into the toolbar view.
+class ToolbarViewShadowNode final
+    : public facebook::react::ConcreteViewShadowNode<
+          ToolbarViewComponentName,
+          facebook::react::AdwToolbarViewProps,
+          facebook::react::AdwToolbarViewEventEmitter> {
+ public:
+  using ConcreteViewShadowNode::ConcreteViewShadowNode;
+
+  static facebook::react::ShadowNodeTraits BaseTraits() {
+    auto traits = ConcreteViewShadowNode::BaseTraits();
+    traits.set(
+        facebook::react::ShadowNodeTraits::Trait::ChildrenFormStackingContext);
+    return traits;
+  }
+};
+
+using ToolbarViewComponentDescriptor =
+    facebook::react::ConcreteComponentDescriptor<ToolbarViewShadowNode>;
+
+} // namespace rngtk::widgets

@@ -238,7 +238,7 @@
       "replacements": [
         {
           "find": " * @see https://reactnative.dev/docs/button\n */\ndeclare const $$Button",
-          "replace": " * @see https://reactnative.dev/docs/button\n * @deprecated Not available on GTK, where rendering it throws. Use `Button`\n * from `@react-native-gtk/gtk/components`, GTK's own button.\n */\ndeclare const $$Button"
+          "replace": " * @see https://reactnative.dev/docs/button\n * @deprecated Not available on GTK, where rendering it throws. Use `Button`\n * from `@react-native-gtk/widgets`, GTK's own button.\n */\ndeclare const $$Button"
         }
       ]
     }

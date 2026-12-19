@@ -1,4 +1,4 @@
-import {TitleBar} from '@react-native-gtk/gtk/components';
+import {TitleBar} from '@react-native-gtk/gtk';
 import {render, screen} from '@testing-library/react-native';
 import {Text} from 'react-native';
 

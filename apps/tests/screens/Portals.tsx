@@ -1,4 +1,4 @@
-import {Button} from '@react-native-gtk/gtk/components';
+import {Button} from '@react-native-gtk/widgets';
 import {Notification, type NotificationContent} from '@react-native-gtk/portals';
 import {useState} from 'react';
 import {StyleSheet, Text, View} from 'react-native';

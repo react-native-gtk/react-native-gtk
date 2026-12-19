@@ -1,6 +1,6 @@
 import {DeviceEventEmitter} from 'react-native';
 
-import type {OpenOptions, Spec, WindowState} from '../components/window/NativeGtkWindow';
+import type {OpenOptions, Spec, WindowState} from '../src/NativeGtkWindow';
 
 // The app's windows, as a desktop's: the window a test renders in, 800 by
 // 600, as Dimensions has it, active, neither maximized nor full screen, until

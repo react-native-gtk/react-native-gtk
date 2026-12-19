@@ -17,23 +17,24 @@ own API is documented at https://reactnative.dev.
 - `Platform.OS` is `'gtk'`, and `Platform.select` takes a `gtk` key. TypeScript knows both
   through the gtk package's types for `react-native`, which `tsconfig.json` takes by extending
   `@react-native-gtk/gtk/typescript-config`.
-- Build the interface from libadwaita's components, in `@react-native-gtk/adwaita`, named as
-  libadwaita names them, so the app looks and behaves as a GNOME app: `PreferencesPage` and
-  `PreferencesGroup` for settings, `BoxedList` for forms, with `ActionRow`, `SwitchRow`,
-  `ComboRow`, `EntryRow` and `PasswordEntryRow`, `StatusPage` for an empty pane,
-  `Spinner` while something loads, `Banner` under the header bar for a lasting state, such as
-  being offline, `Avatar` for a person's picture, and a `ToastOverlay` around the app, whose
-  `useToastOverlay()` shows a toast when something just happened, such as a delete to undo
-  (`guides/adwaita.md`).
-- For text, use `Text` from `@react-native-gtk/adwaita`, with libadwaita's typography
+- Build the interface from GTK's and libadwaita's widgets, in `@react-native-gtk/widgets`, named
+  as GTK and libadwaita name them, so the app looks and behaves as a GNOME app: `PreferencesPage`
+  and `PreferencesGroup` for settings, `BoxedList` for forms, with `ActionRow`, `SwitchRow`,
+  `ComboRow`, `EntryRow` and `PasswordEntryRow`, `StatusPage` for an empty pane, `Banner` under
+  the header bar for a lasting state, such as being offline, `Avatar` for a person's picture, and
+  a `ToastOverlay` around the app, whose `useToastOverlay()` shows a toast when something just
+  happened, such as a delete to undo; `Button`, `MenuButton`, `ContextMenu` and `DropDown`;
+  `Entry`, `SearchEntry` and `PasswordEntry` for text fields; and `ListBox` for lists
+  (`guides/widgets.md`). React Native's `ActivityIndicator` is libadwaita's spinner, for while
+  something loads.
+- For text, use `Text` from `@react-native-gtk/widgets`, with libadwaita's typography
   (`variant="title-1"`, `heading`, `caption`…). Text without a color, React Native's too, is in the
   theme's, which follows dark mode.
 - Take colors from the theme, never hardcoded: `PlatformColor('accent-bg-color')` and libadwaita's
   other [variables](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/css-variables.html),
   which follow dark mode and the accent color.
-- For buttons, use `Button` from `@react-native-gtk/gtk/components`; for text fields, `Entry`,
-  `SearchEntry` and `PasswordEntry`. They are GTK's own widgets, which that entry has with
-  `DropDown`, `MenuButton`, `ContextMenu`, `ListBox`, `Svg`, `Shortcuts` and `AppWindow`.
+- The app's windows, their title bar and their keyboard shortcuts are `AppWindow`, `TitleBar`
+  and `Shortcuts`, from `@react-native-gtk/gtk`.
 - Give a button with an icon alone a `tooltip`, as GNOME's guidelines ask, which also names it for
   screen readers: `<Button icon={HeartIcon} tooltip="Add to favorites" />`. Every view takes it.
 - Icons are GNOME's, from `@react-native-gtk/icons`: `<LoupeIcon size={16} />`. Search

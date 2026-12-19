@@ -1,5 +1,4 @@
-import {HeaderBar, Text, ToolbarView} from '@react-native-gtk/adwaita';
-import {Button} from '@react-native-gtk/gtk/components';
+import {Button, HeaderBar, Text, ToolbarView} from '@react-native-gtk/widgets';
 import {
   HeartIcon,
   MediaPlaybackStartIcon,
@@ -16,7 +15,7 @@ const album = albums[1];
 // centered from y 70, the album's cover, 160 across, its title and artist,
 // and below them, from y 315, a row of buttons: Play, a suggested pill with
 // an icon, Shuffle, a pill, and a flat heart and a share icon, each circular,
-// with a tooltip. Run with the Adwaita package.
+// with a tooltip. Run with the widgets package.
 export default function ReferenceButtonsScreen() {
   return (
     <ToolbarView topBar={<HeaderBar title="Album" />}>

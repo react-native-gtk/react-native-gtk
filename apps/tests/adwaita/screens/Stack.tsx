@@ -1,7 +1,7 @@
 import {
   type AdwaitaStackScreenProps,
   createAdwaitaStackNavigator,
-} from '@react-native-gtk/adwaita-navigation';
+} from '@react-native-gtk/navigation';
 import {NavigationContainer, useNavigationState, usePreventRemove} from '@react-navigation/native';
 import {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
@@ -13,7 +13,7 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 // note 1; a note's open the next note, go back, and prevent going back, or
 // allow it again. Each screen shows the stack's routes, and a note whether
 // it prevented going back.
-// Run with the Adwaita package.
+// Run with the widgets package.
 type ParamList = {
   Home: undefined;
   Note: {id: number};

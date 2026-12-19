@@ -19,7 +19,7 @@ const packageTests = (name, root = 'jest') => ({
 module.exports = {
   projects: [
     packageTests('gtk'),
-    packageTests('adwaita'),
+    packageTests('widgets'),
     packageTests('file-system'),
     packageTests('portals'),
     packageTests('video'),

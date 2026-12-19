@@ -7,30 +7,28 @@ sidebar:
 
 How packages other than the platform add native code to a React Native GTK app: components,
 native modules and changes to the application itself. The first such package is
-`@react-native-gtk/adwaita`, for GNOME apps built with libadwaita; later ones are third-party
-native modules and the Expo-like tooling.
+`@react-native-gtk/widgets`, GTK's and libadwaita's widgets; later ones are third-party native
+modules and the Expo-like tooling.
 
-## Adwaita
+## Widgets
 
-Adwaita support is a package on top of the GTK platform, as Expo UI is on top of React Native
-for iOS and Android. The `gtk` platform renders React Native's core components;
-`@react-native-gtk/adwaita` adds Adwaita's components and turns the app into an Adwaita app:
-`AdwApplication` (which loads libadwaita's stylesheet, so the core components' GTK widgets look
-Adwaita too), an `AdwApplicationWindow`, and the style manager's color scheme and accent color.
-What it needs from the platform, a way to add components and modules and to change how the
-application and window are made, is what every native package needs, so it proves the
-extension API. Apps that do not want the GNOME look never load libadwaita.
+GTK's and libadwaita's widgets are a package on top of the GTK platform, as Expo UI is on top of
+React Native for iOS and Android. The `gtk` platform renders React Native's core components, in
+an `AdwApplication` whose windows are `AdwApplicationWindow`s, so that they look as in GNOME's
+apps; `@react-native-gtk/widgets` adds GTK's and libadwaita's widgets as components, such as
+`Button`, `ListBox` and `HeaderBar`. What it needs from the platform, a way to add components
+and modules, is what every native package needs, so it proves the extension API.
 
 ## What a native package contains
 
 ```
-packages/adwaita/
+packages/widgets/
   package.json              codegenConfig: the specs of its components and modules
   react-native.config.js    dependency.platforms.gtk: how to build and register it
   src/                      JavaScript: specs (codegenNativeComponent, TurboModule) and wrappers
   gtk/
     CMakeLists.txt          a library target, linking rngtk::host
-    AdwaitaPackage.cpp      the package: registers everything below
+    WidgetsPackage.cpp      the package: registers everything below
     ...                     component views and modules, in C++
 ```
 
@@ -157,7 +155,7 @@ creates the views and gives React Native's scheduler the descriptors, is the hos
 Every component instance keeps an `RngtkView`, drawn with GSK like any view, so layout,
 backgrounds, borders, transforms, hit testing and pointer events work for all components.
 A component view adds its content to it: a native GTK widget through `setViewNativeChild`
-(Switch, TextInput, Adwaita's widgets), or its own drawing in `snapshotContent` (Image,
+(Switch, TextInput, the widgets package's), or its own drawing in `snapshotContent` (Image,
 Text, TextInput's placeholder), which the view draws in CSS's order with its background,
 shadows and border. A view in one of the theme's styles has its CSS class, as a `Card`'s has
 libadwaita's `.card`, which GTK draws below everything the view draws, from the stylesheet, in
@@ -172,9 +170,11 @@ those views are of the surface wherever GTK puts them. A popover is a surface of
 `Popover` and a `MenuButton` hold their `popover` slot in one, whose views take the input on it
 so, and which the window's hit testing leaves to it. `ComponentView`, `ComponentRegistry`
 and what component views do with the view widget (`<rngtk/View.h>`: the native child, its
-layout, surface layers, views that take the surface's input outside it, the view's tag and
-its component view) and the components GTK sizes (`<rngtk/SizedByGtk.h>`) are public
-API; the rest of the view widget stays the host's.
+layout and whether assistive technologies see it, surface layers, views that take the
+surface's input outside it, the view's tag and its component view), the components GTK sizes
+(`<rngtk/SizedByGtk.h>`), a widget's keyboard focus (`<rngtk/KeyboardFocusWatch.h>`) and the
+menus of components that show one (`<rngtk/Menu.h>`) are public API; the rest of the view
+widget stays the host's.
 
 The host describes every view to assistive technologies from its accessibility props, as
 [accessibility](/contributing/architecture/accessibility/) describes; a component view gives it the
@@ -347,8 +347,11 @@ What packages build on, under `rngtk/` and versioned with the platform:
 
 - `Package`, `ComponentView`, `ComponentRegistry` and `ReactContext`;
 - what component views do with the view widget (`View.h`): its tag, the native child with its
-  layout, layers over its surface, views that take the surface's input outside its widgets,
-  and its component view;
+  layout and whether assistive technologies see it, layers over its surface, views that take
+  the surface's input outside its widgets, and its component view;
+- styling a GTK widget, as with a color prop (`WidgetStyle.h`), and a widget's keyboard focus,
+  as React Native's focus events report it (`KeyboardFocusWatch.h`);
+- the menus of components that show one, as GTK's popover menus show them (`Menu.h`);
 - the shadow node, state and component view part of a component GTK sizes (`SizedByGtk.h`),
   and slots, the React content a component's GTK widget holds (`Slot.h`);
 - TextInputs in a package's entries (`Entry.h`);
@@ -361,8 +364,7 @@ What packages build on, under `rngtk/` and versioned with the platform:
   its image manager, which loads an image source as an `Image`'s, with the host's loader and
   cache, into a `GdkTexture`, as an `Avatar` loads its picture.
 
-Anything else in the host is private, and becomes public as packages need it, such as
-`setWidgetStyle` to color stock widgets. A package built for one version of the platform
+Anything else in the host is private, and becomes public as packages need it. A package built for one version of the platform
 rebuilds for the next; the API changes with React Native's own C++ API, which is not stable
 either.
 
@@ -384,7 +386,7 @@ with their windows. The host hides the window as it closes, so an app a package 
 by holding the application at `startup`, shows the same window at the next launch.
 
 React Native's root view fills the window's content, below the window's title bar. A package's
-header bar, a component rendered by React Native as the Adwaita package's `<HeaderBar>` is,
+header bar, a component rendered by React Native as the widgets package's `<HeaderBar>` is,
 hides the title bar while it shows, with a `TitleBarRequest` (`<rngtk/TitleBar.h>`), so the
 window never shows two:
 
@@ -430,8 +432,6 @@ build directory, a module each:
 - `app.cmake` (`generate.js`), which the project includes: the host, unless the build has it,
   the packages, and the app's name, entry, application ID, icon and metainfo.
 
-React Native GTK's own apps are built so too, which its repository's build includes: the
-playground links the Adwaita package, the tests app the tests' package, the tests' Adwaita app
-the Adwaita package, and the benchmarks' apps the benchmarks' package, the native code of an
-app's own. A package finds the system libraries it uses in its own `gtk/CMakeLists.txt`,
+React Native GTK's own apps are built so too, which its repository's build includes: each links
+the widgets package, and the tests app the tests' package too, the native code of an app's own. A package finds the system libraries it uses in its own `gtk/CMakeLists.txt`,
 with `pkg_check_modules`, as the host finds GTK.

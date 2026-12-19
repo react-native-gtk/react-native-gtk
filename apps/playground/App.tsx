@@ -1,4 +1,4 @@
-import {createAdwaitaSidebarNavigator} from '@react-native-gtk/adwaita-navigation';
+import {createAdwaitaSidebarNavigator} from '@react-native-gtk/navigation';
 import {NavigationContainer} from '@react-navigation/native';
 
 import {Page, SECTIONS} from './Sections';

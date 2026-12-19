@@ -1,4 +1,4 @@
-import {AppWindow, Shortcuts, useAppWindow} from '@react-native-gtk/gtk/components';
+import {AppWindow, Shortcuts, useAppWindow} from '@react-native-gtk/gtk';
 import {Stack} from '@react-native-gtk/router';
 import {StyleSheet} from 'react-native';
 import {displayName} from '../app.json';

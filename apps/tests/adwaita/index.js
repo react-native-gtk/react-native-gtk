@@ -1,5 +1,5 @@
 // Each screen is a separate app, which the host runs by the name of its file
-// in screens/: the Adwaita package's.
+// in screens/: the widgets package's.
 import {AppRegistry} from 'react-native';
 
 const screens = require.context('./screens', false, /\.tsx$/);

@@ -1,4 +1,4 @@
-import {Card, Text} from '@react-native-gtk/adwaita';
+import {Card, Text} from '@react-native-gtk/widgets';
 import {BreadIcon, CakeIcon, EggIcon, LeafIcon} from '@react-native-gtk/icons';
 import {ScrollView, StyleSheet, View} from 'react-native';
 

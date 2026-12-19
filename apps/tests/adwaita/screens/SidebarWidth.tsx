@@ -4,7 +4,7 @@ import {
   NavigationSplitView,
   Text,
   ToolbarView,
-} from '@react-native-gtk/adwaita';
+} from '@react-native-gtk/widgets';
 import {StyleSheet, View} from 'react-native';
 
 // A split view whose sidebar takes 0.4 of its width, between 300 and 360:

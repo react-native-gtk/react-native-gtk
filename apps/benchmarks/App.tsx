@@ -4,7 +4,7 @@ import {FlatList, Image, StyleSheet, Text, View} from 'react-native';
 
 import useBenchmark, {SERVER, type Report} from './useBenchmark';
 
-// What run.mts measures in an app without the Adwaita package: startup,
+// What run.mts measures in an app of React Native's components: startup,
 // memory, mounting many views, texts and icons, idle CPU, and scrolling a
 // long list, with and without images.
 type Kind = 'empty' | 'views' | 'text' | 'icons' | 'list' | 'imageList';

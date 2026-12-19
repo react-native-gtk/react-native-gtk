@@ -1,5 +1,4 @@
-import {StatusPage} from '@react-native-gtk/adwaita';
-import {Button} from '@react-native-gtk/gtk/components';
+import {Button, StatusPage} from '@react-native-gtk/widgets';
 import {Component, type ComponentType, createContext, type ReactNode} from 'react';
 
 import type {ErrorBoundaryProps} from './routes';

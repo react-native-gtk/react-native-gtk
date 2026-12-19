@@ -36,8 +36,8 @@ export type PackageConfig = {
   slug: string;
   title: string;
   // What its overview says it is, when its package.json's description
-  // doesn't, as for an entry point of a package's, such as
-  // `@react-native-gtk/gtk/components`.
+  // doesn't, as for `@react-native-gtk/gtk`, whose description is the
+  // platform's.
   summary?: string;
   // The package's guide, on the website.
   guide?: string;
@@ -74,8 +74,7 @@ const SCREENSHOTS: Record<'Stack' | 'Tab' | 'Sidebar', Screenshot> = {
   },
 };
 
-// The GTK components' lists, of which a list box's rows show on its page and
-// its rows'.
+// The lists, of which a list box's rows show on its page and its rows'.
 const LIST_BOX: Screenshot = {
   name: 'reference-lists',
   alt: 'A list of albums in the rich list style, each a row with its cover, title and artist',
@@ -93,12 +92,12 @@ const VIEW_SWITCHER: Screenshot = {
 
 export const PACKAGES: PackageConfig[] = [
   {
-    package: '@react-native-gtk/gtk/components',
+    package: '@react-native-gtk/gtk',
     slug: 'gtk',
-    title: 'GTK components',
+    title: 'GTK',
     summary:
-      "GTK's own components, which React Native has no counterpart for, and the app's windows, for any React Native GTK app",
-    imports: '{AppWindow, Button, MenuButton}',
+      "What a desktop app has beyond React Native's API: its windows, their title bar and their keyboard shortcuts, for any React Native GTK app",
+    imports: '{AppWindow, TitleBar}',
     pages: [
       {
         export: 'AppWindow',
@@ -111,80 +110,6 @@ export const PACKAGES: PackageConfig[] = [
         ],
       },
       {
-        export: 'Button',
-        screenshot: {
-          name: 'reference-buttons',
-          alt: 'An album with a blue Play pill, a gray Shuffle pill, and flat heart and share buttons',
-          dark: true,
-          crop: [150, 230, 500, 150],
-        },
-      },
-      {
-        export: 'ContextMenu',
-        screenshot: {
-          name: 'reference-context-menu',
-          alt: "A track's context menu open at the pointer: Play Next, Add to Queue, and Remove From Playlist",
-          dark: true,
-          crop: [140, 60, 520, 230],
-        },
-      },
-      {
-        export: 'DropDown',
-        with: ['DropDownItem'],
-        screenshot: {
-          name: 'reference-drop-down',
-          alt: 'A drop-down at the start of a header bar, open below it: Title, chosen, and Artist',
-          dark: true,
-          crop: [0, 0, 480, 220],
-        },
-      },
-      {
-        export: 'Entry',
-        with: ['SearchEntry', 'PasswordEntry'],
-        screenshot: {
-          name: 'reference-entries',
-          alt: 'A search entry with Odile in it, an email entry with its placeholder, and a password entry',
-          dark: true,
-          crop: [220, 60, 360, 240],
-        },
-      },
-      {
-        export: 'ListBox',
-        with: ['ListBoxAppearance', 'ListBoxSelectionMode'],
-        screenshot: LIST_BOX,
-      },
-      {
-        export: 'ListBoxFlatList',
-        with: ['ListBoxItem'],
-        screenshot: {
-          name: 'reference-lists',
-          alt: 'A sidebar of playlists, Road Trip selected',
-          dark: true,
-          crop: [0, 0, 240, 160],
-        },
-      },
-      {export: 'ListBoxRow', screenshot: LIST_BOX},
-      {
-        export: 'MenuButton',
-        with: ['MenuItem', 'MenuSection'],
-        screenshot: {
-          name: 'reference-menu',
-          alt: 'A main menu open below its button: Preferences, Keyboard Shortcuts, About Music, and a checked Show Lyrics',
-          dark: true,
-          crop: [440, 0, 360, 220],
-        },
-      },
-      {
-        export: 'Popover',
-        with: ['PopoverHandle', 'usePopover'],
-        screenshot: {
-          name: 'reference-popover-album',
-          alt: "An album cover's popover below it: Blue Hours by Mira Sol, with Play and Add to Queue",
-          dark: true,
-          crop: [0, 50, 480, 370],
-        },
-      },
-      {
         export: 'Shortcuts',
         screenshot: {
           name: 'reference-menu',
@@ -193,63 +118,15 @@ export const PACKAGES: PackageConfig[] = [
           crop: [540, 44, 260, 170],
         },
       },
-      {
-        export: 'Svg',
-        screenshot: {
-          name: 'reference-svg',
-          alt: 'A forecast: a yellow sun, a gray cloud, and a blue raindrop, each drawn from an SVG',
-          dark: true,
-          crop: [130, 55, 540, 200],
-        },
-      },
       {export: 'TitleBar'},
     ],
   },
   {
-    package: '@react-native-gtk/router',
-    slug: 'router',
-    title: 'Router',
-    guide: '/guides/routing/',
-    imports: '{Link, Stack, useRouter}',
-    pages: [
-      {export: 'router', with: ['Router', 'WindowOptions']},
-      {export: 'Stack', screenshot: SCREENSHOTS.Stack},
-      {export: 'Tabs', screenshot: SCREENSHOTS.Tab},
-      {export: 'Sidebar', screenshot: SCREENSHOTS.Sidebar},
-    ],
-  },
-  {
-    package: '@react-native-gtk/adwaita-navigation',
-    slug: 'navigation',
-    title: 'Navigation',
-    guide: '/guides/routing/#without-the-router',
-    imports: '{createAdwaitaStackNavigator}',
-    pages: [
-      ...(['Stack', 'Tab', 'Sidebar'] as const).map(kind => ({
-        export: `createAdwaita${kind}Navigator`,
-        title: `${kind} navigator`,
-        slug: kind.toLowerCase(),
-        screenshot: SCREENSHOTS[kind],
-        with: [
-          `Adwaita${kind}NavigationOptions`,
-          `Adwaita${kind}NavigatorProps`,
-          `Adwaita${kind}NavigationEventMap`,
-          ...(kind === 'Stack' ? ['AdwaitaStackHeaderItemProps'] : []),
-          ...(kind === 'Sidebar'
-            ? ['AdwaitaSidebarContentProps', 'AdwaitaSidebarNavigationState']
-            : []),
-          `Adwaita${kind}ScreenProps`,
-          `Adwaita${kind}NavigationProp`,
-        ],
-      })),
-    ],
-  },
-  {
-    package: '@react-native-gtk/adwaita',
-    slug: 'adwaita',
-    title: 'Adwaita',
-    guide: '/guides/adwaita/',
-    imports: '{HeaderBar, ToolbarView}',
+    package: '@react-native-gtk/widgets',
+    slug: 'widgets',
+    title: 'Widgets',
+    guide: '/guides/widgets/',
+    imports: '{Button, HeaderBar, ToolbarView}',
     pages: [
       {
         export: 'ActionRow',
@@ -288,6 +165,15 @@ export const PACKAGES: PackageConfig[] = [
         },
       },
       {
+        export: 'Button',
+        screenshot: {
+          name: 'reference-buttons',
+          alt: 'An album with a blue Play pill, a gray Shuffle pill, and flat heart and share buttons',
+          dark: true,
+          crop: [150, 230, 500, 150],
+        },
+      },
+      {
         export: 'Card',
         screenshot: {
           name: 'reference-styling',
@@ -307,11 +193,40 @@ export const PACKAGES: PackageConfig[] = [
         },
       },
       {
+        export: 'ContextMenu',
+        screenshot: {
+          name: 'reference-context-menu',
+          alt: "A track's context menu open at the pointer: Play Next, Add to Queue, and Remove From Playlist",
+          dark: true,
+          crop: [140, 60, 520, 230],
+        },
+      },
+      {
         export: 'Dialog',
         screenshot: {
           name: 'reference-rename',
           alt: 'A Rename Note dialog, with Cancel, Rename and a Title entry, over a list of notes',
           dark: true,
+        },
+      },
+      {
+        export: 'DropDown',
+        with: ['DropDownItem'],
+        screenshot: {
+          name: 'reference-drop-down',
+          alt: 'A drop-down at the start of a header bar, open below it: Title, chosen, and Artist',
+          dark: true,
+          crop: [0, 0, 480, 220],
+        },
+      },
+      {
+        export: 'Entry',
+        with: ['SearchEntry', 'PasswordEntry'],
+        screenshot: {
+          name: 'reference-entries',
+          alt: 'A search entry with Odile in it, an email entry with its placeholder, and a password entry',
+          dark: true,
+          crop: [220, 60, 360, 240],
         },
       },
       {
@@ -333,9 +248,45 @@ export const PACKAGES: PackageConfig[] = [
           crop: [0, 0, 800, 60],
         },
       },
+      {
+        export: 'ListBox',
+        with: ['ListBoxAppearance', 'ListBoxSelectionMode'],
+        screenshot: LIST_BOX,
+      },
+      {
+        export: 'ListBoxFlatList',
+        with: ['ListBoxItem'],
+        screenshot: {
+          name: 'reference-lists',
+          alt: 'A sidebar of playlists, Road Trip selected',
+          dark: true,
+          crop: [0, 0, 240, 160],
+        },
+      },
+      {export: 'ListBoxRow', screenshot: LIST_BOX},
+      {
+        export: 'MenuButton',
+        with: ['MenuItem', 'MenuSection'],
+        screenshot: {
+          name: 'reference-menu',
+          alt: 'A main menu open below its button: Preferences, Keyboard Shortcuts, About Music, and a checked Show Lyrics',
+          dark: true,
+          crop: [440, 0, 360, 220],
+        },
+      },
       {export: 'NavigationPage', screenshot: SCREENSHOTS.Stack},
       {export: 'NavigationSplitView', screenshot: SCREENSHOTS.Sidebar},
       {export: 'NavigationView', screenshot: SCREENSHOTS.Stack},
+      {
+        export: 'Popover',
+        with: ['PopoverHandle', 'usePopover'],
+        screenshot: {
+          name: 'reference-popover-album',
+          alt: "An album cover's popover below it: Blue Hours by Mira Sol, with Play and Add to Queue",
+          dark: true,
+          crop: [0, 50, 480, 370],
+        },
+      },
       {
         export: 'PreferencesGroup',
         screenshot: {
@@ -355,20 +306,20 @@ export const PACKAGES: PackageConfig[] = [
         },
       },
       {
-        export: 'Spinner',
-        screenshot: {
-          name: 'reference-loading',
-          alt: 'A spinner, above Loading Albums',
-          dark: true,
-          crop: [250, 230, 300, 180],
-        },
-      },
-      {
         export: 'StatusPage',
         screenshot: {
           name: 'reference-empty',
           alt: 'A playlist icon, No Playlists, a description, and a New Playlist button',
           dark: true,
+        },
+      },
+      {
+        export: 'Svg',
+        screenshot: {
+          name: 'reference-svg',
+          alt: 'A forecast: a yellow sun, a gray cloud, and a blue raindrop, each drawn from an SVG',
+          dark: true,
+          crop: [130, 55, 540, 200],
         },
       },
       {
@@ -442,6 +393,45 @@ export const PACKAGES: PackageConfig[] = [
     ],
   },
   {
+    package: '@react-native-gtk/router',
+    slug: 'router',
+    title: 'Router',
+    guide: '/guides/routing/',
+    imports: '{Link, Stack, useRouter}',
+    pages: [
+      {export: 'router', with: ['Router', 'WindowOptions']},
+      {export: 'Stack', screenshot: SCREENSHOTS.Stack},
+      {export: 'Tabs', screenshot: SCREENSHOTS.Tab},
+      {export: 'Sidebar', screenshot: SCREENSHOTS.Sidebar},
+    ],
+  },
+  {
+    package: '@react-native-gtk/navigation',
+    slug: 'navigation',
+    title: 'Navigation',
+    guide: '/guides/routing/#without-the-router',
+    imports: '{createAdwaitaStackNavigator}',
+    pages: [
+      ...(['Stack', 'Tab', 'Sidebar'] as const).map(kind => ({
+        export: `createAdwaita${kind}Navigator`,
+        title: `${kind} navigator`,
+        slug: kind.toLowerCase(),
+        screenshot: SCREENSHOTS[kind],
+        with: [
+          `Adwaita${kind}NavigationOptions`,
+          `Adwaita${kind}NavigatorProps`,
+          `Adwaita${kind}NavigationEventMap`,
+          ...(kind === 'Stack' ? ['AdwaitaStackHeaderItemProps'] : []),
+          ...(kind === 'Sidebar'
+            ? ['AdwaitaSidebarContentProps', 'AdwaitaSidebarNavigationState']
+            : []),
+          `Adwaita${kind}ScreenProps`,
+          `Adwaita${kind}NavigationProp`,
+        ],
+      })),
+    ],
+  },
+  {
     package: '@react-native-gtk/file-system',
     slug: 'file-system',
     title: 'File system',
@@ -492,10 +482,10 @@ export const PACKAGES: PackageConfig[] = [
 // The packages whose exports, props and members all have doc comments,
 // which the reference's test checks, until every package's do.
 export const DOCUMENTED: string[] = [
-  '@react-native-gtk/gtk/components',
+  '@react-native-gtk/gtk',
+  '@react-native-gtk/widgets',
   '@react-native-gtk/router',
-  '@react-native-gtk/adwaita-navigation',
-  '@react-native-gtk/adwaita',
+  '@react-native-gtk/navigation',
   '@react-native-gtk/file-system',
   '@react-native-gtk/portals',
   '@react-native-gtk/video',

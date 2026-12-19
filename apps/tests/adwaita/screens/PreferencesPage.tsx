@@ -1,13 +1,14 @@
 import {
   ActionRow,
+  Button,
   EntryRow,
+  ListBoxRow,
   PreferencesGroup,
   PreferencesPage,
   SwitchRow,
   Text,
   ToggleGroup,
-} from '@react-native-gtk/adwaita';
-import {Button, ListBoxRow} from '@react-native-gtk/gtk/components';
+} from '@react-native-gtk/widgets';
 import {useState} from 'react';
 import {StyleSheet} from 'react-native';
 

@@ -1,4 +1,4 @@
-import {HeaderBar, ToolbarView} from '@react-native-gtk/adwaita';
+import {HeaderBar, ToolbarView} from '@react-native-gtk/widgets';
 import {useEffect} from 'react';
 import {Appearance, Pressable, StyleSheet, Text, View} from 'react-native';
 
@@ -17,7 +17,7 @@ const playing = albums[2];
 // in a column from x 28 to 772: Static Bloom, featured on a card 176 tall from
 // y 60, with Play and Save; Recently Added, six albums in a row from y 260;
 // and what plays, on a card 64 tall 20 above the bottom. Run with the
-// Adwaita package.
+// widgets package.
 export default function HomeBrand() {
   useEffect(() => Appearance.setColorScheme('dark'), []);
   return (

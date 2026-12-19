@@ -1,4 +1,4 @@
-import {Button} from '@react-native-gtk/gtk/components';
+import {Button} from '@react-native-gtk/widgets';
 import {useVideoPlayer, useVideoPlayerState, VideoView} from '@react-native-gtk/video';
 import {advanceVideo, failVideo, loadVideo} from '@react-native-gtk/video/jest';
 import {render, screen, userEvent} from '@testing-library/react-native';

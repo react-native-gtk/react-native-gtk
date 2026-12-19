@@ -1,0 +1,35 @@
+{
+  "name": "@react-native-gtk/widgets",
+  "version": "0.89.0-alpha.2",
+  "description": "GTK's and libadwaita's widgets for React Native GTK apps",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts",
+    "./icons": "./src/icons.ts",
+    "./jest/setup": "./jest/setup.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "gtk",
+    "jest",
+    "!jest/test",
+    "src",
+    "react-native.config.js"
+  ],
+  "peerDependencies": {
+    "@react-native-gtk/gtk": "workspace:*",
+    "react": "*",
+    "react-native": "*"
+  },
+  "codegenConfig": {
+    "name": "RNGtkWidgetsSpec",
+    "type": "all",
+    "jsSrcsDir": "src"
+  },
+  "homepage": "https://react-native-gtk.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/react-native-gtk/react-native-gtk.git",
+    "directory": "packages/widgets"
+  }
+}

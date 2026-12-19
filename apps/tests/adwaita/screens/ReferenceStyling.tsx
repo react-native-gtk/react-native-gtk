@@ -1,4 +1,4 @@
-import {Card, HeaderBar, Text, ToolbarView} from '@react-native-gtk/adwaita';
+import {Card, HeaderBar, Text, ToolbarView} from '@react-native-gtk/widgets';
 import {PlatformColor, StyleSheet, View} from 'react-native';
 
 const week = [
@@ -24,7 +24,7 @@ const stats = [
 // header bar titled Activity, then, in a column 480 wide from x 160: today's
 // distance on the accent color, 120 tall from y 70; three cards of figures,
 // 88 tall from y 206; and the week's distances as bars, today's in the accent
-// color, in a card 200 tall from y 310. Run with the Adwaita package.
+// color, in a card 200 tall from y 310. Run with the widgets package.
 export default function ReferenceStylingScreen() {
   return (
     <ToolbarView topBar={<HeaderBar title="Activity" />}>

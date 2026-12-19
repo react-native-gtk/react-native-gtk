@@ -1,4 +1,4 @@
-import {useWindowState} from '@react-native-gtk/gtk/components';
+import {useWindowState} from '@react-native-gtk/gtk';
 import {
   NavigationContainer,
   type NavigationState,

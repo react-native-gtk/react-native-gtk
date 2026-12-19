@@ -1,8 +1,8 @@
 #pragma once
 
-// TextInputs shown in GTK's entries, and in widgets like them that packages
-// add, such as libadwaita's entry rows. Part of the host's public API,
-// versioned with the platform.
+// TextInputs shown in the entries packages add, such as GTK's own and
+// libadwaita's entry rows. Part of the host's public API, versioned with the
+// platform.
 
 #include <gtk/gtk.h>
 #include <react/renderer/components/iostextinput/TextInputProps.h>

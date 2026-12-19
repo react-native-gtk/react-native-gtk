@@ -1,4 +1,4 @@
-import {AppWindow} from '@react-native-gtk/gtk/components';
+import {AppWindow} from '@react-native-gtk/gtk';
 import {type ErrorBoundaryProps, Stack} from '@react-native-gtk/router';
 import {
   renderRouter,

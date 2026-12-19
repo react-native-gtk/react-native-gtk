@@ -1,4 +1,4 @@
-import {AppWindow, TitleBar} from '@react-native-gtk/gtk/components';
+import {AppWindow, TitleBar} from '@react-native-gtk/gtk';
 import {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 

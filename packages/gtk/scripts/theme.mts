@@ -1,7 +1,6 @@
 /**
  * The host's theme: host/src/components/Theme.generated.h, the colors,
- * placeholder opacity, focused link outline and icon size the host draws
- * with, from libadwaita's stylesheet, as the library ships it in the GNOME SDK
+ * placeholder opacity and focused link outline the host draws with, from libadwaita's stylesheet, as the library ships it in the GNOME SDK
  * the platform targets. generate-theme.mts writes it, and
  * test/theme.test.mts checks it is current.
  */
@@ -46,8 +45,6 @@ const RUNTIME_COLORS = {
 
 // What a placeholder is dimmed with.
 const PLACEHOLDER = 'entry > text > placeholder';
-// The class of an image at GTK's normal icon size.
-const NORMAL_ICONS = '.normal-icons';
 // A link in a label, with the keyboard's focus.
 const LINK = 'link';
 const FOCUSED_LINK = 'link:focus:focus-visible';
@@ -126,10 +123,6 @@ export function generateTheme(): string {
     const offset = pixels(stylesheet.value(FOCUSED_LINK, 'outline-offset', variant));
     return `{"${faded[1]}", ${cppFloat(ratio(`${faded[2]}%`))}, ${cppFloat(width)}, ${cppFloat(offset)}}`;
   });
-  const normalIconSize = sameIn(
-    variant => pixels(stylesheet.value(NORMAL_ICONS, '-gtk-icon-size', variant)),
-    `libadwaita's ${NORMAL_ICONS}`,
-  );
 
   return `// Generated from libadwaita ${version}'s stylesheet, in ${sdkName()}, by
 // packages/gtk/scripts/generate-theme.mts: don't edit it, run that.
@@ -187,9 +180,6 @@ inline constexpr std::array<float, 4> kPlaceholderOpacity{
 // ${FOCUSED_LINK}'s outline, around the link's text, in each variant.
 inline constexpr std::array<ThemeOutline, 4> kFocusedLinkOutline{{
     ${focusedLinkOutline.join(',\n    ')}}};
-
-// ${NORMAL_ICONS}' -gtk-icon-size, the same in each variant.
-inline constexpr float kNormalIconSize = ${cppFloat(normalIconSize)};
 
 } // namespace rngtk::generated
 

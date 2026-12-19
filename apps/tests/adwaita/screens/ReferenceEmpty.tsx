@@ -1,11 +1,10 @@
-import {HeaderBar, StatusPage, ToolbarView} from '@react-native-gtk/adwaita';
-import {Button} from '@react-native-gtk/gtk/components';
+import {Button, HeaderBar, StatusPage, ToolbarView} from '@react-native-gtk/widgets';
 import {MusicPlaylistIcon} from '@react-native-gtk/icons';
 
 // The empty playlists the API reference shows on StatusPage's page: a header
 // bar titled Playlists, and below it a status page, centered, with the
 // playlist icon, No Playlists, a description, and a New Playlist button.
-// Run with the Adwaita package.
+// Run with the widgets package.
 export default function ReferenceEmptyScreen() {
   return (
     <ToolbarView topBar={<HeaderBar title="Playlists" />}>

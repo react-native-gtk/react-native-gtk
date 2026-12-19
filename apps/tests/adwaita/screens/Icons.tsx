@@ -1,4 +1,4 @@
-import {createAdwaitaTabNavigator} from '@react-native-gtk/adwaita-navigation';
+import {createAdwaitaTabNavigator} from '@react-native-gtk/navigation';
 import {
   AlarmClockIcon,
   CloudIcon,
@@ -19,7 +19,7 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 // fills the star beside it, and one at (264, 326), which adds a tab with an icon
 // the theme doesn't have yet. The alarm clock has a label, so assistive
 // technologies read it as an image.
-// Run with the Adwaita package.
+// Run with the widgets package.
 const Tab = createAdwaitaTabNavigator();
 
 function Button({label, onPress}: {label: string; onPress: () => void}) {

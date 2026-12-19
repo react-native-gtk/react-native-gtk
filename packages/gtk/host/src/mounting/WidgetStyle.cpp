@@ -1,5 +1,7 @@
 #include <rngtk/WidgetStyle.h>
 
+#include "mounting/ViewPropsConversions.h"
+
 #include <deque>
 #include <list>
 #include <unordered_map>
@@ -138,6 +140,10 @@ void setWidgetStyle(GtkWidget* widget, const std::string& css) {
 std::string cssColor(const GdkRGBA& color) {
   g_autofree gchar* text = gdk_rgba_to_string(&color);
   return text;
+}
+
+std::string cssColor(const facebook::react::SharedColor& color) {
+  return cssColor(toGdkRGBA(color, GdkRGBA{}));
 }
 
 } // namespace rngtk

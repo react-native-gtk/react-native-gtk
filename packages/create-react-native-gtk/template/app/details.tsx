@@ -1,4 +1,4 @@
-import {Text} from '@react-native-gtk/adwaita';
+import {Text} from '@react-native-gtk/widgets';
 import {StyleSheet, View} from 'react-native';
 
 export default function Details() {

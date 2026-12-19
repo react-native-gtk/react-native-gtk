@@ -211,8 +211,7 @@ void TextInputComponentView::updateProps(
   caretAndSelectionStyle_.clear();
   if (newProps.cursorColor) {
     caretAndSelectionStyle_ += std::string(kWidgetStyleSelector) +
-        " { caret-color: " +
-        cssColor(toGdkRGBA(newProps.cursorColor, GdkRGBA{})) + "; }";
+        " { caret-color: " + cssColor(newProps.cursorColor) + "; }";
   }
   if (newProps.selectionColor) {
     const GdkRGBA selectionColor =

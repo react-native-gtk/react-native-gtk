@@ -1,4 +1,4 @@
-import {Card, Text} from '@react-native-gtk/adwaita';
+import {Card, Text} from '@react-native-gtk/widgets';
 import {useState} from 'react';
 import {PlatformColor, StyleSheet, View} from 'react-native';
 

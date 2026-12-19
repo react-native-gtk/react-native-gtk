@@ -1,5 +1,6 @@
 #pragma once
 
+#include <React/Graphics.h>
 #include <gtk/gtk.h>
 
 #include <string>
@@ -17,5 +18,8 @@ void setWidgetStyle(GtkWidget* widget, const std::string& css);
 
 // `color` as CSS.
 std::string cssColor(const GdkRGBA& color);
+
+// A React Native color, a prop's, as CSS: transparent when it is not set.
+std::string cssColor(const facebook::react::SharedColor& color);
 
 } // namespace rngtk

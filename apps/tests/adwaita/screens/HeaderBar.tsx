@@ -1,4 +1,4 @@
-import {HeaderBar, ToolbarView} from '@react-native-gtk/adwaita';
+import {HeaderBar, ToolbarView} from '@react-native-gtk/widgets';
 import {useState} from 'react';
 import {Pressable, StyleSheet, Switch, Text, View} from 'react-native';
 
@@ -7,7 +7,7 @@ import {Pressable, StyleSheet, Switch, Text, View} from 'react-native';
 // header bar 76 with it, and a 96 by 34 button at (658, 6).
 // The buttons count their presses, which the content shows with the header
 // bar's size.
-// Run with the Adwaita package.
+// Run with the widgets package.
 export default function HeaderBarScreen() {
   const [startPresses, setStartPresses] = useState(0);
   const [endPresses, setEndPresses] = useState(0);

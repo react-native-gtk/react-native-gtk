@@ -1,4 +1,4 @@
-import {Dialog, HeaderBar, ToolbarView} from '@react-native-gtk/adwaita';
+import {Dialog, HeaderBar, ToolbarView} from '@react-native-gtk/widgets';
 import {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 
@@ -6,7 +6,7 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 // Settings, with a header bar, and at (24, 88) one that is as large as what
 // it holds, a text and a Close button. The text below the buttons counts
 // the presses in the dialogs, and their requests to close.
-// Run with the Adwaita package.
+// Run with the widgets package.
 export default function DialogScreen() {
   const [sized, setSized] = useState(false);
   const [fitted, setFitted] = useState(false);

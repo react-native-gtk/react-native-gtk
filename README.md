@@ -45,7 +45,8 @@ add Linux to an app you already have, see
 
 - **Real widgets, not a webview.** Every view is a GTK widget, and scroll views, inputs, switches
   and buttons are GTK's own.
-- **GNOME's look, or your own.** Build from libadwaita's components, or design with React Native's.
+- **GNOME's look, or your own.** Build from GTK's and libadwaita's widgets, or design with React
+  Native's.
 - **The React Native you know.** An
   [out-of-tree platform](https://reactnative.dev/docs/out-of-tree-platforms), not a fork:
   `Platform.OS === 'gtk'`, with Fabric, Hermes, TurboModules, Fast Refresh and DevTools.
@@ -58,8 +59,8 @@ add Linux to an app you already have, see
 | Package | What it's for |
 | --- | --- |
 | [`@react-native-gtk/gtk`](packages/gtk) | The platform: React Native rendered with GTK 4 |
-| [`@react-native-gtk/adwaita`](packages/adwaita) | libadwaita's components |
-| [`@react-native-gtk/adwaita-navigation`](packages/adwaita-navigation) | React Navigation's navigators on them |
+| [`@react-native-gtk/widgets`](packages/widgets) | GTK's and libadwaita's widgets |
+| [`@react-native-gtk/navigation`](packages/navigation) | React Navigation's navigators on them |
 | [`@react-native-gtk/router`](packages/router) | File-based routing on those navigators |
 | [`@react-native-gtk/icons`](packages/icons) | GNOME's symbolic icons |
 | [`@react-native-gtk/file-system`](packages/file-system) | Files, directories and the file dialog |

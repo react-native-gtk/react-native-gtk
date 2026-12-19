@@ -1,7 +1,6 @@
 #include "devsupport/DevUI.h"
 
 #include <rngtk/WidgetStyle.h>
-#include "mounting/ViewPropsConversions.h"
 #include "runtime/MainThread.h"
 
 namespace rngtk {
@@ -144,9 +143,8 @@ void DevUI::showBanner(
     gtk_widget_remove_css_class(banner.get(), "osd");
     setWidgetStyle(
         banner.get(),
-        std::string(kWidgetStyleSelector) + " { color: " +
-            cssColor(toGdkRGBA(textColor, GdkRGBA{})) + "; background-color: " +
-            cssColor(toGdkRGBA(backgroundColor, GdkRGBA{})) + "; }");
+        std::string(kWidgetStyleSelector) + " { color: " + cssColor(textColor) +
+            "; background-color: " + cssColor(backgroundColor) + "; }");
   } else {
     setWidgetStyle(banner.get(), "");
     gtk_widget_add_css_class(banner.get(), "osd");

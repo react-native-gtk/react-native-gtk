@@ -1,4 +1,4 @@
-import {HeaderBar, ToolbarView} from '@react-native-gtk/adwaita';
+import {HeaderBar, ToolbarView} from '@react-native-gtk/widgets';
 import {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 
@@ -10,7 +10,7 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 // does the same, at (24, 70), or (24, 110) with the second bar, which counts
 // its presses, and shows the size React Native lays the header bar out at,
 // which GTK gives it.
-// Run with the Adwaita package.
+// Run with the widgets package.
 export default function ToolbarBarsScreen() {
   const [secondBar, setSecondBar] = useState(false);
   const [size, setSize] = useState('none');

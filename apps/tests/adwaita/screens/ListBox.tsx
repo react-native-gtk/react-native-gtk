@@ -1,5 +1,11 @@
-import {Avatar, Text} from '@react-native-gtk/adwaita';
-import {Button, ListBox, ListBoxFlatList, ListBoxRow} from '@react-native-gtk/gtk/components';
+import {
+  Avatar,
+  Button,
+  ListBox,
+  ListBoxFlatList,
+  ListBoxRow,
+  Text,
+} from '@react-native-gtk/widgets';
 import {useRef, useState} from 'react';
 import {type FlatList, PlatformColor, StyleSheet, View} from 'react-native';
 
@@ -36,7 +42,7 @@ function ChatRow({chat, last}: {chat: Chat; last: boolean}) {
 // the top, and below it one that makes the list follow selections or not;
 // then what is selected and what was activated, and a ListBox in the rich
 // list style with three rows, whose second a person cannot activate.
-// Run with the Adwaita package.
+// Run with the widgets package.
 export default function ListBoxScreen() {
   const [selected, setSelected] = useState<string | null>(null);
   const [follow, setFollow] = useState(true);

@@ -1,4 +1,4 @@
-import {BoxedList, SwitchRow, Text} from '@react-native-gtk/adwaita';
+import {BoxedList, SwitchRow, Text} from '@react-native-gtk/widgets';
 import {BellIcon} from '@react-native-gtk/icons';
 import {useState} from 'react';
 import {PlatformColor, StyleSheet, View} from 'react-native';

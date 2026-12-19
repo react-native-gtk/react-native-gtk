@@ -55,6 +55,10 @@ void setViewNativeChildLayout(
 // selection's to the selected text. Otherwise the view draws it, whole.
 void setViewNativeChildDrawnByComponent(RngtkView* view, bool drawnByComponent);
 
+// Hides the view's native child from assistive technologies, as what it shows
+// is the view's to describe, keeping the view itself.
+void setViewNativeChildAccessibilityHidden(RngtkView* view, bool hidden);
+
 // Shows `layer`, a GTK widget, over the surface `view` is in, as a modal shows
 // its content: it fills the surface, above its views and the layers shown
 // before it. Only the topmost layer takes touches, the pointer and the

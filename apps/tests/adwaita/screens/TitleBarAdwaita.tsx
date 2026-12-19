@@ -1,15 +1,15 @@
-import {Dialog, HeaderBar, ToolbarView} from '@react-native-gtk/adwaita';
+import {Dialog, HeaderBar, ToolbarView} from '@react-native-gtk/widgets';
 import {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 
-// The window's title bar, with the Adwaita package's header bars, in a
+// The window's title bar, with the widgets package's header bars, in a
 // window 800 by 600, as it isn't full screen. Buttons 160 by 40 along the
 // window's bottom, which stays where it is as the title bar comes and goes,
 // from (24, 536): Header Bar, which shows a toolbar view
 // with a header bar titled Notes over the screen, which hides the window's
 // title bar, or takes it away; and Dialog, at (208, 536), which opens a
 // dialog with a header bar of its own, which leaves the window's title bar
-// as it is. Run with the Adwaita package.
+// as it is. Run with the widgets package.
 export default function TitleBarAdwaita() {
   const [headerBar, setHeaderBar] = useState(false);
   const [dialog, setDialog] = useState(false);

@@ -257,9 +257,9 @@ function packageFlatpak(root, {modules = [], finishArgs = []}) {
  * What a native package links into apps, from its react-native.config.js:
  *
  *   dependency: {platforms: {gtk: {
- *     cmakeTarget: 'rngtk::adwaita',
- *     packageHeader: 'rngtk-adwaita/AdwaitaPackage.h',
- *     packageFactory: 'rngtk::adwaita::createPackage',
+ *     cmakeTarget: 'rngtk::widgets',
+ *     packageHeader: 'rngtk-widgets/WidgetsPackage.h',
+ *     packageFactory: 'rngtk::widgets::createPackage',
  *     flatpak: {
  *       modules: [{name: 'library', buildsystem: 'cmake-ninja', sources: [...]}],
  *       finishArgs: ['--socket=pulseaudio'],

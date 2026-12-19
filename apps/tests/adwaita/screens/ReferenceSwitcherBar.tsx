@@ -5,7 +5,7 @@ import {
   ViewStack,
   ViewStackPage,
   ViewSwitcherBar,
-} from '@react-native-gtk/adwaita';
+} from '@react-native-gtk/widgets';
 import {CutleryIcon, HeartIcon, ShoppingCartIcon} from '@react-native-gtk/icons';
 import {StyleSheet, View} from 'react-native';
 
@@ -14,7 +14,7 @@ import {recipes} from '../reference';
 // The recipes the API reference shows on ViewSwitcherBar's page, as a narrow
 // window has them: a header bar titled Recipes, the recipes' titles, and at
 // the bottom, from y 544, a view switcher bar with Recipes, Shopping, with a
-// badge of 3, and Favorites. Run with the Adwaita package.
+// badge of 3, and Favorites. Run with the widgets package.
 export default function ReferenceSwitcherBarScreen() {
   return (
     <ToolbarView

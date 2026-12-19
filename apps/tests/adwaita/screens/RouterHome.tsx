@@ -8,7 +8,7 @@ import {type RouteContext, RouterRoot} from '@react-native-gtk/router';
 // Morning Run, in the sidebar's mixes, is at (100, 334), with its Play button
 // at (436, 168). In a window 390 wide, the sidebar is a page of its own, with
 // Albums at (195, 108), and Field Notes's cover is then at (101, 390). Run with
-// the Adwaita package.
+// the widgets package.
 const context: RouteContext = (require as any).context('../routes-home', true, /\.tsx$/);
 
 export default function RouterHomeScreen() {

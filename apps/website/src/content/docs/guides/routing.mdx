@@ -140,7 +140,7 @@ The conventions and the API are Expo Router's, tested against its cases. What di
 
 ## Adding it to an app
 
-Add `@react-native-gtk/router`, `@react-native-gtk/adwaita-navigation` and
+Add `@react-native-gtk/router`, `@react-native-gtk/navigation` and
 `@react-navigation/native` to the app's dependencies, and name the router's entry as its `main`:
 
 ```json
@@ -154,11 +154,11 @@ Add `.react-native-gtk/` to `.gitignore`, and `.react-native-gtk/*.d.ts` to `tsc
 
 ## Without the router
 
-The layouts are React Navigation's navigators, from `@react-native-gtk/adwaita-navigation`, which
+The layouts are React Navigation's navigators, from `@react-native-gtk/navigation`, which
 an app can use with React Navigation's own API:
 
 ```tsx
-import {createAdwaitaStackNavigator} from '@react-native-gtk/adwaita-navigation';
+import {createAdwaitaStackNavigator} from '@react-native-gtk/navigation';
 import {NavigationContainer} from '@react-navigation/native';
 
 const Stack = createAdwaitaStackNavigator();

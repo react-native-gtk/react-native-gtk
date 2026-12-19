@@ -2,8 +2,8 @@
 # the platform's project for apps (packages/gtk/host/app) as any app is, with
 # the native packages `react-native generate-gtk` links: the playground, an
 # Adwaita app, and the tests' apps, one with the tests' native package and one
-# with the Adwaita package, and the benchmarks' apps, with the benchmarks'
-# native package, one with the Adwaita package too. Build it with Clang:
+# with the widgets package, and the benchmarks' apps, with the benchmarks'
+# native package, one with the widgets package too. Build it with Clang:
 #
 #   cmake -S . -B build/host -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
 

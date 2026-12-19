@@ -5,12 +5,13 @@ const path = require('node:path');
 const workspaceRoot = path.resolve(__dirname, '../..');
 
 const config = {
-  // Dependencies are hoisted to the workspace root, and the platform's package
-  // is a symlink to packages/gtk.
+  // Dependencies are hoisted to the workspace root, and the platform's
+  // packages are symlinks to theirs in packages/.
   watchFolders: [
     path.join(workspaceRoot, 'node_modules'),
     path.join(workspaceRoot, 'packages/gtk'),
     path.join(workspaceRoot, 'packages/icons'),
+    path.join(workspaceRoot, 'packages/widgets'),
   ],
 };
 

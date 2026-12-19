@@ -93,14 +93,14 @@ include(ReactNative)
 include(Packages)
 
 # The specs of the gtk package's own components and modules, RNGtkSpec,
-# generated as an app's packages' are (cli/codegen.js), from its components'
-# directories (components/*) and its overrides of React Native's JavaScript
-# (overrides/), as React Native's own are FBReactNativeSpec. Regenerated as
+# generated as an app's packages' are (cli/codegen.js), from its JavaScript
+# (src/) and its overrides of React Native's (overrides/), as React Native's
+# own are FBReactNativeSpec. Regenerated as
 # they change; only the files that change are rewritten.
 get_filename_component(gtk_package_dir "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 file(GLOB gtk_specs CONFIGURE_DEPENDS
-  "${gtk_package_dir}/components/*/*NativeComponent.ts"
-  "${gtk_package_dir}/components/*/Native*.ts")
+  "${gtk_package_dir}/src/*NativeComponent.ts"
+  "${gtk_package_dir}/src/Native*.ts")
 file(GLOB_RECURSE gtk_variant_specs CONFIGURE_DEPENDS
   "${gtk_package_dir}/overrides/Native*.js")
 list(APPEND gtk_specs ${gtk_variant_specs})
@@ -162,9 +162,6 @@ add_library(rngtk_host STATIC
   src/blob/BlobStore.cpp
   src/blob/FileReaderModule.cpp
   src/components/ActivityIndicatorComponentView.cpp
-  src/components/ButtonComponentView.cpp
-  src/components/ContextMenuComponentView.cpp
-  src/components/DropDownComponentView.cpp
   src/components/ImageComponentView.cpp
   src/components/ModalHostViewComponentView.cpp
   src/components/ParagraphComponentView.cpp
@@ -173,15 +170,9 @@ add_library(rngtk_host STATIC
   src/components/ScrollViewShadowNode.cpp
   src/components/Theme.cpp
   src/components/ThemeColors.cpp
-  src/components/ListBoxComponentView.cpp
-  src/components/ListBoxRowComponentView.cpp
   src/components/Menu.cpp
-  src/components/MenuButtonComponentView.cpp
-  src/components/PopoverComponentView.cpp
-  src/components/PopoverSlot.cpp
   src/components/ShortcutsComponentView.cpp
   src/components/SlotComponentView.cpp
-  src/components/SvgComponentView.cpp
   src/components/SwitchComponentView.cpp
   src/components/SwitchShadowNode.cpp
   src/components/TitleBarComponentView.cpp
@@ -201,7 +192,6 @@ add_library(rngtk_host STATIC
   src/modules/AlertModule.cpp
   src/modules/AppStateModule.cpp
   src/modules/AppearanceModule.cpp
-  src/modules/GtkIconsModule.cpp
   src/modules/GtkWindowModule.cpp
   src/modules/I18nManagerModule.cpp
   src/modules/I18nUtil.cpp

@@ -1,4 +1,4 @@
-import {Text} from '@react-native-gtk/adwaita';
+import {Text} from '@react-native-gtk/widgets';
 import {Sidebar, useLocalSearchParams} from '@react-native-gtk/router';
 import {useMemo} from 'react';
 

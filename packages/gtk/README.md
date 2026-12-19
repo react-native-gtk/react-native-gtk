@@ -20,7 +20,7 @@ npx react-native run-gtk
 
 - [Quick start](https://react-native-gtk.dev/getting-started/quick-start/)
 - [Add Linux to an app](https://react-native-gtk.dev/getting-started/existing-apps/)
-- [GTK components](https://react-native-gtk.dev/api/gtk/)
+- [API reference](https://react-native-gtk.dev/api/gtk/)
 - [Status](https://react-native-gtk.dev/getting-started/status/): what doesn't work yet
 
 The docs of the installed version are also in this package, in `docs/`.

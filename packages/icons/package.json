@@ -13,7 +13,7 @@
     "LICENSE-icons.md"
   ],
   "peerDependencies": {
-    "@react-native-gtk/gtk": "workspace:*",
+    "@react-native-gtk/widgets": "workspace:*",
     "react": "*",
     "react-native": "*"
   },

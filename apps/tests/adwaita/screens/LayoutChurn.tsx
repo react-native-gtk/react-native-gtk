@@ -1,4 +1,4 @@
-import {NavigationPage, NavigationView, ToolbarView} from '@react-native-gtk/adwaita';
+import {NavigationPage, NavigationView, ToolbarView} from '@react-native-gtk/widgets';
 import {type ReactNode, useEffect, useState} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 
@@ -11,7 +11,7 @@ import {StyleSheet, Text, View} from 'react-native';
 // above the nesting and two in it, and the size it lays the innermost view out
 // at below them. The window has a resize every half second, and the scenario
 // fails if anything is laid out or mounted while GTK allocates.
-// Run with the Adwaita package.
+// Run with the widgets package.
 const NESTING = 6;
 const CHURN_MS = 5000;
 

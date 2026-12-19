@@ -1,5 +1,4 @@
-import {Avatar, Text} from '@react-native-gtk/adwaita';
-import {Button} from '@react-native-gtk/gtk/components';
+import {Avatar, Button, Text} from '@react-native-gtk/widgets';
 import {PeopleIcon} from '@react-native-gtk/icons';
 import {useState} from 'react';
 import {PlatformColor, StyleSheet, View} from 'react-native';

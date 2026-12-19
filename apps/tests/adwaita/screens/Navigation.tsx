@@ -1,4 +1,4 @@
-import {HeaderBar, NavigationPage, NavigationView, ToolbarView} from '@react-native-gtk/adwaita';
+import {HeaderBar, NavigationPage, NavigationView, ToolbarView} from '@react-native-gtk/widgets';
 import {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 
@@ -10,7 +10,7 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 // at (24, 134). A blue border marks the button with the keyboard focus, which
 // is logged, as "Navigation: push 1 focused". Each
 // page shows the last page the user popped, which onPopped reports.
-// Run with the Adwaita package.
+// Run with the widgets package.
 export default function NavigationScreen() {
   const [pages, setPages] = useState([1]);
   const [popped, setPopped] = useState('none');
