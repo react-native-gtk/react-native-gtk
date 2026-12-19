@@ -10,8 +10,10 @@ libadwaita's widgets, `@react-native-gtk/navigation`, React Navigation's navigat
 `@react-native-gtk/icons`, GNOME's symbolic icons, `@react-native-gtk/file-system`, files and
 directories, `@react-native-gtk/portals`, freedesktop's portals, `@react-native-gtk/video`, video,
 `@react-native-gtk/router`, file-based routing on them, and `@react-native-gtk/jest-preset`, apps'
-Jest config, with each package's mocks. React Native's API, and what a desktop app has beyond it,
-such as its windows, belongs in `gtk`; GTK's and libadwaita's widgets, in `widgets`.
+Jest config, with each package's mocks. React Native's API, and what a desktop app has beyond it
+that shows no widget of its own, such as its windows and shortcuts, belongs in `gtk`; whatever an
+app shows as a GTK or libadwaita widget, in `widgets`, even what every desktop app needs, such as
+a context menu (`architecture/native-extensions.md`).
 
 How it works is documented in `apps/website/src/content/docs/contributing`: read
 `architecture/overview.md` and `architecture/host.md` before changing the host
