@@ -7,7 +7,7 @@ React Native for Linux, rendered with GTK 4. It's the platform of
 To create an app, run:
 
 ```sh
-npm create react-native-gtk
+npx create-react-native-gtk@latest
 ```
 
 To add Linux to an app you already have:

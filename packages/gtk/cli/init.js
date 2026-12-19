@@ -36,7 +36,7 @@ function xmlText(value) {
 
 // The application ID of an app that came without one, from its name's words.
 function defaultApplicationId(name) {
-  // The name's words, as npm create react-native-gtk makes it: my-app gives
+  // The name's words, as create-react-native-gtk makes it: my-app gives
   // MyApp, as application IDs avoid -.
   const element =
     name

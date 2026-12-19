@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * `npm create react-native-gtk <name>`: creates a native Linux app, ready to
- * run.
+ * `npx create-react-native-gtk@latest <name>`: creates a native Linux app,
+ * ready to run.
  */
 
 'use strict';
@@ -13,7 +13,7 @@ const {styleText} = require('node:util');
 
 const TEMPLATE_DIR = path.join(__dirname, 'template');
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
-const USAGE = `Usage: npm create react-native-gtk [name] -- [options]
+const USAGE = `Usage: npx create-react-native-gtk@latest [name] [options]
 
 In a terminal, it asks for the app's name if you don't give it.
 
