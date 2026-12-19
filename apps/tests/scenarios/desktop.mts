@@ -147,6 +147,8 @@ export const DESKTOP_SCENARIOS = [
         steps: [
           'window w2',
           ...click(50, 241),
+          // Until the Alert button's hover, under the pointer, has faded.
+          wait(500),
           'screenshot',
           'window main',
           ...click(50, 289),
