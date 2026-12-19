@@ -3,18 +3,11 @@ application "host-tests" description="Alerts" [insensitive]
     generic
       generic
         generic
-          group
+          generic
             generic
-              generic
-                group "Show alert" [focusable] actions=view.activate
-                  label "Show alert"
-                label "Chosen: none"
-            group
-              generic
-                generic
-            group
-              generic
-                generic
+              group "Show alert" [focusable] actions=view.activate
+                label "Show alert"
+              label "Chosen: none"
       alert dialog "Delete the draft?" actions=default.activate described-by="Its text will be lost."
         generic
           generic actions=sheet.close

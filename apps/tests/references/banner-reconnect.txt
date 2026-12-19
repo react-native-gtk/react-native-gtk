@@ -3,49 +3,42 @@ application "host-tests" description="Banner" [insensitive]
     generic
       generic
         generic
-          group
+          generic
             generic
               generic
-                generic
+                group
+                  generic
+                    group "Go Offline" [focusable] actions=view.activate
+                      label "Go Offline"
+                    label "Banner laid out at 800 by 0"
+                    generic
+                      group "Showing messages from the cache, as the server can't be reached" labelled-by="Showing messages from the cache, as the server can't be reached"
+                        group
+                          generic
+                            label "Showing messages from the cache, as the server can't be reached" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Showing messages from the cache, as the server can't be reached"
+                    generic
+                      group "Hidden"
+                        group
+                    label "Below the hidden banner"
                   group
                     generic
-                      group "Go Offline" [focusable] actions=view.activate
-                        label "Go Offline"
-                      label "Banner laid out at 800 by 0"
                       generic
-                        group "Showing messages from the cache, as the server can't be reached" labelled-by="Showing messages from the cache, as the server can't be reached"
+                        generic
                           group
                             generic
-                              label "Showing messages from the cache, as the server can't be reached" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Showing messages from the cache, as the server can't be reached"
-                      generic
-                        group "Hidden"
-                          group
-                      label "Below the hidden banner"
-                    group
-                      generic
-                        generic
-                          generic
-                            group
                               generic
                                 generic
-                                  generic
-                                  generic
-                                    generic
-                                      generic
-                                        label "Mail" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                generic
                                   generic
                                     generic
-                                      group
-                                        button "Close" description="Close the window" [focusable] actions=Click
-                          generic
-                            group "Offline"
-                              group
-                    group
-                      generic
+                                      label "Mail" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                generic
+                                  generic
+                                    group
+                                      button "Close" description="Close the window" [focusable] actions=Click
                         generic
-            group
-              generic
-                generic
-            group
-              generic
-                generic
+                          group "Offline"
+                            group
+                  group
+                    generic
+                      generic

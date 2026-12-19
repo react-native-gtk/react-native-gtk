@@ -3,77 +3,70 @@ application "host-tests" description="Icons" [insensitive]
     generic
       generic
         generic
-          group
+          generic
             generic
               generic
-                generic
+                group
+                  generic
+                    generic
+                      group
+                        tab panel "Copy"
+                          generic
+                            generic
+                            generic
+                            generic
+                            generic
+                            generic
+                            generic
+                            generic
+                            generic
+                            generic
+                            image "Alarm"
+                            group "Outline" [focusable] actions=view.activate
+                              label "Outline"
+                            generic
+                            group "Add a tab" [focusable] actions=view.activate
+                              label "Add a tab"
+                        tab panel "Search"
                   group
                     generic
                       generic
-                        group
-                          tab panel "Copy"
-                            generic
-                              generic
-                              generic
-                              generic
-                              generic
-                              generic
-                              generic
-                              generic
-                              generic
-                              generic
-                              image "Alarm"
-                              group "Outline" [focusable] actions=view.activate
-                                label "Outline"
-                              generic
-                              group "Add a tab" [focusable] actions=view.activate
-                                label "Add a tab"
-                          tab panel "Search"
-                    group
-                      generic
                         generic
-                          generic
-                            group
+                          group
+                            generic
                               generic
                                 generic
-                                  generic
-                                  generic
-                                    generic
-                                      generic
-                                        tab list
-                                          tab "Copy" [focusable, pressed, selected] actions=Click labelled-by="Copy"
-                                            group
-                                              tab panel
-                                                generic
-                                                  generic
-                                                    generic
-                                                    generic
-                                                  label "Copy" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Copy"
-                                              tab panel
-                                          tab "Search" description="Has a badge: 3." [focusable] actions=Click labelled-by="Search"
-                                            group
-                                              tab panel
-                                                generic
-                                                  generic
-                                                    generic
-                                                    generic
-                                                      label "3" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                                                  label "Search" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Search"
-                                              tab panel
+                                generic
                                   generic
                                     generic
-                                      group
-                                        button "Close" description="Close the window" [focusable] actions=Click
-                    group
+                                      tab list
+                                        tab "Copy" [focusable, pressed, selected] actions=Click labelled-by="Copy"
+                                          group
+                                            tab panel
+                                              generic
+                                                generic
+                                                  generic
+                                                  generic
+                                                label "Copy" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Copy"
+                                            tab panel
+                                        tab "Search" description="Has a badge: 3." [focusable] actions=Click labelled-by="Search"
+                                          group
+                                            tab panel
+                                              generic
+                                                generic
+                                                  generic
+                                                  generic
+                                                    label "3" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                                label "Search" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Search"
+                                            tab panel
+                                generic
+                                  generic
+                                    group
+                                      button "Close" description="Close the window" [focusable] actions=Click
+                  group
+                    generic
                       generic
                         generic
                           generic
                             generic
-                              generic
-                                group
-            group
-              generic
-                generic
-            group
-              generic
-                generic
+                              group

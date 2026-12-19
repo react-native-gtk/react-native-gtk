@@ -29,10 +29,11 @@ one for each processor (`--jobs`), each worker with an automation tool of its ow
 compositor's seat has a mouse, a keyboard and a touchscreen, as a person's desktop does, so the
 window has the keyboard focus, and the pointer starts in the screen's top left corner. The
 development scenarios then run one at a time, with nothing else running. The window fills the
-screen, 800 by 600, without its title bar; in a windowed scenario (`windowed`), it takes its own
-size, with its title bar, and its steps can resize it (`resize(width, height)`), as dragging its
-edge does, down to its minimum size. At `scale: 2`, as on a HiDPI screen, the app draws at
-twice the size, and its screenshots have two pixels for each of the coordinates its steps use: the
+screen, 800 by 600; in a windowed scenario (`windowed`), it takes its own size, and its steps can
+resize it (`resize(width, height)`), as dragging its edge does, down to its minimum size. The
+tests app's windows have no title bar (`app.json`'s `gtk.window.titleBar`), so a screen's
+coordinates are the same in both, except in windows the `TitleBar` screen opens with one. At
+`scale: 2`, as on a HiDPI screen, the app draws at twice the size, and its screenshots have two pixels for each of the coordinates its steps use: the
 website's pictures are taken so. A scenario can set the desktop's text scaling
 (`textScale`), interface font (`fontName`, a Pango font name such as `'Adwaita Mono 11'`), color scheme (`colorScheme`), accent color (`accentColor`, one of GNOME's, such as `'purple'`), animations (`animations`), reduced motion
 (`reducedMotion`) and overlay scrollbars (`overlayScrolling: false` for scrollbars beside the

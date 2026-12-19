@@ -156,7 +156,6 @@ add_library(rngtk_host STATIC
   src/app/OpenedUrls.cpp
   src/app/Options.cpp
   src/app/ScreenReaderStatus.cpp
-  src/app/TitleBarRequest.cpp
   src/app/Windows.cpp
   src/blob/BlobModule.cpp
   src/blob/BlobStore.cpp
@@ -175,7 +174,6 @@ add_library(rngtk_host STATIC
   src/components/SlotComponentView.cpp
   src/components/SwitchComponentView.cpp
   src/components/SwitchShadowNode.cpp
-  src/components/TitleBarComponentView.cpp
   src/components/TextInputComponentView.cpp
   src/components/UnimplementedViewComponentView.cpp
   src/components/textinput/MultilineTextInputEditor.cpp

@@ -116,6 +116,7 @@ class Application {
   std::string title_;
   WindowSize windowSize_;
   WindowSize minimumWindowSize_;
+  bool windowTitleBar_;
   // The component "New Window" opens, or nothing for none.
   std::optional<std::string> newWindow_;
   std::vector<std::unique_ptr<Package>> packages_;

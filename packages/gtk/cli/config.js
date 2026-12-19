@@ -34,6 +34,9 @@ const EXECUTABLE_NAME = /^[A-Za-z0-9_.+-]+$/;
 // The sizes app.json's `gtk.window` may give, in logical pixels.
 const WINDOW_SIZES = ['width', 'height', 'minimumWidth', 'minimumHeight'];
 
+// What else it may give: whether a window has a title bar.
+const WINDOW_SETTINGS = [...WINDOW_SIZES, 'titleBar'];
+
 // The app's app.json, or {} without one, and its package.json, parsed.
 function readApp(projectRoot) {
   const appJsonPath = path.join(projectRoot, 'app.json');
@@ -72,7 +75,8 @@ function appEntry(projectRoot, {main}) {
  *   {"name": "MyApp", "displayName": "My App", "version": "1.0.0",
  *    "gtk": {"applicationId": "org.example.MyApp",
  *            "window": {"width": 800, "height": 600,
- *                       "minimumWidth": 360, "minimumHeight": 294},
+ *                       "minimumWidth": 360, "minimumHeight": 294,
+ *                       "titleBar": false},
  *            "newWindow": true,
  *            "schemes": ["myapp"], "mimeTypes": ["text/markdown"],
  *            "icon": "./assets/icon.svg", "categories": ["Office"],
@@ -111,12 +115,17 @@ function projectConfig(projectRoot) {
   }
   const window = appJson.gtk?.window ?? {};
   for (const [key, value] of Object.entries(window)) {
-    if (!WINDOW_SIZES.includes(key)) {
+    if (!WINDOW_SETTINGS.includes(key)) {
       fail(
-        `${appJsonPath}: gtk.window has ${key}, which is none of ` + `${WINDOW_SIZES.join(', ')}.`,
+        `${appJsonPath}: gtk.window has ${key}, which is none of ` +
+          `${WINDOW_SETTINGS.join(', ')}.`,
       );
     }
-    if (!Number.isInteger(value) || value <= 0) {
+    if (key === 'titleBar') {
+      if (typeof value !== 'boolean') {
+        fail(`${appJsonPath}: gtk.window.titleBar is ${JSON.stringify(value)}, not true or false.`);
+      }
+    } else if (!Number.isInteger(value) || value <= 0) {
       fail(
         `${appJsonPath}: gtk.window.${key} is ${JSON.stringify(value)}, ` +
           'not a number of pixels.',

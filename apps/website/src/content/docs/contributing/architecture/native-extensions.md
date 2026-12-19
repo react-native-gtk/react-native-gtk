@@ -20,8 +20,8 @@ apps; `@react-native-gtk/widgets` adds GTK's and libadwaita's widgets as compone
 and modules, is what every native package needs, so it proves the extension API.
 
 The platform, `@react-native-gtk/gtk`, has React Native's API and what a desktop app has beyond
-it that shows no widget of its own: its windows (`AppWindow`), its title bar (`TitleBar`) and its
-keyboard shortcuts (`Shortcuts`). Whatever an app shows as a GTK or libadwaita widget, popovers
+it that shows no widget of its own: its windows (`AppWindow`) and their keyboard shortcuts
+(`Shortcuts`). Whatever an app shows as a GTK or libadwaita widget, popovers
 and dialogs included, is the widgets package's, under GTK's name, even what every desktop app
 needs, such as a context menu: an app installs the widgets package for it, as an iOS or Android
 app installs a library for a native component React Native's core doesn't have. Components that
@@ -365,7 +365,6 @@ What packages build on, under `rngtk/` and versioned with the platform:
 - TextInputs in a package's entries (`Entry.h`);
 - running on the main thread, for callbacks from other threads (`MainThread.h`);
 - the work the app finishes once its window has closed, before it ends (`BackgroundTask.h`);
-- hiding the window's title bar while a package's own header bar shows (`TitleBar.h`);
 - the app's own data and cache directories (`AppDirectories.h`);
 - the window a package's dialogs and launchers belong to, their parent (`ActiveWindow.h`);
 - React Native's own C++ API: shadow nodes, props, event emitters, state, TurboModules, and
@@ -393,17 +392,9 @@ app ends once its window has closed and JavaScript has saved what it must, as GT
 with their windows. The host hides the window as it closes, so an app a package keeps running,
 by holding the application at `startup`, shows the same window at the next launch.
 
-React Native's root view fills the window's content, below the window's title bar. A package's
-header bar, a component rendered by React Native as the widgets package's `<HeaderBar>` is,
-hides the title bar while it shows, with a `TitleBarRequest` (`<rngtk/TitleBar.h>`), so the
-window never shows two:
-
-```cpp
-class HeaderBarComponentView : public ComponentView {
-  // ...
-  TitleBarRequest titleBar_{GTK_WIDGET(view_), /*hidden=*/true};
-};
-```
+React Native's root view fills the window's content, below the window's title bar, if it has
+one (`app.json`'s `gtk.window.titleBar`). An app whose windows have none shows its own header
+bars, as the widgets package's `<HeaderBar>`.
 
 ## Linking
 

@@ -3,81 +3,103 @@ application "host-tests" description="RightToLeft" [insensitive]
     generic
       generic
         generic
-          group
+          generic
             generic
               generic
-                generic
-                group "One" [focusable] actions=view.activate
-                  label "One"
-                group "Two" [focusable] actions=view.activate
-                  label "Two"
-                group "Three" [focusable] actions=view.activate
-                  label "Three"
-                label "Focused: none"
-                generic
-                  switch [checked, focusable] actions=Toggle
-                label "Switch"
-                generic
-                generic
-                generic
-                generic
-                generic
-                generic
-                  generic [focusable]
+              group "One" [focusable] actions=view.activate
+                label "One"
+              group "Two" [focusable] actions=view.activate
+                label "Two"
+              group "Three" [focusable] actions=view.activate
+                label "Three"
+              label "Focused: none"
+              generic
+                switch [checked, focusable] actions=Toggle
+              label "Switch"
+              generic
+              generic
+              generic
+              generic
+              generic
+              generic
+                generic [focusable]
+                  generic
                     generic
                       generic
-                        generic
-                generic
-                label "Aligned auto"
-                label "Aligned left"
-                label "Aligned right"
-                generic
-                  text box [editable, focusable] text="Typed text" actions=text.undo,text.redo,clipboard.copy,selection.delete,text.clear,misc.insert-emoji,clipboard.cut,menu.popup,misc.toggle-visibility,misc.toggle-direction,selection.select-all
-                group "Add" [focusable] actions=view.activate
-                  label "Add"
-                generic
-                  generic [focusable]
+              generic
+              label "Aligned auto"
+              label "Aligned left"
+              label "Aligned right"
+              generic
+                text box [editable, focusable] text="Typed text" actions=text.undo,text.redo,clipboard.copy,selection.delete,text.clear,misc.insert-emoji,clipboard.cut,menu.popup,misc.toggle-visibility,misc.toggle-direction,selection.select-all
+              group "Add" [focusable] actions=view.activate
+                label "Add"
+              generic
+                generic [focusable]
+                  generic
                     generic
                       generic
-                        generic
+                      label "1"
+                      generic
+                      label "2"
+                      generic
+                      label "3"
+                      generic
+                      label "4"
+                      generic
+                      label "5"
+                      generic
+                      label "6"
+                      generic
+                      label "7"
+                      generic
+                      label "8"
+                  scroll bar value=274 [0, 274]
+                    generic value=274 [0, 274]
+              label "x: 274"
+              generic
+                generic [focusable]
+                  generic
+                    generic
+                      label "Row 1"
+                      label "Row 2"
+                      label "Row 3"
+                      label "Row 4"
+                      label "Row 5"
+                      label "Row 6"
+                      label "Row 7"
+                      label "Row 8"
+                      label "Row 9"
+                      label "Row 10"
+                  scroll bar value=0 [0, 202]
+                    generic value=0 [0, 202]
+              group "First: 1" [focusable] actions=view.activate
+                label "First: 1"
+              generic
+                generic [focusable]
+                  generic
+                    generic
+                      generic
                         label "1"
-                        generic
-                        label "2"
-                        generic
-                        label "3"
-                        generic
-                        label "4"
-                        generic
-                        label "5"
-                        generic
-                        label "6"
-                        generic
-                        label "7"
-                        generic
-                        label "8"
-                    scroll bar value=274 [0, 274]
-                      generic value=274 [0, 274]
-                label "x: 274"
-                generic
-                  generic [focusable]
-                    generic
                       generic
-                        label "Row 1"
-                        label "Row 2"
-                        label "Row 3"
-                        label "Row 4"
-                        label "Row 5"
-                        label "Row 6"
-                        label "Row 7"
-                        label "Row 8"
-                        label "Row 9"
-                        label "Row 10"
-                    scroll bar value=0 [0, 202]
-                      generic value=0 [0, 202]
-                group "First: 1" [focusable] actions=view.activate
-                  label "First: 1"
-                generic
-                  generic [focusable]
+                        label "2"
+                      generic
+                        label "3"
+                      generic
+                        label "4"
+                      generic
+                        label "5"
+                      generic
+                        label "6"
+                      generic
+                        label "7"
+                      generic
+                        label "8"
+                  scroll bar value=434 [0, 434]
+                    generic value=434 [0, 434]
+              generic
+                generic [focusable]
+                  generic
                     generic
                       generic
                         generic
@@ -96,45 +118,16 @@ application "host-tests" description="RightToLeft" [insensitive]
                           label "7"
                         generic
                           label "8"
-                    scroll bar value=434 [0, 434]
-                      generic value=434 [0, 434]
-                generic
-                  generic [focusable]
+                  scroll bar value=0 [0, 216]
+                    generic value=0 [0, 216]
+              label "416"
+              generic
+                generic [focusable]
+                  generic
                     generic
                       generic
                         generic
-                          generic
-                            label "1"
-                          generic
-                            label "2"
-                          generic
-                            label "3"
-                          generic
-                            label "4"
-                          generic
-                            label "5"
-                          generic
-                            label "6"
-                          generic
-                            label "7"
-                          generic
-                            label "8"
-                    scroll bar value=0 [0, 216]
-                      generic value=0 [0, 216]
-                label "416"
-                generic
-                  generic [focusable]
-                    generic
-                      generic
+                          label "1"
                         generic
-                          generic
-                            label "1"
-                          generic
-                            label "2"
-                label "175"
-            group
-              generic
-                generic
-            group
-              generic
-                generic
+                          label "2"
+              label "175"

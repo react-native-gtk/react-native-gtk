@@ -14,7 +14,7 @@ platform changes no file of yours.
   "version": "1.0.0",
   "gtk": {
     "applicationId": "org.example.MyApp",
-    "window": {"width": 800, "height": 600, "minimumWidth": 360, "minimumHeight": 294},
+    "window": {"width": 800, "height": 600, "minimumWidth": 360, "minimumHeight": 294, "titleBar": false},
     "icon": "./assets/icon.svg",
     "categories": ["Office"],
     "metainfo": "./metainfo.xml",
@@ -38,6 +38,7 @@ platform changes no file of yours.
 | --- | --- |
 | `gtk.window.width`, `height` | The size a window opens at, in logical pixels. 800 by 600 without them |
 | `gtk.window.minimumWidth`, `minimumHeight` | The least size the user can resize it to. React Native's layout gives none, so give the size your screens fit in: GNOME's apps fit 360 by 294 |
+| `gtk.window.titleBar` | Whether a window has a title bar, with its title and the window's controls, above your app. `true` without it. Set it to `false` when every screen shows its own [`HeaderBar`](/api/widgets/header-bar/), as GNOME's apps do. A screen without one then has no close button. A window [`AppWindow.open`](/api/gtk/app-window/) opens can say otherwise |
 | `gtk.newWindow` | The component GNOME Shell's New Window opens a window of, or `true` for the main one ([`AppWindow`](/api/gtk/app-window/)). Without it, the app has a single window |
 
 ## What it opens

@@ -69,6 +69,7 @@ Application::Application(App app)
       title_(std::move(app.title)),
       windowSize_(app.windowSize),
       minimumWindowSize_(app.minimumWindowSize),
+      windowTitleBar_(app.windowTitleBar),
       newWindow_(std::move(app.newWindow)),
       packages_(std::move(app.packages)),
       desktopSettings_(std::make_shared<DesktopSettings>()),
@@ -384,6 +385,7 @@ SurfaceId Application::createWindow(const WindowOptions& options) {
           .width = options.width.value_or(windowSize_.width),
           .height = options.height.value_or(windowSize_.height)},
       minimumWindowSize_,
+      options.titleBar.value_or(windowTitleBar_),
       windows_);
   // The window's metrics follow its size.
   auto surface = ReactSurface::create(

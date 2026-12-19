@@ -3,22 +3,15 @@ application "host-tests" description="Tooltips" [insensitive]
     generic
       generic
         generic
-          group
+          generic
             generic
               generic
-                generic
-                  button "Send" description="Sends the message now" [focusable] actions=Click
-                generic
-                  button "Like" description="Like the message" [focusable] actions=Click
-                generic
-                  button "Add to favorites" [focusable] actions=Click
-                generic
-                  generic
-                button "Press" description="Opens nothing" [focusable] actions=view.activate
-                  label "Press"
-            group
+                button "Send" description="Sends the message now" [focusable] actions=Click
+              generic
+                button "Like" description="Like the message" [focusable] actions=Click
+              generic
+                button "Add to favorites" [focusable] actions=Click
               generic
                 generic
-            group
-              generic
-                generic
+              button "Press" description="Opens nothing" [focusable] actions=view.activate
+                label "Press"

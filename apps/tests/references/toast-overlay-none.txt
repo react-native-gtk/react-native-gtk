@@ -3,26 +3,19 @@ application "host-tests" description="ToastOverlay" [insensitive]
     generic
       generic
         generic
-          group
+          generic
             generic
               generic
-                generic
-                  group
-                    generic
-                      group "Delete" [focusable] actions=view.activate
-                        label "Delete"
-                      group "Queue" [focusable] actions=view.activate
-                        label "Queue"
-                      group "Urgent" [focusable] actions=view.activate
-                        label "Urgent"
-                      group "Brief" [focusable] actions=view.activate
-                        label "Brief"
-                      group "Dismiss" [focusable] actions=view.activate
-                        label "Dismiss"
-                      label "Undone: 0, dismissed: 0"
-            group
-              generic
-                generic
-            group
-              generic
-                generic
+                group
+                  generic
+                    group "Delete" [focusable] actions=view.activate
+                      label "Delete"
+                    group "Queue" [focusable] actions=view.activate
+                      label "Queue"
+                    group "Urgent" [focusable] actions=view.activate
+                      label "Urgent"
+                    group "Brief" [focusable] actions=view.activate
+                      label "Brief"
+                    group "Dismiss" [focusable] actions=view.activate
+                      label "Dismiss"
+                    label "Undone: 0, dismissed: 0"

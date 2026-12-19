@@ -55,6 +55,11 @@ export type AppWindowOptions = {
   width?: number;
   /** Its height. Without one, the app's window's. */
   height?: number;
+  /**
+   * Whether it has a title bar, with its title and the window's controls,
+   * above its content. Without one, as the app's `gtk.window.titleBar` says.
+   */
+  titleBar?: boolean;
 };
 
 // Each window's handle, by its root tag, so the same window has the same.

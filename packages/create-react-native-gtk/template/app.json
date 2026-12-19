@@ -4,6 +4,6 @@
   "version": "0.1.0",
   "gtk": {
     "applicationId": "org.example.Name",
-    "window": {"minimumWidth": 360, "minimumHeight": 294}
+    "window": {"minimumWidth": 360, "minimumHeight": 294, "titleBar": false}
   }
 }

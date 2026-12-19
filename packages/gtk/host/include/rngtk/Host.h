@@ -43,6 +43,10 @@ struct App {
   // which React Native's layout does not tell GTK, and at least 360 by 200,
   // as libadwaita's windows are.
   WindowSize minimumWindowSize{.width = -1, .height = -1};
+  // Whether a window has a title bar (`titleBar`): a header bar with the
+  // window's title and its controls, above the app's content. Without one,
+  // as in libadwaita's apps, the app shows its own header bars.
+  bool windowTitleBar = true;
   // The component GNOME Shell's "New Window" opens in a window of its own
   // (app.json's `gtk.newWindow`), empty for the app's, or nothing for none:
   // the app has one main window then, which JavaScript can open others

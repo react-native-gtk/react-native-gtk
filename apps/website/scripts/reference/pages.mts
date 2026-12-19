@@ -96,8 +96,8 @@ export const PACKAGES: PackageConfig[] = [
     slug: 'gtk',
     title: 'GTK',
     summary:
-      "What a desktop app has beyond React Native's API: its windows, their title bar and their keyboard shortcuts, for any React Native GTK app",
-    imports: '{AppWindow, TitleBar}',
+      "What a desktop app has beyond React Native's API: its windows and their keyboard shortcuts, for any React Native GTK app",
+    imports: '{AppWindow, Shortcuts}',
     pages: [
       {
         export: 'AppWindow',
@@ -118,7 +118,6 @@ export const PACKAGES: PackageConfig[] = [
           crop: [540, 44, 260, 170],
         },
       },
-      {export: 'TitleBar'},
     ],
   },
   {

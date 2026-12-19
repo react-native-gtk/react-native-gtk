@@ -29,7 +29,8 @@ using AppWindowOpenOptions = NativeAppWindowOpenOptions<
     std::optional<folly::dynamic>,
     std::optional<std::string>,
     std::optional<double>,
-    std::optional<double>>;
+    std::optional<double>,
+    std::optional<bool>>;
 
 template <>
 struct Bridging<AppWindowOpenOptions>
@@ -40,13 +41,15 @@ struct Bridging<AppWindowOpenOptions>
 namespace rngtk {
 
 // A window to open: the component it shows, as the app registered it with
-// AppRegistry, with its initial props, and its title and size, or the app's.
+// AppRegistry, with its initial props, and its title, size and title bar, or
+// the app's.
 struct WindowOptions {
   std::string moduleName;
   folly::dynamic initialProps = folly::dynamic::object();
   std::string title;
   std::optional<int> width;
   std::optional<int> height;
+  std::optional<bool> titleBar;
 };
 
 // The app's windows, as `packages/gtk/src/NativeAppWindow` has them: opening

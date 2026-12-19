@@ -18,6 +18,7 @@ export type OpenOptions = {
   title?: string;
   width?: number;
   height?: number;
+  titleBar?: boolean;
 };
 
 // The host's AppWindowModule: the app's windows, by their root tags, which

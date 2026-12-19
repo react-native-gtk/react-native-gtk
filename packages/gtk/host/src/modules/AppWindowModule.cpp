@@ -42,6 +42,7 @@ AsyncPromise<int> AppWindowModule::open(
       .title = options.title.value_or(""),
       .width = pixels(options.width),
       .height = pixels(options.height),
+      .titleBar = options.titleBar,
   };
   runOnMainThread(
       [openWindow = openWindow_,

@@ -3,38 +3,31 @@ application "host-tests" description="Popovers" [insensitive]
     generic
       generic
         generic
-          group
+          generic
             generic
               generic
-                generic
-                generic
-                  button "Zoom" [expanded] label-for="Zoom"
-                    toggle button "Zoom" [focusable, pressed] actions=Click
+              generic
+                button "Zoom" [expanded] label-for="Zoom"
+                  toggle button "Zoom" [focusable, pressed] actions=Click
+                    generic
+                      label "Zoom" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
                       generic
-                        label "Zoom" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                        generic
-                    dialog "Zoom" actions=default.activate labelled-by="Zoom"
+                  dialog "Zoom" actions=default.activate labelled-by="Zoom"
+                    generic
                       generic
                         generic
-                          generic
-                            button "Zoom Out" [focusable, focused] actions=Click
-                          label "100%"
-                          generic
-                            button "Zoom In" [focusable] actions=Click
-                          generic
-                            button "Reset" [focusable] actions=Click labelled-by="Reset"
-                              label "Reset" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Reset"
-                generic
-                  button "Color" [focusable] actions=view.activate
-                generic
-                  generic
-                    button "Details" [focusable] actions=Click labelled-by="Details"
-                      label "Details" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Details"
-                label "Zoom: 100%"
-                label "Events: none"
-            group
+                          button "Zoom Out" [focusable, focused] actions=Click
+                        label "100%"
+                        generic
+                          button "Zoom In" [focusable] actions=Click
+                        generic
+                          button "Reset" [focusable] actions=Click labelled-by="Reset"
+                            label "Reset" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Reset"
+              generic
+                button "Color" [focusable] actions=view.activate
               generic
                 generic
-            group
-              generic
-                generic
+                  button "Details" [focusable] actions=Click labelled-by="Details"
+                    label "Details" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Details"
+              label "Zoom: 100%"
+              label "Events: none"

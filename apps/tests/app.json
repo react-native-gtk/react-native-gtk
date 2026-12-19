@@ -6,7 +6,8 @@
       "width": 640,
       "height": 480,
       "minimumWidth": 360,
-      "minimumHeight": 294
+      "minimumHeight": 294,
+      "titleBar": false
     }
   }
 }
