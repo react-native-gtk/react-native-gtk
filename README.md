@@ -31,7 +31,7 @@ No browser and no webview inside.
 You need Node.js and [Flatpak](https://flatpak.org/setup/), on x86_64. Then:
 
 ```sh
-npm create react-native-gtk
+npx create-react-native-gtk@latest
 cd my-app
 npm run gtk
 ```

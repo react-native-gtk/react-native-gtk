@@ -113,7 +113,7 @@ run's.
 ## The CLI
 
 `pnpm test:cli` tests what the CLI makes of an app's files, in Node: its configuration and its Flatpak
-manifest, from a lockfile, and what `npm create react-native-gtk` asks, in a real terminal, through
+manifest, from a lockfile, and what `create-react-native-gtk` asks, in a real terminal, through
 Python's `pty` module. `pnpm test:new-app` tests the whole path a new app takes, in Flatpak, from
 the packages as they'd be published: it creates an app, runs its Jest tests, builds its Flatpak to
 share, and runs it.

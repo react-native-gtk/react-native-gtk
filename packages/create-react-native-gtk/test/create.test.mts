@@ -1,4 +1,4 @@
-// What `npm create react-native-gtk` asks, and what it makes of the answers, in a
+// What `create-react-native-gtk` asks, and what it makes of the answers, in a
 // real terminal, through Python's pty module, and without one. It installs
 // nothing (--no-install).
 import assert from 'node:assert/strict';

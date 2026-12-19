@@ -3,7 +3,7 @@
 // for a moment. The button renders with the page, so nothing moves when the
 // script runs; without scripts, it is hidden: the command can still be
 // selected.
-const command = 'npm create react-native-gtk';
+const command = 'npx create-react-native-gtk@latest';
 ---
 
 <div class="create-command">
@@ -118,9 +118,9 @@ const command = 'npm create react-native-gtk';
     white-space: nowrap;
   }
 
-  /* On a phone, the command smaller and the button its icon alone, so they
-     fit side by side; screen readers still hear the label. */
-  @media (max-width: 30rem) {
+  /* On a narrow screen, the command smaller and the button its icon alone,
+     so they fit side by side; screen readers still hear the label. */
+  @media (max-width: 40rem) {
     code {
       font-size: 0.875rem;
     }
@@ -136,6 +136,22 @@ const command = 'npm create react-native-gtk';
       overflow: hidden;
       clip-path: inset(50%);
       white-space: nowrap;
+    }
+  }
+
+  /* On a phone, the command smaller still, without its prompt. */
+  @media (max-width: 28rem) {
+    .create-command {
+      gap: 0.5rem;
+      padding-inline-start: 0.75rem;
+    }
+
+    code {
+      font-size: 0.75rem;
+    }
+
+    code span {
+      display: none;
     }
   }
 </style>

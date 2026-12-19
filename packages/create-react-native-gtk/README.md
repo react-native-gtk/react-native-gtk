@@ -4,7 +4,7 @@ Creates a native Linux app with [React Native GTK](https://react-native-gtk.dev)
 and [Flatpak](https://flatpak.org/setup/), on x86_64.
 
 ```sh
-npm create react-native-gtk
+npx create-react-native-gtk@latest
 cd my-app
 npm run gtk
 ```

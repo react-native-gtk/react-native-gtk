@@ -10,7 +10,7 @@ import Window from '../../../components/api/Window.astro';
 You need Node.js and [Flatpak](https://flatpak.org/setup/). Then:
 
 ```sh
-npm create react-native-gtk
+npx create-react-native-gtk@latest
 cd my-app
 npm run gtk
 ```
@@ -58,7 +58,7 @@ Before you publish it, change it to a domain of yours, in `app.json`'s `gtk.appl
 application ID if you like, or `--yes` for the defaults:
 
 ```sh
-npm create react-native-gtk "My App" -- --application-id=com.example.MyApp
+npx create-react-native-gtk@latest "My App" --application-id=com.example.MyApp
 ```
 
 `.` creates the app in the current directory, if it's empty. `--no-git` leaves out the Git

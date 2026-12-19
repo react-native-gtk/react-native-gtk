@@ -169,7 +169,7 @@ jobs:
       - name: Publish
         # Through trusted publishing. A version already published, by a run
         # that failed later, is skipped. To `latest`, which
-        # `npm create react-native-gtk` installs.
+        # `npx create-react-native-gtk@latest` installs.
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: |

@@ -100,7 +100,7 @@ export const ROUTER_SCENARIOS = [
       steps: [...click(100, 334), ...click(436, 168), ...AWAY_IN_SIDEBAR],
     },
   }),
-  // The app `npm create react-native-gtk` makes, which the website's quick
+  // The app `create-react-native-gtk` makes, which the website's quick
   // start shows, in a window 600 by 420, at scale 2, light and dark; and its
   // Open Details, centered at (300, 277), hovered; and the details it opens,
   // pressed, or reached with Tab and pressed with Space.
