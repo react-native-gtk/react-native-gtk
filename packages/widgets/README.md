@@ -1,7 +1,8 @@
 # @react-native-gtk/widgets
 
-GTK's and libadwaita's widgets for [React Native GTK](https://react-native-gtk.dev) apps, so they
-look and behave as GNOME apps. A new app has it.
+GTK's and libadwaita's widgets as components for [React Native GTK](https://react-native-gtk.dev)
+apps, with the names GTK gives them, such as `HeaderBar`, `ListBox` and `ContextMenu`. A new app
+has it.
 
 ```sh
 npm install @react-native-gtk/widgets
