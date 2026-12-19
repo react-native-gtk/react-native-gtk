@@ -6,7 +6,7 @@ sidebar:
 ---
 
 This page is about working on React Native GTK itself. [Build the repository](/contributing/setup/)
-builds the host and the apps, [run the playground](/contributing/running/) runs one, and
+builds the host and the apps, [run an app](/contributing/running/) runs one, and
 [screenshot tests](/contributing/testing/) checks a change.
 
 ## Repository
@@ -25,7 +25,6 @@ builds the host and the apps, [run the playground](/contributing/running/) runs 
 | `packages/automation` | The automation tool, which runs an app on a headless desktop and [drives it](/guides/driving/) |
 | `packages/create-react-native-gtk` | What creates a new app, and its template |
 | `packages/host-linux-x64`, `packages/automation-linux-x64` | The prebuilt [host](#the-prebuilt-host) and automation tool |
-| `apps/playground` | A demo app, for trying features by hand |
 | `apps/tests` | The screenshot tests: a screen per feature, the runner, and a native package for them (`test-package/`) |
 | `apps/benchmarks` | The [benchmarks](/contributing/testing/#benchmarks) |
 | `apps/website` | This website (Astro and Starlight) |

@@ -40,4 +40,4 @@ incremental. `pnpm build:host` is CMake underneath: to configure differently, fo
 with `-DCMAKE_CXX_COMPILER_LAUNCHER=ccache` to speed up rebuilds from scratch, run
 `cmake -S packages/gtk/host -B build/host -G Ninja` yourself first.
 
-Next, [run the playground](/contributing/running/).
+Next, [run an app](/contributing/running/).

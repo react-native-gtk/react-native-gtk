@@ -1,8 +1,7 @@
 /**
  * The repository's Jest tests, on this preset: those of each package's mocks,
- * in its jest/test/, of the router's testing library, and of the playground,
- * which has a babel.config.js of its own. The app template's run on their
- * own, from the template, as a new app runs them.
+ * in its jest/test/, and of the router's testing library. The app template's
+ * run on their own, from the template, as a new app runs them.
  */
 
 'use strict';
@@ -26,6 +25,5 @@ module.exports = {
     packageTests('portals'),
     packageTests('video'),
     packageTests('router', 'testing-library'),
-    path.join(__dirname, '../../apps/playground'),
   ],
 };

@@ -73,8 +73,7 @@ React instance's `LinkingModule` as `url` events, held until JavaScript first li
 
 An app's build, the platform's CMake project for apps (`host/app`), builds the library, and
 installs Hermes and JSI with the app. The repository's build, `CMakeLists.txt` at its root,
-builds it with its apps, each with that project: the playground, the tests' apps and the
-benchmarks' apps.
+builds it with its apps, each with that project: the tests' app and the benchmarks' app.
 
 ## Threads
 
