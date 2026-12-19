@@ -4,39 +4,37 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 
 // A window's title bar, which the tests app's windows have none of
 // (`gtk.window.titleBar`), unless AppWindow.open asks for one, and which hides
-// in full screen. The main window is 640 by 480. A text at (24, 24) says which
-// window this is. Buttons 160 by 40 in a row from (24, 64), below the title
-// bar where the window has one, 46 high: With Title Bar, which opens a window
-// of this screen, 560 by 360, titled Second, with a title bar; App's, at
+// in full screen. The main window is 640 by 480. A text at (24, 24) describes
+// the window. Buttons 160 by 40 in a row from (24, 64), below the title bar
+// where the window has one, 46 high: With Title Bar, which opens a window of
+// this screen, 560 by 360, titled Second, with a title bar; App's, at
 // (208, 64), which opens one as the app's windows are; and Full Screen, at
 // (392, 64), which makes this window full screen, or leaves it. Below them,
 // at (24, 128): Header Bar, which opens one with a title bar and a header bar
 // titled Notes, which a development build reports shows two.
 export default function TitleBarScreen({
-  titleBar,
+  description = 'Main window, without a title bar',
   headerBar = false,
 }: {
-  titleBar?: 'shown' | 'app';
+  description?: string;
   headerBar?: boolean;
 }) {
   const window = useAppWindow();
   const {fullscreen} = useWindowState();
-  const open = (props: {titleBar: 'shown' | 'app'; headerBar?: boolean}, titleBarShown?: boolean) =>
+  const open = (opened: string, titleBar?: boolean, withHeaderBar?: boolean) =>
     AppWindow.open('TitleBar', {
-      initialProps: props,
+      initialProps: {description: opened, headerBar: withHeaderBar},
       title: 'Second',
       width: 560,
       height: 360,
-      titleBar: titleBarShown,
+      titleBar,
     });
   const screen = (
     <View style={styles.screen}>
-      <Text style={styles.text}>
-        {titleBar == null ? 'Main window' : `Opened, title bar: ${titleBar}`}
-      </Text>
+      <Text style={styles.text}>{description}</Text>
       <View style={styles.buttons}>
-        <Button label="With Title Bar" onPress={() => open({titleBar: 'shown'}, true)} />
-        <Button label="App's" onPress={() => open({titleBar: 'app'})} />
+        <Button label="With Title Bar" onPress={() => open('Opened with a title bar', true)} />
+        <Button label="App's" onPress={() => open("Opened as the app's windows are")} />
         <Button
           label={fullscreen ? 'Leave' : 'Full Screen'}
           onPress={() => window.setFullscreen(!fullscreen)}
@@ -45,7 +43,7 @@ export default function TitleBarScreen({
       <View style={styles.buttons}>
         <Button
           label="Header Bar"
-          onPress={() => open({titleBar: 'shown', headerBar: true}, true)}
+          onPress={() => open('Opened with a title bar and a header bar', true, true)}
         />
       </View>
     </View>

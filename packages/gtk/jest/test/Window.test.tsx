@@ -44,3 +44,14 @@ test('opens a window of its own for a component', async () => {
     '"Unregistered" is no component the app registered with AppRegistry',
   );
 });
+
+function TitleBarState() {
+  const {titleBar} = useWindowState();
+  return <Text>{`title bar ${titleBar}`}</Text>;
+}
+
+test('has a title bar as app.json says', async () => {
+  // The repository's package tests are a GNOME app's, without one.
+  await render(<TitleBarState />);
+  expect(screen.getByText('title bar false')).toBeOnTheScreen();
+});

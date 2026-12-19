@@ -1,6 +1,7 @@
 import {useWindowState} from '@react-native-gtk/gtk';
 import {Slot, Slots} from '@react-native-gtk/gtk/slot';
 import {type ReactNode, useContext, useEffect} from 'react';
+import {RootTagContext} from 'react-native';
 
 import {InDialogContext} from './DialogContext';
 import HeaderBarNativeComponent, {type NativeProps} from './HeaderBarNativeComponent';
@@ -11,6 +12,10 @@ import HeaderBarNativeComponent, {type NativeProps} from './HeaderBarNativeCompo
 const TITLE_BAR_ERROR =
   'This window shows its title bar and a HeaderBar, so it has two. Set "titleBar": false ' +
   'under "gtk.window" in app.json, or pass titleBar: false to AppWindow.open.';
+
+// The windows, by their root tags, it has been reported in: once each, as
+// React reports a component's list without keys once.
+const reportedWindows = new Set<number>();
 
 /** {@link HeaderBar}'s props. */
 export type HeaderBarProps = NativeProps & {
@@ -58,12 +63,14 @@ export type HeaderBarProps = NativeProps & {
 export default function HeaderBar({start, end, titleWidget, ...props}: HeaderBarProps) {
   const {titleBar} = useWindowState();
   const inDialog = useContext(InDialogContext);
+  const rootTag = useContext(RootTagContext) as unknown as number;
   const twoBars = __DEV__ && titleBar && !inDialog;
   useEffect(() => {
-    if (twoBars) {
+    if (twoBars && !reportedWindows.has(rootTag)) {
+      reportedWindows.add(rootTag);
       console.error(TITLE_BAR_ERROR);
     }
-  }, [twoBars]);
+  }, [twoBars, rootTag]);
   return (
     <HeaderBarNativeComponent {...props}>
       <Slots key="start" name="start">

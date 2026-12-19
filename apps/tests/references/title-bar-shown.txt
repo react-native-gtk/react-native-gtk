@@ -5,7 +5,7 @@ application "host-tests" description="TitleBar" [insensitive]
         generic
           generic
             generic
-              label "Main window"
+              label "Main window, without a title bar"
               group "With Title Bar" [focusable] actions=view.activate
                 label "With Title Bar"
               group "App's" [focusable] actions=view.activate
@@ -21,7 +21,7 @@ application "host-tests" description="TitleBar" [insensitive]
           group
             generic
               generic
-                label "Opened, title bar: shown"
+                label "Opened with a title bar"
                 group "With Title Bar" [focusable] actions=view.activate
                   label "With Title Bar"
                 group "App's" [focusable] actions=view.activate

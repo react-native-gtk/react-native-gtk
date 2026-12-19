@@ -359,8 +359,8 @@ surface's fractional scale, and runs again when it changes. Each window has a
 window.
 
 `Windows`, in the context container, holds each window's `WindowState`, what is its own: its
-size and the screen's, its scale, its focus and visibility, and whether it is maximized or full
-screen, with the windows in the order they last had the focus. The active window is the first
+size and the screen's, its scale, its focus and visibility, whether it is maximized or full
+screen, and whether it has a title bar, with the windows in the order they last had the focus. The active window is the first
 that shows, or the first. `DesktopSettings` holds what GTK's settings give the whole app: the
 color scheme, the accessibility settings, the room scrollbars take, the font scale from GTK's
 text scaling, and the fonts. `GtkSettingsWatch` keeps it current. `useWindowDimensions` reads
