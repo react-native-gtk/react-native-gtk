@@ -1,18 +1,19 @@
 ---
-title: Run the playground
-description: Run the playground, or another of the repository's apps, from Metro, with Fast Refresh, or from a bundle file.
+title: Run an app
+description: Run the tests' screens, or another of the repository's apps, from Metro, with Fast Refresh, or from a bundle file.
 ---
 
 ## From Metro
 
 ```sh
-pnpm start                                # Metro, in its own terminal
-./build/host/playground/bin/Playground    # the playground's executable
+pnpm start                                         # Metro, in its own terminal
+./build/host/tests/bin/host-tests --app=Entries    # a screen of the tests' app
 ```
 
 Each app runs with an executable of its own, [built by the platform](/guides/native-packages/#the-apps-build)
 with its native packages, which knows its name, application ID and window size from `app.json`.
-The repository's build builds the playground's.
+The repository's build builds the tests' app's, whose [screens](/contributing/testing/) are each
+an app of their own, run by name with `--app`.
 
 Loaded from Metro, the app reloads when you press <kbd>r</kbd> in Metro's terminal, picks up
 code changes with Fast Refresh, and opens React Native DevTools when you press <kbd>j</kbd>. Its
@@ -37,7 +38,7 @@ uncaught JavaScript error ends the app, as on Android and iOS.
 
 ```sh
 pnpm bundle:gtk
-./build/host/playground/bin/Playground --bundle=apps/playground/build/index.gtk.bundle
+./build/host/tests/bin/host-tests --bundle=apps/tests/build/index.gtk.bundle --app=Entries
 ```
 
 `react-native bundle --platform gtk` writes the bundle, and copies its assets next to it,

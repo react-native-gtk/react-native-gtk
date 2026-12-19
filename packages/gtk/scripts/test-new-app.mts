@@ -152,10 +152,7 @@ try {
   // init-gtk wrote it, which the Flatpak's build validates.
   const appJsonFile = path.join(app, 'app.json');
   const appJson = JSON.parse(fs.readFileSync(appJsonFile, 'utf8'));
-  fs.cpSync(
-    path.join(repository, 'apps/playground/assets/icon.svg'),
-    path.join(app, 'assets/icon.svg'),
-  );
+  fs.cpSync(path.join(repository, 'packages/gtk/test/icon.svg'), path.join(app, 'assets/icon.svg'));
   if (appJson.gtk.metainfo !== './metainfo.xml') {
     throw new Error("The new app's app.json doesn't name the metainfo init-gtk wrote it.");
   }

@@ -126,8 +126,7 @@ renders what a person perceives, as the accessibility tree in its screenshot tes
 role, name and states, and what a press does. Each native component and module gets its mock in the
 same change, and a new package's mocks are in the preset's list (`packages/jest-preset/setup.js`).
 `pnpm test:jest` runs each mock's tests, in `<package>/jest/test/`, the router's testing library's,
-the playground's, which opens each of its sections, and the app template's, on the workspace's
-packages.
+and the app template's, on the workspace's packages.
 
 ## The router
 
@@ -202,18 +201,18 @@ the app has settled after it. An app from Metro keeps it, so Fast Refresh applie
 the session runs.
 
 ```sh
-pnpm start                                                   # Metro, in another terminal
-pnpm drive start -- ./build/host/playground/bin/Playground   # or --bundle=<file>
-pnpm drive screenshot                                        # prints the PNG's file
-pnpm drive tree                                              # the accessibility tree
+pnpm start                                                            # Metro, in another terminal
+pnpm drive start -- ./build/host/tests/bin/host-tests --app=Entries   # or --bundle=<file>
+pnpm drive screenshot                                                 # prints the PNG's file
+pnpm drive tree                                                       # the accessibility tree
 pnpm drive click 82 202
 pnpm drive type 'Hello GTK'
 pnpm drive key Control+a Delete
-pnpm drive resize 360 600                                    # as dragging its edge does
-pnpm drive logs                                              # what the app logged since the last logs
-pnpm drive record demo.mp4                                   # until stop-recording
-pnpm drive marks                                             # GTK's marks, with start --profile
-pnpm drive stop-recording                                    # prints the video's file
+pnpm drive resize 360 600                                             # as dragging its edge does
+pnpm drive logs                                                       # what the app logged since the last logs
+pnpm drive record demo.mp4                                            # until stop-recording
+pnpm drive marks                                                      # GTK's marks, with start --profile
+pnpm drive stop-recording                                             # prints the video's file
 pnpm drive stop
 ```
 
