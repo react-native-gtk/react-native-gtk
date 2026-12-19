@@ -30,7 +30,7 @@ class ReactSurface;
 class ScreenReaderStatus;
 class Windows;
 
-// The app's GtkApplication, and what the host runs in it: the desktop's
+// The app's AdwApplication, and what the host runs in it: the desktop's
 // settings, the app's windows, each showing a surface of its own, the main
 // window first, and the React host, which runs them. It starts as
 // GApplication starts it, shows as it is activated or opened with files and
@@ -38,9 +38,8 @@ class Windows;
 // ends, and stops as GApplication shuts down. Main thread only.
 class Application {
  public:
-  // Runs `app`, whose packages start with the core package, with `config`,
-  // what they changed (configureApplication).
-  Application(App app, ApplicationConfig config);
+  // Runs `app`, whose packages start with the core package.
+  explicit Application(App app);
   ~Application();
   Application(const Application&) = delete;
   Application& operator=(const Application&) = delete;
@@ -120,8 +119,6 @@ class Application {
   // The component "New Window" opens, or nothing for none.
   std::optional<std::string> newWindow_;
   std::vector<std::unique_ptr<Package>> packages_;
-  // What the packages changed, with the host's defaults for the rest.
-  ApplicationConfig config_;
   bool loadFailed_{false};
   // What the app waits for before it ends, as its last window has closed,
   // while the host holds the application.

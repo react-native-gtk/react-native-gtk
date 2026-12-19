@@ -2,8 +2,6 @@
 
 #include "CorePackage.h"
 #include "app/Application.h"
-#include "app/Packages.h"
-#include "components/GtkTheme.h"
 #include "runtime/ReactHost.h"
 
 #include <glog/logging.h>
@@ -28,17 +26,12 @@ int runApplication(int argc, char** argv, App app) {
   // React Native's core components first, then the app's packages, which
   // may use them.
   app.packages.insert(app.packages.begin(), createCorePackage());
-  auto config = configureApplication(app.packages);
-  if (!config) {
-    return 1;
-  }
-  setAppTheme(config->theme);
   overrideFeatureFlags();
 
   google::InitGoogleLogging(argv[0]);
   FLAGS_logtostderr = true;
 
-  Application application(std::move(app), std::move(*config));
+  Application application(std::move(app));
   return application.run(argc, argv);
 }
 

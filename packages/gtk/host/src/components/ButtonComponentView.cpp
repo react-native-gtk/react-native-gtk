@@ -2,8 +2,8 @@
 
 #include "mounting/ViewPropsConversions.h"
 
-#include <rngtk/ThemeColors.h>
 #include <rngtk/WidgetStyle.h>
+#include "components/Theme.h"
 
 namespace rngtk {
 
@@ -84,9 +84,7 @@ void ButtonComponentView::updateContent(const GtkButtonProps& props) {
   }
   // Both, as the theme lays them out: GtkButton itself has one or the other.
   gtk_button_set_child(
-      button,
-      currentTheme().createButtonContent(
-          props.iconName.c_str(), props.title.c_str()));
+      button, createButtonContent(props.iconName.c_str(), props.title.c_str()));
 }
 
 void ButtonComponentView::updateProps(
@@ -100,11 +98,10 @@ void ButtonComponentView::updateProps(
   gtk_widget_set_sensitive(button_, !newProps.disabled);
 
   // Its own color fills it, as the theme does, over its appearance.
-  Theme::ButtonFill fill{
+  ButtonFill fill{
       .styleClass = appearanceClass(newProps.appearance), .css = {}};
   if (newProps.color) {
-    fill = currentTheme().buttonFill(
-        toGdkRGBA(newProps.color, GdkRGBA{}), currentThemeVariant());
+    fill = buttonFill(toGdkRGBA(newProps.color, GdkRGBA{}));
   }
   replaceClass(button_, appearanceClass_, fill.styleClass);
   replaceClass(button_, shapeClass_, shapeClass(newProps.shape));

@@ -10,7 +10,7 @@
 
 #include <algorithm>
 
-#include <rngtk/ThemeColors.h>
+#include "components/ThemeColors.h"
 
 namespace rngtk {
 

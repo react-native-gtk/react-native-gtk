@@ -1,8 +1,7 @@
 // libadwaita's widgets, and GTK's that it styles: menus, drop-downs, rows,
 // lists, avatars, spinners, status pages, toolbars and header bars, with a
-// person's mouse, finger and keyboard. MenuButtons, ContextMenus and
-// DropDowns run in both apps; their cases that run in both end in -gtk and
-// -adwaita. Coordinates are documented in each screen.
+// person's mouse, finger and keyboard. Coordinates are documented in each
+// screen.
 
 import {
   FOCUS_MOVED,
@@ -10,6 +9,7 @@ import {
   keys,
   longPress,
   move,
+  resize,
   rightClick,
   tap,
   text,
@@ -99,20 +99,18 @@ const CLOSE_REFERENCE_DIALOG = [...click(400, 253), ...keys('Escape'), wait(500)
 const REFERENCE_SPINNER: [number, number, number, number] = [376, 282, 48, 48];
 
 export const ADWAITA_SCENARIOS = [
-  // Real GtkMenuButtons, as GTK's own theme styles them, with the main menu
-  // open.
-  ...screen('MenuButtons', {expectedErrors: POPUP_ERRORS}, {'open-gtk': OPEN_MENU}),
-  // As libadwaita styles them: closed; a person opening the main menu, then
+  // Real GtkMenuButtons, as libadwaita styles them: closed; a person opening
+  // the main menu, then
   // choosing an item, which closes it; checking the check mark and opening
   // the menu again; opening the submenu; F10, which opens the main menu, then
-  // the keys, which choose its second item; and F10 in a window, whose shadow
-  // its screenshot leaves out, with the menu below its button.
+  // the keys, which choose its second item; and F10 in a window, 800 by 600,
+  // whose shadow its screenshot leaves out, with the menu below its button.
   ...screen(
     'MenuButtons',
-    {app: 'adwaita', expectedErrors: POPUP_ERRORS},
+    {expectedErrors: POPUP_ERRORS},
     {
       '': ['screenshot', 'tree'],
-      'open-adwaita': [
+      open: [
         ...OPEN_MENU,
         'screenshot',
         ...click(MENU_X, MENU_ITEM_Y[0]),
@@ -122,12 +120,11 @@ export const ADWAITA_SCENARIOS = [
       check: [...OPEN_MENU, ...click(MENU_X, MENU_ITEM_Y[3]), FOCUS_MOVED, ...OPEN_MENU],
       submenu: [...OPEN_MENU, ...click(MENU_X, MENU_ITEM_Y[4])],
       keys: [...keys('F10'), FOCUS_MOVED, ...keys('Down', 'Return'), FOCUS_MOVED],
-      windowed: {windowed: true, steps: [...keys('F10'), FOCUS_MOVED]},
+      windowed: {windowed: true, steps: [...resize(800, 600), ...keys('F10'), FOCUS_MOVED]},
     },
   ),
-  // A context menu, as GTK's own theme styles it, open at the pointer.
-  ...screen('ContextMenus', {expectedErrors: POPUP_ERRORS}, {'open-gtk': OPEN_CONTEXT_MENU}),
-  // As libadwaita styles them: closed; a person's right click, which opens
+  // Context menus, as libadwaita styles them: closed; a person's right click,
+  // which opens
   // one at the pointer, then choosing an item, which closes it; the submenu;
   // a click, which presses the message rather than opening its menu; a
   // finger's long press, which opens the menu without pressing, then its tap
@@ -135,10 +132,10 @@ export const ADWAITA_SCENARIOS = [
   // opens the menu below it, then the keys, which move to its third item.
   ...screen(
     'ContextMenus',
-    {app: 'adwaita', expectedErrors: POPUP_ERRORS},
+    {expectedErrors: POPUP_ERRORS},
     {
       '': ['screenshot', 'tree'],
-      'open-adwaita': [
+      open: [
         ...OPEN_CONTEXT_MENU,
         'screenshot',
         ...click(RECEIVED_MENU_X, RECEIVED_MENU_ITEM_Y[0]),
@@ -156,10 +153,8 @@ export const ADWAITA_SCENARIOS = [
       keys: [...keys('Tab', 'Menu'), FOCUS_MOVED, ...keys('Down', 'Down')],
     },
   ),
-  // Popovers of React content, as GTK's own theme styles them, the menu
-  // button's open.
-  ...screen('Popovers', {expectedErrors: POPUP_ERRORS}, {'open-gtk': OPEN_ZOOM}),
-  // As libadwaita styles them: closed; the menu button's popover, open,
+  // Popovers of React content, as libadwaita styles them: closed; the menu
+  // button's popover, open,
   // slid inside the window, its tree a popover's; Zoom In twice, which keeps
   // it open; Reset, which closes it (usePopover); Escape, which closes it and
   // gives the button the focus back; a press outside it, which closes it;
@@ -170,7 +165,7 @@ export const ADWAITA_SCENARIOS = [
   // so it shows again, until Done.
   ...screen(
     'Popovers',
-    {app: 'adwaita', expectedErrors: POPUP_ERRORS},
+    {expectedErrors: POPUP_ERRORS},
     {
       '': ['screenshot', 'tree'],
       open: [...OPEN_ZOOM, 'screenshot', 'tree'],
@@ -201,9 +196,8 @@ export const ADWAITA_SCENARIOS = [
       ],
     },
   ),
-  // Real GtkDropDowns, as GTK's own theme styles them, with Sort By open.
-  ...screen('DropDowns', {expectedErrors: POPUP_ERRORS}, {gtk: [], 'open-gtk': OPEN_SORT}),
-  // As libadwaita styles them: Sort By open, its popover a list box of the
+  // Real GtkDropDowns, as libadwaita styles them: Sort By open, its popover a
+  // list box of the
   // items, below it; a click on Size, which the app follows, and whose width
   // Sort By takes; the keyboard: Tab to Sort By, Space, Down twice, and Return;
   // Return, which opens it too, then Escape, which closes it without
@@ -213,10 +207,10 @@ export const ADWAITA_SCENARIOS = [
   // show the first, Title, once Date Added, the chosen one, is gone.
   ...screen(
     'DropDowns',
-    {app: 'adwaita', expectedErrors: POPUP_ERRORS},
+    {expectedErrors: POPUP_ERRORS},
     {
-      adwaita: ['screenshot', 'tree'],
-      'open-adwaita': [
+      '': ['screenshot', 'tree'],
+      open: [
         ...OPEN_SORT,
         'screenshot',
         'tree',
@@ -601,6 +595,25 @@ export const ADWAITA_SCENARIOS = [
     },
   ),
   // A title widget of React content, as large as it is, centered.
+  // The window's title bar, with header bars: without one; a header bar
+  // showing, which hides it, in the same frame, so the window never shows
+  // both, then going, which shows it again; and a header bar in a dialog,
+  // which leaves it.
+  ...screen(
+    'TitleBarAdwaita',
+    {app: 'adwaita', windowed: true},
+    {
+      '': [],
+      'header-bar': [
+        ...click(104, 556),
+        'screenshot',
+        'tree',
+        ...click(104, 556),
+        'screenshot title-bar-adwaita',
+      ],
+      dialog: [...click(288, 556), 'screenshot', ...keys('Escape'), wait(500)],
+    },
+  ),
   ...screen('HeaderBarTitle', {app: 'adwaita'}, {'': ['screenshot', 'tree']}),
   // A switch alone in a header bar, which GTK measures where it is, with
   // libadwaita's margins there, and one in the content, without them.

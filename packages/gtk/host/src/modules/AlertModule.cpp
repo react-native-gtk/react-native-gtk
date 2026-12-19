@@ -1,6 +1,7 @@
 #include "modules/AlertModule.h"
 
 #include "app/AppWindow.h"
+#include "modules/AlertDialog.h"
 #include "runtime/MainThread.h"
 
 #include <glog/logging.h>
@@ -81,11 +82,10 @@ void AlertModule::alertWithArgs(
         indexOfKey(stringProperty(rt, args, "destructiveButtonKey"));
   }
 
-  runOnMainThread([showAlert = showAlert_,
-                   alert = std::move(alert),
+  runOnMainThread([alert = std::move(alert),
                    keys = std::move(keys),
                    callback = std::move(callback)]() mutable {
-    showAlert(
+    showAlertDialog(
         activeAppWindow(),
         alert,
         [keys = std::move(keys),

@@ -3,9 +3,9 @@
  *
  * Each scenario (scenarios/) runs one screen of a tests app, built as any
  * app is, runs its steps on it (steps.mts), and compares its screenshots and
- * accessibility trees with the references in references/. The tests app links the tests' native package; the Adwaita
- * screens, and some of the tests app's in an Adwaita app, run in adwaita/,
- * which links the Adwaita package. The apps run on the automation tool's desktop
+ * accessibility trees with the references in references/. The tests app links
+ * the tests' native package; the Adwaita screens run in adwaita/, which links
+ * the Adwaita package. The apps run on the automation tool's desktop
  * (packages/automation). Scenarios run side by side, each worker with a
  * automation tool of its own, then the development scenarios, which run from Metro,
  * one at a time.

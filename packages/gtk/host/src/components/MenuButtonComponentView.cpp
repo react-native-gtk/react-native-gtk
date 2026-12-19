@@ -2,7 +2,7 @@
 
 #include <glog/logging.h>
 #include <rngtk/Slot.h>
-#include <rngtk/ThemeColors.h>
+#include "components/Theme.h"
 
 namespace rngtk {
 
@@ -84,7 +84,7 @@ void MenuButtonComponentView::updateProps(
     if (!newProps.iconName.empty() && !newProps.title.empty()) {
       gtk_menu_button_set_child(
           button,
-          currentTheme().createButtonContent(
+          createButtonContent(
               newProps.iconName.c_str(), newProps.title.c_str()));
     } else if (!newProps.iconName.empty()) {
       gtk_menu_button_set_icon_name(button, newProps.iconName.c_str());

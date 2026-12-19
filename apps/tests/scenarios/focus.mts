@@ -1,9 +1,9 @@
 // The keyboard focus: Tab and Shift+Tab through views by their position,
 // Return and Space on the focused view, the focus of assistive technologies,
-// and what keeps the focus while a dialog's window has it. Coordinates are
+// and what keeps the focus while an alert has it. Coordinates are
 // documented in each screen.
 
-import {FOCUS_MOVED, chord, click, keyDown, keyUp, keys, text, wait} from '../harness/input.mts';
+import {chord, click, keyDown, keyUp, keys, text, wait} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 
 export const FOCUS_SCENARIOS = [
@@ -32,9 +32,10 @@ export const FOCUS_SCENARIOS = [
       accessibility: [...click(348, 144), ...keys('Tab'), ...chord('Shift', 'Tab')],
     },
   ),
-  // An alert takes the keyboard from the window, and gives it back: the input
-  // keeps its text, as it neither loses the focus nor takes it again; and the
-  // same for a focusable view, which Return pressed.
+  // An alert takes the keyboard from the views, and gives it back: the input
+  // keeps its text, as it neither loses the focus nor takes it again, while
+  // the alert shows and once it closes; and the same for a focusable view,
+  // which Return pressed.
   ...screen(
     'WindowFocus',
     {},
@@ -43,11 +44,13 @@ export const FOCUS_SCENARIOS = [
         ...click(144, 44),
         ...text('hi'),
         ...click(104, 100),
-        FOCUS_MOVED,
+        wait(500),
+        'screenshot window-focus-text-input-alert',
         ...keys('Return'),
-        FOCUS_MOVED,
+        wait(500),
+        'screenshot',
       ],
-      view: [...keys('Tab', 'Tab', 'Return'), FOCUS_MOVED, ...keys('Return'), FOCUS_MOVED],
+      view: [...keys('Tab', 'Tab', 'Return'), wait(500), ...keys('Return'), wait(500)],
     },
   ),
   // Key events go to the focused view, and bubble; ref.focus() and

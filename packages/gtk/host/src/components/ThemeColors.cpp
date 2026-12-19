@@ -1,13 +1,11 @@
-#include <rngtk/ThemeColors.h>
+#include "components/ThemeColors.h"
 
-#include "components/GtkTheme.h"
-
+#include <adwaita.h>
 #include <glog/logging.h>
 #include <gtk/gtk.h>
 #include <react/renderer/graphics/PlatformColorParser.h>
 
 #include <algorithm>
-#include <memory>
 #include <optional>
 #include <string>
 
@@ -17,11 +15,6 @@ using namespace facebook::react;
 
 namespace {
 
-std::shared_ptr<const Theme>& appTheme() {
-  static std::shared_ptr<const Theme> theme = createGtkTheme();
-  return theme;
-}
-
 Color toColor(const GdkRGBA& color) {
   return hostPlatformColorFromComponents(
       {color.red, color.green, color.blue, color.alpha});
@@ -30,7 +23,7 @@ Color toColor(const GdkRGBA& color) {
 // The first of its names the theme has, or its fallback.
 Color readColor(const ThemeColorRequest& request, ThemeVariant variant) {
   for (const auto& name : request.names) {
-    if (const auto color = currentTheme().color(name, variant)) {
+    if (const auto color = themeColor(name, variant)) {
       return toColor(*color);
     }
   }
@@ -96,22 +89,21 @@ gboolean refreshNow(gpointer /*data*/) {
   return G_SOURCE_REMOVE;
 }
 
-void onSettingChanged(
-    GtkSettings* /*settings*/,
+// Has the colors read again, once what changes the stylesheet with them has.
+void refresh() {
+  if (refreshSource() == 0) {
+    refreshSource() = g_idle_add(refreshNow, nullptr);
+  }
+}
+
+void onThemeChanged(
+    GObject* /*source*/,
     GParamSpec* /*spec*/,
     gpointer /*data*/) {
-  refreshThemeColors();
+  refresh();
 }
 
 } // namespace
-
-void setAppTheme(std::shared_ptr<const Theme> theme) {
-  appTheme() = std::move(theme);
-}
-
-const Theme& currentTheme() {
-  return *appTheme();
-}
 
 ThemeVariant currentThemeVariant() {
   GtkInterfaceColorScheme colorScheme = GTK_INTERFACE_COLOR_SCHEME_DEFAULT;
@@ -130,12 +122,20 @@ ThemeVariant currentThemeVariant() {
 
 void startThemeColors(std::function<void()> changed) {
   onChanged() = std::move(changed);
+  // The style manager sets the color scheme and the contrast in GTK's
+  // settings, after its stylesheet's.
   GtkSettings* settings = gtk_settings_get_default();
   for (const char* signal :
        {"notify::gtk-interface-color-scheme",
         "notify::gtk-interface-contrast"}) {
-    g_signal_connect(settings, signal, G_CALLBACK(onSettingChanged), nullptr);
+    g_signal_connect(settings, signal, G_CALLBACK(onThemeChanged), nullptr);
   }
+  // The accent the user picks.
+  g_signal_connect(
+      adw_style_manager_get_default(),
+      "notify::accent-color",
+      G_CALLBACK(onThemeChanged),
+      nullptr);
 }
 
 void readNewThemeColors() {
@@ -147,13 +147,6 @@ void readNewThemeColors() {
         readColor(requests[offset], variant), std::memory_order_relaxed);
   }
   readCount() = first + requests.size();
-}
-
-void refreshThemeColors() {
-  // After what changes the stylesheet with it.
-  if (refreshSource() == 0) {
-    refreshSource() = g_idle_add(refreshNow, nullptr);
-  }
 }
 
 } // namespace rngtk

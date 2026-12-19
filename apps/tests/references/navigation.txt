@@ -3,32 +3,39 @@ application "adwaita-tests" description="Navigation" [insensitive]
     generic
       generic
         generic
-          generic
+          group
             generic
               generic
-                group actions=navigation.pop
-                  group "Page 1"
-                    generic
+                generic
+                  group actions=navigation.pop
+                    group "Page 1"
                       generic
-                        group
-                          generic
-                            group "Push page 2" [focusable] actions=view.activate
-                              label "Push page 2"
-                            label "Popped by the user: none"
+                        generic
                           group
                             generic
+                              group "Push page 2" [focusable] actions=view.activate
+                                label "Push page 2"
+                              label "Popped by the user: none"
+                            group
                               generic
                                 generic
-                                  group
-                                    generic
+                                  generic
+                                    group
                                       generic
                                         generic
-                                        generic
-                                          label "Page 1" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                                        generic
                                           generic
-                                            group
-                                              button "Close" description="Close the window" [focusable] actions=Click
-                          group
-                            generic
+                                          generic
+                                            label "Page 1" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                          generic
+                                            generic
+                                              group
+                                                button "Close" description="Close the window" [focusable] actions=Click
+                            group
                               generic
+                                generic
+            group
+              generic
+                generic
+            group
+              generic
+                generic

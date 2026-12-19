@@ -3,39 +3,46 @@ application "adwaita-tests" description="HeaderBar" [insensitive]
     generic
       generic
         generic
-          generic
+          group
             generic
               generic
-                group
-                  generic
-                    label "Pressed 0 times at the start, 0 at the end"
-                    label "Header bar laid out at 800 by 46"
+                generic
                   group
                     generic
+                      label "Pressed 0 times at the start, 0 at the end"
+                      label "Header bar laid out at 800 by 46"
+                    group
                       generic
                         generic
-                          group
-                            generic
+                          generic
+                            group
                               generic
                                 generic
                                   generic
                                     generic
-                                      group "Start 0" [focusable] actions=view.activate
-                                        label "Start 0"
-                                generic
-                                  generic
-                                    generic
-                                      label "Header bar" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                                generic
+                                      generic
+                                        group "Start 0" [focusable] actions=view.activate
+                                          label "Start 0"
                                   generic
                                     generic
                                       generic
-                                        switch [focusable] actions=Toggle
+                                        label "Header bar" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                  generic
                                     generic
-                                      group "End 0" [focusable] actions=view.activate
-                                        label "End 0"
-                                    group
-                                      button "Close" description="Close the window" [focusable] actions=Click
-                  group
-                    generic
+                                      generic
+                                        generic
+                                          switch [focusable] actions=Toggle
+                                      generic
+                                        group "End 0" [focusable] actions=view.activate
+                                          label "End 0"
+                                      group
+                                        button "Close" description="Close the window" [focusable] actions=Click
+                    group
                       generic
+                        generic
+            group
+              generic
+                generic
+            group
+              generic
+                generic

@@ -1,39 +1,46 @@
-application "adwaita-tests" description="DropDowns" [insensitive]
+application "host-tests" description="DropDowns" [insensitive]
   window "DropDowns" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic
         generic
-          generic
+          group
             generic
               generic
-              generic
-                combo box "Sort By"
-                  toggle button "Sort By" [focusable, focused] actions=Click
-                    generic
+                generic
+                generic
+                  combo box "Sort By"
+                    toggle button "Sort By" [focusable, focused] actions=Click
                       generic
-                        tab panel
-                          generic [focusable] actions=listitem.scroll-to
-                            generic
-                              label "Size" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-              generic
-                combo box "View" description="How the albums show"
-                  toggle button "View" description="How the albums show" [focusable] actions=Click
-                    generic
+                        generic
+                          tab panel
+                            generic [focusable] actions=listitem.scroll-to
+                              generic
+                                label "Size" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                generic
+                  combo box "View" description="How the albums show"
+                    toggle button "View" description="How the albums show" [focusable] actions=Click
                       generic
-                        tab panel
-                          generic [focusable] actions=listitem.scroll-to
-                            generic
-                              label "Grid" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-              generic
-                combo box "Quality" [insensitive]
-                  toggle button "Quality" [focusable] actions=Click
-                    generic
+                        generic
+                          tab panel
+                            generic [focusable] actions=listitem.scroll-to
+                              generic
+                                label "Grid" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                generic
+                  combo box "Quality" [insensitive]
+                    toggle button "Quality" [focusable] actions=Click
                       generic
-                        tab panel
-                          generic [focusable]
-                            generic
-                              label "High"
-              label "Sort: size, chosen: 1, ignored: 0"
+                        generic
+                          tab panel
+                            generic [focusable]
+                              generic
+                                label "High"
+                label "Sort: size, chosen: 1, ignored: 0"
+                generic
+                  button "Change Sorts" [focusable] actions=Click labelled-by="Change Sorts"
+                    label "Change Sorts" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Change Sorts"
+            group
               generic
-                button "Change Sorts" [focusable] actions=Click labelled-by="Change Sorts"
-                  label "Change Sorts" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Change Sorts"
+                generic
+            group
+              generic
+                generic

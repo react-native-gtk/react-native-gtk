@@ -202,6 +202,7 @@ export const PACKAGES: PackageConfig[] = [
           crop: [130, 55, 540, 200],
         },
       },
+      {export: 'TitleBar'},
     ],
   },
   {

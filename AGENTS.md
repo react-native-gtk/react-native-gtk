@@ -92,7 +92,7 @@ JavaScript:
 
 The host:
 
-- Build with Clang only. Keep the host's code within the GTK, GLib and libsoup versions
+- Build with Clang only. Keep the host's code within the GTK, libadwaita, GLib and libsoup versions
   `RNGTK_LIBRARY_VERSION_DEFINITIONS` caps; raise them with `pkg_check_modules`.
 - Hold GLib and GObject references with `g_autoptr` and `g_autofree`, handing one on with
   `g_steal_pointer`, never a manual `g_object_unref` or `g_free` that a throw or an early return
@@ -101,8 +101,7 @@ The host:
   (`<rngtk/GRef.h>`). Hand a worker thread what it needs to make its own objects, such as a
   URI, rather than an object to unref there.
 - `include/rngtk` is the public API, which the built-in components use as packages do.
-  Everything in `src` is private. Add to `Package` and `ApplicationConfig` only as packages
-  need it.
+  Everything in `src` is private. Add to `Package` only as packages need it.
 - Include upstream's umbrella headers (`<React/Timing.h>`, `<React/Utils.h>`) where its
   CMake build exports them, and module headers otherwise.
 - What only helps while developing, Metro and the debugger included, builds in development
@@ -121,8 +120,8 @@ The host:
 - Decode images with glycin. Never use gdk-pixbuf, or GTK's loaders built on it.
 - Never send pointer enter, leave, over or out: React Native derives them.
 - Style GTK widgets through `rngtk/WidgetStyle.h`, never with per-widget style providers.
-- Never set `gtk-interface-color-scheme` in an Adwaita app: libadwaita's style manager does.
-  The Adwaita package's API is capped at libadwaita 1.10.
+- Never set `gtk-interface-color-scheme`: libadwaita's style manager does. The host and the
+  Adwaita package are capped at libadwaita 1.10.
 - Where upstream's JavaScript takes its iOS path on `gtk` (`Linking`, `Alert`), implement iOS's
   module spec. Dialogs and launchers take `activeAppWindow()` as their parent.
 - Keep `TextInputComponentView` in step with iOS's event counting
@@ -170,7 +169,7 @@ To upgrade React Native, follow `contributing/index.md`.
 | `pnpm test:automation` | Test the automation tool (`cargo test`), then `drive-gtk` on the tests app; `UPDATE_PROTOCOL=1` in `packages/automation` rewrites `protocol.ts` from the Rust |
 | `pnpm test:reference` | Test the API reference's extractor, and that the documented packages' exports have doc comments, and its links and screenshots reach something; `apps/website/scripts/reference/pages.mts` places the exports |
 | `pnpm test:icons` | Test the Babel plugin that keeps only the icons an app uses |
-| `pnpm test:styles` | Check the styles generated from GTK's and libadwaita's stylesheets, in the targeted GNOME SDK, are current; `packages/gtk/scripts/generate-theme.mts` and `packages/adwaita/scripts/generate-style.mts` rewrite them |
+| `pnpm test:styles` | Check the styles generated from libadwaita's stylesheet, in the targeted GNOME SDK, are current; `packages/gtk/scripts/generate-theme.mts` (the host's theme) and `packages/adwaita/scripts/generate-style.mts` (the Adwaita package's typography) rewrite them |
 | `pnpm test:jest` | Test the packages' mocks, which apps' Jest tests run on, the router's testing library, and the playground's and the app template's tests |
 | `pnpm test:router` | Test how the router makes routes of files and matches hrefs; how it navigates is the `router-conformance` scenario |
 | `pnpm start` | Start Metro for the playground (`pnpm --filter playground exec react-native start --no-interactive` without a terminal) |

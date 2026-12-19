@@ -6,8 +6,6 @@
 #include "app/Windows.h"
 #include "blob/BlobStore.h"
 #include "images/ImageLoader.h"
-#include "modules/AlertModule.h"
-#include "modules/AppearanceModule.h"
 #include "modules/GtkWindowModule.h"
 #include "modules/I18nUtil.h"
 
@@ -39,9 +37,6 @@ std::shared_ptr<const ContextContainer> createContextContainer(
   contextContainer->insert(
       OpenedUrls::kContextContainerKey, context.openedUrls);
   contextContainer->insert(I18nUtil::kContextContainerKey, context.i18nUtil);
-  contextContainer->insert(
-      AppearanceModule::kSetColorSchemeKey, context.setColorScheme);
-  contextContainer->insert(AlertModule::kShowAlertKey, context.showAlert);
   return contextContainer;
 }
 

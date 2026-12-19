@@ -3,101 +3,108 @@ application "adwaita-tests" description="HomeBrand" [insensitive]
     generic
       generic
         generic
-          generic
+          group
             generic
               generic
-                group
-                  generic
-                    generic
-                    generic
-                    generic
-                      generic
-                      generic
-                      generic
-                    label "NEW ALBUM"
-                    label "Static Bloom"
-                    label "Neon Fields · 10 songs · 41 min"
-                    button "Play" [focusable] actions=view.activate
-                      label "Play"
-                    button "Save" [focusable] actions=view.activate
-                      label "Save"
-                    label "Recently Added"
-                    button "Play Blue Hours" [focusable] actions=view.activate
-                      generic
-                        generic
-                        generic
-                        generic
-                      label "Blue Hours"
-                      label "Mira Sol"
-                    button "Play Paper Boats" [focusable] actions=view.activate
-                      generic
-                        generic
-                        generic
-                        generic
-                        generic
-                      label "Paper Boats"
-                      label "The Lanterns"
-                    button "Play Field Notes" [focusable] actions=view.activate
-                      generic
-                        generic
-                        generic
-                        generic
-                        generic
-                        generic
-                      label "Field Notes"
-                      label "Odile"
-                    button "Play Night Bus" [focusable] actions=view.activate
-                      generic
-                        generic
-                      label "Night Bus"
-                      label "Kofi & June"
-                    button "Play Salt" [focusable] actions=view.activate
-                      generic
-                        generic
-                        generic
-                      label "Salt"
-                      label "Harbour"
-                    button "Play Low Sun" [focusable] actions=view.activate
-                      generic
-                        generic
-                      label "Low Sun"
-                      label "Mira Sol"
-                    generic
-                    generic
-                      generic
-                      generic
-                      generic
-                      generic
-                      generic
-                    label "Morning Tide"
-                    label "Odile"
-                    generic
-                    generic
-                    button "Pause" [focusable] actions=view.activate
-                      generic
-                      generic
+                generic
                   group
                     generic
                       generic
+                      generic
+                      generic
                         generic
-                          group
-                            generic
+                        generic
+                        generic
+                      label "NEW ALBUM"
+                      label "Static Bloom"
+                      label "Neon Fields · 10 songs · 41 min"
+                      button "Play" [focusable] actions=view.activate
+                        label "Play"
+                      button "Save" [focusable] actions=view.activate
+                        label "Save"
+                      label "Recently Added"
+                      button "Play Blue Hours" [focusable] actions=view.activate
+                        generic
+                          generic
+                          generic
+                          generic
+                        label "Blue Hours"
+                        label "Mira Sol"
+                      button "Play Paper Boats" [focusable] actions=view.activate
+                        generic
+                          generic
+                          generic
+                          generic
+                          generic
+                        label "Paper Boats"
+                        label "The Lanterns"
+                      button "Play Field Notes" [focusable] actions=view.activate
+                        generic
+                          generic
+                          generic
+                          generic
+                          generic
+                          generic
+                        label "Field Notes"
+                        label "Odile"
+                      button "Play Night Bus" [focusable] actions=view.activate
+                        generic
+                          generic
+                        label "Night Bus"
+                        label "Kofi & June"
+                      button "Play Salt" [focusable] actions=view.activate
+                        generic
+                          generic
+                          generic
+                        label "Salt"
+                        label "Harbour"
+                      button "Play Low Sun" [focusable] actions=view.activate
+                        generic
+                          generic
+                        label "Low Sun"
+                        label "Mira Sol"
+                      generic
+                      generic
+                        generic
+                        generic
+                        generic
+                        generic
+                        generic
+                      label "Morning Tide"
+                      label "Odile"
+                      generic
+                      generic
+                      button "Pause" [focusable] actions=view.activate
+                        generic
+                        generic
+                    group
+                      generic
+                        generic
+                          generic
+                            group
                               generic
                                 generic
                                   generic
                                     generic
-                                      label "encore"
-                                generic
+                                      generic
+                                        label "encore"
                                   generic
                                     generic
-                                    label "Search artists and albums"
-                                generic
+                                      generic
+                                      label "Search artists and albums"
                                   generic
                                     generic
-                                      button "Account" [focusable] actions=view.activate
-                                        label "A"
-                                    group
-                                      button "Close" description="Close the window" [focusable] actions=Click
-                  group
-                    generic
+                                      generic
+                                        button "Account" [focusable] actions=view.activate
+                                          label "A"
+                                      group
+                                        button "Close" description="Close the window" [focusable] actions=Click
+                    group
                       generic
+                        generic
+            group
+              generic
+                generic
+            group
+              generic
+                generic

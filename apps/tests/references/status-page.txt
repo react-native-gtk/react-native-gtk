@@ -3,21 +3,28 @@ application "adwaita-tests" description="StatusPage" [insensitive]
     generic
       generic
         generic
-          generic
+          group
             generic
               generic
-              generic
-                group "No Chats" labelled-by="No Chats" described-by="Chats & groups you join show here, <newest> first"
-                  generic [focusable]
-                    generic
+                generic
+                generic
+                  group "No Chats" labelled-by="No Chats" described-by="Chats & groups you join show here, <newest> first"
+                    generic [focusable]
                       generic
-                        group
+                        generic
+                          group
+                            generic
+                              generic
+                                label "No Chats" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="No Chats"
+                                label "Chats & groups you join show here, <newest> first" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
                           generic
                             generic
-                              label "No Chats" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="No Chats"
-                              label "Chats & groups you join show here, <newest> first" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
-                        generic
-                          generic
-                            button "Start a Chat" [focusable] actions=Click labelled-by="Start a Chat"
-                              label "Start a Chat" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Start a Chat"
-                          label "Started: 0"
+                              button "Start a Chat" [focusable] actions=Click labelled-by="Start a Chat"
+                                label "Start a Chat" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Start a Chat"
+                            label "Started: 0"
+            group
+              generic
+                generic
+            group
+              generic
+                generic

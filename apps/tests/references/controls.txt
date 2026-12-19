@@ -1,0 +1,32 @@
+application "host-tests" description="Controls" [insensitive]
+  window "Controls" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          group
+            generic
+              generic
+                generic
+                  switch [focusable] actions=Toggle
+                label "Controlled: off, 0 changes"
+                generic
+                  switch [focusable] actions=Toggle
+                label "Off"
+                generic
+                  switch [checked, focusable] actions=Toggle
+                label "On"
+                generic
+                  switch [checked, focusable, insensitive] actions=Toggle
+                label "Disabled"
+                generic
+                  switch [checked, focusable] actions=Toggle
+                label "Colors"
+                generic
+                generic
+                  image
+            group
+              generic
+                generic
+            group
+              generic
+                generic

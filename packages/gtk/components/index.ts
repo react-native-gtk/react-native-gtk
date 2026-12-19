@@ -20,6 +20,7 @@ export {MenuButton, type MenuButtonProps} from './menu-button';
 export {Popover, type PopoverHandle, type PopoverProps, usePopover} from './popover';
 export {Shortcuts, type ShortcutsProps} from './shortcuts';
 export {Svg, type SvgProps} from './svg';
+export {TitleBar, type TitleBarProps} from './title-bar';
 export {
   AppWindow,
   type AppWindowHandle,

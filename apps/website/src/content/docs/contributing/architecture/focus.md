@@ -48,10 +48,12 @@ inside a view, into a text input or a switch, is no focus of the view's. A `Text
 sending its own focus events, from its editor, as the focus enters it and leaves it.
 
 Both follow the window's focus widget (`KeyboardFocusWatch`), not GTK's focus events or state
-flags, which take another window making the app's inactive, as an alert or a file chooser does,
-as the focus leaving, and its coming back as the focus returning. Android and iOS keep a view's
-focus then, so a view sends no `onBlur` as the window becomes inactive, and no `onFocus` as it
-becomes active again, and a `TextInput` with `clearTextOnFocus` keeps its text.
+flags, which take another window making the app's inactive, as a file chooser does, as the focus
+leaving, and its coming back as the focus returning. An alert shows in the window, and takes its
+focus widget until it closes, and gives it back: the host keeps the views' focus while it shows
+(`keepKeyboardFocus`). Android and iOS keep a view's focus then, so a view sends no `onBlur` as
+the window becomes inactive or an alert shows, and no `onFocus` as it becomes active again or the
+alert closes, and a `TextInput` with `clearTextOnFocus` keeps its text.
 
 Presses do not focus views, as on Android, where views are not focusable in touch mode: a
 focusable view takes the focus from the keyboard only. GTK's own widgets keep their behavior: a
@@ -144,7 +146,7 @@ keeps the keys typed in it from its window, so its own controller sends them.
 ## Focus indicator
 
 A view draws no focus indicator. React Native draws none on Android or iOS, where apps style a
-focused view themselves, from `onFocus` and `onBlur`. GTK's theme draws a ring only around its
+focused view themselves, from `onFocus` and `onBlur`. The theme draws a ring only around its
 own widget types, so a custom widget it does not know, as a view is, gets none either. GTK's
 widgets in views keep their ring: a `Switch`'s and a `TextInput`'s editor show the theme's. So
 does a view in a style of the theme that has one, as a `Card` is in libadwaita's `.card`.

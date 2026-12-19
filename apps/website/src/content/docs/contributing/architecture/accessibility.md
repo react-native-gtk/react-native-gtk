@@ -70,7 +70,7 @@ keeps its widget, with its children in it (`HostPlatformViewTraitsInitializer`),
 
 A component that shows a GTK widget lets the widget describe itself, with the role, state and
 value GTK gives it, and takes the view's label and description: a `Switch` is a `GtkSwitch`, a
-`TextInput` a text box, with its placeholder, an `ActivityIndicator` a `GtkSpinner`, and a
+`TextInput` a text box, with its placeholder, an `ActivityIndicator` an `AdwSpinner`, and a
 `DropDown` a combo box, with the chosen item's label in it. GTK names a drop-down by its chosen
 item until its view gets a label.
 That widget, rather than the view, takes the keyboard focus. Component views choose this in

@@ -4,6 +4,7 @@
 
 #include <rngtk/ComponentView.h>
 #include <rngtk/HeldViews.h>
+#include <rngtk/TitleBar.h>
 
 #include <vector>
 
@@ -15,7 +16,8 @@ namespace rngtk::adwaita {
 // spaces its own children, and "title", its title widget, in place of the
 // title, each as large as what it holds, centered down. GTK sizes it as its
 // AdwHeaderBar asks, which the props, where it is, the slots' sizes and the
-// desktop's text scaling change.
+// desktop's text scaling change. The window's title bar hides while it shows,
+// unless it's in a dialog, so the window never shows two.
 class HeaderBarComponentView : public ComponentView {
  public:
   explicit HeaderBarComponentView(RngtkView* view);
@@ -50,6 +52,7 @@ class HeaderBarComponentView : public ComponentView {
   HeldViews end_;
   HeldView title_;
   SizedByGtk sizedByGtk_{view_};
+  TitleBarRequest titleBar_{GTK_WIDGET(view_), /*hidden=*/true};
 };
 
 } // namespace rngtk::adwaita

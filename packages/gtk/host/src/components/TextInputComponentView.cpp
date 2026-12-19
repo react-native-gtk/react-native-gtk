@@ -1,7 +1,7 @@
 #include "components/TextInputComponentView.h"
 
-#include <rngtk/ThemeColors.h>
 #include <rngtk/WidgetStyle.h>
+#include "components/ThemeColors.h"
 #include "mounting/ViewPropsConversions.h"
 
 #include <glog/logging.h>
@@ -410,7 +410,7 @@ void TextInputComponentView::snapshotContent(
   GdkRGBA color;
   gtk_widget_get_color(GTK_WIDGET(view_), &color);
   if (placeholderTakesThemeColor_) {
-    color.alpha *= currentTheme().placeholderOpacity(currentThemeVariant());
+    color.alpha *= placeholderOpacity(currentThemeVariant());
   }
   gtk_snapshot_append_layout(snapshot, placeholderLayout_.get(), &color);
   gtk_snapshot_restore(snapshot);

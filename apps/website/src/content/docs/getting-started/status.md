@@ -51,6 +51,7 @@ documents it, except what this page lists. Missing something you need?
 - **`Alert.prompt`** does nothing, as only iOS has it.
 - **`Linking.openSettings`** rejects, as the desktop has no settings page for an app.
 - **`StatusBar` and `Vibration`** do nothing, so apps that use them run unchanged.
+  [`TitleBar`](/api/gtk/title-bar/) is the window's title bar.
 - **`View`'s `experimental_onSafeAreaInsetsChange`** is never sent, as a window on the desktop has
   no unsafe area.
 - **`Text`'s `selectionColor`** has no effect: the theme colors the selection.

@@ -1,6 +1,6 @@
 /**
- * Writes the host's generated GTK theme (theme.mts) from GTK's own
- * stylesheets, in the GNOME SDK the platform targets, which this runs through
+ * Writes the host's generated theme (theme.mts) from libadwaita's
+ * stylesheet, in the GNOME SDK the platform targets, which this runs through
  * Flatpak. Run it after the platform raises its GNOME release; `pnpm
  * test:styles` fails until then.
  *

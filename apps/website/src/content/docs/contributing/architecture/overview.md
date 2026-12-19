@@ -22,7 +22,7 @@ The host builds on ReactCommon, React Native's C++ core, as Android and iOS do: 
 - **Mounting.** Fabric commits a shadow tree and hands the host its changes. Each view becomes
   a GTK widget that draws its background, borders, shadows and images with GSK, GTK's
   renderer, at the frame Yoga computed. Some components embed GTK's own widgets: GtkText and
-  GtkTextView for text inputs, GtkSwitch, GtkSpinner, and a GtkScrolledWindow for scroll
+  GtkTextView for text inputs, GtkSwitch, AdwSpinner, and a GtkScrolledWindow for scroll
   views.
 - **Text.** Text is measured and drawn with the same Pango layout, so measurement and drawing
   cannot disagree.
