@@ -144,23 +144,15 @@ describe('without a terminal', () => {
     assert.equal(appJson(cwd, 'Notes').gtk.flatpak, undefined);
   });
 
-  it('takes the names and the application ID it is given', () => {
+  it('takes the name, escaped in JSON, and the application ID it is given', () => {
     const {cwd, status, stdout} = withoutTerminal([
-      'notes',
-      `--display-name=Marco's "Notes"`,
+      `Marco's "Notes"`,
       '--application-id=com.example.Notes',
     ]);
     assert.equal(status, 0);
-    assert.equal(displayName(cwd, 'notes'), `Marco's "Notes"`);
-    assert.equal(applicationId(cwd, 'notes'), 'com.example.Notes');
+    assert.equal(displayName(cwd, 'marcos-notes'), `Marco's "Notes"`);
+    assert.equal(applicationId(cwd, 'marcos-notes'), 'com.example.Notes');
     assert.doesNotMatch(stdout, /before you publish it/);
-  });
-
-  it("builds with the system's libraries with --no-flatpak, in app.json", () => {
-    const {cwd, status} = withoutTerminal(['Notes', '--no-flatpak']);
-    assert.equal(status, 0);
-    assert.equal(appJson(cwd, 'Notes').gtk.flatpak, false);
-    assert.equal(applicationId(cwd, 'Notes'), 'org.example.Notes');
   });
 
   it("names the app from the project's words", () => {
@@ -225,7 +217,9 @@ describe('without a terminal', () => {
 
   it('refuses what it cannot use', () => {
     assert.match(withoutTerminal(['1 bad']).stderr, /can't name an app/);
-    assert.match(withoutTerminal(['Notes', '--display-name= ']).stderr, /needs a name people see/);
+    for (const option of ['--display-name=Notes', '--no-flatpak']) {
+      assert.match(withoutTerminal(['Notes', option]).stderr, /Unknown option/);
+    }
     assert.match(
       withoutTerminal(['Notes', '--application-id=nodots']).stderr,
       /is no application ID/,
@@ -285,12 +279,6 @@ describe('on a machine without Flatpak', () => {
       result.stdout,
       /Flatpak, which isn't installed: see https:\/\/flatpak.org\/setup\//,
     );
-    const withoutFlatpak = spawnSync(
-      process.execPath,
-      [CREATE, '--no-install', 'Other', '--no-flatpak'],
-      {cwd, encoding: 'utf8', env: {...process.env, PATH: bin}},
-    );
-    assert.doesNotMatch(withoutFlatpak.stdout, /isn't installed/);
   });
 });
 

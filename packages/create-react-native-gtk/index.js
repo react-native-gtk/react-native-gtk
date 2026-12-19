@@ -22,13 +22,8 @@ In a terminal, it asks for the app's name if you don't give it.
                           executable (my-app), or . for the current directory,
                           if it's empty
 
-  --display-name=<name>   The app's name as people see it, such as My App
-                          (default: from its name)
   --application-id=<id>   What the desktop knows the app by, such as
                           com.example.MyApp (default: org.example and its name)
-  --no-flatpak            Builds and ships it with the system's libraries
-                          rather than as a Flatpak, as distributions' packages
-                          do: for those who know they need it
   --no-git                Doesn't make it a Git repository
   --no-install            Doesn't install its dependencies
   -y, --yes               Asks nothing, and takes the defaults
@@ -115,11 +110,6 @@ function nameProblem(name) {
     : `${name.trim() || 'That'} can't name an app: start it with a letter.`;
 }
 
-// What's wrong with the app's name as people see it, or nothing.
-function displayNameProblem(name) {
-  return name.trim() ? undefined : 'The app needs a name people see.';
-}
-
 // What's wrong with an application ID, or nothing.
 function applicationIdProblem(applicationId) {
   return /^[A-Za-z_-][A-Za-z0-9_-]*(\.[A-Za-z_-][A-Za-z0-9_-]*)+$/.test(applicationId)
@@ -158,14 +148,10 @@ function parseArguments(args) {
   for (const arg of args) {
     if (arg === '--no-install') {
       options.install = false;
-    } else if (arg === '--no-flatpak') {
-      options.flatpak = false;
     } else if (arg === '--no-git') {
       options.git = false;
     } else if (arg === '--yes' || arg === '-y') {
       options.yes = true;
-    } else if (arg.startsWith('--display-name=')) {
-      options.displayName = arg.slice('--display-name='.length).trim();
     } else if (arg.startsWith('--application-id=')) {
       options.applicationId = arg.slice('--application-id='.length);
     } else if (arg.startsWith('--packages=')) {
@@ -183,7 +169,6 @@ function parseArguments(args) {
   }
   const problem =
     (options.name != null ? nameProblem(options.name) : undefined) ??
-    (options.displayName != null ? displayNameProblem(options.displayName) : undefined) ??
     (options.applicationId != null ? applicationIdProblem(options.applicationId) : undefined);
   if (problem != null) {
     fail(problem);
@@ -263,15 +248,6 @@ function writePackageJson(directory, name, packagesDir) {
   fs.writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
-// Builds and ships the app with the system's libraries, rather than as a
-// Flatpak, as its app.json says.
-function writeWithoutFlatpak(directory) {
-  const file = path.join(directory, 'app.json');
-  const appJson = JSON.parse(fs.readFileSync(file, 'utf8'));
-  appJson.gtk.flatpak = false;
-  fs.writeFileSync(file, `${JSON.stringify(appJson, null, 2)}\n`);
-}
-
 // Whether a command is on the PATH.
 const isOnPath = command =>
   (process.env.PATH ?? '')
@@ -344,11 +320,9 @@ async function main() {
   if (problem != null) {
     fail(problem);
   }
-  const {directory, project, displayName: derivedDisplayName} = place(name);
+  const {directory, project, displayName} = place(name);
   const options = {
     ...parsed,
-    flatpak: parsed.flatpak ?? true,
-    displayName: parsed.displayName ?? derivedDisplayName,
     applicationId: parsed.applicationId ?? defaultApplicationId(project),
   };
   const exists = fs.existsSync(directory);
@@ -367,15 +341,12 @@ async function main() {
     }
   };
   copyTemplate(TEMPLATE_DIR, directory, [
-    ['Hello World', options.displayName],
+    ['Hello World', displayName],
     ['hello-world', project],
     ['org.example.Name', options.applicationId],
     ['0.0.0-react-native-gtk', MANIFEST.version],
   ]);
   writePackageJson(directory, project, options.packages);
-  if (!options.flatpak) {
-    writeWithoutFlatpak(directory);
-  }
   if (options.install) {
     const commands = [
       // With npm, whatever ran this, as an app's Flatpak builds from its
@@ -416,7 +387,7 @@ async function main() {
   ].join('\n  ');
   // What the first run needs that this machine lacks, as Flatpak's SDK is
   // where the app builds.
-  const needsFlatpak = options.flatpak && !isOnPath('flatpak') && !isOnPath('flatpak-spawn');
+  const needsFlatpak = !isOnPath('flatpak') && !isOnPath('flatpak-spawn');
   const notes = [
     ...(needsFlatpak
       ? [`It builds and runs in Flatpak, which isn't installed: see ${FLATPAK_SETUP}.`]
@@ -434,7 +405,7 @@ async function main() {
     }
     prompts.log.info(`Get help on Discord: ${DISCORD}`);
     prompts.note(`  ${nextSteps}`, 'To run it');
-    prompts.outro(`${options.displayName} is ready. Have fun!`);
+    prompts.outro(`${displayName} is ready. Have fun!`);
   } else {
     console.log(
       `\nCreated ${inPlace ? directory : project}.\n\n` +

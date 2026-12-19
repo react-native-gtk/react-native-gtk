@@ -5,8 +5,7 @@ description: Build, run and ship an app with the system's libraries, as distribu
 
 Apps build and ship as [Flatpaks](/guides/flatpak/), which need nothing of your system but
 Flatpak. Build with the system's libraries instead only when the app ships another way, such as a
-distribution's package. Choose it as you create the app, with `--no-flatpak`, or later in
-`app.json`:
+distribution's package. Choose it in `app.json`:
 
 ```json
 {
