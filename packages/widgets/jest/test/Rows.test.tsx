@@ -99,16 +99,16 @@ test("a combo row reports only another item, and a disabled one doesn't open", a
   expect(screen.queryByRole('option')).not.toBeOnTheScreen();
 });
 
-test('a combo row with no item of its value shows its first, and warns once', async () => {
-  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+test('a combo row with no item of its value shows its first, and reports an error once', async () => {
+  const error = jest.spyOn(console, 'error').mockImplementation(() => {});
   await render(<ComboRow title="Sort By" items={SORTS} value="rating" />);
   expect(screen.getByRole('combobox', {name: 'Sort By'})).toHaveAccessibilityValue({text: 'Name'});
   await screen.rerender(<ComboRow title="Sort By" items={SORTS} value="rating" />);
-  expect(warn).toHaveBeenCalledTimes(1);
-  expect(warn).toHaveBeenCalledWith(
+  expect(error).toHaveBeenCalledTimes(1);
+  expect(error).toHaveBeenCalledWith(
     'ComboRow "Sort By" has no item with the value "rating", so it shows its first',
   );
-  warn.mockRestore();
+  error.mockRestore();
 });
 
 test('a combo row can show its choice as its subtitle', async () => {

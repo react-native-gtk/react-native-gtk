@@ -18,7 +18,8 @@ export type DropDownProps = Omit<ViewProps, 'children'> & {
   /**
    * The value of the chosen item. Without one, the drop-down shows its first
    * item, as GTK always shows one. With one no item has, it does too, and
-   * warns in development: the app keeps its value among its items' values.
+   * reports an error in development: the app keeps its value among its
+   * items' values.
    */
   value?: string;
   /**
@@ -58,12 +59,12 @@ export type DropDownProps = Omit<ViewProps, 'children'> & {
  */
 export function DropDown({items, value, onValueChange, ...props}: DropDownProps) {
   // Once each time it changes, rather than on each render.
-  const warning = __DEV__ ? itemsWarning(props.accessibilityLabel, items, value) : null;
+  const error = __DEV__ ? itemsError(props.accessibilityLabel, items, value) : null;
   useEffect(() => {
-    if (warning != null) {
-      console.warn(warning);
+    if (error != null) {
+      console.error(error);
     }
-  }, [warning]);
+  }, [error]);
   const ref = useRef<ComponentRef<typeof GtkDropDown>>(null);
   // The value the person chose last, as Switch keeps its native value.
   const [native, setNative] = useState<{value: string | null}>({value: null});
@@ -90,7 +91,7 @@ export function DropDown({items, value, onValueChange, ...props}: DropDownProps)
 // same value, of which it only ever chooses the first, and a value no item
 // has, for which it shows its first item. It names the drop-down by its
 // label, if it has one.
-function itemsWarning(
+function itemsError(
   label: string | undefined,
   items: DropDownItem[],
   value: string | undefined,

@@ -18,7 +18,8 @@ export type ComboRowProps = Omit<NativeProps, 'items' | 'value' | 'onValueChange
   /**
    * The value of the chosen item. Without one, the row shows its first item,
    * as libadwaita always shows one. With one no item has, it does too, and
-   * warns in development: the app keeps its value among its items' values.
+   * reports an error in development: the app keeps its value among its
+   * items' values.
    */
   value?: string;
   /**
@@ -61,12 +62,12 @@ export type ComboRowProps = Omit<NativeProps, 'items' | 'value' | 'onValueChange
  */
 export function ComboRow({items, value, onValueChange, prefix, suffix, ...props}: ComboRowProps) {
   // Once each time it changes, rather than on each render.
-  const warning = __DEV__ ? itemsWarning(props.title, items, value) : null;
+  const error = __DEV__ ? itemsError(props.title, items, value) : null;
   useEffect(() => {
-    if (warning != null) {
-      console.warn(warning);
+    if (error != null) {
+      console.error(error);
     }
-  }, [warning]);
+  }, [error]);
   const ref = useRef<React.ComponentRef<typeof ComboRowNativeComponent>>(null);
   // The value the person chose last, as Switch keeps its native value.
   const [native, setNative] = useState<{value: string | null}>({value: null});
@@ -98,7 +99,7 @@ export function ComboRow({items, value, onValueChange, prefix, suffix, ...props}
 // What the row can't show as the app says, if anything: items with the same
 // value, of which it only ever chooses the first, and a value no item has,
 // for which it shows its first item.
-function itemsWarning(
+function itemsError(
   title: string | null | undefined,
   items: ComboRowItem[],
   value: string | undefined,

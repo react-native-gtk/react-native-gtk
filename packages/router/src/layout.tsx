@@ -148,7 +148,7 @@ export function withLayoutContext<N extends LayoutNavigator>(
         if (name != null && routes.some(route => route.name === name)) {
           configured.set(name, child.props);
         } else {
-          console.warn(`The layout configures "${name}", which has no file.`);
+          console.error(`The layout configures "${name}", which has no file.`);
         }
       }
     });
