@@ -46,7 +46,8 @@ const APP_DIR = path.resolve(import.meta.dirname, '..');
 const REPOSITORY_ROOT = path.resolve(APP_DIR, '../..');
 // The Adwaita tests' app, in adwaita/.
 const ADWAITA_APP_DIR = path.join(APP_DIR, 'adwaita');
-// What D-Bus knows the tests app by.
+// The tests app's application ID, which D-Bus knows it by, and which names
+// its directories.
 const TESTS_APPLICATION_ID = 'io.github.react_native_gtk.Tests';
 const REFERENCES_DIR = path.join(APP_DIR, 'references');
 const RESULTS_DIR = path.join(APP_DIR, 'build/results');
@@ -293,11 +294,16 @@ async function runHost(
   }
 }
 
-// A data directory where the scenario's app, which its screen names, has kept
-// that it lays out right to left, as I18nManager.forceRTL keeps it.
+// A data directory where the scenario's app has kept that it lays out right
+// to left, as I18nManager.forceRTL keeps it: in the tests app's directory, or
+// the Adwaita tests app's, which has no application ID, and which its screen
+// names.
 function rightToLeftData(scenario: Scenario, resultsDir: string): string {
   const data = path.join(resultsDir, 'data');
-  const appData = path.join(data, scenario.screen);
+  const appData = path.join(
+    data,
+    scenario.app === 'adwaita' ? scenario.screen : TESTS_APPLICATION_ID,
+  );
   fs.mkdirSync(appData, {recursive: true});
   fs.writeFileSync(path.join(appData, 'i18n-manager.ini'), '[I18nUtil]\nforceRTL=true\n');
   return data;

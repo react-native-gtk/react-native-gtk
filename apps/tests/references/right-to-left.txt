@@ -51,9 +51,9 @@ application "host-tests" description="RightToLeft" [insensitive]
                 label "7"
                 generic
                 label "8"
-            scroll bar value=272 [0, 272]
-              generic value=272 [0, 272]
-        label "x: 272"
+            scroll bar value=274 [0, 274]
+              generic value=274 [0, 274]
+        label "x: 274"
         generic
           generic [focusable]
             generic
@@ -68,8 +68,8 @@ application "host-tests" description="RightToLeft" [insensitive]
                 label "Row 8"
                 label "Row 9"
                 label "Row 10"
-            scroll bar value=0 [0, 200]
-              generic value=0 [0, 200]
+            scroll bar value=0 [0, 202]
+              generic value=0 [0, 202]
         group "First: 1" [focusable] actions=view.activate
           label "First: 1"
         generic
@@ -92,8 +92,8 @@ application "host-tests" description="RightToLeft" [insensitive]
                   label "7"
                 generic
                   label "8"
-            scroll bar value=432 [0, 432]
-              generic value=432 [0, 432]
+            scroll bar value=434 [0, 434]
+              generic value=434 [0, 434]
         generic
           generic [focusable]
             generic
