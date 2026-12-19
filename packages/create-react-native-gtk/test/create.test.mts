@@ -11,7 +11,6 @@ import {after, describe, it} from 'node:test';
 const CREATE = path.resolve(import.meta.dirname, '../index.js');
 const ENTER = '\r';
 const CTRL_C = '\u0003';
-const DOWN = '\u001b[B';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'rngtk-create-test-'));
 after(() => fs.rmSync(root, {recursive: true}));
@@ -80,103 +79,58 @@ const displayName = (cwd: string, name: string) => appJson(cwd, name).displayNam
 const hasPython = spawnSync('python3', ['--version'], {stdio: 'ignore'}).status === 0;
 
 describe('in a terminal', {skip: !hasPython}, () => {
-  it("asks for the project's name, the app's name and the application ID", () => {
+  it("asks only for the app's name, and names the project after it", () => {
     const {cwd, output, status} = inTerminal(
       [],
-      [
-        ["project's name?", `notes${ENTER}`],
-        ['as people see it?', `Marco's "Notes"${ENTER}`],
-        ['application ID?', `com.example.Notes${ENTER}`],
-        ['build and ship?', ENTER],
-      ],
+      [["What's your app called?", `Marco's Notes${ENTER}`]],
     );
     assert.equal(status, 0, output);
-    assert.match(output, /Let's make a native Linux app!/);
-    assert.match(output, /Marco's "Notes" is ready/);
-    assert.equal(displayName(cwd, 'notes'), `Marco's "Notes"`);
-    assert.equal(applicationId(cwd, 'notes'), 'com.example.Notes');
+    assert.match(output, /React Native GTK/);
+    assert.match(output, /Marco's Notes is ready/);
+    assert.equal(displayName(cwd, 'marcos-notes'), "Marco's Notes");
+    assert.equal(applicationId(cwd, 'marcos-notes'), 'org.example.MarcosNotes');
+    assert.equal(appJson(cwd, 'marcos-notes').gtk.flatpak, undefined);
   });
 
-  it('takes the defaults on Enter', () => {
-    const {cwd, output, status} = inTerminal(
-      [],
-      [
-        ["project's name?", ENTER],
-        ['as people see it?', ENTER],
-        ['application ID?', ENTER],
-        ['build and ship?', ENTER],
-      ],
-    );
+  it('takes the default on Enter', () => {
+    const {cwd, output, status} = inTerminal([], [["What's your app called?", ENTER]]);
     assert.equal(status, 0, output);
     assert.equal(displayName(cwd, 'my-app'), 'My App');
     assert.equal(applicationId(cwd, 'my-app'), 'org.example.MyApp');
-    assert.equal(appJson(cwd, 'my-app').gtk.flatpak, undefined);
+    assert.match(output, /before you publish it/);
   });
 
-  it('asks only for what the arguments leave out', () => {
-    const {cwd, output, status} = inTerminal(
-      ['Notes', '--display-name=My Notes'],
-      [
-        ['application ID?', `com.example.Notes${ENTER}`],
-        ['build and ship?', ENTER],
-      ],
-    );
+  it('asks nothing when the arguments name the app', () => {
+    const {cwd, output, status} = inTerminal(['Notes'], []);
     assert.equal(status, 0, output);
-    assert.doesNotMatch(output, /project's name\?|as people see it\?/);
-    assert.equal(displayName(cwd, 'Notes'), 'My Notes');
-    assert.equal(applicationId(cwd, 'Notes'), 'com.example.Notes');
+    assert.doesNotMatch(output, /\?/);
+    assert.equal(displayName(cwd, 'Notes'), 'Notes');
   });
 
-  it('asks again after an answer it cannot use', () => {
+  it('asks again after a name it cannot use', () => {
     const {cwd, output, status} = inTerminal(
       [],
       [
-        ["project's name?", `1 bad${ENTER}`],
-        ["can't name a project", `\u0015Notes${ENTER}`],
-        ['as people see it?', ENTER],
-        ['application ID?', `nodots${ENTER}`],
-        ['is no application ID', `\u0015com.example.Notes${ENTER}`],
-        ['build and ship?', ENTER],
+        ["What's your app called?", `1 bad${ENTER}`],
+        ["can't name an app", `\u0015Notes${ENTER}`],
       ],
     );
     assert.equal(status, 0, output);
-    assert.equal(applicationId(cwd, 'Notes'), 'com.example.Notes');
-  });
-
-  it("builds with the system's libraries when asked, and says what that takes", () => {
-    const {cwd, output, status} = inTerminal(
-      ['Notes', '--display-name=Notes', '--application-id=com.example.Notes'],
-      [
-        ['build and ship?', DOWN],
-        ['GTK 4.24', ENTER],
-      ],
-    );
-    assert.equal(status, 0, output);
-    assert.equal(appJson(cwd, 'Notes').gtk.flatpak, false);
-  });
-
-  it('asks nothing of Flatpak with --no-flatpak', () => {
-    const {cwd, output, status} = inTerminal(
-      ['Notes', '--display-name=Notes', '--application-id=com.example.Notes', '--no-flatpak'],
-      [],
-    );
-    assert.equal(status, 0, output);
-    assert.doesNotMatch(output, /build and ship\?/);
-    assert.equal(appJson(cwd, 'Notes').gtk.flatpak, false);
+    assert.equal(applicationId(cwd, 'Notes'), 'org.example.Notes');
   });
 
   it('creates nothing when cancelled', () => {
-    const {cwd, output, status} = inTerminal([], [["project's name?", CTRL_C]]);
+    const {cwd, output, status} = inTerminal([], [["What's your app called?", CTRL_C]]);
     assert.equal(status, 0, output);
     assert.match(output, /No app this time/);
     assert.deepEqual(fs.readdirSync(cwd), []);
   });
 
   it('asks nothing with --yes', () => {
-    const {cwd, output, status} = inTerminal(['Notes', '--yes'], []);
+    const {cwd, output, status} = inTerminal(['--yes'], []);
     assert.equal(status, 0, output);
     assert.doesNotMatch(output, /\?/);
-    assert.equal(applicationId(cwd, 'Notes'), 'org.example.Notes');
+    assert.equal(applicationId(cwd, 'my-app'), 'org.example.MyApp');
   });
 });
 
@@ -190,11 +144,15 @@ describe('without a terminal', () => {
     assert.equal(appJson(cwd, 'Notes').gtk.flatpak, undefined);
   });
 
-  it("builds with the system's libraries with --no-flatpak, in app.json", () => {
-    const {cwd, status} = withoutTerminal(['Notes', '--no-flatpak']);
+  it('takes the name, escaped in JSON, and the application ID it is given', () => {
+    const {cwd, status, stdout} = withoutTerminal([
+      `Marco's "Notes"`,
+      '--application-id=com.example.Notes',
+    ]);
     assert.equal(status, 0);
-    assert.equal(appJson(cwd, 'Notes').gtk.flatpak, false);
-    assert.equal(applicationId(cwd, 'Notes'), 'org.example.Notes');
+    assert.equal(displayName(cwd, 'marcos-notes'), `Marco's "Notes"`);
+    assert.equal(applicationId(cwd, 'marcos-notes'), 'com.example.Notes');
+    assert.doesNotMatch(stdout, /before you publish it/);
   });
 
   it("names the app from the project's words", () => {
@@ -211,8 +169,30 @@ describe('without a terminal', () => {
     }
   });
 
+  it('names the project from the words of a name people see', () => {
+    const {cwd, status} = withoutTerminal(['Café Ölé 2']);
+    assert.equal(status, 0);
+    assert.equal(displayName(cwd, 'cafe-ole-2'), 'Café Ölé 2');
+    assert.equal(applicationId(cwd, 'cafe-ole-2'), 'org.example.CafeOle2');
+  });
+
+  it('creates the app in the current directory with ., if it is empty', () => {
+    const cwd = fs.mkdtempSync(path.join(root, 'photo-album-'));
+    const project = path.basename(cwd);
+    const result = spawnSync('node', [CREATE, '--no-install', '.'], {cwd, encoding: 'utf8'});
+    assert.equal(result.status, 0, result.stderr);
+    const manifest = JSON.parse(fs.readFileSync(path.join(cwd, 'package.json'), 'utf8'));
+    assert.equal(manifest.name, project.toLowerCase());
+    assert.doesNotMatch(result.stdout, /cd /);
+
+    const again = spawnSync('node', [CREATE, '--no-install', '.'], {cwd, encoding: 'utf8'});
+    assert.equal(again.status, 1);
+    assert.match(again.stderr, /isn't empty/);
+    assert.ok(fs.existsSync(path.join(cwd, 'package.json')));
+  });
+
   it('leaves nothing of the template in what it names', () => {
-    const {cwd} = withoutTerminal(['photo-album']);
+    const {cwd} = withoutTerminal(['photo-album', '--no-git']);
     const manifest = fs.readFileSync(path.join(cwd, 'photo-album/package.json'), 'utf8');
     assert.equal(JSON.parse(manifest).name, 'photo-album');
     const files = fs.readdirSync(path.join(cwd, 'photo-album'), {
@@ -236,8 +216,10 @@ describe('without a terminal', () => {
   });
 
   it('refuses what it cannot use', () => {
-    assert.match(withoutTerminal(['1 bad']).stderr, /can't name a project/);
-    assert.match(withoutTerminal(['Notes', '--display-name= ']).stderr, /needs a name people see/);
+    assert.match(withoutTerminal(['1 bad']).stderr, /can't name an app/);
+    for (const option of ['--display-name=Notes', '--no-flatpak']) {
+      assert.match(withoutTerminal(['Notes', option]).stderr, /Unknown option/);
+    }
     assert.match(
       withoutTerminal(['Notes', '--application-id=nodots']).stderr,
       /is no application ID/,
@@ -245,18 +227,87 @@ describe('without a terminal', () => {
   });
 });
 
+const hasGit = spawnSync('git', ['--version'], {stdio: 'ignore'}).status === 0;
+
+describe('Git', {skip: !hasGit}, () => {
+  const identity = {
+    GIT_AUTHOR_NAME: 'Ada',
+    GIT_AUTHOR_EMAIL: 'ada@example.org',
+    GIT_COMMITTER_NAME: 'Ada',
+    GIT_COMMITTER_EMAIL: 'ada@example.org',
+  };
+  const create = (cwd: string, args: string[], env: Record<string, string> = identity) =>
+    spawnSync('node', [CREATE, '--no-install', ...args], {
+      cwd,
+      encoding: 'utf8',
+      env: {...process.env, ...env},
+    });
+  const gitIn = (cwd: string, ...args: string[]) =>
+    spawnSync('git', args, {cwd, encoding: 'utf8'}).stdout.trim();
+
+  it('makes the app a repository, with what it wrote as its first commit', () => {
+    const cwd = fs.mkdtempSync(path.join(root, 'git-'));
+    assert.equal(create(cwd, ['Notes']).status, 0);
+    const app = path.join(cwd, 'Notes');
+    assert.equal(gitIn(app, 'log', '--format=%s'), 'Initial commit');
+    assert.equal(gitIn(app, 'status', '--porcelain'), '');
+  });
+
+  it('makes none in a repository, or with --no-git', () => {
+    const cwd = fs.mkdtempSync(path.join(root, 'in-repository-'));
+    spawnSync('git', ['init', '--quiet'], {cwd});
+    assert.equal(create(cwd, ['Notes']).status, 0);
+    assert.ok(!fs.existsSync(path.join(cwd, 'Notes/.git')));
+
+    const plain = fs.mkdtempSync(path.join(root, 'no-git-'));
+    assert.equal(create(plain, ['Notes', '--no-git']).status, 0);
+    assert.ok(!fs.existsSync(path.join(plain, 'Notes/.git')));
+  });
+});
+
+describe('on a machine without Flatpak', () => {
+  it('says the app needs it, and where to get it', () => {
+    const cwd = fs.mkdtempSync(path.join(root, 'no-flatpak-'));
+    const bin = fs.mkdtempSync(path.join(root, 'empty-bin-'));
+    const result = spawnSync(process.execPath, [CREATE, '--no-install', 'Notes'], {
+      cwd,
+      encoding: 'utf8',
+      env: {...process.env, PATH: bin},
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(
+      result.stdout,
+      /Flatpak, which isn't installed: see https:\/\/flatpak.org\/setup\//,
+    );
+  });
+});
+
 describe('when installing fails', () => {
-  it('leaves nothing behind, so trying again works', () => {
-    const cwd = fs.mkdtempSync(path.join(root, 'failing-'));
-    const bin = fs.mkdtempSync(path.join(root, 'bin-'));
-    fs.writeFileSync(path.join(bin, 'npm'), '#!/bin/sh\nexit 1\n', {mode: 0o755});
-    const {status} = spawnSync('node', [CREATE, 'Notes'], {
+  // An npm that writes what installing does, then fails.
+  const bin = fs.mkdtempSync(path.join(root, 'bin-'));
+  fs.writeFileSync(
+    path.join(bin, 'npm'),
+    '#!/bin/sh\nmkdir node_modules && touch package-lock.json\nexit 1\n',
+    {mode: 0o755},
+  );
+  const create = (cwd: string, name: string) =>
+    spawnSync('node', [CREATE, name], {
       cwd,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
       env: {...process.env, PATH: `${bin}:${process.env.PATH}`},
-    });
-    assert.equal(status, 1);
+    }).status;
+
+  it('leaves nothing behind, so trying again works', () => {
+    const cwd = fs.mkdtempSync(path.join(root, 'failing-'));
+    assert.equal(create(cwd, 'Notes'), 1);
     assert.deepEqual(fs.readdirSync(cwd), []);
+  });
+
+  it('leaves the current directory as it was, with .', () => {
+    const cwd = fs.mkdtempSync(path.join(root, 'failing-here-'));
+    fs.mkdirSync(path.join(cwd, '.git'));
+    assert.equal(create(cwd, '.'), 1);
+    assert.deepEqual(fs.readdirSync(cwd), ['.git']);
   });
 });

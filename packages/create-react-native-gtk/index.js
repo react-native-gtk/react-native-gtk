@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * `npm create react-native-gtk <name>`: creates a native Linux app, with
- * libadwaita and its navigation, ready to run.
+ * `npm create react-native-gtk <name>`: creates a native Linux app, ready to
+ * run.
  */
 
 'use strict';
@@ -12,46 +12,58 @@ const path = require('node:path');
 const {styleText} = require('node:util');
 
 const TEMPLATE_DIR = path.join(__dirname, 'template');
+const MANIFEST = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
 const USAGE = `Usage: npm create react-native-gtk [name] -- [options]
 
-In a terminal, it asks for what you don't give it.
+In a terminal, it asks for the app's name if you don't give it.
 
-  [name]                  The project's name, such as my-app, which names its
-                          directory, its package and its executable
+  [name]                  The app's name, such as "My App" or my-app, which
+                          also names its directory, its package and its
+                          executable (my-app), or . for the current directory,
+                          if it's empty
 
-  --display-name=<name>   The app's name as people see it, such as My App
-                          (default: from the project's name)
   --application-id=<id>   What the desktop knows the app by, such as
-                          org.example.MyApp (default: from the project's name)
-  --no-flatpak            Builds and ships it with the system's libraries
-                          rather than as a Flatpak, as distributions' packages
-                          do: for those who know they need it
-  -y, --yes               Asks nothing, and takes the defaults
+                          com.example.MyApp (default: org.example and its name)
+  --no-git                Doesn't make it a Git repository
   --no-install            Doesn't install its dependencies
+  -y, --yes               Asks nothing, and takes the defaults
   --packages=<directory>  Takes @react-native-gtk's packages from tarballs
                           there, to test them before they are published`;
 
-const DEFAULT_NAME = 'my-app';
+const DEFAULT_NAME = 'My App';
 const DISCORD = 'https://discord.gg/uAdxth24wA';
+const FLATPAK_SETUP = 'https://flatpak.org/setup/';
 
-// The app's directory, once this has made it, which wasn't there before.
-let createdDirectory = null;
+// Removes what this made, which wasn't there before: the app's directory, or
+// what it wrote into the current one.
+let removeCreated = () => {};
 
 function fail(message) {
   console.error(message);
   // So that trying again finds nothing in the way.
-  if (createdDirectory != null) {
-    fs.rmSync(createdDirectory, {recursive: true, force: true});
-  }
+  removeCreated();
   process.exit(1);
 }
 
-// What's wrong with a project's name, or nothing.
-function nameProblem(name) {
-  return /^[A-Za-z][A-Za-z0-9_-]*$/.test(name)
-    ? undefined
-    : `${name} can't name a project: start with a letter, then use letters, digits, - and _.`;
+// What keeps this machine from building apps, or nothing: they build for
+// Linux on x86_64, with the Node.js the package's engines name.
+function machineProblem() {
+  if (process.platform !== 'linux') {
+    return 'React Native GTK apps build and run on Linux.';
+  }
+  if (process.arch !== 'x64') {
+    return `React Native GTK apps build for x86_64 only, and this is ${process.arch}.`;
+  }
+  const needed = MANIFEST.engines.node.replace(/^>=/, '');
+  const [major, minor] = process.versions.node.split('.').map(Number);
+  const [neededMajor, neededMinor] = needed.split('.').map(Number);
+  if (major < neededMajor || (major === neededMajor && minor < neededMinor)) {
+    return `React Native GTK needs Node.js ${needed} or later, and this is ${process.versions.node}.`;
+  }
+  return undefined;
 }
+
+const PROJECT_NAME = /^[A-Za-z][A-Za-z0-9_-]*$/;
 
 // The words of a project's name: my-app, my_app and MyApp have My and App.
 const nameWords = name =>
@@ -61,36 +73,85 @@ const nameWords = name =>
     .filter(Boolean)
     .map(word => word[0].toUpperCase() + word.slice(1));
 
-// The app's name as people see it, from its project's: My App.
-const defaultDisplayName = name => nameWords(name).join(' ');
+// The project's name, which names its directory, its package and its
+// executable, from the app's: a project's name as it is, and my-app for
+// My App.
+function projectName(name) {
+  const trimmed = name.trim();
+  if (PROJECT_NAME.test(trimmed)) {
+    return trimmed;
+  }
+  return trimmed
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f'’]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+// The app's name as people see it, from its name: My App for my-app, and a
+// name with spaces as it is.
+function displayName(name) {
+  const trimmed = name.trim();
+  return PROJECT_NAME.test(trimmed) ? nameWords(trimmed).join(' ') : trimmed;
+}
 
 // The application ID's default, from the project's name: org.example.MyApp,
 // as application IDs avoid -.
-const defaultApplicationId = name => `org.example.${nameWords(name).join('')}`;
+const defaultApplicationId = project => `org.example.${nameWords(project).join('')}`;
 
-// What's wrong with the app's name as people see it, or nothing.
-function displayNameProblem(displayName) {
-  return displayName.trim() ? undefined : 'The app needs a name people see.';
+// What's wrong with an app's name, or nothing.
+function nameProblem(name) {
+  if (name === '.') {
+    return undefined;
+  }
+  return PROJECT_NAME.test(projectName(name))
+    ? undefined
+    : `${name.trim() || 'That'} can't name an app: start it with a letter.`;
 }
 
 // What's wrong with an application ID, or nothing.
 function applicationIdProblem(applicationId) {
   return /^[A-Za-z_-][A-Za-z0-9_-]*(\.[A-Za-z_-][A-Za-z0-9_-]*)+$/.test(applicationId)
     ? undefined
-    : `${applicationId} is no application ID, such as org.example.MyApp.`;
+    : `${applicationId} is no application ID, such as com.example.MyApp.`;
+}
+
+// Where an app of this name goes: its directory, the project's name, and the
+// app's as people see it. The current directory for `.`, named after it.
+function place(name) {
+  if (name === '.') {
+    const directory = process.cwd();
+    const base = path.basename(directory);
+    return {directory, project: projectName(base), displayName: displayName(base)};
+  }
+  const project = projectName(name);
+  return {directory: path.resolve(project), project, displayName: displayName(name)};
+}
+
+// What keeps an app from going where its name puts it, or nothing.
+function placeProblem(name) {
+  const {directory, project} = place(name);
+  if (name === '.') {
+    if (!PROJECT_NAME.test(project)) {
+      return `${path.basename(directory)} can't name an app: start it with a letter.`;
+    }
+    // A repository just cloned has its .git.
+    const files = fs.readdirSync(directory).filter(file => file !== '.git');
+    return files.length === 0 ? undefined : `${directory} isn't empty.`;
+  }
+  return fs.existsSync(directory) ? `${directory} exists already.` : undefined;
 }
 
 function parseArguments(args) {
-  const options = {install: true, yes: false};
+  const options = {install: true, git: true, yes: false};
   for (const arg of args) {
     if (arg === '--no-install') {
       options.install = false;
-    } else if (arg === '--no-flatpak') {
-      options.flatpak = false;
+    } else if (arg === '--no-git') {
+      options.git = false;
     } else if (arg === '--yes' || arg === '-y') {
       options.yes = true;
-    } else if (arg.startsWith('--display-name=')) {
-      options.displayName = arg.slice('--display-name='.length).trim();
     } else if (arg.startsWith('--application-id=')) {
       options.applicationId = arg.slice('--application-id='.length);
     } else if (arg.startsWith('--packages=')) {
@@ -108,7 +169,6 @@ function parseArguments(args) {
   }
   const problem =
     (options.name != null ? nameProblem(options.name) : undefined) ??
-    (options.displayName != null ? displayNameProblem(options.displayName) : undefined) ??
     (options.applicationId != null ? applicationIdProblem(options.applicationId) : undefined);
   if (problem != null) {
     fail(problem);
@@ -116,94 +176,26 @@ function parseArguments(args) {
   return options;
 }
 
-// The mascot and what it says, in the terminal's own blue.
-function greeting() {
-  const blue = text => styleText('blueBright', text);
-  return [
-    '',
-    blue('   ╭───────╮'),
-    `${blue('   │ ᵔ ᴗ ᵔ │')}  ${styleText('bold', 'React Native GTK')}`,
-    `${blue('   ╰───────╯')}  Let's make a native Linux app!`,
-    '',
-  ].join('\n');
-}
-
-// Fills in what the arguments left out: asks for it in a terminal, with
-// `prompts`, and takes its default without one.
-async function complete(options, prompts) {
-  const answer = async (given, message, defaultValue, problem, placeholder = defaultValue) => {
-    if (given != null) {
-      return given;
-    }
-    if (prompts == null) {
-      return defaultValue;
-    }
-    const value = await prompts.text({
-      message,
-      placeholder,
-      defaultValue,
-      validate: text => problem(text || defaultValue),
-    });
-    if (prompts.isCancel(value)) {
-      prompts.cancel('No app this time. See you soon!');
-      process.exit(0);
-    }
-    return value;
-  };
-  const name = await answer(
-    options.name,
-    "What's the project's name?",
-    DEFAULT_NAME,
-    value => nameProblem(value) ?? directoryProblem(value),
-  );
-  const displayName = (
-    await answer(
-      options.displayName,
-      "What's the app called, as people see it?",
-      defaultDisplayName(name),
-      displayNameProblem,
-    )
-  ).trim();
-  const defaultId = defaultApplicationId(name);
-  const applicationId = await answer(
-    options.applicationId,
-    "What's its application ID?",
-    defaultId,
-    applicationIdProblem,
-    `${defaultId}, or a reverse domain you own`,
-  );
-  let flatpak = options.flatpak ?? true;
-  if (options.flatpak == null && prompts != null) {
-    flatpak = await prompts.select({
-      message: 'How does it build and ship?',
-      initialValue: true,
-      options: [
-        {
-          value: true,
-          label: 'As a Flatpak (recommended)',
-          hint: 'the GNOME SDK comes from Flathub, so your system needs only Flatpak',
-        },
-        {
-          value: false,
-          label: "With the system's libraries",
-          hint:
-            "only if you know you need it, as distributions' packages do: needs GTK 4.24 " +
-            'or later, libadwaita, Clang and CMake, and compiles the host',
-        },
-      ],
-    });
-    if (prompts.isCancel(flatpak)) {
-      prompts.cancel('No app this time. See you soon!');
-      process.exit(0);
-    }
+// Asks for the app's name in a terminal, with `prompts`, unless the arguments
+// gave it, and takes the default without one.
+async function askName(options, prompts) {
+  if (options.name != null || prompts == null) {
+    return options.name ?? DEFAULT_NAME;
   }
-  return {...options, name, displayName, applicationId, flatpak};
-}
-
-// What keeps an app from going to the directory of its name, or nothing.
-function directoryProblem(name) {
-  const directory = path.resolve(name);
-  return fs.existsSync(directory) ? `${directory} exists already.` : undefined;
+  const name = await prompts.text({
+    message: "What's your app called?",
+    placeholder: DEFAULT_NAME,
+    defaultValue: DEFAULT_NAME,
+    validate: text => {
+      const value = text || DEFAULT_NAME;
+      return nameProblem(value) ?? placeProblem(value);
+    },
+  });
+  if (prompts.isCancel(name)) {
+    prompts.cancel('No app this time. See you soon!');
+    process.exit(0);
+  }
+  return name;
 }
 
 // Copies the template, replacing its placeholders, escaped in JSON files.
@@ -256,13 +248,26 @@ function writePackageJson(directory, name, packagesDir) {
   fs.writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
-// Builds and ships the app with the system's libraries, rather than as a
-// Flatpak, as its app.json says.
-function writeWithoutFlatpak(directory) {
-  const file = path.join(directory, 'app.json');
-  const appJson = JSON.parse(fs.readFileSync(file, 'utf8'));
-  appJson.gtk.flatpak = false;
-  fs.writeFileSync(file, `${JSON.stringify(appJson, null, 2)}\n`);
+// Whether a command is on the PATH.
+const isOnPath = command =>
+  (process.env.PATH ?? '')
+    .split(path.delimiter)
+    .some(directory => directory && fs.existsSync(path.join(directory, command)));
+
+const git = (args, cwd) => childProcess.spawnSync('git', args, {cwd, stdio: 'ignore'}).status === 0;
+
+// Whether the app can be a Git repository of its own: with Git, and not
+// already in one.
+const canInitGit = directory =>
+  isOnPath('git') && !git(['rev-parse', '--is-inside-work-tree'], directory);
+
+// Makes the app a Git repository, with what this wrote as its first commit,
+// as create-expo-app does. Without a name and an email for Git, the repository
+// keeps it uncommitted.
+function initGit(directory) {
+  if (git(['init', '--quiet'], directory) && git(['add', '--all'], directory)) {
+    git(['commit', '--quiet', '-m', 'Initial commit'], directory);
+  }
 }
 
 function run(command, args, cwd) {
@@ -272,12 +277,10 @@ function run(command, args, cwd) {
   }
 }
 
-// As run does, behind a spinner, showing the command's output only if it fails.
-// Without waiting, or the spinner wouldn't turn.
-function runQuietly(prompts, title, command, args, cwd) {
-  const spinner = prompts.spinner();
-  spinner.start(title);
-  return new Promise(resolve => {
+// Runs a command without showing its output, unless it fails. Without
+// waiting, or a spinner wouldn't turn.
+function runQuietly(command, args, cwd) {
+  return new Promise((resolve, reject) => {
     const child = childProcess.spawn(command, args, {
       cwd,
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -287,12 +290,10 @@ function runQuietly(prompts, title, command, args, cwd) {
     child.stderr.on('data', data => (output += data));
     const finished = problem => {
       if (problem == null) {
-        spinner.stop(title);
         resolve();
-        return;
+      } else {
+        reject(new Error(`${output}\n${command} ${args.join(' ')} failed: ${problem}`));
       }
-      spinner.error(title);
-      fail(`${output}\n${command} ${args.join(' ')} failed: ${problem}`);
     };
     child.on('error', error => finished(error.message));
     child.on('close', code => finished(code === 0 ? undefined : `it exited with ${code}`));
@@ -301,6 +302,10 @@ function runQuietly(prompts, title, command, args, cwd) {
 
 async function main() {
   const parsed = parseArguments(process.argv.slice(2));
+  const machine = machineProblem();
+  if (machine != null) {
+    fail(machine);
+  }
   const interactive = !parsed.yes && process.stdin.isTTY === true && process.stdout.isTTY === true;
   if (!interactive && parsed.name == null && !parsed.yes) {
     fail(USAGE);
@@ -308,54 +313,104 @@ async function main() {
   // Only here, as scripts and agents need none of it.
   const prompts = interactive ? await import('@clack/prompts') : null;
   if (interactive) {
-    console.log(greeting());
-    prompts.intro('New app');
+    prompts.intro(`${styleText('bold', 'React Native GTK')} ${styleText('dim', MANIFEST.version)}`);
   }
-  const options = await complete(parsed, prompts);
-  const directory = path.resolve(options.name);
-  const problem = directoryProblem(options.name);
+  const name = await askName(parsed, prompts);
+  const problem = placeProblem(name);
   if (problem != null) {
     fail(problem);
   }
-  const {version} = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
-  createdDirectory = directory;
+  const {directory, project, displayName} = place(name);
+  const options = {
+    ...parsed,
+    applicationId: parsed.applicationId ?? defaultApplicationId(project),
+  };
+  const exists = fs.existsSync(directory);
+  // Asked of where the app goes before it's there.
+  const initsGit = options.git && canInitGit(exists ? directory : process.cwd());
+  const before = new Set(exists ? fs.readdirSync(directory) : []);
+  removeCreated = () => {
+    if (!exists) {
+      fs.rmSync(directory, {recursive: true, force: true});
+      return;
+    }
+    for (const file of fs.readdirSync(directory)) {
+      if (!before.has(file)) {
+        fs.rmSync(path.join(directory, file), {recursive: true, force: true});
+      }
+    }
+  };
   copyTemplate(TEMPLATE_DIR, directory, [
-    ['Hello World', options.displayName],
-    ['hello-world', options.name],
+    ['Hello World', displayName],
+    ['hello-world', project],
     ['org.example.Name', options.applicationId],
-    ['0.0.0-react-native-gtk', version],
+    ['0.0.0-react-native-gtk', MANIFEST.version],
   ]);
-  writePackageJson(directory, options.name, options.packages);
-  if (!options.flatpak) {
-    writeWithoutFlatpak(directory);
-  }
+  writePackageJson(directory, project, options.packages);
   if (options.install) {
-    const steps = [
+    const commands = [
       // With npm, whatever ran this, as an app's Flatpak builds from its
       // package-lock.json.
-      ['Installing its dependencies', 'npm', ['install']],
-      ['Setting it up for GTK', 'npx', ['--no-install', 'react-native', 'init-gtk']],
+      ['npm', ['install']],
+      ['npx', ['--no-install', 'react-native', 'init-gtk']],
       // So that an editor knows the routes before the app first runs.
-      ['Finding its routes', 'npx', ['--no-install', 'generate-route-types']],
+      ['npx', ['--no-install', 'generate-route-types']],
     ];
-    for (const [title, command, args] of steps) {
-      if (interactive) {
-        await runQuietly(prompts, title, command, args, directory);
-      } else {
+    if (interactive) {
+      // One step, as what follows installing is quick.
+      const spinner = prompts.spinner();
+      spinner.start('Installing dependencies');
+      try {
+        for (const [command, args] of commands) {
+          await runQuietly(command, args, directory);
+        }
+      } catch (error) {
+        spinner.error('Installing dependencies');
+        fail(error.message);
+      }
+      spinner.stop('Installed dependencies');
+    } else {
+      for (const [command, args] of commands) {
         run(command, args, directory);
       }
     }
   }
-  const nextSteps = `cd ${options.name}${
-    options.install ? '' : '\n  npm install\n  npx react-native init-gtk'
-  }\n  npm run gtk`;
+  if (initsGit) {
+    initGit(directory);
+  }
+
+  const inPlace = name === '.';
+  const nextSteps = [
+    ...(inPlace ? [] : [`cd ${project}`]),
+    ...(options.install ? [] : ['npm install', 'npx react-native init-gtk']),
+    'npm run gtk',
+  ].join('\n  ');
+  // What the first run needs that this machine lacks, as Flatpak's SDK is
+  // where the app builds.
+  const needsFlatpak = !isOnPath('flatpak') && !isOnPath('flatpak-spawn');
+  const notes = [
+    ...(needsFlatpak
+      ? [`It builds and runs in Flatpak, which isn't installed: see ${FLATPAK_SETUP}.`]
+      : []),
+    ...(parsed.applicationId == null
+      ? [
+          `Its application ID is ${options.applicationId}: change it to your own domain ` +
+            'before you publish it (app.json and metainfo.xml).',
+        ]
+      : []),
+  ];
   if (interactive) {
-    prompts.note(`  ${nextSteps}`, 'To run it');
+    for (const note of notes) {
+      prompts.log.info(note);
+    }
     prompts.log.info(`Get help on Discord: ${DISCORD}`);
-    prompts.outro(`${options.displayName} is ready. Have fun!`);
+    prompts.note(`  ${nextSteps}`, 'To run it');
+    prompts.outro(`${displayName} is ready. Have fun!`);
   } else {
     console.log(
-      `\nCreated ${options.name}. To run it:\n\n  ${nextSteps}\n\nGet help on Discord: ${DISCORD}`,
+      `\nCreated ${inPlace ? directory : project}.\n\n` +
+        [...notes, `Get help on Discord: ${DISCORD}`].join('\n') +
+        `\n\nTo run it:\n\n  ${nextSteps}`,
     );
   }
 }

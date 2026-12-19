@@ -15,15 +15,15 @@ cd my-app
 npm run gtk
 ```
 
-It asks for the app's name, its application ID (such as `com.example.MyApp`) and how it ships,
-creates the app, builds it in Flatpak's GNOME SDK and opens it. The first run downloads the SDK,
-once. Then edit a file in `app/`: Fast Refresh shows the change at once.
+It asks for the app's name, creates the app, installs its dependencies and makes it a Git
+repository. `npm run gtk` builds it in Flatpak's GNOME SDK and opens it. The first run downloads the SDK, once. Then edit a file in
+`app/`: Fast Refresh shows the change at once.
 
 <Window
   name="router-template"
   dark
   width={600}
-  alt="A new app's window, Hello World: a welcome, a name entry, a greeting and an Open Details button"
+  alt="A new app's window, Hello World: a welcome, a line on editing app/index.tsx, and an Open Details button"
 />
 
 The app is a real GTK app, with libadwaita's widgets, not a webview. It's React Native: its
@@ -52,15 +52,18 @@ Ask questions, and share what you build, on [Discord](https://discord.gg/uAdxth2
 | `npm run typecheck` | Type-check it |
 | `npx react-native drive-gtk start` | Run it on a desktop of its own, to [drive it](/guides/driving/) |
 
-To create an app without questions, as a script does, give its names, or `--yes` for the
-defaults:
+Its application ID, what the desktop knows it by, comes from its name, as `org.example.MyApp`.
+Before you publish it, change it to a domain of yours, in `app.json`'s `gtk.applicationId` and in
+`metainfo.xml`. To create an app without questions, as a script does, give its name, and its
+application ID if you like, or `--yes` for the defaults:
 
 ```sh
-npm create react-native-gtk my-app -- --display-name="My App" --application-id=com.example.MyApp
+npm create react-native-gtk "My App" -- --application-id=com.example.MyApp
 ```
 
-An app that ships as a distribution's package, rather than a Flatpak, builds with the system's
-libraries: answer so, or give `--no-flatpak` ([Without Flatpak](/guides/without-flatpak/)).
+`.` creates the app in the current directory, if it's empty. `--no-git` leaves out the Git
+repository. An app that ships as a distribution's package, rather than a Flatpak, builds with the
+system's libraries: see [Without Flatpak](/guides/without-flatpak/).
 
 To add Linux to an app you already have, see [Add Linux to an app](/getting-started/existing-apps/).
 

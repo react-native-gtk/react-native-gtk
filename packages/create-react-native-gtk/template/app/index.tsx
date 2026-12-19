@@ -1,34 +1,22 @@
-import {Button, Entry, Text} from '@react-native-gtk/widgets';
-import {HeartIcon} from '@react-native-gtk/icons';
 import {Link} from '@react-native-gtk/router';
-import {useState} from 'react';
-import {StyleSheet, View} from 'react-native';
-import {displayName} from '../app.json';
+import {Button} from '@react-native-gtk/widgets';
+import {StyleSheet, Text, View} from 'react-native';
 
 export default function Home() {
-  const [name, setName] = useState('');
   return (
     <View style={styles.screen}>
-      <View style={styles.title}>
-        <HeartIcon size={24} />
-        <Text variant="title-1">Welcome to {displayName}</Text>
-      </View>
-      <Text>Edit app/index.tsx to get started.</Text>
-      <Entry
-        value={name}
-        onChangeText={setName}
-        placeholder="Your name"
-        accessibilityLabel="Your name"
-      />
-      <Text>Hello, {name || 'world'}!</Text>
+      <Text style={styles.title}>Welcome</Text>
+      <Text style={styles.text}>Edit app/index.tsx, and the app changes as you save.</Text>
       <Link href="/details" asChild>
-        <Button title="Open Details" appearance="suggested" />
+        <Button title="Open Details" appearance="suggested" shape="pill" style={styles.button} />
       </Link>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {flex: 1, padding: 24, gap: 16, alignItems: 'flex-start'},
-  title: {flexDirection: 'row', alignItems: 'center', gap: 12},
+  screen: {flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12},
+  title: {fontSize: 28, fontWeight: '800'},
+  text: {fontSize: 15, textAlign: 'center'},
+  button: {marginTop: 12},
 });
