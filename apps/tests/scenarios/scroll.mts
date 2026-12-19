@@ -31,6 +31,20 @@ export const SCROLL_SCENARIOS = [
     {},
     {'': [], 'wheel-disabled': [...wheel(114, 140, 2), ...wheel(318, 140, 2)]},
   ),
+  // Lists with borders show their content inside them, at their start and
+  // scrolled to their end; with GNOME's Overlay Scrollbars off, each
+  // scrollbar is inside the border too; and right to left, where the thick
+  // borders are on the right, and the button is at (576, 208).
+  ...screen(
+    'ScrollViewBorders',
+    {},
+    {
+      '': [],
+      end: [...click(124, 228), FADED],
+      'classic-scrollbars': {overlayScrolling: false, steps: [...click(124, 228)]},
+      'right-to-left': {rightToLeft: true, steps: [...click(676, 228), FADED]},
+    },
+  ),
   // Its lists that open scrolled show their scrollbars at first, so each
   // case waits for them to fade.
   ...screen(

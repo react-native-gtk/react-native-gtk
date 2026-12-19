@@ -1,6 +1,7 @@
 #include "components/ScrollViewComponentView.h"
 
 #include "app/ReducedMotion.h"
+#include "mounting/ViewPropsConversions.h"
 #include "mounting/ViewWidget.h"
 
 #include <algorithm>
@@ -167,6 +168,13 @@ void ScrollViewComponentView::updateScrollbars() {
 }
 
 void ScrollViewComponentView::finalizeUpdates(UpdateMask /*updateMask*/) {
+  // Inside the border it draws, as Android clips the content to its padding
+  // box. Not the layout's border, which has the scrollbar's room, where the
+  // scrolled window shows its scrollbar.
+  setViewNativeChildLayout(
+      view_,
+      resolveBorderWidths(propsAs<ScrollViewProps>(), layoutMetrics_),
+      /*baseline=*/-1);
   auto offset = contentOffset();
   const bool keepsOffsetFromRight =
       scrollsFromRight() && firstVisibleView_ == nullptr;
@@ -249,10 +257,10 @@ void ScrollViewComponentView::updateFlipTransform() {
   if (flipContainer_ == nullptr) {
     return;
   }
-  // Around the larger of the content and the view, so short content ends up at
+  // Around the larger of the content and the page, so short content ends up at
   // the view's far end, as in a view that is flipped whole.
   const auto content = contentSize();
-  const auto& frame = layoutMetrics_.frame.size;
+  const auto frame = pageSize();
   const Size size{
       .width = std::ceil(std::max(content.width, frame.width)),
       .height = std::ceil(std::max(content.height, frame.height))};
@@ -408,9 +416,13 @@ void ScrollViewComponentView::stopScrollAnimation() {
 
 Size ScrollViewComponentView::pageSize() const {
   const auto& frame = layoutMetrics_.frame.size;
+  const auto& border = layoutMetrics_.borderWidth;
+  const Size size{
+      .width = std::max<Float>(0, frame.width - border.left - border.right),
+      .height = std::max<Float>(0, frame.height - border.top - border.bottom)};
   return countsFromEnd()
-      ? Size{.width = std::ceil(frame.width), .height = std::ceil(frame.height)}
-      : frame;
+      ? Size{.width = std::ceil(size.width), .height = std::ceil(size.height)}
+      : size;
 }
 
 void ScrollViewComponentView::scrollWithinContent(Point offset) {

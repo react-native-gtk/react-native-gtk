@@ -17,7 +17,8 @@ extern const char ScrollViewComponentName[];
 struct ScrollViewState {
   // Where it is scrolled to, which the component view keeps current.
   facebook::react::Point contentOffset;
-  // What its content takes, from its children's frames.
+  // What its content takes, from its children's frames, from inside its
+  // border and its scrollbar's room, where the scrolled window shows it.
   facebook::react::Rect contentBoundingRect;
   // The room the desktop's scrollbars take beside the content, as
   // DesktopSettings has it, which the component view keeps it in step with.
@@ -70,7 +71,7 @@ class ScrollViewShadowNode final
   // Right to left, Yoga puts the content at the right, where what overflows
   // has a negative position, which can't be scrolled to: from the left
   // instead, as React Native's does, and content that fits at the right, where
-  // GTK shows it.
+  // GTK shows it, inside the border.
   void updateScrollContentOffsetIfNeeded();
 };
 

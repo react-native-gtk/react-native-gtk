@@ -67,7 +67,8 @@ class ScrollViewComponentView : public ComponentView,
   // The content's size, as the shadow tree mounted last has it: the scrolled
   // window only knows it once GTK has allocated the viewport.
   facebook::react::Size contentSize() const;
-  // The view's size, as the scrolled window's page.
+  // The size inside the view's border and its scrollbar's room, as the
+  // scrolled window's page.
   facebook::react::Size pageSize() const;
   // The offset that shows the end of the content.
   facebook::react::Point endOffset() const;

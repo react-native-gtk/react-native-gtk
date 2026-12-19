@@ -418,9 +418,11 @@ ViewFilter resolveFilter(const FilterFunction& function) {
   return colorFilter({{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}});
 }
 
-// The widths the layout gives the borders, on its sides. Where it swaps left
-// and right, React Native swaps the colors, styles and radii in the props,
-// but not the widths, which resolveBorderMetrics takes as the app wrote them.
+} // namespace
+
+// Where the layout swaps left and right, React Native swaps the colors, styles
+// and radii in the props, but not the widths, which resolveBorderMetrics takes
+// as the app wrote them.
 BorderWidths resolveBorderWidths(
     const ViewProps& props,
     const LayoutMetrics& layout) {
@@ -436,8 +438,6 @@ BorderWidths resolveBorderWidths(
   return widths.resolve(
       layout.layoutDirection == LayoutDirection::RightToLeft, 0);
 }
-
-} // namespace
 
 ViewStyle resolveViewStyle(
     const ViewProps& props,

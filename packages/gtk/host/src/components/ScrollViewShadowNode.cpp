@@ -102,15 +102,19 @@ void ScrollViewShadowNode::reserveScrollbarRoom() {
 void ScrollViewShadowNode::updateStateIfNeeded() {
   ensureUnsealed();
   const auto children = getLayoutableChildNodes();
+  const auto& border = getLayoutMetrics().borderWidth;
+  const Point origin{.x = border.left, .y = border.top};
   auto contentBoundingRect = Rect{};
   if (getLayoutMetrics().layoutDirection == LayoutDirection::RightToLeft &&
       !children.empty()) {
     // Where content that fits is, at the right, rather than from the left.
     contentBoundingRect.origin.x =
-        children.front()->getLayoutMetrics().frame.origin.x;
+        children.front()->getLayoutMetrics().frame.origin.x - origin.x;
   }
   for (const auto& childNode : children) {
-    contentBoundingRect.unionInPlace(childNode->getLayoutMetrics().frame);
+    auto frame = childNode->getLayoutMetrics().frame;
+    frame.origin -= origin;
+    contentBoundingRect.unionInPlace(frame);
   }
   auto state = getStateData();
   if (state.contentBoundingRect != contentBoundingRect) {
@@ -123,11 +127,13 @@ void ScrollViewShadowNode::updateScrollContentOffsetIfNeeded() {
   if (getLayoutMetrics().layoutDirection != LayoutDirection::RightToLeft) {
     return;
   }
+  const auto& border = getLayoutMetrics().borderWidth;
+  const Float width =
+      getLayoutMetrics().frame.size.width - border.left - border.right;
   for (auto* layoutableNode : getLayoutableChildNodes()) {
     auto layoutMetrics = layoutableNode->getLayoutMetrics();
-    const Float x = std::max<Float>(
-        0,
-        getLayoutMetrics().frame.size.width - layoutMetrics.frame.size.width);
+    const Float x = border.left +
+        std::max<Float>(0, width - layoutMetrics.frame.size.width);
     if (layoutMetrics.frame.origin.x != x) {
       layoutMetrics.frame.origin.x = x;
       layoutableNode->setLayoutMetrics(layoutMetrics);
