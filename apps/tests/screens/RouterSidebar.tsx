@@ -1,0 +1,8 @@
+import {type RouteContext, RouterRoot} from '@react-native-gtk/router';
+
+// A sidebar as the root layout, in ../routes/sidebar.
+const context: RouteContext = (require as any).context('../routes/sidebar', true, /\.tsx$/);
+
+export default function RouterSidebarScreen() {
+  return <RouterRoot context={context} />;
+}

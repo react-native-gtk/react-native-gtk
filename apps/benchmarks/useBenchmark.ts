@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 
-// How the benchmarks' apps talk to run.mts: the app asks its server what to
+// How the benchmarks app talks to run.mts: it asks its server what to
 // render, reports when it has shown it, then does what the server says, and
 // reports when it is done. Times are the server's to take where it can, so
 // that they cover the whole process.
@@ -29,7 +29,7 @@ const pause = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, m
 
 // The scenario to render, once the server has said, and `scroll` to run when
 // the server asks the app to scroll for so long.
-export default function useBenchmark(scroll?: (ms: number) => Promise<Report>): Scenario | null {
+export default function useBenchmark(scroll: (ms: number) => Promise<Report>): Scenario | null {
   const [scenario, setScenario] = useState<Scenario | null>(null);
   const start = useRef(0);
   const scrollRef = useRef(scroll);
@@ -51,7 +51,7 @@ export default function useBenchmark(scroll?: (ms: number) => Promise<Report>): 
         mountMs: Date.now() - start.current,
       });
       let report: Report = {};
-      if (action === 'scroll' && scrollRef.current != null) {
+      if (action === 'scroll') {
         report = await scrollRef.current(actionMs);
       } else if (action === 'resize') {
         await pause(actionMs);

@@ -5,6 +5,6 @@
     "types": []
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  // The Adwaita tests' app and the router's type tests type-check themselves.
-  "exclude": ["**/node_modules", "build", "adwaita", "router-types"]
+  // The router's type tests type-check themselves.
+  "exclude": ["**/node_modules", "build", "router-types"]
 }

@@ -1,4 +1,4 @@
-application "adwaita-tests" description="SidebarSlots" [insensitive]
+application "host-tests" description="SidebarSlots" [insensitive]
   window "SidebarSlots" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic

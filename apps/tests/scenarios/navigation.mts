@@ -11,7 +11,7 @@ const BACK: [number, number] = [23, 23];
 export const NAVIGATION_SCENARIOS = [
   ...screen(
     'Navigation',
-    {app: 'adwaita'},
+    {},
     {
       // A navigation view: its first page, then the second, which the first's
       // button pushes, hiding the first from assistive technologies; then the
@@ -49,7 +49,7 @@ export const NAVIGATION_SCENARIOS = [
   ),
   ...screen(
     'Stack',
-    {app: 'adwaita'},
+    {},
     {
       // A stack navigator on a navigation view: its first screen, then a
       // note, which the first screen's button opens; then a second note, from
@@ -71,7 +71,7 @@ export const NAVIGATION_SCENARIOS = [
   ),
   ...screen(
     'ViewStack',
-    {app: 'adwaita'},
+    {},
     {
       // A view stack, with a view switcher in its header bar, which shows
       // Archive's icon of the icons package.
@@ -88,7 +88,7 @@ export const NAVIGATION_SCENARIOS = [
   ),
   ...screen(
     'Tabs',
-    {app: 'adwaita'},
+    {},
     {
       // A tab navigator, with its tabs in the header bar, from which the user
       // switches to Sent, or not to the archive, which the inbox locks.
@@ -102,7 +102,7 @@ export const NAVIGATION_SCENARIOS = [
   ),
   ...screen(
     'Sidebar',
-    {app: 'adwaita'},
+    {},
     {
       // A sidebar navigator, its sidebar beside the screen it shows, with
       // Inbox at (100, 73), Sent at (100, 117) and Archive at (100, 203), and
@@ -134,7 +134,7 @@ export const NAVIGATION_SCENARIOS = [
   // slots, whose button, New Folder, is at (129, 188).
   ...screen(
     'SidebarSlots',
-    {app: 'adwaita'},
+    {},
     {
       '': ['screenshot', 'tree'],
       add: [...click(129, 188), ...click(129, 232), ...click(100, 182)],
@@ -142,9 +142,5 @@ export const NAVIGATION_SCENARIOS = [
   ),
   // A split view's sidebar at the width its props give it: 0.4 of the
   // screen's, 320, then, on a narrower window, its minimum, 300.
-  ...screen(
-    'SidebarWidth',
-    {app: 'adwaita'},
-    {'': [], minimum: {windowed: true, steps: resize(600, 500)}},
-  ),
+  ...screen('SidebarWidth', {}, {'': [], minimum: {windowed: true, steps: resize(600, 500)}}),
 ];

@@ -1,4 +1,4 @@
-application "adwaita-tests" description="Card" [insensitive]
+application "host-tests" description="Card" [insensitive]
   window "Card" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic

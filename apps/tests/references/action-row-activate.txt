@@ -1,4 +1,4 @@
-application "adwaita-tests" description="ActionRow" [insensitive]
+application "host-tests" description="ActionRow" [insensitive]
   window "ActionRow" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic

@@ -1,4 +1,4 @@
-application "adwaita-tests" description="ListBox" [insensitive]
+application "host-tests" description="ListBox" [insensitive]
   window "ListBox" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic

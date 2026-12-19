@@ -40,8 +40,8 @@ for the screenshot tests' scenarios and the development aids. The docs' other pa
 | `packages/video` | Video, played with GStreamer: players, and the views that show them |
 | `packages/router` | File-based routing on those navigators, with Expo Router's conventions |
 | `packages/jest-preset` | Apps' Jest preset, on React Native's, which loads each package's mocks (`<package>/jest/setup.js`), and the repository's Jest tests: the mocks' (`<package>/jest/test`) and the app template's |
-| `apps/playground`, `apps/tests` | The demo app, an Adwaita app, and the screenshot tests: their app, with the tests' native package, their Adwaita app (`apps/tests/adwaita`), their scenarios (`apps/tests/scenarios`, an area in each file), and the harness that runs them (`apps/tests/harness`) |
-| `apps/benchmarks` | The benchmarks, of a release build: their app and their Adwaita app, whose frames the automation tool's profiler measures, on its compositor or on Mutter (`contributing/testing.md`) |
+| `apps/playground`, `apps/tests` | The demo app, and the screenshot tests: their app, with the tests' native package, their scenarios (`apps/tests/scenarios`, an area in each file), and the harness that runs them (`apps/tests/harness`) |
+| `apps/benchmarks` | The benchmarks, of a release build: their app, whose frames the automation tool's profiler measures, on its compositor or on Mutter (`contributing/testing.md`) |
 | `packages/automation` | The automation tool: one Rust binary on a headless compositor of its own (Smithay), which runs an app on a desktop of its own, or on the machine's Mutter, headless, for the benchmarks, drives it with real input, reads its screenshots and accessibility trees, and answers the desktop's portal (`src/portal`), driven through its JSON protocol (`src/protocol.rs`, in TypeScript in `protocol.ts`), on standard input and output, as the screenshot tests' harness does, or on a session's socket; and its client, in TypeScript (`cli`): the protocol's client, and `drive-gtk`'s commands, for agents |
 | `packages/automation-linux-x64`, `packages/automation/scripts/build-prebuilt.mts` | The automation tool built in GNOME's SDK, which apps' sessions run there |
 | `CMakeLists.txt` | The repository's build: the host, and each app, built by `packages/gtk/host/app` as any app is |
@@ -140,8 +140,7 @@ use.
 ## Finishing a change
 
 1. Build the host (`pnpm build:host`), and run `pnpm typecheck`.
-2. Give each feature a screen in `apps/tests/screens` (`apps/tests/adwaita/screens` for the
-   widgets package's), or extend one, with scenarios for its input in `apps/tests/scenarios`: real input (steps). Lay screens out at fixed positions, with the coordinates in
+2. Give each feature a screen in `apps/tests/screens`, or extend one, with scenarios for its input in `apps/tests/scenarios`: real input (steps). Lay screens out at fixed positions, with the coordinates in
    the screen's comment. A scenario lists the errors it causes in `expectedErrors`.
 3. Run `pnpm test:host`. Look at every new or changed reference before committing it: a
    reference that shows a bug makes the bug the expected result. Regenerate references
@@ -176,8 +175,8 @@ To upgrade React Native, follow `contributing/index.md`.
 | `pnpm test:router` | Test how the router makes routes of files and matches hrefs; how it navigates is the `router-conformance` scenario |
 | `pnpm start` | Start Metro for the playground (`pnpm --filter playground exec react-native start --no-interactive` without a terminal) |
 | `pnpm bundle:gtk` | Bundle the playground into `apps/playground/build/` |
-| `./build/host/playground/bin/Playground` | Run the playground, an Adwaita app, from Metro (`--bundle=<file>` for a bundle) |
-| `./build/host/tests/bin/host-tests --app=<Screen>` | Run a screen of the tests app (`tests-adwaita/bin/adwaita-tests` for the Adwaita screens) |
+| `./build/host/playground/bin/Playground` | Run the playground from Metro (`--bundle=<file>` for a bundle) |
+| `./build/host/tests/bin/host-tests --app=<Screen>` | Run a screen of the tests app |
 | `pnpm docs:dev` / `pnpm docs:build` | Preview the website, or build it |
 | `pnpm release <version>` | Open a release's pull request, which sets the packages' version; merged, the Release workflow publishes it (`contributing/index.md`) |
 | `pnpm drive start -- ./build/host/playground/bin/Playground`, then `pnpm drive screenshot \| tree \| click <x> <y> \| type <text> \| key <keys> \| resize <width> <height> \| logs \| stop` | Run an app on a headless desktop and drive it with real input, a command at a time, while Fast Refresh applies edits. Use it to check a change in the running app (`contributing/testing.md`); `pnpm test:automation` tests it |

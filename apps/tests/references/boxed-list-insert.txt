@@ -1,4 +1,4 @@
-application "adwaita-tests" description="BoxedList" [insensitive]
+application "host-tests" description="BoxedList" [insensitive]
   window "BoxedList" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic

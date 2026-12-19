@@ -1,4 +1,4 @@
-application "adwaita-tests" description="Icons" [insensitive]
+application "host-tests" description="Icons" [insensitive]
   window "Icons" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic

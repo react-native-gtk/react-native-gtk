@@ -1,4 +1,4 @@
-application "adwaita-tests" description="Navigation" [insensitive]
+application "host-tests" description="Navigation" [insensitive]
   window "Navigation" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic

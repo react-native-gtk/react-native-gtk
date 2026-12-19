@@ -1,4 +1,4 @@
-application "adwaita-tests" description="ToastOverlay" [insensitive]
+application "host-tests" description="ToastOverlay" [insensitive]
   window "ToastOverlay" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic

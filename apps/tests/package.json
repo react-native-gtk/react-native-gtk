@@ -12,9 +12,12 @@
     "@react-native-gtk/file-system": "workspace:*",
     "@react-native-gtk/gtk": "workspace:*",
     "@react-native-gtk/icons": "workspace:*",
+    "@react-native-gtk/navigation": "workspace:*",
     "@react-native-gtk/portals": "workspace:*",
+    "@react-native-gtk/router": "workspace:*",
     "@react-native-gtk/video": "workspace:*",
     "@react-native-gtk/widgets": "workspace:*",
+    "@react-navigation/native": "catalog:",
     "react": "catalog:",
     "react-native": "catalog:",
     "rngtk-test-package": "workspace:*"

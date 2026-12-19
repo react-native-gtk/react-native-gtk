@@ -2,12 +2,22 @@ import {HeartIcon} from '@react-native-gtk/icons';
 import {useRef} from 'react';
 import {FlatList, Image, StyleSheet, Text, View} from 'react-native';
 
+import Settings from './Settings';
 import useBenchmark, {SERVER, type Report} from './useBenchmark';
 
-// What run.mts measures in an app of React Native's components: startup,
-// memory, mounting many views, texts and icons, idle CPU, and scrolling a
-// long list, with and without images.
-type Kind = 'empty' | 'views' | 'text' | 'icons' | 'list' | 'imageList';
+// What run.mts measures: startup, memory, mounting many views, texts and
+// icons, idle CPU, scrolling a long list, with and without images, and
+// mounting and resizing a settings page, with the widgets package and in
+// plain views.
+type Kind =
+  | 'empty'
+  | 'views'
+  | 'text'
+  | 'icons'
+  | 'list'
+  | 'imageList'
+  | 'settingsWidgets'
+  | 'settingsViews';
 
 export default function App() {
   const list = useRef<FlatList<number>>(null);
@@ -79,6 +89,9 @@ export default function App() {
           ))}
         </View>
       );
+    case 'settingsWidgets':
+    case 'settingsViews':
+      return <Settings widgets={scenario.kind === 'settingsWidgets'} count={scenario.count} />;
     case 'list':
     case 'imageList':
       return (

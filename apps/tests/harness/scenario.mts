@@ -61,8 +61,6 @@ export type Scenario = {
   // GTK draws no shadow around its windows, for screenshots the website
   // casts its own shadow under.
   windowShadows?: false;
-  // The app whose screen it runs: this one, or the Adwaita tests' app.
-  app?: 'adwaita';
   // Runs from Metro, as in development, with what React Native shows then.
   dev?: boolean;
   // Sends Metro's reload, as its terminal does, once the app runs, or once
@@ -78,7 +76,7 @@ export type Scenario = {
   // The person's languages, as LANGUAGE lists them, which GLib reads first.
   languages?: string;
   // Lays the app out right to left, as I18nManager.forceRTL had it do when it
-  // ran before. Only in the Adwaita tests' app, which has no application ID.
+  // ran before.
   rightToLeft?: true;
   // Runs without the desktop's portal on the session bus, as a desktop
   // without xdg-desktop-portal.
@@ -136,18 +134,17 @@ type ScreenSettings = Omit<Scenario, 'name' | 'screen' | 'steps'> & {
   before?: Step[];
 };
 
-// A case of a screen: its steps, or its own settings with them.
-// How the website's windows are taken: the Adwaita app's, at scale 2, in a
-// window of its own, 800 by 600 unless `before` resizes it, with the corners
+// How the website's windows are taken: at scale 2, in a window of its own,
+// 800 by 600 unless a screen's `before` sizes it otherwise, with the corners
 // and edge GTK draws, and no shadow, which the website casts itself.
 export const WEBSITE_WINDOW: ScreenSettings = {
-  app: 'adwaita',
   scale: 2,
   windowed: true,
   windowShadows: false,
   before: resize(800, 600),
 };
 
+// A case of a screen: its steps, or its own settings with them.
 type Case = Step[] | (Omit<ScreenSettings, 'name' | 'before'> & {steps: Step[]});
 
 // The scenarios of `screen`, one for each case, named <name>-<case>, or

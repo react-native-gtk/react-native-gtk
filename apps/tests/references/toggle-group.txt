@@ -1,4 +1,4 @@
-application "adwaita-tests" description="ToggleGroup" [insensitive]
+application "host-tests" description="ToggleGroup" [insensitive]
   window "ToggleGroup" actions=window.close,window.minimize,window.toggle-maximized,default.activate
     generic
       generic

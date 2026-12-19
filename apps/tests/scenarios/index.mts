@@ -2,7 +2,6 @@
 // each file.
 
 import type {Scenario} from '../harness/scenario.mts';
-import {ADWAITA_SCENARIOS} from './adwaita.mts';
 import {DESKTOP_SCENARIOS} from './desktop.mts';
 import {DEV_SCENARIOS} from './dev.mts';
 import {DIALOGS_SCENARIOS} from './dialogs.mts';
@@ -14,6 +13,7 @@ import {SCROLL_SCENARIOS} from './scroll.mts';
 import {TEXT_INPUT_SCENARIOS} from './text-input.mts';
 import {TEXT_SCENARIOS} from './text.mts';
 import {VIEWS_SCENARIOS} from './views.mts';
+import {WIDGETS_SCENARIOS} from './widgets.mts';
 
 // The router's first, as its conformance takes the longest of any scenario,
 // and the workers take them in this order.
@@ -28,6 +28,6 @@ export const SCENARIOS: Scenario[] = [
   ...DIALOGS_SCENARIOS,
   ...DESKTOP_SCENARIOS,
   ...DEV_SCENARIOS,
-  ...ADWAITA_SCENARIOS,
+  ...WIDGETS_SCENARIOS,
   ...NAVIGATION_SCENARIOS,
 ];

@@ -14,7 +14,7 @@ const AWAY_IN_SIDEBAR = [move(100, 550), wait(4000)];
 export const ROUTER_SCENARIOS = [
   ...screen(
     'Router',
-    {app: 'adwaita'},
+    {},
     {
       // The first page, in tabs in a stack.
       '': [],
@@ -48,12 +48,12 @@ export const ROUTER_SCENARIOS = [
   // How the router navigates, case by case: the screen logs each case that
   // fails as an error, which fails the scenario, then that it is done, and
   // shows how many passed.
-  ...screen('RouterConformance', {app: 'adwaita'}, {'': ['until Router conformance: done']}),
+  ...screen('RouterConformance', {}, {'': ['until Router conformance: done']}),
   // A page that throws while rendering: the router's error page in its stack
   // page, under its header, then the page, repaired, once tried again.
   ...screen(
     'RouterErrors',
-    {app: 'adwaita'},
+    {},
     {
       '': {
         // React reports what the boundary caught, which the host logs as a
@@ -111,27 +111,23 @@ export const ROUTER_SCENARIOS = [
   // light and dark: a note opened in a stack, recipes in tabs, and albums beside a
   // sidebar.
   ...['ReferenceStack', 'ReferenceTabs', 'ReferenceSidebar'].flatMap(name =>
-    screen(name, {app: 'adwaita', scale: 2}, {'': [], dark: {colorScheme: 'dark', steps: []}}),
+    screen(name, {scale: 2}, {'': [], dark: {colorScheme: 'dark', steps: []}}),
   ),
   // The home page's music app launched with a URL of its scheme, which
   // starts it at the page the URL names: Playlists.
-  ...screen('RouterOpened', {app: 'adwaita', opened: ['rngtk-test://playlists']}, {'': []}),
+  ...screen('RouterOpened', {opened: ['rngtk-test://playlists']}, {'': []}),
   // A sidebar as the root layout, with rows only for its pages, not a
   // message; a pick there, and the message, from the page beside it.
-  ...screen(
-    'RouterSidebar',
-    {app: 'adwaita'},
-    {'': [], pick: click(100, 116), message: click(304, 90)},
-  ),
+  ...screen('RouterSidebar', {}, {'': [], pick: click(100, 116), message: click(304, 90)}),
   // A sidebar of the app's own, a list of chats, as the root layout: its rows
   // Alice, Bob, Carol and Saved at y 70, 108, 146 and 184, and a pick there.
-  ...screen('RouterSidebarContent', {app: 'adwaita'}, {'': [], pick: click(100, 108)}),
+  ...screen('RouterSidebarContent', {}, {'': [], pick: click(100, 108)}),
   // Collapsed: the chat a pick shows, the sidebar again from its back button
   // at (24, 23), and the same chat picked again; and the saved messages, a
   // page without params, picked again.
   ...screen(
     'RouterSidebarContentCollapsed',
-    {app: 'adwaita'},
+    {},
     {
       '': [],
       pick: [
@@ -147,11 +143,7 @@ export const ROUTER_SCENARIOS = [
   ),
   // No root layout, so no header bar: a page, another, and its own
   // +not-found.
-  ...screen(
-    'RouterPlain',
-    {app: 'adwaita'},
-    {'': [], other: click(104, 44), 'not-found': click(288, 44)},
-  ),
+  ...screen('RouterPlain', {}, {'': [], other: click(104, 44), 'not-found': click(288, 44)}),
   // Several windows, each with a router of its own: the first note, opened in
   // a second window over the middle of the first, which navigates on its own,
   // as the first window's buttons, above it, still show; and the router the
@@ -160,7 +152,6 @@ export const ROUTER_SCENARIOS = [
   ...screen(
     'RouterWindows',
     {
-      app: 'adwaita',
       windowed: true,
       before: [...click(104, 90), 'until RouterWindows: note 1'],
     },
@@ -184,12 +175,8 @@ export const ROUTER_SCENARIOS = [
     },
   ),
   // Starting at a page, whose Redirect happens before the container is ready.
-  ...screen('RouterStart', {app: 'adwaita'}, {'': []}),
+  ...screen('RouterStart', {}, {'': []}),
   // Tabs as the root layout: its pages, a person's click on a tab, and not
   // the router's +not-found, which shows once navigated to.
-  ...screen(
-    'RouterTabs',
-    {app: 'adwaita'},
-    {'': [], tab: click(462, 23), 'not-found': click(104, 90)},
-  ),
+  ...screen('RouterTabs', {}, {'': [], tab: click(462, 23), 'not-found': click(104, 90)}),
 ];
