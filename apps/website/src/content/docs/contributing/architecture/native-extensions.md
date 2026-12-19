@@ -19,6 +19,14 @@ apps; `@react-native-gtk/widgets` adds GTK's and libadwaita's widgets as compone
 `Button`, `ListBox` and `HeaderBar`. What it needs from the platform, a way to add components
 and modules, is what every native package needs, so it proves the extension API.
 
+The platform, `@react-native-gtk/gtk`, has React Native's API and what a desktop app has beyond
+it that shows no widget of its own: its windows (`AppWindow`), its title bar (`TitleBar`) and its
+keyboard shortcuts (`Shortcuts`). Whatever an app shows as a GTK or libadwaita widget, popovers
+and dialogs included, is the widgets package's, under GTK's name, even what every desktop app
+needs, such as a context menu: an app installs the widgets package for it, as an iOS or Android
+app installs a library for a native component React Native's core doesn't have. Components that
+share a model stay in one package, as `ContextMenu` and `MenuButton` share their menus.
+
 ## What a native package contains
 
 ```
