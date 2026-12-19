@@ -102,8 +102,6 @@ void ScrollViewShadowNode::reserveScrollbarRoom() {
 void ScrollViewShadowNode::updateStateIfNeeded() {
   ensureUnsealed();
   const auto children = getLayoutableChildNodes();
-  // From inside the border and the scrollbar's room, where the scrolled window
-  // shows the content.
   const auto& border = getLayoutMetrics().borderWidth;
   const Point origin{.x = border.left, .y = border.top};
   auto contentBoundingRect = Rect{};
@@ -126,13 +124,12 @@ void ScrollViewShadowNode::updateStateIfNeeded() {
 }
 
 void ScrollViewShadowNode::updateScrollContentOffsetIfNeeded() {
-  const auto& scrollViewMetrics = getLayoutMetrics();
-  if (scrollViewMetrics.layoutDirection != LayoutDirection::RightToLeft) {
+  if (getLayoutMetrics().layoutDirection != LayoutDirection::RightToLeft) {
     return;
   }
-  const auto& border = scrollViewMetrics.borderWidth;
+  const auto& border = getLayoutMetrics().borderWidth;
   const Float width =
-      scrollViewMetrics.frame.size.width - border.left - border.right;
+      getLayoutMetrics().frame.size.width - border.left - border.right;
   for (auto* layoutableNode : getLayoutableChildNodes()) {
     auto layoutMetrics = layoutableNode->getLayoutMetrics();
     const Float x = border.left +

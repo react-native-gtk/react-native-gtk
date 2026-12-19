@@ -33,10 +33,8 @@ export const SCROLL_SCENARIOS = [
   ),
   // Lists with borders show their content inside them, at their start and
   // scrolled to their end; with GNOME's Overlay Scrollbars off, each
-  // scrollbar is inside the border too. Right to left, the thick borders are
-  // on the right, and the button, at (576, 208), scrolls the vertical list to
-  // its end and leaves the horizontal one at its end, the right, where it
-  // starts.
+  // scrollbar is inside the border too; and right to left, where the thick
+  // borders are on the right, and the button is at (576, 208).
   ...screen(
     'ScrollViewBorders',
     {},

@@ -168,9 +168,9 @@ void ScrollViewComponentView::updateScrollbars() {
 }
 
 void ScrollViewComponentView::finalizeUpdates(UpdateMask /*updateMask*/) {
-  // Inside the border, which the content scrolls within, rather than under.
-  // The room the shadow node leaves for a scrollbar is the scrolled window's,
-  // which shows the scrollbar there.
+  // Inside the border it draws, as Android clips the content to its padding
+  // box. Not the layout's border, which has the scrollbar's room, where the
+  // scrolled window shows its scrollbar.
   setViewNativeChildLayout(
       view_,
       resolveBorderWidths(propsAs<ScrollViewProps>(), layoutMetrics_),
@@ -257,7 +257,7 @@ void ScrollViewComponentView::updateFlipTransform() {
   if (flipContainer_ == nullptr) {
     return;
   }
-  // Around the larger of the content and the view, so short content ends up at
+  // Around the larger of the content and the page, so short content ends up at
   // the view's far end, as in a view that is flipped whole.
   const auto content = contentSize();
   const auto frame = pageSize();

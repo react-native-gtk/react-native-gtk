@@ -251,8 +251,9 @@ links first, as Android's apps list `MainReactPackage`:
   from its state, which starts from the desktop settings', and which the component view updates
   as the setting changes.
   The scrolled window fills the view inside the border it draws, so the content scrolls within
-  the border, not under it, and the scrollbar shows in its room, inside the scrolled window. The
-  content's size and the page the component view scrolls by are measured inside both.
+  the border, as Android clips it to the padding box, and the scrollbar shows in its room, inside
+  the scrolled window. The content's size and the page the component view scrolls by are
+  measured inside both.
   An inverted list flips its ScrollView, then each row back, as on every platform. GTK would
   take its input the wrong way round in a flipped widget, so the flip goes on the content, in a
   `GtkFixed` in the viewport (`showsTransformItself`): to GTK, it is a plain list, with its
