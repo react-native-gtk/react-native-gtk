@@ -191,7 +191,7 @@ try {
     throw new Error("Running the app didn't refresh AGENTS.md's section, keeping the app's notes.");
   }
 
-  // Driven: the name typed into its field greets.
+  // Driven: Open Details opens the details.
   const driveGtk = (...args: string[]) =>
     output('npx', ['--no-install', 'react-native', 'drive-gtk', ...args], app);
   try {
@@ -201,14 +201,13 @@ try {
     driveGtk('screenshot', window);
     console.log(`\nIts window: ${window}`);
     const tree = driveGtk('tree');
-    if (!tree.includes('text box "Your name"')) {
-      throw new Error(`The driven app has no name field:\n${tree}`);
+    if (!tree.includes('button "Open Details"')) {
+      throw new Error(`The driven app has no Open Details button:\n${tree}`);
     }
-    // The middle of the field, where the template's first screen shows it.
-    driveGtk('click', '108', '170');
-    driveGtk('type', 'Ada');
-    if (!driveGtk('tree').includes('label "Hello, Ada!"')) {
-      throw new Error("Typing into the driven app didn't greet.");
+    // Reached with Tab, and pressed with Space.
+    driveGtk('key', 'Tab', 'space');
+    if (!driveGtk('tree').includes('each file in app/ is a screen')) {
+      throw new Error("Pressing Open Details in the driven app didn't open the details.");
     }
     const driven = path.join(repository, 'build/new-app-driven.png');
     driveGtk('screenshot', driven);

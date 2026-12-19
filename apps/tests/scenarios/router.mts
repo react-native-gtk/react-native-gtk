@@ -101,11 +101,19 @@ export const ROUTER_SCENARIOS = [
     },
   }),
   // The app `npm create react-native-gtk` makes, which the website's quick
-  // start shows, in a window 600 by 420, at scale 2, light and dark.
+  // start shows, in a window 600 by 420, at scale 2, light and dark; and its
+  // Open Details, centered at (300, 277), hovered; and the details it opens,
+  // pressed, or reached with Tab and pressed with Space.
   ...screen(
     'RouterTemplate',
     {...WEBSITE_WINDOW, before: resize(600, 420)},
-    {'': [], dark: {colorScheme: 'dark', steps: []}},
+    {
+      '': [],
+      dark: {colorScheme: 'dark', steps: []},
+      hover: [move(300, 277)],
+      details: click(300, 277),
+      keyboard: keys('Tab', 'space'),
+    },
   ),
   // The apps the API reference shows on the navigators' pages, at scale 2,
   // light and dark: a note opened in a stack, recipes in tabs, and albums beside a
