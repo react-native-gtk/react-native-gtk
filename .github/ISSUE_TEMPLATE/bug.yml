@@ -1,0 +1,40 @@
+name: Report a bug
+description: Something doesn't work, or works differently than the docs say.
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happens
+      description: What you did, what you expected, and what happened instead. A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: How to reproduce it
+      description: The smallest code or steps that show it, ideally in an app from `npx create-react-native-gtk@latest`.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Versions
+      description: Of `@react-native-gtk/gtk` and `react-native`, as your `package.json` has them.
+      placeholder: '@react-native-gtk/gtk 0.89.0-alpha.3, react-native 0.89.1'
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: How the app runs
+      options:
+        - In Flatpak (the default)
+        - Without Flatpak
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Distribution and desktop
+      placeholder: Fedora 45, GNOME 51
+  - type: textarea
+    attributes:
+      label: Logs
+      description: What the terminal shows, errors included.
+      render: shell
