@@ -13,10 +13,13 @@ use std::time::Duration;
 use smithay::reexports::wayland_server::Display;
 use smithay::utils::{Clock, Monotonic};
 use wayland_client::protocol::{
-    wl_buffer, wl_compositor, wl_keyboard, wl_pointer, wl_registry, wl_seat, wl_shm, wl_shm_pool,
+    wl_buffer, wl_compositor, wl_data_device, wl_data_device_manager, wl_data_offer,
+    wl_data_source, wl_keyboard, wl_pointer, wl_registry, wl_seat, wl_shm, wl_shm_pool,
     wl_subcompositor, wl_subsurface, wl_surface, wl_touch,
 };
-use wayland_client::{Connection, Dispatch, EventQueue, Proxy, QueueHandle, WEnum, delegate_noop};
+use wayland_client::{
+    Connection, Dispatch, EventQueue, Proxy, QueueHandle, WEnum, delegate_noop, event_created_child,
+};
 use wayland_protocols::wp::cursor_shape::v1::client::{
     wp_cursor_shape_device_v1, wp_cursor_shape_manager_v1,
 };
@@ -25,7 +28,7 @@ use wayland_protocols::xdg::shell::client::{
     xdg_popup, xdg_positioner, xdg_surface, xdg_toplevel, xdg_wm_base,
 };
 
-use super::{Area, Compositor, WindowMode, capture, capture_sized};
+use super::{Area, Compositor, Held, WindowMode, capture, capture_sized};
 use crate::protocol::{Pending, WindowId};
 
 /// `rngtk_driven_v1`'s client side, as the host's generated code is.
@@ -938,6 +941,8 @@ fn the_app_answers_settle_with_what_it_still_waits_for() {
 }
 
 delegate_noop!(Events: ignore wl_compositor::WlCompositor);
+delegate_noop!(Events: ignore wl_data_device_manager::WlDataDeviceManager);
+delegate_noop!(Events: ignore wl_data_offer::WlDataOffer);
 delegate_noop!(Events: ignore wp_cursor_shape_manager_v1::WpCursorShapeManagerV1);
 delegate_noop!(Events: ignore wp_cursor_shape_device_v1::WpCursorShapeDeviceV1);
 delegate_noop!(Events: ignore wl_surface::WlSurface);
@@ -1435,5 +1440,144 @@ fn closing_asks_every_window_to_close() {
             toplevel.id().protocol_id(),
             dialog_toplevel.id().protocol_id()
         ]
+    );
+}
+
+impl Dispatch<wl_data_device::WlDataDevice, ()> for Events {
+    fn event(
+        _: &mut Self,
+        _: &wl_data_device::WlDataDevice,
+        _: wl_data_device::Event,
+        (): &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+    }
+
+    event_created_child!(Events, wl_data_device::WlDataDevice, [
+        wl_data_device::EVT_DATA_OFFER_OPCODE => (wl_data_offer::WlDataOffer, ()),
+    ]);
+}
+
+/// A data source that writes its text, whatever type is asked for.
+impl Dispatch<wl_data_source::WlDataSource, &'static str> for Events {
+    fn event(
+        _: &mut Self,
+        _: &wl_data_source::WlDataSource,
+        event: wl_data_source::Event,
+        text: &&'static str,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let wl_data_source::Event::Send { fd, .. } = event {
+            File::from(fd).write_all(text.as_bytes()).unwrap();
+        }
+    }
+}
+
+impl Harness {
+    /// Copies `text`, offered as `types`, as an app does, from a window that
+    /// has the keyboard's focus.
+    fn copy_from_client(
+        &mut self,
+        types: &[&str],
+        text: &'static str,
+    ) -> wl_data_source::WlDataSource {
+        let manager: wl_data_device_manager::WlDataDeviceManager = self.bind();
+        let device = manager.get_data_device(self.seat.as_ref().unwrap(), &self.handle(), ());
+        let source = manager.create_data_source(&self.handle(), text);
+        for mime_type in types {
+            source.offer((*mime_type).to_owned());
+        }
+        device.set_selection(Some(&source), 0);
+        self.pump();
+        source
+    }
+
+    /// What the clipboard holds: who copied it, its types, and its text,
+    /// which the client writes as the harness pumps.
+    fn paste(&mut self) -> (&'static str, Vec<String>, Option<String>) {
+        match self.compositor.clipboard().unwrap() {
+            Held::Nothing => ("nothing", Vec::new(), None),
+            Held::Copied(text) => ("automation", Vec::new(), Some(text.to_string())),
+            Held::App { types, text } => {
+                let Some(mut written) = text else {
+                    return ("app", types, None);
+                };
+                loop {
+                    self.pump();
+                    if let Some(text) = written.try_recv().unwrap() {
+                        return ("app", types, Some(text.unwrap()));
+                    }
+                    std::thread::sleep(Duration::from_millis(1));
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn the_clipboard_holds_what_the_app_copied() {
+    let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
+    let (surface, _xdg_surface, _toplevel) = harness.window();
+    harness.show(&surface, 800, 600, 0xff00_0000);
+    assert_eq!(harness.paste(), ("nothing", Vec::new(), None));
+
+    let _source = harness.copy_from_client(&["text/plain", "text/plain;charset=utf-8"], "Grüße");
+    assert_eq!(
+        harness.paste(),
+        (
+            "app",
+            vec![
+                "text/plain".to_owned(),
+                "text/plain;charset=utf-8".to_owned()
+            ],
+            Some("Grüße".to_owned())
+        )
+    );
+}
+
+#[test]
+fn what_the_app_copied_as_no_text_has_only_its_types() {
+    let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
+    let (surface, _xdg_surface, _toplevel) = harness.window();
+    harness.show(&surface, 800, 600, 0xff00_0000);
+
+    let _source = harness.copy_from_client(&["image/png"], "");
+    assert_eq!(harness.paste(), ("app", vec!["image/png".to_owned()], None));
+}
+
+#[test]
+fn the_clipboard_is_empty_once_the_app_takes_back_what_it_copied() {
+    let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
+    let (surface, _xdg_surface, _toplevel) = harness.window();
+    harness.show(&surface, 800, 600, 0xff00_0000);
+
+    let source = harness.copy_from_client(&["text/plain;charset=utf-8"], "Gone");
+    source.destroy();
+    harness.pump();
+    assert_eq!(harness.paste(), ("nothing", Vec::new(), None));
+}
+
+#[test]
+fn the_clipboard_holds_what_the_automation_tool_copied_until_the_app_copies() {
+    let mut harness = Harness::new(800, 600, WindowMode::Fullscreen);
+    let (surface, _xdg_surface, _toplevel) = harness.window();
+    harness.show(&surface, 800, 600, 0xff00_0000);
+
+    harness.compositor.copy("Hallo");
+    assert_eq!(
+        harness.paste(),
+        ("automation", Vec::new(), Some("Hallo".to_owned()))
+    );
+
+    let _source = harness.copy_from_client(&["text/plain;charset=utf-8"], "Mine");
+    assert_eq!(
+        harness.paste(),
+        (
+            "app",
+            vec!["text/plain;charset=utf-8".to_owned()],
+            Some("Mine".to_owned())
+        )
     );
 }

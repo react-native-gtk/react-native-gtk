@@ -735,6 +735,30 @@ pub struct Cursor {
     pub settle: Settlement,
 }
 
+/// What the clipboard holds, read as another app pastes it: who copied it,
+/// or null when it holds nothing, the types it is offered as, and its text,
+/// if it is offered as text; and whether the app had settled when it was
+/// read.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct Clipboard {
+    pub copied_by: Option<ClipboardOwner>,
+    pub types: Vec<String>,
+    pub text: Option<String>,
+    pub settle: Settlement,
+}
+
+/// Who copied what the clipboard holds: the app, or the automation tool,
+/// with the `copy` action, as another app.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum ClipboardOwner {
+    App,
+    Automation,
+}
+
 /// What the app shows on the desktop, through its portal: its
 /// notifications, in the order it first showed them, and the file dialog it
 /// opened last, which it hasn't closed and no one answered, if any; and
@@ -1076,6 +1100,10 @@ methods! {
     /// accessibility tree, as assistive technologies read it, with what it
     /// announced since it started.
     "tree" tree => Tree(TreeParams) -> Tree;
+    /// What the clipboard holds, once the app has settled, read as another
+    /// app pastes it: what the app copied, which it is asked for, or what
+    /// `copy` copied.
+    "clipboard" clipboard => Clipboard(SettleParams) -> Clipboard;
     /// The cursor the app shows under the pointer, once it has settled.
     "cursor" cursor => Cursor(SettleParams) -> Cursor;
     /// The app's windows that show, once it has settled.

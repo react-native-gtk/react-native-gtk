@@ -534,6 +534,28 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
     .description('Copies text to the clipboard, as a person does in another app')
     .argument('<text>', 'what to copy')
     .action((text: string) => act({type: 'copy', text}));
+  program
+    .command('clipboard')
+    .description(
+      'Prints the text the app copied, exactly, as another app pastes it; or says the ' +
+        'clipboard holds nothing, or the types of what the app copied that is no text',
+    )
+    .action(() =>
+      use(async connection => {
+        const {copiedBy, types, text, settle} = await connection.request('clipboard', {});
+        reportErrors(settle);
+        if (copiedBy == null) {
+          print('The clipboard holds nothing.');
+        } else if (copiedBy === 'automation') {
+          process.stderr.write('(The clipboard holds what copy copied, not the app.)\n');
+          process.stdout.write(text ?? '');
+        } else if (text == null) {
+          print(`The app copied no text, as: ${types.join(', ')}`);
+        } else {
+          process.stdout.write(text);
+        }
+      }),
+    );
   point(program.command('click'))
     .description('Clicks with the primary button')
     .action((x: number, y: number) => act({type: 'click', x, y}));

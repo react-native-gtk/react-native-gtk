@@ -3,12 +3,12 @@
 //!
 //! The requests about what the app shows and what is done to it (`act`,
 //! `settle`, `screenshot`, `record`, `tree`, `windows`, `desktop`,
-//! `cursor`, `close`) run one after the other, in the order they came, as a
-//! person acts and then looks, on the launch that ran when they came, and
-//! fail once it has ended; `stopRecording` runs in their order too, and
-//! ends a recording whether or not its launch has. `hello`, `logs` and
-//! `shutdown` answer at once, and `launch`, `waitLog` and `waitExit` once
-//! what they wait for comes, while the others go on.
+//! `clipboard`, `cursor`, `close`) run one after the other, in the order
+//! they came, as a person acts and then looks, on the launch that ran when
+//! they came, and fail once it has ended; `stopRecording` runs in their
+//! order too, and ends a recording whether or not its launch has. `hello`,
+//! `logs` and `shutdown` answer at once, and `launch`, `waitLog` and
+//! `waitExit` once what they wait for comes, while the others go on.
 //!
 //! The tasks share the automation tool's state with the event loop's sources, and
 //! borrow what they need between waits, never across one: a launch only
@@ -43,11 +43,11 @@ use crate::log::Log;
 use crate::portal;
 use crate::profiler::Profiler;
 use crate::protocol::{
-    self, ActParams, Call, CaptureArea, CloseParams, Cursor, Empty, ErrorCode, Exited, Failure,
-    Hello, LaunchParams, Launched, LogFound, LogText, LogsParams, Mark, MarkList, MarksParams,
-    RecordParams, Recorded, ReplySink, Request, Responder, Screenshot, ScreenshotParams,
-    SettleParams, Settlement, Tree, TreeFormat, TreeParams, WaitLogParams, WindowGeometry,
-    WindowInfo, Windows,
+    self, ActParams, Call, CaptureArea, Clipboard, ClipboardOwner, CloseParams, Cursor, Empty,
+    ErrorCode, Exited, Failure, Hello, LaunchParams, Launched, LogFound, LogText, LogsParams, Mark,
+    MarkList, MarksParams, RecordParams, Recorded, ReplySink, Request, Responder, Screenshot,
+    ScreenshotParams, SettleParams, Settlement, Tree, TreeFormat, TreeParams, WaitLogParams,
+    WindowGeometry, WindowInfo, Windows,
 };
 use crate::recording::Recording;
 use crate::settle::{Check, Settling};
@@ -171,6 +171,9 @@ impl Automation {
             }),
             Call::Desktop(params) => self.order(id, sink, |automation, launch| async move {
                 automation.desktop(launch, params).await
+            }),
+            Call::Clipboard(params) => self.order(id, sink, |automation, launch| async move {
+                automation.clipboard(launch, params).await
             }),
             Call::Cursor(params) => self.order(id, sink, |automation, launch| async move {
                 automation.cursor(launch, params).await
@@ -677,6 +680,38 @@ impl Automation {
         Ok(protocol::Desktop {
             notifications: shown.notifications,
             file_chooser,
+            settle,
+        })
+    }
+
+    /// What the clipboard holds, with the text the app writes, once it has.
+    async fn clipboard(&self, number: u32, params: SettleParams) -> Result<Clipboard, Failure> {
+        let settle = self.settle(number, params.timeout_ms).await?;
+        let held = self.with_headless(number, |headless| headless.compositor.clipboard())??;
+        let (copied_by, types, text) = match held {
+            compositor::Held::Nothing => (None, Vec::new(), None),
+            compositor::Held::Copied(text) => (
+                Some(ClipboardOwner::Automation),
+                vec![compositor::TEXT.to_owned()],
+                Some(text.to_string()),
+            ),
+            compositor::Held::App { types, text } => {
+                let text = match text {
+                    Some(written) => Some(written.await.unwrap_or_else(|Canceled| {
+                        Err((
+                            ErrorCode::Internal,
+                            "the clipboard's reading ended without an answer".to_owned(),
+                        ))
+                    })?),
+                    None => None,
+                };
+                (Some(ClipboardOwner::App), types, text)
+            }
+        };
+        Ok(Clipboard {
+            copied_by,
+            types,
+            text,
             settle,
         })
     }

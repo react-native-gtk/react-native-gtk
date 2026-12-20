@@ -47,13 +47,8 @@ export const TEXT_SCENARIOS = [
         'screenshot',
         'tree',
       ],
-      // What's selected is copied, and pastes into a text input.
-      copy: [
-        ...SELECT_LINE,
-        ...chord('Control', 'c'),
-        ...click(...INPUT),
-        ...chord('Control', 'v'),
-      ],
+      // What's selected is copied, which another app pastes.
+      copy: [...SELECT_LINE, ...chord('Control', 'c'), 'clipboard t these words with '],
       // The secondary button opens a menu, in a popover of its own, whose
       // first item, which has the keyboard, copies.
       menu: {
@@ -64,9 +59,7 @@ export const TEXT_SCENARIOS = [
           'screenshot',
           'tree',
           ...keys('Return'),
-          ...click(...INPUT),
-          ...chord('Control', 'v'),
-          'screenshot text-selection-menu-copy',
+          'clipboard t these words with ',
         ],
       },
       // A link in selectable text still takes a click, but not a drag over

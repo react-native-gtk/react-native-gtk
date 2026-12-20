@@ -124,6 +124,13 @@ it('drives an app', () => {
     /text box "Your name" [^\n]*text="Ada \(1815\)!" selected="Ada \(1815\)!"/,
   );
 
+  // What the app copied, as another app pastes it, and what copy copied.
+  assert.equal(succeeds('clipboard'), 'The clipboard holds nothing.\n');
+  succeeds('key', 'Control+c');
+  assert.equal(succeeds('clipboard'), 'Ada (1815)!');
+  succeeds('copy', 'Hallo');
+  assert.equal(succeeds('clipboard'), 'Hallo');
+
   // What the window shows, a PNG at the size the app opens its window at,
   // then smaller, which the Save button stays in, then down to its minimum.
   const screenshotSize = () => {
