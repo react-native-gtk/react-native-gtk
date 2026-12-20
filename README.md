@@ -77,9 +77,11 @@ React Native GTK is in early development. See
 
 ## Contributing
 
-Feedback and [issues](https://github.com/react-native-gtk/react-native-gtk/issues) are what helps
-most right now. Code contributions wait until there's time to review them. Ask questions, and
-share what you build, on [Discord](https://discord.gg/uAdxth24wA).
+Feedback and [bug reports](https://github.com/react-native-gtk/react-native-gtk/issues) are what
+helps most right now. Code contributions wait until there's time to review them. Ask questions,
+suggest ideas and share what you build in
+[Discussions](https://github.com/react-native-gtk/react-native-gtk/discussions), and chat on
+[Discord](https://discord.gg/uAdxth24wA).
 
 To build the repository itself, start with
 [contributing](https://react-native-gtk.dev/contributing/).
