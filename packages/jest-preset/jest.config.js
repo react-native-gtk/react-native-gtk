@@ -24,6 +24,7 @@ module.exports = {
     packageTests('clipboard'),
     packageTests('file-system'),
     packageTests('notifications'),
+    packageTests('sqlite'),
     packageTests('video'),
     packageTests('router', 'testing-library'),
   ],

@@ -812,11 +812,15 @@ class Extractor {
       this.checker.getSignaturesOfType(type, ts.SignatureKind.Call).length === 0 &&
       this.checker.getPropertiesOfType(type).length > 0;
     // Or a union of objects, as React Navigation's navigator props are: the
-    // fields they all have.
+    // fields they all have. A union with an array, as a statement's
+    // parameters, is its declaration.
     const isObjects =
       type.isUnion() &&
       type.types.every(
-        each => (each.flags & (ts.TypeFlags.Object | ts.TypeFlags.Intersection)) !== 0,
+        each =>
+          (each.flags & (ts.TypeFlags.Object | ts.TypeFlags.Intersection)) !== 0 &&
+          !this.checker.isArrayType(each) &&
+          !this.checker.isTupleType(each),
       );
     if (isObject || isObjects || (type.flags & ts.TypeFlags.Intersection) !== 0) {
       const {props, inherits} = this.props(type, name, new Map(), declaration);

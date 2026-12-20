@@ -29,6 +29,7 @@
     "@react-native-gtk/file-system": "workspace:*",
     "@react-native-gtk/gtk": "workspace:*",
     "@react-native-gtk/notifications": "workspace:*",
+    "@react-native-gtk/sqlite": "workspace:*",
     "@react-native-gtk/video": "workspace:*",
     "@react-native-gtk/widgets": "workspace:*",
     "jest": "^30.0.0",
@@ -42,6 +43,9 @@
       "optional": true
     },
     "@react-native-gtk/notifications": {
+      "optional": true
+    },
+    "@react-native-gtk/sqlite": {
       "optional": true
     },
     "@react-native-gtk/video": {
@@ -59,6 +63,7 @@
     "@react-native-gtk/icons": "workspace:*",
     "@react-native-gtk/navigation": "workspace:*",
     "@react-native-gtk/notifications": "workspace:*",
+    "@react-native-gtk/sqlite": "workspace:*",
     "@react-native-gtk/router": "workspace:*",
     "@react-native-gtk/video": "workspace:*",
     "@react-native-gtk/widgets": "workspace:*",

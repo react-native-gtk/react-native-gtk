@@ -336,6 +336,9 @@ importers:
       '@react-native-gtk/router':
         specifier: workspace:*
         version: link:../../packages/router
+      '@react-native-gtk/sqlite':
+        specifier: workspace:*
+        version: link:../../packages/sqlite
       '@react-native-gtk/video':
         specifier: workspace:*
         version: link:../../packages/video
@@ -558,6 +561,9 @@ importers:
       '@react-native-gtk/router':
         specifier: workspace:*
         version: link:../router
+      '@react-native-gtk/sqlite':
+        specifier: workspace:*
+        version: link:../sqlite
       '@react-native-gtk/video':
         specifier: workspace:*
         version: link:../video
@@ -639,6 +645,15 @@ importers:
       react:
         specifier: '*'
         version: 19.3.0
+      react-native:
+        specifier: '*'
+        version: 0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1)
+
+  packages/sqlite:
+    dependencies:
+      '@react-native-gtk/gtk':
+        specifier: workspace:*
+        version: link:../gtk
       react-native:
         specifier: '*'
         version: 0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1)

@@ -115,6 +115,9 @@ await user.press(screen.getByRole('button', {name: 'Open'}));
 | `@react-native-gtk/notifications/jest` | `notifications()` gives those that show, and `pressNotification(id, action)` presses one |
 | `@react-native-gtk/video/jest` | `loadVideo`, `advanceVideo` and `failVideo` load, play on and fail a player |
 
+`@react-native-gtk/sqlite`'s databases, and its key-value store, are in memory, on Node's SQLite,
+so tests run the app's real SQL.
+
 ## Your own native packages
 
 A native package of the app's own has its components mocked as elements named after them. Mock its

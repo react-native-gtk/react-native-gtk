@@ -21,6 +21,7 @@ builds the host and the apps, [run an app](/contributing/running/) runs one, and
 | `packages/clipboard` | The [clipboard](/guides/clipboard/) |
 | `packages/file-system` | [Files and directories](/guides/file-system/) |
 | `packages/notifications` | The desktop's [notifications](/guides/notifications/) |
+| `packages/sqlite` | SQLite databases and a key-value store, for [storage](/guides/storage/) |
 | `packages/video` | [Video](/guides/video/), played with GStreamer |
 | `packages/jest-preset` | Apps' [Jest preset](/guides/testing-apps/), and the tests of the packages' mocks |
 | `packages/automation` | The automation tool, which runs an app on a headless desktop and [drives it](/guides/driving/) |

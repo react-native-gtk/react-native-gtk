@@ -24,7 +24,7 @@ concurrency:
 env:
   PACKAGES: >-
     host-linux-x64 automation-linux-x64 gtk widgets navigation icons clipboard
-    file-system notifications video router automation jest-preset create-react-native-gtk
+    file-system notifications sqlite video router automation jest-preset create-react-native-gtk
 
 jobs:
   version:

@@ -63,6 +63,7 @@ export default defineConfig({
             'guides/clipboard',
             'guides/file-system',
             'guides/notifications',
+            'guides/storage',
             'guides/video',
           ],
         },

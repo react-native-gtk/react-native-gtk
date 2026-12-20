@@ -171,4 +171,20 @@ export const VIEWS_SCENARIOS = [
   ...screen('FileSystem', {}, {'': []}),
   // Files: reading, writing, copying and moving them, and what goes wrong.
   ...screen('Files', {}, {'': ['until Files: done']}),
+  // SQLite's databases and its key-value store; then transactions, one kept
+  // and one undone, pressed.
+  ...screen(
+    'SQLite',
+    {},
+    {
+      '': ['until SQLite: done'],
+      transactions: [
+        'until SQLite: done',
+        ...click(55, 40),
+        'until SQLite: Add:',
+        ...click(130, 40),
+        'until SQLite: Fail:',
+      ],
+    },
+  ),
 ];
