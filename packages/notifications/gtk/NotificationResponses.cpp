@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace rngtk::portals {
+namespace rngtk::notifications {
 
 NotificationResponses& NotificationResponses::shared() {
   static NotificationResponses responses;
@@ -54,4 +54,4 @@ void NotificationResponses::deliver() {
   }
 }
 
-} // namespace rngtk::portals
+} // namespace rngtk::notifications

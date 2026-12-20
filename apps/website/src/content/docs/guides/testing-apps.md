@@ -111,7 +111,7 @@ await user.press(screen.getByRole('button', {name: 'Open'}));
 | Module | |
 | --- | --- |
 | `@react-native-gtk/file-system/jest` | `chooseFiles(files)` answers the next file dialog, or cancels it with `null` |
-| `@react-native-gtk/portals/jest` | `notifications()` gives those that show, and `pressNotification(id, action)` presses one |
+| `@react-native-gtk/notifications/jest` | `notifications()` gives those that show, and `pressNotification(id, action)` presses one |
 | `@react-native-gtk/video/jest` | `loadVideo`, `advanceVideo` and `failVideo` load, play on and fail a player |
 
 ## Your own native packages

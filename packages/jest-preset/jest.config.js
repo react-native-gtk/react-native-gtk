@@ -22,7 +22,7 @@ module.exports = {
     packageTests('gtk'),
     packageTests('widgets'),
     packageTests('file-system'),
-    packageTests('portals'),
+    packageTests('notifications'),
     packageTests('video'),
     packageTests('router', 'testing-library'),
   ],

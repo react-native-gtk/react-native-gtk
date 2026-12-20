@@ -6,7 +6,7 @@
 
 #include <utility>
 
-namespace rngtk::portals {
+namespace rngtk::notifications {
 
 using namespace facebook;
 using namespace facebook::react;
@@ -146,4 +146,4 @@ void NotificationModule::remove(jsi::Runtime& /*rt*/, const std::string& id) {
   });
 }
 
-} // namespace rngtk::portals
+} // namespace rngtk::notifications

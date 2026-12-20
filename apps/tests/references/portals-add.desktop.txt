@@ -1,3 +1,0 @@
-chat-42 "Ada"
-  "Are we still on for lunch?"
-  pressed: app.portals.notification-response ("chat-42", "default")

@@ -10,7 +10,7 @@ const installed = require('./packages');
 const resets = [
   '@react-native-gtk/gtk',
   '@react-native-gtk/file-system',
-  '@react-native-gtk/portals',
+  '@react-native-gtk/notifications',
   '@react-native-gtk/video',
 ]
   .filter(installed)

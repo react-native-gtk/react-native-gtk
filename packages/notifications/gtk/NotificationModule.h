@@ -2,7 +2,7 @@
 
 #include "NotificationResponses.h"
 
-#include <RNGtkPortalsSpec/RNGtkPortalsSpecJSI.h>
+#include <RNGtkNotificationsSpec/RNGtkNotificationsSpecJSI.h>
 #include <React/Bridging.h>
 
 #include <memory>
@@ -39,7 +39,7 @@ struct Bridging<NotificationResponseValue>
 
 } // namespace facebook::react
 
-namespace rngtk::portals {
+namespace rngtk::notifications {
 
 // src/NativeNotification.ts: the app's notifications, through libportal's
 // Notification portal, on the main thread, where libportal calls back, and
@@ -64,4 +64,4 @@ class NotificationModule
   std::shared_ptr<ResponseListener> listener_;
 };
 
-} // namespace rngtk::portals
+} // namespace rngtk::notifications

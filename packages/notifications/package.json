@@ -1,7 +1,7 @@
 {
-  "name": "@react-native-gtk/portals",
+  "name": "@react-native-gtk/notifications",
   "version": "0.89.0-alpha.2",
-  "description": "The desktop's portals for React Native GTK apps: notifications",
+  "description": "The desktop's notifications for React Native GTK apps",
   "license": "MIT",
   "main": "src/index.ts",
   "files": [
@@ -16,7 +16,7 @@
     "react-native": "*"
   },
   "codegenConfig": {
-    "name": "RNGtkPortalsSpec",
+    "name": "RNGtkNotificationsSpec",
     "type": "modules",
     "jsSrcsDir": "src"
   },
@@ -24,6 +24,6 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/react-native-gtk/react-native-gtk.git",
-    "directory": "packages/portals"
+    "directory": "packages/notifications"
   }
 }

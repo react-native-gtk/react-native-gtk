@@ -4,7 +4,7 @@
 
 #include <string>
 
-namespace rngtk::portals {
+namespace rngtk::notifications {
 
 // The process's one XdpPortal, made on first use, or null with why it
 // can't be, as when there is no session bus. libportal calls back on the
@@ -15,4 +15,4 @@ XdpPortal* portal(std::string& error);
 // portal's own message.
 std::string portalErrorMessage(GError* error);
 
-} // namespace rngtk::portals
+} // namespace rngtk::notifications

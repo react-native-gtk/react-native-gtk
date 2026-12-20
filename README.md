@@ -64,7 +64,7 @@ add Linux to an app you already have, see
 | [`@react-native-gtk/router`](packages/router) | File-based routing on those navigators |
 | [`@react-native-gtk/icons`](packages/icons) | GNOME's symbolic icons |
 | [`@react-native-gtk/file-system`](packages/file-system) | Files, directories and the file dialog |
-| [`@react-native-gtk/portals`](packages/portals) | Notifications, through freedesktop's portals |
+| [`@react-native-gtk/notifications`](packages/notifications) | The desktop's notifications |
 | [`@react-native-gtk/video`](packages/video) | Video, played with GStreamer |
 | [`@react-native-gtk/jest-preset`](packages/jest-preset) | Jest config for apps, with the packages' mocks |
 

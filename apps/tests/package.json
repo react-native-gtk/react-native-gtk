@@ -14,7 +14,7 @@
     "@react-native-gtk/gtk": "workspace:*",
     "@react-native-gtk/icons": "workspace:*",
     "@react-native-gtk/navigation": "workspace:*",
-    "@react-native-gtk/portals": "workspace:*",
+    "@react-native-gtk/notifications": "workspace:*",
     "@react-native-gtk/router": "workspace:*",
     "@react-native-gtk/video": "workspace:*",
     "@react-native-gtk/widgets": "workspace:*",

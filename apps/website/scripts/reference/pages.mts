@@ -446,9 +446,9 @@ export const PACKAGES: PackageConfig[] = [
     ],
   },
   {
-    package: '@react-native-gtk/portals',
-    slug: 'portals',
-    title: 'Portals',
+    package: '@react-native-gtk/notifications',
+    slug: 'notifications',
+    title: 'Notifications',
     guide: '/guides/notifications/',
     imports: '{Notification}',
     pages: [
@@ -486,7 +486,7 @@ export const DOCUMENTED: string[] = [
   '@react-native-gtk/router',
   '@react-native-gtk/navigation',
   '@react-native-gtk/file-system',
-  '@react-native-gtk/portals',
+  '@react-native-gtk/notifications',
   '@react-native-gtk/video',
   '@react-native-gtk/icons',
 ];

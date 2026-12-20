@@ -2,7 +2,7 @@
 
 #include <gio/gio.h>
 
-namespace rngtk::portals {
+namespace rngtk::notifications {
 
 XdpPortal* portal(std::string& error) {
   static XdpPortal* instance = nullptr;
@@ -22,4 +22,4 @@ std::string portalErrorMessage(GError* error) {
   return error->message;
 }
 
-} // namespace rngtk::portals
+} // namespace rngtk::notifications

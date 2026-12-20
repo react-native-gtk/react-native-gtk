@@ -1,9 +1,9 @@
 import {Button} from '@react-native-gtk/widgets';
-import {Notification, type NotificationContent} from '@react-native-gtk/portals';
+import {Notification, type NotificationContent} from '@react-native-gtk/notifications';
 import {useState} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 
-// The portals package's notifications, a button each, centered at (50, 40),
+// The notifications package's Notification, a button each, centered at (50, 40),
 // (50, 86), (50, 132), (50, 178), (50, 224), (50, 270), (50, 316) and
 // (50, 362): Add, which shows chat-42; Replace, which shows chat-42 again,
 // urgent; Add another, chat-7; Remove, which withdraws chat-42; Add loud,
@@ -12,11 +12,11 @@ import {StyleSheet, Text, View} from 'react-native';
 // button whose action is 'default', which the package refuses; and Listen,
 // which listens for responses. Below them, from (24, 392), what each press
 // answered, and each response, a line each, which it logs as
-// "Portals: <answer>".
-export default function Portals() {
+// "Notifications: <answer>".
+export default function Notifications() {
   const [answers, setAnswers] = useState<string[]>([]);
   const answer = (line: string) => {
-    console.log(`Portals: ${line}`);
+    console.log(`Notifications: ${line}`);
     setAnswers(current => [...current, line]);
   };
   const add = (name: string, id: string, notification: NotificationContent) =>
