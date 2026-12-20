@@ -7,7 +7,7 @@ import {screen} from '../harness/scenario.mts';
 
 // How long GTK's overlay scrollbars take to fade once scrolling stops, which
 // nothing logs.
-const FADED = wait(4000);
+export const FADED = wait(4000);
 
 // The list box screen's pointer, away from the rows, which it would
 // highlight, once the scrollbar has faded.

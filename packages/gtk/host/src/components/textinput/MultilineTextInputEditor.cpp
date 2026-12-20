@@ -72,12 +72,29 @@ void setTagFromAttributes(GtkTextTag* tag, PangoAttrList* attributes) {
   }
 }
 
+// A scrolled window that scrolls a new GtkTextView, which wraps its lines.
+// The keyboard focus goes only to the text view.
+GtkWidget* newScrolledTextView() {
+  GtkWidget* scrolledWindow = gtk_scrolled_window_new();
+  gtk_widget_set_focusable(scrolledWindow, FALSE);
+  gtk_scrolled_window_set_policy(
+      GTK_SCROLLED_WINDOW(scrolledWindow),
+      GTK_POLICY_NEVER,
+      GTK_POLICY_AUTOMATIC);
+  GtkWidget* textView = gtk_text_view_new();
+  gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(textView), GTK_WRAP_WORD_CHAR);
+  gtk_widget_add_css_class(textView, "rngtk-text-input");
+  gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scrolledWindow), textView);
+  return scrolledWindow;
+}
+
 } // namespace
 
 MultilineTextInputEditor::MultilineTextInputEditor(Delegate& delegate)
-    : TextInputEditor(gtk_text_view_new(), delegate),
+    : TextInputEditor(newScrolledTextView(), delegate),
+      textView_(GTK_TEXT_VIEW(
+          gtk_scrolled_window_get_child(GTK_SCROLLED_WINDOW(widget())))),
       textTag_(gtk_text_buffer_create_tag(buffer(), nullptr, nullptr)) {
-  gtk_text_view_set_wrap_mode(textView(), GTK_WRAP_WORD_CHAR);
   connect(buffer(), "changed", G_CALLBACK(onChanged));
   connect(buffer(), "notify::cursor-position", G_CALLBACK(onSelectionNotify));
   connect(buffer(), "mark-set", G_CALLBACK(onMarkSet));
@@ -116,13 +133,13 @@ void MultilineTextInputEditor::setSelection(int start, int end) {
 void MultilineTextInputEditor::setInputPurpose(
     GtkInputPurpose purpose,
     GtkInputHints hints) {
-  gtk_text_view_set_input_purpose(textView(), purpose);
-  gtk_text_view_set_input_hints(textView(), hints);
+  gtk_text_view_set_input_purpose(textView_, purpose);
+  gtk_text_view_set_input_hints(textView_, hints);
 }
 
 void MultilineTextInputEditor::setEditable(bool editable) {
-  gtk_text_view_set_editable(textView(), editable);
-  gtk_text_view_set_cursor_visible(textView(), editable);
+  gtk_text_view_set_editable(textView_, editable);
+  gtk_text_view_set_cursor_visible(textView_, editable);
 }
 
 void MultilineTextInputEditor::setTextAttributes(
@@ -133,7 +150,7 @@ void MultilineTextInputEditor::setTextAttributes(
   // GTK aligns each paragraph by its own text's direction, where left is its
   // start, as Android's EditText does by default.
   gtk_text_view_set_justification(
-      textView(),
+      textView_,
       alignment == TextAlignment::Center ? GTK_JUSTIFY_CENTER
           : alignment == TextAlignment::Right || alignment == TextAlignment::End
           ? GTK_JUSTIFY_RIGHT
@@ -142,7 +159,7 @@ void MultilineTextInputEditor::setTextAttributes(
 }
 
 void MultilineTextInputEditor::focus() {
-  gtk_widget_grab_focus(widget());
+  gtk_widget_grab_focus(GTK_WIDGET(textView_));
 }
 
 // Return starts a new line unless it submits; Shift Return always does.
