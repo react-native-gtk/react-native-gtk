@@ -63,28 +63,30 @@ impl Compositor {
     /// # Errors
     ///
     /// If the pipe the text comes through can't be made.
-    pub fn clipboard(&mut self) -> Result<Held, Failure> {
+    pub fn clipboard(&self) -> Result<Held, Failure> {
         if let Some(text) = current_data_device_selection_userdata(&self.seat) {
             return Ok(Held::Copied(Arc::clone(&text)));
         }
-        let types = self.copied_types.clone();
-        // A type is asked for even when none is text, as that is what tells
-        // whether the app still offers what it copied.
-        let Some(asked) = TEXT_TYPES
-            .iter()
-            .find(|text| types.iter().any(|offered| offered == *text))
-            .map(|text| (*text).to_owned())
-            .or_else(|| types.first().cloned())
-        else {
+        let types = &self.copied_types;
+        let text_type = TEXT_TYPES
+            .into_iter()
+            .find(|text| types.iter().any(|offered| offered == text));
+        // A type is asked for even when none is text, as only the request
+        // tells whether the app still offers what it copied.
+        let Some(asked) = text_type.or_else(|| types.first().map(String::as_str)) else {
             return Ok(Held::Nothing);
         };
         let (reader, writer) = pipe_with(PipeFlags::CLOEXEC).map_err(unread)?;
-        let is_text = TEXT_TYPES.contains(&asked.as_str());
-        match request_data_device_client_selection(&self.seat, asked, writer) {
-            Ok(()) => Ok(Held::App {
-                types,
-                text: is_text.then(|| read(reader)),
-            }),
+        match request_data_device_client_selection(&self.seat, asked.to_owned(), writer) {
+            Ok(()) => {
+                // Read even when it is no text, as an app that writes to a
+                // pipe no one reads can get SIGPIPE.
+                let written = read(reader);
+                Ok(Held::App {
+                    types: types.clone(),
+                    text: text_type.is_some().then_some(written),
+                })
+            }
             Err(SelectionRequestError::NoSelection) => Ok(Held::Nothing),
             // The type is one the app offers, and the selection the app's.
             Err(error) => Err((
@@ -95,8 +97,8 @@ impl Compositor {
     }
 }
 
-/// Reads the text the app writes to `reader`, on a thread of its own, until
-/// it closes its end, for `READ_TIMEOUT` at most.
+/// Reads what the app writes to `reader`, as text, on a thread of its own,
+/// until it closes its end, for `READ_TIMEOUT` at most.
 fn read(reader: OwnedFd) -> oneshot::Receiver<Result<String, Failure>> {
     let (reply, answer) = oneshot::channel();
     std::thread::spawn(move || {

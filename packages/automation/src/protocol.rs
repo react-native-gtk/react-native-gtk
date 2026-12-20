@@ -736,7 +736,7 @@ pub struct Cursor {
 }
 
 /// What the clipboard holds, read as another app pastes it: who copied it,
-/// or null when it holds nothing; the types it is offered as; and its text,
+/// or null when it holds nothing, the types it is offered as, and its text,
 /// if it is offered as text; and whether the app had settled when it was
 /// read.
 #[derive(Debug, Serialize)]

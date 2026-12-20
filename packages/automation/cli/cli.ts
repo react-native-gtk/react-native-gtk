@@ -538,7 +538,7 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
     .command('clipboard')
     .description(
       'Prints the text the app copied, exactly, as another app pastes it; or says the ' +
-        'clipboard holds nothing, or the types the app copied other than text as',
+        'clipboard holds nothing, or the types of what the app copied that is no text',
     )
     .action(() =>
       use(async connection => {

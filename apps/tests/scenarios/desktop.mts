@@ -312,10 +312,10 @@ export const DESKTOP_SCENARIOS = [
   ),
   // The clipboard package, on the automation tool's desktop, whose clipboard
   // starts empty: nothing to paste; what the app copied, which another app
-  // pastes, its listener hears, and which pastes, also into the text input
-  // with Control+V; what the text input copied with Control+C, which another
-  // app pastes; and what another app copied, which comes from the
-  // compositor.
+  // pastes, and its listener hears and it pastes; what the text input copied
+  // with Control+C, which another app pastes; and what another app copied,
+  // which comes from the compositor, and pastes, also into the text input
+  // with Control+V.
   ...screen(
     'Clipboard',
     {},
@@ -337,9 +337,6 @@ export const DESKTOP_SCENARIOS = [
         'until Clipboard: Paste: "Grüße, 🌍!"',
         ...click(50, 132),
         'until Clipboard: Has text: true',
-        ...click(174, 222),
-        ...chord('Control', 'v'),
-        'screenshot',
       ],
       'copy-from-input': [
         ...click(174, 222),
