@@ -31,7 +31,7 @@ documents it, except what this page lists. Missing something you need?
 
 ### Packages
 
-- The clipboard. React Native's own `Clipboard` is deprecated, and isn't there.
+- The clipboard's images and other formats: the [clipboard](/guides/clipboard/) has text.
 - Secure storage, in the system's secret service.
 - Running in the background, and freedesktop's other portals.
 - Notifications' images, sounds, categories and replies typed in the notification.

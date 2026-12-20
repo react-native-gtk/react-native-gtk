@@ -23,7 +23,7 @@ concurrency:
 # creates apps last, so it never installs a version that isn't there yet.
 env:
   PACKAGES: >-
-    host-linux-x64 automation-linux-x64 gtk widgets navigation icons
+    host-linux-x64 automation-linux-x64 gtk widgets navigation icons clipboard
     file-system notifications video router automation jest-preset create-react-native-gtk
 
 jobs:

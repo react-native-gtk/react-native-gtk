@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@react-native-gtk/automation": "workspace:*",
+    "@react-native-gtk/clipboard": "workspace:*",
     "@react-native-gtk/file-system": "workspace:*",
     "@react-native-gtk/gtk": "workspace:*",
     "@react-native-gtk/icons": "workspace:*",

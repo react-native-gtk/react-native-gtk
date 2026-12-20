@@ -85,6 +85,9 @@ export const pressNotification = (id: string, button?: string): Action[] => [
   {type: 'notification', id, ...(button != null && {button})},
 ];
 
+/** Copies text to the clipboard, as a person does in another app. */
+export const copy = (text: string): Action[] => [{type: 'copy', text}];
+
 /**
  * Opens files and URLs with the running app, as a person does from another
  * app: URIs, or absolute paths or paths in the app's home, `~/notes.txt`.

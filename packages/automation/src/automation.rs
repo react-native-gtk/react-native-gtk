@@ -501,6 +501,9 @@ impl Automation {
                     Err(Canceled) => Err(self.unanswered(number, Launch::portal_gone)),
                 }
             }
+            Step::Copy(text) => {
+                self.with_headless(number, |headless| headless.compositor.copy(&text))
+            }
         }
     }
 

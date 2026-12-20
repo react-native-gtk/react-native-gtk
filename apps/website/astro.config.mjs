@@ -60,6 +60,7 @@ export default defineConfig({
             'guides/accessibility',
             'guides/icons',
             'icons',
+            'guides/clipboard',
             'guides/file-system',
             'guides/notifications',
             'guides/video',

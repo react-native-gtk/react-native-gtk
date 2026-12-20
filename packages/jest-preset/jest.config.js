@@ -21,6 +21,7 @@ module.exports = {
   projects: [
     packageTests('gtk'),
     packageTests('widgets'),
+    packageTests('clipboard'),
     packageTests('file-system'),
     packageTests('notifications'),
     packageTests('video'),

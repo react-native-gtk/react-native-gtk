@@ -529,6 +529,11 @@ function commands(context: Context, name: string, writeErr: (text: string) => vo
         .default('low'),
     )
     .action((level: MemoryWarningLevel) => act({type: 'lowMemoryWarning', level}));
+  program
+    .command('copy')
+    .description('Copies text to the clipboard, as a person does in another app')
+    .argument('<text>', 'what to copy')
+    .action((text: string) => act({type: 'copy', text}));
   point(program.command('click'))
     .description('Clicks with the primary button')
     .action((x: number, y: number) => act({type: 'click', x, y}));

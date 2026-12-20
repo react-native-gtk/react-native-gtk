@@ -431,6 +431,14 @@ export const PACKAGES: PackageConfig[] = [
     ],
   },
   {
+    package: '@react-native-gtk/clipboard',
+    slug: 'clipboard',
+    title: 'Clipboard',
+    guide: '/guides/clipboard/',
+    imports: '{Clipboard}',
+    pages: [{export: 'Clipboard', with: ['ClipboardChange']}],
+  },
+  {
     package: '@react-native-gtk/file-system',
     slug: 'file-system',
     title: 'File system',
@@ -485,6 +493,7 @@ export const DOCUMENTED: string[] = [
   '@react-native-gtk/widgets',
   '@react-native-gtk/router',
   '@react-native-gtk/navigation',
+  '@react-native-gtk/clipboard',
   '@react-native-gtk/file-system',
   '@react-native-gtk/notifications',
   '@react-native-gtk/video',

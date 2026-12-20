@@ -1,0 +1,29 @@
+{
+  "name": "@react-native-gtk/clipboard",
+  "version": "0.89.0-alpha.2",
+  "description": "The desktop's clipboard for React Native GTK apps",
+  "license": "MIT",
+  "main": "src/index.ts",
+  "files": [
+    "gtk",
+    "jest",
+    "!jest/test",
+    "src",
+    "react-native.config.js"
+  ],
+  "peerDependencies": {
+    "@react-native-gtk/gtk": "workspace:*",
+    "react-native": "*"
+  },
+  "codegenConfig": {
+    "name": "RNGtkClipboardSpec",
+    "type": "modules",
+    "jsSrcsDir": "src"
+  },
+  "homepage": "https://react-native-gtk.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/react-native-gtk/react-native-gtk.git",
+    "directory": "packages/clipboard"
+  }
+}
