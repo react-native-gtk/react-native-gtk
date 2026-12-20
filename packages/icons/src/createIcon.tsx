@@ -52,23 +52,24 @@ export default function createIcon<State extends string>(
   resource: string,
   states: readonly State[],
 ): IconComponent<State> {
+  const iconName = `${name}-symbolic`;
   let registered = false;
   function Icon({size = normalIconSize, color, state, style, ...props}: IconProps<State>) {
     if (!registered) {
       registered = true;
-      registerIcon(name, resource);
+      registerIcon(iconName, resource);
     }
     return (
       <Svg
         {...props}
-        icon={name}
+        icon={iconName}
         state={state != null ? Math.max(states.indexOf(state), 0) : 0}
         color={color}
         style={[{width: size, height: size}, style]}
       />
     );
   }
-  Icon.iconName = name;
-  Icon.addToTheme = () => addIconToTheme(name, resource);
+  Icon.iconName = iconName;
+  Icon.addToTheme = () => addIconToTheme(iconName, resource);
   return Icon;
 }

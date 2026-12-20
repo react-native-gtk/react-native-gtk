@@ -4,8 +4,11 @@
 //   node packages/icons/scripts/generate.mts icon-development-kit
 //
 // Each icon keeps the kit's name, and its component is that name in PascalCase,
-// with Icon at the end. Each is compiled to a GResource, which GTK's icon theme
-// reads from memory, so this needs glib-compile-resources, though apps don't.
+// with Icon at the end. In the icon theme, it's that name with -symbolic at the
+// end, as GNOME's apps name theirs: GTK colors it as a symbolic icon, and a
+// theme's own icon of that name is never a colored one. Each is compiled to a
+// GResource, which GTK's icon theme reads from memory, so this needs
+// glib-compile-resources, though apps don't.
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -76,7 +79,7 @@ function strip(svg: string) {
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'icons-'));
 fs.mkdirSync(path.join(work, 'scalable/actions'), {recursive: true});
 function compile(name: string, svg: string) {
-  const file = `scalable/actions/${name}.svg`;
+  const file = `scalable/actions/${name}-symbolic.svg`;
   fs.writeFileSync(path.join(work, file), svg);
   fs.writeFileSync(
     path.join(work, 'icon.gresource.xml'),
@@ -142,7 +145,7 @@ fs.writeFileSync(
 if (__DEV__) {
   console.warn(
     'Something imports all of @react-native-gtk/icons, which adds them all to ' +
-      'the app. Import the icons by name, with Metro\'s config from ' +
+      'the app. Import the icons by name, with Metro\\'s config from ' +
       "@react-native-gtk/gtk/metro-config, or withIcons from '@react-native-gtk/icons/metro'.",
   );
 }

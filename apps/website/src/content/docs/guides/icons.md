@@ -34,6 +34,10 @@ Tabs, sidebars and buttons take an icon:
 <Tabs.Screen name="search" options={{tabBarIcon: LoupeIcon}} />
 ```
 
+They show it from the icon theme, by its name with `-symbolic` at the end, such as
+`loupe-symbolic`. Where the user's theme has an icon of its own by that name, such as Adwaita's
+`folder-symbolic`, they show the theme's, as GNOME's apps do.
+
 ## Size
 
 An app has only the icons it imports, about 1 KB each, in development builds too. Metro does it
