@@ -2,6 +2,17 @@
   "name": "create-react-native-gtk",
   "version": "0.89.0-alpha.3",
   "description": "Creates a native Linux app with React Native",
+  "keywords": [
+    "react-native",
+    "gtk",
+    "gtk4",
+    "libadwaita",
+    "gnome",
+    "linux",
+    "desktop",
+    "flatpak",
+    "create-app"
+  ],
   "license": "MIT",
   "bin": "./index.js",
   "files": [

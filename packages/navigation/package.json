@@ -2,6 +2,17 @@
   "name": "@react-native-gtk/navigation",
   "version": "0.89.0-alpha.3",
   "description": "React Navigation navigators on libadwaita's widgets, for React Native GTK apps",
+  "keywords": [
+    "react-native",
+    "gtk",
+    "gtk4",
+    "libadwaita",
+    "gnome",
+    "linux",
+    "desktop",
+    "react-navigation",
+    "navigation"
+  ],
   "license": "MIT",
   "main": "src/index.ts",
   "files": [

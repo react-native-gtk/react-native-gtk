@@ -2,6 +2,16 @@
   "name": "@react-native-gtk/notifications",
   "version": "0.89.0-alpha.3",
   "description": "The desktop's notifications for React Native GTK apps",
+  "keywords": [
+    "react-native",
+    "gtk",
+    "gtk4",
+    "libadwaita",
+    "gnome",
+    "linux",
+    "desktop",
+    "notifications"
+  ],
   "license": "MIT",
   "main": "src/index.ts",
   "files": [

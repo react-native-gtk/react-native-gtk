@@ -2,6 +2,19 @@
   "name": "@react-native-gtk/jest-preset",
   "version": "0.89.0-alpha.3",
   "description": "Jest's preset for React Native GTK apps, on React Native's",
+  "keywords": [
+    "react-native",
+    "gtk",
+    "gtk4",
+    "libadwaita",
+    "gnome",
+    "linux",
+    "desktop",
+    "jest",
+    "testing",
+    "mocks",
+    "jest-preset"
+  ],
   "license": "MIT",
   "main": "jest-preset.js",
   "files": [
