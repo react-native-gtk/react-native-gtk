@@ -1,0 +1,7 @@
+contact_links:
+  - name: Ask a question
+    url: https://github.com/react-native-gtk/react-native-gtk/discussions/categories/q-a
+    about: Ask how to do something, or get help with your app.
+  - name: Suggest an idea
+    url: https://github.com/react-native-gtk/react-native-gtk/discussions/categories/ideas
+    about: Suggest a feature, or something the project could do differently.
