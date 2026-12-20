@@ -1,6 +1,6 @@
-//! The Notification portal, version 2: what the app shows, kept as the
-//! desktop's list of notifications, which the automation tool reads and presses
-//! (mod.rs).
+//! The Notification portal, version 1, as GNOME's is: what the app shows,
+//! kept as the desktop's list of notifications, which the automation tool
+//! reads and presses (mod.rs).
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -14,8 +14,9 @@ use crate::protocol::{
     NotificationAction, NotificationButton, NotificationInfo, NotificationPriority,
 };
 
-/// The portal's version: buttons' and the default action's targets.
-const VERSION: u32 = 2;
+/// The portal's version, GNOME's: libportal leaves out what a later one
+/// adds, such as sounds and categories, as it does on GNOME.
+const VERSION: u32 = 1;
 
 /// A notification shown: the app's connection, which sent it, the name it
 /// owns, as the desktop knows the app, the notification as the protocol
@@ -100,12 +101,6 @@ impl Notification {
     #[zbus(property, name = "version")]
     fn version(&self) -> u32 {
         VERSION
-    }
-
-    /// The options the desktop supports beyond the portal's own: none.
-    #[zbus(property)]
-    fn supported_options(&self) -> HashMap<String, OwnedVariant> {
-        HashMap::new()
     }
 }
 

@@ -1,0 +1,4 @@
+chat-42 "Ada"
+  pressed: app.notifications.response ("chat-42", "default", "{\"chat\":42}", true)
+  button "Mark as read": app.notifications.response ("chat-42", "mark-read", "{\"chat\":42}", false)
+  button "Reply": app.notifications.response ("chat-42", "reply", "{\"chat\":42}", true)

@@ -10,15 +10,18 @@
 namespace rngtk::notifications {
 
 // The action every notification's actions are, app.<kActionName>, with the
-// target (sss): the notification's ID, 'default' or the button's action, and
-// the notification's data as JSON, or empty.
+// target (sssb): the notification's ID, 'default' or the button's action, the
+// notification's data as JSON, or empty, and whether the press shows the
+// app's window.
 inline constexpr const char* kActionName = "notifications.response";
 
-// What the user pressed, with the notification's data.
+// What the user pressed, with the notification's data, and whether it shows
+// the app's window.
 struct NotificationResponse {
   std::string id;
   std::string action;
   std::string data;
+  bool showsWindow = false;
 };
 
 // Where responses go: the current React instance's module, once its

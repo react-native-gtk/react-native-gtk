@@ -1,2 +1,2 @@
 chat-7 "Grace" low
-  pressed: app.notifications.response ("chat-7", "default", "")
+  pressed: app.notifications.response ("chat-7", "default", "", true)

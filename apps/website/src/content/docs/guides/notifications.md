@@ -16,7 +16,10 @@ import {Notification} from '@react-native-gtk/notifications';
 await Notification.add('chat-42', {
   title: 'Ada',
   body: 'Are we still on for lunch?',
-  buttons: [{label: 'Mark as Read', action: 'mark-read'}],
+  buttons: [
+    {label: 'Mark as Read', action: 'mark-read'},
+    {label: 'Reply', action: 'reply', showsWindow: true},
+  ],
   data: {chatId: 42},
 });
 
@@ -30,14 +33,17 @@ has what a notification shows, such as its `priority`.
 
 ```tsx
 Notification.addResponseListener(({action, data}) => {
-  if (action === 'default') {
+  if (action === 'default' || action === 'reply') {
     router.push(`/chats/${data.chatId}`);
+  } else if (action === 'mark-read') {
+    markAsRead(data.chatId);
   }
 });
 ```
 
 `action` is `'default'` when the user pressed the notification itself, which also shows the app's
-window, or a button's `action`. `data` is the notification's own: it goes as JSON, so it holds what
+window, or a button's `action`. A button shows the window only with `showsWindow`, for one that
+goes on in the app, such as Reply: one such as Mark as Read is done where the user is. `data` is the notification's own: it goes as JSON, so it holds what
 JSON holds, and the desktop keeps it while the notification shows. Keep it small, such as the IDs
 the app needs to show what the notification is about.
 

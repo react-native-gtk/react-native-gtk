@@ -12,8 +12,10 @@
 
 namespace facebook::react {
 
-using NotificationButton =
-    NativeNotificationNotificationButton<std::string, std::string>;
+using NotificationButton = NativeNotificationNotificationButton<
+    std::string,
+    std::string,
+    std::optional<bool>>;
 
 template <>
 struct Bridging<NotificationButton>
