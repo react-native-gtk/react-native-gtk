@@ -5,8 +5,8 @@
 namespace rngtk {
 
 // A multiline TextInput's editor, a GtkTextView, as iOS's is a UITextView,
-// which scrolls in a GtkScrolledWindow, as a UITextView is a UIScrollView:
-// GTK allocates a GtkTextView no less than its whole text's height.
+// which scrolls in a GtkScrolledWindow, as a UITextView is a UIScrollView: a
+// GtkTextView is never smaller than its minimum height, its whole text's.
 // GtkTextView has no attribute list, so one tag styles the whole text.
 class MultilineTextInputEditor : public TextInputEditor {
  public:
