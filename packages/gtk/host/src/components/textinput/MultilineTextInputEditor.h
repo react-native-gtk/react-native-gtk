@@ -4,7 +4,9 @@
 
 namespace rngtk {
 
-// A multiline TextInput's editor, a GtkTextView, as iOS's is a UITextView.
+// A multiline TextInput's editor, a GtkTextView, as iOS's is a UITextView,
+// which scrolls in a GtkScrolledWindow, as a UITextView is a UIScrollView:
+// GTK allocates a GtkTextView no less than its whole text's height.
 // GtkTextView has no attribute list, so one tag styles the whole text.
 class MultilineTextInputEditor : public TextInputEditor {
  public:
@@ -12,6 +14,15 @@ class MultilineTextInputEditor : public TextInputEditor {
 
   bool isMultiline() const override {
     return true;
+  }
+  GtkWidget* focusWidget() const override {
+    return GTK_WIDGET(textView_);
+  }
+  GtkWidget* textWidget() const override {
+    return GTK_WIDGET(textView_);
+  }
+  GtkAccessible* accessibleTextBox() const override {
+    return GTK_ACCESSIBLE(textView_);
   }
 
   std::string text() const override;
@@ -31,11 +42,8 @@ class MultilineTextInputEditor : public TextInputEditor {
   bool handleReturn(GdkModifierType state) override;
 
  private:
-  GtkTextView* textView() const {
-    return GTK_TEXT_VIEW(widget());
-  }
   GtkTextBuffer* buffer() const {
-    return gtk_text_view_get_buffer(textView());
+    return gtk_text_view_get_buffer(textView_);
   }
   void applyTextTag();
 
@@ -48,6 +56,8 @@ class MultilineTextInputEditor : public TextInputEditor {
       GtkTextMark* mark,
       gpointer editor);
 
+  // Owned by the scrolled window, the editor's widget.
+  GtkTextView* textView_;
   // Owned by the buffer's tag table.
   GtkTextTag* textTag_;
 };

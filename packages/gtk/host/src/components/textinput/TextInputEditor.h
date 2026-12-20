@@ -54,6 +54,11 @@ class TextInputEditor {
   virtual GtkWidget* focusWidget() const {
     return widget_;
   }
+  // What shows the text, and takes its style: the widget, or a multiline
+  // editor's GtkTextView, which scrolls in it.
+  virtual GtkWidget* textWidget() const {
+    return widget_;
+  }
   // What describes it to assistive technologies as a text box: the widget, or
   // the GtkText of an entry that is something else, as an AdwEntryRow is a
   // list's row.

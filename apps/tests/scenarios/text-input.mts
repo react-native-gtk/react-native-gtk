@@ -5,6 +5,7 @@
 import {chord, click, drag, keys, text} from '../harness/input.mts';
 import {screen} from '../harness/scenario.mts';
 import {TEXT_VIEW_ERRORS} from './errors.mts';
+import {FADED} from './scroll.mts';
 
 // The TextInput screen's single-line input, which has the focus, and its
 // Clear button.
@@ -41,13 +42,20 @@ export const TEXT_INPUT_SCENARIOS = [
   ),
   // The content sizes of an input that grows with its text: its placeholder's
   // line as it mounts, then each new line's, typed a line at a time, until its
-  // maximum height, whose
-  // scrolling text grows its content no more, as a layout must change for
-  // React Native to hear of one. A single-line input's as it mounts.
+  // maximum height, whose scrolling text grows its content no more, as a
+  // layout must change for React Native to hear of one. Past it, the text
+  // scrolls within the input, keeping the cursor's line in view. A
+  // single-line input's as it mounts.
   ...screen(
     'TextInputContentSize',
     {expectedErrors: TEXT_VIEW_ERRORS},
-    {'': [...click(174, 44), ...['a\n', 'b\n', 'c\n', 'd\n', 'e\n', 'f'].flatMap(text)]},
+    {
+      '': [
+        ...click(174, 44),
+        ...['a\n', 'b\n', 'c\n', 'd\n', 'e\n', 'f\n', 'g\n', 'h'].flatMap(text),
+        FADED,
+      ],
+    },
   ),
   // Real GtkEntries, as libadwaita styles them; a person's typing and
   // submitting, which GTK handles, with JavaScript controlling the text; and

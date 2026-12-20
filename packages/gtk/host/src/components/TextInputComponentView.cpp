@@ -222,7 +222,8 @@ void TextInputComponentView::updateProps(
         " selection { background-color: " + cssColor(selectionColor) + ";" +
         (selectionColor.alpha >= 1 ? " color: inherit;" : "") + " }";
   }
-  setWidgetStyle(editor_->widget(), caretAndSelectionStyle_ + textColorStyle_);
+  setWidgetStyle(
+      editor_->textWidget(), caretAndSelectionStyle_ + textColorStyle_);
   editor_->setMaxLength(
       newProps.maxLength == std::numeric_limits<int>::max()
           ? 0
@@ -341,7 +342,8 @@ void TextInputComponentView::applyTextAttributes(
     textColorStyle_ =
         selector + ", " + selector + " > text { color: " + color + "; }";
   }
-  setWidgetStyle(editor_->widget(), caretAndSelectionStyle_ + textColorStyle_);
+  setWidgetStyle(
+      editor_->textWidget(), caretAndSelectionStyle_ + textColorStyle_);
   editor_->setTextAttributes(
       attributes, textAttributes.alignment.value_or(TextAlignment::Natural));
 }
