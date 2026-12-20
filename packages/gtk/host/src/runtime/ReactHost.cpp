@@ -179,10 +179,13 @@ ReactHost::ReactHost(Config config) : config_(std::move(config)) {}
 
 ReactHost::~ReactHost() {
   // As the app ends, its JavaScript runs no more, and what is left of the
-  // instance goes with the process, as iOS's does when its app terminates:
-  // destroying it would wait for JavaScript, or race the process's exit.
+  // instance goes with the process, surfaces and all, as Android's and iOS's
+  // do when the system ends an app in the background: destroying it would
+  // wait for JavaScript, or race the process's exit, and stopping its
+  // surfaces, with their JavaScript stopped, would only run React Native's
+  // leak checker, ahead of the unmounts it checks for.
   if (instance_) {
-    detachInstance().release();
+    detachInstance(DetachedSurfaces::Keep).release();
   }
 }
 
@@ -252,7 +255,7 @@ void ReactHost::reload() {
       surfaces.push_back(std::move(*props));
     }
   }
-  auto replaced = detachInstance();
+  auto replaced = detachInstance(DetachedSurfaces::Stop);
   createInstance();
   for (const auto& surface : surfaces) {
     startSurface(
@@ -445,7 +448,8 @@ std::optional<gint64> ReactHost::nextTimerFireTime() const {
 }
 #endif
 
-std::unique_ptr<ReactHost::Instance> ReactHost::detachInstance() {
+std::unique_ptr<ReactHost::Instance> ReactHost::detachInstance(
+    DetachedSurfaces surfaces) {
   // Unregistering queues the debugger's cleanup on the JavaScript thread,
   // which quitting drops there, as Android unregisters before it quits.
   if (config_.devSupport->inspectorTarget() != nullptr) {
@@ -453,7 +457,9 @@ std::unique_ptr<ReactHost::Instance> ReactHost::detachInstance() {
   }
   config_.devSupport->onInstanceDetached();
   instance_->jsThread->quit();
-  instance_->surfaceManager->stopAllSurfaces();
+  if (surfaces == DetachedSurfaces::Stop) {
+    instance_->surfaceManager->stopAllSurfaces();
+  }
   config_.mountingManager->setSchedulerTaskExecutor(nullptr);
   // Its animations' frames end before its scheduler goes.
   instance_->layoutAnimationDriver->setLayoutAnimationStatusDelegate(nullptr);
