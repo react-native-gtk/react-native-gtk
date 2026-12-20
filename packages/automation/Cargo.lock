@@ -966,7 +966,7 @@ dependencies = [
 
 [[package]]
 name = "rngtk-automation"
-version = "0.89.0-alpha.2"
+version = "0.89.0-alpha.3"
 dependencies = [
  "base64",
  "bitflags",

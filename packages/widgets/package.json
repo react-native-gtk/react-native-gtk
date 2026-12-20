@@ -1,6 +1,6 @@
 {
   "name": "@react-native-gtk/widgets",
-  "version": "0.89.0-alpha.2",
+  "version": "0.89.0-alpha.3",
   "description": "GTK's and libadwaita's widgets for React Native GTK apps",
   "license": "MIT",
   "exports": {
