@@ -114,10 +114,17 @@ class ReactHost : public MemoryWarnings::Observer,
   // `onLoaded_`.
   void loadScript();
   void createInstance();
+  // What becomes of the instance's surfaces as it detaches.
+  enum class DetachedSurfaces {
+    // Stopped, so that their views come off as another instance takes them.
+    Stop,
+    // Left running, as the app ends.
+    Keep,
+  };
   // Detaches the instance from the host and its views: quits its JavaScript
   // thread, without waiting for it, and destroys its scheduler. Returns what
   // is left of it, to destroy once its JavaScript has stopped.
-  std::unique_ptr<Instance> detachInstance();
+  std::unique_ptr<Instance> detachInstance(DetachedSurfaces surfaces);
   // Runs the bundle file. Returns whether it could read it.
   bool loadBundleFile();
   // A surface's layout in the instance's direction.
