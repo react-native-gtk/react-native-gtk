@@ -89,15 +89,24 @@ export default function AdwaitaSidebarView({
       <NavigationPage title={options.title ?? focusedRoute.name}>
         <ToolbarView
           topBar={
-            options.headerShown !== false && (
-              <HeaderBar
-                titleWidget={options.headerTitle?.()}
-                start={options.headerLeft?.()}
-                end={options.headerRight?.()}
-              />
-            )
+            <>
+              {options.headerShown !== false && (
+                <HeaderBar
+                  titleWidget={options.headerTitle?.()}
+                  start={options.headerLeft?.()}
+                  end={options.headerRight?.()}
+                />
+              )}
+              {options.topBar?.()}
+            </>
           }
-          bottomBar={options.bottomBar?.()}>
+          topBarStyle={options.topBarStyle}
+          bottomBar={options.bottomBar?.()}
+          bottomBarStyle={options.bottomBarStyle}
+          revealTopBars={options.revealTopBars}
+          revealBottomBars={options.revealBottomBars}
+          extendContentToTopEdge={options.extendContentToTopEdge}
+          extendContentToBottomEdge={options.extendContentToBottomEdge}>
           <ViewStack
             nativeID={stack}
             visiblePage={focusedRoute.key}

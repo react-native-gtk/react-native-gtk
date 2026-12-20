@@ -74,11 +74,64 @@ export type AdwaitaSidebarNavigationOptions = {
   /** What the screen's header bar shows at its end. */
   headerRight?: () => ReactNode;
   /**
+   * The bars above the screen, below its header bar, in its toolbar view,
+   * such as a search bar or a chat's pinned message. A fragment holds more
+   * than one, top to bottom. With `headerShown: false`, they're the screen's
+   * only top bars. Given in the navigator's `screenOptions`, every screen
+   * shares them, and they stay as the user picks another screen.
+   */
+  topBar?: () => ReactNode;
+  /**
+   * How the screen's top bars, its header bar included, stand out from its
+   * content: not at all (`'flat'`), with a shadow (`'raised'`), as for
+   * content that scrolls under them, or with a border (`'raised-border'`).
+   *
+   * @default 'flat'
+   */
+  topBarStyle?: 'flat' | 'raised' | 'raised-border';
+  /**
    * The bars below the screen, at the bottom of its toolbar view, such as a
    * media player's controls. Given in the navigator's `screenOptions`, every
    * screen shares them, and they stay as the user picks another screen.
    */
   bottomBar?: () => ReactNode;
+  /**
+   * How the screen's bottom bars stand out from its content, as
+   * `topBarStyle`.
+   *
+   * @default 'flat'
+   */
+  bottomBarStyle?: 'flat' | 'raised' | 'raised-border';
+  /**
+   * Whether the screen's top bars, its header bar included, show. Changed,
+   * with `navigation.setOptions`, they slide in or out, as a full screen image
+   * or video hides them. Hidden, they leave their space to the content, which
+   * stays where it is if it extends to the top edge.
+   *
+   * @default true
+   */
+  revealTopBars?: boolean;
+  /**
+   * Whether the screen's bottom bars show, as `revealTopBars`.
+   *
+   * @default true
+   */
+  revealBottomBars?: boolean;
+  /**
+   * Whether the screen's content goes on under its top bars, to the top edge,
+   * with the bars over it, as a design of the app's own fills the screen. A
+   * flat header bar is clear there, so the content shows through.
+   *
+   * @default false
+   */
+  extendContentToTopEdge?: boolean;
+  /**
+   * Whether the screen's content goes on under its bottom bars, to the bottom
+   * edge, as `extendContentToTopEdge` does under the top bars.
+   *
+   * @default false
+   */
+  extendContentToBottomEdge?: boolean;
   /**
    * Whether the screen renders only once it's first focused.
    *

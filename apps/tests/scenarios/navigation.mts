@@ -128,6 +128,10 @@ export const NAVIGATION_SCENARIOS = [
       'collapsed-focused': {windowed: true, steps: [...resize(360, 500), ...keys('Tab', 'Return')]},
     },
   ),
+  // A sidebar navigator's screen with a bar below its header bar, raised with
+  // it over the content, and a bottom bar; then its options hide the bars, and
+  // extend the content under them, where the flat bottom bar is clear.
+  ...screen('SidebarTopBar', {}, {'': [], hidden: click(272, 133), extended: click(380, 133)}),
   // A view switcher sidebar with what it shows above and below its rows, and
   // a person's clicks on the button below them, which adds a row between
   // them. The sidebar's rows end at x 254, inside its margins, as do the
