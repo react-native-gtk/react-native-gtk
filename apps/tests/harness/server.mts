@@ -68,8 +68,7 @@ function count(key: string): number {
 }
 
 // The NetworkCache screen's endpoints, under /network/cache/: each says how
-// many full responses it gave for the run, as a client's cache would keep
-// the first.
+// many full responses it gave for the run.
 function serveCache(
   request: http.IncomingMessage,
   response: http.ServerResponse,

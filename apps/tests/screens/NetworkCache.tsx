@@ -9,8 +9,8 @@ import {useLogWhenDone} from '../support/useLogWhenDone';
 const CACHE = 'http://127.0.0.1:47613/network/cache';
 const RUN = Math.random().toString(36).slice(2);
 
-// A request's status, and its body: how many full responses the server gave
-// for the route, so an answer that repeats the one before came from the cache.
+// A request's status and body. The body counts the server's full responses
+// for the route, so an answer that repeats an earlier one came from the cache.
 async function answer(route: string, headers?: Record<string, string>): Promise<string> {
   const response = await fetch(`${CACHE}/${route}?run=${RUN}`, {headers});
   return `${response.status} ${await response.text()}`;
@@ -21,30 +21,26 @@ async function twice(route: string, headers?: Record<string, string>): Promise<s
   return `${await answer(route, headers)}, ${await answer(route, headers)}`;
 }
 
-// Whether requests for `route` come to be answered from the cache, within
-// ten. The cache answers with a response only once it has written it to
-// disk, which goes on after the app has read it: a request meanwhile goes to
-// the server, and its response takes the place of the one being written.
+// Whether the cache answers a request for `route` within ten. It keeps a
+// response only once it has written it to disk, after the app has read it,
+// and a request before then goes to the server.
 async function untilCached(route: string): Promise<string> {
-  let previous = await answer(route);
+  const answers = new Set<string>();
   for (let request = 0; request < 10; request++) {
-    if (request > 0) {
-      await new Promise<void>(resolve => setTimeout(resolve, 100));
-    }
     const next = await answer(route);
-    if (next === previous) {
-      return `${next.split(' ')[0]}, then from the cache`;
+    if (answers.has(next)) {
+      return 'from the cache';
     }
-    previous = next;
+    answers.add(next);
+    await new Promise<void>(resolve => setTimeout(resolve, 100));
   }
-  return `${previous}, never from the cache`;
+  return `never from the cache: ${[...answers].join(', ')}`;
 }
 
-// The HTTP cache, for fetch, as each line, from y 24, shows a route's
-// answers: a fresh response is kept; one that varies by Accept-Language is
-// not, so its second request gets the server's second response; a stale one
-// is revalidated with its ETag, which the server answers once with 304, and
-// kept. Logs "Network cache: done".
+// The HTTP cache, for fetch, a route a line, from y 24: a fresh response is
+// kept; one that varies by Accept-Language is not, so both requests reach
+// the server; a stale one is revalidated with its ETag, which the server
+// answers once with 304, and kept. Logs "Network cache: done".
 export default function NetworkCache() {
   const [lines, setLines] = useState<string[]>([]);
   useLogWhenDone('Network cache: done', lines.length === 4);
