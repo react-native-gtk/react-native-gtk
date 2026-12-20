@@ -59,10 +59,9 @@ documents it, except what this page lists. Missing something you need?
   no unsafe area.
 - **`Text`'s `selectionColor`** has no effect: the theme colors the selection.
 - **`mixBlendMode`** isn't drawn.
-- **Notifications** can't be scheduled, listed, or counted on the app's icon, and push
-  notifications have no desktop service to come through: the desktop's portal only shows and
-  withdraws them. A press on a button while the app isn't running opens its window, as React runs
-  only with one.
+- **Notifications** can't be scheduled, listed or counted on the app's icon, as the desktop's
+  portal only shows and withdraws them, and push notifications don't come. A press on a button
+  while the app isn't running opens its window, as React runs only with one.
 - **A resize during a large update** can leave the views at the old size until the next commit
   ([why](/contributing/architecture/host/#a-resize-during-a-commit)).
 

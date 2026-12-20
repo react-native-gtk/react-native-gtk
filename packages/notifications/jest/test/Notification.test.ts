@@ -1,4 +1,4 @@
-import {Notification, type NotificationContent} from '@react-native-gtk/notifications';
+import {Notification} from '@react-native-gtk/notifications';
 import {notifications, pressNotification} from '@react-native-gtk/notifications/jest';
 
 test('shows what the app sent, and what it withdrew', async () => {
@@ -28,6 +28,7 @@ test('presses a notification and its buttons, which the app hears once it listen
   await expect(pressNotification('other')).rejects.toThrow('No notification');
 });
 
+// After the test above listened, as each test starts as a new app does.
 test('starts each test not listening, so a press waits for the listener again', async () => {
   await Notification.add('message', {title: 'Ada'});
   await pressNotification('message');
@@ -36,15 +37,9 @@ test('starts each test not listening, so a press waits for the listener again', 
   expect(listener).toHaveBeenCalledWith({id: 'message', action: 'default'});
 });
 
-test('refuses what the desktop refuses', async () => {
+test("refuses a button whose action is 'default'", async () => {
   await expect(
     Notification.add('message', {title: 'Ada', buttons: [{label: 'Open', action: 'default'}]}),
   ).rejects.toThrow("can't be 'default'");
-  await expect(
-    Notification.add('message', {
-      title: 'Ada',
-      priority: 'loud' as NotificationContent['priority'],
-    }),
-  ).rejects.toThrow('is no priority');
   expect(notifications()).toEqual([]);
 });

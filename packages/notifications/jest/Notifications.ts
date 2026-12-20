@@ -9,8 +9,6 @@ let listening = false;
 let pending: NotificationResponse[] = [];
 let listeners = new Set<(response: NotificationResponse) => void>();
 
-const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
-
 // Each test starts as a new app does: with no notifications, and not
 // listening.
 export function reset() {
@@ -49,15 +47,10 @@ export async function pressNotification(id: string, action = 'default'): Promise
 }
 
 export default {
-  // Refuses what the module and the portal refuse.
+  // Refuses what the module refuses, as its types allow it.
   async add(id, notification) {
     if (notification.buttons?.some(button => button.action === 'default')) {
       throw new Error("A button's action can't be 'default', which is the notification's own");
-    }
-    if (notification.priority != null && !PRIORITIES.includes(notification.priority)) {
-      throw new Error(
-        `"${notification.priority}" is no priority: it is low, normal, high or urgent`,
-      );
     }
     shown.delete(id);
     shown.set(id, notification);
