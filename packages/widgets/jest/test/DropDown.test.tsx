@@ -67,16 +67,16 @@ test('is named by the chosen item without a label, and described by its tooltip,
   expect(dropDown).toHaveProp('accessibilityHint', 'Sort By');
 });
 
-test('with no item of its value shows its first, and warns once', async () => {
-  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+test('with no item of its value shows its first, and reports an error once', async () => {
+  const error = jest.spyOn(console, 'error').mockImplementation(() => {});
   await render(<DropDown accessibilityLabel="Sort By" items={SORTS} value="rating" />);
   expect(screen.getByRole('combobox', {name: 'Sort By'})).toHaveAccessibilityValue({
     text: 'Name',
   });
   await screen.rerender(<DropDown accessibilityLabel="Sort By" items={SORTS} value="rating" />);
-  expect(warn).toHaveBeenCalledTimes(1);
-  expect(warn).toHaveBeenCalledWith(
+  expect(error).toHaveBeenCalledTimes(1);
+  expect(error).toHaveBeenCalledWith(
     'DropDown "Sort By" has no item with the value "rating", so it shows its first',
   );
-  warn.mockRestore();
+  error.mockRestore();
 });

@@ -197,7 +197,8 @@ export const WIDGETS_SCENARIOS = [
   // choosing; the item already chosen, which the app doesn't hear of; View,
   // which turns back to Grid, as its value stays; the disabled Quality, which
   // doesn't open; and Sort By's items changing, which keep Name, renamed, or
-  // show the first, Title, once Date Added, the chosen one, is gone.
+  // show the first, Title, once Date Added, the chosen one, is gone, which
+  // a development build reports in LogBox.
   ...screen(
     'DropDowns',
     {expectedErrors: POPUP_ERRORS},
@@ -225,13 +226,17 @@ export const WIDGETS_SCENARIOS = [
       ],
       disabled: [...click(...QUALITY), AWAY],
       items: [...click(...CHANGE_SORTS), AWAY],
-      'items-removed': [
-        ...OPEN_SORT,
-        ...click(DROP_DOWN_ITEM_X, SORT_ITEM_Y[1]),
-        FOCUS_MOVED,
-        ...click(...CHANGE_SORTS),
-        AWAY,
-      ],
+      'items-removed': {
+        dev: true,
+        expectedErrors: ['DropDown "Sort By" has no item with the value "date"'],
+        steps: [
+          ...OPEN_SORT,
+          ...click(DROP_DOWN_ITEM_X, SORT_ITEM_Y[1]),
+          FOCUS_MOVED,
+          ...click(...CHANGE_SORTS),
+          AWAY,
+        ],
+      },
     },
   ),
   // Action rows, with the pointer away from them; a person's click on the
@@ -274,7 +279,7 @@ export const WIDGETS_SCENARIOS = [
   // Sort By, which turns back to Name, as its value stays; the disabled
   // Quality, which doesn't open; and Theme's items changing, which keep
   // Follow System, renamed, or show the first, Automatic, once Light, the
-  // chosen one, is gone.
+  // chosen one, is gone, which a development build reports in LogBox.
   ...screen(
     'ComboRow',
     {expectedErrors: POPUP_ERRORS},
@@ -307,13 +312,17 @@ export const WIDGETS_SCENARIOS = [
       ignored: [...click(200, 191), FOCUS_MOVED, ...click(350, 271), FOCUS_MOVED, AWAY],
       disabled: [...click(200, 245), AWAY],
       items: [...click(204, 344), AWAY],
-      'items-removed': [
-        ...OPEN_THEME,
-        ...click(THEME_X, THEME_ITEM_Y[1]),
-        FOCUS_MOVED,
-        ...click(204, 344),
-        AWAY,
-      ],
+      'items-removed': {
+        dev: true,
+        expectedErrors: ['ComboRow "Theme" has no item with the value "light"'],
+        steps: [
+          ...OPEN_THEME,
+          ...click(THEME_X, THEME_ITEM_Y[1]),
+          FOCUS_MOVED,
+          ...click(204, 344),
+          AWAY,
+        ],
+      },
     },
   ),
   // Pressables in an activatable row take their own clicks, as a GtkButton in
