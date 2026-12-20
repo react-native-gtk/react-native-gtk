@@ -12,7 +12,7 @@ NotificationResponses& NotificationResponses::shared() {
 void NotificationResponses::addAction(GtkApplication* application) {
   application_ = application;
   g_autoptr(GSimpleAction) action =
-      g_simple_action_new(kActionName, G_VARIANT_TYPE("(sss)"));
+      g_simple_action_new(kActionName, G_VARIANT_TYPE("(sssb)"));
   g_signal_connect(
       action,
       "activate",
@@ -20,8 +20,13 @@ void NotificationResponses::addAction(GtkApplication* application) {
         const char* id = nullptr;
         const char* pressed = nullptr;
         const char* data = nullptr;
-        g_variant_get(target, "(&s&s&s)", &id, &pressed, &data);
-        shared().respond({.id = id, .action = pressed, .data = data});
+        gboolean showsWindow = FALSE;
+        g_variant_get(target, "(&s&s&sb)", &id, &pressed, &data, &showsWindow);
+        shared().respond(
+            {.id = id,
+             .action = pressed,
+             .data = data,
+             .showsWindow = showsWindow != FALSE});
       }),
       nullptr);
   g_action_map_add_action(G_ACTION_MAP(application), G_ACTION(action));
@@ -33,9 +38,11 @@ void NotificationResponses::listen(std::weak_ptr<ResponseListener> listener) {
 }
 
 void NotificationResponses::respond(NotificationResponse response) {
-  // Pressing the notification itself shows the app, as does any press while
-  // it has no window, as React runs only with one: activating it makes it.
-  const bool show = response.action == "default" ||
+  // The notification itself and the buttons that say so show the app, as
+  // does any press while it has no window, as React runs only with one:
+  // activating it makes it. The desktop activates the action with its
+  // activation token, so the window can take the focus.
+  const bool show = response.showsWindow ||
       gtk_application_get_windows(application_) == nullptr;
   kept_.push_back(std::move(response));
   if (show) {

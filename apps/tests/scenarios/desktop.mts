@@ -278,6 +278,9 @@ export const DESKTOP_SCENARIOS = [
       refused: [...click(50, 224), 'screenshot', 'desktop'],
       'no-portal': {portal: false, steps: [...click(50, 40), 'screenshot']},
       'default-button': click(50, 316),
+      // Buttons, whose targets say whether a press shows the window: Reply's
+      // does, Mark as read's doesn't.
+      buttons: [...click(50, 270), 'desktop'],
       // What the user pressed: the notification itself, which the desktop
       // withdraws, its button, and a press before the app listens, which
       // comes once it does.

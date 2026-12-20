@@ -6,6 +6,15 @@ export type NotificationButton = {
   label: string;
   /** What a response to it says, the app's own: anything but `'default'`. */
   action: string;
+  /**
+   * Whether pressing it also shows the app's window, as pressing the
+   * notification does, for a button that goes on in the app, such as Reply.
+   * Otherwise the app hears the press where the user is, as for Mark as Read.
+   * A press while the app isn't running opens its window either way.
+   *
+   * @default false
+   */
+  showsWindow?: boolean;
 };
 
 // A notification, as Notification.add takes it, with its data as JSON, if it
