@@ -125,3 +125,22 @@ test('opens a window at a page, relative to the page shown', async () => {
   // This window stays where it was.
   expect(screen).toHavePathname('/notes/2');
 });
+
+test('reports an error once for a screen its layout configures with no file', async () => {
+  const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+  await renderRouter({
+    _layout: () => (
+      <Stack>
+        <Stack.Screen name="notes" options={{title: 'Notes'}} />
+      </Stack>
+    ),
+    index: () => <Text>Home</Text>,
+    settings: () => <Text>Settings</Text>,
+  });
+  await testRouter.push('/settings');
+  expect(error).toHaveBeenCalledTimes(1);
+  expect(error).toHaveBeenCalledWith(
+    'The layout configures "notes", which has no file. Its screens: index, settings, +not-found',
+  );
+  error.mockRestore();
+});

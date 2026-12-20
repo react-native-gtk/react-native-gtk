@@ -7,6 +7,7 @@ import {
   isValidElement,
   type ReactNode,
   useContext,
+  useEffect,
   useLayoutEffect,
 } from 'react';
 
@@ -140,18 +141,32 @@ export function withLayoutContext<N extends LayoutNavigator>(
           routes.map(route => route.name).join(', '),
       );
     }
-    // Each configured screen's props, which go to the navigator's Screen.
+    // Each configured screen's props, which go to the navigator's Screen, and
+    // the names configured that no file has.
     const configured = new Map<string, {name?: string; options?: unknown}>();
+    const unknown: string[] = [];
     Children.forEach(children, child => {
       if (isValidElement<{name?: string; options?: unknown}>(child)) {
         const {name} = child.props;
         if (name != null && routes.some(route => route.name === name)) {
           configured.set(name, child.props);
         } else {
-          console.error(`The layout configures "${name}", which has no file.`);
+          unknown.push(`"${name}"`);
         }
       }
     });
+    // Once each time it changes, rather than on each render.
+    const error =
+      __DEV__ && unknown.length > 0
+        ? `The layout configures ${unknown.join(', ')}, which ` +
+          `${unknown.length === 1 ? 'has' : 'have'} no file. Its screens: ` +
+          routes.map(route => route.name).join(', ')
+        : null;
+    useEffect(() => {
+      if (error != null) {
+        console.error(error);
+      }
+    }, [error]);
     const screens = [
       ...[...configured.keys()].map(name => routes.find(route => route.name === name)!),
       ...routes.filter(route => !configured.has(route.name)),
