@@ -7,12 +7,17 @@ import type {NotificationContent, NotificationResponse, Spec} from '../src/Nativ
 let shown = new Map<string, NotificationContent>();
 let listening = false;
 let pending: NotificationResponse[] = [];
-const listeners = new Set<(response: NotificationResponse) => void>();
+let listeners = new Set<(response: NotificationResponse) => void>();
 
-// Each test starts as a new app does: with no notifications.
+const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
+
+// Each test starts as a new app does: with no notifications, and not
+// listening.
 export function reset() {
   shown = new Map();
+  listening = false;
   pending = [];
+  listeners = new Set();
 }
 
 // The app's notifications that show, in the order it sent them, each with its
@@ -44,7 +49,16 @@ export async function pressNotification(id: string, action = 'default'): Promise
 }
 
 export default {
+  // Refuses what the module and the portal refuse.
   async add(id, notification) {
+    if (notification.buttons?.some(button => button.action === 'default')) {
+      throw new Error("A button's action can't be 'default', which is the notification's own");
+    }
+    if (notification.priority != null && !PRIORITIES.includes(notification.priority)) {
+      throw new Error(
+        `"${notification.priority}" is no priority: it is low, normal, high or urgent`,
+      );
+    }
     shown.delete(id);
     shown.set(id, notification);
   },
