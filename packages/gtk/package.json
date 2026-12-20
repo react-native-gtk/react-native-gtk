@@ -1,6 +1,6 @@
 {
   "name": "@react-native-gtk/gtk",
-  "version": "0.89.0-alpha.2",
+  "version": "0.89.0-alpha.3",
   "description": "React Native for Linux, rendered with GTK 4",
   "license": "MIT",
   "exports": {

@@ -1,6 +1,6 @@
 {
   "name": "@react-native-gtk/automation-linux-x64",
-  "version": "0.89.0-alpha.2",
+  "version": "0.89.0-alpha.3",
   "description": "React Native GTK's automation tool, prebuilt in GNOME's Flatpak SDK for x86_64 Linux, where apps' development builds are driven, and which runs on the system too",
   "license": "MIT",
   "os": [

@@ -1,6 +1,6 @@
 {
   "name": "@react-native-gtk/clipboard",
-  "version": "0.89.0-alpha.2",
+  "version": "0.89.0-alpha.3",
   "description": "The desktop's clipboard for React Native GTK apps",
   "license": "MIT",
   "main": "src/index.ts",
