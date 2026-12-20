@@ -6,8 +6,6 @@ import NativeNotification, {
 
 export type {NotificationButton, NotificationContent, NotificationResponse};
 
-let listening = false;
-
 /**
  * The desktop's notifications, through its Notification portal, in Flatpak
  * and out of it. An ID is the app's own: it names the notification, so a
@@ -66,10 +64,7 @@ export const Notification = {
    */
   addResponseListener(listener: (response: NotificationResponse) => void): {remove(): void} {
     const subscription = NativeNotification.onResponse(listener);
-    if (!listening) {
-      listening = true;
-      NativeNotification.startListening();
-    }
+    NativeNotification.startListening();
     return subscription;
   },
 };

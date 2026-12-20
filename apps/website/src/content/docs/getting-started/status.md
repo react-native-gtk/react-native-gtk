@@ -34,6 +34,7 @@ documents it, except what this page lists. Missing something you need?
 - The clipboard. React Native's own `Clipboard` is deprecated, and isn't there.
 - Secure storage, in the system's secret service.
 - Running in the background, and freedesktop's other portals.
+- Notifications' images, sounds, categories and replies typed in the notification.
 - Video's full screen, audio and subtitle tracks, and the desktop's media controls.
 
 ### Shipping
@@ -58,6 +59,9 @@ documents it, except what this page lists. Missing something you need?
   no unsafe area.
 - **`Text`'s `selectionColor`** has no effect: the theme colors the selection.
 - **`mixBlendMode`** isn't drawn.
+- **Notifications** can't be scheduled, listed or counted on the app's icon, as the desktop's
+  portal only shows and withdraws them, and push notifications don't come. A press on a button
+  while the app isn't running opens its window, as React runs only with one.
 - **A resize during a large update** can leave the views at the old size until the next commit
   ([why](/contributing/architecture/host/#a-resize-during-a-commit)).
 

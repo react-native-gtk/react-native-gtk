@@ -44,8 +44,8 @@ export interface Spec extends TurboModule {
   remove(id: string): void;
   // What the user pressed, once JavaScript listens.
   readonly onResponse: CodegenTypes.EventEmitter<NotificationResponse>;
-  // Says JavaScript listens: the responses kept until now come, then each
-  // as it comes.
+  // Says JavaScript listens, as each listener is added: the responses kept
+  // until now come, then each as it comes.
   startListening(): void;
 }
 
