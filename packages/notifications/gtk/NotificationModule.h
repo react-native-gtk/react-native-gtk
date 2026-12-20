@@ -19,23 +19,23 @@ template <>
 struct Bridging<NotificationButton>
     : NativeNotificationNotificationButtonBridging<NotificationButton> {};
 
-using NotificationContent = NativeNotificationNotificationContent<
+using NotificationContent = NativeNotificationContent<
     std::string,
     std::optional<std::string>,
     std::optional<std::string>,
-    std::optional<std::vector<NotificationButton>>>;
+    std::optional<std::vector<NotificationButton>>,
+    std::optional<std::string>>;
 
 template <>
 struct Bridging<NotificationContent>
-    : NativeNotificationNotificationContentBridging<NotificationContent> {};
+    : NativeNotificationContentBridging<NotificationContent> {};
 
 using NotificationResponseValue =
-    NativeNotificationNotificationResponse<std::string, std::string>;
+    NativeNotificationPress<std::string, std::string, std::string>;
 
 template <>
 struct Bridging<NotificationResponseValue>
-    : NativeNotificationNotificationResponseBridging<
-          NotificationResponseValue> {};
+    : NativeNotificationPressBridging<NotificationResponseValue> {};
 
 } // namespace facebook::react
 

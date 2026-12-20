@@ -1,10 +1,43 @@
-import NativeNotification, {
-  type NotificationButton,
-  type NotificationContent,
-  type NotificationResponse,
-} from './NativeNotification';
+import NativeNotification, {type NotificationButton} from './NativeNotification';
 
-export type {NotificationButton, NotificationContent, NotificationResponse};
+export type {NotificationButton};
+
+/** A notification, as {@link Notification.add} shows it. */
+export type NotificationContent = {
+  /** What it's about, in a line, such as the sender's name. */
+  title: string;
+  /** What it says, under the title. */
+  body?: string;
+  /**
+   * How urgent it is, which decides how the desktop shows it. GNOME shows an
+   * urgent one until it's dismissed.
+   *
+   * @default 'normal'
+   */
+  priority?: 'low' | 'normal' | 'high' | 'urgent';
+  /** Its buttons, in order. */
+  buttons?: NotificationButton[];
+  /**
+   * What the app needs once it's pressed, such as the chat it's about, which
+   * its responses give back. It's sent as JSON, so it holds what JSON holds,
+   * and the desktop keeps it while the notification shows, so it comes even
+   * when a press starts the app. Keep it small: IDs, not whole messages.
+   */
+  data?: Record<string, unknown>;
+};
+
+/** What the user pressed, which {@link Notification.addResponseListener}'s listener gets. */
+export type NotificationResponse = {
+  /** The ID of the notification. */
+  id: string;
+  /**
+   * `'default'` for the notification itself, which also shows the app's
+   * window, or the `action` of the button.
+   */
+  action: string;
+  /** The notification's `data`, or an empty object if it has none. */
+  data: Record<string, unknown>;
+};
 
 /**
  * The desktop's notifications, through its Notification portal, in Flatpak
@@ -24,11 +57,12 @@ export type {NotificationButton, NotificationContent, NotificationResponse};
  *   body: 'Are we still on for lunch?',
  *   priority: 'high',
  *   buttons: [{label: 'Mark as Read', action: 'mark-read'}],
+ *   data: {chatId: 42},
  * });
  *
- * const subscription = Notification.addResponseListener(({id, action}) => {
+ * const subscription = Notification.addResponseListener(({action, data}) => {
  *   if (action === 'default') {
- *     router.push(`/chats/${id.slice('chat-'.length)}`);
+ *     router.push(`/chats/${data.chatId}`);
  *   }
  * });
  * ```
@@ -37,13 +71,18 @@ export const Notification = {
   /**
    * Shows a notification, or replaces the app's with the same ID, where it
    * is. Resolves once the desktop has taken it, and rejects with the
-   * portal's message if it refuses it, or if the desktop has no portal.
+   * portal's message if it refuses it, or if the desktop has no portal, and
+   * with JSON's if its `data` isn't JSON.
    *
    * @param id The app's own ID for it, such as `'chat-42'`.
    * @param notification What it shows.
    */
-  add(id: string, notification: NotificationContent): Promise<void> {
-    return NativeNotification.add(id, notification);
+  async add(id: string, notification: NotificationContent): Promise<void> {
+    const {data, ...content} = notification;
+    return NativeNotification.add(
+      id,
+      data === undefined ? content : {...content, data: JSON.stringify(data)},
+    );
   },
   /**
    * Withdraws the notification with the ID. Nothing happens if it's gone.
@@ -63,7 +102,9 @@ export const Notification = {
    * @returns A subscription, whose `remove()` stops it.
    */
   addResponseListener(listener: (response: NotificationResponse) => void): {remove(): void} {
-    const subscription = NativeNotification.onResponse(listener);
+    const subscription = NativeNotification.onResponse(({id, action, data}) =>
+      listener({id, action, data: data === '' ? {} : JSON.parse(data)}),
+    );
     NativeNotification.startListening();
     return subscription;
   },

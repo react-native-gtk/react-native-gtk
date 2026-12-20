@@ -8,42 +8,32 @@ export type NotificationButton = {
   action: string;
 };
 
-/** A notification, as {@link Notification.add} shows it. */
-export type NotificationContent = {
-  /** What it's about, in a line, such as the sender's name. */
+// A notification, as Notification.add takes it, with its data as JSON, if it
+// has any.
+export type Content = {
   title: string;
-  /** What it says, under the title. */
   body?: string;
-  /**
-   * How urgent it is, which decides how the desktop shows it. GNOME shows an
-   * urgent one until it's dismissed.
-   *
-   * @default 'normal'
-   */
-  priority?: 'low' | 'normal' | 'high' | 'urgent';
-  /** Its buttons, in order. */
+  priority?: string;
   buttons?: NotificationButton[];
+  data?: string;
 };
 
-/** What the user pressed, which {@link Notification.addResponseListener}'s listener gets. */
-export type NotificationResponse = {
-  /** The ID of the notification. */
+// What the user pressed, with the notification's data as JSON, or empty if it
+// has none.
+export type Press = {
   id: string;
-  /**
-   * `'default'` for the notification itself, which also shows the app's
-   * window, or the `action` of the button.
-   */
   action: string;
+  data: string;
 };
 
 export interface Spec extends TurboModule {
   // Shows the notification, or replaces the app's with the same ID.
   // Rejects with the portal's message if it refuses it, or isn't there.
-  add(id: string, notification: NotificationContent): Promise<void>;
+  add(id: string, notification: Content): Promise<void>;
   // Withdraws the app's notification with the ID, if it shows.
   remove(id: string): void;
   // What the user pressed, once JavaScript listens.
-  readonly onResponse: CodegenTypes.EventEmitter<NotificationResponse>;
+  readonly onResponse: CodegenTypes.EventEmitter<Press>;
   // Says JavaScript listens, as each listener is added: the responses kept
   // until now come, then each as it comes.
   startListening(): void;

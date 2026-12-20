@@ -8,10 +8,11 @@ import {StyleSheet, Text, View} from 'react-native';
 // which shows chat-42; Replace, which shows chat-42 again, urgent; Add
 // another, chat-7; Remove, which withdraws chat-42; Add loud, with a priority
 // there is none of, which the portal refuses; Add with button, chat-42 with a
-// "Mark as read" button; Add default button, with a button whose action is
-// 'default', which the package refuses; and Listen, which listens for
-// responses. Below them, from (24, 392), what each press answered, and each
-// response, a line each, which it logs as "Notifications: <answer>".
+// "Mark as read" button and data, the chat's number; Add default button, with
+// a button whose action is 'default', which the package refuses; and Listen,
+// which listens for responses. Below them, from (24, 392), what each press
+// answered, and each response, with its data, a line each, which it logs as
+// "Notifications: <answer>".
 export default function Notifications() {
   const [answers, setAnswers] = useState<string[]>([]);
   const answer = (line: string) => {
@@ -62,6 +63,7 @@ export default function Notifications() {
             add('Add with button', 'chat-42', {
               title: 'Ada',
               buttons: [{label: 'Mark as read', action: 'mark-read'}],
+              data: {chat: 42},
             })
           }
         />
@@ -77,7 +79,9 @@ export default function Notifications() {
         <Button
           title="Listen"
           onPress={() => {
-            Notification.addResponseListener(({id, action}) => answer(`Response: ${id} ${action}`));
+            Notification.addResponseListener(({id, action, data}) =>
+              answer(`Response: ${id} ${action} ${JSON.stringify(data)}`),
+            );
             answer('Listen: listening');
           }}
         />

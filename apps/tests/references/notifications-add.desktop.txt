@@ -1,3 +1,3 @@
 chat-42 "Ada"
   "Are we still on for lunch?"
-  pressed: app.notifications.response ("chat-42", "default")
+  pressed: app.notifications.response ("chat-42", "default", "")

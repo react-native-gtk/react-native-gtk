@@ -1,13 +1,14 @@
 import {act} from 'react';
 
-import type {NotificationContent, NotificationResponse, Spec} from '../src/NativeNotification';
+import type {Content, Press, Spec} from '../src/NativeNotification';
+import type {NotificationContent} from '../src/Notification';
 
 // The desktop's notifications, as the portal shows them: those the app sent
 // that show, and what the user pressed, which the app hears once it listens.
-let shown = new Map<string, NotificationContent>();
+let shown = new Map<string, Content>();
 let listening = false;
-let pending: NotificationResponse[] = [];
-let listeners = new Set<(response: NotificationResponse) => void>();
+let pending: Press[] = [];
+let listeners = new Set<(response: Press) => void>();
 
 // Each test starts as a new app does: with no notifications, and not
 // listening.
@@ -19,9 +20,13 @@ export function reset() {
 }
 
 // The app's notifications that show, in the order it sent them, each with its
-// ID.
+// ID, as the app sent them.
 export function notifications(): ({id: string} & NotificationContent)[] {
-  return [...shown].map(([id, content]) => ({id, ...content}));
+  return [...shown].map(([id, {data, ...content}]) => ({
+    id,
+    ...(content as NotificationContent),
+    ...(data === undefined ? {} : {data: JSON.parse(data)}),
+  }));
 }
 
 // Presses the app's notification with the ID, which the desktop then
@@ -36,7 +41,7 @@ export async function pressNotification(id: string, action = 'default'): Promise
     throw new Error(`The notification ${id} has no button with the action ${action}`);
   }
   shown.delete(id);
-  const response = {id, action};
+  const response = {id, action, data: content.data ?? ''};
   await act(async () => {
     if (listening) {
       listeners.forEach(listener => listener(response));
@@ -58,7 +63,7 @@ export default {
   remove(id) {
     shown.delete(id);
   },
-  onResponse(listener: (response: NotificationResponse) => void) {
+  onResponse(listener: (response: Press) => void) {
     listeners.add(listener);
     return {remove: () => listeners.delete(listener)};
   },

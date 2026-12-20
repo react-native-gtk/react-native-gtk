@@ -10,13 +10,15 @@
 namespace rngtk::notifications {
 
 // The action every notification's actions are, app.<kActionName>, with the
-// target (ss): the notification's ID, and 'default' or the button's action.
+// target (sss): the notification's ID, 'default' or the button's action, and
+// the notification's data as JSON, or empty.
 inline constexpr const char* kActionName = "notifications.response";
 
-// What the user pressed.
+// What the user pressed, with the notification's data.
 struct NotificationResponse {
   std::string id;
   std::string action;
+  std::string data;
 };
 
 // Where responses go: the current React instance's module, once its
