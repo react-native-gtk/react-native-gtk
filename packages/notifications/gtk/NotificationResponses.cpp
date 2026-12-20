@@ -41,12 +41,15 @@ void NotificationResponses::respond(NotificationResponse response) {
   // The notification itself and the buttons that say so show the app, as
   // does any press while it has no window, as React runs only with one:
   // activating it makes it. The desktop activates the action with its
-  // activation token, so the window can take the focus.
+  // activation token, which GTK holds while the action runs, so the window
+  // takes the focus with it: the application's activate signal runs within
+  // the action's activation, where g_application_activate would start one of
+  // its own, without the token.
   const bool show = response.showsWindow ||
       gtk_application_get_windows(application_) == nullptr;
   kept_.push_back(std::move(response));
   if (show) {
-    g_application_activate(G_APPLICATION(application_));
+    g_signal_emit_by_name(application_, "activate");
   }
   deliver();
 }
