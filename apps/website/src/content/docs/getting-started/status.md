@@ -23,7 +23,7 @@ documents it, except what this page lists. Missing something you need?
 
 ### Widgets
 
-- GTK's other controls: check buttons, sliders and progress bars.
+- GTK's other controls: check buttons and sliders.
 - `DropDown`'s items with icons, and its search.
 - Clamps.
 - The other rows: button, expander and spin rows.
@@ -61,6 +61,8 @@ documents it, except what this page lists. Missing something you need?
   no unsafe area.
 - **`Text`'s `selectionColor`** has no effect: the theme colors the selection.
 - **`mixBlendMode`** isn't drawn.
+- **`ProgressBar`** is never narrower than the theme makes a progress bar: in a narrower parent, it
+  overflows.
 - **Notifications** can't be scheduled, listed or counted on the app's icon, as the desktop's
   portal only shows and withdraws them, and push notifications don't come. A press on a button
   while the app isn't running opens its window, as React runs only with one.
@@ -76,6 +78,8 @@ documents it, except what this page lists. Missing something you need?
 - **Windows and macOS.** React Native already has better options there.
 - **All of Expo, or everything in React Native.** We implement what real desktop apps need, and
   follow Expo's APIs where they help, without depending on Expo.
+- **A pulsing `ProgressBar`** for work whose length isn't known: show an
+  [`ActivityIndicator`](https://reactnative.dev/docs/activityindicator), as GNOME's guidelines do.
 - **React Native's `Button`**, which React Native is deprecating. Rendering it throws: use
   [`Button`](/api/widgets/button/) from `@react-native-gtk/widgets`, GTK's own button, which
   takes the same `title`, `onPress`, `color` and `disabled`.

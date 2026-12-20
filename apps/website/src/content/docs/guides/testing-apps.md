@@ -65,6 +65,7 @@ a press does what a click does:
 | `ToggleGroup` | `radiogroup` of `radio`s |
 | `Dialog` | `dialog`, named by its title, while visible |
 | `Spinner` | busy `progressbar` |
+| `ProgressBar` | `progressbar`, whose value is its progress, from 0 to 1, with its text |
 | Stacks | Only the top page shows, with a `Back` button |
 | Tabs | A `tablist` of `tab`s, and the page that shows, a `tabpanel` |
 | Sidebars | `listitem`s, `selected` while their page shows |

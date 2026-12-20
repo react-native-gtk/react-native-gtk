@@ -21,6 +21,7 @@
 #include "PopoverComponentView.h"
 #include "PreferencesGroupComponentView.h"
 #include "PreferencesPageComponentView.h"
+#include "ProgressBarComponentView.h"
 #include "StatusPageComponentView.h"
 #include "SvgComponentView.h"
 #include "SwitchRowComponentView.h"
@@ -108,6 +109,12 @@ class WidgetsPackage : public Package {
     });
     registry.add<GtkPopoverComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<PopoverComponentView>(view);
+    });
+    // What a ProgressBar measures as until GTK has measured its own.
+    ProgressBarShadowNode::setDefaultSize(
+        naturalSizeOutOfWindow(gtk_progress_bar_new()));
+    registry.add<ProgressBarComponentDescriptor>([](RngtkView* view) {
+      return std::make_shared<ProgressBarComponentView>(view);
     });
     registry.add<GtkSvgComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<SvgComponentView>(view);

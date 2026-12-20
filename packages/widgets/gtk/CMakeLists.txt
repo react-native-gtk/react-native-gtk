@@ -28,6 +28,7 @@ add_library(rngtk_widgets STATIC
   PopoverSlot.cpp
   PreferencesGroupComponentView.cpp
   PreferencesPageComponentView.cpp
+  ProgressBarComponentView.cpp
   RowSides.cpp
   StatusPageComponentView.cpp
   SvgComponentView.cpp
