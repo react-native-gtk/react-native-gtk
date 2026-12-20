@@ -1,14 +1,14 @@
 import {act} from 'react';
 
-import type {Content, Response, Spec} from '../src/NativeNotification';
+import type {Content, Press, Spec} from '../src/NativeNotification';
 import type {NotificationContent} from '../src/Notification';
 
 // The desktop's notifications, as the portal shows them: those the app sent
 // that show, and what the user pressed, which the app hears once it listens.
 let shown = new Map<string, Content>();
 let listening = false;
-let pending: Response[] = [];
-let listeners = new Set<(response: Response) => void>();
+let pending: Press[] = [];
+let listeners = new Set<(response: Press) => void>();
 
 // Each test starts as a new app does: with no notifications, and not
 // listening.
@@ -63,7 +63,7 @@ export default {
   remove(id) {
     shown.delete(id);
   },
-  onResponse(listener: (response: Response) => void) {
+  onResponse(listener: (response: Press) => void) {
     listeners.add(listener);
     return {remove: () => listeners.delete(listener)};
   },

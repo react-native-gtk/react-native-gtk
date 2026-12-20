@@ -31,11 +31,11 @@ struct Bridging<NotificationContent>
     : NativeNotificationContentBridging<NotificationContent> {};
 
 using NotificationResponseValue =
-    NativeNotificationResponse<std::string, std::string, std::string>;
+    NativeNotificationPress<std::string, std::string, std::string>;
 
 template <>
 struct Bridging<NotificationResponseValue>
-    : NativeNotificationResponseBridging<NotificationResponseValue> {};
+    : NativeNotificationPressBridging<NotificationResponseValue> {};
 
 } // namespace facebook::react
 

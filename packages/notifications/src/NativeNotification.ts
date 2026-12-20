@@ -20,7 +20,7 @@ export type Content = {
 
 // What the user pressed, with the notification's data as JSON, or empty if it
 // has none.
-export type Response = {
+export type Press = {
   id: string;
   action: string;
   data: string;
@@ -33,7 +33,7 @@ export interface Spec extends TurboModule {
   // Withdraws the app's notification with the ID, if it shows.
   remove(id: string): void;
   // What the user pressed, once JavaScript listens.
-  readonly onResponse: CodegenTypes.EventEmitter<Response>;
+  readonly onResponse: CodegenTypes.EventEmitter<Press>;
   // Says JavaScript listens, as each listener is added: the responses kept
   // until now come, then each as it comes.
   startListening(): void;
