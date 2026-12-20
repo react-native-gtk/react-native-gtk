@@ -3,16 +3,15 @@ import {Notification, type NotificationContent} from '@react-native-gtk/notifica
 import {useState} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 
-// The notifications package's Notification, a button each, centered at (50, 40),
-// (50, 86), (50, 132), (50, 178), (50, 224), (50, 270), (50, 316) and
-// (50, 362): Add, which shows chat-42; Replace, which shows chat-42 again,
-// urgent; Add another, chat-7; Remove, which withdraws chat-42; Add loud,
-// with a priority there is none of, which the portal refuses; Add with
-// button, chat-42 with a "Mark as read" button; Add default button, with a
-// button whose action is 'default', which the package refuses; and Listen,
-// which listens for responses. Below them, from (24, 392), what each press
-// answered, and each response, a line each, which it logs as
-// "Notifications: <answer>".
+// The notifications package, a button each, centered at (50, 40), (50, 86),
+// (50, 132), (50, 178), (50, 224), (50, 270), (50, 316) and (50, 362): Add,
+// which shows chat-42; Replace, which shows chat-42 again, urgent; Add
+// another, chat-7; Remove, which withdraws chat-42; Add loud, with a priority
+// there is none of, which the portal refuses; Add with button, chat-42 with a
+// "Mark as read" button; Add default button, with a button whose action is
+// 'default', which the package refuses; and Listen, which listens for
+// responses. Below them, from (24, 392), what each press answered, and each
+// response, a line each, which it logs as "Notifications: <answer>".
 export default function Notifications() {
   const [answers, setAnswers] = useState<string[]>([]);
   const answer = (line: string) => {

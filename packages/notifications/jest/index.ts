@@ -1,2 +1,2 @@
-// What a test does with the notifications' mocks.
+// What a test does with the package's mocks.
 export {notifications, pressNotification} from './Notifications';

@@ -264,9 +264,9 @@ export const DESKTOP_SCENARIOS = [
       press: [...click(104, 40), ...click(104, 160), ...click(480, 280), 'screenshot', 'tree'],
     },
   ),
-  // Notifications, on the automation tool's portal: none, one
-  // added, one replaced where it was, one withdrawn, one the portal refuses,
-  // and one added on a desktop without a portal.
+  // Notifications, on the automation tool's portal: none, one added, one
+  // replaced where it was, one withdrawn, one the portal refuses, and one
+  // added on a desktop without a portal.
   ...screen(
     'Notifications',
     {},
