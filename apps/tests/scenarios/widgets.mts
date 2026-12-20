@@ -384,6 +384,19 @@ export const WIDGETS_SCENARIOS = [
   // a photo, and one that fails to load; a person's click that removes the
   // photo, after which its initials show.
   ...screen('Avatar', {}, {'': ['screenshot', 'tree'], 'remove-photo': click(92, 217)}),
+  // Progress bars: empty, half, full, clamped past either end, with text,
+  // filling a box and sized by their style, in light and dark; two clicks on
+  // Advance move a bar to a half, and Tab then Space, to a quarter.
+  ...screen(
+    'ProgressBar',
+    {},
+    {
+      '': ['screenshot', 'tree'],
+      dark: {colorScheme: 'dark', steps: []},
+      advance: [...click(72, 248), ...click(72, 248), 'screenshot', 'tree'],
+      keyboard: [...keys('Tab', 'space'), 'tree'],
+    },
+  ),
   // Banners: one under a header bar, as a toolbar view's second top bar, one
   // in the content, whose title wraps, and a hidden one, which takes no room.
   // Reconnect hides the first, which moves the content up, and Go Offline
@@ -611,8 +624,8 @@ export const WIDGETS_SCENARIOS = [
     },
   ),
   // The apps the API reference shows on the components' pages, at scale 2,
-  // light and dark: a profile, preferences, empty playlists, a dialog over
-  // notes, an album, and recipes with a view switcher bar, then, for
+  // light and dark: a profile, preferences, empty playlists, downloads, a
+  // dialog over notes, an album, and recipes with a view switcher bar, then, for
   // GTK's components, an album's buttons, a sign-in's entries, lists of
   // playlists and albums, and a forecast's SVGs, and for the Styling guide,
   // an activity in the theme's colors. The dialog
@@ -623,6 +636,7 @@ export const WIDGETS_SCENARIOS = [
     'ReferencePreferences',
     'ReferenceEmpty',
     'ReferenceBanner',
+    'ReferenceProgress',
     'ReferenceAlbum',
     'ReferenceSwitcherBar',
     'ReferenceButtons',

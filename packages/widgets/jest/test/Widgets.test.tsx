@@ -3,6 +3,7 @@ import {
   Banner,
   Button,
   Card,
+  ProgressBar,
   StatusPage,
   Text,
   ToggleGroup,
@@ -14,6 +15,20 @@ import {useState} from 'react';
 test('an avatar is an image of who it shows', async () => {
   await render(<Avatar text="Ada Lovelace" showInitials />);
   expect(screen.getByRole('img', {name: 'Avatar of Ada Lovelace'})).toBeOnTheScreen();
+});
+
+test('a progress bar has its progress as its value, from 0 to 1, and shows its text', async () => {
+  await render(
+    <>
+      <ProgressBar progress={0.3} text="3 of 10 files" accessibilityLabel="Copying" />
+      <ProgressBar progress={2} />
+    </>,
+  );
+  const [copying, done] = screen.getAllByRole('progressbar');
+  expect(copying).toHaveAccessibleName('Copying');
+  expect(copying).toHaveAccessibilityValue({min: 0, max: 1, now: 0.3});
+  expect(screen.getByText('3 of 10 files')).toBeOnTheScreen();
+  expect(done).toHaveAccessibilityValue({now: 1});
 });
 
 test("a banner shows its title and a button, which a press presses, while it's revealed", async () => {

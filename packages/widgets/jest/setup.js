@@ -39,6 +39,7 @@ jest.mock('../src/PopoverNativeComponent', () => ({
   // It shows as its props say.
   Commands: {setVisible() {}},
 }));
+jest.mock('../src/ProgressBarNativeComponent', () => require('./GtkProgressBar'));
 jest.mock('../src/SvgNativeComponent', () => require('./GtkSvg'));
 
 jest.mock('../src/ActionRowNativeComponent', () => ({

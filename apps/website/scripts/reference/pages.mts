@@ -305,6 +305,15 @@ export const PACKAGES: PackageConfig[] = [
         },
       },
       {
+        export: 'ProgressBar',
+        screenshot: {
+          name: 'reference-progress',
+          alt: 'Downloads: albums, each with a progress bar of its songs, from 12 of 12 to 0 of 11',
+          dark: true,
+          crop: [0, 0, 800, 310],
+        },
+      },
+      {
         export: 'StatusPage',
         screenshot: {
           name: 'reference-empty',
