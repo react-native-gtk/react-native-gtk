@@ -108,6 +108,10 @@ jest.mock('../src/ToastOverlayNativeComponent', () => ({
   default: require('./ToastOverlay').AdwToastOverlay,
   Commands: require('./ToastOverlay').ToastOverlayCommands,
 }));
+jest.mock('../src/ToolbarViewNativeComponent', () => ({
+  __esModule: true,
+  default: require('./Widgets').AdwToolbarView,
+}));
 jest.mock('../src/ViewStackNativeComponent', () => ({
   __esModule: true,
   default: require('./ViewStack').AdwViewStack,

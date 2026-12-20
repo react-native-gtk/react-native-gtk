@@ -1,4 +1,5 @@
-import {createElement} from 'react';
+import {Slot} from '@react-native-gtk/gtk/slot';
+import {Children, createElement, isValidElement} from 'react';
 import {type NativeSyntheticEvent, Text} from 'react-native';
 
 import type {NativeProps as AvatarProps} from '../src/AvatarNativeComponent';
@@ -6,6 +7,7 @@ import type {NativeProps as BannerProps} from '../src/BannerNativeComponent';
 import type {NativeProps as CardProps} from '../src/CardNativeComponent';
 import type {NativeProps as StatusPageProps} from '../src/StatusPageNativeComponent';
 import type {NativeProps as ToggleGroupProps} from '../src/ToggleGroupNativeComponent';
+import type {NativeProps as ToolbarViewProps} from '../src/ToolbarViewNativeComponent';
 
 // An AdwAvatar: an image, named after who or what it shows, as libadwaita
 // names it.
@@ -91,5 +93,25 @@ export function AdwToggleGroup({toggles = [], active, onActiveChange, ...props}:
         toggle.label ? <Text>{toggle.label}</Text> : null,
       ),
     ),
+  );
+}
+
+// An AdwToolbarView: its top bars, its content and its bottom bars, as
+// ToolbarView passes them, the bars before the content slot and those after
+// it. Hidden bars show nothing, as libadwaita hides them.
+export function AdwToolbarView({
+  revealTopBars = true,
+  revealBottomBars = true,
+  children,
+  ...props
+}: ToolbarViewProps) {
+  const parts = Children.toArray(children);
+  const content = parts.findIndex(part => isValidElement(part) && part.type === Slot);
+  return createElement(
+    'AdwToolbarView',
+    props,
+    revealTopBars ? parts.slice(0, content) : null,
+    parts[content],
+    revealBottomBars ? parts.slice(content + 1) : null,
   );
 }
