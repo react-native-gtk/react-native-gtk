@@ -20,11 +20,11 @@ test('presses a notification and its buttons, which the app hears once it listen
 
   const listener = jest.fn();
   Notification.addResponseListener(listener);
-  expect(listener).toHaveBeenCalledWith({id: 'message', action: 'reply'});
+  expect(listener).toHaveBeenCalledWith({id: 'message', action: 'reply', data: {}});
 
   await Notification.add('other', {title: 'Grace'});
   await pressNotification('other');
-  expect(listener).toHaveBeenLastCalledWith({id: 'other', action: 'default'});
+  expect(listener).toHaveBeenLastCalledWith({id: 'other', action: 'default', data: {}});
   await expect(pressNotification('other')).rejects.toThrow('No notification');
 });
 
@@ -34,7 +34,29 @@ test('starts each test not listening, so a press waits for the listener again', 
   await pressNotification('message');
   const listener = jest.fn();
   Notification.addResponseListener(listener);
-  expect(listener).toHaveBeenCalledWith({id: 'message', action: 'default'});
+  expect(listener).toHaveBeenCalledWith({id: 'message', action: 'default', data: {}});
+});
+
+test('gives the data back with the response, as JSON holds it', async () => {
+  await Notification.add('message', {title: 'Ada', data: {chatId: 42, sent: new Date(0)}});
+  expect(notifications()).toEqual([
+    {id: 'message', title: 'Ada', data: {chatId: 42, sent: '1970-01-01T00:00:00.000Z'}},
+  ]);
+  const listener = jest.fn();
+  Notification.addResponseListener(listener);
+  await pressNotification('message');
+  expect(listener).toHaveBeenCalledWith({
+    id: 'message',
+    action: 'default',
+    data: {chatId: 42, sent: '1970-01-01T00:00:00.000Z'},
+  });
+});
+
+test("refuses data that isn't JSON", async () => {
+  await expect(Notification.add('message', {title: 'Ada', data: {count: 1n}})).rejects.toThrow(
+    'BigInt',
+  );
+  expect(notifications()).toEqual([]);
 });
 
 test("refuses a button whose action is 'default'", async () => {

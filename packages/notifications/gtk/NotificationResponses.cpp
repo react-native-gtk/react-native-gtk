@@ -12,15 +12,16 @@ NotificationResponses& NotificationResponses::shared() {
 void NotificationResponses::addAction(GtkApplication* application) {
   application_ = application;
   g_autoptr(GSimpleAction) action =
-      g_simple_action_new(kActionName, G_VARIANT_TYPE("(ss)"));
+      g_simple_action_new(kActionName, G_VARIANT_TYPE("(sss)"));
   g_signal_connect(
       action,
       "activate",
       G_CALLBACK(+[](GSimpleAction*, GVariant* target, gpointer) {
         const char* id = nullptr;
         const char* pressed = nullptr;
-        g_variant_get(target, "(&s&s)", &id, &pressed);
-        shared().respond({.id = id, .action = pressed});
+        const char* data = nullptr;
+        g_variant_get(target, "(&s&s&s)", &id, &pressed, &data);
+        shared().respond({.id = id, .action = pressed, .data = data});
       }),
       nullptr);
   g_action_map_add_action(G_ACTION_MAP(application), G_ACTION(action));

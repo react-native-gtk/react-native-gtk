@@ -40,8 +40,9 @@ GVariant* vardict(
   }
   // Each action is the app's one action, with what a response says.
   const std::string action = std::string("app.") + kActionName;
+  const std::string data = notification.data.value_or("");
   const auto target = [&](const std::string& pressed) {
-    return g_variant_new("(ss)", id.c_str(), pressed.c_str());
+    return g_variant_new("(sss)", id.c_str(), pressed.c_str(), data.c_str());
   };
   g_variant_builder_add(
       &builder, "{sv}", "default-action", g_variant_new_string(action.c_str()));
@@ -92,7 +93,9 @@ NotificationModule::NotificationModule(std::shared_ptr<CallInvoker> jsInvoker)
       if (alive.lock() != nullptr) {
         emitOnResponse(
             NotificationResponseValue{
-                .id = response.id, .action = response.action});
+                .id = response.id,
+                .action = response.action,
+                .data = response.data});
       }
     });
   };

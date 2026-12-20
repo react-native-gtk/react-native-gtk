@@ -17,6 +17,7 @@ await Notification.add('chat-42', {
   title: 'Ada',
   body: 'Are we still on for lunch?',
   buttons: [{label: 'Mark as Read', action: 'mark-read'}],
+  data: {chatId: 42},
 });
 
 Notification.remove('chat-42');
@@ -28,16 +29,21 @@ has what a notification shows, such as its `priority`.
 ## Responses
 
 ```tsx
-Notification.addResponseListener(({id, action}) => {
+Notification.addResponseListener(({action, data}) => {
   if (action === 'default') {
-    router.push(`/chats/${id.slice('chat-'.length)}`);
+    router.push(`/chats/${data.chatId}`);
   }
 });
 ```
 
 `action` is `'default'` when the user pressed the notification itself, which also shows the app's
-window, or a button's `action`. Responses wait for the app's first listener, so add it where the
-app starts, such as its root layout, and keep it. A press while the app isn't running starts it.
+window, or a button's `action`. `data` is the notification's own: it goes as JSON, so it holds what
+JSON holds, and the desktop keeps it while the notification shows. Keep it small, such as the IDs
+the app needs to show what the notification is about.
+
+Responses wait for the app's first listener, so add it where the app starts, such as its root
+layout, and keep it. A press while the app isn't running starts it, and its response comes with its
+`data`.
 
 The desktop shows notifications only from an app it knows, whose desktop file is installed, as
 Flatpak installs it. Otherwise GNOME drops them, and `add` still resolves.
