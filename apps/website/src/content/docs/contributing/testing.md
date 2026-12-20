@@ -231,7 +231,8 @@ as a person does on the desktop; `open <uri…>` opens files and URLs with the r
 another app does; `activate <action>` activates one of the app's actions, as GNOME Shell's
 "New Window" activates `new-window`; `choose-files <path…>` chooses files in the file dialog, absolute
 or in the app's home (`~/notes.txt`), or `cancel-file-chooser` cancels it;
-`low-memory-warning [low|medium|critical]` warns the app that memory is low;
+`low-memory-warning [low|medium|critical]` warns the app that memory is low; `copy <text>`
+copies text to the clipboard, as another app does;
 `start --color-scheme=dark` runs the desktop dark, and `start --scale=2` runs it at a
 high-density screen's scale, which gives screenshots and recordings two pixels for each of the
 window's. `pnpm drive help` lists them. Each command prints the errors the app logged since the
@@ -303,7 +304,9 @@ portal answers with, under the scenario's settings, and `org.freedesktop.appeara
 portal makes it from them; `changeSettings` changes them, and the portal says which changed, as
 GNOME's does. On the app's own system bus, the automation tool is low-memory-monitor: a
 `lowMemoryWarning` step warns the app that memory is low, and the portal passes the warning on, as
-the MemoryMonitor portal does for an app in a sandbox. What else GTK asks of a portal it answers as
+the MemoryMonitor portal does for an app in a sandbox. Its compositor copies to the clipboard as
+another app does, with a `copy` step, and offers it to the window with the keyboard's focus, as
+Wayland does. What else GTK asks of a portal it answers as
 a desktop with nothing more: its OpenURI portal no other apps to open a URI with, and its
 ProxyResolver portal no proxy, so an app in Flatpak connects to Metro directly. Without the portal (`portal: false`), GTK and
 libadwaita take their own defaults, so such a scenario can't set the desktop's settings. Only

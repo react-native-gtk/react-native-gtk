@@ -9,6 +9,7 @@ const installed = require('./packages');
 
 const resets = [
   '@react-native-gtk/gtk',
+  '@react-native-gtk/clipboard',
   '@react-native-gtk/file-system',
   '@react-native-gtk/notifications',
   '@react-native-gtk/video',

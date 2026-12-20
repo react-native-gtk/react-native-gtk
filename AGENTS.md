@@ -7,13 +7,14 @@ navigation and file-based routing.
 Its packages, under the `@react-native-gtk` scope: `@react-native-gtk/gtk`, the out-of-tree
 platform (`Platform.OS === 'gtk'`), which every app uses, `@react-native-gtk/widgets`, GTK's and
 libadwaita's widgets, `@react-native-gtk/navigation`, React Navigation's navigators on them,
-`@react-native-gtk/icons`, GNOME's symbolic icons, `@react-native-gtk/file-system`, files and
-directories, `@react-native-gtk/notifications`, the desktop's notifications, `@react-native-gtk/video`, video,
-`@react-native-gtk/router`, file-based routing on them, and `@react-native-gtk/jest-preset`, apps'
-Jest config, with each package's mocks. React Native's API, and what a desktop app has beyond it
-that shows no widget of its own, such as its windows and shortcuts, belongs in `gtk`; whatever an
-app shows as a GTK or libadwaita widget, in `widgets`, even what every desktop app needs, such as
-a context menu (`architecture/native-extensions.md`).
+`@react-native-gtk/icons`, GNOME's symbolic icons, `@react-native-gtk/clipboard`, the clipboard,
+`@react-native-gtk/file-system`, files and directories, `@react-native-gtk/notifications`, the
+desktop's notifications, `@react-native-gtk/video`, video, `@react-native-gtk/router`, file-based
+routing on them, and `@react-native-gtk/jest-preset`, apps' Jest config, with each package's mocks.
+React Native's API, and what a desktop app has beyond it that shows no widget of its own, such as
+its windows and shortcuts, belongs in `gtk`; whatever an app shows as a GTK or libadwaita widget,
+in `widgets`, even what every desktop app needs, such as a context menu
+(`architecture/native-extensions.md`).
 
 How it works is documented in `apps/website/src/content/docs/contributing`: read
 `architecture/overview.md` and `architecture/host.md` before changing the host
@@ -35,6 +36,7 @@ for the screenshot tests' scenarios and the development aids. The docs' other pa
 | `packages/widgets` | GTK's and libadwaita's widgets: their components (`src`), with `Svg` and what gives the package icons (`icons.ts`), which `@react-native-gtk/widgets/icons` exports for `@react-native-gtk/icons`, and their native code (`gtk`) |
 | `packages/navigation` | React Navigation's navigators on the widgets package's components, in JavaScript only |
 | `packages/icons` | GNOME's symbolic icons, in JavaScript only: compiled GResources `scripts/generate.mts` generates from its Icon Development Kit, and the Babel plugin that keeps only those an app uses |
+| `packages/clipboard` | The clipboard: copying and pasting text, on GDK's clipboard |
 | `packages/file-system` | Files and directories: the app's own directories, reading, writing, copying and moving files, and the file dialog |
 | `packages/notifications` | The desktop's notifications, through its Notification portal (libportal) |
 | `packages/video` | Video, played with GStreamer: players, and the views that show them |

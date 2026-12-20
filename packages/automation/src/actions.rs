@@ -37,6 +37,8 @@ pub enum Step {
     Desktop(DesktopAction),
     /// The system's warning that memory is low, done once the app has it.
     LowMemoryWarning(MemoryWarningLevel),
+    /// Text another app copies.
+    Copy(String),
 }
 
 /// What the desktop's portal does for a person (protocol.rs says each).
@@ -195,6 +197,7 @@ pub fn step(action: Action, finger: u32) -> Result<Step, String> {
             Step::Desktop(DesktopAction::ChangeSettings { settings })
         }
         Action::LowMemoryWarning { level } => Step::LowMemoryWarning(level),
+        Action::Copy { text } => Step::Copy(text),
     })
 }
 

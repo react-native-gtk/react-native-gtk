@@ -1,0 +1,21 @@
+application "host-tests" description="Clipboard" [insensitive]
+  window "Clipboard" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+                button "Copy" [focusable] actions=Click labelled-by="Copy"
+                  label "Copy" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Copy"
+              generic
+                button "Paste" [focusable] actions=Click labelled-by="Paste"
+                  label "Paste" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Paste"
+              generic
+                button "Has text" [focusable] actions=Click labelled-by="Has text"
+                  label "Has text" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Has text"
+              generic
+                button "Listen" [focusable] actions=Click labelled-by="Listen"
+                  label "Listen" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Listen"
+              generic
+                text box [editable, focusable] placeholder="Paste here" actions=text.undo,text.redo,clipboard.copy,selection.delete,text.clear,misc.insert-emoji,clipboard.cut,menu.popup,misc.toggle-visibility,misc.toggle-direction,selection.select-all
