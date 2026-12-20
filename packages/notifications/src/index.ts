@@ -1,4 +1,4 @@
-// The desktop's portals, one module each.
+// The desktop's notifications.
 export {
   Notification,
   type NotificationButton,

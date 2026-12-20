@@ -1,5 +1,5 @@
-import {Notification} from '@react-native-gtk/portals';
-import {notifications, pressNotification} from '@react-native-gtk/portals/jest';
+import {Notification} from '@react-native-gtk/notifications';
+import {notifications, pressNotification} from '@react-native-gtk/notifications/jest';
 
 test('shows what the app sent, and what it withdrew', async () => {
   await Notification.add('message', {title: 'Ada', body: 'Hi!'});

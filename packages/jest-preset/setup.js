@@ -13,7 +13,7 @@ require('@react-native-gtk/gtk/jest/setup');
 for (const name of [
   '@react-native-gtk/widgets',
   '@react-native-gtk/file-system',
-  '@react-native-gtk/portals',
+  '@react-native-gtk/notifications',
   '@react-native-gtk/video',
 ]) {
   if (installed(name)) {

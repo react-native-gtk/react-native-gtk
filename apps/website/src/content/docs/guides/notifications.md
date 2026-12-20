@@ -3,15 +3,15 @@ title: Notifications
 description: Send notifications, with buttons, and hear what the user pressed.
 ---
 
-`@react-native-gtk/portals` sends notifications through the desktop's portal, which GNOME and the
+`@react-native-gtk/notifications` sends notifications through the desktop's portal, which GNOME and the
 other desktops answer.
 
 ```sh
-npm install @react-native-gtk/portals
+npm install @react-native-gtk/notifications
 ```
 
 ```tsx
-import {Notification} from '@react-native-gtk/portals';
+import {Notification} from '@react-native-gtk/notifications';
 
 await Notification.add('chat-42', {
   title: 'Ada',
@@ -22,7 +22,7 @@ await Notification.add('chat-42', {
 Notification.remove('chat-42');
 ```
 
-The ID is yours: adding a notification with the same ID replaces it. [`NotificationContent`](/api/portals/notification/#notificationcontent)
+The ID is yours: adding a notification with the same ID replaces it. [`NotificationContent`](/api/notifications/notification/#notificationcontent)
 has what a notification shows, such as its `priority`.
 
 ## Responses
@@ -44,6 +44,6 @@ Flatpak installs it. Otherwise GNOME drops them, and `add` still resolves.
 
 ## Testing
 
-In [Jest](/guides/testing-apps/#files-notifications-and-video), `@react-native-gtk/portals/jest`
+In [Jest](/guides/testing-apps/#files-notifications-and-video), `@react-native-gtk/notifications/jest`
 shows and presses notifications in memory. When you [drive the app](/guides/driving/), `desktop`
 lists them and `press-notification` presses one.

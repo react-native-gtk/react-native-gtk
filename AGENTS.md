@@ -8,7 +8,7 @@ Its packages, under the `@react-native-gtk` scope: `@react-native-gtk/gtk`, the 
 platform (`Platform.OS === 'gtk'`), which every app uses, `@react-native-gtk/widgets`, GTK's and
 libadwaita's widgets, `@react-native-gtk/navigation`, React Navigation's navigators on them,
 `@react-native-gtk/icons`, GNOME's symbolic icons, `@react-native-gtk/file-system`, files and
-directories, `@react-native-gtk/portals`, freedesktop's portals, `@react-native-gtk/video`, video,
+directories, `@react-native-gtk/notifications`, the desktop's notifications, `@react-native-gtk/video`, video,
 `@react-native-gtk/router`, file-based routing on them, and `@react-native-gtk/jest-preset`, apps'
 Jest config, with each package's mocks. React Native's API, and what a desktop app has beyond it
 that shows no widget of its own, such as its windows and shortcuts, belongs in `gtk`; whatever an
@@ -36,7 +36,7 @@ for the screenshot tests' scenarios and the development aids. The docs' other pa
 | `packages/navigation` | React Navigation's navigators on the widgets package's components, in JavaScript only |
 | `packages/icons` | GNOME's symbolic icons, in JavaScript only: compiled GResources `scripts/generate.mts` generates from its Icon Development Kit, and the Babel plugin that keeps only those an app uses |
 | `packages/file-system` | Files and directories: the app's own directories, reading, writing, copying and moving files, and the file dialog |
-| `packages/portals` | Freedesktop's portals, on libportal: notifications so far |
+| `packages/notifications` | The desktop's notifications, through its Notification portal (libportal) |
 | `packages/video` | Video, played with GStreamer: players, and the views that show them |
 | `packages/router` | File-based routing on those navigators, with Expo Router's conventions |
 | `packages/jest-preset` | Apps' Jest preset, on React Native's, which loads each package's mocks (`<package>/jest/setup.js`), and the repository's Jest tests: the mocks' (`<package>/jest/test`) and the app template's |

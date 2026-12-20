@@ -1,18 +1,18 @@
-#include <rngtk-portals/PortalsPackage.h>
+#include <rngtk-notifications/NotificationsPackage.h>
 
 #include "NotificationModule.h"
 #include "NotificationResponses.h"
 
-namespace rngtk::portals {
+namespace rngtk::notifications {
 
 using namespace facebook::react;
 
 namespace {
 
-class PortalsPackage : public Package {
+class NotificationsPackage : public Package {
  public:
   std::string name() const override {
-    return "@react-native-gtk/portals";
+    return "@react-native-gtk/notifications";
   }
 
   std::shared_ptr<TurboModule> getTurboModule(
@@ -34,7 +34,7 @@ class PortalsPackage : public Package {
 } // namespace
 
 std::unique_ptr<Package> createPackage() {
-  return std::make_unique<PortalsPackage>();
+  return std::make_unique<NotificationsPackage>();
 }
 
-} // namespace rngtk::portals
+} // namespace rngtk::notifications

@@ -19,7 +19,7 @@ builds the host and the apps, [run an app](/contributing/running/) runs one, and
 | `packages/router` | [File-based routing](/guides/routing/) on those navigators |
 | `packages/icons` | GNOME's [symbolic icons](/guides/icons/) |
 | `packages/file-system` | [Files and directories](/guides/file-system/) |
-| `packages/portals` | Freedesktop's portals: [notifications](/guides/notifications/) |
+| `packages/notifications` | The desktop's [notifications](/guides/notifications/) |
 | `packages/video` | [Video](/guides/video/), played with GStreamer |
 | `packages/jest-preset` | Apps' [Jest preset](/guides/testing-apps/), and the tests of the packages' mocks |
 | `packages/automation` | The automation tool, which runs an app on a headless desktop and [drives it](/guides/driving/) |

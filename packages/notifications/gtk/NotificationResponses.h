@@ -7,11 +7,11 @@
 #include <memory>
 #include <string>
 
-namespace rngtk::portals {
+namespace rngtk::notifications {
 
 // The action every notification's actions are, app.<kActionName>, with the
 // target (ss): the notification's ID, and 'default' or the button's action.
-inline constexpr const char* kActionName = "portals.notification-response";
+inline constexpr const char* kActionName = "notifications.response";
 
 // What the user pressed.
 struct NotificationResponse {
@@ -46,4 +46,4 @@ class NotificationResponses {
   std::deque<NotificationResponse> kept_;
 };
 
-} // namespace rngtk::portals
+} // namespace rngtk::notifications
