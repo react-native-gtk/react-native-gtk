@@ -12,8 +12,7 @@
     "desktop",
     "automation",
     "testing",
-    "e2e",
-    "agents"
+    "e2e"
   ],
   "license": "MIT",
   "type": "module",

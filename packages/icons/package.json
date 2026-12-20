@@ -10,8 +10,7 @@
     "gnome",
     "linux",
     "desktop",
-    "icons",
-    "symbolic-icons"
+    "icons"
   ],
   "license": "MIT AND CC0-1.0",
   "main": "src/index.ts",

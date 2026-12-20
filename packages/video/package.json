@@ -11,8 +11,7 @@
     "linux",
     "desktop",
     "video",
-    "gstreamer",
-    "media"
+    "gstreamer"
   ],
   "license": "MIT",
   "main": "src/index.ts",

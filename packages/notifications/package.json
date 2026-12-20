@@ -10,8 +10,7 @@
     "gnome",
     "linux",
     "desktop",
-    "notifications",
-    "xdg-desktop-portal"
+    "notifications"
   ],
   "license": "MIT",
   "main": "src/index.ts",

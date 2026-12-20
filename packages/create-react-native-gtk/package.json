@@ -11,9 +11,7 @@
     "linux",
     "desktop",
     "flatpak",
-    "create-app",
-    "template",
-    "react-native-linux"
+    "create-app"
   ],
   "license": "MIT",
   "bin": "./index.js",

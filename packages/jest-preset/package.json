@@ -12,7 +12,8 @@
     "desktop",
     "jest",
     "testing",
-    "mocks"
+    "mocks",
+    "jest-preset"
   ],
   "license": "MIT",
   "main": "jest-preset.js",

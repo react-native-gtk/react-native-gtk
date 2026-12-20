@@ -10,9 +10,7 @@
     "gnome",
     "linux",
     "desktop",
-    "flatpak",
-    "out-of-tree-platform",
-    "react-native-linux"
+    "flatpak"
   ],
   "license": "MIT",
   "exports": {
