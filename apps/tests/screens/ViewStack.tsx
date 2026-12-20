@@ -6,7 +6,7 @@ import {
   ViewSwitcher,
   ViewSwitcherBar,
 } from '@react-native-gtk/widgets';
-import {FolderIcon} from '@react-native-gtk/icons';
+import {BoxIcon} from '@react-native-gtk/icons';
 import {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 
@@ -52,7 +52,7 @@ export default function ViewStackScreen() {
         <ViewStackPage name="sent" title="Sent" iconName="document-send-symbolic">
           {content('Sent mail')}
         </ViewStackPage>
-        <ViewStackPage name="archive" title="Archive" icon={FolderIcon}>
+        <ViewStackPage name="archive" title="Archive" icon={BoxIcon}>
           {content('The archive')}
         </ViewStackPage>
       </ViewStack>
