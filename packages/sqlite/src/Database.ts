@@ -26,7 +26,7 @@ export type SQLiteBindValue = SQLiteValue | boolean | ArrayBuffer;
  * await db.get('SELECT * FROM notes WHERE id = :id', {id: 1});
  * ```
  */
-export type SQLiteParams = SQLiteBindValue[] | Record<string, SQLiteBindValue>;
+export type SQLiteParams = readonly SQLiteBindValue[] | Readonly<Record<string, SQLiteBindValue>>;
 
 /** A row, by its columns' names. */
 export type SQLiteRow = Record<string, SQLiteValue>;
@@ -125,9 +125,8 @@ export interface Database {
   transaction<T>(fn: (tx: Transaction) => Promise<T>): Promise<T>;
   /**
    * Runs `fn`, which runs the database's synchronous statements, in a
-   * transaction, as `transaction` does, blocking the app.
-   * `fn` is synchronous: an asynchronous statement it starts runs once the
-   * transaction has ended.
+   * transaction, as `transaction` does, blocking the app. An asynchronous
+   * statement `fn` starts rejects, as it would run after the transaction.
    *
    * @returns What `fn` returns.
    */
@@ -158,8 +157,9 @@ export interface Database {
   /** Runs the migrations, as `migrate` does, blocking the app. */
   migrateSync(migrations: readonly string[]): void;
   /**
-   * Closes the database, once its statements have run. A statement after
-   * it throws. {@link openDatabaseSync} opens it again.
+   * Closes the database, once the statements started before have run. A
+   * statement started after fails, and {@link openDatabaseSync} opens the
+   * database anew.
    */
   close(): Promise<void>;
 }
@@ -238,6 +238,9 @@ class DatabaseImpl implements Database {
   // Whether an asynchronous, or a synchronous, transaction is open.
   private inTransaction = false;
   private inTransactionSync = false;
+  // Once `close` is called: the native close, which runs after the statements
+  // started before.
+  private closing: Promise<void> | null = null;
   private readonly queries: Transaction;
 
   constructor(name: string, handle: number) {
@@ -247,19 +250,19 @@ class DatabaseImpl implements Database {
   }
 
   exec(sql: string) {
-    return this.checkAsync() ?? this.queries.exec(sql);
+    return this.refusal() ?? this.queries.exec(sql);
   }
   run(sql: string, params?: SQLiteParams) {
-    return this.checkAsync() ?? this.queries.run(sql, params);
+    return this.refusal() ?? this.queries.run(sql, params);
   }
   get<T = SQLiteRow>(sql: string, params?: SQLiteParams) {
-    return this.checkAsync() ?? this.queries.get<T>(sql, params);
+    return this.refusal() ?? this.queries.get<T>(sql, params);
   }
   all<T = SQLiteRow>(sql: string, params?: SQLiteParams) {
-    return this.checkAsync() ?? this.queries.all<T>(sql, params);
+    return this.refusal() ?? this.queries.all<T>(sql, params);
   }
   values(sql: string, params?: SQLiteParams) {
-    return this.checkAsync() ?? this.queries.values(sql, params);
+    return this.refusal() ?? this.queries.values(sql, params);
   }
 
   execSync(sql: string) {
@@ -281,7 +284,7 @@ class DatabaseImpl implements Database {
   }
 
   transaction<T>(fn: (tx: Transaction) => Promise<T>): Promise<T> {
-    return this.checkAsync() ?? this.queue.run(() => this.runTransaction(fn));
+    return this.refusal() ?? this.queue.run(() => this.runTransaction(fn));
   }
 
   transactionSync<T>(fn: () => T): T {
@@ -312,7 +315,7 @@ class DatabaseImpl implements Database {
 
   migrate(migrations: readonly string[]): Promise<void> {
     return (
-      this.checkAsync() ??
+      this.refusal() ??
       this.queue.run(async () => {
         const handle = this.openHandle();
         const version = this.versionOf(
@@ -346,13 +349,16 @@ class DatabaseImpl implements Database {
   }
 
   close(): Promise<void> {
-    return this.queue.run(() => {
-      if (this.handle != null) {
-        NativeSQLite.close(this.handle);
-        this.handle = null;
+    if (this.closing == null) {
+      if (databases.get(this.name) === this) {
         databases.delete(this.name);
       }
-    });
+      this.closing = this.queue.run(() => {
+        NativeSQLite.close(this.openHandle());
+        this.handle = null;
+      });
+    }
+    return this.closing;
   }
 
   // Runs `fn` in a transaction, on statements of its own, from the
@@ -409,7 +415,7 @@ class DatabaseImpl implements Database {
   // Reads only while an asynchronous transaction is open, as it runs in it.
   private querySync(sql: string, params: SQLiteParams = [], firstOnly: boolean): Result {
     return NativeSQLite.querySync(
-      this.openHandle(),
+      this.liveHandle(),
       sql,
       params,
       firstOnly,
@@ -417,11 +423,21 @@ class DatabaseImpl implements Database {
     ) as Result;
   }
 
+  // The handle, for statements that run now, which `close` hasn't closed.
   private openHandle(): number {
     if (this.handle == null) {
       throw new Error(`${this.name} is closed`);
     }
     return this.handle;
+  }
+
+  // The handle, for a synchronous statement, which `close` has yet to be
+  // called for.
+  private liveHandle(): number {
+    if (this.closing != null) {
+      throw new Error(`${this.name} is closed`);
+    }
+    return this.openHandle();
   }
 
   // The handle, for synchronous statements that may write, which can't run
@@ -431,12 +447,16 @@ class DatabaseImpl implements Database {
     if (this.inTransaction) {
       throw new Error(WRITE_IN_TRANSACTION);
     }
-    return this.openHandle();
+    return this.liveHandle();
   }
 
-  // A rejection for an asynchronous statement started in a synchronous
-  // transaction, which would run once it had ended, or nothing.
-  private checkAsync(): Promise<never> | undefined {
+  // Why an asynchronous statement can't start, as a rejection: the database
+  // is closing, or a synchronous transaction is open, which the statement
+  // would run after.
+  private refusal(): Promise<never> | undefined {
+    if (this.closing != null) {
+      return Promise.reject(new Error(`${this.name} is closed`));
+    }
     if (this.inTransactionSync) {
       return Promise.reject(
         new Error(

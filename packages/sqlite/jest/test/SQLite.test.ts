@@ -31,6 +31,7 @@ test('runs statements, asynchronously and synchronously', async () => {
     [2, 'Eggs'],
   ]);
   expect(await db.run('SELECT * FROM notes')).toMatchObject({changes: 0});
+  expect(await db.get("INSERT INTO notes (text) VALUES ('Bread') RETURNING id")).toEqual({id: 3});
   expect(openDatabaseSync('app.db')).toBe(db);
 });
 
@@ -53,6 +54,21 @@ test('keeps databases between opens, and deletes them', async () => {
   expect(db.getSync('SELECT count(*) AS count FROM notes')).toEqual({count: 1});
   await deleteDatabase('app.db');
   expect(openDatabaseSync('app.db').getSync('SELECT name FROM sqlite_master')).toBeNull();
+});
+
+test('opens a database anew once close is called', async () => {
+  const db = openDatabaseSync('app.db');
+  db.execSync(NOTES);
+  const started = db.run("INSERT INTO notes (text) VALUES ('Milk')");
+  const closed = db.close();
+  await expect(db.get('SELECT 1')).rejects.toThrow('app.db is closed');
+  expect(() => db.getSync('SELECT 1')).toThrow('app.db is closed');
+
+  const reopened = openDatabaseSync('app.db');
+  expect(reopened).not.toBe(db);
+  await started;
+  await closed;
+  expect(reopened.getSync('SELECT text FROM notes')).toEqual({text: 'Milk'});
 });
 
 test('starts each test without databases', () => {
@@ -159,4 +175,5 @@ test('keeps strings by key', async () => {
   Storage.clearSync();
   expect(Storage.getItemSync('theme')).toBeNull();
   expect(() => Storage.setItemSync('count', 1 as never)).toThrow('A value is a string');
+  await expect(Storage.setItem('count', undefined as never)).rejects.toThrow('A value is a string');
 });

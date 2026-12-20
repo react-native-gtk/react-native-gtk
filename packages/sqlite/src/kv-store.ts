@@ -16,11 +16,14 @@ function database(): Database {
   return db;
 }
 
-function check(key: string, value?: string) {
+function check(key: string) {
   if (typeof key !== 'string') {
     throw new TypeError(`A key is a string, not ${typeof key}`);
   }
-  if (value !== undefined && typeof value !== 'string') {
+}
+
+function checkValue(value: string) {
+  if (typeof value !== 'string') {
     throw new TypeError(
       `A value is a string, not ${typeof value}: store others as JSON (JSON.stringify)`,
     );
@@ -62,7 +65,8 @@ export const Storage = {
   },
   /** Gives the key the value, in place of the one it had. */
   async setItem(key: string, value: string): Promise<void> {
-    check(key, value);
+    check(key);
+    checkValue(value);
     await database().run(SET, [key, value]);
   },
   /** Removes the key, and its value. */
@@ -85,7 +89,8 @@ export const Storage = {
   },
   /** Gives the key the value, as {@link Storage.setItem} does, blocking the app. */
   setItemSync(key: string, value: string): void {
-    check(key, value);
+    check(key);
+    checkValue(value);
     database().runSync(SET, [key, value]);
   },
   /** Removes the key, as {@link Storage.removeItem} does, blocking the app. */

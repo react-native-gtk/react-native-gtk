@@ -8,7 +8,8 @@ import type {Spec} from '../src/NativeSQLite';
 // The native module, on Node's SQLite, with databases in memory: the app's
 // files, by name, which closing keeps, as the files would, and each test
 // starts without. It binds as the native module does, but Node's SQLite gives
-// null for a parameter that has no value, rather than throwing.
+// null for a parameter that has no value, and runs the first of several
+// statements, where the native module throws.
 
 type Value = null | number | string | Uint8Array;
 

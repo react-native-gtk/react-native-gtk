@@ -152,7 +152,10 @@ QueryResult Connection::query(
         break;
       }
     }
-    if (stepped != SQLITE_ROW && stepped != SQLITE_DONE) {
+    // Reset, as one that writes with RETURNING, stopped at its first row,
+    // counts its changes only then.
+    if ((stepped != SQLITE_ROW && stepped != SQLITE_DONE) ||
+        sqlite3_reset(raw) != SQLITE_OK) {
       fail();
     }
     // What a statement that reads only, BEGIN and COMMIT among them, changed
