@@ -2,6 +2,18 @@
   "name": "@react-native-gtk/video",
   "version": "0.89.0-alpha.3",
   "description": "Video for React Native GTK apps, played with GStreamer",
+  "keywords": [
+    "react-native",
+    "gtk",
+    "gtk4",
+    "libadwaita",
+    "gnome",
+    "linux",
+    "desktop",
+    "video",
+    "gstreamer",
+    "media"
+  ],
   "license": "MIT",
   "main": "src/index.ts",
   "files": [

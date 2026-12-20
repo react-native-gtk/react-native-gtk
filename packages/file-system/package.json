@@ -2,6 +2,18 @@
   "name": "@react-native-gtk/file-system",
   "version": "0.89.0-alpha.3",
   "description": "Files and directories for React Native GTK apps",
+  "keywords": [
+    "react-native",
+    "gtk",
+    "gtk4",
+    "libadwaita",
+    "gnome",
+    "linux",
+    "desktop",
+    "file-system",
+    "files",
+    "file-dialog"
+  ],
   "license": "MIT",
   "main": "src/index.ts",
   "files": [

@@ -2,6 +2,18 @@
   "name": "@react-native-gtk/widgets",
   "version": "0.89.0-alpha.3",
   "description": "GTK's and libadwaita's widgets for React Native GTK apps",
+  "keywords": [
+    "react-native",
+    "gtk",
+    "gtk4",
+    "libadwaita",
+    "gnome",
+    "linux",
+    "desktop",
+    "widgets",
+    "components",
+    "ui"
+  ],
   "license": "MIT",
   "exports": {
     ".": "./src/index.ts",

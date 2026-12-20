@@ -2,6 +2,18 @@
   "name": "@react-native-gtk/gtk",
   "version": "0.89.0-alpha.3",
   "description": "React Native for Linux, rendered with GTK 4",
+  "keywords": [
+    "react-native",
+    "gtk",
+    "gtk4",
+    "libadwaita",
+    "gnome",
+    "linux",
+    "desktop",
+    "flatpak",
+    "out-of-tree-platform",
+    "react-native-linux"
+  ],
   "license": "MIT",
   "exports": {
     ".": "./src/index.ts",

@@ -2,6 +2,19 @@
   "name": "@react-native-gtk/sqlite",
   "version": "0.89.0-alpha.3",
   "description": "SQLite databases and a key-value store for React Native GTK apps",
+  "keywords": [
+    "react-native",
+    "gtk",
+    "gtk4",
+    "libadwaita",
+    "gnome",
+    "linux",
+    "desktop",
+    "sqlite",
+    "database",
+    "key-value",
+    "storage"
+  ],
   "license": "MIT",
   "main": "src/index.ts",
   "exports": {
