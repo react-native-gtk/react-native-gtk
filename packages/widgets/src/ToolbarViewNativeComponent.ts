@@ -19,6 +19,20 @@ export interface NativeProps extends ViewProps {
    * window. A flat header bar is clear there, so the content shows through.
    */
   extendContentToTopEdge?: CodegenTypes.WithDefault<boolean, false>;
+  /**
+   * Whether the content goes on under the bottom bars, to the window's
+   * bottom edge, with the bars over it, as `extendContentToTopEdge` does
+   * under the top bars.
+   */
+  extendContentToBottomEdge?: CodegenTypes.WithDefault<boolean, false>;
+  /**
+   * Whether the top bars show. Changed, they slide in or out, as a full
+   * screen image or video hides them. Hidden, they leave their space to the
+   * content, which stays where it is if it extends to the top edge.
+   */
+  revealTopBars?: CodegenTypes.WithDefault<boolean, true>;
+  /** Whether the bottom bars show, as `revealTopBars`. */
+  revealBottomBars?: CodegenTypes.WithDefault<boolean, true>;
 }
 
 // An AdwToolbarView: its children are its top bars, its content (the

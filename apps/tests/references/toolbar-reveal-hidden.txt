@@ -1,0 +1,17 @@
+application "host-tests" description="ToolbarReveal" [insensitive]
+  window "ToolbarReveal" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+                group
+                  generic
+                    generic
+                    group "Show bars" [focusable] actions=view.activate
+                      label "Show bars"
+                    group "Extend" [focusable] actions=view.activate
+                      label "Extend"
+                  group
+                  group

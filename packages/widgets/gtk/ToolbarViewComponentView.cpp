@@ -107,6 +107,11 @@ void ToolbarViewComponentView::updateProps(
       toolbarView_, toolbarStyle(newProps.bottomBarStyle));
   adw_toolbar_view_set_extend_content_to_top_edge(
       toolbarView_, newProps.extendContentToTopEdge);
+  adw_toolbar_view_set_extend_content_to_bottom_edge(
+      toolbarView_, newProps.extendContentToBottomEdge);
+  adw_toolbar_view_set_reveal_top_bars(toolbarView_, newProps.revealTopBars);
+  adw_toolbar_view_set_reveal_bottom_bars(
+      toolbarView_, newProps.revealBottomBars);
 }
 
 void ToolbarViewComponentView::placeChildren() {

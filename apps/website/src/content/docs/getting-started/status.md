@@ -28,6 +28,7 @@ documents it, except what this page lists. Missing something you need?
 - Clamps.
 - The other rows: button, expander and spin rows.
 - The navigators' `transitionStart` and `transitionEnd` events.
+- `ToolbarView`'s bars' heights, which content under the bars would keep clear of.
 
 ### Packages
 

@@ -1,0 +1,36 @@
+application "host-tests" description="ToolbarReveal" [insensitive]
+  window "ToolbarReveal" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+                group
+                  generic
+                    generic
+                    group "Hide bars" [focusable] actions=view.activate
+                      label "Hide bars"
+                    group "Extend" [focusable] actions=view.activate
+                      label "Extend"
+                  group
+                    generic
+                      generic
+                        generic
+                          group
+                            generic
+                              generic
+                                generic
+                                generic
+                                  generic
+                                    generic
+                                      label "Reveal" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                generic
+                                  generic
+                                    group
+                                      button "Close" description="Close the window" [focusable] actions=Click
+                  group
+                    generic
+                      generic
+                        generic
+                          label "A bottom bar"

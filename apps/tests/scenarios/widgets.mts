@@ -587,6 +587,30 @@ export const WIDGETS_SCENARIOS = [
       focus: keys('Tab', 'Tab', 'Return', 'Return'),
     },
   ),
+  // A toolbar view's bars, hidden, which leaves the content the window and
+  // its bars out of the accessibility tree, then shown again; and, with the
+  // content extended to both edges, under the bars, hidden, which leaves the
+  // content where it is.
+  ...screen(
+    'ToolbarReveal',
+    {},
+    {
+      '': ['screenshot', 'tree'],
+      hidden: [
+        ...click(72, 87),
+        'screenshot',
+        'tree',
+        ...click(72, 41),
+        'screenshot toolbar-reveal',
+      ],
+      extended: [
+        ...click(180, 87),
+        'screenshot',
+        ...click(72, 87),
+        'screenshot toolbar-reveal-extended-hidden',
+      ],
+    },
+  ),
   // A header bar with what it shows at its start and end, centered in it;
   // presses on its start and end; the switch, which makes the start's button
   // taller, and the header bar with it, then short again; and Tab through the
