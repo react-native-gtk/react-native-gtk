@@ -222,5 +222,5 @@ The databases are in a `databases` directory, in the app's data directory: in Fl
 
 ## Testing
 
-In [Jest](/guides/testing-apps/#files-notifications-and-video), the databases are in memory, on
+In [Jest](/guides/testing-apps/#clipboard-files-notifications-and-video), the databases are in memory, on
 Node's SQLite, so tests run the app's real SQL. Each test starts without them, as a new app does.
