@@ -174,6 +174,8 @@ checkpoint takes the scenario's, and a case that checks nothing ends with `'scre
 the scenario used already must match what it saved then, as a round trip ends where it started.
 `'cursor <name>'` checks, once the app has settled, that it shows that cursor under the pointer,
 as CSS names it (`pointer`, `text`, `default`), which screenshots leave out.
+`'clipboard <text>'` checks, once the app has settled, that the app copied that text, as another
+app pastes it from the desktop's clipboard, so a scenario checks a copy without pasting it back.
 `'window <id>'` sends the input and takes the screenshots that follow in the window the automation tool
 names so (`w2`), in its coordinates, and `'window main'` in the main window again; a new window
 goes where it covers no other, as Mutter places it, or else in the middle of the screen.
@@ -232,7 +234,8 @@ another app does; `activate <action>` activates one of the app's actions, as GNO
 "New Window" activates `new-window`; `choose-files <path…>` chooses files in the file dialog, absolute
 or in the app's home (`~/notes.txt`), or `cancel-file-chooser` cancels it;
 `low-memory-warning [low|medium|critical]` warns the app that memory is low; `copy <text>`
-copies text to the clipboard, as another app does;
+copies text to the clipboard, as another app does, and `clipboard` prints the text the app
+copied, as another app pastes it;
 `start --color-scheme=dark` runs the desktop dark, and `start --scale=2` runs it at a
 high-density screen's scale, which gives screenshots and recordings two pixels for each of the
 window's. `pnpm drive help` lists them. Each command prints the errors the app logged since the

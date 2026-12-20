@@ -13,6 +13,10 @@ export type Announcement = { politeness: Politeness, text: string, };
 
 export type CaptureArea = "window" | "screen";
 
+export type Clipboard = { copiedBy: ClipboardOwner | null, types: Array<string>, text: string | null, settle: Settlement, };
+
+export type ClipboardOwner = "app" | "automation";
+
 export type CloseParams = { timeoutMs?: number, logout?: boolean, };
 
 export type ColorScheme = "light" | "dark";
@@ -122,7 +126,7 @@ export type RelationTarget = { ref: NodeRef, name?: string, };
 
 export type Reply = { id: number | null, } & ({ "result": unknown } | { "error": Error });
 
-export type Request = { id: number, } & ({ "method": "hello", "params": Empty } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "record", "params": RecordParams } | { "method": "stopRecording", "params": Empty } | { "method": "tree", "params": TreeParams } | { "method": "cursor", "params": SettleParams } | { "method": "windows", "params": SettleParams } | { "method": "desktop", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "waitExit", "params": Empty } | { "method": "marks", "params": MarksParams } | { "method": "logs", "params": LogsParams } | { "method": "waitLog", "params": WaitLogParams } | { "method": "shutdown", "params": Empty });
+export type Request = { id: number, } & ({ "method": "hello", "params": Empty } | { "method": "launch", "params": LaunchParams } | { "method": "act", "params": ActParams } | { "method": "settle", "params": SettleParams } | { "method": "screenshot", "params": ScreenshotParams } | { "method": "record", "params": RecordParams } | { "method": "stopRecording", "params": Empty } | { "method": "tree", "params": TreeParams } | { "method": "clipboard", "params": SettleParams } | { "method": "cursor", "params": SettleParams } | { "method": "windows", "params": SettleParams } | { "method": "desktop", "params": SettleParams } | { "method": "close", "params": CloseParams } | { "method": "waitExit", "params": Empty } | { "method": "marks", "params": MarksParams } | { "method": "logs", "params": LogsParams } | { "method": "waitLog", "params": WaitLogParams } | { "method": "shutdown", "params": Empty });
 
 export type Screenshot = { png: string, width: number, height: number, settle: Settlement, };
 
@@ -170,6 +174,7 @@ export type Methods = {
   record: {params: RecordParams; result: Settlement};
   stopRecording: {params: Empty; result: Recorded};
   tree: {params: TreeParams; result: Tree};
+  clipboard: {params: SettleParams; result: Clipboard};
   cursor: {params: SettleParams; result: Cursor};
   windows: {params: SettleParams; result: Windows};
   desktop: {params: SettleParams; result: Desktop};

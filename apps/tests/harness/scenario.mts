@@ -19,6 +19,8 @@
 //   opened, as text, compared with references/<name>.desktop.txt;
 // - `cursor <name>`, which checks, once the app has settled, that it shows
 //   the cursor CSS names so under the pointer, as screenshots leave it out;
+// - `clipboard <text>`, which checks, once the app has settled, that the app
+//   copied the text, as another app pastes it from the desktop's clipboard;
 // - `window <id>`, which sends the actions and takes the screenshots that
 //   follow in the window the automation tool names so, `w2`, in its coordinates, or,
 //   with `window main`, in the app's main window, as they start.
@@ -107,6 +109,7 @@ export type Step =
   | `screenshot ${string}`
   | `tree ${string}`
   | `cursor ${string}`
+  | `clipboard ${string}`
   | `metro ${string}`
   | `desktop ${string}`
   | `window ${WindowId | 'main'}`
@@ -151,7 +154,7 @@ type Case = Step[] | (Omit<ScreenSettings, 'name' | 'before'> & {steps: Step[]})
 // The scenarios of `screen`, one for each case, named <name>-<case>, or
 // <name> for the case ''. Each runs `before`, then its steps. A bare
 // `screenshot` or `tree` checkpoint takes the scenario's name, and a case
-// that checks nothing, with no checkpoint and no `cursor`, ends with
+// that checks nothing, with no checkpoint, `cursor` or `clipboard`, ends with
 // `screenshot`. A case's expected errors add to
 // the screen's.
 export function screen(
@@ -168,7 +171,8 @@ export function screen(
     );
     if (
       !steps.some(
-        step => typeof step === 'string' && /^(screenshot|tree|desktop|cursor) /.test(step),
+        step =>
+          typeof step === 'string' && /^(screenshot|tree|desktop|cursor|clipboard) /.test(step),
       )
     ) {
       steps.push(`screenshot ${name}`);

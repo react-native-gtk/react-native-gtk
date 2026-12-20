@@ -7,7 +7,8 @@
 //! - frames.rs paces its frames, as an output that refreshes at 60 Hz while
 //!   anything asks it to;
 //! - capture.rs composites what it shows, for screenshots;
-//! - clipboard.rs holds what another app copies;
+//! - clipboard.rs holds what another app copies, and reads what the app
+//!   copied;
 //! - driven.rs hears what a development build of the app says of itself.
 //!
 //! It never draws: it has no renderer, only the buffers clients give it.
@@ -52,6 +53,7 @@ use smithay::wayland::viewporter::ViewporterState;
 use smithay::wayland::xdg_foreign::{XdgForeignHandler, XdgForeignState};
 
 pub use capture::{Area, CaptureError, Image, capture, capture_sized};
+pub use clipboard::{Held, TEXT};
 pub use frames::{FrameClock, REFRESH_PERIOD};
 pub use shell::{WindowMode, is_active, title_and_app_id, window_id};
 
@@ -103,6 +105,8 @@ pub struct Compositor {
     pressed: input::Pressed,
     /// What a development build of the app says (driven.rs).
     pub driven: driven::Driven,
+    /// The types the app offered what it last copied as (clipboard.rs).
+    copied_types: Vec<String>,
 
     surface_state: CompositorState,
     xdg_shell_state: XdgShellState,
@@ -171,6 +175,7 @@ impl Compositor {
             cursor: CursorImageStatus::default_named(),
             pressed: input::Pressed::default(),
             driven: driven::Driven::new(dh),
+            copied_types: Vec::new(),
             surface_state: CompositorState::new::<Self>(dh),
             xdg_shell_state: shell::new_state(dh),
             shm_state: ShmState::new::<Self>(dh, Vec::new()),

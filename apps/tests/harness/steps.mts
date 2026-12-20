@@ -19,6 +19,10 @@ import type {Step} from './scenario.mts';
 
 // How long the app may take to log what `until` waits for.
 const UNTIL_TIMEOUT_MS = 30_000;
+// How long the app may take to copy what `clipboard` checks, and how often
+// it is read meanwhile.
+const CLIPBOARD_TIMEOUT_MS = 5_000;
+const CLIPBOARD_INTERVAL_MS = 100;
 // The actions a person looks before.
 const GESTURES = new Set<Action['type']>([
   'click',
@@ -99,6 +103,8 @@ export async function runSteps(
           `the cursor under the pointer is ${name == null ? "over none of the app's surfaces" : `"${name}"`}, not "${argument}"`,
         );
       }
+    } else if (kind === 'clipboard') {
+      await checkClipboard(automation, argument, errors);
     } else if (kind === 'screenshot' || kind === 'tree' || kind === 'desktop') {
       const repeat = checkpoints.some(
         checkpoint => checkpoint.kind === kind && checkpoint.name === argument,
@@ -134,4 +140,30 @@ export async function runSteps(
   }
   await act();
   return {checkpoints, errors};
+}
+
+// Waits until the app has copied `text`, as another app pastes it, reading
+// the clipboard once the app has settled, and again until it holds the text,
+// as an app may copy once a reply comes.
+async function checkClipboard(automation: Automation, text: string, errors: string[]) {
+  const end = Date.now() + CLIPBOARD_TIMEOUT_MS;
+  for (;;) {
+    const clipboard = await automation.request('clipboard', {});
+    errors.push(...clipboard.settle.errors);
+    if (clipboard.copiedBy === 'app' && clipboard.text === text) {
+      return;
+    }
+    if (Date.now() >= end) {
+      const held =
+        clipboard.copiedBy == null
+          ? 'nothing'
+          : clipboard.copiedBy === 'automation'
+            ? `what the copy action copied, ${JSON.stringify(clipboard.text)}`
+            : clipboard.text == null
+              ? `what the app copied, as ${clipboard.types.join(', ')}, which is no text`
+              : `${JSON.stringify(clipboard.text)}, which the app copied`;
+      throw new Error(`the clipboard holds ${held}, not ${JSON.stringify(text)}`);
+    }
+    await new Promise(resolve => setTimeout(resolve, CLIPBOARD_INTERVAL_MS));
+  }
 }
