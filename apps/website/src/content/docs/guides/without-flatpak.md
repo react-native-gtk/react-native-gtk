@@ -32,6 +32,8 @@ The libraries the GNOME runtime has, as new:
 
 - GTK 4.24 or later, and libadwaita 1.10 or later
 - libsoup 3, glycin 2, Pango, HarfBuzz, ICU and the Wayland client library
+- For the packages the app has: libportal for `@react-native-gtk/notifications`, SQLite 3.37 for
+  `@react-native-gtk/sqlite`, and GStreamer 1.28 with GstPlay for `@react-native-gtk/video`
 - Clang, CMake, Ninja and pkg-config
 - The libraries the app's [native packages](/guides/native-packages/) use, which a Flatpak would
   build as its modules

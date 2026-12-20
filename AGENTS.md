@@ -9,12 +9,12 @@ platform (`Platform.OS === 'gtk'`), which every app uses, `@react-native-gtk/wid
 libadwaita's widgets, `@react-native-gtk/navigation`, React Navigation's navigators on them,
 `@react-native-gtk/icons`, GNOME's symbolic icons, `@react-native-gtk/clipboard`, the clipboard,
 `@react-native-gtk/file-system`, files and directories, `@react-native-gtk/notifications`, the
-desktop's notifications, `@react-native-gtk/video`, video, `@react-native-gtk/router`, file-based
-routing on them, and `@react-native-gtk/jest-preset`, apps' Jest config, with each package's mocks.
-React Native's API, and what a desktop app has beyond it that shows no widget of its own, such as
-its windows and shortcuts, belongs in `gtk`; whatever an app shows as a GTK or libadwaita widget,
-in `widgets`, even what every desktop app needs, such as a context menu
-(`architecture/native-extensions.md`).
+desktop's notifications, `@react-native-gtk/sqlite`, SQLite databases and a key-value store,
+`@react-native-gtk/video`, video, `@react-native-gtk/router`, file-based routing on them, and
+`@react-native-gtk/jest-preset`, apps' Jest config, with each package's mocks. React Native's API,
+and what a desktop app has beyond it that shows no widget of its own, such as its windows and
+shortcuts, belongs in `gtk`; whatever an app shows as a GTK or libadwaita widget, in `widgets`,
+even what every desktop app needs, such as a context menu (`architecture/native-extensions.md`).
 
 How it works is documented in `apps/website/src/content/docs/contributing`: read
 `architecture/overview.md` and `architecture/host.md` before changing the host
@@ -39,6 +39,7 @@ for the screenshot tests' scenarios and the development aids. The docs' other pa
 | `packages/clipboard` | The clipboard: copying and pasting text, on GDK's clipboard |
 | `packages/file-system` | Files and directories: the app's own directories, reading, writing, copying and moving files, and the file dialog |
 | `packages/notifications` | The desktop's notifications, through its Notification portal (libportal) |
+| `packages/sqlite` | SQLite databases, in the app's data directory, on `sqlite3`: a connection each, which runs one statement at a time on any thread, and the JavaScript that queues their statements and runs transactions and migrations; and the key-value store (`kv-store`), a table of its own |
 | `packages/video` | Video, played with GStreamer: players, and the views that show them |
 | `packages/router` | File-based routing on those navigators, with Expo Router's conventions |
 | `packages/jest-preset` | Apps' Jest preset, on React Native's, which loads each package's mocks (`<package>/jest/setup.js`), and the repository's Jest tests: the mocks' (`<package>/jest/test`) and the app template's |

@@ -42,6 +42,7 @@ export const PAGES: [string, string[]][] = [
       'guides/clipboard',
       'guides/file-system',
       'guides/notifications',
+      'guides/storage',
       'guides/video',
     ],
   ],

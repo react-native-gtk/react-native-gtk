@@ -17,6 +17,7 @@
     "@react-native-gtk/navigation": "workspace:*",
     "@react-native-gtk/notifications": "workspace:*",
     "@react-native-gtk/router": "workspace:*",
+    "@react-native-gtk/sqlite": "workspace:*",
     "@react-native-gtk/video": "workspace:*",
     "@react-native-gtk/widgets": "workspace:*",
     "@react-navigation/native": "catalog:",

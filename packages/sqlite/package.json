@@ -1,0 +1,36 @@
+{
+  "name": "@react-native-gtk/sqlite",
+  "version": "0.89.0-alpha.2",
+  "description": "SQLite databases and a key-value store for React Native GTK apps",
+  "license": "MIT",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./kv-store": "./src/kv-store.ts",
+    "./jest/setup": "./jest/setup.js",
+    "./jest/reset": "./jest/reset.ts",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "gtk",
+    "jest",
+    "!jest/test",
+    "src",
+    "react-native.config.js"
+  ],
+  "peerDependencies": {
+    "@react-native-gtk/gtk": "workspace:*",
+    "react-native": "*"
+  },
+  "codegenConfig": {
+    "name": "RNGtkSQLiteSpec",
+    "type": "modules",
+    "jsSrcsDir": "src"
+  },
+  "homepage": "https://react-native-gtk.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/react-native-gtk/react-native-gtk.git",
+    "directory": "packages/sqlite"
+  }
+}

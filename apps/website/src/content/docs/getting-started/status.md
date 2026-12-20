@@ -33,6 +33,8 @@ documents it, except what this page lists. Missing something you need?
 
 - The clipboard's images and other formats: the [clipboard](/guides/clipboard/) has text.
 - Secure storage, in the system's secret service.
+- `@react-native-async-storage/async-storage`, which libraries such as Supabase's auth keep their
+  sessions in. Apps keep theirs in the [key-value store](/guides/storage/#settings).
 - Running in the background, and freedesktop's other portals.
 - Notifications' images, sounds, categories and replies typed in the notification.
 - Video's full screen, audio and subtitle tracks, and the desktop's media controls.
@@ -62,6 +64,8 @@ documents it, except what this page lists. Missing something you need?
 - **Notifications** can't be scheduled, listed or counted on the app's icon, as the desktop's
   portal only shows and withdraws them, and push notifications don't come. A press on a button
   while the app isn't running opens its window, as React runs only with one.
+- **SQLite's** integers beyond `Number.MAX_SAFE_INTEGER` lose precision, and a database tells the
+  app nothing as it changes, so Drizzle's `useLiveQuery` isn't there.
 - **A resize during a large update** can leave the views at the old size until the next commit
   ([why](/contributing/architecture/host/#a-resize-during-a-commit)).
 

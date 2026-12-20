@@ -66,6 +66,7 @@ add Linux to an app you already have, see
 | [`@react-native-gtk/clipboard`](packages/clipboard) | The clipboard |
 | [`@react-native-gtk/file-system`](packages/file-system) | Files, directories and the file dialog |
 | [`@react-native-gtk/notifications`](packages/notifications) | The desktop's notifications |
+| [`@react-native-gtk/sqlite`](packages/sqlite) | SQLite databases and a key-value store |
 | [`@react-native-gtk/video`](packages/video) | Video, played with GStreamer |
 | [`@react-native-gtk/jest-preset`](packages/jest-preset) | Jest config for apps, with the packages' mocks |
 

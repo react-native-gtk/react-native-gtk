@@ -467,6 +467,37 @@ export const PACKAGES: PackageConfig[] = [
     ],
   },
   {
+    package: '@react-native-gtk/sqlite',
+    slug: 'sqlite',
+    title: 'SQLite',
+    summary: "SQLite databases, in the app's data directory",
+    guide: '/guides/storage/',
+    imports: '{openDatabaseSync}',
+    pages: [
+      {
+        export: 'Database',
+        with: [
+          'Transaction',
+          'SQLiteValue',
+          'SQLiteBindValue',
+          'SQLiteParams',
+          'SQLiteRow',
+          'SQLiteRunResult',
+        ],
+      },
+    ],
+  },
+  {
+    package: '@react-native-gtk/sqlite/kv-store',
+    slug: 'kv-store',
+    title: 'Key-value store',
+    summary:
+      'A store of strings by key, which the app keeps between runs, for small values such as its settings',
+    guide: '/guides/storage/',
+    imports: '{Storage}',
+    pages: [],
+  },
+  {
     package: '@react-native-gtk/video',
     slug: 'video',
     title: 'Video',
@@ -496,6 +527,8 @@ export const DOCUMENTED: string[] = [
   '@react-native-gtk/clipboard',
   '@react-native-gtk/file-system',
   '@react-native-gtk/notifications',
+  '@react-native-gtk/sqlite',
+  '@react-native-gtk/sqlite/kv-store',
   '@react-native-gtk/video',
   '@react-native-gtk/icons',
 ];

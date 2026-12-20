@@ -18,6 +18,7 @@ const config = {
     path.join(workspaceRoot, 'packages/clipboard'),
     path.join(workspaceRoot, 'packages/icons'),
     path.join(workspaceRoot, 'packages/notifications'),
+    path.join(workspaceRoot, 'packages/sqlite'),
     path.join(workspaceRoot, 'packages/video'),
     // The app template, whose app the website's quick start shows.
     path.join(workspaceRoot, 'packages/create-react-native-gtk/template'),

@@ -15,6 +15,7 @@ for (const name of [
   '@react-native-gtk/clipboard',
   '@react-native-gtk/file-system',
   '@react-native-gtk/notifications',
+  '@react-native-gtk/sqlite',
   '@react-native-gtk/video',
 ]) {
   if (installed(name)) {
