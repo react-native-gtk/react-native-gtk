@@ -56,6 +56,6 @@ Flatpak installs it. Otherwise GNOME drops them, and `add` still resolves.
 
 ## Testing
 
-In [Jest](/guides/testing-apps/#files-notifications-and-video), `@react-native-gtk/notifications/jest`
+In [Jest](/guides/testing-apps/#clipboard-files-notifications-and-video), `@react-native-gtk/notifications/jest`
 shows and presses notifications in memory. When you [drive the app](/guides/driving/), `desktop`
 lists them and `press-notification` presses one.

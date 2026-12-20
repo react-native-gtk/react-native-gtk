@@ -15,6 +15,7 @@ const config = {
     path.join(workspaceRoot, 'packages/navigation'),
     path.join(workspaceRoot, 'packages/router'),
     path.join(workspaceRoot, 'packages/file-system'),
+    path.join(workspaceRoot, 'packages/clipboard'),
     path.join(workspaceRoot, 'packages/icons'),
     path.join(workspaceRoot, 'packages/notifications'),
     path.join(workspaceRoot, 'packages/video'),

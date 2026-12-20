@@ -681,6 +681,11 @@ pub enum Action {
     /// it runs short: low-memory-monitor's warning, which the desktop's
     /// portal passes on to a sandboxed app. Done once the app has it.
     LowMemoryWarning { level: MemoryWarningLevel },
+    /// Copies `text` to the clipboard, as a person copies it in another app,
+    /// which the app then pastes, until it copies something itself. The
+    /// window with the keyboard's focus is offered it at once, as Wayland
+    /// offers the clipboard to the focused window.
+    Copy { text: String },
 }
 
 /// How low memory is, as low-memory-monitor says: `low`, as the system

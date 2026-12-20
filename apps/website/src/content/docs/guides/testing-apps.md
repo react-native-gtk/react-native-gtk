@@ -96,10 +96,10 @@ await testRouter.push('/settings');
 `renderRouter` takes a directory, such as `'./app'`, components by their paths, or a directory
 with some of them replaced: `{appDir: './app', overrides: {'notes/[id]': Note}}`.
 
-## Files, notifications and video
+## Clipboard, files, notifications and video
 
-The file system, notifications and video work in memory. Each test starts as a new app does, and
-does what the user or the desktop would, with each package's `/jest`:
+The clipboard, the file system, notifications and video work in memory. Each test starts as a new
+app does, and does what the user or the desktop would, with each package's `/jest`:
 
 ```tsx
 import {chooseFiles} from '@react-native-gtk/file-system/jest';
@@ -110,6 +110,7 @@ await user.press(screen.getByRole('button', {name: 'Open'}));
 
 | Module | |
 | --- | --- |
+| `@react-native-gtk/clipboard/jest` | `clipboardText()` gives the clipboard's text, and `copyFromOtherApp(text)` copies as another app, or copies what isn't text with `null` |
 | `@react-native-gtk/file-system/jest` | `chooseFiles(files)` answers the next file dialog, or cancels it with `null` |
 | `@react-native-gtk/notifications/jest` | `notifications()` gives those that show, and `pressNotification(id, action)` presses one |
 | `@react-native-gtk/video/jest` | `loadVideo`, `advanceVideo` and `failVideo` load, play on and fail a player |

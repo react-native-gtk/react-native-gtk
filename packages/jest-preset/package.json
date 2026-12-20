@@ -25,6 +25,7 @@
   },
   "peerDependencies": {
     "@babel/core": "^7.25.2",
+    "@react-native-gtk/clipboard": "workspace:*",
     "@react-native-gtk/file-system": "workspace:*",
     "@react-native-gtk/gtk": "workspace:*",
     "@react-native-gtk/notifications": "workspace:*",
@@ -34,6 +35,9 @@
     "react-native": "*"
   },
   "peerDependenciesMeta": {
+    "@react-native-gtk/clipboard": {
+      "optional": true
+    },
     "@react-native-gtk/file-system": {
       "optional": true
     },
@@ -49,6 +53,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
+    "@react-native-gtk/clipboard": "workspace:*",
     "@react-native-gtk/file-system": "workspace:*",
     "@react-native-gtk/gtk": "workspace:*",
     "@react-native-gtk/icons": "workspace:*",

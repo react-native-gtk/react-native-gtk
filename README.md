@@ -63,6 +63,7 @@ add Linux to an app you already have, see
 | [`@react-native-gtk/navigation`](packages/navigation) | React Navigation's navigators on them |
 | [`@react-native-gtk/router`](packages/router) | File-based routing on those navigators |
 | [`@react-native-gtk/icons`](packages/icons) | GNOME's symbolic icons |
+| [`@react-native-gtk/clipboard`](packages/clipboard) | The clipboard |
 | [`@react-native-gtk/file-system`](packages/file-system) | Files, directories and the file dialog |
 | [`@react-native-gtk/notifications`](packages/notifications) | The desktop's notifications |
 | [`@react-native-gtk/video`](packages/video) | Video, played with GStreamer |

@@ -18,6 +18,7 @@ builds the host and the apps, [run an app](/contributing/running/) runs one, and
 | `packages/navigation` | React Navigation's navigators on its components |
 | `packages/router` | [File-based routing](/guides/routing/) on those navigators |
 | `packages/icons` | GNOME's [symbolic icons](/guides/icons/) |
+| `packages/clipboard` | The [clipboard](/guides/clipboard/) |
 | `packages/file-system` | [Files and directories](/guides/file-system/) |
 | `packages/notifications` | The desktop's [notifications](/guides/notifications/) |
 | `packages/video` | [Video](/guides/video/), played with GStreamer |

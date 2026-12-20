@@ -7,11 +7,13 @@
 //! - frames.rs paces its frames, as an output that refreshes at 60 Hz while
 //!   anything asks it to;
 //! - capture.rs composites what it shows, for screenshots;
+//! - clipboard.rs holds what another app copies;
 //! - driven.rs hears what a development build of the app says of itself.
 //!
 //! It never draws: it has no renderer, only the buffers clients give it.
 
 mod capture;
+mod clipboard;
 mod driven;
 mod frames;
 mod input;
@@ -40,7 +42,6 @@ use smithay::wayland::cursor_shape::CursorShapeManagerState;
 use smithay::wayland::fifo::FifoManagerState;
 use smithay::wayland::output::{OutputHandler, OutputManagerState};
 use smithay::wayland::presentation::PresentationState;
-use smithay::wayland::selection::SelectionHandler;
 use smithay::wayland::selection::data_device::{
     DataDeviceHandler, DataDeviceState, WaylandDndGrabHandler, set_data_device_focus,
 };
@@ -285,10 +286,6 @@ impl SeatHandler for Compositor {
         let client = focused.and_then(|surface| self.display_handle.get_client(surface.id()).ok());
         set_data_device_focus(&self.display_handle, seat, client);
     }
-}
-
-impl SelectionHandler for Compositor {
-    type SelectionUserData = ();
 }
 
 impl DataDeviceHandler for Compositor {

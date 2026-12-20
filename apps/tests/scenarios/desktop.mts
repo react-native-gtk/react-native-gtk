@@ -6,8 +6,10 @@ import {
   activate,
   cancelFileChooser,
   changeSettings,
+  chord,
   chooseFiles,
   click,
+  copy,
   lowMemoryWarning,
   move,
   pressNotification,
@@ -301,6 +303,56 @@ export const DESKTOP_SCENARIOS = [
         ...click(50, 270),
         ...pressNotification('chat-42', 'Mark as read'),
         ...click(50, 362),
+        'screenshot',
+      ],
+    },
+  ),
+  // The clipboard package, on the automation tool's desktop, whose clipboard
+  // starts empty: nothing to paste; what the app copied, which its listener
+  // hears, and which pastes, also into the text input with Control+V; what
+  // the text input copied with Control+C; and what another app copied, which
+  // comes from the compositor.
+  ...screen(
+    'Clipboard',
+    {},
+    {
+      '': ['screenshot', 'tree'],
+      empty: [
+        ...click(50, 86),
+        'until Clipboard: Paste: null',
+        ...click(50, 132),
+        'until Clipboard: Has text: false',
+      ],
+      copy: [
+        ...click(50, 178),
+        'until Clipboard: Listen: listening',
+        ...click(50, 40),
+        'until Clipboard: Change: hasString true',
+        ...click(50, 86),
+        'until Clipboard: Paste: "Grüße, 🌍!"',
+        ...click(50, 132),
+        'until Clipboard: Has text: true',
+        ...click(174, 222),
+        ...chord('Control', 'v'),
+        'screenshot',
+      ],
+      'copy-from-input': [
+        ...click(174, 222),
+        ...text('From the input'),
+        ...chord('Control', 'a', 'c'),
+        ...click(50, 86),
+        'until Clipboard: Paste: "From the input"',
+        'screenshot',
+      ],
+      'from-other-app': [
+        ...click(50, 178),
+        'until Clipboard: Listen: listening',
+        ...copy('Hallo, 🌍!'),
+        'until Clipboard: Change: hasString true',
+        ...click(50, 86),
+        'until Clipboard: Paste: "Hallo, 🌍!"',
+        ...click(174, 222),
+        ...chord('Control', 'v'),
         'screenshot',
       ],
     },
