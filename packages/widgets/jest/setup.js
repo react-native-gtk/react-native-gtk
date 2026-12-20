@@ -103,14 +103,14 @@ jest.mock('../src/ToggleGroupNativeComponent', () => ({
   default: require('./Widgets').AdwToggleGroup,
   Commands: {setActive() {}},
 }));
-jest.mock('../src/ToolbarViewNativeComponent', () => ({
-  __esModule: true,
-  default: require('./Widgets').AdwToolbarView,
-}));
 jest.mock('../src/ToastOverlayNativeComponent', () => ({
   __esModule: true,
   default: require('./ToastOverlay').AdwToastOverlay,
   Commands: require('./ToastOverlay').ToastOverlayCommands,
+}));
+jest.mock('../src/ToolbarViewNativeComponent', () => ({
+  __esModule: true,
+  default: require('./Widgets').AdwToolbarView,
 }));
 jest.mock('../src/ViewStackNativeComponent', () => ({
   __esModule: true,

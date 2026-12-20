@@ -587,10 +587,9 @@ export const WIDGETS_SCENARIOS = [
       focus: keys('Tab', 'Tab', 'Return', 'Return'),
     },
   ),
-  // A toolbar view's bars, hidden, which leaves the content the window and
-  // its bars out of the accessibility tree, then shown again; and, with the
-  // content extended to both edges, under the bars, hidden, which leaves the
-  // content where it is.
+  // A toolbar view's bars hidden: the content takes the window, and the bars
+  // leave the accessibility tree; then shown again. With the content extended
+  // to both edges, under the bars, hiding them leaves it where it is.
   ...screen(
     'ToolbarReveal',
     {},

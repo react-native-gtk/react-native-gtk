@@ -30,7 +30,7 @@ export default function ToolbarRevealScreen() {
         <Pressable onPress={() => setRevealed(shown => !shown)} style={styles.button}>
           <Text style={styles.text}>{revealed ? 'Hide bars' : 'Show bars'}</Text>
         </Pressable>
-        <Pressable onPress={() => setExtended(extends_ => !extends_)} style={styles.button}>
+        <Pressable onPress={() => setExtended(extend => !extend)} style={styles.button}>
           <Text style={styles.text}>{extended ? 'Fit' : 'Extend'}</Text>
         </Pressable>
       </View>
