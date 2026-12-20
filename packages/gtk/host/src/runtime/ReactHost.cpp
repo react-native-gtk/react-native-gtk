@@ -181,9 +181,9 @@ ReactHost::~ReactHost() {
   // As the app ends, its JavaScript runs no more, and what is left of the
   // instance goes with the process, as iOS's does when its app terminates:
   // destroying it would wait for JavaScript, or race the process's exit. Its
-  // surfaces stay: stopping them would queue React Native's leak check of the
-  // surface stopped before, which JavaScript still running a task then runs
-  // ahead of that surface's unmount.
+  // surfaces keep running too: their JavaScript stops with it, so stopping
+  // them would only run React Native's leak checker, ahead of the unmounts
+  // it checks for.
   if (instance_) {
     detachInstance(DetachedSurfaces::Keep).release();
   }

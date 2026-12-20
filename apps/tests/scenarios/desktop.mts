@@ -96,15 +96,11 @@ export const DESKTOP_SCENARIOS = [
   // Shell's "New Window" opens another. The buttons' centers, from (50, 100),
   // one every 48: Open, Close, Alert and Press; the
   // second window covers the main one's from (120, 60) to (520, 420).
-  // A window's surface stops as it closes, and the others' as the app ends
-  // just after: React Native's leak checker, in development builds, checks a
-  // surface as the next stops, before React has unmounted it.
   ...screen(
     'Windows',
     {
       windowed: true,
       before: [...click(50, 100), 'until Windows Second: mounted'],
-      expectedErrors: ['[LeakChecker] Surface with id: '],
     },
     {
       '': ['screenshot', 'window w2', 'screenshot windows-second'],
@@ -165,12 +161,19 @@ export const DESKTOP_SCENARIOS = [
       // The focus back in the main window, right of the second: the app
       // stays active.
       'app-state': [...click(600, 300), 'screenshot'],
-      'new-window': [
-        ...activate('new-window'),
-        'until Windows Main: mounted',
-        'window w3',
-        'screenshot',
-      ],
+      // Its three windows close together, as the app ends, and the two that
+      // aren't the last stop one after the other: React Native's leak
+      // checker, in development builds, checks the first as the second stops,
+      // ahead of React's unmount of it.
+      'new-window': {
+        expectedErrors: ['[LeakChecker] Surface with id: '],
+        steps: [
+          ...activate('new-window'),
+          'until Windows Main: mounted',
+          'window w3',
+          'screenshot',
+        ],
+      },
     },
   ),
   // A window's title bar: none in the main window, as the tests app's

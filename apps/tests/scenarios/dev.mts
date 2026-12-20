@@ -21,16 +21,7 @@ export const DEV_SCENARIOS = [
     {
       warning: click(124, 48),
       error: {expectedErrors: ['An error from the test'], steps: click(124, 112)},
-      uncaught: {
-        expectedErrors: [
-          'Thrown from the test',
-          // React Native's leak checker checks the surface stopped before the
-          // one that stops, which exit stops together, the app's and
-          // LogBox's, before React has unmounted the first.
-          '[LeakChecker] Surface with id: 1 has leaked',
-        ],
-        steps: click(124, 176),
-      },
+      uncaught: {expectedErrors: ['Thrown from the test'], steps: click(124, 176)},
       banner: click(124, 240),
     },
   ),
