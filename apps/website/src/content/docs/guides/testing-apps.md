@@ -51,6 +51,7 @@ a press does what a click does:
 | Component | Role |
 | --- | --- |
 | `Button` | `button`, named by its title, label or tooltip |
+| `ToggleButton` | `togglebutton`, named by its title, label or tooltip, whose `accessibilityState` is `checked` while it's on |
 | `DropDown` | `combobox`, named by its label, or by its chosen item without one, whose value is the chosen item's label; a press opens its items, `option`s |
 | `MenuButton` | `button`, whose menu's items are `menuitem`s, or `checkbox`es with a check mark, or whose popover is a `dialog` named by its title |
 | `ContextMenu` | A long press opens its menu |

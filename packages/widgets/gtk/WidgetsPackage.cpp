@@ -26,6 +26,7 @@
 #include "SvgComponentView.h"
 #include "SwitchRowComponentView.h"
 #include "ToastOverlayComponentView.h"
+#include "ToggleButtonComponentView.h"
 #include "ToggleGroupComponentView.h"
 #include "ToolbarViewComponentView.h"
 #include "ToolbarViewShadowNode.h"
@@ -118,6 +119,12 @@ class WidgetsPackage : public Package {
     });
     registry.add<GtkSvgComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<SvgComponentView>(view);
+    });
+    // What a ToggleButton measures as until GTK has measured its own.
+    ToggleButtonShadowNode::setDefaultSize(
+        naturalSizeOutOfWindow(gtk_toggle_button_new()));
+    registry.add<ToggleButtonComponentDescriptor>([](RngtkView* view) {
+      return std::make_shared<ToggleButtonComponentView>(view);
     });
 
     // libadwaita's.

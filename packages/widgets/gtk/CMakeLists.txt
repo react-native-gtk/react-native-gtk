@@ -10,6 +10,7 @@ add_library(rngtk_widgets STATIC
   AvatarComponentView.cpp
   BannerComponentView.cpp
   ButtonComponentView.cpp
+  ButtonLook.cpp
   CardComponentView.cpp
   ComboRowComponentView.cpp
   ContextMenuComponentView.cpp
@@ -34,6 +35,7 @@ add_library(rngtk_widgets STATIC
   SvgComponentView.cpp
   SwitchRowComponentView.cpp
   ToastOverlayComponentView.cpp
+  ToggleButtonComponentView.cpp
   ToggleGroupComponentView.cpp
   ToolbarViewComponentView.cpp
   ViewStackComponentView.cpp

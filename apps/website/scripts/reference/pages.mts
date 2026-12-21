@@ -359,6 +359,15 @@ export const PACKAGES: PackageConfig[] = [
         },
       },
       {
+        export: 'ToggleButton',
+        screenshot: {
+          name: 'reference-toggle-buttons',
+          alt: 'A note with a sidebar and a search toggle in its header bar, and Bold, on, Italic and Underline toggles above its text, in bold',
+          dark: true,
+          crop: [0, 0, 800, 160],
+        },
+      },
+      {
         export: 'ToggleGroup',
         with: ['Toggle'],
         screenshot: {
