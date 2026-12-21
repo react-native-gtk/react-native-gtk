@@ -7,13 +7,15 @@
 'use strict';
 
 const childProcess = require('node:child_process');
+const dns = require('node:dns/promises');
 const fs = require('node:fs');
+const net = require('node:net');
 const path = require('node:path');
 
 const {fail} = require('./fail');
 const {developmentDir, runLocked} = require('./flatpak/build');
 const {finishArgs} = require('./flatpak/manifest');
-const {metroConfigArgs} = require('./metroConfig');
+const {metroConfigArgs, metroConfigPort} = require('./metroConfig');
 const {
   BUILDER,
   CMAKE_ARGS,
@@ -26,7 +28,6 @@ const {
 } = require('./flatpak/sdk');
 const {prebuiltHostDir} = require('./prebuilt');
 
-const METRO_PORT = 8081;
 // The platform's CMake project for apps, which builds the app, as the app's
 // node_modules has it: a path that stays the same as the platform upgrades,
 // so the build's CMake cache does too.
@@ -34,28 +35,46 @@ const APP_PROJECT = 'node_modules/@react-native-gtk/gtk/host/app';
 const DEVELOPMENT_SUFFIX = '.Devel';
 // The session's variables a development build gets: its display, and its locale.
 const SESSION_VARIABLE = /^(WAYLAND_DISPLAY|LANG|LANGUAGE|LC_\w+)$/;
+// How long what serves a port may take to say whether it is Metro.
+const STATUS_TIMEOUT_MS = 2000;
 
-// What is serving Metro's port: nothing (null), or the directory of the project
-// Metro runs in, or an empty string for anything else.
-async function metroProject() {
-  try {
-    const response = await fetch(`http://localhost:${METRO_PORT}/status`);
-    return (await response.text()) === 'packager-status:running'
-      ? (response.headers.get('X-React-Native-Project-Root') ?? '')
-      : '';
-  } catch (/** @type {any} */ error) {
-    return error.cause?.code === 'ECONNREFUSED' ? null : '';
-  }
+// Whether anything listens on `port`, where Metro could not, as
+// `react-native start` tells.
+function isPortTaken(port) {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once('error', (/** @type {NodeJS.ErrnoException} */ error) =>
+      error.code === 'EADDRINUSE' ? resolve(true) : reject(error),
+    );
+    server.listen({host: 'localhost', port}, () => server.close(() => resolve(false)));
+  });
 }
 
-async function waitForMetro() {
-  for (let attempt = 0; attempt < 120; attempt++) {
-    if ((await metroProject()) != null) {
-      return true;
-    }
-    await new Promise(resolve => setTimeout(resolve, 500));
+// What serves `port`: nothing (null), or the directory of the project Metro
+// there runs in, or an empty string for anything else.
+async function portUser(port) {
+  if (!(await isPortTaken(port))) {
+    return null;
   }
-  return false;
+  // At each of localhost's addresses, as Metro listens on one of them, and
+  // fetch, given localhost, may try another alone.
+  for (const {address, family} of await dns.lookup('localhost', {all: true})) {
+    try {
+      const response = await fetch(
+        `http://${family === 6 ? `[${address}]` : address}:${port}/status`,
+        {signal: AbortSignal.timeout(STATUS_TIMEOUT_MS)},
+      );
+      return (await response.text()) === 'packager-status:running'
+        ? (response.headers.get('X-React-Native-Project-Root') ?? '')
+        : '';
+    } catch {}
+  }
+  return '';
+}
+
+/** @param {string} user What serves a port, as portUser says. */
+function describePortUser(user) {
+  return user === '' ? 'something other than Metro' : `Metro for ${user}`;
 }
 
 // Whether Metro on the port serves this app, as the app would otherwise show
@@ -69,26 +88,89 @@ function isThisProject(project, root) {
 }
 
 /**
- * Starts Metro for the app in `root`, unless it runs: resolves to its process,
- * once it serves, or to null if it ran already. Fails if the port is another's.
+ * The port the app in `root` loads from Metro on: `port`, if the command was
+ * given one, or else the first from the one its Metro config gives that is
+ * free or serves this app's Metro, as React Native's CLI looks for one, though
+ * without asking. `running` is whether this app's Metro serves there already.
  *
  * @param {string} root
+ * @param {number} [port]
+ */
+async function findMetroPort(root, port) {
+  return port != null
+    ? metroPortFrom(root, port, {fixed: true})
+    : metroPortFrom(root, await metroConfigPort(root), {fixed: false});
+}
+
+/**
+ * The first port from `first` that is free or serves this app's Metro, or
+ * `first` alone if `fixed`.
+ *
+ * @param {string} root
+ * @param {number} first
+ * @param {{fixed: boolean}} options
+ * @returns {Promise<{port: number, running: boolean}>}
+ */
+async function metroPortFrom(root, first, {fixed}) {
+  /** @type {string | null} */
+  let firstUser = null;
+  for (let port = first; port <= 65535; port++) {
+    const user = await portUser(port);
+    if (user == null || isThisProject(user, root)) {
+      if (firstUser != null) {
+        console.log(`Port ${first} is taken by ${describePortUser(firstUser)}: using ${port}.`);
+      }
+      return {port, running: user != null};
+    }
+    if (fixed) {
+      fail(`Port ${port} is taken by ${describePortUser(user)}: stop it, or give another --port.`);
+    }
+    firstUser ??= user;
+  }
+  fail(`No port from ${first} up is free for Metro.`);
+}
+
+/**
+ * The port a command's `--port` gives.
+ *
+ * @param {string} value
+ */
+function parsePort(value) {
+  const port = Number(value);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    fail(`--port is a port from 1 to 65535, not ${value}.`);
+  }
+  return port;
+}
+
+// Whether the Metro this command started serves this app on `port`, rather
+// than having stopped, as it does when something else serves there.
+async function waitForMetro(metro, port, root) {
+  for (let attempt = 0; attempt < 120; attempt++) {
+    if (metro.exitCode != null || metro.signalCode != null) {
+      return false;
+    }
+    const user = await portUser(port);
+    if (user != null && isThisProject(user, root)) {
+      return true;
+    }
+    await new Promise(resolve => setTimeout(resolve, 500));
+  }
+  return false;
+}
+
+/**
+ * Starts Metro for the app in `root` on `port`, as findMetroPort chose it:
+ * resolves to its process, once it serves.
+ *
+ * @param {string} root
+ * @param {number} port
  * @param {{reporter?: string, detached?: boolean, stdio: import('node:child_process').StdioOptions}} options
  *   `reporter`, a log reporter of Metro's; `detached`, for a Metro that
  *   outlives this command.
- * @returns {Promise<import('node:child_process').ChildProcess | null>}
+ * @returns {Promise<import('node:child_process').ChildProcess>}
  */
-async function startMetro(root, {reporter, detached = false, stdio}) {
-  const running = await metroProject();
-  if (running != null) {
-    if (!isThisProject(running, root)) {
-      fail(
-        `Port ${METRO_PORT} is taken by ${running === '' ? 'something other than Metro' : `Metro for ${running}`}, ` +
-          'which this app would load from: stop it first.',
-      );
-    }
-    return null;
-  }
+async function startMetro(root, port, {reporter, detached = false, stdio}) {
   const metro = childProcess.spawn(
     'npx',
     [
@@ -96,14 +178,23 @@ async function startMetro(root, {reporter, detached = false, stdio}) {
       'react-native',
       'start',
       '--no-interactive',
+      '--port',
+      String(port),
       ...(await metroConfigArgs(root)),
       ...(reporter != null ? ['--custom-log-reporter-path', reporter] : []),
     ],
     {cwd: root, detached, stdio},
   );
-  if (!(await waitForMetro())) {
-    metro.kill();
-    fail(`Metro did not start on port ${METRO_PORT}.`);
+  if (!(await waitForMetro(metro, port, root))) {
+    if (detached && metro.pid != null) {
+      try {
+        // Its group, as npx starts Metro in a process of its own.
+        process.kill(-metro.pid, 'SIGTERM');
+      } catch {}
+    } else {
+      metro.kill();
+    }
+    fail(`Metro did not start on port ${port}.`);
   }
   return metro;
 }
@@ -227,10 +318,12 @@ function sessionEnvironment(env = process.env) {
 module.exports = {
   APP_PROJECT,
   DEVELOPMENT_SUFFIX,
-  METRO_PORT,
   buildDevelopment,
   buildOptions,
   developmentSandbox,
+  findMetroPort,
+  metroPortFrom,
+  parsePort,
   sessionEnvironment,
   startMetro,
 };

@@ -3,13 +3,15 @@
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import fs from 'node:fs';
+import http from 'node:http';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import {after, describe, it} from 'node:test';
 
 import {appProject, dependencyConfig, projectConfig, usesFlatpak} from '../cli/config.js';
 import {classifyAppLine, exitReport} from '../cli/devScreen.js';
-import {buildOptions, sessionEnvironment} from '../cli/development.js';
+import {buildOptions, metroPortFrom, parsePort, sessionEnvironment} from '../cli/development.js';
 import {developmentManifest, flatpakManifest} from '../cli/flatpak/manifest.js';
 import {refreshAgentsSection, writeAgentsSection} from '../cli/agentsSection.js';
 import {writeDesktopFiles} from '../cli/desktopFiles.js';
@@ -379,6 +381,94 @@ describe('buildOptions', () => {
 
   it('keeps the build offline with a prebuilt host', () => {
     assert.deepEqual(buildOptions('/app/node_modules/@react-native-gtk/host-linux-x64'), []);
+  });
+});
+
+// Serves `port` as Metro for the project in `projectRoot` does, or with null,
+// as a server that isn't Metro.
+async function serve(port: number, projectRoot: string | null) {
+  const server = http.createServer((_request, response) => {
+    if (projectRoot == null) {
+      response.writeHead(404).end();
+    } else {
+      response.setHeader('X-React-Native-Project-Root', projectRoot);
+      response.end('packager-status:running');
+    }
+  });
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen({host: 'localhost', port}, resolve);
+  });
+  return server;
+}
+
+// The first of `count` ports in a row that nothing listens on.
+async function freePorts(count: number) {
+  const free = (port: number) =>
+    new Promise<boolean>(resolve => {
+      const server = net.createServer();
+      server.once('error', () => resolve(false));
+      server.listen({host: 'localhost', port}, () => server.close(() => resolve(true)));
+    });
+  for (;;) {
+    const first = 40000 + Math.floor(Math.random() * 20000);
+    let all = true;
+    for (let port = first; all && port < first + count; port++) {
+      all = await free(port);
+    }
+    if (all) {
+      return first;
+    }
+  }
+}
+
+describe("Metro's port", () => {
+  const root = appWith({});
+  const servers: net.Server[] = [];
+  after(() => servers.forEach(server => server.close()));
+
+  it('takes the first port when it is free', async () => {
+    const first = await freePorts(1);
+    assert.deepEqual(await metroPortFrom(root, first, {fixed: false}), {
+      port: first,
+      running: false,
+    });
+  });
+
+  it("moves past another project's Metro, and anything else, to the next free port", async () => {
+    const first = await freePorts(3);
+    servers.push(await serve(first, '/elsewhere'), await serve(first + 1, null));
+    assert.deepEqual(await metroPortFrom(root, first, {fixed: false}), {
+      port: first + 2,
+      running: false,
+    });
+  });
+
+  it("finds this app's Metro, which runs already, past another's", async () => {
+    const first = await freePorts(2);
+    servers.push(await serve(first, '/elsewhere'), await serve(first + 1, root));
+    assert.deepEqual(await metroPortFrom(root, first, {fixed: false}), {
+      port: first + 1,
+      running: true,
+    });
+  });
+
+  it("keeps to the port it's given, which only this app's Metro may have", async () => {
+    const first = await freePorts(2);
+    servers.push(await serve(first, '/elsewhere'), await serve(first + 1, root));
+    await assert.rejects(metroPortFrom(root, first, {fixed: true}), {
+      message: `Port ${first} is taken by Metro for /elsewhere: stop it, or give another --port.`,
+    });
+    assert.deepEqual(await metroPortFrom(root, first + 1, {fixed: true}), {
+      port: first + 1,
+      running: true,
+    });
+  });
+
+  it('reads --port', () => {
+    assert.equal(parsePort('8090'), 8090);
+    assert.throws(() => parsePort('80a'), {message: '--port is a port from 1 to 65535, not 80a.'});
+    assert.throws(() => parsePort('70000'));
   });
 });
 

@@ -76,4 +76,20 @@ async function metroConfigArgs(root) {
   return config != null ? ['--config', config] : [];
 }
 
-module.exports = {defaultMetroConfig, metroConfigArgs};
+/**
+ * The port the Metro config gives Metro, the app's own or the platform's
+ * default, as `react-native start` serves on it without `--port`.
+ * @param {string} root
+ * @returns {Promise<number>}
+ */
+async function metroConfigPort(root) {
+  const metroConfig = appMetroConfig(root);
+  const own = !(await metroConfig.resolveConfig(undefined, root)).isEmpty;
+  const config = await metroConfig.loadConfig({
+    cwd: root,
+    ...(own ? {} : {config: DEFAULT_CONFIG}),
+  });
+  return config.server.port;
+}
+
+module.exports = {defaultMetroConfig, metroConfigArgs, metroConfigPort};

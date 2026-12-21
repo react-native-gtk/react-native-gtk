@@ -15,7 +15,13 @@ const path = require('node:path');
 
 const {refreshAgentsSection} = require('./agentsSection');
 const {appProject, usesFlatpak} = require('./config');
-const {buildDevelopment, developmentSandbox, startMetro} = require('./development');
+const {
+  buildDevelopment,
+  developmentSandbox,
+  findMetroPort,
+  parsePort,
+  startMetro,
+} = require('./development');
 const {fail} = require('./fail');
 const {sdkArgs} = require('./flatpak/sdk');
 const {buildWithSystem} = require('./system');
@@ -44,7 +50,7 @@ function stopMetro(dir) {
  * @param {[string[]]} commanderArgs The command's arguments, as commander
  *   gives the ones its name declares.
  * @param {import('@react-native-community/cli-types').Config} ctx
- * @param {{session?: string, colorScheme?: string, idleTimeout?: string, scale?: string, json?: boolean, realTime?: boolean}} args
+ * @param {{session?: string, colorScheme?: string, idleTimeout?: string, scale?: string, json?: boolean, realTime?: boolean, port?: string}} args
  */
 async function driveGtk([commandArgs], ctx, args) {
   // The automation tool's command line, with the options React Native's CLI took.
@@ -81,10 +87,14 @@ async function driveGtk([commandArgs], ctx, args) {
   /** @type {import('@react-native-gtk/automation').Context} */
   const context = {name: 'react-native drive-gtk', root: ctx.root};
   const start = commandArgs[0] === 'start';
+  if (!start && args.port != null) {
+    fail('--port is for start, which starts Metro.');
+  }
   if (start) {
     if (commandArgs.length > 1) {
       fail('start takes no arguments: it runs this app.');
     }
+    const port = args.port != null ? parsePort(args.port) : undefined;
     const executable = prebuiltAutomation();
     if (executable == null) {
       fail(
@@ -118,14 +128,20 @@ async function driveGtk([commandArgs], ctx, args) {
     } else {
       context.app = [await buildWithSystem(ctx, project, {release: false})];
     }
+    const metroPort = await findMetroPort(ctx.root, port);
+    context.app.push(`--dev-server=localhost:${metroPort.port}`);
     context.prepare = async sessionDirectory => {
-      const log = fs.openSync(path.join(sessionDirectory, 'metro.log'), 'w');
-      const metro = await startMetro(ctx.root, {detached: true, stdio: ['ignore', log, log]});
-      fs.closeSync(log);
-      if (metro != null) {
-        fs.writeFileSync(path.join(sessionDirectory, METRO_PID), String(metro.pid));
-        metro.unref();
+      if (metroPort.running) {
+        return;
       }
+      const log = fs.openSync(path.join(sessionDirectory, 'metro.log'), 'w');
+      const metro = await startMetro(ctx.root, metroPort.port, {
+        detached: true,
+        stdio: ['ignore', log, log],
+      });
+      fs.closeSync(log);
+      fs.writeFileSync(path.join(sessionDirectory, METRO_PID), String(metro.pid));
+      metro.unref();
     };
   }
   try {
@@ -148,7 +164,7 @@ module.exports = {
   description:
     "Runs the app's development build on a headless desktop of its own, and drives it a command at a time, with real input, as an agent developing it does: start, screenshot, tree, click, type, key, logs, stop. Run it with help for every command.",
   func: driveGtk,
-  // The automation tool's, which it passes on.
+  // The automation tool's, which it passes on, and --port, the platform's.
   options: [
     {
       name: '--session <name>',
@@ -162,5 +178,10 @@ module.exports = {
     {name: '--scale <scale>', description: "start's screen's scale, 1 by default, or 2"},
     {name: '--json', description: "tree's objects as data, with their refs"},
     {name: '--real-time', description: "record's waits between commands, kept as they happened"},
+    {
+      name: '--port <port>',
+      description:
+        "the port start's Metro serves on, which only the app's own Metro may have, rather than the first free one from the Metro config's, 8081 unless it says otherwise",
+    },
   ],
 };

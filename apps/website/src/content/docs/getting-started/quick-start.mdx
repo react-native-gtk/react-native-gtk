@@ -48,6 +48,7 @@ Ask questions and share what you build in
 | Command | |
 | --- | --- |
 | `npm run gtk` | Build the app and run it, with Metro. In its terminal, <kbd>r</kbd> reloads, <kbd>j</kbd> opens React Native DevTools, <kbd>d</kbd> opens the dev menu, as <kbd>Ctrl</kbd>+<kbd>M</kbd> does in the app, and <kbd>q</kbd> quits. If the app fails, it shows what the app logged last; `npm run gtk -- --verbose` shows all of it |
+| `npm run gtk -- --port 8090` | Run it with Metro on that port, which fails if something else has it. Without it, Metro takes 8081, or the port `metro.config.js` gives, or the next free one when something else has it |
 | `npm run gtk -- --mode release` | Build its [Flatpak](/guides/flatpak/), install it and run it |
 | `npm run build` | Build its Flatpak to share |
 | `npm test` | Run its [tests](/guides/testing-apps/) |
