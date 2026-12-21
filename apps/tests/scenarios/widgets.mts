@@ -697,11 +697,11 @@ export const WIDGETS_SCENARIOS = [
   // The apps the API reference shows on the components' pages, at scale 2,
   // light and dark: a profile, preferences, empty playlists, downloads, a
   // dialog over notes, an album, and recipes with a view switcher bar, then, for
-  // GTK's components, an album's buttons, a note's toggle buttons, albums searched for, a sign-in's
-  // entries, lists of playlists and albums, and a forecast's SVGs, and for the
-  // Styling guide, an activity in the theme's colors. The dialog
-  // closes with Escape, once a click on its title gives it the keyboard, as
-  // the window would first ask it to.
+  // GTK's components, an album's buttons, a note's toggle buttons, albums
+  // searched for, a sign-in's entries, lists of playlists and albums, and a
+  // forecast's SVGs, and for the Styling guide, an activity in the theme's
+  // colors. The dialog closes with Escape, once a click on its title gives it
+  // the keyboard, as the window would first ask it to.
   ...[
     'ReferenceProfile',
     'ReferencePreferences',

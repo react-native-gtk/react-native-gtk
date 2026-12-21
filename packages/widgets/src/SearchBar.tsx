@@ -76,7 +76,7 @@ export type SearchBarProps = Omit<EntryProps, 'style'> & {
 export function SearchBar({
   searchMode,
   onSearchModeChange,
-  typeToSearch = true,
+  typeToSearch,
   style,
   ...entryProps
 }: SearchBarProps) {

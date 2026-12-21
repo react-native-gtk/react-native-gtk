@@ -19,11 +19,12 @@ const CONTACTS = ['Ada Lovelace', 'Alan Turing', 'Grace Hopper', 'Margaret Hamil
 // A real GtkSearchBar, under a header bar, in the first page of a navigation
 // view: the header bar's search toggle, at (737, 22), shows it, as Ctrl+F
 // does, and it shows the contacts whose names have what's searched, or a
-// status page, No Results. Below the bar, from (24, 71) while it's hidden, a
-// Note entry, 300 wide, whose typing starts no search, and Add Contact, after
-// it, which Tab focuses first; then whether it's searching, and what; then
-// the contacts, flat buttons, each of which opens a page of its own, where
-// typing starts no search either.
+// status page, No Results. Below the bar, while it's hidden: a Note entry,
+// from (24, 71) to (323, 103), whose typing starts no search, and Add
+// Contact, from (336, 71) to (459, 103); then whether it's searching, and
+// what; then the contacts, flat buttons from (24, 145), 46 apart, Ada
+// Lovelace's middle at (89, 161), each of which opens a page of its own,
+// where typing starts no search either.
 export default function SearchBars() {
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
