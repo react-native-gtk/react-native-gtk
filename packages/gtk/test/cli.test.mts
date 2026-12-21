@@ -9,7 +9,7 @@ import {after, describe, it} from 'node:test';
 
 import {appProject, dependencyConfig, projectConfig, usesFlatpak} from '../cli/config.js';
 import {classifyAppLine, exitReport} from '../cli/devScreen.js';
-import {sessionEnvironment} from '../cli/development.js';
+import {buildOptions, sessionEnvironment} from '../cli/development.js';
 import {developmentManifest, flatpakManifest} from '../cli/flatpak/manifest.js';
 import {refreshAgentsSection, writeAgentsSection} from '../cli/agentsSection.js';
 import {writeDesktopFiles} from '../cli/desktopFiles.js';
@@ -369,6 +369,16 @@ wait $child
     await until(() => fs.existsSync(`${mark}.started`));
     third.kill('SIGTERM');
     assert.equal((await thirdDone).code, 130);
+  });
+});
+
+describe('buildOptions', () => {
+  it('gives the build the network to compile the host without a prebuilt one', () => {
+    assert.deepEqual(buildOptions(null), ['--share=network']);
+  });
+
+  it('keeps the build offline with a prebuilt host', () => {
+    assert.deepEqual(buildOptions('/app/node_modules/@react-native-gtk/host-linux-x64'), []);
   });
 });
 
