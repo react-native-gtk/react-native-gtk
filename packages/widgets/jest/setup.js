@@ -41,6 +41,12 @@ jest.mock('../src/PopoverNativeComponent', () => ({
 }));
 jest.mock('../src/ProgressBarNativeComponent', () => require('./GtkProgressBar'));
 jest.mock('../src/SvgNativeComponent', () => require('./GtkSvg'));
+jest.mock('../src/ToggleButtonNativeComponent', () => ({
+  __esModule: true,
+  default: require('./GtkToggleButton').default,
+  // It shows as its active prop says.
+  Commands: {setActive() {}},
+}));
 
 jest.mock('../src/ActionRowNativeComponent', () => ({
   __esModule: true,

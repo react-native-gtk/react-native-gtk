@@ -547,6 +547,22 @@ export const WIDGETS_SCENARIOS = [
       toggles: [...click(78, 87), ...click(320, 144), ...click(202, 144)],
     },
   ),
+  // Toggle buttons: in the header bar, flat icons, the sidebar's on; in the
+  // content, labels, one of them disabled and on, flat icons, a pill and a
+  // circle, in light and dark.
+  ...screen(
+    'ToggleButtons',
+    {},
+    {
+      '': ['screenshot', 'tree'],
+      dark: {colorScheme: 'dark', steps: []},
+      // Bold, which the flat Bold follows; Ignored, which stays off, as the
+      // app ignores it; and the search toggle.
+      toggle: [...click(57, 87), ...click(147, 87), ...click(737, 22), 'screenshot', 'tree'],
+      // Tab, to the sidebar toggle, and Space, which turns it off.
+      keyboard: [...keys('Tab', 'space'), 'tree'],
+    },
+  ),
   // A status page, and a person's clicks on the button it holds.
   ...screen(
     'StatusPage',
@@ -649,9 +665,9 @@ export const WIDGETS_SCENARIOS = [
   // The apps the API reference shows on the components' pages, at scale 2,
   // light and dark: a profile, preferences, empty playlists, downloads, a
   // dialog over notes, an album, and recipes with a view switcher bar, then, for
-  // GTK's components, an album's buttons, a sign-in's entries, lists of
-  // playlists and albums, and a forecast's SVGs, and for the Styling guide,
-  // an activity in the theme's colors. The dialog
+  // GTK's components, an album's buttons, a note's toggle buttons, a sign-in's
+  // entries, lists of playlists and albums, and a forecast's SVGs, and for the
+  // Styling guide, an activity in the theme's colors. The dialog
   // closes with Escape, once a click on its title gives it the keyboard, as
   // the window would first ask it to.
   ...[
@@ -663,6 +679,7 @@ export const WIDGETS_SCENARIOS = [
     'ReferenceAlbum',
     'ReferenceSwitcherBar',
     'ReferenceButtons',
+    'ReferenceToggleButtons',
     'ReferenceEntries',
     'ReferenceLists',
     'ReferenceSvg',

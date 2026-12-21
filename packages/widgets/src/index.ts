@@ -42,6 +42,7 @@ export {
   type ToastOverlayProps,
   useToastOverlay,
 } from './ToastOverlay';
+export {ToggleButton, type ToggleButtonProps} from './ToggleButton';
 export {default as ToggleGroup, type Toggle, type ToggleGroupProps} from './ToggleGroup';
 export {default as ToolbarView, type ToolbarViewProps} from './ToolbarView';
 export {default as ViewStack, type ViewStackProps} from './ViewStack';

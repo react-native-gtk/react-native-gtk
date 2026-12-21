@@ -1,6 +1,7 @@
 #include "ButtonComponentView.h"
 
-#include <adwaita.h>
+#include "ButtonLook.h"
+
 #include <rngtk/WidgetStyle.h>
 
 #include <string>
@@ -29,30 +30,6 @@ const char* appearanceClass(GtkButtonAppearance appearance) {
   return nullptr;
 }
 
-const char* shapeClass(GtkButtonShape shape) {
-  switch (shape) {
-    case GtkButtonShape::None:
-      return nullptr;
-    case GtkButtonShape::Pill:
-      return "pill";
-    case GtkButtonShape::Circular:
-      return "circular";
-  }
-  return nullptr;
-}
-
-// Replaces the style class `applied` with `wanted`, either of which may be
-// null.
-void replaceClass(GtkWidget* widget, const char*& applied, const char* wanted) {
-  if (applied != nullptr) {
-    gtk_widget_remove_css_class(widget, applied);
-  }
-  if (wanted != nullptr) {
-    gtk_widget_add_css_class(widget, wanted);
-  }
-  applied = wanted;
-}
-
 } // namespace
 
 ButtonComponentView::ButtonComponentView(RngtkView* view)
@@ -72,32 +49,13 @@ void ButtonComponentView::updateState(
   sizedByGtk_.updateState(state);
 }
 
-void ButtonComponentView::updateContent(const GtkButtonProps& props) {
-  GtkButton* button = GTK_BUTTON(button_);
-  if (props.iconName.empty()) {
-    gtk_button_set_label(button, props.title.c_str());
-    return;
-  }
-  if (props.title.empty()) {
-    gtk_button_set_icon_name(button, props.iconName.c_str());
-    return;
-  }
-  // Both, as libadwaita lays them out: GtkButton itself has one or the other.
-  GtkWidget* content = adw_button_content_new();
-  adw_button_content_set_icon_name(
-      ADW_BUTTON_CONTENT(content), props.iconName.c_str());
-  adw_button_content_set_label(
-      ADW_BUTTON_CONTENT(content), props.title.c_str());
-  gtk_button_set_child(button, content);
-}
-
 void ButtonComponentView::updateProps(
     const Props::Shared& props,
     const Props::Shared& /*oldProps*/) {
   const auto& newProps = static_cast<const GtkButtonProps&>(*props);
   if (!props_ || propsAs<GtkButtonProps>().title != newProps.title ||
       propsAs<GtkButtonProps>().iconName != newProps.iconName) {
-    updateContent(newProps);
+    setButtonContent(GTK_BUTTON(button_), newProps.title, newProps.iconName);
   }
   gtk_widget_set_sensitive(button_, !newProps.disabled);
 
@@ -111,8 +69,8 @@ void ButtonComponentView::updateProps(
     css = std::string(kWidgetStyleSelector) +
         " { --accent-bg-color: " + cssColor(newProps.color) + "; }";
   }
-  replaceClass(button_, appearanceClass_, styleClass);
-  replaceClass(button_, shapeClass_, shapeClass(newProps.shape));
+  replaceStyleClass(button_, appearanceClass_, styleClass);
+  replaceStyleClass(button_, shapeClass_, shapeStyleClass(newProps.shape));
   setWidgetStyle(button_, css);
 }
 

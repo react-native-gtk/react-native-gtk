@@ -1,0 +1,58 @@
+application "host-tests" description="ToggleButtons" [insensitive]
+  window "ToggleButtons" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+                group
+                  generic
+                    generic
+                    generic
+                      toggle button "Bold" [focusable, pressed] actions=Click labelled-by="Bold"
+                        label "Bold" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Bold"
+                    generic
+                      toggle button "Ignored" [focusable] actions=Click labelled-by="Ignored"
+                        label "Ignored" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Ignored"
+                    generic
+                      toggle button "Disabled" [focusable, pressed, insensitive] actions=Click labelled-by="Disabled"
+                        label "Disabled" label-for="Disabled"
+                    generic
+                      toggle button "Bold" [focusable, pressed] actions=Click
+                    generic
+                      toggle button "Italic" [focusable, pressed] actions=Click
+                    generic
+                      toggle button "Underline" [focusable] actions=Click
+                    generic
+                      toggle button "Pin" [focusable] actions=Click labelled-by="Pin"
+                        group
+                          generic
+                            label "Pin" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Pin"
+                    generic
+                      toggle button "Star" [focusable] actions=Click
+                    label "On: sidebar, search, bold, italic"
+                  group
+                    generic
+                      generic
+                        generic
+                          group
+                            generic
+                              generic
+                                generic
+                                  generic
+                                    generic
+                                      generic
+                                        toggle button "Show Sidebar" [focusable, pressed] actions=Click
+                                generic
+                                  label "ToggleButtons" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                generic
+                                  generic
+                                    generic
+                                      generic
+                                        toggle button "Search" [focusable, focused, pressed] actions=Click
+                                    group
+                                      button "Close" description="Close the window" [focusable] actions=Click
+                  group
+                    generic
+                      generic

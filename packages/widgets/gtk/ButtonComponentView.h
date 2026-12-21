@@ -45,8 +45,6 @@ class ButtonComponentView : public ComponentView {
       const facebook::react::State::Shared& oldState) override;
 
  private:
-  void updateContent(const facebook::react::GtkButtonProps& props);
-
   GtkWidget* button_;
   // The theme's style classes it has for its appearance and its shape, if
   // any.
