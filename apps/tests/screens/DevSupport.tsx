@@ -9,13 +9,14 @@ import {
   type TurboModule,
 } from 'react-native';
 
-// The module behind DevLoadingView, React Native's banner while a bundle
-// loads from Metro, in development builds.
+// The module behind DevLoadingView, React Native's message while a bundle
+// loads from Metro, or when Fast Refresh disconnects, in development builds.
 interface DevLoadingView extends TurboModule {
   showMessage(
     message: string,
     textColor?: ProcessedColorValue | null,
     backgroundColor?: ProcessedColorValue | null,
+    dismissButton?: boolean,
   ): void;
   hide(): void;
 }
@@ -23,7 +24,8 @@ const devLoadingView = TurboModuleRegistry.get<DevLoadingView>('DevLoadingView')
 
 // Buttons, 200 by 48, from (24, 24), 64 apart, for what React Native shows in
 // development: a warning, an error and an uncaught error, which LogBox
-// shows, and DevLoadingView's banner. Run from a development bundle.
+// shows, and DevLoadingView's messages: a reload's, and Fast Refresh's lost
+// connection, which stays until closed. Run from a development bundle.
 export default function DevSupport() {
   return (
     <View style={styles.screen}>
@@ -36,13 +38,25 @@ export default function DevSupport() {
         }}
       />
       <Button
-        label="Show the banner"
+        label="Show a message"
         // As DevLoadingView shows a reload.
         onPress={() =>
           devLoadingView?.showMessage(
             'Refreshing…',
             processColor('#ffffff'),
             processColor('#2584e8'),
+          )
+        }
+      />
+      <Button
+        label="Disconnect"
+        // As HMRClient shows Fast Refresh's lost connection.
+        onPress={() =>
+          devLoadingView?.showMessage(
+            'Fast Refresh disconnected. Reload app to reconnect.',
+            processColor('#ffffff'),
+            processColor('#1065AF'),
+            true,
           )
         }
       />
