@@ -190,7 +190,10 @@ void SingleLineTextInputEditor::setUndoEnabled(bool undoEnabled) {
   }
   // Unlike a GtkTextView's, GtkText's undo and redo actions stay enabled
   // without a history, and take their keys: turned off, the keys reach the
-  // window's shortcuts. GtkText never sets their state itself.
+  // window's shortcuts. GtkText never sets their state itself. GTK should, as
+  // GtkTextView does: GtkText's gtk_text_history_change_state_cb, which does
+  // nothing, would enable them as it can undo and redo. Remove this once the
+  // GNOME SDK's GTK does.
   gtk_widget_action_set_enabled(
       GTK_WIDGET(gtkText()), "text.undo", undoEnabled);
   gtk_widget_action_set_enabled(

@@ -1,7 +1,7 @@
 // A TextInput whose text is nested Texts, each in a style of its own, which
 // typing keeps, for the TextInputStyledText and TextInputOwnUndo screens.
 
-import {useRef, type Ref} from 'react';
+import type {Ref} from 'react';
 import {
   StyleSheet,
   Text,
@@ -124,18 +124,11 @@ export function StyledInput({
   setRuns: (update: (runs: Run[]) => Run[]) => void;
   ref?: Ref<TextInputInstance>;
 }) {
-  // The text the input last had, which edits apply to.
-  const text = useRef(textOf(runs));
-  text.current = textOf(runs);
   return (
     <TextInput
       {...props}
       multiline={multiline}
-      onChangeText={newText => {
-        const oldText = text.current;
-        text.current = newText;
-        setRuns(current => editRuns(current, oldText, newText));
-      }}
+      onChangeText={newText => setRuns(current => editRuns(current, textOf(current), newText))}
       style={[styles.input, multiline ? styles.multiline : styles.singleLine]}>
       {runs.map((run, index) => (
         <Text key={index} style={runStyles[run.style]}>

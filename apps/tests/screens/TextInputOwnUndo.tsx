@@ -27,7 +27,8 @@ const initialHistory = (runs: Run[]): History => ({
 const sameRuns = (a: Run[], b: Run[]) => JSON.stringify(a) === JSON.stringify(b);
 
 // An edit of the present runs, which the past keeps, as it was, selection
-// included.
+// included. One that changes nothing, such as Bold without a selection, is no
+// step.
 const edit = (history: History, update: (runs: Run[]) => Run[]): History => {
   const runs = update(history.present.runs);
   if (sameRuns(runs, history.present.runs)) {
@@ -78,11 +79,11 @@ function OwnUndoInput({
 }) {
   const input = useRef<TextInputInstance>(null);
   const {present, restored} = history;
+  // Restores the selection of a step undone or redone, after its text.
   useLayoutEffect(() => {
     if (restored > 0) {
       input.current?.setSelection(present.selection.start, present.selection.end);
     }
-    // Only when a step is restored.
   }, [restored]);
   return (
     <StyledInput
