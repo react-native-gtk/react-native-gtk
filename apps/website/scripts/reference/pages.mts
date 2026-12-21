@@ -314,6 +314,15 @@ export const PACKAGES: PackageConfig[] = [
         },
       },
       {
+        export: 'SearchBar',
+        screenshot: {
+          name: 'reference-search-bar',
+          alt: 'Albums, searching for Mira in the search bar under the header bar, with its search toggle on, and the two albums by Mira Sol',
+          dark: true,
+          crop: [0, 0, 800, 240],
+        },
+      },
+      {
         export: 'StatusPage',
         screenshot: {
           name: 'reference-empty',

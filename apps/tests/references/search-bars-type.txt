@@ -1,0 +1,51 @@
+application "host-tests" description="SearchBars" [insensitive]
+  window "SearchBars" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              generic
+                generic
+                  group actions=navigation.pop
+                    group "Contacts"
+                      generic
+                        generic
+                          group
+                            generic
+                              generic
+                              generic
+                                text box [editable, focusable] placeholder="Note" actions=Activate
+                              generic
+                                button "Add Contact" [focusable] actions=Click labelled-by="Add Contact"
+                                  label "Add Contact" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Add Contact"
+                              label "Searching: yes, for: al"
+                              generic
+                                button "Alan Turing" [focusable] actions=Click labelled-by="Alan Turing"
+                                  label "Alan Turing" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Alan Turing"
+                            group
+                              generic
+                                generic
+                                  generic
+                                    group
+                                      generic
+                                        generic
+                                          generic
+                                          generic
+                                            label "Contacts" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                                          generic
+                                            generic
+                                              generic
+                                                generic
+                                                  toggle button "Search" [focusable, pressed] actions=Click
+                                              group
+                                                button "Close" description="Close the window" [focusable] actions=Click
+                                  generic
+                                    search
+                                      group
+                                        generic
+                                          group
+                                            search box [editable, focusable, focused] placeholder="Search Contacts" text="al" word-at-caret="al" actions=Activate,Clear
+                            group
+                              generic
+                                generic

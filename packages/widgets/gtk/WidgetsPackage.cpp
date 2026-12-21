@@ -22,6 +22,7 @@
 #include "PreferencesGroupComponentView.h"
 #include "PreferencesPageComponentView.h"
 #include "ProgressBarComponentView.h"
+#include "SearchBarComponentView.h"
 #include "StatusPageComponentView.h"
 #include "SvgComponentView.h"
 #include "SwitchRowComponentView.h"
@@ -50,6 +51,8 @@ namespace {
 constexpr char EntryComponentName[] = "GtkEntry";
 constexpr char SearchEntryComponentName[] = "GtkSearchEntry";
 constexpr char PasswordEntryComponentName[] = "GtkPasswordEntry";
+// The entry a SearchBar shows, which the bar holds.
+constexpr char SearchBarEntryComponentName[] = "GtkSearchBarEntry";
 
 // libadwaita's entry rows, which EntryRow and PasswordEntryRow show: rows of
 // a BoxedList, whose title takes the TextInput's placeholder's place.
@@ -59,6 +62,13 @@ constexpr char PasswordEntryRowComponentName[] = "AdwPasswordEntryRow";
 GtkWidget* createPasswordEntry() {
   GtkWidget* entry = gtk_password_entry_new();
   gtk_password_entry_set_show_peek_icon(GTK_PASSWORD_ENTRY(entry), TRUE);
+  return entry;
+}
+
+// As wide as the bar's clamp lets it be.
+GtkWidget* createSearchBarEntry() {
+  GtkWidget* entry = gtk_search_entry_new();
+  gtk_widget_set_hexpand(entry, TRUE);
   return entry;
 }
 
@@ -93,6 +103,11 @@ class WidgetsPackage : public Package {
         registry, {.create = gtk_search_entry_new});
     addEntry<PasswordEntryComponentName>(
         registry, {.create = createPasswordEntry, .hidesText = true});
+    registry.add<SearchBarComponentDescriptor>([](RngtkView* view) {
+      return std::make_shared<SearchBarComponentView>(view);
+    });
+    addEntry<SearchBarEntryComponentName>(
+        registry, {.create = createSearchBarEntry, .heldByContainer = true});
     registry.add<ListBoxComponentDescriptor>([](RngtkView* view) {
       return std::make_shared<ListBoxComponentView>(view);
     });

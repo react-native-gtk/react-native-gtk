@@ -563,6 +563,38 @@ export const WIDGETS_SCENARIOS = [
       keyboard: [...keys('Tab', 'space'), 'tree'],
     },
   ),
+  // A search bar under a header bar: hidden; shown by its toggle, in light
+  // and dark; typing in the window, which opens it and filters the contacts;
+  // Escape, which closes and clears it, and gives Add Contact the focus back;
+  // typing in another text field, Ctrl+F, no results, and typing on another
+  // page, which opens nothing.
+  ...screen(
+    'SearchBars',
+    {},
+    {
+      '': ['screenshot', 'tree'],
+      dark: {colorScheme: 'dark', steps: [...click(737, 22), ...text('al')]},
+      // The toggle, then what's typed in the entry, which has the focus, and
+      // the toggle again, which hides it.
+      toggle: [...click(737, 22), ...text('al'), 'screenshot', ...click(737, 22), 'tree'],
+      // Add Contact has the focus.
+      type: [...click(397, 87), ...text('al'), 'screenshot', 'tree'],
+      escape: [...click(397, 87), ...text('al'), ...keys('Escape'), 'screenshot', 'tree'],
+      'other-field': [...click(174, 87), ...text('hi'), 'tree'],
+      // Ctrl+F from the Note entry, and Escape, which gives it the focus back.
+      shortcut: [
+        ...click(174, 87),
+        ...keys('Control+f'),
+        ...text('ada'),
+        ...keys('Escape'),
+        'tree',
+      ],
+      'no-results': [...keys('Control+f'), ...text('zz')],
+      // Ada Lovelace's page, where typing starts no search, and Escape, which
+      // goes back.
+      page: [...click(89, 161), wait(500), ...text('ada'), ...keys('Escape'), wait(500), 'tree'],
+    },
+  ),
   // A status page, and a person's clicks on the button it holds.
   ...screen(
     'StatusPage',
@@ -665,7 +697,7 @@ export const WIDGETS_SCENARIOS = [
   // The apps the API reference shows on the components' pages, at scale 2,
   // light and dark: a profile, preferences, empty playlists, downloads, a
   // dialog over notes, an album, and recipes with a view switcher bar, then, for
-  // GTK's components, an album's buttons, a note's toggle buttons, a sign-in's
+  // GTK's components, an album's buttons, a note's toggle buttons, albums searched for, a sign-in's
   // entries, lists of playlists and albums, and a forecast's SVGs, and for the
   // Styling guide, an activity in the theme's colors. The dialog
   // closes with Escape, once a click on its title gives it the keyboard, as
@@ -680,6 +712,7 @@ export const WIDGETS_SCENARIOS = [
     'ReferenceSwitcherBar',
     'ReferenceButtons',
     'ReferenceToggleButtons',
+    'ReferenceSearchBar',
     'ReferenceEntries',
     'ReferenceLists',
     'ReferenceSvg',

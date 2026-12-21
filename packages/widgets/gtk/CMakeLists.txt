@@ -30,6 +30,7 @@ add_library(rngtk_widgets STATIC
   PreferencesGroupComponentView.cpp
   PreferencesPageComponentView.cpp
   ProgressBarComponentView.cpp
+  SearchBarComponentView.cpp
   RowSides.cpp
   StatusPageComponentView.cpp
   SvgComponentView.cpp

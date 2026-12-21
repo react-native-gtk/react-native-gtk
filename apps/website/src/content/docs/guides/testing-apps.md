@@ -58,6 +58,7 @@ a press does what a click does:
 | `Popover` | What it holds, then its content, a `dialog`, while visible |
 | `ListBox`, `ListBoxFlatList` | `list` of `listitem`s, `selected` as their props say |
 | `Entry`, `SearchEntry`, `PasswordEntry` | `TextInput`s |
+| `SearchBar` | `search`, which holds its entry, a `TextInput`, while `searchMode` is on |
 | `Svg` and icons | `img`, named by its label, or nothing without one |
 | `Avatar` | `img`, named `Avatar of` its text |
 | `Banner` | Its title, and its button, a `button` named by its label, while `revealed` |
