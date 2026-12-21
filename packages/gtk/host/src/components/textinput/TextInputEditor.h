@@ -81,7 +81,8 @@ class TextInputEditor {
 
   virtual std::string text() const = 0;
   // The text, each of whose fragments, as a nested Text's on iOS and Android,
-  // keeps its style.
+  // keeps its style. It clears the undo history, which keeps text only, also
+  // when only the styles change.
   virtual void setAttributedString(
       const facebook::react::AttributedString& attributedString) = 0;
   // The text in fragments of one style each, as setAttributedString gave

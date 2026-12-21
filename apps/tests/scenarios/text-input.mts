@@ -37,6 +37,14 @@ const styledBold = (start: string) => [
   ...chord('Shift', ...Array(4).fill('Right')),
   ...click(64, 44),
 ];
+// Typing "!" at the end, bolding "then", then undoing, which leaves both, as
+// a restyle clears the undo history.
+const styledUndo = (start: string, end: string) => [
+  ...keys(end),
+  ...text('!'),
+  ...styledBold(start),
+  ...keys('Control+z'),
+];
 const styledPaste = (start: string, end: string) => [
   ...keys(start),
   ...chord('Shift', ...Array(4).fill('Right')),
@@ -88,6 +96,11 @@ export const TEXT_INPUT_SCENARIOS = [
       'multiline-delete': [...click(...STYLED_MULTILINE), ...styledDelete('Control+Home')],
       bold: styledBold('Home'),
       'multiline-bold': [...click(...STYLED_MULTILINE), ...styledBold('Control+Home')],
+      undo: styledUndo('Home', 'End'),
+      'multiline-undo': [
+        ...click(...STYLED_MULTILINE),
+        ...styledUndo('Control+Home', 'Control+End'),
+      ],
       paste: styledPaste('Home', 'End'),
       'multiline-paste': [
         ...click(...STYLED_MULTILINE),
