@@ -16,8 +16,8 @@ export type ToggleButtonProps = Omit<ViewProps, 'children'> & {
   /** Or the name of an icon in the icon theme. */
   iconName?: string;
   /**
-   * `'flat'`: no background while it's off, as a header bar gives its icons
-   * already.
+   * `'flat'`: no background while it's off. A header bar makes those with an
+   * icon flat already.
    */
   appearance?: 'flat';
   /**

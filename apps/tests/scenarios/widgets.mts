@@ -547,9 +547,9 @@ export const WIDGETS_SCENARIOS = [
       toggles: [...click(78, 87), ...click(320, 144), ...click(202, 144)],
     },
   ),
-  // Toggle buttons: in the header bar, flat icons, the sidebar's on; in the
-  // content, labels, one of them disabled and on, flat icons, a pill and a
-  // circle, in light and dark.
+  // Toggle buttons: in the header bar, icons, which it makes flat, the
+  // sidebar's on; in the content, labels, one of them disabled and on, flat
+  // icons, a pill and a circle, in light and dark.
   ...screen(
     'ToggleButtons',
     {},
