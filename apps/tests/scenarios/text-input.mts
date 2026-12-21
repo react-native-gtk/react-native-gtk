@@ -14,6 +14,37 @@ const CLEAR: [number, number] = [372, 44];
 // Clicks an entry of the Entries screen, then types into it.
 const typeInto = (x: number, y: number, value: string) => [...click(x, y), ...text(value)];
 
+// Steps in the TextInputStyledText screen's input with the focus, from the
+// start of its text, which the `start` key moves the cursor to: typing in
+// "Bold", at its end, and at the start; deleting from inside "then" into
+// "italic"; selecting "then" and pressing Bold; and copying "Bold" and
+// pasting it at the end.
+const styledTyping = (start: string) => [
+  ...keys(start, 'Right', 'Right'),
+  ...text('xx'),
+  ...keys('Right', 'Right'),
+  ...text('yy'),
+  ...keys(start),
+  ...text('zz'),
+];
+const styledDelete = (start: string) => [
+  ...keys(start, ...Array(6).fill('Right')),
+  ...chord('Shift', ...Array(7).fill('Right')),
+  ...keys('BackSpace'),
+];
+const styledBold = (start: string) => [
+  ...keys(start, ...Array(5).fill('Right')),
+  ...chord('Shift', ...Array(4).fill('Right')),
+  ...click(64, 44),
+];
+const styledPaste = (start: string, end: string) => [
+  ...keys(start),
+  ...chord('Shift', ...Array(4).fill('Right')),
+  ...keys('Control+c', end, 'Control+v'),
+];
+// Where a click puts the focus in its multiline input.
+const STYLED_MULTILINE: [number, number] = [200, 152];
+
 export const TEXT_INPUT_SCENARIOS = [
   ...screen(
     'TextInput',
@@ -38,6 +69,33 @@ export const TEXT_INPUT_SCENARIOS = [
       selection: [...text('hello'), ...drag([40, 44], [300, 44]), ...text('ok')],
       // Text selected in a multiline input shows as in selectable text.
       'multiline-selected': [...click(200, 150), ...text('hello'), ...chord('Control', 'a')],
+    },
+  ),
+  // Nested Texts in a single-line input and a multiline one, each in its own
+  // style; the multiline one grows to fit its larger text. Typed text takes
+  // the style of the text before it, or at the start, after it, and pasted
+  // text too, being plain; JavaScript restyles text it has, and the
+  // selection counts the text's characters, whatever their styles.
+  ...screen(
+    'TextInputStyledText',
+    {expectedErrors: TEXT_VIEW_ERRORS},
+    {
+      '': ['screenshot'],
+      accessibility: ['tree'],
+      typing: styledTyping('Home'),
+      'multiline-typing': [...click(...STYLED_MULTILINE), ...styledTyping('Control+Home')],
+      delete: styledDelete('Home'),
+      'multiline-delete': [...click(...STYLED_MULTILINE), ...styledDelete('Control+Home')],
+      bold: styledBold('Home'),
+      'multiline-bold': [...click(...STYLED_MULTILINE), ...styledBold('Control+Home')],
+      paste: styledPaste('Home', 'End'),
+      'multiline-paste': [
+        ...click(...STYLED_MULTILINE),
+        ...styledPaste('Control+Home', 'Control+End'),
+      ],
+      // The selection over each style, its own colors included.
+      selected: chord('Control', 'a'),
+      'multiline-selected': [...click(...STYLED_MULTILINE), ...chord('Control', 'a')],
     },
   ),
   // The content sizes of an input that grows with its text: its placeholder's

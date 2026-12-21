@@ -41,15 +41,24 @@ bool isReturnKey(guint keyval) {
 std::unique_ptr<TextInputEditor> TextInputEditor::create(
     bool multiline,
     const EntryType* entryType,
-    Delegate& delegate) {
+    Delegate& delegate,
+    std::shared_ptr<const facebook::react::TextLayoutManager>
+        textLayoutManager) {
   if (multiline) {
-    return std::make_unique<MultilineTextInputEditor>(delegate);
+    return std::make_unique<MultilineTextInputEditor>(
+        delegate, std::move(textLayoutManager));
   }
-  return std::make_unique<SingleLineTextInputEditor>(entryType, delegate);
+  return std::make_unique<SingleLineTextInputEditor>(
+      entryType, delegate, std::move(textLayoutManager));
 }
 
-TextInputEditor::TextInputEditor(GtkWidget* widget, Delegate& delegate)
-    : delegate_(delegate), widget_(GTK_WIDGET(g_object_ref_sink(widget))) {
+TextInputEditor::TextInputEditor(
+    GtkWidget* widget,
+    Delegate& delegate,
+    std::shared_ptr<const facebook::react::TextLayoutManager> textLayoutManager)
+    : delegate_(delegate),
+      textLayoutManager_(std::move(textLayoutManager)),
+      widget_(GTK_WIDGET(g_object_ref_sink(widget))) {
   installStyleSheet();
   gtk_widget_add_css_class(widget_, "rngtk-text-input");
   connect(widget_, "map", G_CALLBACK(onMap));
@@ -88,6 +97,24 @@ void TextInputEditor::connect(
       connectedInstances_.end()) {
     connectedInstances_.push_back(instance);
   }
+}
+
+PangoAttrList* TextInputEditor::createFragmentAttributes(
+    const facebook::react::TextAttributes& fragment,
+    const facebook::react::TextAttributes& base) const {
+  g_autoptr(PangoAttrList) attributes =
+      textLayoutManager_->createTextAttributes(fragment);
+  if (fragment.foregroundColor == base.foregroundColor &&
+      fragment.opacity == base.opacity) {
+    g_autoptr(PangoAttrList) colors = pango_attr_list_filter(
+        attributes,
+        [](PangoAttribute* attribute, gpointer /*data*/) -> gboolean {
+          return attribute->klass->type == PANGO_ATTR_FOREGROUND ||
+              attribute->klass->type == PANGO_ATTR_FOREGROUND_ALPHA;
+        },
+        nullptr);
+  }
+  return g_steal_pointer(&attributes);
 }
 
 void TextInputEditor::onMap(GtkWidget* /*widget*/, gpointer editor) {

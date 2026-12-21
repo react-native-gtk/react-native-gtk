@@ -92,8 +92,11 @@ class TextInputComponentView : public ComponentView,
   void blur();
 
   std::string text() const;
-  // Keeps the selection, as far as the new text allows.
+  // In the base style, as iOS's defaultTextAttributes.
   void setText(const std::string& text);
+  // Keeps the selection, as far as the new text allows.
+  void setAttributedString(
+      const facebook::react::AttributedString& attributedString);
   // In characters.
   std::pair<int, int> selection() const;
   void setSelection(int start, int end);

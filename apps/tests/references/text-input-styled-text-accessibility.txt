@@ -1,0 +1,15 @@
+application "host-tests" description="TextInputStyledText" [insensitive]
+  window "TextInputStyledText" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              group "Bold" [focusable] actions=view.activate
+                label "Bold"
+              label "Selection: 0–0"
+              generic
+                text box [editable, focusable, focused] text="Bold then italic, code, red, struck and underlined" actions=text.undo,text.redo,clipboard.copy,selection.delete,text.clear,misc.insert-emoji,clipboard.cut,menu.popup,misc.toggle-visibility,misc.toggle-direction,selection.select-all
+              generic
+                generic
+                  text box [editable, focusable, multi-line] text="Bold then italic, code, red, struck and underlined\nBig" actions=clipboard.copy,selection.delete,text.clear,misc.insert-emoji,clipboard.cut,menu.popup,selection.select-all
