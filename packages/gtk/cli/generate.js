@@ -3,11 +3,11 @@
  * app.json and its dependencies, which the platform's CMake project for apps
  * (host/app) runs when it is configured, and includes app.cmake of:
  *
- * - app.cmake: the host, the native packages (autolink.js), and what the
- *   project builds and installs: RNGTK_APP_NAME, the executable's name,
- *   RNGTK_APP_ENTRY and RNGTK_METRO_CONFIG for the bundle, and
- *   RNGTK_APPLICATION_ID, RNGTK_APP_ICON and RNGTK_APP_METAINFO for the
- *   desktop;
+ * - app.cmake: the host, prebuilt or compiled (prebuilt.js), the native
+ *   packages (autolink.js), and what the project builds and installs:
+ *   RNGTK_APP_NAME, the executable's name, RNGTK_APP_ENTRY and
+ *   RNGTK_METRO_CONFIG for the bundle, and RNGTK_APPLICATION_ID,
+ *   RNGTK_APP_ICON and RNGTK_APP_METAINFO for the desktop;
  * - LinkedApp.cpp and the packages' codegen output (autolink.js);
  * - with an application ID, the launcher and the D-Bus service
  *   (desktopFiles.js).
@@ -23,13 +23,12 @@ const {writeIfChanged} = require('./codegen');
 const {writeDesktopFiles} = require('./desktopFiles');
 const {fail} = require('./fail');
 const {defaultMetroConfig} = require('./metroConfig');
-
-const HOST_DIR = path.join(__dirname, '..', 'host');
+const {hostCMake} = require('./prebuilt');
 
 /**
  * @param {string[]} _argv
  * @param {import('@react-native-community/cli-types').Config} ctx
- * @param {{output?: string, bindir?: string}} args
+ * @param {{output?: string, bindir?: string, prebuiltDir?: string, findPrebuilt?: boolean}} args
  */
 async function generate(_argv, ctx, args) {
   if (args.output == null || args.bindir == null) {
@@ -41,12 +40,14 @@ async function generate(_argv, ctx, args) {
   if (project.applicationId != null) {
     writeDesktopFiles(project, outputDir, args.bindir);
   }
+  const host = hostCMake(ctx.root, args);
   const appConfig = path.join(ctx.root, 'react-native.config.js');
   const dependsOn = [
     path.join(ctx.root, 'package.json'),
     ...[path.join(ctx.root, 'app.json'), appConfig].filter(file => fs.existsSync(file)),
     ...(project.icon != null ? [project.icon] : []),
     ...(project.metainfo != null ? [project.metainfo] : []),
+    ...host.dependsOn,
     ...inputs,
   ];
 
@@ -55,15 +56,8 @@ async function generate(_argv, ctx, args) {
     [
       `# ${HEADER}`,
       '',
-      '# The host, unless the build already has it: prebuilt, as a build in the SDK',
-      '# asks with RNGTK_PREBUILT_DIR, or compiled.',
-      'if(NOT TARGET rngtk::host)',
-      '  if(RNGTK_PREBUILT_DIR)',
-      `    include(${cmakePath(path.join(HOST_DIR, 'cmake/PrebuiltHost.cmake'))})`,
-      '  else()',
-      `    add_subdirectory(${cmakePath(HOST_DIR)} rngtk-host)`,
-      '  endif()',
-      'endif()',
+      '# The host, unless the build already has it: prebuilt, or compiled.',
+      ...host.cmake,
       '',
       ...packages,
       '',
@@ -104,6 +98,14 @@ module.exports = {
     {
       name: '--bindir <directory>',
       description: 'Where the build installs the executable, which the launcher names',
+    },
+    {
+      name: '--prebuilt-dir <directory>',
+      description: 'The prebuilt host to build against, rather than compiling the host',
+    },
+    {
+      name: '--find-prebuilt',
+      description: "Build against the app's prebuilt host, if it has one",
     },
   ],
 };

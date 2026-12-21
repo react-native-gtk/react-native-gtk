@@ -239,7 +239,9 @@ async function buildDevelopment(ctx, project) {
       ...CMAKE_ARGS,
       '-DCMAKE_BUILD_TYPE=Debug',
       `-DRNGTK_APPLICATION_ID_SUFFIX=${DEVELOPMENT_SUFFIX}`,
-      ...(prebuilt != null ? [`-DRNGTK_PREBUILT_DIR=${prebuilt}`] : []),
+      // The app's prebuilt host, if it has one, which the build follows as it
+      // comes or goes.
+      '-DRNGTK_FIND_PREBUILT=ON',
     ]);
   }
   steps.push(['cmake', '--build', buildDir]);

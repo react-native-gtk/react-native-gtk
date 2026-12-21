@@ -35,12 +35,17 @@ execute_process(
 cmake_path(GET react_native_package_json PARENT_PATH REACT_NATIVE_DIR)
 file(READ "${react_native_package_json}" react_native_package)
 string(JSON react_native_version GET "${react_native_package}" version)
-file(STRINGS "${RNGTK_PREBUILT_DIR}/react-native-version.txt" prebuilt_version)
+set(prebuilt_version_file "${RNGTK_PREBUILT_DIR}/react-native-version.txt")
+if(NOT EXISTS "${prebuilt_version_file}")
+  message(FATAL_ERROR
+    "${RNGTK_PREBUILT_DIR} has no prebuilt host. Configure with the directory "
+    "of one, or without RNGTK_PREBUILT_DIR to compile the host.")
+endif()
+file(STRINGS "${prebuilt_version_file}" prebuilt_version)
 if(NOT react_native_version STREQUAL prebuilt_version)
   message(FATAL_ERROR
     "The prebuilt host is for React Native ${prebuilt_version}, but the app "
-    "has ${react_native_version}. Install the same version, or configure "
-    "without RNGTK_PREBUILT_DIR to compile the host.")
+    "has ${react_native_version}. Install React Native ${prebuilt_version}.")
 endif()
 
 find_package(PkgConfig REQUIRED)
