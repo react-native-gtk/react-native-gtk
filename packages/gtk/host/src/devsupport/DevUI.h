@@ -56,6 +56,9 @@ class DevUI : public std::enable_shared_from_this<DevUI> {
   void runOnMain(std::function<void(DevUI&)> task);
   void showMessage(const std::string& message, std::function<void()> reload);
   void hideMessage();
+  // Shows the bars only while one of them is visible: an empty box would
+  // still be in the window's accessibility tree.
+  void setBarVisible(const WeakWidget& bar, bool visible);
 
   std::string devServer_;
   // Owned by the window they show over, and gone with it as the app ends:

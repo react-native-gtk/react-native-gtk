@@ -71,6 +71,7 @@ std::shared_ptr<DevUI> DevUI::create(std::string devServer) {
   gtk_widget_set_margin_top(widgets.bars, kTopMargin);
   gtk_widget_set_margin_start(widgets.bars, kSideMargin);
   gtk_widget_set_margin_end(widgets.bars, kSideMargin);
+  gtk_widget_set_visible(widgets.bars, FALSE);
 
   widgets.message = gtk_label_new(nullptr);
   gtk_label_set_ellipsize(GTK_LABEL(widgets.message), PANGO_ELLIPSIZE_END);
@@ -140,18 +141,14 @@ void DevUI::hideLoadingView() {
 void DevUI::showDebuggerOverlay(std::function<void()> resumeDebugger) {
   runOnMain([resumeDebugger = std::move(resumeDebugger)](DevUI& devUI) {
     devUI.resumeDebugger_ = resumeDebugger;
-    if (auto debuggerBar = devUI.debuggerBar_.get()) {
-      gtk_widget_set_visible(debuggerBar.get(), TRUE);
-    }
+    devUI.setBarVisible(devUI.debuggerBar_, true);
   });
 }
 
 void DevUI::hideDebuggerOverlay() {
   runOnMain([](DevUI& devUI) {
     devUI.resumeDebugger_ = nullptr;
-    if (auto debuggerBar = devUI.debuggerBar_.get()) {
-      gtk_widget_set_visible(debuggerBar.get(), FALSE);
-    }
+    devUI.setBarVisible(devUI.debuggerBar_, false);
   });
 }
 
@@ -166,23 +163,36 @@ void DevUI::runOnMain(std::function<void(DevUI&)> task) {
 void DevUI::showMessage(
     const std::string& message,
     std::function<void()> reload) {
-  auto messageBar = messageBar_.get();
   auto label = message_.get();
   auto actions = messageActions_.get();
-  if (!messageBar || !label || !actions) {
+  if (!label || !actions) {
     return;
   }
   gtk_label_set_text(GTK_LABEL(label.get()), message.c_str());
   gtk_widget_set_visible(actions.get(), reload != nullptr);
-  gtk_widget_set_visible(messageBar.get(), TRUE);
+  setBarVisible(messageBar_, true);
   reload_ = std::move(reload);
 }
 
 void DevUI::hideMessage() {
   reload_ = nullptr;
-  if (auto messageBar = messageBar_.get()) {
-    gtk_widget_set_visible(messageBar.get(), FALSE);
+  setBarVisible(messageBar_, false);
+}
+
+void DevUI::setBarVisible(const WeakWidget& bar, bool visible) {
+  auto bars = bars_.get();
+  auto widget = bar.get();
+  if (!bars || !widget) {
+    return;
   }
+  gtk_widget_set_visible(widget.get(), visible);
+  bool anyVisible = false;
+  for (GtkWidget* child = gtk_widget_get_first_child(bars.get());
+       child != nullptr;
+       child = gtk_widget_get_next_sibling(child)) {
+    anyVisible = anyVisible || gtk_widget_get_visible(child);
+  }
+  gtk_widget_set_visible(bars.get(), anyVisible);
 }
 
 } // namespace rngtk
