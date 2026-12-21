@@ -145,7 +145,6 @@ class TextInputEditor {
   }
 
   Delegate& delegate_;
-  std::shared_ptr<const facebook::react::TextLayoutManager> textLayoutManager_;
 
  private:
   static void onMap(GtkWidget* widget, gpointer editor);
@@ -156,6 +155,7 @@ class TextInputEditor {
       GdkModifierType state,
       gpointer editor);
 
+  std::shared_ptr<const facebook::react::TextLayoutManager> textLayoutManager_;
   GtkWidget* widget_;
   std::vector<gpointer> connectedInstances_;
   // Begins and ends editing as the focus enters the editor and leaves it.
