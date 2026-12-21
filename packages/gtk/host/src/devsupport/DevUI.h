@@ -58,7 +58,7 @@ class DevUI : public std::enable_shared_from_this<DevUI> {
   void hideMessage();
 
   std::string devServer_;
-  // The window's they show over, which go with it as the app ends:
+  // Owned by the window they show over, and gone with it as the app ends:
   // JavaScript may still show a message then.
   WeakWidget bars_;
   WeakWidget messageBar_;

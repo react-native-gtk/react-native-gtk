@@ -24,10 +24,11 @@ export const DEV_SCENARIOS = [
       error: {expectedErrors: ['An error from the test'], steps: click(124, 112)},
       uncaught: {expectedErrors: ['Thrown from the test'], steps: click(124, 176)},
       message: click(124, 240),
-      // Closed by its close button, at (641, 85).
+      // Its Reload and Close buttons, then closed by Close, at (641, 85).
       disconnect: [
         ...click(124, 304),
         'screenshot',
+        'tree',
         ...click(641, 85),
         'screenshot dev-support-disconnect-closed',
       ],

@@ -13,7 +13,7 @@ constexpr int kSideMargin = 12;
 constexpr int kSpacing = 6;
 
 // A bar in GTK's on-screen display style, with `text`, inset from the bar's
-// end as far as the label of a button after it.
+// ends a little further than its buttons.
 GtkWidget* osdBar(GtkWidget* text) {
   GtkWidget* bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, kSpacing);
   gtk_widget_add_css_class(bar, "osd");
