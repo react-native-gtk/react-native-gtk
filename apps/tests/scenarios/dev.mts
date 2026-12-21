@@ -14,7 +14,8 @@ const OPEN_DEV_MENU = keys('Control+m');
 
 export const DEV_SCENARIOS = [
   // LogBox's notifications of a warning and an error, its inspector, over the
-  // app, for an uncaught error, and the loading banner.
+  // app, for an uncaught error, and DevLoadingView's messages: a reload's,
+  // and Fast Refresh's lost connection, then closed.
   ...screen(
     'DevSupport',
     {dev: true},
@@ -22,7 +23,14 @@ export const DEV_SCENARIOS = [
       warning: click(124, 48),
       error: {expectedErrors: ['An error from the test'], steps: click(124, 112)},
       uncaught: {expectedErrors: ['Thrown from the test'], steps: click(124, 176)},
-      banner: click(124, 240),
+      message: click(124, 240),
+      // Closed by its close button, at (641, 85).
+      disconnect: [
+        ...click(124, 304),
+        'screenshot',
+        ...click(641, 85),
+        'screenshot dev-support-disconnect-closed',
+      ],
     },
   ),
   ...screen(

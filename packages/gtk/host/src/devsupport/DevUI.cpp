@@ -1,105 +1,140 @@
 #include "devsupport/DevUI.h"
 
-#include <rngtk/WidgetStyle.h>
 #include "runtime/MainThread.h"
 
 namespace rngtk {
 
 namespace {
 
-constexpr int kDebuggerBarMargin = 12;
-constexpr int kBannerPaddingX = 12;
-constexpr int kBannerPaddingY = 6;
+// Below a header bar, so that its title and the window's buttons stay
+// visible.
+constexpr int kTopMargin = 56;
+constexpr int kSideMargin = 12;
+constexpr int kSpacing = 6;
+
+// A bar in GTK's on-screen display style, with `text`, inset from the bar's
+// end as far as the label of a button after it.
+GtkWidget* osdBar(GtkWidget* text) {
+  GtkWidget* bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, kSpacing);
+  gtk_widget_add_css_class(bar, "osd");
+  gtk_widget_add_css_class(bar, "toolbar");
+  gtk_widget_set_halign(bar, GTK_ALIGN_CENTER);
+  gtk_widget_set_visible(bar, FALSE);
+  gtk_widget_set_margin_start(text, kSpacing);
+  gtk_widget_set_margin_end(text, kSpacing);
+  gtk_box_append(GTK_BOX(bar), text);
+  return bar;
+}
+
+// Calls `method` on `devUI` when `button` is clicked, while it lasts. The
+// window owns the button, and may outlast it: the signal keeps a weak
+// reference, which it frees with itself.
+void onClicked(
+    GtkWidget* button,
+    const std::shared_ptr<DevUI>& devUI,
+    void (*method)(DevUI&)) {
+  struct Target {
+    std::weak_ptr<DevUI> devUI;
+    void (*method)(DevUI&);
+  };
+  g_signal_connect_data(
+      button,
+      "clicked",
+      G_CALLBACK(+[](GtkButton* /*button*/, gpointer data) {
+        auto* target = static_cast<Target*>(data);
+        if (auto devUI = target->devUI.lock()) {
+          target->method(*devUI);
+        }
+      }),
+      new Target{devUI, method},
+      [](gpointer data, GClosure* /*closure*/) {
+        delete static_cast<Target*>(data);
+      },
+      GConnectFlags{});
+}
 
 } // namespace
 
-DevUI::DevUI(
-    std::string devServer,
-    GtkWidget* banner,
-    GtkWidget* bannerLabel,
-    GtkWidget* debuggerBar)
+DevUI::DevUI(std::string devServer, const Widgets& widgets)
     : devServer_(std::move(devServer)),
-      banner_(banner),
-      bannerLabel_(bannerLabel),
-      debuggerBar_(debuggerBar) {}
+      bars_(widgets.bars),
+      messageBar_(widgets.messageBar),
+      message_(widgets.message),
+      messageActions_(widgets.messageActions),
+      debuggerBar_(widgets.debuggerBar) {}
 
 std::shared_ptr<DevUI> DevUI::create(std::string devServer) {
-  // Across the top, as Android's and iOS's.
-  GtkWidget* banner = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
-  GtkWidget* bannerLabel = gtk_label_new(nullptr);
-  gtk_widget_set_valign(banner, GTK_ALIGN_START);
-  gtk_widget_set_hexpand(bannerLabel, TRUE);
-  gtk_widget_set_margin_start(bannerLabel, kBannerPaddingX);
-  gtk_widget_set_margin_end(bannerLabel, kBannerPaddingX);
-  gtk_widget_set_margin_top(bannerLabel, kBannerPaddingY);
-  gtk_widget_set_margin_bottom(bannerLabel, kBannerPaddingY);
-  gtk_label_set_ellipsize(GTK_LABEL(bannerLabel), PANGO_ELLIPSIZE_END);
-  gtk_box_append(GTK_BOX(banner), bannerLabel);
-  gtk_widget_set_visible(banner, FALSE);
-  // GTK's on-screen display style, centered at the top.
-  GtkWidget* debuggerBar =
-      gtk_box_new(GTK_ORIENTATION_HORIZONTAL, kDebuggerBarMargin);
-  gtk_widget_add_css_class(debuggerBar, "osd");
-  gtk_widget_add_css_class(debuggerBar, "toolbar");
-  gtk_widget_set_halign(debuggerBar, GTK_ALIGN_CENTER);
-  gtk_widget_set_valign(debuggerBar, GTK_ALIGN_START);
-  gtk_widget_set_margin_top(debuggerBar, kDebuggerBarMargin);
-  gtk_box_append(GTK_BOX(debuggerBar), gtk_label_new("Paused in debugger"));
-  gtk_widget_set_visible(debuggerBar, FALSE);
+  Widgets widgets{};
+  widgets.bars = gtk_box_new(GTK_ORIENTATION_VERTICAL, kSpacing);
+  gtk_widget_set_halign(widgets.bars, GTK_ALIGN_CENTER);
+  gtk_widget_set_valign(widgets.bars, GTK_ALIGN_START);
+  gtk_widget_set_margin_top(widgets.bars, kTopMargin);
+  gtk_widget_set_margin_start(widgets.bars, kSideMargin);
+  gtk_widget_set_margin_end(widgets.bars, kSideMargin);
+
+  widgets.message = gtk_label_new(nullptr);
+  gtk_label_set_ellipsize(GTK_LABEL(widgets.message), PANGO_ELLIPSIZE_END);
+  widgets.messageBar = osdBar(widgets.message);
+  widgets.messageActions = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, kSpacing);
+  GtkWidget* reload = gtk_button_new_with_label("Reload");
+  gtk_box_append(GTK_BOX(widgets.messageActions), reload);
+  GtkWidget* close = gtk_button_new_from_icon_name("window-close-symbolic");
+  gtk_widget_add_css_class(close, "circular");
+  gtk_widget_set_tooltip_text(close, "Close");
+  gtk_accessible_update_property(
+      GTK_ACCESSIBLE(close), GTK_ACCESSIBLE_PROPERTY_LABEL, "Close", -1);
+  gtk_box_append(GTK_BOX(widgets.messageActions), close);
+  gtk_box_append(GTK_BOX(widgets.messageBar), widgets.messageActions);
+  gtk_box_append(GTK_BOX(widgets.bars), widgets.messageBar);
+
+  widgets.debuggerBar = osdBar(gtk_label_new("Paused in debugger"));
+  GtkWidget* resume = gtk_button_new_with_label("Resume");
+  gtk_box_append(GTK_BOX(widgets.debuggerBar), resume);
+  gtk_box_append(GTK_BOX(widgets.bars), widgets.debuggerBar);
 
   // The constructor is private, so make_shared cannot call it.
-  auto devUI = std::shared_ptr<DevUI>(
-      new DevUI(std::move(devServer), banner, bannerLabel, debuggerBar));
-  GtkWidget* resume = gtk_button_new_with_label("Resume");
-  // The window owns the button, and may outlast this: the signal keeps a
-  // weak reference, which it frees with itself.
-  using WeakDevUI = std::weak_ptr<DevUI>;
-  g_signal_connect_data(
-      resume,
-      "clicked",
-      G_CALLBACK(+[](GtkButton* /*button*/, gpointer data) {
-        if (auto devUI = static_cast<WeakDevUI*>(data)->lock();
-            devUI && devUI->resumeDebugger_) {
-          devUI->resumeDebugger_();
-        }
-      }),
-      new WeakDevUI(devUI),
-      [](gpointer data, GClosure* /*closure*/) {
-        delete static_cast<WeakDevUI*>(data);
-      },
-      GConnectFlags{});
-  gtk_box_append(GTK_BOX(debuggerBar), resume);
+  auto devUI = std::shared_ptr<DevUI>(new DevUI(std::move(devServer), widgets));
+  onClicked(reload, devUI, [](DevUI& devUI) {
+    // Taken before hiding the message, which drops it.
+    auto reload = std::move(devUI.reload_);
+    devUI.hideMessage();
+    if (reload) {
+      reload();
+    }
+  });
+  onClicked(close, devUI, [](DevUI& devUI) { devUI.hideMessage(); });
+  onClicked(resume, devUI, [](DevUI& devUI) {
+    if (devUI.resumeDebugger_) {
+      devUI.resumeDebugger_();
+    }
+  });
   return devUI;
 }
 
-std::vector<WeakWidget::Ref> DevUI::widgets() const {
-  std::vector<WeakWidget::Ref> widgets;
-  widgets.push_back(banner_.get());
-  widgets.push_back(debuggerBar_.get());
-  return widgets;
+WeakWidget::Ref DevUI::widget() const {
+  return bars_.get();
 }
 
 void DevUI::showDownloadBundleProgress() {
   runOnMain([](DevUI& devUI) {
-    devUI.showBanner("Loading from " + devUI.devServer_ + "…", {}, {});
+    devUI.showMessage("Loading from " + devUI.devServer_ + "…", nullptr);
   });
 }
 
 void DevUI::hideDownloadBundleProgress() {
-  runOnMain([](DevUI& devUI) { devUI.hideBanner(); });
+  runOnMain([](DevUI& devUI) { devUI.hideMessage(); });
 }
 
 void DevUI::showLoadingView(
     const std::string& message,
-    facebook::react::SharedColor textColor,
-    facebook::react::SharedColor backgroundColor) {
-  runOnMain([message, textColor, backgroundColor](DevUI& devUI) {
-    devUI.showBanner(message, textColor, backgroundColor);
+    std::function<void()> reload) {
+  runOnMain([message, reload = std::move(reload)](DevUI& devUI) {
+    devUI.showMessage(message, reload);
   });
 }
 
 void DevUI::hideLoadingView() {
-  runOnMain([](DevUI& devUI) { devUI.hideBanner(); });
+  runOnMain([](DevUI& devUI) { devUI.hideMessage(); });
 }
 
 void DevUI::showDebuggerOverlay(std::function<void()> resumeDebugger) {
@@ -128,33 +163,25 @@ void DevUI::runOnMain(std::function<void(DevUI&)> task) {
   });
 }
 
-// In the colors DevLoadingView asks for, or GTK's on-screen display style.
-void DevUI::showBanner(
+void DevUI::showMessage(
     const std::string& message,
-    facebook::react::SharedColor textColor,
-    facebook::react::SharedColor backgroundColor) {
-  auto banner = banner_.get();
-  auto bannerLabel = bannerLabel_.get();
-  if (!banner || !bannerLabel) {
+    std::function<void()> reload) {
+  auto messageBar = messageBar_.get();
+  auto label = message_.get();
+  auto actions = messageActions_.get();
+  if (!messageBar || !label || !actions) {
     return;
   }
-  gtk_label_set_text(GTK_LABEL(bannerLabel.get()), message.c_str());
-  if (textColor && backgroundColor) {
-    gtk_widget_remove_css_class(banner.get(), "osd");
-    setWidgetStyle(
-        banner.get(),
-        std::string(kWidgetStyleSelector) + " { color: " + cssColor(textColor) +
-            "; background-color: " + cssColor(backgroundColor) + "; }");
-  } else {
-    setWidgetStyle(banner.get(), "");
-    gtk_widget_add_css_class(banner.get(), "osd");
-  }
-  gtk_widget_set_visible(banner.get(), TRUE);
+  gtk_label_set_text(GTK_LABEL(label.get()), message.c_str());
+  gtk_widget_set_visible(actions.get(), reload != nullptr);
+  gtk_widget_set_visible(messageBar.get(), TRUE);
+  reload_ = std::move(reload);
 }
 
-void DevUI::hideBanner() {
-  if (auto banner = banner_.get()) {
-    gtk_widget_set_visible(banner.get(), FALSE);
+void DevUI::hideMessage() {
+  reload_ = nullptr;
+  if (auto messageBar = messageBar_.get()) {
+    gtk_widget_set_visible(messageBar.get(), FALSE);
   }
 }
 

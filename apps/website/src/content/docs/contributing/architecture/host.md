@@ -121,7 +121,7 @@ next launch.
 In development builds, the app's JavaScript comes from Metro, with the bundle file as the
 fallback, or from the bundle file; release builds run the bundle file only. The bundle
 downloads in the background (`DevServerHelper`), so the window shows at once, with the loading
-banner; surfaces started before the script runs wait for it. Metro's reload, React Native
+bar; surfaces started before the script runs wait for it. Metro's reload, React Native
 DevTools and `DevSettings.reload` replace the instance on the main thread, and restart the
 surfaces that were running. The replaced instance's JavaScript thread quits, and its scheduler,
 whose event beat observes the main loop, is destroyed on the main thread, as iOS's surface
@@ -491,8 +491,9 @@ DevTools and `DevSettings.reload` ask. What it does:
   holds the lock that recording a frame takes;
 - what React Native shows over the app: LogBox, in a surface of its own, which runs while
   LogBox shows, and goes with the React instance that showed it (`LogBoxSurface`, as
-  Android's `LogBoxDialogSurfaceDelegate`), and the dev UI: the loading banner, and the bar
-  while DevTools pauses the app (`DevUI`);
+  Android's `LogBoxDialogSurfaceDelegate`), and the dev UI: bars in GTK's on-screen display
+  style, for `DevLoadingView`'s messages, with Reload and Close for one with a dismiss button,
+  and while DevTools pauses the app (`DevUI`);
 - the dev menu (`DevMenu`), GTK's popover menu, from the active window's surface view, which
   Metro's `devMenu` and Ctrl+M open. GTK runs the window's newest controller first, so the
   menu's shortcut leaves the key to the window's other shortcuts that take it, such as the
