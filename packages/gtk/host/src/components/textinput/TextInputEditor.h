@@ -95,6 +95,9 @@ class TextInputEditor {
   virtual void setSelection(int start, int end) = 0;
 
   virtual void setEditable(bool editable) = 0;
+  // Whether it keeps an undo history of its own, and undoes and redoes with
+  // GTK's keys. Without one, those keys reach the window's shortcuts.
+  virtual void setUndoEnabled(bool undoEnabled) = 0;
 
   // Single-line editors only, as on iOS and Android.
   virtual void setSecureTextEntry(bool secureTextEntry) {}

@@ -131,6 +131,16 @@
       ]
     },
     {
+      "file": "Libraries/Components/TextInput/RCTTextInputViewConfig.gtk.js",
+      "baseFile": "Libraries/Components/TextInput/RCTTextInputViewConfig.js",
+      "replacements": [
+        {
+          "find": "    disableKeyboardShortcuts: true,\n",
+          "replace": "    disableKeyboardShortcuts: true,\n    // GTK's own.\n    undoEnabled: true,\n"
+        }
+      ]
+    },
+    {
       "file": "Libraries/Text/Text.gtk.js",
       "baseFile": "Libraries/Text/Text.js",
       "replacements": [
@@ -225,11 +235,38 @@
       ]
     },
     {
+      "file": "Libraries/Components/TextInput/TextInput.flow.d.ts",
+      "replacements": [
+        {
+          "find": "export type TextInputIOSProps = Readonly<{",
+          "replace": "export type TextInputGtkProps = Readonly<{\n  /**\n   * Whether the input keeps an undo history of its own, which Ctrl+Z undoes\n   * and Ctrl+Shift+Z or Ctrl+Y redo. Turn it off where the app keeps the\n   * history itself, as an input that formats its text with nested `Text`\n   * must, as the input's own history keeps text only: those keys then reach\n   * the app's `Shortcuts`. Turning it off clears the history.\n   *\n   * @default true\n   * @platform gtk\n   */\n  undoEnabled?: boolean | undefined;\n}>;\nexport type TextInputIOSProps = Readonly<{"
+        },
+        {
+          "find": "keyof TextInputIOSProps | keyof TextInputAndroidProps | keyof TextInputBaseProps | keyof {}> & Omit<TextInputIOSProps, keyof TextInputAndroidProps | keyof TextInputBaseProps | keyof {}>",
+          "replace": "keyof TextInputIOSProps | keyof TextInputGtkProps | keyof TextInputAndroidProps | keyof TextInputBaseProps | keyof {}> & Omit<TextInputIOSProps, keyof TextInputGtkProps | keyof TextInputAndroidProps | keyof TextInputBaseProps | keyof {}> & Omit<TextInputGtkProps, keyof TextInputAndroidProps | keyof TextInputBaseProps | keyof {}>"
+        }
+      ]
+    },
+    {
+      "file": "Libraries/Components/TextInput/TextInput.d.ts",
+      "replacements": [
+        {
+          "find": "TextInputIOSProps, TextInputKeyPressEvent",
+          "replace": "TextInputGtkProps, TextInputIOSProps, TextInputKeyPressEvent",
+          "count": 2
+        }
+      ]
+    },
+    {
       "file": "index.d.ts",
       "replacements": [
         {
           "find": "TVViewPropsIOS, ViewProps, ViewPropsAndroid, ViewPropsIOS }",
           "replace": "TVViewPropsIOS, ViewProps, ViewPropsAndroid, ViewPropsGtk, ViewPropsIOS }"
+        },
+        {
+          "find": "TextInputInstance, TextInputIOSProps, TextInputProps",
+          "replace": "TextInputInstance, TextInputGtkProps, TextInputIOSProps, TextInputProps"
         }
       ]
     },

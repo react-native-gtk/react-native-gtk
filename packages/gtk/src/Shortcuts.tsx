@@ -15,7 +15,8 @@ export type ShortcutsProps = ViewProps & {
    * Where its shortcuts work: anywhere in the window (`'window'`), after
    * what has the keyboard focus, which handles its own keys first, as a
    * `TextInput` does Ctrl+A, or only while the focus is in the view's
-   * children (`'view'`).
+   * children (`'view'`). A `TextInput` with `undoEnabled={false}` leaves
+   * Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y to them.
    *
    * @default 'window'
    */

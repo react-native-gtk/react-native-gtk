@@ -42,6 +42,7 @@ class SingleLineTextInputEditor : public TextInputEditor {
   void setSelection(int start, int end) override;
 
   void setEditable(bool editable) override;
+  void setUndoEnabled(bool undoEnabled) override;
   void setInputPurpose(GtkInputPurpose purpose, GtkInputHints hints) override;
   void setSecureTextEntry(bool secureTextEntry) override;
   void setPlaceholder(const std::string& placeholder) override;
@@ -87,6 +88,12 @@ class SingleLineTextInputEditor : public TextInputEditor {
   facebook::react::TextAttributes textAttributes_;
   PangoAttrList* attributes_{nullptr};
   std::vector<Run> runs_;
+  // Whether GtkText is inserting or deleting text, until it says the text
+  // has changed. It moves the cursor before then: the editor reports the
+  // selection after the change, as the multiline editor does, as JavaScript
+  // expects.
+  bool changing_{false};
+  bool selectionChanged_{false};
 };
 
 } // namespace rngtk

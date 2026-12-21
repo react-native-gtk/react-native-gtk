@@ -281,7 +281,13 @@ links first, as Android's apps list `MainReactPackage`:
   change. Inserted text, pasted text included, which is plain, takes the style of the text
   before it, or at the start, after it, as on Android and iOS. Undone and redone text too:
   GTK's undo history keeps text only, so a restyle from JavaScript clears it, as new text does,
-  and undoing never removes or restores text past it.
+  and undoing never removes or restores text past it. `undoEnabled`, GTK's own prop, turns the
+  history off, for an app that keeps its own. Its props are the platform's
+  (`host/platform/react/renderer/components/iostextinput`): iOS's traits and `undoEnabled`, in
+  place of iOS's props, which can't be extended. A `GtkText` keeps its undo and redo actions enabled without a
+  history, and they take their keys, so its editor turns them off too, as a `GtkTextView` does
+  itself. A `GtkText` moves its cursor before it reports a change, so its editor reports the
+  selection after the change, as the multiline one does.
 - **Switch** has a shadow node of its own, as Android's and iOS's do, which GTK sizes
   (`SizedByGtkLeafShadowNode`): it measures as its `GtkSwitch`, as GTK measures it where it is.
   **ActivityIndicator** uses the codegen one;

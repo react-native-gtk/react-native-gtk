@@ -111,6 +111,29 @@ export const TEXT_INPUT_SCENARIOS = [
       'multiline-selected': [...click(...STYLED_MULTILINE), ...chord('Control', 'a')],
     },
   ),
+  // The same inputs without undo histories of their own: Ctrl+Z and
+  // Ctrl+Shift+Z reach the app's shortcuts, whose history brings back each
+  // step's styles and selection. Undoing the bold of "then" leaves the "!"
+  // typed before it, with "then" selected again; undoing a deletion brings
+  // back "italic" in italics; redoing bolds "then" again.
+  ...screen(
+    'TextInputOwnUndo',
+    {expectedErrors: TEXT_VIEW_ERRORS},
+    {
+      undo: styledUndo('Home', 'End'),
+      'multiline-undo': [
+        ...click(...STYLED_MULTILINE),
+        ...styledUndo('Control+Home', 'Control+End'),
+      ],
+      'undo-delete': [...styledDelete('Home'), ...keys('Control+z')],
+      'multiline-undo-delete': [
+        ...click(...STYLED_MULTILINE),
+        ...styledDelete('Control+Home'),
+        ...keys('Control+z'),
+      ],
+      redo: [...styledUndo('Home', 'End'), ...keys('Control+Shift+z')],
+    },
+  ),
   // The content sizes of an input that grows with its text: its placeholder's
   // line as it mounts, then each new line's, typed a line at a time, until its
   // maximum height, whose scrolling text grows its content no more, as a

@@ -229,15 +229,22 @@ target_compile_definitions(react_renderer_imagemanager
   PRIVATE ${RNGTK_LIBRARY_VERSION_DEFINITIONS})
 
 # TextInput: ReactCommon's shared sources with its iOS flavor, which is plain
-# C++ and the one JavaScript uses on gtk (TextInput.gtk.js). ReactCommon's
-# CMake file only builds the Android flavor.
+# C++ and the one JavaScript uses on gtk (TextInput.gtk.js), with the GTK
+# platform's props in place of iOS's. ReactCommon's CMake file only builds the
+# Android flavor.
 set(textinput_dir "${REACT_COMMON_DIR}/react/renderer/components/textinput")
 file(GLOB rrc_textinput_SRC CONFIGURE_DEPENDS
   "${textinput_dir}/*.cpp"
-  "${textinput_dir}/platform/ios/react/renderer/components/iostextinput/*.cpp")
+  "${textinput_dir}/platform/ios/react/renderer/components/iostextinput/*.cpp"
+  "${RNGTK_PLATFORM_DIR}/react/renderer/components/iostextinput/*.cpp")
+list(FILTER rrc_textinput_SRC EXCLUDE REGEX
+  "/platform/ios/.*/TextInputProps\\.cpp$")
 add_library(rrc_textinput OBJECT ${rrc_textinput_SRC})
+# The platform's directory first, so that its TextInputProps.h is the one
+# every target includes.
 target_include_directories(rrc_textinput
   PUBLIC
+    "${RNGTK_PLATFORM_DIR}"
     "${textinput_dir}"
     "${textinput_dir}/platform/ios")
 target_link_libraries(rrc_textinput
