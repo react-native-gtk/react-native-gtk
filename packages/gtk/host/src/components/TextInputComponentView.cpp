@@ -229,6 +229,7 @@ void TextInputComponentView::updateProps(
   // The editor takes the keyboard focus, rather than the view.
   gtk_widget_set_focusable(editor_->focusWidget(), newProps.focusable);
   editor_->setEditable(newProps.traits.editable && !newProps.readOnly);
+  editor_->setUndoEnabled(newProps.undoEnabled);
   editor_->setSecureTextEntry(newProps.traits.secureTextEntry);
   editor_->setInputPurpose(
       inputPurpose(newProps.traits), inputHints(newProps.traits));

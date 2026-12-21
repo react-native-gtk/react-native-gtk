@@ -63,7 +63,9 @@ documents it, except what this page lists. Missing something you need?
 - **`Text`'s `selectionColor`** has no effect: the theme colors the selection.
 - **Undo in a `TextInput`** brings text back without the style of the `Text` nested in it: like
   typed text, it takes the style of the text before it. Changing the nested `Text`'s styles can't
-  be undone, and clears the undo history, as changing the input's text from JavaScript does.
+  be undone, and clears the undo history, as changing the input's text from JavaScript does. An
+  app that keeps the history itself, styles and selection included, turns the input's off with
+  `undoEnabled={false}`, GTK's own prop, and undoes through [`Shortcuts`](/api/gtk/shortcuts/).
 - **`mixBlendMode`** isn't drawn.
 - **`ProgressBar`** is never narrower than the theme makes a progress bar: in a narrower parent, it
   overflows.

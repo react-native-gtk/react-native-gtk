@@ -41,6 +41,7 @@ class MultilineTextInputEditor : public TextInputEditor {
   void setSelection(int start, int end) override;
 
   void setEditable(bool editable) override;
+  void setUndoEnabled(bool undoEnabled) override;
   void setInputPurpose(GtkInputPurpose purpose, GtkInputHints hints) override;
   void setTextAttributes(
       const facebook::react::TextAttributes& textAttributes,

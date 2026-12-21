@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <limits>
+#include <utility>
 
 namespace rngtk {
 
@@ -182,6 +183,23 @@ void SingleLineTextInputEditor::setEditable(bool editable) {
   }
 }
 
+void SingleLineTextInputEditor::setUndoEnabled(bool undoEnabled) {
+  // Turning it off clears the history.
+  if (gtk_editable_get_enable_undo(GTK_EDITABLE(gtkText())) != undoEnabled) {
+    gtk_editable_set_enable_undo(GTK_EDITABLE(gtkText()), undoEnabled);
+  }
+  // Unlike a GtkTextView's, GtkText's undo and redo actions stay enabled
+  // without a history, and take their keys: turned off, the keys reach the
+  // window's shortcuts. GtkText never sets their state itself. GTK should, as
+  // GtkTextView does: GtkText's gtk_text_history_change_state_cb, which does
+  // nothing, would enable them as it can undo and redo. Remove this once the
+  // GNOME SDK's GTK does.
+  gtk_widget_action_set_enabled(
+      GTK_WIDGET(gtkText()), "text.undo", undoEnabled);
+  gtk_widget_action_set_enabled(
+      GTK_WIDGET(gtkText()), "text.redo", undoEnabled);
+}
+
 void SingleLineTextInputEditor::setInputPurpose(
     GtkInputPurpose purpose,
     GtkInputHints hints) {
@@ -260,6 +278,7 @@ void SingleLineTextInputEditor::onInsertText(
   if (inserted <= 0) {
     return;
   }
+  self->changing_ = true;
   if (self->runs_.empty()) {
     self->runs_.push_back(Run{.length = inserted, .textAttributes = {}});
     return;
@@ -287,6 +306,9 @@ void SingleLineTextInputEditor::onDeleteText(
   if (end < 0) {
     end = std::numeric_limits<int>::max();
   }
+  if (end > start) {
+    self->changing_ = true;
+  }
   int runStart = 0;
   for (auto& run : self->runs_) {
     const int runEnd = runStart + run.length;
@@ -301,16 +323,24 @@ void SingleLineTextInputEditor::onChanged(
     GtkEditable* /*editable*/,
     gpointer editor) {
   auto* self = static_cast<SingleLineTextInputEditor*>(editor);
+  self->changing_ = false;
   self->applyAttributes();
   self->delegate_.textInputDidChange();
+  if (std::exchange(self->selectionChanged_, false)) {
+    self->delegate_.textInputDidChangeSelection();
+  }
 }
 
 void SingleLineTextInputEditor::onSelectionNotify(
     GObject* /*object*/,
     GParamSpec* /*property*/,
     gpointer editor) {
-  static_cast<SingleLineTextInputEditor*>(editor)
-      ->delegate_.textInputDidChangeSelection();
+  auto* self = static_cast<SingleLineTextInputEditor*>(editor);
+  if (self->changing_) {
+    self->selectionChanged_ = true;
+  } else {
+    self->delegate_.textInputDidChangeSelection();
+  }
 }
 
 void SingleLineTextInputEditor::onActivate(GtkText* /*text*/, gpointer editor) {

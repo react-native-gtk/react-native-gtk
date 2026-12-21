@@ -258,6 +258,13 @@ void MultilineTextInputEditor::setEditable(bool editable) {
   gtk_text_view_set_cursor_visible(textView_, editable);
 }
 
+void MultilineTextInputEditor::setUndoEnabled(bool undoEnabled) {
+  // Turning it off clears the history.
+  if (gtk_text_buffer_get_enable_undo(buffer()) != undoEnabled) {
+    gtk_text_buffer_set_enable_undo(buffer(), undoEnabled);
+  }
+}
+
 void MultilineTextInputEditor::setTextAttributes(
     const TextAttributes& textAttributes,
     PangoAttrList* attributes) {
