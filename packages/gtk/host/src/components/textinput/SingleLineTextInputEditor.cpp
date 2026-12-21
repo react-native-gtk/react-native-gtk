@@ -111,18 +111,11 @@ AttributedString SingleLineTextInputEditor::attributedString() const {
   const char* start = string;
   for (const auto& run : runs_) {
     const char* end = g_utf8_offset_to_pointer(start, run.length);
-    const auto& textAttributes = run.textAttributes.value_or(textAttributes_);
-    auto& fragments = attributedString.getFragments();
-    if (!fragments.empty() &&
-        fragments.back().textAttributes == textAttributes) {
-      fragments.back().string.append(start, end);
-    } else {
-      attributedString.appendFragment(
-          AttributedString::Fragment{
-              .string = std::string(start, end),
-              .textAttributes = textAttributes,
-              .parentShadowView = {}});
-    }
+    attributedString.appendFragment(
+        AttributedString::Fragment{
+            .string = std::string(start, end),
+            .textAttributes = run.textAttributes.value_or(textAttributes_),
+            .parentShadowView = {}});
     start = end;
   }
   return attributedString;

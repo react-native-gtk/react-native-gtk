@@ -215,17 +215,11 @@ AttributedString MultilineTextInputEditor::attributedString() const {
         fragmentTag != nullptr ? fragmentTag->textAttributes : textAttributes_;
     g_autofree gchar* text =
         gtk_text_buffer_get_text(buffer(), &start, &next, FALSE);
-    auto& fragments = attributedString.getFragments();
-    if (!fragments.empty() &&
-        fragments.back().textAttributes == textAttributes) {
-      fragments.back().string += text;
-    } else {
-      attributedString.appendFragment(
-          AttributedString::Fragment{
-              .string = text,
-              .textAttributes = textAttributes,
-              .parentShadowView = {}});
-    }
+    attributedString.appendFragment(
+        AttributedString::Fragment{
+            .string = text,
+            .textAttributes = textAttributes,
+            .parentShadowView = {}});
     start = next;
   }
   return attributedString;
