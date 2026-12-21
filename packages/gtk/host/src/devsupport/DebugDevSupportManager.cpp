@@ -35,7 +35,7 @@ constexpr SurfaceId kLogBoxSurfaceId = 11;
 // BridgelessDevSupportManager: while the app runs from Metro, loading it
 // from there, Metro's reloads, Fast Refresh and React Native DevTools, as
 // Android's DevServerHelper connects them; in any case LogBox, in a surface
-// of its own over the app's, the dev UI's banners, both in the active
+// of its own over the app's, the dev UI's bars, both in the active
 // window, and the development aids.
 class DebugDevSupportManager final
     : public DevSupportManager,
@@ -61,9 +61,7 @@ class DebugDevSupportManager final
         driven_(std::make_unique<DrivenClient>(drivenProbes(params))) {
     gtk_widget_set_visible(logBoxSurface_->view(), FALSE);
     overlays_.emplace_back(GTK_WIDGET(g_object_ref(logBoxSurface_->view())));
-    for (auto& widget : devUI_->widgets()) {
-      overlays_.push_back(std::move(widget));
-    }
+    overlays_.push_back(devUI_->widget());
     if (const auto& devServer = options_.devServer) {
       devServerHelper_ = std::make_unique<DevServerHelper>(
           *devServer, options_.appName, g_get_host_name(), options_.entry);
@@ -180,7 +178,8 @@ class DebugDevSupportManager final
         return std::make_shared<DevMenuModule>(jsInvoker, devMenu);
       }
       if (name == DevLoadingViewModule::kModuleName) {
-        return std::make_shared<DevLoadingViewModule>(jsInvoker, devUI);
+        return std::make_shared<DevLoadingViewModule>(
+            jsInvoker, devUI, devSettings.reload);
       }
       if (name == LogBoxModule::kModuleName) {
         return std::make_shared<LogBoxModule>(jsInvoker, logBox);

@@ -28,8 +28,9 @@ iOS. A development build that runs its bundle has the menu too, with what doesn'
 
 As on Android and iOS, a development build shows over the app what React Native shows while
 developing: LogBox, with warnings and errors as notifications and uncaught errors in its
-inspector, symbolicated by Metro; a banner while a bundle loads or reloads; and a bar with a
-Resume button while DevTools pauses the app.
+inspector, symbolicated by Metro; a bar while a bundle loads or reloads, and one with a
+Reload button when Fast Refresh disconnects; and a bar with a Resume button while DevTools
+pauses the app.
 
 Release builds have none of these, and do not load from Metro: they run a bundle, and an
 uncaught JavaScript error ends the app, as on Android and iOS.

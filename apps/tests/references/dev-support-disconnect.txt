@@ -1,0 +1,24 @@
+application "host-tests" description="DevSupport" [insensitive]
+  window "DevSupport" actions=window.close,window.minimize,window.toggle-maximized,default.activate
+    generic
+      generic
+        generic
+          generic
+            generic
+              group "Warn" [focusable] actions=view.activate
+                label "Warn"
+              group "Log an error" [focusable] actions=view.activate
+                label "Log an error"
+              group "Throw" [focusable] actions=view.activate
+                label "Throw"
+              group "Show a message" [focusable] actions=view.activate
+                label "Show a message"
+              group "Disconnect" [focusable] actions=view.activate
+                label "Disconnect"
+            generic
+              generic
+                label "Fast Refresh disconnected. Reload app to reconnect." actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all
+                generic
+                  button "Reload" [focusable] actions=Click labelled-by="Reload"
+                    label "Reload" actions=clipboard.copy,selection.delete,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all label-for="Reload"
+                  button "Close" [focusable] actions=Click
