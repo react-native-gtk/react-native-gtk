@@ -10,9 +10,9 @@ namespace rngtk {
 // A multiline TextInput's editor, a GtkTextView, as iOS's is a UITextView,
 // which scrolls in a GtkScrolledWindow, as a UITextView is a UIScrollView: a
 // GtkTextView is never smaller than its minimum height, its whole text's.
-// GtkTextView has no attribute list, so tags style its text: one the base
-// text attributes, the whole text's, and one above it each fragment's, whose
-// text attributes it keeps, as iOS keeps them in its attributed string.
+// GtkTextView has no attribute list, so tags style its text, one each
+// character: the base text attributes' tag, or a fragment's, which keeps its
+// text attributes, as iOS keeps them in its attributed string.
 class MultilineTextInputEditor : public TextInputEditor {
  public:
   MultilineTextInputEditor(
@@ -57,7 +57,8 @@ class MultilineTextInputEditor : public TextInputEditor {
     facebook::react::TextAttributes textAttributes;
     GtkTextTag* tag;
   };
-  // Text being inserted, in characters, and the fragment tag it takes.
+  // Text being inserted, in characters, and the fragment tag it takes, or
+  // null for the base tag.
   struct Insertion {
     int offset;
     int length;
@@ -67,15 +68,15 @@ class MultilineTextInputEditor : public TextInputEditor {
   GtkTextBuffer* buffer() const {
     return gtk_text_view_get_buffer(textView_);
   }
-  void applyTextTag();
   // The tag of `textAttributes`, made if there is none yet.
   GtkTextTag* fragmentTag(
       const facebook::react::TextAttributes& textAttributes);
   void styleFragmentTag(const FragmentTag& fragmentTag);
-  // The fragment tag of the character at `iter`, which has one at most, or
-  // null for text with no style of its own.
+  // The fragment tag of the character at `iter`, or null for text with the
+  // base tag.
   const FragmentTag* fragmentTagAt(const GtkTextIter& iter) const;
-  // Styles the text from `start` to `end` with `tag` alone, or none for null.
+  // Styles the text from `start` to `end` with `tag` alone, or the base tag
+  // for null.
   void setFragmentTag(
       const GtkTextIter& start,
       const GtkTextIter& end,
@@ -107,12 +108,12 @@ class MultilineTextInputEditor : public TextInputEditor {
   // The base text attributes, and their tag, owned by the buffer's tag table.
   facebook::react::TextAttributes textAttributes_;
   GtkTextTag* textTag_;
-  // The fragments' styles, each a tag of higher priority than the base's.
+  // The fragments' styles.
   std::vector<FragmentTag> fragmentTags_;
   // Text being inserted, until the buffer says it changed.
   std::optional<Insertion> insertion_;
-  // Set while the editor styles text with a fragment's tag.
-  bool applyingFragmentTag_{false};
+  // Set while the editor styles its text.
+  bool applyingTag_{false};
 };
 
 } // namespace rngtk

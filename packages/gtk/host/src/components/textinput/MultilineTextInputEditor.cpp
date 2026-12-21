@@ -18,19 +18,17 @@ GdkRGBA toGdkRGBA(const PangoColor& color, guint16 alpha) {
       .alpha = alpha / 65535.0F};
 }
 
-// Text attributes in Pango become properties of a tag. What they leave out is
-// set to its default, so a fragment's tag shows none of the base tag's, below
-// it, that the fragment does not have, except the color, which the widget
-// gives text of the base text attributes' color.
+// Text attributes in Pango become properties of a tag, which first unsets
+// those an earlier style set.
 void setTagFromAttributes(GtkTextTag* tag, PangoAttrList* attributes) {
   g_object_set(
       tag,
-      "underline",
-      PANGO_UNDERLINE_NONE,
-      "strikethrough",
+      "underline-set",
       FALSE,
-      "letter-spacing",
-      0,
+      "strikethrough-set",
+      FALSE,
+      "letter-spacing-set",
+      FALSE,
       "foreground-set",
       FALSE,
       "background-set",
@@ -266,7 +264,6 @@ void MultilineTextInputEditor::setTextAttributes(
     PangoAttrList* attributes) {
   textAttributes_ = textAttributes;
   setTagFromAttributes(textTag_, attributes);
-  applyTextTag();
   // Their colors are the widget's where they are the base's.
   for (const auto& fragmentTag : fragmentTags_) {
     styleFragmentTag(fragmentTag);
@@ -293,13 +290,6 @@ bool MultilineTextInputEditor::handleReturn(GdkModifierType state) {
   return (state & GDK_SHIFT_MASK) == 0 && delegate_.textInputShouldReturn();
 }
 
-void MultilineTextInputEditor::applyTextTag() {
-  GtkTextIter start;
-  GtkTextIter end;
-  gtk_text_buffer_get_bounds(buffer(), &start, &end);
-  gtk_text_buffer_apply_tag(buffer(), textTag_, &start, &end);
-}
-
 GtkTextTag* MultilineTextInputEditor::fragmentTag(
     const TextAttributes& textAttributes) {
   const auto found = std::ranges::find(
@@ -307,7 +297,6 @@ GtkTextTag* MultilineTextInputEditor::fragmentTag(
   if (found != fragmentTags_.end()) {
     return found->tag;
   }
-  // Made after the base tag, so above it.
   const auto& fragmentTag = fragmentTags_.emplace_back(
       FragmentTag{
           .textAttributes = textAttributes,
@@ -337,16 +326,11 @@ void MultilineTextInputEditor::setFragmentTag(
     const GtkTextIter& start,
     const GtkTextIter& end,
     GtkTextTag* tag) {
-  for (const auto& fragmentTag : fragmentTags_) {
-    if (fragmentTag.tag != tag) {
-      gtk_text_buffer_remove_tag(buffer(), fragmentTag.tag, &start, &end);
-    }
-  }
-  if (tag != nullptr) {
-    applyingFragmentTag_ = true;
-    gtk_text_buffer_apply_tag(buffer(), tag, &start, &end);
-    applyingFragmentTag_ = false;
-  }
+  gtk_text_buffer_remove_all_tags(buffer(), &start, &end);
+  applyingTag_ = true;
+  gtk_text_buffer_apply_tag(
+      buffer(), tag != nullptr ? tag : textTag_, &start, &end);
+  applyingTag_ = false;
 }
 
 // Before the text goes in: it takes the style of the text before it, or at
@@ -371,20 +355,17 @@ void MultilineTextInputEditor::onInsertText(
       .tag = fragmentTag != nullptr ? fragmentTag->tag : nullptr};
 }
 
-// Only the editor styles text with a fragment's tag. Text pasted from the same
-// buffer would take the tags it was copied with: it is pasted as plain text,
-// in the style of the text next to it, as on Android, which pastes as plain
-// text, and iOS, which pastes in its typing attributes.
+// Only the editor styles its text. Text pasted from the same buffer would take
+// the tags it was copied with: it is pasted as plain text, in the style of the
+// text next to it, as on Android, which pastes as plain text, and iOS, which
+// pastes in its typing attributes.
 void MultilineTextInputEditor::onApplyTag(
     GtkTextBuffer* buffer,
-    GtkTextTag* tag,
+    GtkTextTag* /*tag*/,
     const GtkTextIter* /*start*/,
     const GtkTextIter* /*end*/,
     gpointer editor) {
-  auto* self = static_cast<MultilineTextInputEditor*>(editor);
-  if (!self->applyingFragmentTag_ &&
-      std::ranges::find(self->fragmentTags_, tag, &FragmentTag::tag) !=
-          self->fragmentTags_.end()) {
+  if (!static_cast<MultilineTextInputEditor*>(editor)->applyingTag_) {
     g_signal_stop_emission_by_name(buffer, "apply-tag");
   }
 }
@@ -404,7 +385,6 @@ void MultilineTextInputEditor::onChanged(
         self->buffer(), &end, insertion->offset + insertion->length);
     self->setFragmentTag(start, end, insertion->tag);
   }
-  self->applyTextTag();
   self->delegate_.textInputDidChange();
   // GtkTextView moves its cursor without notifying while typing, and
   // JavaScript expects the selection after the change.

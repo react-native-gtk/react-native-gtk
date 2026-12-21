@@ -274,7 +274,8 @@ links first, as Android's apps list `MainReactPackage`:
   theme styles a `GtkText`'s selection only in a `GtkEntry`, so the host adds a rule for it below
   every theme. The `Text` nested in it keeps its style, and the editor gives the state its text
   in fragments, as iOS's attributed string does. A `GtkTextView` styles text with tags, which move
-  with it: each style is a tag above the base style's, which keeps its text attributes. A
+  with it: each character has one, the base style's or its fragment's, which keeps its text
+  attributes. A
   `GtkText`'s attributes keep their places as its text changes, so its editor keeps the runs of
   styles itself, changes them as the text changes, and styles the text from them after each
   change. Inserted text, pasted text included, which is plain, takes the style of the text
