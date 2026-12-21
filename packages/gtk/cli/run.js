@@ -15,9 +15,10 @@ const {refreshAgentsSection} = require('./agentsSection');
 const {appProject, usesFlatpak} = require('./config');
 const {createDevScreen} = require('./devScreen');
 const {
-  METRO_PORT,
   buildDevelopment,
   developmentSandbox,
+  findMetroPort,
+  parsePort,
   sessionEnvironment,
   startMetro,
 } = require('./development');
@@ -31,7 +32,7 @@ const STOP_TIMEOUT_MS = 3000;
 /**
  * @param {string[]} _argv
  * @param {import('@react-native-community/cli-types').Config} ctx
- * @param {{mode?: string, verbose?: boolean}} args
+ * @param {{mode?: string, port?: string, verbose?: boolean}} args
  */
 async function runGtk(_argv, ctx, args) {
   const root = ctx.root;
@@ -45,6 +46,10 @@ async function runGtk(_argv, ctx, args) {
     fail(`--mode is debug or release, not ${mode}.`);
   }
   const release = mode === 'release';
+  const port = args.port != null ? parsePort(args.port) : undefined;
+  if (release && port != null) {
+    fail('--port is for a development build, which loads the app from Metro.');
+  }
   let command;
   if (!usesFlatpak(project)) {
     command = [await buildWithSystem(ctx, project, {release})];
@@ -65,12 +70,17 @@ async function runGtk(_argv, ctx, args) {
   const showsDevScreen = !release && process.stdin.isTTY === true && process.stdout.isTTY === true;
 
   // A development build loads the app from Metro.
-  const metro = release
-    ? null
-    : await startMetro(root, {
-        reporter: showsDevScreen ? require.resolve('./metroReporter') : undefined,
-        stdio: ['ignore', showsDevScreen ? 'pipe' : 'ignore', 'inherit'],
-      });
+  const metroPort = release ? null : await findMetroPort(root, port);
+  const metro =
+    metroPort == null || metroPort.running
+      ? null
+      : await startMetro(root, metroPort.port, {
+          reporter: showsDevScreen ? require.resolve('./metroReporter') : undefined,
+          stdio: ['ignore', showsDevScreen ? 'pipe' : 'ignore', 'inherit'],
+        });
+  if (metroPort != null) {
+    command.push(`--dev-server=localhost:${metroPort.port}`);
+  }
   const app = childProcess.spawn(command[0], command.slice(1), {
     cwd: root,
     stdio: showsDevScreen ? ['ignore', 'pipe', 'pipe'] : 'inherit',
@@ -86,10 +96,10 @@ async function runGtk(_argv, ctx, args) {
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
   let screen = null;
-  if (showsDevScreen) {
+  if (showsDevScreen && metroPort != null) {
     screen = createDevScreen({
       name: project.name,
-      port: METRO_PORT,
+      port: metroPort.port,
       verbose: args.verbose === true,
       onQuit: stop,
     });
@@ -122,6 +132,11 @@ module.exports = {
       name: '--mode <mode>',
       description:
         'debug, by default, or release, which builds, installs and runs the Flatpak, or without Flatpak, builds and runs the release build',
+    },
+    {
+      name: '--port <port>',
+      description:
+        "the port Metro serves a development build on, which only the app's own Metro may have, rather than the first free one from the Metro config's, 8081 unless it says otherwise",
     },
   ],
 };

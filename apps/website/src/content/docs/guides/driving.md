@@ -26,7 +26,7 @@ prints the errors the app logged since the last.
 
 | Command | What it does |
 | --- | --- |
-| `start` | Builds the app as `npm run gtk` does, starts Metro unless it runs, and returns once the app shows |
+| `start` | Builds the app as `npm run gtk` does, starts Metro unless it runs, on the port `npm run gtk` chooses or `--port` gives, and returns once the app shows |
 | `screenshot`, `tree` | Saves what the window shows, or prints its accessibility tree |
 | `click`, `double-click`, `right-click`, `hover`, `drag`, `scroll` | Use the mouse at a point |
 | `tap`, `long-press` | Use a finger |
