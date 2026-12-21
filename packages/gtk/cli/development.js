@@ -124,10 +124,10 @@ async function buildDevelopment(ctx, project) {
   }
   const id = `${project.applicationId}${DEVELOPMENT_SUFFIX}`;
   const {dir: sdkDir, changed} = await developmentDir(ctx, id);
-  const inSdk = sdkArgs(sdkDir, root);
+  const prebuilt = prebuiltHostDir(root);
+  const inSdk = sdkArgs(sdkDir, root, buildOptions(prebuilt));
   // By runtime, as what it compiled was for that runtime's libraries.
   const buildDir = path.join(root, `build/gnome-${RUNTIME_VERSION}`);
-  const prebuilt = prebuiltHostDir(root);
   const buildNinja = path.join(buildDir, 'build.ninja');
   // So that a build stopped from here on still configures the app next time.
   if (changed) {
@@ -158,6 +158,18 @@ async function buildDevelopment(ctx, project) {
     fail('Building the app failed: see above.');
   }
   return {flatpak, sdkDir, executable: path.join(buildDir, 'bin', project.name), id};
+}
+
+/**
+ * The `flatpak build` options the development build compiles with: the
+ * network, without a prebuilt host, as compiling the host downloads the
+ * sources of React Native's C++ dependencies.
+ *
+ * @param {string | null} prebuilt The prebuilt host's directory, if there is one.
+ * @returns {string[]}
+ */
+function buildOptions(prebuilt) {
+  return prebuilt == null ? ['--share=network'] : [];
 }
 
 /**
@@ -217,6 +229,7 @@ module.exports = {
   DEVELOPMENT_SUFFIX,
   METRO_PORT,
   buildDevelopment,
+  buildOptions,
   developmentSandbox,
   sessionEnvironment,
   startMetro,
