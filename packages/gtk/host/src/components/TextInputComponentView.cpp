@@ -55,6 +55,28 @@ int characterOffset(const std::string& text, int utf16Offset) {
   return characters;
 }
 
+// Whether two texts have the same characters in the same styles, however
+// their fragments split them.
+bool haveSameStyledText(
+    const AttributedString& first,
+    const AttributedString& second) {
+  const auto runs = [](const AttributedString& attributedString) {
+    std::vector<std::pair<std::string, TextAttributes>> runs;
+    for (const auto& fragment : attributedString.getFragments()) {
+      if (fragment.string.empty()) {
+        continue;
+      }
+      if (!runs.empty() && runs.back().second == fragment.textAttributes) {
+        runs.back().first += fragment.string;
+      } else {
+        runs.emplace_back(fragment.string, fragment.textAttributes);
+      }
+    }
+    return runs;
+  };
+  return runs(first) == runs(second);
+}
+
 } // namespace
 
 namespace {
@@ -177,7 +199,10 @@ void TextInputComponentView::updateProps(
   if (!editor_ || multiline != editor_->isMultiline()) {
     setEditor(
         TextInputEditor::create(
-            multiline, entryType_ ? &*entryType_ : nullptr, *this));
+            multiline,
+            entryType_ ? &*entryType_ : nullptr,
+            *this,
+            textLayoutManager_));
     // A new editor needs its text and style applied again.
     appliedState_.reset();
     appliedTextAttributes_.reset();
@@ -309,12 +334,13 @@ void TextInputComponentView::applyState(bool isFirstState) {
   if (mostRecentEventCount_ != mostRecentEventCount) {
     return;
   }
-  const std::string newText = box.getMode() == AttributedStringBox::Mode::Value
-      ? box.getValue().getString()
-      : std::string{};
-  if (newText != text()) {
+  // Also when only its style changes, as on iOS.
+  const auto attributedString =
+      box.getMode() == AttributedStringBox::Mode::Value ? box.getValue()
+                                                        : AttributedString{};
+  if (!haveSameStyledText(attributedString, editor_->attributedString())) {
     comingFromJS_ = true;
-    setText(newText);
+    setAttributedString(attributedString);
     comingFromJS_ = false;
   }
 }
@@ -344,8 +370,7 @@ void TextInputComponentView::applyTextAttributes(
   }
   setWidgetStyle(
       editor_->textWidget(), caretAndSelectionStyle_ + textColorStyle_);
-  editor_->setTextAttributes(
-      attributes, textAttributes.alignment.value_or(TextAlignment::Natural));
+  editor_->setTextAttributes(textAttributes, attributes);
 }
 
 void TextInputComponentView::updatePlaceholder() {
@@ -437,15 +462,9 @@ void TextInputComponentView::updateStateFromEditor() {
     return;
   }
   const auto textAttributes = baseTextAttributes();
-  AttributedString attributedString;
+  // With each fragment's style, as iOS's, so the shadow node measures it.
+  auto attributedString = editor_->attributedString();
   attributedString.setBaseTextAttributes(textAttributes);
-  if (auto currentText = text(); !currentText.empty()) {
-    attributedString.appendFragment(
-        AttributedString::Fragment{
-            .string = std::move(currentText),
-            .textAttributes = textAttributes,
-            .parentShadowView = {}});
-  }
   mostRecentEventCount_ += comingFromJS_ ? 0 : 1;
   // Into the newest data, which keeps what GTK says of an entry's size.
   visitState([&](const auto& state) {
@@ -623,12 +642,28 @@ std::string TextInputComponentView::text() const {
 }
 
 void TextInputComponentView::setText(const std::string& text) {
+  const auto textAttributes = baseTextAttributes();
+  AttributedString attributedString;
+  attributedString.setBaseTextAttributes(textAttributes);
+  if (!text.empty()) {
+    attributedString.appendFragment(
+        AttributedString::Fragment{
+            .string = text,
+            .textAttributes = textAttributes,
+            .parentShadowView = {}});
+  }
+  setAttributedString(attributedString);
+}
+
+void TextInputComponentView::setAttributedString(
+    const AttributedString& attributedString) {
   if (!editor_) {
     return;
   }
   const auto [start, end] = editor_->selection();
-  const int length = static_cast<int>(g_utf8_strlen(text.c_str(), -1));
-  editor_->setText(text);
+  const int length =
+      static_cast<int>(g_utf8_strlen(attributedString.getString().c_str(), -1));
+  editor_->setAttributedString(attributedString);
   editor_->setSelection(std::min(start, length), std::min(end, length));
 }
 
@@ -671,16 +706,12 @@ Size TextInputComponentView::contentSize() const {
     return {};
   }
   const auto textAttributes = baseTextAttributes();
-  AttributedString shown;
+  auto shown = editor_ ? editor_->attributedString() : AttributedString{};
   shown.setBaseTextAttributes(textAttributes);
-  auto string = text();
-  if (string.empty()) {
-    string = props->placeholder;
-  }
-  if (!string.empty()) {
+  if (shown.isEmpty() && !props->placeholder.empty()) {
     shown.appendFragment(
         AttributedString::Fragment{
-            .string = std::move(string),
+            .string = props->placeholder,
             .textAttributes = textAttributes,
             .parentShadowView = {}});
   }

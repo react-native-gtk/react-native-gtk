@@ -3,7 +3,8 @@
 #include "input/KeyboardFocus.h"
 
 #include <gtk/gtk.h>
-#include <react/renderer/attributedstring/primitives.h>
+#include <react/renderer/attributedstring/AttributedString.h>
+#include <react/renderer/textlayoutmanager/TextLayoutManager.h>
 #include <rngtk/Entry.h>
 
 #include <memory>
@@ -37,9 +38,14 @@ class TextInputEditor {
   };
 
   // Creates a GtkTextView for `multiline`, otherwise a GtkText, or an entry of
-  // `entryType`, which edits through one.
-  static std::unique_ptr<TextInputEditor>
-  create(bool multiline, const EntryType* entryType, Delegate& delegate);
+  // `entryType`, which edits through one. `textLayoutManager` styles its text
+  // as it measures it.
+  static std::unique_ptr<TextInputEditor> create(
+      bool multiline,
+      const EntryType* entryType,
+      Delegate& delegate,
+      std::shared_ptr<const facebook::react::TextLayoutManager>
+          textLayoutManager);
 
   virtual ~TextInputEditor();
   TextInputEditor(const TextInputEditor&) = delete;
@@ -74,7 +80,14 @@ class TextInputEditor {
   }
 
   virtual std::string text() const = 0;
-  virtual void setText(const std::string& text) = 0;
+  // The text, each of whose fragments, as a nested Text's on iOS and Android,
+  // keeps its style.
+  virtual void setAttributedString(
+      const facebook::react::AttributedString& attributedString) = 0;
+  // The text in fragments of one style each, as setAttributedString gave
+  // them, or as the text typed next to them takes. Text with no style of its
+  // own has the base text attributes.
+  virtual facebook::react::AttributedString attributedString() const = 0;
   // In characters.
   virtual std::pair<int, int> selection() const = 0;
   // In characters; -1 is the end of the text.
@@ -96,17 +109,30 @@ class TextInputEditor {
   virtual bool takesTextColor() const {
     return true;
   }
-  // Styles the whole text. Takes no ownership of `attributes`.
+  // The base text attributes, which style text with no style of its own, and
+  // which `attributes` gives in Pango, without the text's color, which the
+  // widget takes. Takes no ownership of `attributes`.
   virtual void setTextAttributes(
-      PangoAttrList* attributes,
-      facebook::react::TextAlignment alignment) = 0;
+      const facebook::react::TextAttributes& textAttributes,
+      PangoAttrList* attributes) = 0;
 
   // Unlike gtk_widget_grab_focus, keeps the selection.
   virtual void focus() = 0;
 
  protected:
   // Takes a reference to `widget`.
-  TextInputEditor(GtkWidget* widget, Delegate& delegate);
+  TextInputEditor(
+      GtkWidget* widget,
+      Delegate& delegate,
+      std::shared_ptr<const facebook::react::TextLayoutManager>
+          textLayoutManager);
+
+  // A fragment's text attributes in Pango, without its color where it is the
+  // base text attributes', which the widget gives text. Returns a new
+  // reference.
+  PangoAttrList* createFragmentAttributes(
+      const facebook::react::TextAttributes& fragment,
+      const facebook::react::TextAttributes& base) const;
 
   // Connects `callback` to `signal` of `instance`, which lives as long as the
   // editor, with the editor as its data, until the editor goes.
@@ -129,6 +155,7 @@ class TextInputEditor {
       GdkModifierType state,
       gpointer editor);
 
+  std::shared_ptr<const facebook::react::TextLayoutManager> textLayoutManager_;
   GtkWidget* widget_;
   std::vector<gpointer> connectedInstances_;
   // Begins and ends editing as the focus enters the editor and leaves it.
