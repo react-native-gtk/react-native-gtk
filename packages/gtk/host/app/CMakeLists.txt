@@ -21,15 +21,28 @@ if(NOT IS_ABSOLUTE "${RNGTK_APP_DIR}")
 endif()
 set(app_dir "${RNGTK_APP_DIR}")
 
+# The host is compiled, or prebuilt: from the directory RNGTK_PREBUILT_DIR
+# names, or, with RNGTK_FIND_PREBUILT, the app's own, if it has one, as run-gtk
+# asks in the SDK, which the prebuilt host is built for.
+set(RNGTK_PREBUILT_DIR "" CACHE PATH "The prebuilt host to build against")
+option(RNGTK_FIND_PREBUILT "Build against the app's prebuilt host, if it has one" OFF)
+
 # `react-native generate-gtk` writes what differs between apps, from the app's
 # app.json and its dependencies: app.cmake, which adds its native packages and
 # names what is built and installed, LinkedApp.cpp, and the files the desktop
 # knows the app by, which name the executable where the build installs it.
 include(GNUInstallDirs)
 set(generated_dir "${CMAKE_CURRENT_BINARY_DIR}/generated")
+set(generate_options)
+if(RNGTK_PREBUILT_DIR)
+  list(APPEND generate_options --prebuilt-dir "${RNGTK_PREBUILT_DIR}")
+elseif(RNGTK_FIND_PREBUILT)
+  list(APPEND generate_options --find-prebuilt)
+endif()
 execute_process(
   COMMAND npx --no-install react-native generate-gtk
     --output "${generated_dir}" --bindir "${CMAKE_INSTALL_FULL_BINDIR}"
+    ${generate_options}
   WORKING_DIRECTORY "${app_dir}"
   COMMAND_ERROR_IS_FATAL ANY)
 include("${generated_dir}/app.cmake")

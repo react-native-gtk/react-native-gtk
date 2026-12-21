@@ -429,7 +429,11 @@ build directory, a module each:
 - what the desktop knows the app by (`desktopFiles.js`): its launcher and its D-Bus service,
   escaped for their formats, naming the executable where the build installs it;
 - `app.cmake` (`generate.js`), which the project includes: the host, unless the build has it,
-  the packages, and the app's name, entry, application ID, icon and metainfo.
+  the packages, and the app's name, entry, application ID, icon and metainfo. The host is
+  prebuilt (`prebuilt.js`), from the directory `RNGTK_PREBUILT_DIR` names, as a Flatpak's
+  build does, or the app's own with `RNGTK_FIND_PREBUILT`, as `run-gtk`'s does, or compiled.
+  Finding it, the build depends on its package, so it's configured again as the host comes into
+  it or goes.
 
 React Native GTK's own apps are built so too, which its repository's build includes: each links
 the widgets package, and the tests app the tests' package too, the native code of an app's own. A package finds the system libraries it uses in its own `gtk/CMakeLists.txt`,

@@ -15,6 +15,7 @@ import {buildOptions, metroPortFrom, parsePort, sessionEnvironment} from '../cli
 import {developmentManifest, flatpakManifest} from '../cli/flatpak/manifest.js';
 import {refreshAgentsSection, writeAgentsSection} from '../cli/agentsSection.js';
 import {writeDesktopFiles} from '../cli/desktopFiles.js';
+import {PREBUILT_HOST_PACKAGE, hostCMake} from '../cli/prebuilt.js';
 import {configureArgs} from '../cli/system.js';
 import initGtk from '../cli/init.js';
 
@@ -469,6 +470,59 @@ describe("Metro's port", () => {
     assert.equal(parsePort('8090'), 8090);
     assert.throws(() => parsePort('80a'), {message: '--port is a port from 1 to 65535, not 80a.'});
     assert.throws(() => parsePort('70000'));
+  });
+});
+
+describe('hostCMake', () => {
+  const HOST = path.resolve(import.meta.dirname, '../host');
+  const COMPILED = [
+    'if(NOT TARGET rngtk::host)',
+    `  add_subdirectory("${HOST}" rngtk-host)`,
+    'endif()',
+  ];
+  const prebuiltFrom = (dir: string) => [
+    'if(NOT TARGET rngtk::host)',
+    `  set(RNGTK_PREBUILT_DIR "${dir}")`,
+    `  include("${HOST}/cmake/PrebuiltHost.cmake")`,
+    'endif()',
+  ];
+  const PACKAGE = `node_modules/${PREBUILT_HOST_PACKAGE}`;
+  const HAS_PACKAGE = {[`${PACKAGE}/package.json`]: {}};
+  const HAS_HOST = {...HAS_PACKAGE, [`${PACKAGE}/react-native-version.txt`]: '0.89.1'};
+
+  it('compiles the host, unless asked for a prebuilt one', () => {
+    assert.deepEqual(hostCMake(appWith(HAS_HOST), {}), {cmake: COMPILED, dependsOn: []});
+  });
+
+  it('builds against the prebuilt host it names', () => {
+    assert.deepEqual(hostCMake(appWith({}), {prebuiltDir: '/prebuilt', findPrebuilt: true}), {
+      cmake: prebuiltFrom('/prebuilt'),
+      dependsOn: [],
+    });
+  });
+
+  it("finds the app's prebuilt host, and depends on its package", () => {
+    const root = appWith(HAS_HOST);
+    const dir = path.join(root, PACKAGE);
+    assert.deepEqual(hostCMake(root, {findPrebuilt: true}), {
+      cmake: prebuiltFrom(dir),
+      dependsOn: [dir],
+    });
+  });
+
+  it('compiles the host while its package has no host, depending on the package', () => {
+    const root = appWith(HAS_PACKAGE);
+    assert.deepEqual(hostCMake(root, {findPrebuilt: true}), {
+      cmake: COMPILED,
+      dependsOn: [path.join(root, PACKAGE)],
+    });
+  });
+
+  it('compiles the host without its package', () => {
+    assert.deepEqual(hostCMake(appWith({}), {findPrebuilt: true}), {
+      cmake: COMPILED,
+      dependsOn: [],
+    });
   });
 });
 
