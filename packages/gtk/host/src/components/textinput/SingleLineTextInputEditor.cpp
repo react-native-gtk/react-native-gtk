@@ -91,6 +91,12 @@ void SingleLineTextInputEditor::setAttributedString(
     const AttributedString& attributedString) {
   if (const auto string = attributedString.getString(); string != text()) {
     gtk_editable_set_text(GTK_EDITABLE(gtkText()), string.c_str());
+  } else if (gtk_editable_get_enable_undo(GTK_EDITABLE(gtkText()))) {
+    // The undo history keeps text only: a restyle clears it, as new text
+    // does, so that undoing never removes or restores text past it. GtkText
+    // clears it when undo is turned off.
+    gtk_editable_set_enable_undo(GTK_EDITABLE(gtkText()), FALSE);
+    gtk_editable_set_enable_undo(GTK_EDITABLE(gtkText()), TRUE);
   }
   runs_.clear();
   for (const auto& fragment : attributedString.getFragments()) {

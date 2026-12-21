@@ -279,7 +279,9 @@ links first, as Android's apps list `MainReactPackage`:
   `GtkText`'s attributes keep their places as its text changes, so its editor keeps the runs of
   styles itself, changes them as the text changes, and styles the text from them after each
   change. Inserted text, pasted text included, which is plain, takes the style of the text
-  before it, or at the start, after it, as on Android and iOS.
+  before it, or at the start, after it, as on Android and iOS. Undone and redone text too:
+  GTK's undo history keeps text only, so a restyle from JavaScript clears it, as new text does,
+  and undoing never removes or restores text past it.
 - **Switch** has a shadow node of its own, as Android's and iOS's do, which GTK sizes
   (`SizedByGtkLeafShadowNode`): it measures as its `GtkSwitch`, as GTK measures it where it is.
   **ActivityIndicator** uses the codegen one;

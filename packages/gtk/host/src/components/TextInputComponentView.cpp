@@ -338,11 +338,9 @@ void TextInputComponentView::applyState(bool isFirstState) {
   const auto attributedString =
       box.getMode() == AttributedStringBox::Mode::Value ? box.getValue()
                                                         : AttributedString{};
-  if (!haveSameStyledText(attributedString, editor_->attributedString())) {
-    comingFromJS_ = true;
-    setAttributedString(attributedString);
-    comingFromJS_ = false;
-  }
+  comingFromJS_ = true;
+  setAttributedString(attributedString);
+  comingFromJS_ = false;
 }
 
 void TextInputComponentView::applyTextAttributes(
@@ -657,7 +655,9 @@ void TextInputComponentView::setText(const std::string& text) {
 
 void TextInputComponentView::setAttributedString(
     const AttributedString& attributedString) {
-  if (!editor_) {
+  // Text it has, in the styles it has, keeps its undo history and selection.
+  if (!editor_ ||
+      haveSameStyledText(attributedString, editor_->attributedString())) {
     return;
   }
   const auto [start, end] = editor_->selection();

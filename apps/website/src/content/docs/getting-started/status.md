@@ -61,6 +61,9 @@ documents it, except what this page lists. Missing something you need?
 - **`View`'s `experimental_onSafeAreaInsetsChange`** is never sent, as a window on the desktop has
   no unsafe area.
 - **`Text`'s `selectionColor`** has no effect: the theme colors the selection.
+- **Undo in a `TextInput`** brings text back without the style of the `Text` nested in it: like
+  typed text, it takes the style of the text before it. Changing the nested `Text`'s styles can't
+  be undone, and clears the undo history, as changing the input's text from JavaScript does.
 - **`mixBlendMode`** isn't drawn.
 - **`ProgressBar`** is never narrower than the theme makes a progress bar: in a narrower parent, it
   overflows.

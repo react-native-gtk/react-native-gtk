@@ -177,6 +177,11 @@ void MultilineTextInputEditor::setAttributedString(
   if (string != text()) {
     gtk_text_buffer_set_text(
         buffer(), string.c_str(), static_cast<int>(string.size()));
+  } else {
+    // The undo history keeps text only: a restyle clears it, as new text
+    // does, so that undoing never removes or restores text past it.
+    gtk_text_buffer_begin_irreversible_action(buffer());
+    gtk_text_buffer_end_irreversible_action(buffer());
   }
   std::vector<GtkTextTag*> usedTags;
   GtkTextIter start;
