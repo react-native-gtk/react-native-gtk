@@ -25,6 +25,7 @@ documents it, except what this page lists. Missing something you need?
 
 - GTK's other controls: check buttons and sliders.
 - `DropDown`'s items with icons, and its search.
+- Other controls in a `SearchBar`, beside its entry, such as a filter.
 - Clamps.
 - The other rows: button, expander and spin rows.
 - The navigators' `transitionStart` and `transitionEnd` events.

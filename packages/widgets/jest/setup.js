@@ -40,6 +40,12 @@ jest.mock('../src/PopoverNativeComponent', () => ({
   Commands: {setVisible() {}},
 }));
 jest.mock('../src/ProgressBarNativeComponent', () => require('./GtkProgressBar'));
+jest.mock('../src/SearchBarNativeComponent', () => ({
+  __esModule: true,
+  default: require('./GtkSearchBar').default,
+  // It shows as its searchMode prop says.
+  Commands: {setSearchMode() {}},
+}));
 jest.mock('../src/SvgNativeComponent', () => require('./GtkSvg'));
 jest.mock('../src/ToggleButtonNativeComponent', () => ({
   __esModule: true,

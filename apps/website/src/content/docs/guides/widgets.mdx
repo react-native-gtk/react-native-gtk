@@ -182,6 +182,64 @@ Toasts show one at a time: a new one waits for those before it, unless its `prio
 `onDismiss` says when a toast has gone, however it went, so the app can finish what its button
 would have undone.
 
+## Search
+
+<Window
+  name="reference-search-bar"
+  dark
+  crop={[0, 0, 800, 240]}
+  width={560}
+  alt="Albums, searching for Mira in the search bar under the header bar, with its search toggle on, and the two albums by Mira Sol"
+/>
+
+A [`SearchBar`](/api/widgets/search-bar/) slides in under the header bar with a search entry, as
+in Files, Settings or Contacts. Put it in the `ToolbarView`'s `topBar`, after the `HeaderBar`,
+with a search toggle in the header bar, Ctrl+F through [`Shortcuts`](/api/gtk/shortcuts/), and a
+`StatusPage` for no results:
+
+```tsx
+const [searching, setSearching] = useState(false);
+const [query, setQuery] = useState('');
+const found = contacts.filter(contact => contact.name.includes(query));
+
+<Shortcuts shortcuts={{'<Control>f': () => setSearching(true)}}>
+  <ToolbarView
+    topBar={
+      <>
+        <HeaderBar
+          end={
+            <ToggleButton
+              icon={LoupeIcon}
+              tooltip="Search"
+              active={searching}
+              onActiveChange={setSearching}
+            />
+          }
+        />
+        <SearchBar
+          searchMode={searching}
+          onSearchModeChange={setSearching}
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search Contacts"
+        />
+      </>
+    }>
+    {found.length > 0 ? (
+      <ContactList contacts={found} />
+    ) : (
+      <StatusPage icon={LoupeIcon} title="No Results" />
+    )}
+  </ToolbarView>
+</Shortcuts>
+```
+
+Typing anywhere in its window opens it, with what was typed, as GNOME's apps start a search,
+unless a text field has the keyboard focus. Only the search bar on the screen does, not one on a
+page the app has navigated away from: turn `typeToSearch` off for the others when two show at
+once, as in a sidebar and the content. Escape closes it, clears it, and gives the keyboard focus
+back to where it was. It holds its entry alone.
+
 ## Cards
 
 [`Card`](/api/widgets/card/) sets what it holds apart on a raised, rounded background, and with

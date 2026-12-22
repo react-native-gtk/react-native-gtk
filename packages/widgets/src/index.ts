@@ -30,6 +30,7 @@ export {Popover, type PopoverHandle, type PopoverProps, usePopover} from './Popo
 export {PreferencesGroup, type PreferencesGroupProps} from './PreferencesGroup';
 export {PreferencesPage, type PreferencesPageProps} from './PreferencesPage';
 export {default as ProgressBar, type ProgressBarProps} from './ProgressBar';
+export {SearchBar, type SearchBarProps} from './SearchBar';
 export {default as StatusPage, type StatusPageProps} from './StatusPage';
 export {Svg, type SvgProps} from './Svg';
 export {SwitchRow, type SwitchRowProps} from './SwitchRow';
